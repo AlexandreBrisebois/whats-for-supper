@@ -121,7 +121,8 @@ def classes_for(paths):
             classes.update(('application', 'harness'))
             continue
         # Runtime schemas beat documentation/spec-directory shortcuts.
-        if (path == 'specs/openapi.yaml' or path.endswith('.sql') or path.startswith('docker/compose/')
+        if (path == 'specs/openapi.yaml' or path.startswith('specs/openapi/')
+                or path.endswith('.sql') or path.startswith('docker/compose/')
                 or path.startswith(('api/src/RecipeApi/Dto/', 'api/src/RecipeApi/Controllers/',
                                     'api/src/RecipeApi/Data/', 'api/src/RecipeApi/Models/'))):
             classes.add('contract')
@@ -496,7 +497,8 @@ def prepare(paths):
             return 2 if status == 'blocked' else 1
         writes = set(worktree.changed_between(before, worktree.snapshot(ROOT)))
         if name == 'gen:client':
-            allowed = {path for path in writes if path.startswith('pwa/src/lib/api/generated/')}
+            allowed = {path for path in writes
+                       if path == 'specs/openapi.yaml' or path.startswith('pwa/src/lib/api/generated/')}
         elif name == 'format:pwa:task':
             allowed = {'pwa/' + path for path in pwa_paths}
         else:

@@ -1,0 +1,98 @@
+  /api/grocery-extras:
+    post:
+      operationId: createGroceryExtra
+      summary: Add a distinct extra to the deployment current grocery week
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - { name: X-SSE-Connection-ID, in: header, required: false, schema: { type: string }, description: Excludes the initiating SSE connection from post-commit publication. }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateGroceryExtraRequest' } } }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '201':
+          description: A distinct extra occurrence was created.
+          content: { application/json: { schema: { $ref: '#/components/schemas/GroceryExtraDto' } } }
+        '200':
+          description: Idempotent replay of the same accepted client identity.
+          content: { application/json: { schema: { $ref: '#/components/schemas/GroceryExtraDto' } } }
+        '400': { description: 'Blank/invalid name, malformed/non-Monday week, or a week other than the deployment current week.' }
+        '409':
+          description: The client identity is bound to a different submission.
+          content: { application/json: { schema: { $ref: '#/components/schemas/GroceryExtraConflictResponse' } } }
+
+  /api/grocery-extras/suggestions:
+    get:
+      operationId: suggestGroceryExtraNames
+      summary: Suggest names from authenticated household extra history
+      description: Names only; prefix before substring and newest first, excluding removed and outstanding names. Recipe groceries are not candidates.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema: { type: string, minLength: 2 }
+          description: Trimmed query of at least two characters.
+      responses:
+        '200':
+          description: At most three household-scoped, normalized-key-deduplicated names.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroceryExtraSuggestionResponse' }
+              example: { names: [Milk, Milk bags, Almond milk] }
+        '400': { description: The trimmed query contains fewer than two characters. }
+
+  /api/grocery-extras/{occurrenceId}:
+    parameters:
+      - { name: occurrenceId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: X-SSE-Connection-ID, in: header, required: false, schema: { type: string }, description: Excludes the initiating SSE connection from post-commit publication. }
+    patch:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      operationId: updateGroceryExtra
+      summary: Apply one versioned mutation to the current grocery-extra occurrence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateGroceryExtraRequest' }
+            examples:
+              rename: { value: { weekStartDate: '2026-10-19', expectedVersion: 1, name: Coffee beans } }
+              check: { value: { weekStartDate: '2026-10-19', expectedVersion: 1, checked: true } }
+              recategorize: { value: { weekStartDate: '2026-10-19', expectedVersion: 1, grocerySection: Pantry } }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '200':
+          description: Updated authoritative occurrence.
+          content: { application/json: { schema: { $ref: '#/components/schemas/GroceryExtraDto' } } }
+        '400': { description: Invalid week/name/section or other than exactly one mutation field. }
+        '404': { description: Authoritative absence is known. }
+        '409':
+          description: Stale version or ownership conflict with authoritative current state or absent marker.
+          content: { application/json: { schema: { $ref: '#/components/schemas/GroceryExtraConflictResponse' } } }
+    delete:
+      operationId: deleteGroceryExtra
+      summary: Tombstone the current grocery-extra occurrence at an expected version
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - { name: weekStartDate, in: query, required: true, schema: { type: string, format: date } }
+        - { name: expectedVersion, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '204': { description: Occurrence tombstoned; historical occurrences remain unchanged. }
+        '400': { description: Invalid absolute week or version. }
+        '404': { description: Authoritative absence is known. }
+        '409':
+          description: Stale version or ownership conflict with authoritative current state or absent marker.
+          content: { application/json: { schema: { $ref: '#/components/schemas/GroceryExtraConflictResponse' } } }

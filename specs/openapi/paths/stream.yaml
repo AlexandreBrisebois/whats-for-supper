@@ -1,0 +1,53 @@
+  /api/stream:
+    get:
+      summary: Server-Sent Events stream for real-time schedule updates
+      description: >
+        Establishes a persistent SSE connection. Sends a `connected` event with the current
+        schedule snapshot (weekOffset=0) immediately on connect, then pushes events for all
+        schedule mutations. Heartbeat comments (`: ping`) are sent every 15 seconds to prevent
+        proxy timeouts. In demo mode, connected carries demoGeneration and demo_reset carries
+        the newly committed generation. Clients discard stale drafts and rehydrate after a generation
+        change, preserving device preferences and the demo explanation acknowledgement.
+
+        **Auth note**: `EventSource` cannot send custom request headers. Authentication uses
+        the `x-family-member-id` cookie (set during onboarding) and the `h_access` HMAC cookie
+        (validated by HearthAuthenticationHandler). Returns 400 if the `x-family-member-id`
+        cookie is absent.
+      parameters:
+        - name: x-family-member-id
+          in: cookie
+          required: true
+          description: >
+            Family member identity cookie. EventSource cannot send custom headers, so the
+            member ID must be present as a cookie (set during onboarding).
+          schema: { type: string, format: uuid }
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      responses:
+        '503':
+          description: Initial schedule snapshot is waiting for recovery publication; retry after five seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: >
+            SSE stream. The response body is a sequence of SSE frames. Each frame carries a
+            JSON payload in the `data:` field matching one of the ScheduleStreamEvent subtypes.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/ScheduleStreamEvent'
+              examples:
+                connected:
+                  summary: Initial connection event with schedule snapshot
+                  value: "event: connected\ndata: {\"type\":\"connected\",\"schedule\":{\"weekOffset\":0,\"locked\":false,\"status\":0,\"days\":[]}}\n\n"
+                slot_updated:
+                  summary: A single slot was mutated
+                  value: "event: slot_updated\ndata: {\"type\":\"slot_updated\",\"date\":\"2026-05-05\",\"recipe\":null,\"status\":3}\n\n"
+                week_updated:
+                  summary: A week-level mutation (lock, voting open, move)
+                  value: "event: week_updated\ndata: {\"type\":\"week_updated\",\"schedule\":{\"weekOffset\":0,\"locked\":true,\"status\":2,\"days\":[]},\"echoSeq\":5}\n\n"
+                heartbeat:
+                  summary: Heartbeat comment to keep the connection alive
+                  value: ": ping\n\n"
+        '400':
+          description: Missing or invalid `x-family-member-id` cookie

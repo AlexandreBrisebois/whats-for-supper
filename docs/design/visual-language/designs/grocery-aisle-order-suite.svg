@@ -1,0 +1,456 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1640" viewBox="0 0 1440 1640" role="img" aria-labelledby="suite-title suite-desc">
+  <title id="suite-title">Grocery Aisle Order Trigger &amp; Reorder Sheet Suite (Family Cookbook Era 3)</title>
+  <desc id="suite-desc">Era 3 visual design specification for the shipped icon-only 48x48 ArrowUpDown trigger on GroceryListHeader (embedded Planner tab, standalone modal, and High Contrast AAA), the AisleOrderSheet with GripVertical hold-to-drag slide reordering (never swapping) and ArrowUp/ArrowDown keyboard support, French 320px narrow reflow, and High Contrast AAA contrast verification.</desc>
+
+  <defs>
+    <filter id="sheetShadow" x="-12%" y="-10%" width="124%" height="126%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#28231F" flood-opacity="0.22"/>
+    </filter>
+    <filter id="softShadow" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#28231F" flood-opacity="0.06"/>
+    </filter>
+    <linearGradient id="scrimBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6F655B"/>
+      <stop offset="100%" stop-color="#4A433C"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .heading { font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+  </style>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1440" height="1640" fill="#FDFCF0"/>
+
+  <!-- ====================================================================== -->
+  <!-- BOARD HEADER                                                           -->
+  <!-- ====================================================================== -->
+  <text x="40" y="44" font-size="14" font-weight="700" fill="#A44A37">WFS / Shared Table · Family Cookbook Era 3 · Grocery Aisle Ordering</text>
+  <rect x="1032" y="24" width="368" height="28" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="1216" y="42.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Standard AA &amp; High Contrast AAA · 320px–Desktop</text>
+
+  <text x="40" y="88" font-size="32" font-weight="800" fill="#28231F" class="heading">Grocery Aisle Order Trigger &amp; Reorder Sheet Suite</text>
+  <text x="40" y="116" font-size="15" font-weight="400" fill="#6E645B">Icon-only 48×48 ArrowUpDown trigger on GroceryListHeader + AisleOrderSheet with GripVertical hold-to-drag slide reordering.</text>
+  <line x1="40" y1="136" x2="1400" y2="136" stroke="#E5DFD7" stroke-width="1"/>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 1 · GROCERYLISTHEADER ICON-ONLY TRIGGER                        -->
+  <!-- ====================================================================== -->
+  <text x="40" y="170" font-size="18" font-weight="700" fill="#28231F" class="heading">1. GroceryListHeader Shipped Trigger (Icon-Only 48×48 ArrowUpDown · Standard AA &amp; High Contrast AAA)</text>
+
+  <!-- Col 1: Embedded Planner Tab · Standard AA -->
+  <g transform="translate(40, 188)">
+    <rect x="0" y="0" width="436" height="206" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="18" y="16" width="212" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="124" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Embedded Tab · Standard AA</text>
+    <text x="418" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">ArrowUpDown 48×48</text>
+
+    <rect x="18" y="64" width="400" height="72" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <text x="36" y="106" font-size="18" font-weight="800" fill="#28231F" class="heading">Grocery Checklist</text>
+    <rect x="356" y="76" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(370, 90)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 17 V3 M1 7 L5 3 L9 7"/>
+      <path d="M15 3 V17 M11 13 L15 17 L19 13"/>
+    </g>
+
+    <text x="18" y="166" font-size="12.5" font-weight="600" fill="#28231F">Quiet icon-only affordance:</text>
+    <text x="18" y="185" font-size="12" font-weight="400" fill="#6E645B">48×48 rounded-full button · hearth-ink 5.81:1 · aria-label=&quot;Store aisle order&quot;</text>
+  </g>
+
+  <!-- Col 2: Standalone Modal · Standard AA -->
+  <g transform="translate(502, 188)">
+    <rect x="0" y="0" width="436" height="206" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="18" y="16" width="224" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="130" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Standalone Modal · Standard AA</text>
+    <text x="418" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Beside × Close</text>
+
+    <rect x="18" y="60" width="400" height="80" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <text x="36" y="86" font-size="12" font-weight="600" fill="#4E6E52">Smart Shopping</text>
+    <text x="36" y="114" font-size="20" font-weight="800" fill="#28231F" class="heading">Grocery Checklist</text>
+    <rect x="296" y="76" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(310, 90)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 17 V3 M1 7 L5 3 L9 7"/>
+      <path d="M15 3 V17 M11 13 L15 17 L19 13"/>
+    </g>
+    <rect x="354" y="76" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <path d="M372 94 L384 106 M384 94 L372 106" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
+
+    <text x="18" y="166" font-size="12.5" font-weight="600" fill="#28231F">Focus return on sheet close:</text>
+    <text x="18" y="185" font-size="12" font-weight="400" fill="#6E645B">Closing AisleOrderSheet restores focus directly to this trigger.</text>
+  </g>
+
+  <!-- Col 3: High Contrast AAA + Keyboard Focus -->
+  <g transform="translate(964, 188)">
+    <rect x="0" y="0" width="436" height="206" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.5"/>
+    <rect x="18" y="16" width="222" height="26" rx="13" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <text x="129" y="33.5" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">High Contrast AAA · Focus Ring</text>
+    <text x="418" y="33.5" font-size="12" font-weight="600" fill="#524A43" text-anchor="end">8.61:1 icon</text>
+
+    <rect x="18" y="64" width="400" height="72" rx="18" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <text x="36" y="106" font-size="18" font-weight="800" fill="#191512" class="heading">Grocery Checklist</text>
+    <rect x="352" y="72" width="56" height="56" rx="28" fill="none" stroke="#191512" stroke-width="2"/>
+    <rect x="356" y="76" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <g transform="translate(370, 90)" fill="none" stroke="#7B3829" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 17 V3 M1 7 L5 3 L9 7"/>
+      <path d="M15 3 V17 M11 13 L15 17 L19 13"/>
+    </g>
+
+    <text x="18" y="166" font-size="12.5" font-weight="600" fill="#191512">Keyboard &amp; Forced Colors safe:</text>
+    <text x="18" y="185" font-size="12" font-weight="400" fill="#524A43">focus-visible:outline-2 outline-offset-4 outline-ink-body (#191512)</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 2 · FAMILY COOKBOOK REORDER SHEET ANATOMY                      -->
+  <!-- ====================================================================== -->
+  <text x="40" y="434" font-size="18" font-weight="700" fill="#28231F" class="heading">2. AisleOrderSheet Anatomy (Hold-to-Drag Slide Reorder — Never Swaps · Arrow Keys Supported)</text>
+
+  <!-- ==================== LEFT · MOBILE 390PX FULL-SCREEN SHEET ==================== -->
+  <g transform="translate(40, 452)">
+    <rect x="0" y="0" width="446" height="650" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="18" y="16" width="236" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="136" y="33.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Mobile 390px · Hold-to-Drag Sheet</text>
+    <text x="428" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Slides rows</text>
+
+    <!-- 390px mobile frame -->
+    <g transform="translate(28, 54)">
+      <rect x="0" y="0" width="390" height="574" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+
+      <!-- Sticky Header -->
+      <path d="M 28 0 H 362 Q 390 0 390 28 V 86 H 0 V 28 Q 0 0 28 0 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="86" x2="390" y2="86" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="20" y="36" font-size="20" font-weight="800" fill="#28231F" class="heading">Store aisle order</text>
+      <text x="20" y="58" font-size="13" font-weight="500" fill="#6E645B">Applies for the whole household</text>
+      <rect x="322" y="18" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <path d="M340 36 L352 48 M352 36 L340 48" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Inline aria-live="polite" status -->
+      <rect x="16" y="98" width="358" height="36" rx="12" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+      <path d="M30 116 L34 120 L42 112" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="121" font-size="13" font-weight="600" fill="#4E6E52">Saved</text>
+
+      <!-- Row 1: Deli (slid up from 2 -> 1) -->
+      <g transform="translate(16, 146)">
+        <rect x="0" y="0" width="358" height="58" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+        <rect x="16" y="15" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+        <text x="30" y="33.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">1</text>
+        <text x="56" y="34" font-size="15" font-weight="600" fill="#28231F">Deli</text>
+        <text x="304" y="34" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="end">↑ slid up</text>
+        <g transform="translate(324, 20)" fill="#9B9085">
+          <circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/>
+          <circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/>
+          <circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/>
+        </g>
+      </g>
+
+      <!-- Row 2: Bakery (slid up from 3 -> 2) -->
+      <g transform="translate(16, 212)">
+        <rect x="0" y="0" width="358" height="58" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+        <rect x="16" y="15" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+        <text x="30" y="33.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">2</text>
+        <text x="56" y="34" font-size="15" font-weight="600" fill="#28231F">Bakery</text>
+        <text x="304" y="34" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="end">↑ slid up</text>
+        <g transform="translate(324, 20)" fill="#9B9085">
+          <circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/>
+          <circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/>
+          <circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/>
+        </g>
+      </g>
+
+      <!-- Row 3: Meat (slid up from 4 -> 3) -->
+      <g transform="translate(16, 278)">
+        <rect x="0" y="0" width="358" height="58" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+        <rect x="16" y="15" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+        <text x="30" y="33.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">3</text>
+        <text x="56" y="34" font-size="15" font-weight="600" fill="#28231F">Meat</text>
+        <text x="304" y="34" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="end">↑ slid up</text>
+        <g transform="translate(324, 20)" fill="#9B9085">
+          <circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/>
+          <circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/>
+          <circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/>
+        </g>
+      </g>
+
+      <!-- Row 4: Produce (Lifted & Dragged from 1 -> 4 with right-side DragHandle focus ring) -->
+      <g transform="translate(10, 342)">
+        <rect x="0" y="0" width="358" height="58" rx="16" fill="#F1F3EB" stroke="#4E6E52" stroke-width="2" filter="url(#sheetShadow)"/>
+        <rect x="16" y="15" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#4E6E52" stroke-width="1.5"/>
+        <text x="30" y="33.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">4</text>
+        <text x="56" y="34" font-size="15" font-weight="700" fill="#28231F">Produce</text>
+        <text x="298" y="34" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="end">grabbed</text>
+        <rect x="308" y="4" width="46" height="50" rx="14" fill="none" stroke="#28231F" stroke-width="2"/>
+        <rect x="313" y="10" width="36" height="38" rx="10" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+        <g transform="translate(325, 20)" fill="#4E6E52">
+          <circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/>
+          <circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/>
+          <circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/>
+        </g>
+      </g>
+
+      <!-- Drag trajectory arrow along right margin near handles showing 1 -> 4 slide -->
+      <path d="M 380 175 C 388 220, 388 315, 376 370" fill="none" stroke="#B85542" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+      <path d="M 382 364 L 375 372 L 371 362" fill="none" stroke="#B85542" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- Continuation cue -->
+      <text x="195" y="436" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="middle">Hold grip (250ms) to drag &amp; slide · Arrow keys supported</text>
+
+      <!-- Sticky Safe-Area Bottom Dock -->
+      <path d="M 0 470 H 390 V 546 Q 390 574 362 574 H 28 Q 0 574 0 546 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="470" x2="390" y2="470" stroke="#E5DFD7" stroke-width="1"/>
+      <rect x="16" y="486" width="174" height="52" rx="26" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+      <text x="103" y="517" font-size="14" font-weight="700" fill="#A44A37" text-anchor="middle">Reset to default</text>
+      <rect x="200" y="486" width="174" height="52" rx="26" fill="#B85542"/>
+      <text x="287" y="517" font-size="15" font-weight="700" fill="#FDFCF0" text-anchor="middle">Done</text>
+    </g>
+  </g>
+
+  <!-- ==================== RIGHT · DESKTOP BOUNDED DIALOG + INLINE STATES ==================== -->
+  <g transform="translate(508, 452)">
+    <!-- Desktop Bounded Dialog over Warm Scrim -->
+    <rect x="0" y="0" width="892" height="416" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="18" y="16" width="256" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="146" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Tablet / Desktop · Bounded rounded-3xl</text>
+    <text x="874" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Esc cancels drag first, then closes</text>
+
+    <!-- Scrim backdrop -->
+    <rect x="18" y="52" width="856" height="346" rx="22" fill="url(#scrimBg)"/>
+
+    <!-- Centered bounded dialog (540 x 314) -->
+    <g transform="translate(176, 68)">
+      <rect x="0" y="0" width="540" height="314" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+      <!-- Header -->
+      <path d="M 24 0 H 516 Q 540 0 540 24 V 74 H 0 V 24 Q 0 0 24 0 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="74" x2="540" y2="74" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="24" y="34" font-size="19" font-weight="800" fill="#28231F" class="heading">Store aisle order</text>
+      <text x="24" y="55" font-size="12.5" font-weight="500" fill="#6E645B">Applies for the whole household</text>
+      <rect x="476" y="13" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <path d="M494 31 L506 43 M506 31 L494 43" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Row 1 desktop: Deli slid up into 1 -->
+      <rect x="24" y="88" width="492" height="58" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <rect x="40" y="103" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="54" y="121.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">1</text>
+      <text x="80" y="122" font-size="15" font-weight="600" fill="#28231F">Deli</text>
+      <text x="466" y="122" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="end">↑ slid up from 2</text>
+      <g transform="translate(482, 108)" fill="#9B9085">
+        <circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/>
+        <circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/>
+        <circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/>
+      </g>
+
+      <!-- Row 2 desktop (Produce lifted & dragged down) -->
+      <g transform="translate(6, -3)">
+        <rect x="24" y="156" width="492" height="58" rx="16" fill="#F1F3EB" stroke="#4E6E52" stroke-width="2" filter="url(#sheetShadow)"/>
+        <rect x="40" y="171" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#4E6E52" stroke-width="1.5"/>
+        <text x="54" y="189.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">2</text>
+        <text x="80" y="190" font-size="15" font-weight="700" fill="#28231F">Produce (dragging — 1 commit on drop)</text>
+        <g transform="translate(482, 176)" fill="#4E6E52">
+          <circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/>
+          <circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/>
+          <circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/>
+        </g>
+      </g>
+
+      <!-- Footer -->
+      <path d="M 0 232 H 540 V 290 Q 540 314 516 314 H 24 Q 0 314 0 290 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="232" x2="540" y2="232" stroke="#E5DFD7" stroke-width="1"/>
+      <rect x="24" y="247" width="170" height="50" rx="25" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+      <text x="109" y="277" font-size="14" font-weight="700" fill="#A44A37" text-anchor="middle">Reset to default</text>
+      <rect x="356" y="247" width="160" height="50" rx="25" fill="#B85542"/>
+      <text x="436" y="277" font-size="15" font-weight="700" fill="#FDFCF0" text-anchor="middle">Done</text>
+    </g>
+
+    <!-- Bottom Strip: Live Async & Recovery States -->
+    <g transform="translate(0, 434)">
+      <rect x="0" y="0" width="892" height="216" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="20" y="34" font-size="15" font-weight="700" fill="#28231F" class="heading">Inline aria-live=&quot;polite&quot; Feedback &amp; Error Recovery (Single Save on Drop)</text>
+
+      <!-- State 1: Saving -->
+      <g transform="translate(20, 52)">
+        <rect x="0" y="0" width="268" height="142" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+        <text x="16" y="28" font-size="12" font-weight="700" fill="#6E645B">1. Saving (1 POST on Drop)</text>
+        <rect x="16" y="44" width="236" height="44" rx="12" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+        <text x="30" y="71" font-size="13" font-weight="600" fill="#6E645B">Saving order…</text>
+        <text x="16" y="112" font-size="12" font-weight="400" fill="#6E645B">Grocery List slides immediately;</text>
+        <text x="16" y="128" font-size="12" font-weight="400" fill="#6E645B">checked items stay preserved.</text>
+      </g>
+
+      <!-- State 2: Saved -->
+      <g transform="translate(304, 52)">
+        <rect x="0" y="0" width="268" height="142" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+        <text x="16" y="28" font-size="12" font-weight="700" fill="#4E6E52">2. Saved (Cooled Herb)</text>
+        <rect x="16" y="44" width="236" height="44" rx="12" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+        <path d="M30 66 L34 70 L42 62" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="52" y="71" font-size="13" font-weight="600" fill="#4E6E52">Saved</text>
+        <text x="16" y="112" font-size="12" font-weight="400" fill="#6E645B">Announced politely; user can</text>
+        <text x="16" y="128" font-size="12" font-weight="400" fill="#6E645B">keep shopping or tap Done.</text>
+      </g>
+
+      <!-- State 3: Error Recovery -->
+      <g transform="translate(588, 52)">
+        <rect x="0" y="0" width="284" height="142" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+        <text x="16" y="28" font-size="12" font-weight="700" fill="#A44A37">3. Error Recovery (Hearth Card)</text>
+        <rect x="14" y="44" width="256" height="54" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+        <text x="26" y="67" font-size="12.5" font-weight="600" fill="#A44A37">Couldn’t save order. Reverted.</text>
+        <rect x="194" y="48" width="70" height="46" rx="20" fill="#B85542"/>
+        <text x="229" y="76" font-size="13" font-weight="700" fill="#FDFCF0" text-anchor="middle">Retry</text>
+        <text x="16" y="118" font-size="12" font-weight="400" fill="#6E645B">Reverts optimistic list &amp; lets user</text>
+        <text x="16" y="134" font-size="12" font-weight="400" fill="#6E645B">retry the attempted order directly.</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 3 · FRENCH 320PX EXPANSION & HIGH CONTRAST AAA VERIFICATION    -->
+  <!-- ====================================================================== -->
+  <text x="40" y="1142" font-size="18" font-weight="700" fill="#28231F" class="heading">3. Bilingual French Expansion (320px Narrow Phone · 0px Overflow) &amp; High Contrast AAA Verification</text>
+
+  <!-- ==================== LEFT · FRENCH 320PX ==================== -->
+  <g transform="translate(40, 1160)">
+    <rect x="0" y="0" width="668" height="436" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="18" y="16" width="244" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="140" y="33.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Français · 320px Narrow Reflow</text>
+    <text x="650" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">scrollWidth &lt;= clientWidth</text>
+
+    <!-- 320px Header (Icon-Only) -->
+    <g transform="translate(18, 56)">
+      <rect x="0" y="0" width="320" height="66" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+      <text x="14" y="39" font-size="16" font-weight="800" fill="#28231F" class="heading">Liste d’épicerie</text>
+      <rect x="258" y="9" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <g transform="translate(272, 23)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 17 V3 M1 7 L5 3 L9 7"/>
+        <path d="M15 3 V17 M11 13 L15 17 L19 13"/>
+      </g>
+    </g>
+
+    <!-- 320px Modal Header + Rows with Drag Handle only -->
+    <g transform="translate(18, 136)">
+      <rect x="0" y="0" width="320" height="278" rx="22" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+      <path d="M 22 0 H 298 Q 320 0 320 22 V 74 H 0 V 22 Q 0 0 22 0 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="74" x2="320" y2="74" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="14" y="32" font-size="17" font-weight="800" fill="#28231F" class="heading">Ordre des rayons</text>
+      <text x="14" y="54" font-size="12" font-weight="500" fill="#6E645B">S’applique à tout le foyer</text>
+      <rect x="260" y="13" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <path d="M278 31 L290 43 M290 31 L278 43" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Row 1 FR -->
+      <rect x="12" y="86" width="296" height="56" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <rect x="24" y="100" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="38" y="118.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">1</text>
+      <text x="62" y="119" font-size="14" font-weight="600" fill="#28231F">Fruits et légumes</text>
+      <g transform="translate(280, 105)" fill="#9B9085">
+        <circle cx="2" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/>
+        <circle cx="2" cy="9" r="1.4"/><circle cx="7" cy="9" r="1.4"/>
+        <circle cx="2" cy="15" r="1.4"/><circle cx="7" cy="15" r="1.4"/>
+      </g>
+
+      <!-- Row 2 FR -->
+      <rect x="12" y="148" width="296" height="56" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <rect x="24" y="162" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="38" y="180.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">2</text>
+      <text x="62" y="181" font-size="14" font-weight="600" fill="#28231F">Charcuterie</text>
+      <g transform="translate(280, 167)" fill="#9B9085">
+        <circle cx="2" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/>
+        <circle cx="2" cy="9" r="1.4"/><circle cx="7" cy="9" r="1.4"/>
+        <circle cx="2" cy="15" r="1.4"/><circle cx="7" cy="15" r="1.4"/>
+      </g>
+
+      <!-- Bottom dock FR -->
+      <path d="M 0 212 H 320 V 256 Q 320 278 298 278 H 22 Q 0 278 0 256 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="212" x2="320" y2="212" stroke="#E5DFD7" stroke-width="1"/>
+      <rect x="12" y="220" width="154" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+      <text x="89" y="249" font-size="13" font-weight="700" fill="#A44A37" text-anchor="middle">Réinitialiser</text>
+      <rect x="176" y="220" width="132" height="48" rx="24" fill="#B85542"/>
+      <text x="242" y="249" font-size="14" font-weight="700" fill="#FDFCF0" text-anchor="middle">Terminé</text>
+    </g>
+
+    <!-- French Copy Notes -->
+    <g transform="translate(362, 64)">
+      <text x="0" y="20" font-size="14" font-weight="700" fill="#28231F" class="heading">French Copy &amp; Aria Labels</text>
+      <text x="0" y="48" font-size="12.5" font-weight="600" fill="#28231F">Icon-only Trigger:</text>
+      <text x="0" y="66" font-size="12" font-weight="400" fill="#6E645B">aria-label: Ordre des rayons</text>
+      <text x="0" y="96" font-size="12.5" font-weight="600" fill="#28231F">Drag Handle (48×48):</text>
+      <text x="0" y="114" font-size="12" font-weight="400" fill="#6E645B">Maintenir pour déplacer {{aisle}},</text>
+      <text x="0" y="132" font-size="12" font-weight="400" fill="#6E645B">ou utiliser les flèches Haut et Bas.</text>
+      <text x="0" y="162" font-size="12.5" font-weight="600" fill="#28231F">Sheet Header:</text>
+      <text x="0" y="180" font-size="12" font-weight="400" fill="#6E645B">Ordre des rayons · Tout le foyer</text>
+      <text x="0" y="210" font-size="12.5" font-weight="600" fill="#28231F">Footer Actions:</text>
+      <text x="0" y="228" font-size="12" font-weight="400" fill="#6E645B">Réinitialiser · Terminé</text>
+      <text x="0" y="258" font-size="12.5" font-weight="600" fill="#28231F">Live Status:</text>
+      <text x="0" y="276" font-size="12" font-weight="400" fill="#4E6E52">Enregistré · Enregistrement…</text>
+      <text x="0" y="294" font-size="12" font-weight="400" fill="#A44A37">Impossible d’enregistrer. Rétabli.</text>
+    </g>
+  </g>
+
+  <!-- ==================== RIGHT · HIGH CONTRAST AAA ==================== -->
+  <g transform="translate(732, 1160)">
+    <rect x="0" y="0" width="668" height="436" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.5"/>
+    <rect x="18" y="16" width="236" height="26" rx="13" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <text x="136" y="33.5" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">High Contrast AAA · :root[data-contrast=&quot;high&quot;]</text>
+    <text x="650" y="33.5" font-size="12" font-weight="600" fill="#524A43" text-anchor="end">&gt;= 7.0:1 text &amp; icons</text>
+
+    <!-- AAA Sheet Preview -->
+    <g transform="translate(18, 56)">
+      <rect x="0" y="0" width="358" height="358" rx="22" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.5" filter="url(#sheetShadow)"/>
+      <path d="M 22 0 H 336 Q 358 0 358 22 V 76 H 0 V 22 Q 0 0 22 0 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="76" x2="358" y2="76" stroke="#6E645B" stroke-width="1.5"/>
+      <text x="16" y="34" font-size="18" font-weight="800" fill="#191512" class="heading">Store aisle order</text>
+      <text x="16" y="56" font-size="12.5" font-weight="500" fill="#524A43">Applies for the whole household</text>
+      <rect x="296" y="14" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+      <path d="M314 32 L326 44 M326 32 L314 44" fill="none" stroke="#524A43" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Saved status AAA -->
+      <rect x="14" y="88" width="330" height="36" rx="12" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
+      <path d="M28 106 L32 110 L40 102" fill="none" stroke="#324D36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="50" y="111" font-size="12.5" font-weight="700" fill="#324D36">Saved (8.34:1 AAA)</text>
+
+      <!-- Row 1 AAA -->
+      <rect x="14" y="136" width="330" height="58" rx="16" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+      <rect x="28" y="151" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.5"/>
+      <text x="42" y="169.5" font-size="12.5" font-weight="700" fill="#191512" text-anchor="middle">1</text>
+      <text x="68" y="170" font-size="15" font-weight="600" fill="#191512">Produce</text>
+      <g transform="translate(316, 156)" fill="#524A43">
+        <circle cx="2" cy="3" r="1.5"/><circle cx="7" cy="3" r="1.5"/>
+        <circle cx="2" cy="9" r="1.5"/><circle cx="7" cy="9" r="1.5"/>
+        <circle cx="2" cy="15" r="1.5"/><circle cx="7" cy="15" r="1.5"/>
+      </g>
+
+      <!-- Row 2 AAA (active dragged row with right-side DragHandle focus ring) -->
+      <rect x="14" y="204" width="330" height="58" rx="16" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
+      <rect x="28" y="219" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#324D36" stroke-width="1.5"/>
+      <text x="42" y="237.5" font-size="12.5" font-weight="700" fill="#191512" text-anchor="middle">2</text>
+      <text x="68" y="238" font-size="15" font-weight="700" fill="#191512">Deli</text>
+      <rect x="294" y="208" width="46" height="50" rx="14" fill="none" stroke="#191512" stroke-width="2"/>
+      <g transform="translate(311, 224)" fill="#324D36">
+        <circle cx="2" cy="3" r="1.5"/><circle cx="7" cy="3" r="1.5"/>
+        <circle cx="2" cy="9" r="1.5"/><circle cx="7" cy="9" r="1.5"/>
+        <circle cx="2" cy="15" r="1.5"/><circle cx="7" cy="15" r="1.5"/>
+      </g>
+
+      <!-- Bottom dock AAA -->
+      <path d="M 0 284 H 358 V 336 Q 358 358 336 358 H 22 Q 0 358 0 336 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="284" x2="358" y2="284" stroke="#6E645B" stroke-width="1.5"/>
+      <rect x="14" y="294" width="160" height="50" rx="25" fill="#FFFFFF" stroke="#A44A37" stroke-width="1.5"/>
+      <text x="94" y="324" font-size="13.5" font-weight="700" fill="#7B3829" text-anchor="middle">Reset to default</text>
+      <rect x="184" y="294" width="160" height="50" rx="25" fill="#7B3829"/>
+      <text x="264" y="324" font-size="14.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Done</text>
+    </g>
+
+    <!-- AAA Contrast Audit Table -->
+    <g transform="translate(394, 64)">
+      <text x="0" y="20" font-size="14" font-weight="700" fill="#191512" class="heading">AAA Token Ratios Verified</text>
+      <text x="0" y="52" font-size="12.5" font-weight="600" fill="#191512">ink-body (#191512)</text>
+      <text x="0" y="70" font-size="12" font-weight="400" fill="#524A43">17.59:1 cream · 18.15:1 white</text>
+      <text x="0" y="100" font-size="12.5" font-weight="600" fill="#524A43">icon-affordance (#524A43)</text>
+      <text x="0" y="118" font-size="12" font-weight="400" fill="#524A43">8.68:1 grip handle on white</text>
+      <text x="0" y="148" font-size="12.5" font-weight="600" fill="#7B3829">hearth-fill (#7B3829)</text>
+      <text x="0" y="166" font-size="12" font-weight="400" fill="#524A43">8.34:1 Done CTA (cream text)</text>
+      <text x="0" y="196" font-size="12.5" font-weight="600" fill="#7B3829">hearth-ink (#7B3829)</text>
+      <text x="0" y="214" font-size="12" font-weight="400" fill="#524A43">8.61:1 Trigger / Reset outline</text>
+      <text x="0" y="244" font-size="12.5" font-weight="600" fill="#324D36">garden-ink (#324D36)</text>
+      <text x="0" y="262" font-size="12" font-weight="400" fill="#524A43">8.34:1 Saved &amp; dragged row</text>
+      <text x="0" y="292" font-size="12.5" font-weight="600" fill="#191512">chrome-line (#6E645B)</text>
+      <text x="0" y="310" font-size="12" font-weight="400" fill="#524A43">Crisp 1.5px borders &amp; dividers</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+    # --- Import ---
+    RecipeImportTriggerResponseDto:
+      type: object
+      required: [importId]
+      properties:
+        importId: { type: string, format: uuid }
+
+    RecipeImportStatusResponseDto:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+        errorMessage: { type: [string, 'null'] }
+
+    RecipeImportSummaryDto:
+      type: object
+      required: [importedCount, queueCount, failedCount]
+      properties:
+        importedCount: { type: integer }
+        queueCount: { type: integer }
+        failedCount: { type: integer }

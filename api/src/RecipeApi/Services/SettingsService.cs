@@ -9,6 +9,7 @@ namespace RecipeApi.Services;
 
 public class SettingsService(IClock clock, RecipeDbContext dbContext, ILogger<SettingsService> logger)
 {
+    public const string AisleOrderKey = "aisle_order";
     public const string FoodVocabularyMembershipKey = "food_vocabulary_publication";
     private readonly RecipeDbContext _dbContext = dbContext;
     private readonly ILogger<SettingsService> _logger = logger;

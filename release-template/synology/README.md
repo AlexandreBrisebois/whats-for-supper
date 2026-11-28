@@ -295,6 +295,6 @@ application reference.
 
 - Runtime `.env` changes take effect when you recreate the affected containers
   (`docker compose up -d` — restarting alone does not reload `.env`).
-- `NEXT_PUBLIC_*` PWA settings (such as `NEXT_PUBLIC_DEFAULT_LOCALE` and
-  `NEXT_PUBLIC_AISLE_ORDER`) are baked into the published PWA image at build time
-  and cannot be changed via runtime `.env` in prebuilt release bundles.
+- `NEXT_PUBLIC_*` PWA settings (such as `NEXT_PUBLIC_DEFAULT_LOCALE`) are baked
+  into the published PWA image at build time and cannot be changed via runtime
+  `.env` in prebuilt release bundles.

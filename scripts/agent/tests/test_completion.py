@@ -270,16 +270,17 @@ class CompletionTests(IsolatedGitTestCase):
                 with mock.patch.object(f, 'run_command') as run:
                     self.assertEqual(f.prepare([path]), 0)
                     run.assert_not_called()
-                for real_contract in ['specs/openapi.yaml', 'specs/db.sql',
+                for real_contract in ['specs/openapi.yaml', 'specs/openapi/paths/recipes.yaml', 'specs/db.sql',
                                       'api/src/RecipeApi/Models/Example.cs', 'unknown.bin']:
                     contract_checks = f.checks_for([path, real_contract])
                     self.assertIn('database-behavior', contract_checks)
                     self.assertIn('test:api', contract_checks)
                     self.assertNotIn('agent:drift:endpoints', contract_checks)
-        openapi_checks = f.checks_for(['specs/openapi.yaml'])
-        self.assertIn('test:api', openapi_checks)
-        self.assertIn('database-behavior', openapi_checks)
-        self.assertNotIn('agent:drift:endpoints', openapi_checks)
+        for openapi_path in ['specs/openapi.yaml', 'specs/openapi/paths/recipes.yaml']:
+            openapi_checks = f.checks_for([openapi_path])
+            self.assertIn('test:api', openapi_checks)
+            self.assertIn('database-behavior', openapi_checks)
+            self.assertNotIn('agent:drift:endpoints', openapi_checks)
 
     def test_other_compose_effects_remain_conservative(self):
         before = 'services:\n  api:\n    environment:\n      EXISTING: value\n'
@@ -327,7 +328,7 @@ class CompletionTests(IsolatedGitTestCase):
                     self.assertIn(check, checks)
                 self.assertNotIn('database-behavior', checks)
                 self.assertNotIn('agent:drift:endpoints', checks)
-                for path2 in ['specs/openapi.yaml', 'specs/db.sql', 'unknown.bin']:
+                for path2 in ['specs/openapi.yaml', 'specs/openapi/paths/recipes.yaml', 'specs/db.sql', 'unknown.bin']:
                     self.assertIn('database-behavior', f.checks_for([path, path2]))
                 with mock.patch.object(f, 'run_command') as run:
                     self.assertEqual(f.prepare([path]), 0)
@@ -359,10 +360,29 @@ class CompletionTests(IsolatedGitTestCase):
 
     def test_prepare_generation_and_format_precede_any_verification(self):
         f = self.finish()
-        with mock.patch.object(f, 'run_command', return_value=('passed', 'ok')) as run, \
-             mock.patch.object(f.worktree, 'snapshot', return_value={}):
-            self.assertEqual(f.prepare(['specs/openapi.yaml']), 0)
-        self.assertEqual(run.call_args_list, [mock.call(['task', 'gen:client'], cwd=None)])
+        for path in ['specs/openapi.yaml', 'specs/openapi/paths/recipes.yaml']:
+            with self.subTest(path=path), \
+                 mock.patch.object(f, 'run_command', return_value=('passed', 'ok')) as run, \
+                 mock.patch.object(f.worktree, 'snapshot', return_value={}):
+                self.assertEqual(f.prepare([path]), 0)
+            self.assertEqual(run.call_args_list, [mock.call(['task', 'gen:client'], cwd=None)])
+
+    def test_prepare_gen_client_allows_bundled_openapi_and_generated_client_writes(self):
+        f = self.finish()
+        with mock.patch.object(f, 'run_command', return_value=('passed', 'ok')), \
+             mock.patch.object(f.worktree, 'snapshot', side_effect=[
+                 {'specs/openapi.yaml': {'sha256': 'before'},
+                  'pwa/src/lib/api/generated/client.ts': {'sha256': 'before'}},
+                 {'specs/openapi.yaml': {'sha256': 'after'},
+                  'pwa/src/lib/api/generated/client.ts': {'sha256': 'after'}},
+             ]):
+            self.assertEqual(f.prepare(['specs/openapi/paths/recipes.yaml']), 0)
+        with mock.patch.object(f, 'run_command', return_value=('passed', 'ok')), \
+             mock.patch.object(f.worktree, 'snapshot', side_effect=[
+                 {'specs/openapi.yaml': {'sha256': 'before'}},
+                 {'specs/openapi.yaml': {'sha256': 'after'}, 'README.md': {'sha256': 'unexpected'}},
+             ]):
+            self.assertEqual(f.prepare(['specs/openapi/paths/recipes.yaml']), 2)
 
     def test_prepare_formats_only_selected_application_files(self):
         f = self.finish()

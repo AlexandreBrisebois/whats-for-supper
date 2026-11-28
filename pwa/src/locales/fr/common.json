@@ -502,7 +502,24 @@
       "Vegetables": "Légumes",
       "Dairy": "Produits Laitiers"
     },
-    "knownSubtotal": "{{amount}} connus"
+    "knownSubtotal": "{{amount}} connus",
+    "aisleOrder": {
+      "triggerAria": "Ordre des rayons",
+      "title": "Ordre des rayons",
+      "subtitle": "S’applique à tout le foyer",
+      "close": "Fermer l’ordre des rayons",
+      "done": "Terminé",
+      "listLabel": "Rayons d’épicerie",
+      "loading": "Chargement de l’ordre des rayons…",
+      "holdToMove": "Maintenir pour déplacer {{aisle}}",
+      "dragInstructions": "Maintenir pour déplacer {{aisle}}, ou utiliser les flèches Haut et Bas.",
+      "reset": "Réinitialiser",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "loadError": "Impossible de charger l’ordre des rayons.",
+      "saveError": "Impossible d’enregistrer. Rétabli.",
+      "retry": "Réessayer"
+    }
   },
   "cook": {
     "stepAmountsUncertain": "Certaines quantités des étapes restent telles quelles. Vérifiez l’étape ou consultez la recette originale.",

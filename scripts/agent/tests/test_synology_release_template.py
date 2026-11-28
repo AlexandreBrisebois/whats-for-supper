@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[3]
 TEMPLATE_DIR = ROOT / 'release-template' / 'synology'
 API_DOCKERFILE = ROOT / 'api' / 'Dockerfile'
 HEX_64_RE = re.compile(r'^[0-9a-f]{64}$')
+INGREDIENT_PASSPHRASE_RE = re.compile(r'^[a-z]+-[a-z]+-[a-z]+$')
 
 
 def _strip_inline_comment(value: str) -> str:
@@ -228,8 +229,11 @@ class SynologyReleaseTemplateTests(unittest.TestCase):
         self.assertEqual(parsed['WFS_PROXY_NETWORK'], 'cloudflare-proxy')
         self.assertEqual(parsed['WFS_PROXY_ALIAS'], '')
         self.assertRegex(parsed['POSTGRES_PASSWORD'], HEX_64_RE)
-        self.assertRegex(parsed['HEARTH_SECRET'], HEX_64_RE)
+        self.assertRegex(parsed['HEARTH_SECRET'], INGREDIENT_PASSPHRASE_RE)
+        self.assertEqual(len(set(parsed['HEARTH_SECRET'].split('-'))), 3)
         self.assertNotEqual(parsed['POSTGRES_PASSWORD'], parsed['HEARTH_SECRET'])
+        self.assertIn('HEARTH_SECRET', result.stdout)
+        self.assertNotIn(parsed['HEARTH_SECRET'], result.stdout)
 
         data_dir = self.project / 'data'
         app_dir = data_dir / 'app'

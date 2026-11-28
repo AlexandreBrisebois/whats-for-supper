@@ -1,0 +1,8 @@
+    # --- Discovery ---
+    VoteDto:
+      type: object
+      properties:
+        vote:
+          type: integer
+          enum: [0, 1, 2] # Dislike, Like, Love
+      required: [vote]

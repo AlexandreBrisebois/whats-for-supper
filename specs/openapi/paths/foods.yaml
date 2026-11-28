@@ -1,0 +1,73 @@
+  /api/foods/{foodId}/category:
+    patch:
+      summary: Correct a household food category
+      description: Revises only the qualified saved food scope under an expected category revision. Retains human provenance and conflicts; never publishes a global alias or changes an extra occurrence. Recomputes all affected grocery weeks after persistence. The normalized ingredient endpoint remains fallback-key scoped.
+      operationId: reclassifyFoodCategory
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: foodId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReclassifyFoodCategoryRequest' }
+      responses:
+        '204':
+          description: Private correction persisted and affected grocery weeks recomputed.
+        '400':
+          description: Invalid food identifier, malformed request or unsupported grocery section.
+        '409':
+          description: Missing revision presence, stale category revision or food identity is no longer qualified. Refresh authoritative state before another correction.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodCategoryConflict' }
+        '412':
+          description: Demo generation is absent or stale; refresh without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/ingredients/{normalizedKey}/category:
+    patch:
+      summary: Reclassify an ingredient to a different grocery section
+      description: >
+        Upserts the ingredient_categories row for the given normalizedKey,
+        setting grocery_section to the supplied value and source to "human".
+        After persisting the change, recomputes all affected weekly grocery lists.
+      operationId: reclassifyIngredientCategory
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: normalizedKey
+          in: path
+          required: true
+          schema: { type: string }
+          description: The normalized ingredient key (output of IngredientNormalizer.Normalize).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReclassifyIngredientRequest'
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '204':
+          description: Reclassification persisted and grocery lists recomputed.
+        '400':
+          description: grocerySection is missing or not a valid GrocerySection value.

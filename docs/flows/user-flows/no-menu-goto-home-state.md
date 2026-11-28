@@ -165,12 +165,12 @@ When `gotoRecipeStatus === 'pending'`:
 - "Make This Tonight" button is disabled; spinner shown
 - Polling continues every 5 s via `GET /api/recipes/{id}/status` until `status === 'ready'`
 
-| `gotoRecipeStatus`          | `gotoRecipeId` | Button state                                      |
-| --------------------------- | -------------- | ------------------------------------------------- |
-| `'ready'`                   | non-null       | ✅ Enabled — "Make This Tonight"                  |
-| `'pending'`                 | non-null       | ❌ Disabled — spinner shown                       |
-| `null` (fetch not complete) | non-null       | ❌ Disabled — loading                             |
-| any                         | null           | Short Go-To explanation + Search handoff          |
+| `gotoRecipeStatus`          | `gotoRecipeId` | Button state                             |
+| --------------------------- | -------------- | ---------------------------------------- |
+| `'ready'`                   | non-null       | ✅ Enabled — "Make This Tonight"         |
+| `'pending'`                 | non-null       | ❌ Disabled — spinner shown              |
+| `null` (fetch not complete) | non-null       | ❌ Disabled — loading                    |
+| any                         | null           | Short Go-To explanation + Search handoff |
 
 ---
 

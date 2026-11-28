@@ -2,13 +2,9 @@
 
 ## 1. Contract authority
 
-- **OpenAPI is Law**: The `specs/openapi.yaml` is the ultimate source of truth.
+- **OpenAPI is Law**: `specs/openapi.yaml` (deterministically bundled from domain partials under `specs/openapi/`) is the ultimate source of truth.
 - **Development sequence**: Approved contract/spec → tests → implementation.
-- **API changes**: Update `specs/openapi.yaml` for every API change, including
-  operations, payloads, status codes and observable behavior, before implementing
-  the changed API. Regenerate the Kiota client with `task gen:client` (or scoped
-  `task prepare`), then update affected consumers and schema-compliant mocks in
-  the same slice. Use generated SDK types; do not hand-edit generated output.
+- **API changes**: Update the relevant domain partial under `specs/openapi/` (registered in `specs/openapi/manifest.yaml`) for every API change, including operations, payloads, status codes and observable behavior, before implementing the changed API. Bundle `specs/openapi.yaml` and regenerate the Kiota client with `task gen:client` (or scoped `task prepare`), then update affected consumers and schema-compliant mocks in the same slice. Use generated SDK types; do not hand-edit `specs/openapi.yaml` or generated SDK output.
 - Resolve mismatches against approved intent. A failing test or divergent implementation
   does not authorize rewriting the contract to match code; obtain authorization for
   a changed contract when it exceeds the selected scope.

@@ -1,0 +1,738 @@
+  /api/schedule/servings:
+    get:
+      summary: Read dated portions without writing or refreshing groceries
+      parameters:
+        - name: weekOffset
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: referenceWeekStartDate
+          in: query
+          schema: { type: string, format: date }
+          description: Captured Monday; omitted resolves from deployment calendar.
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Seven dated counts, explicit or automatic usual provenance and persisted grocery freshness. Missing or null saved usual derives from persisted family size; an empty roster resolves unavailable/null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/SupperServings' }
+        '400': { description: Invalid reference Monday or week. }
+    put:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Atomically save sparse dated portions and optional usual size
+      description: Acknowledges committed counts and durable refresh work before grocery execution. Deployment-local today may be corrected when Cooked without a preparation receipt; past dates, future Cooked dates, non-cooking dates and explicit preparations are read-only. Eligibility is rechecked at submission. 400 or 409 applies none of the batch. Never changes recipes, calendar assignments, cooking history, preparation receipts or voting. Unknown replies require an authoritative read before retrying a write. After commit, an existing week_updated hint is published independently of grocery execution. Publication failure does not fail a confirmed save; missed updates reconcile through saved-state/projection reads on resume.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupperServingsSave' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Saved counts, affected absolute weeks and independently pending grocery refresh.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/SupperServings' }
+        '400': { description: 'Invalid date/count, duplicate date, date outside captured week or read-only target; nothing saved.' }
+        '409': { description: Relevant serving snapshot changed; nothing saved. Retain draft and review current values. }
+  /api/schedule/servings/refresh:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Retry groceries from current saved portions without replaying a count save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupperServingsRefresh' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202': { description: Durable refresh queued or already pending for the captured absolute weeks. }
+        '400': { description: Invalid or non-Monday week. }
+
+  /api/schedule:
+    get:
+      summary: Get schedule for a week
+      description: >
+        Returns seven Monday-through-Sunday dates and authoritative calendar context from
+        one captured instant. Offsets use the explicit reference Monday when supplied,
+        otherwise the deployment current Monday. The deployment timezone defaults to UTC.
+      parameters:
+        - name: weekOffset
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Explicit yyyy-MM-dd Monday anchoring weekOffset. Malformed or non-Monday values return 400 before work.
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '400':
+          description: referenceWeekStartDate is malformed or is not a Monday; no schedule work is performed.
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ScheduleDays' }
+                example:
+                  data:
+                    weekOffset: 0
+                    weekStartDate: '2026-04-27'
+                    calendar:
+                      timeZone: UTC
+                      capturedAtUtc: '2026-04-27T12:00:00Z'
+                      today: '2026-04-27'
+                      currentWeekStartDate: '2026-04-27'
+                      referenceWeekStartDate: '2026-04-27'
+                      nextDayAtUtc: '2026-04-28T00:00:00Z'
+                    locked: false
+                    status: 0
+                    days:
+                      - day: Monday
+                        date: '2026-04-27'
+                        recipe:
+                          id: '550e8400-e29b-41d4-a716-446655440000'
+                          name: 'Zesty Lemon Chicken'
+                          image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435'
+                          voteCount: 3
+                      - day: Tuesday
+                        date: '2026-04-28'
+                        recipe: null
+                      - day: Wednesday
+                        date: '2026-04-29'
+                        recipe:
+                          id: '550e8400-e29b-41d4-a716-446655440000'
+                          name: 'Zesty Lemon Chicken'
+                          image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435'
+                      - day: Thursday
+                        date: '2026-04-30'
+                        recipe: null
+                      - day: Friday
+                        date: '2026-05-01'
+                        recipe:
+                          id: '550e8400-e29b-41d4-a716-446655440000'
+                          name: 'Zesty Lemon Chicken'
+                          image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435'
+                      - day: Saturday
+                        date: '2026-05-02'
+                        recipe:
+                          id: '550e8400-e29b-41d4-a716-446655440001'
+                          name: 'Gorgonzola Gnocchi'
+                          image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141'
+                      - day: Sunday
+                        date: '2026-05-03'
+                        recipe:
+                          id: '550e8400-e29b-41d4-a716-446655440002'
+                          name: 'Homemade Lasagna'
+                          image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c'
+
+  /api/schedule/voting/open:
+    post:
+      summary: Open voting for a week
+      description: Preserves early votes. Only one week can own the live round. Opening the same active week is idempotent; reopening a closed week creates a new identity returned by schedule reads.
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: weekOffset
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Optional yyyy-MM-dd Monday anchoring all relative offsets and defer's next-week base. Omission captures the deployment current Monday (UTC by default). Literal source dates remain unchanged. Invalid or non-Monday references return 400 before work.
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '409':
+          description: Another week owns the operational round. Refresh the planner; no votes are moved or cleared.
+        '400':
+          description: Invalid or non-Monday referenceWeekStartDate; no mutation is performed.
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message: { type: string }
+
+  /api/schedule/day/{date}/remove:
+    delete:
+      summary: Remove a recipe from a scheduled day
+      description: Optional expectedPlanToken atomically compares and removes only the matching current supper entry. Malformed supplied tokens return 400; stale or missing entries return 409 without mutation or follow-up. Omission preserves legacy date deletion. Removal, stale grocery metadata and durable refresh work commit before best-effort grocery/publication follow-ups. A committed removal returns 204 even if those follow-ups fail; read the captured week to inspect updating or failed groceryRefresh and retry refresh without repeating DELETE. A lost or uncertain primary response still requires authoritative reconciliation before further writes. Removing a Cooked calendar entry recalculates its recipe last-cooked value from remaining Cooked calendar dates, or null when none remain, before grocery and publication follow-ups. Ordinary Planned removal does not change last-cooked values.
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: date
+          in: path
+          required: true
+          schema: { type: string, format: date }
+        - name: expectedPlanToken
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 46
+            pattern: '^v1\.[A-Za-z0-9_-]{43}$'
+          description: Captured opaque removalToken; supplied empty or malformed values are invalid. Omit only for legacy unguarded deletion.
+      responses:
+        '400':
+          description: Supplied expectedPlanToken is malformed
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string } } }
+        '409':
+          description: Expected supper is absent or changed; no calendar, grocery or publication mutation
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string } } }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '204':
+          description: Removal committed (or already absent for legacy unguarded deletion); grocery follow-ups may still be updating or failed
+
+  /api/schedule/lock:
+    post:
+      summary: Lock schedule for a week
+      description: Preserves all Cooked and Skipped outcomes while locking ordinary assignments. Does not recreate removed assignments or change legacy recipe-backed Skipped representation. Does not change last-cooked values. Atomically captures positive aggregate family history and clears working votes once. Retry the same votingRoundId after a lost response. Completed retries preserve later early votes. Tokenless legacy closes are accepted only for a first close or unambiguous already-closed outcome; reopened rounds require an identity and otherwise return 409.
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: votingRoundId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+          description: Identity captured from the target schedule. A stale or restored-away identity cannot close a new round.
+        - name: weekOffset
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Optional yyyy-MM-dd Monday anchoring all relative offsets and defer's next-week base. Omission captures the deployment current Monday (UTC by default). Literal source dates remain unchanged. Invalid or non-Monday references return 400 before work.
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '409':
+          description: Conflicting week, stale round, or ambiguous legacy close. Refresh the planner before a new deliberate close; no history or votes are changed.
+        '400':
+          description: Invalid or non-Monday referenceWeekStartDate; no mutation is performed.
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message: { type: string }
+
+  /api/schedule/move:
+    post:
+      summary: Move or defer a recipe in the schedule
+      description: >
+        Single protected schedule movement operation supporting three intents: swap (default, same-week),
+        tomorrow (contiguous next-day chain shift), and defer (exact-source future-week placement with
+        indefinite spillover). Unsupported intents, cross-week swap, or invalid cookedDisposition/sourceNonCooking
+        return 400 without mutation.
+        Same-week swap preserves recipe status, preparation metadata, non-cooking content, and LastCookedDate.
+        Intent tomorrow requires fromIndex and toIndex in 0..6 targeting the next calendar day, shifts the
+        contiguous occupied supper chain through all required weeks, and rejects Cooked, AwaitingConsensus, or
+        stale sources with 409.
+        Intent defer identifies the exact source by sourceDate (or weekOffset + fromIndex) and recipeId (404 on
+        mismatch, 409 on AwaitingConsensus), searches from targetWeekOffset Monday (default 1) spilling into later
+        weeks when full, supports optional sourceNonCooking, and honors cookedDisposition (reset default clears
+        Cooked status and preparation receipt and recalculates LastCookedDate; preserve retains Cooked status,
+        preparation receipt, and LastCookedDate).
+        Committed tomorrow and defer responses return moved=true, sourceDate, destinationDate,
+        affectedWeekStartDates, scheduledWeekOffset (for defer), and refreshComplete; refreshComplete=false
+        confirms committed movement with incomplete follow-ups without inviting replay.
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Optional yyyy-MM-dd Monday anchoring relative offsets. Omission captures the deployment current Monday (UTC by default). Invalid or non-Monday references return 400 before work.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoveScheduleDto' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '400':
+          description: Invalid reference, index, date, destination, intent, cookedDisposition, or disposition; no mutation.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, message]
+                properties:
+                  status: { type: integer }
+                  message: { type: string }
+        '404':
+          description: Defer source does not match the exact requested date and recipe; no mutation.
+        '409':
+          description: Tomorrow source changed, cooked or awaiting-consensus entry blocks movement, defer source is awaiting consensus, or concurrent conflict; no mutation.
+        '200':
+          description: Same-week swap completion or committed Tomorrow/defer movement; inspect moved, scheduledWeekOffset, and refreshComplete when present.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MoveScheduleResultDto'
+
+  /api/schedule/assign:
+    post:
+      summary: Assign a recipe to a schedule slot
+      description: >
+        Resolves the target as reference Monday plus seven times weekOffset plus dayIndex days.
+        The optional reference pins a started action across midnight; omission uses the deployment
+        current Monday captured at operation entry, with UTC as the default deployment timezone.
+        With requireEmpty true, an explicit reference Monday and dayIndex 0-6 are required.
+        The absence check and supper insertion are atomic; an existing supper entry returns 409
+        without calendar, plan, grocery or publication changes. Other meal slots are preserved.
+        When requireEmpty is omitted or false, replacement retains the stored entry identity, becomes Planned and clears prior preparation metadata. History for displaced explicitly prepared content is recalculated from remaining Cooked occurrences.
+        If the target slot is already occupied and falls
+        on Sunday (dayIndex 6), the displaced recipe is automatically carried forward to Monday
+        of the following week (weekOffset+1, dayIndex 0) rather than being silently dropped.
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Explicit yyyy-MM-dd Monday anchoring weekOffset. Malformed or non-Monday values return 400 before mutation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignScheduleDto' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '400':
+          description: Invalid reference Monday or guarded target (missing reference, out-of-range index/date); no calendar entry or weekly plan is changed.
+        '409':
+          description: Guarded supper target is occupied or a competing guarded insert won; no mutation or displacement.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message: { type: string }
+                      displacedRecipe:
+                        description: >
+                          Present when a previously assigned recipe was displaced by this assignment
+                          and automatically moved to another slot (e.g. carried to next week Monday).
+                        allOf:
+                          - $ref: '#/components/schemas/DisplacedRecipeDto'
+
+  /api/schedule/fill-the-gap:
+    get:
+      summary: Get recipes to fill the gap
+      description: >
+        Returns up to 5 recipe suggestions for an empty planner slot.
+        Recipes already assigned to CalendarEvents in the target week (identified by weekOffset) are excluded.
+        Results are sorted by rotation sort: LastCookedDate ASC NULLS FIRST (never-cooked recipes first),
+        then VoteCount DESC as a tiebreaker. RecipeMatches (family favourites) are returned before
+        DiscoveryRecipes fallback results.
+      parameters:
+        - name: weekOffset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+          description: >
+            Week offset from the current week (0 = this week, 1 = next week, -1 = last week).
+            Recipes already assigned to any day in the target week are excluded from results.
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Optional yyyy-MM-dd Monday anchoring all relative offsets and defer's next-week base. Omission captures the deployment current Monday (UTC by default). Literal source dates remain unchanged. Invalid or non-Monday references return 400 before work.
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '400':
+          description: Invalid or non-Monday referenceWeekStartDate; no mutation is performed.
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/ScheduleRecipeDto' }
+              example:
+                data:
+                  - id: '550e8400-e29b-41d4-a716-446655440001'
+                    name: 'Zesty Lemon Chicken'
+                    image: '/api/recipes/550e8400-e29b-41d4-a716-446655440001/hero'
+                    description: 'A bright and citrusy Mediterranean classic that comes together in minutes.'
+                    ingredients: ['Chicken breast', 'Lemon juice', 'Garlic', 'Oregano', 'Olive oil']
+                  - id: '550e8400-e29b-41d4-a716-446655440002'
+                    name: 'Gorgonzola Gnocchi'
+                    image: '/api/recipes/550e8400-e29b-41d4-a716-446655440002/hero'
+                    description: 'Rich, creamy, and sophisticated—perfect for a quick gourmet weeknight dinner.'
+                    ingredients: ['Potato gnocchi', 'Gorgonzola cheese', 'Heavy cream', 'Walnuts', 'Sage']
+
+  /api/schedule/day/{date}/prepare:
+    post:
+      operationId: prepareSupper
+      summary: Prepare the captured saved supper without moving its planned date
+      description: 'Atomically accept Planned/Locked supper identity, plan and displayed effective quantities; record deployment-local actual date and UTC time and freeze portions. Exact matching retries return the original stored outcome before checking current defaults/source, without another history write. A different preparation context or stale/recreated occurrence returns 409 without mutation. Committed preparation survives publication failure. Unknown replies require an authoritative occurrence reread before another mutation. Legacy Cooked entries without preparation metadata are not fabricated preparations.'
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrepareSupperRequest' }
+      responses:
+        '200':
+          description: Confirmed stored preparation outcome, including exact matching retries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PrepareSupperResult' }
+        '400': { description: 'Invalid date, identity or captured guard' }
+        '401': { description: Unauthorized }
+        '409': { description: 'Captured occurrence, plan, effective quantities or preparation context changed; no mutation' }
+
+        '412':
+          description: Demo generation absent or stale; refresh without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/schedule/day/{date}/validate:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        schema: { type: string, format: date }
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Validate a scheduled day (Cooked/Skipped)
+      description: 'The path date remains literal. Today cooking and Order In callers select it from authoritative deployment calendar context at action start; browser timezone does not select the date. With status 2 and recipeId, records the viewed recipe cooking history at the captured UTC operation instant even if it is not scheduled, while preserving any later actual preparation time from an explicitly prepared Cooked occurrence. Legacy calendar-date fallbacks and earlier legacy-only history do not replace that captured instant. Ordinary validation without nonCooking serializes its occurrence read/check/write with guarded preparation. Owned primary transactions commit and dispose before publication; a matched already prepared occurrence is not recorded again. The scheduled meal is marked cooked only when its recipe ID matches. Existing stored civil dates and midnight-UTC history anchors are not migrated.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ValidationDto' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '404':
+          description: Recipe not found
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      mealMarkedCooked: { type: boolean, description: 'True only when the scheduled meal was marked cooked.' }
+                      message: { type: string }
+
+        '400':
+          description: Invalid non-cooking kind, label, or validation status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, message]
+                properties:
+                  status: { type: integer }
+                  message: { type: string }
+        '409':
+          description: The date is now occupied by a recipe or another non-skipped entry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, message]
+                properties:
+                  status: { type: integer }
+                  message: { type: string }
+
+  /api/schedule/{weekOffset}/smart-defaults:
+    get:
+      summary: Get smart defaults for a week
+      parameters:
+        - name: weekOffset
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Optional yyyy-MM-dd Monday anchoring all relative offsets and defer's next-week base. Omission captures the deployment current Monday (UTC by default). Literal source dates remain unchanged. Invalid or non-Monday references return 400 before work.
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '400':
+          description: Invalid or non-Monday referenceWeekStartDate; no mutation is performed.
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/SmartDefaultsDto' }
+                example:
+                  data:
+                    weekOffset: 0
+                    weekStartDate: '2026-05-04'
+                    familySize: 4
+                    consensusThreshold: 3
+                    preSelectedRecipes:
+                      - recipeId: '660e8400-e29b-41d4-a716-446655440001'
+                        name: 'Saturday Night Tacos'
+                        heroImageUrl: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47'
+                        voteCount: 4
+                        familySize: 4
+                        unanimousVote: true
+                        dayIndex: 5
+                        isLocked: false
+                    openSlots:
+                      - dayIndex: 1
+                      - dayIndex: 3
+                    consensusRecipesCount: 1
+
+  /api/schedule/{weekOffset}/grocery/item:
+    patch:
+      summary: Guarded recipe-row check
+      description: >-
+        Requires the captured absolute Monday and authoritative row version.
+        Names cannot identify checks; missing identity/version returns 409 upgrade_required.
+        Offset and captured reference must resolve the supplied week. A PostgreSQL-coordinated
+        commit retains unrelated rows and stores the mutation ID, request and outcome atomically.
+        Identical retries replay the saved outcome; changed input under the same ID conflicts.
+        Versions are unsigned-64 decimal strings. Publish after commit; lost replies require
+        reread before replay. Extras retain their independent occurrence endpoint.
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: weekOffset
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          description: Captured reference Monday; invalid or non-Monday values return 400 before mutation.
+          schema: { type: string, format: date }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GroceryItemMutation' }
+      responses:
+        '400':
+          description: Invalid captured reference Monday or unsupported absolute week
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '409':
+          description: Missing identity/version, stale row/list, wrong absolute week, mutation reuse or unexpected legacy active list; no stale intent applies
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroceryMutationConflict' }
+        '200':
+          description: Committed authoritative outcome or identical saved replay
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroceryMutationResult' }
+
+  /api/schedule/{weekOffset}/grocery:
+    patch:
+      summary: Guarded bulk replacement
+      description: >-
+        Requires the captured absolute Monday and authoritative list version.
+        Names cannot identify checks; missing identity/version returns 409 upgrade_required.
+        Offset and captured reference must resolve the supplied week. A PostgreSQL-coordinated
+        commit retains unrelated rows and stores the mutation ID, request and outcome atomically.
+        Identical retries replay the saved outcome; changed input under the same ID conflicts.
+        Versions are unsigned-64 decimal strings. Publish after commit; lost replies require
+        reread before replay. Extras retain their independent occurrence endpoint.
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: weekOffset
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          description: Captured reference Monday; invalid or non-Monday values return 400 before mutation.
+          schema: { type: string, format: date }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GroceryBulkMutation' }
+      responses:
+        '400':
+          description: Invalid captured reference Monday or unsupported absolute week
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '409':
+          description: Missing identity/version, stale row/list, wrong absolute week, mutation reuse or unexpected legacy active list; no stale intent applies
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroceryMutationConflict' }
+        '200':
+          description: Committed authoritative outcome or identical saved replay
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/GroceryMutationResult' }

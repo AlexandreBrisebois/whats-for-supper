@@ -75,19 +75,19 @@ flowchart TD
 
 ## Task responsibilities
 
-| Task                                | Processor                          | Responsibility                                                                                                     |
-| ----------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `prune`                             | `PruneWorkflows`                   | Delete completed/failed workflow instances older than 7 days.                                                      |
-| `backup`                            | `StartWorkflow`                    | Start the existing `db-backup` workflow instead of duplicating backup logic.                                       |
-| `maintenance`                       | `ProcessMaintenanceCommands`       | Process up to 50 due maintenance commands.                                                                         |
-| `prune-maintenance-commands`        | `PruneMaintenanceCommands`         | After processing, delete at most 500 completed/skipped commands whose completion time is at least 30 UTC days old. |
-| `finalize-overdue-meals`            | `FinalizeOverdueMeals`             | Mark missed planned meals from earlier civil days as cooked.                                                       |
-| `rollover-grocery-extras`           | `RolloverGroceryExtras`            | Carry unchecked grocery extras forward into the current week.                                                      |
-| `reconcile-search`                  | `StartWorkflow`                    | Trigger `search-reconciliation` for missing or stale search sidecars.                                              |
-| `reconcile-recipe-rotation`         | `ReconcileRecipeRotation`          | Pause recently cooked recipes and restore eligible ones after cooldown (`finalize-overdue-meals` dependency).      |
-| `materialize-recipe-search-filters` | `MaterializeRecipeSearchFilters`   | Refresh materialized search filter flags after overdue meal finalization.                                          |
-| `report`                            | `GenerateDreamingReport`           | Write `DATA_ROOT/reports/dreaming-yyyy-MM-dd.md`.                                                                  |
-| `reschedule`                        | `StartWorkflow`                    | Start a new `dreaming` instance scheduled by `DREAMING_CRON_UTC`.                                                  |
+| Task                                | Processor                        | Responsibility                                                                                                     |
+| ----------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `prune`                             | `PruneWorkflows`                 | Delete completed/failed workflow instances older than 7 days.                                                      |
+| `backup`                            | `StartWorkflow`                  | Start the existing `db-backup` workflow instead of duplicating backup logic.                                       |
+| `maintenance`                       | `ProcessMaintenanceCommands`     | Process up to 50 due maintenance commands.                                                                         |
+| `prune-maintenance-commands`        | `PruneMaintenanceCommands`       | After processing, delete at most 500 completed/skipped commands whose completion time is at least 30 UTC days old. |
+| `finalize-overdue-meals`            | `FinalizeOverdueMeals`           | Mark missed planned meals from earlier civil days as cooked.                                                       |
+| `rollover-grocery-extras`           | `RolloverGroceryExtras`          | Carry unchecked grocery extras forward into the current week.                                                      |
+| `reconcile-search`                  | `StartWorkflow`                  | Trigger `search-reconciliation` for missing or stale search sidecars.                                              |
+| `reconcile-recipe-rotation`         | `ReconcileRecipeRotation`        | Pause recently cooked recipes and restore eligible ones after cooldown (`finalize-overdue-meals` dependency).      |
+| `materialize-recipe-search-filters` | `MaterializeRecipeSearchFilters` | Refresh materialized search filter flags after overdue meal finalization.                                          |
+| `report`                            | `GenerateDreamingReport`         | Write `DATA_ROOT/reports/dreaming-yyyy-MM-dd.md`.                                                                  |
+| `reschedule`                        | `StartWorkflow`                  | Start a new `dreaming` instance scheduled by `DREAMING_CRON_UTC`.                                                  |
 
 ## Report output
 

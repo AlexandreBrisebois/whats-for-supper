@@ -65,9 +65,10 @@ mean the app has started.
 Then open your **HTTPS address**, such as `https://supper.example.com`, in your browser.
 
 When asked for the **family passphrase**, use the `HEARTH_SECRET` value saved in
-`.env` in your installation folder (setup generates a 64-character hex string by
-default; you can change it to a memorable passphrase in `.env` and recreate the
-`api` and `pwa` containers if you prefer). Open `.env` privately on your server,
+`.env` in your installation folder (setup generates a temporary random
+ingredient passphrase such as `garlic-basil-pasta` by default; update
+`HEARTH_SECRET` in `.env` to your own household passphrase and recreate the `api`
+and `pwa` containers before sharing access). Open `.env` privately on your server,
 copy only the value after `HEARTH_SECRET=`, then close it. The family
 passphrase is different from the administrator PIN. Share it only with your
 household.

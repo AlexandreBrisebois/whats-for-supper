@@ -1,115 +1,34 @@
-// Feature: grocery-section-categorization
-// Task 7.4: Unit tests for aisleOrder.ts
-
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { DEFAULT_AISLE_ORDER, VALID_SECTIONS, normalizeAisleOrder } from './aisleOrder';
 
 describe('aisleOrder', () => {
-  const originalEnv = process.env.NEXT_PUBLIC_AISLE_ORDER;
-
-  beforeEach(() => {
-    // Clear module cache to force re-evaluation of the module with new env vars
-    vi.resetModules();
+  it('exports all 10 canonical GrocerySection values in VALID_SECTIONS and DEFAULT_AISLE_ORDER', () => {
+    expect(VALID_SECTIONS).toHaveLength(10);
+    expect(DEFAULT_AISLE_ORDER).toHaveLength(10);
+    expect(new Set(DEFAULT_AISLE_ORDER)).toEqual(new Set(VALID_SECTIONS));
   });
 
-  afterEach(() => {
-    // Restore original env var
-    if (originalEnv === undefined) {
-      delete process.env.NEXT_PUBLIC_AISLE_ORDER;
-    } else {
-      process.env.NEXT_PUBLIC_AISLE_ORDER = originalEnv;
+  it.each([null, undefined, '', 42, true, {}, { sections: null }, { sections: [] }, []])(
+    'falls back to a fresh copy of DEFAULT_AISLE_ORDER for %j',
+    (input) => {
+      const result = normalizeAisleOrder(input);
+      expect(result).toEqual(DEFAULT_AISLE_ORDER);
+      expect(result).not.toBe(DEFAULT_AISLE_ORDER);
     }
+  );
+
+  it('falls back to DEFAULT_AISLE_ORDER when input contains zero valid sections', () => {
+    expect(normalizeAisleOrder(['Unknown', 'Foo'])).toEqual(DEFAULT_AISLE_ORDER);
+    expect(normalizeAisleOrder({ sections: ['Unknown', 123, null] })).toEqual(DEFAULT_AISLE_ORDER);
   });
 
-  it('returns the default order when NEXT_PUBLIC_AISLE_ORDER is not set', async () => {
-    delete process.env.NEXT_PUBLIC_AISLE_ORDER;
-    const { AISLE_ORDER, DEFAULT_AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual(DEFAULT_AISLE_ORDER);
+  it('accepts a full custom permutation array', () => {
+    const reversed = [...DEFAULT_AISLE_ORDER].reverse();
+    expect(normalizeAisleOrder(reversed)).toEqual(reversed);
   });
 
-  it('returns the default order when NEXT_PUBLIC_AISLE_ORDER is empty', async () => {
-    process.env.NEXT_PUBLIC_AISLE_ORDER = '';
-    const { AISLE_ORDER, DEFAULT_AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual(DEFAULT_AISLE_ORDER);
-  });
-
-  it('returns the default order when NEXT_PUBLIC_AISLE_ORDER is whitespace-only', async () => {
-    process.env.NEXT_PUBLIC_AISLE_ORDER = '   ';
-    const { AISLE_ORDER, DEFAULT_AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual(DEFAULT_AISLE_ORDER);
-  });
-
-  it('returns the parsed order when NEXT_PUBLIC_AISLE_ORDER is valid', async () => {
-    process.env.NEXT_PUBLIC_AISLE_ORDER =
-      'Produce,Meat,Dairy & Eggs,Frozen,Bakery,Pantry,Beverages,Deli,Seafood,Grocery';
-    const { AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual([
-      'Produce',
-      'Meat',
-      'Dairy & Eggs',
-      'Frozen',
-      'Bakery',
-      'Pantry',
-      'Beverages',
-      'Deli',
-      'Seafood',
-      'Grocery',
-    ]);
-  });
-
-  it('returns the parsed order when NEXT_PUBLIC_AISLE_ORDER has extra whitespace', async () => {
-    process.env.NEXT_PUBLIC_AISLE_ORDER = ' Produce , Meat , Dairy & Eggs ';
-    const { AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual(['Produce', 'Meat', 'Dairy & Eggs']);
-  });
-
-  it('falls back to default and warns when NEXT_PUBLIC_AISLE_ORDER contains one unknown section', async () => {
-    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    process.env.NEXT_PUBLIC_AISLE_ORDER = 'Produce,UnknownSection,Meat';
-    const { AISLE_ORDER, DEFAULT_AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual(DEFAULT_AISLE_ORDER);
-    expect(consoleWarnSpy).toHaveBeenCalledWith(
-      expect.stringContaining(
-        'NEXT_PUBLIC_AISLE_ORDER contains unrecognised section(s): "UnknownSection"'
-      )
-    );
-    consoleWarnSpy.mockRestore();
-  });
-
-  it('falls back to default and warns when NEXT_PUBLIC_AISLE_ORDER contains multiple unknown sections', async () => {
-    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    process.env.NEXT_PUBLIC_AISLE_ORDER = 'Produce,BadSection1,Meat,BadSection2';
-    const { AISLE_ORDER, DEFAULT_AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual(DEFAULT_AISLE_ORDER);
-    expect(consoleWarnSpy).toHaveBeenCalledWith(
-      expect.stringContaining(
-        'NEXT_PUBLIC_AISLE_ORDER contains unrecognised section(s): "BadSection1", "BadSection2"'
-      )
-    );
-    consoleWarnSpy.mockRestore();
-  });
-
-  it('falls back to default and warns when NEXT_PUBLIC_AISLE_ORDER is entirely invalid', async () => {
-    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    process.env.NEXT_PUBLIC_AISLE_ORDER = 'InvalidSection1,InvalidSection2';
-    const { AISLE_ORDER, DEFAULT_AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual(DEFAULT_AISLE_ORDER);
-    expect(consoleWarnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('NEXT_PUBLIC_AISLE_ORDER contains unrecognised section(s)')
-    );
-    consoleWarnSpy.mockRestore();
-  });
-
-  it('accepts a partial list of valid sections', async () => {
-    process.env.NEXT_PUBLIC_AISLE_ORDER = 'Produce,Meat,Pantry';
-    const { AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual(['Produce', 'Meat', 'Pantry']);
-  });
-
-  it('accepts all valid sections in a custom order', async () => {
-    process.env.NEXT_PUBLIC_AISLE_ORDER =
-      'Grocery,Beverages,Pantry,Frozen,Dairy & Eggs,Seafood,Meat,Bakery,Deli,Produce';
-    const { AISLE_ORDER } = await import('./aisleOrder');
-    expect(AISLE_ORDER).toEqual([
+  it('accepts a { sections: string[] } object payload', () => {
+    const custom = [
       'Grocery',
       'Beverages',
       'Pantry',
@@ -120,6 +39,32 @@ describe('aisleOrder', () => {
       'Bakery',
       'Deli',
       'Produce',
+    ];
+    expect(normalizeAisleOrder({ sections: custom })).toEqual(custom);
+  });
+
+  it('filters invalid entries, deduplicates preserving first occurrence, and appends omitted sections in default order', () => {
+    const result = normalizeAisleOrder({
+      sections: ['Pantry', 'Invalid', 'Produce', 'Pantry', 99, 'Bakery', 'Produce'],
+    });
+
+    expect(result).toEqual([
+      'Pantry',
+      'Produce',
+      'Bakery',
+      'Deli',
+      'Meat',
+      'Seafood',
+      'Dairy & Eggs',
+      'Frozen',
+      'Beverages',
+      'Grocery',
     ]);
+  });
+
+  it('does not expose static AISLE_ORDER or read NEXT_PUBLIC_AISLE_ORDER', async () => {
+    const mod = (await import('./aisleOrder')) as Record<string, unknown>;
+    expect(mod.AISLE_ORDER).toBeUndefined();
+    expect(mod.parseAisleOrder).toBeUndefined();
   });
 });

@@ -142,15 +142,15 @@ sequenceDiagram
 
 ## Client vs Server Domain Boundary
 
-| Concern                 | Owner                             | Notes                                                         |
-| ----------------------- | --------------------------------- | ------------------------------------------------------------- |
-| Today's recipe          | `todayStore` (client)             | Optimistic-first; server is the authority after sync          |
-| Today's status (0/2/3)  | `todayStore` (client)             | Seeded from SSR; server is always authoritative for 2/3       |
-| GOTO recipe readiness   | `gotoStore` + SSE `recipe_ready` | Hydrated from `GET /api/goto/active` and updated live via SSE     |
-| Week schedule (planner) | Planner page (local state)        | todayStore only owns today's slot                             |
-| Family settings         | `familyStore` (Zustand)           | Unchanged                                                     |
-| Voting / lock state     | `plannerStore` (Zustand)          | Unchanged                                                     |
-| SSR cache               | Next.js / `serverFetch`           | Initial page load only; not in critical path after mount      |
+| Concern                 | Owner                            | Notes                                                         |
+| ----------------------- | -------------------------------- | ------------------------------------------------------------- |
+| Today's recipe          | `todayStore` (client)            | Optimistic-first; server is the authority after sync          |
+| Today's status (0/2/3)  | `todayStore` (client)            | Seeded from SSR; server is always authoritative for 2/3       |
+| GOTO recipe readiness   | `gotoStore` + SSE `recipe_ready` | Hydrated from `GET /api/goto/active` and updated live via SSE |
+| Week schedule (planner) | Planner page (local state)       | todayStore only owns today's slot                             |
+| Family settings         | `familyStore` (Zustand)          | Unchanged                                                     |
+| Voting / lock state     | `plannerStore` (Zustand)         | Unchanged                                                     |
+| SSR cache               | Next.js / `serverFetch`          | Initial page load only; not in critical path after mount      |
 
 ---
 

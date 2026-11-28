@@ -126,6 +126,7 @@ class HarnessIdentityTests(unittest.TestCase):
             (['pwa/source.ts', 'Taskfile.yml'], ['test:agent'], False),
             (['unknown.bin'], ['test:agent'], False),
             (['specs/openapi.yaml'], ['test:agent'], False),
+            (['specs/openapi/paths/recipes.yaml'], ['test:agent'], False),
             (['docs/help.md'], ['documentation'], False),
             (['Taskfile.yml'], ['test:agent', 'new-check'], False),
         ]:
@@ -189,7 +190,7 @@ class HarnessIdentityTests(unittest.TestCase):
         self.assertEqual(results['test:agent']['status'], 'not-run')
 
     def test_application_and_unknown_verification_keep_full_identity(self):
-        for path in ['pwa/source.ts', 'specs/openapi.yaml', 'unknown.bin']:
+        for path in ['pwa/source.ts', 'specs/openapi.yaml', 'specs/openapi/paths/recipes.yaml', 'unknown.bin']:
             with self.subTest(path=path), \
                  mock.patch.object(finish, 'identity', return_value='full') as full, \
                  mock.patch.object(finish, 'harness_identity', side_effect=AssertionError('must use full runtime')), \

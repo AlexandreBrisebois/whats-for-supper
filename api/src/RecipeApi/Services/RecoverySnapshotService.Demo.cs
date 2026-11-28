@@ -170,7 +170,7 @@ public partial class RecoverySnapshotService
                     row["is_discoverable"] = row["is_ready"]!.GetValue<bool>() && RecipeRotation.Suitable(recipe) && !recipe.RotationHumanOff;
                 }
             }
-        if (table == "family_settings" && values.Any(row => row!["key"]!.GetValue<string>() is not ("family_goto" or SupperServingsService.DefaultKey)
+        if (table == "family_settings" && values.Any(row => row!["key"]!.GetValue<string>() is not ("family_goto" or SupperServingsService.DefaultKey or SettingsService.AisleOrderKey)
             && !(currentFormat && row["key"]!.GetValue<string>() == "food_vocabulary_publication")))
             throw new InvalidDataException("Unclassified household setting; declare ownership before demo capture/reset.");
         return values.ToJsonString();
@@ -250,6 +250,10 @@ public partial class RecoverySnapshotService
             if (row.GetProperty("key").GetString() == SupperServingsService.DefaultKey)
             {
                 SupperServingsService.ValidateDefaultSetting(value);
+                continue;
+            }
+            if (row.GetProperty("key").GetString() == SettingsService.AisleOrderKey)
+            {
                 continue;
             }
             if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)

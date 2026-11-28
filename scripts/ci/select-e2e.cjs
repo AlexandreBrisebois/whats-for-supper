@@ -16,7 +16,7 @@ function selectSuites(files, full = false) {
   const selected = new Set();
   for (const file of files) {
     if (!file) continue;
-    if (file === '.nvmrc' || file === 'specs/openapi.yaml' ||
+    if (file === '.nvmrc' || file === 'specs/openapi.yaml' || file.startsWith('specs/openapi/') ||
         file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/')) return all;
     if (!file.startsWith('pwa/')) continue;
     const spec = /^pwa\/e2e\/(.+)\.spec\.ts$/.exec(file);

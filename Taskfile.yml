@@ -244,6 +244,16 @@ tasks:
   # CODE GENERATION
   # ============================================================================
 
+  openapi:bundle:
+    desc: "📦 Bundle modular OpenAPI spec partials into specs/openapi.yaml"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/bundle_openapi.py bundle'
+
+  openapi:check:
+    desc: "🔍 Verify specs/openapi.yaml matches modular OpenAPI spec partials"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/bundle_openapi.py check'
+
   gen:client:
     desc: "🔄 Regenerate Kiota API client from specs/openapi.yaml"
     summary: |
@@ -251,6 +261,7 @@ tasks:
       runtime, non-interactive clean output, and a one-shot timeout.
     dir: pwa
     cmds:
+      - task: openapi:bundle
       - npm run api:generate
 
   gen:client:sync:
@@ -264,6 +275,7 @@ tasks:
   gen:client:check:
     desc: "🔍 Verify Kiota client is up to date (non-destructive check)"
     cmds:
+      - task: openapi:check
       - '"{{.PYTHON}}" -B scripts/agent/kiota_client.py check'
 
   # ============================================================================

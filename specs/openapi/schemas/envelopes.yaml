@@ -1,0 +1,6 @@
+    # --- Envelopes ---
+    SuccessWrapped:
+      type: object
+      properties:
+        data:
+          type: object

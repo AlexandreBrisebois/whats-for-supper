@@ -47,7 +47,7 @@ class OpenSpecClassificationTests(unittest.TestCase):
         run.assert_not_called()
 
     def test_runtime_contracts_and_unknown_files_remain_conservative(self):
-        for path in ['openspec/changes/example/migration.sql', 'specs/openapi.yaml']:
+        for path in ['openspec/changes/example/migration.sql', 'specs/openapi.yaml', 'specs/openapi/paths/recipes.yaml']:
             with self.subTest(path=path):
                 self.assertEqual(finish.classes_for([path]), {'contract'})
                 self.assertIn('database-behavior', finish.checks_for([path]))
@@ -60,7 +60,7 @@ class OpenSpecClassificationTests(unittest.TestCase):
 
     def test_planning_files_do_not_reduce_mixed_application_or_contract_checks(self):
         planning = ['openspec/config.yaml', 'openspec/changes/example/.openspec.yaml']
-        for path in ['pwa/src/lib/api/generated/models/example.ts', 'specs/openapi.yaml']:
+        for path in ['pwa/src/lib/api/generated/models/example.ts', 'specs/openapi.yaml', 'specs/openapi/paths/recipes.yaml']:
             with self.subTest(path=path):
                 self.assertTrue(set(finish.checks_for([path])) <= set(finish.checks_for(planning + [path])))
                 self.assertTrue(test_ops.build_impact_plan(planning + [path]).run_all)

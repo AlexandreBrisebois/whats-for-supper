@@ -9,7 +9,6 @@ const eslintConfig = [
       'build/',
       '.env*',
       'src/lib/api/generated/**',
-      '.kiota-check/**',
       'coverage/**',
       'playwright-report/**',
       'test-results/**',

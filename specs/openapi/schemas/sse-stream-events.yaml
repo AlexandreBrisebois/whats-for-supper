@@ -1,0 +1,167 @@
+    # --- SSE Stream Events ---
+    # Base discriminated union for all SSE event payloads.
+    # EventSource delivers these as JSON in the `data:` field of each SSE frame.
+    ScheduleStreamEvent:
+      type: object
+      required: [type]
+      discriminator:
+        propertyName: type
+        mapping:
+          connected: '#/components/schemas/ConnectedEvent'
+          demo_reset: '#/components/schemas/DemoResetEvent'
+          slot_updated: '#/components/schemas/SlotUpdatedEvent'
+          week_updated: '#/components/schemas/WeekUpdatedEvent'
+          vote_updated: '#/components/schemas/VoteUpdatedEvent'
+          smart_defaults_updated: '#/components/schemas/SmartDefaultsUpdatedEvent'
+          voting_session_updated: '#/components/schemas/VotingSessionUpdatedEvent'
+          fill_the_gap_invalidated: '#/components/schemas/FillTheGapInvalidatedEvent'
+          recipe_ready: '#/components/schemas/RecipeReadyEvent'
+          recipe_failed: '#/components/schemas/RecipeFailedEvent'
+          grocery_updated: '#/components/schemas/GroceryUpdatedEvent'
+          grocery_extras_updated: '#/components/schemas/GroceryExtrasUpdatedEvent'
+          discovery_nudge: '#/components/schemas/DiscoveryNudgeEvent'
+      properties:
+        type: { type: string }
+
+    ConnectedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [schedule]
+          properties:
+            schedule: { $ref: '#/components/schemas/ScheduleDays' }
+            demoGeneration: { type: [string, 'null'], format: uuid }
+
+    DemoResetEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [generation]
+          properties:
+            generation: { type: string, format: uuid }
+
+    GroceryExtrasUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [weekStartDate, groceryExtras]
+          properties:
+            weekStartDate: { type: string, format: date, description: Absolute Monday owning the authoritative occurrences. }
+            groceryExtras:
+              type: array
+              items: { $ref: '#/components/schemas/GroceryExtraDto' }
+
+    SlotUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [date, status]
+          properties:
+            date: { type: string, format: date }
+            occurrenceId: { type: [string, 'null'], format: uuid, description: Persisted supper identity; null for an empty date. }
+            recipe:
+              oneOf:
+                - $ref: '#/components/schemas/ScheduleRecipeDto'
+                - type: 'null'
+            status: { type: integer, description: '0: Planned, 1: Locked, 2: Cooked, 3: Skipped' }
+            nonCooking:
+              nullable: true
+              allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
+
+    WeekUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [schedule]
+          properties:
+            schedule: { $ref: '#/components/schemas/ScheduleDays' }
+            echoSeq:
+              type: integer
+              description: Optional move sequence echoed back for optimistic drag reconciliation.
+
+    VoteUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [recipeId, voteCount]
+          properties:
+            recipeId: { type: string, format: uuid }
+            voteCount: { type: integer }
+
+    SmartDefaultsUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [weekOffset, defaults]
+          properties:
+            weekOffset: { type: integer }
+            defaults: { $ref: '#/components/schemas/SmartDefaultsDto' }
+
+    VotingSessionUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [session]
+          properties:
+            session: { $ref: '#/components/schemas/VotingSessionSnapshot' }
+
+    FillTheGapInvalidatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          properties:
+            allWeeks: { type: boolean, description: When true, refresh Discovery and suggestions for every planning week. Otherwise weekStartDate and weekOffset identify the affected week. }
+            weekOffset: { type: integer }
+            weekStartDate: { type: string, format: date, description: Absolute Monday; consumers map it before relative offset guards. }
+
+    RecipeReadyEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [recipeId, name]
+          properties:
+            recipeId: { type: string, format: uuid }
+            name: { type: string }
+            imageUrl: { type: string, nullable: true }
+
+    RecipeFailedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [recipeId, workflowInstanceId, errorMessage, failedStep]
+          properties:
+            recipeId: { type: string, format: uuid }
+            workflowInstanceId: { type: string, format: uuid }
+            errorMessage: { type: string }
+            failedStep: { type: string }
+            partialData:
+              type: object
+              nullable: true
+              properties:
+                name: { type: string, nullable: true }
+                imageUrl: { type: string, nullable: true }
+
+    GroceryUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [weekStartDate, weekOffset, groceryState, groceryListVersion, groceryItems, presentationVersion, presentationEpoch]
+          properties:
+            presentationVersion: { $ref: '#/components/schemas/GroceryPresentationVersion' }
+            presentationEpoch: { type: string, format: uuid }
+            weekOffset: { type: integer }
+            weekStartDate: { type: string, format: date, description: Absolute Monday; consumers map it before relative offset guards. }
+            groceryListVersion: { type: string, pattern: '^[1-9][0-9]{0,19}$' }
+            groceryItems: { type: array, items: { $ref: '#/components/schemas/GroceryLineItemDto' } }
+            groceryState:
+              type: object
+              additionalProperties: { type: boolean }
+
+    DiscoveryNudgeEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [nextFoodGroup, reason]
+          properties:
+            nextFoodGroup: { type: [string, 'null'], description: 'The most under-represented food group, or null when isBalanced' }
+            reason: { type: string, description: 'Plain-language explanation of the nudge' }

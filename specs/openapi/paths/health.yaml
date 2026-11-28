@@ -1,0 +1,13 @@
+  /api/health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          headers:
+            X-Demo-Generation:
+              $ref: '#/components/headers/DemoGeneration'
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthCheckResponse' }

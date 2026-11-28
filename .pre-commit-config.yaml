@@ -32,7 +32,7 @@ repos:
         name: Static API contract and mock checks
         language: system
         entry: task check:contracts
-        files: ^(api/|specs/openapi\.yaml$|pwa/e2e/|scripts/agent/(api_tools|drift|drift_mocks)\.py$)
+        files: ^(api/|specs/openapi(/.*|\.yaml)$|pwa/e2e/|scripts/agent/(api_tools|drift|drift_mocks)\.py$)
         stages: [pre-commit]
         pass_filenames: false
 
@@ -40,7 +40,7 @@ repos:
         name: Generated API client check
         language: system
         entry: task gen:client:check
-        files: ^(specs/openapi\.yaml$|pwa/src/lib/api/generated/|scripts/agent/kiota_client\.py$)
+        files: ^(specs/openapi(/.*|\.yaml)$|pwa/src/lib/api/generated/|scripts/agent/kiota_client\.py$)
         stages: [pre-commit]
         pass_filenames: false
 

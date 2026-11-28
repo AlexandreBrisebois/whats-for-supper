@@ -86,9 +86,9 @@ jobs:
           }
           echo "pipeline=$(selected '^(\.github/workflows/|scripts/ci/|scripts/release/|release-template/synology/|pwa/playwright\.config\.ts$|scripts/agent/(docker_smoke|dockerhub_release|install_identity)\.py$|scripts/agent/tests/(test_ci_candidates|test_docker_smoke|test_dockerhub_release|test_workflow_security|test_install_identity|test_install_bundle)\.py$)')" >> "$GITHUB_OUTPUT"
           echo "e2e-suites=$(printf '%s\n' "$files" | node scripts/ci/select-e2e.cjs)" >> "$GITHUB_OUTPUT"
-          echo "api=$(selected '^(api/|specs/openapi\.yaml$|scripts/requirements\.txt$|scripts/agent/(api_tools|drift)\.py$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
-          echo "pwa=$(selected '^(pwa/|\.nvmrc$|scripts/ci/|specs/openapi\.yaml$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
-          echo "contract=$(selected '^(api/|pwa/|specs/openapi\.yaml$|scripts/requirements\.txt$|scripts/agent/(api_tools|drift)\.py$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
+          echo "api=$(selected '^(api/|specs/openapi(/.*|\.yaml)$|scripts/requirements\.txt$|scripts/agent/(api_tools|drift)\.py$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
+          echo "pwa=$(selected '^(pwa/|\.nvmrc$|scripts/ci/|specs/openapi(/.*|\.yaml)$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
+          echo "contract=$(selected '^(api/|pwa/|specs/openapi(/.*|\.yaml)$|scripts/requirements\.txt$|scripts/agent/(api_tools|drift)\.py$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
           echo "docker=$(selected '^(api/database/|api/src/RecipeApi/(Data|Models)/|api/Dockerfile$|pwa/Dockerfile$|docker/|release-template/synology/compose\.yaml$|Taskfile\.yml$|scripts/requirements\.txt$|scripts/agent/docker_smoke\.py$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
 
   pipeline-tests:
@@ -237,6 +237,8 @@ jobs:
           python-version: '3.x'
       - name: Install Python dependencies
         run: python3 -m pip install -r scripts/requirements.txt
+      - name: Verify bundled OpenAPI spec
+        run: python3 -B scripts/agent/bundle_openapi.py check
       - name: Verify API ↔ Spec ↔ Mock parity
         run: python3 scripts/agent/api_tools.py
         env:

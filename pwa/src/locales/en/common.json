@@ -502,7 +502,24 @@
       "Vegetables": "Vegetables",
       "Dairy": "Dairy"
     },
-    "knownSubtotal": "{{amount}} known"
+    "knownSubtotal": "{{amount}} known",
+    "aisleOrder": {
+      "triggerAria": "Store aisle order",
+      "title": "Store aisle order",
+      "subtitle": "Applies for the whole household",
+      "close": "Close aisle order",
+      "done": "Done",
+      "listLabel": "Grocery aisles",
+      "loading": "Loading aisle order…",
+      "holdToMove": "Hold to drag {{aisle}}",
+      "dragInstructions": "Hold to drag {{aisle}}, or use the Up and Down arrow keys to reorder.",
+      "reset": "Reset to default",
+      "saving": "Saving order…",
+      "saved": "Saved",
+      "loadError": "Couldn't load your saved aisle order.",
+      "saveError": "Couldn't save order. Reverted.",
+      "retry": "Retry"
+    }
   },
   "cook": {
     "stepAmountsUncertain": "Some step amounts remain as written. Review the step or consult the original recipe.",

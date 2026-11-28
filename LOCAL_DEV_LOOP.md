@@ -75,17 +75,17 @@ task verify -- <complete-task-paths>
 
 Run `task -l` for the complete list. Daily essentials:
 
-| Task | Purpose |
-| --- | --- |
-| `task dev:db` / `task dev:api` / `task dev:pwa` | Local DB + hot-reload API (`:9001`) and PWA (`:3000`) |
-| `task up` / `task down` / `task health` | Start, stop, or check the full Docker Compose stack |
-| `task migrate` / `task seed` | Run `psqldef` + `compatibility.sql` migrations / seed recipes |
-| `task test:api` / `task test:unit` / `task test:e2e` | API tests, Vitest unit tests, Playwright E2E |
-| `task test:database` | Isolated real-PostgreSQL test suite |
-| `task test:smoke -- --isolated` | Disposable Docker smoke check |
-| `task gen:client` | Regenerate Kiota TypeScript client from `specs/openapi.yaml` |
-| `task review` | Read-only contracts + lint + typecheck + unit + agent + API checks |
-| `task dev:kill` / `task test:kill` | Clear lingering API/PWA or Playwright/Vitest processes |
+| Task                                                 | Purpose                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `task dev:db` / `task dev:api` / `task dev:pwa`      | Local DB + hot-reload API (`:9001`) and PWA (`:3000`)                                             |
+| `task up` / `task down` / `task health`              | Start, stop, or check the full Docker Compose stack                                               |
+| `task migrate` / `task seed`                         | Run `psqldef` + `compatibility.sql` migrations / seed recipes                                     |
+| `task test:api` / `task test:unit` / `task test:e2e` | API tests, Vitest unit tests, Playwright E2E                                                      |
+| `task test:database`                                 | Isolated real-PostgreSQL test suite                                                               |
+| `task test:smoke -- --isolated`                      | Disposable Docker smoke check                                                                     |
+| `task gen:client`                                    | Bundle `specs/openapi/` partials into `specs/openapi.yaml` and regenerate Kiota TypeScript client |
+| `task review`                                        | Read-only contracts + lint + typecheck + unit + agent + API checks                                |
+| `task dev:kill` / `task test:kill`                   | Clear lingering API/PWA or Playwright/Vitest processes                                            |
 
 ---
 
@@ -94,4 +94,4 @@ Run `task -l` for the complete list. Daily essentials:
 - **PWA/API routing behind Traefik:** Both PWA and API share `http://pwa.wfs.localhost` (`PathPrefix(/api)` goes to `api:9001`). Do not set `NEXT_PUBLIC_API_BASE_URL=http://api.wfs.localhost`; keep it empty for Traefik, or `http://localhost:9001` only when hitting the native API directly.
 - **Port conflicts or stale test servers:** Run `task dev:kill` and `task test:kill` before re-running `test:e2e` or `dev:pwa`.
 - **Database schema drift:** Run `task migrate` after pulling changes to `api/database/schema.sql` or `compatibility.sql`.
-- **Stuck OpenAPI / Kiota client mismatch:** Run `task gen:client` after editing `specs/openapi.yaml`, or `task check:contracts` to inspect drift.
+- **Stuck OpenAPI / Kiota client mismatch:** Edit the relevant `specs/openapi/` domain partial, then run `task gen:client` (or `task openapi:bundle`), or `task check:contracts` to inspect drift.

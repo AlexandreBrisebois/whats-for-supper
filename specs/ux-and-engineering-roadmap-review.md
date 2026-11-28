@@ -17,7 +17,7 @@
 - **Mom** — Carries the mental load of weekday dinners; wants supper settled quickly without becoming the family's permanent project manager.
 - **Son** — Wants fast, fun visual choices, dislikes long forms, and occasionally helps prep or pick Friday night food.
 - **Daughter** — Likes contributing on her own terms (passing the phone or tapping favorites), cares about dietary/taste fit, and gets annoyed by nagging.
-- **Grandparents (Low-Tech)** — Comfortable with paper recipe cards and clear buttons; easily thrown off by tiny text, hidden gear menus, hex passphrases, or unclear icon-only controls.
+- **Grandparents (Low-Tech)** — Comfortable with paper recipe cards and clear buttons; easily thrown off by tiny text, hidden gear menus, cryptic passphrases, or unclear icon-only controls.
 - **Brand-New User (No Alex to Ask)** — First time opening a fresh self-hosted install or the demo; has no developer context for `HEARTH_SECRET`, Docker UIDs, empty states, or what "GOTO" vs "Discovery" vs "Planner" means.
 
 ---
@@ -25,10 +25,10 @@
 ### Where the Panel Argued — and Converged
 
 1. **First-Run Onboarding & Empty States (Brand-New User + Grandparents vs. Developer + Mère-Designer)**
-   - **Brand-New User:** _"After entering a 64-character hex passphrase on `/welcome`, I land on `/onboarding` (`FamilySelector.tsx`) seeing a message that there are no members, yet the 'Add member' form is collapsed behind a secondary button (`showAddForm` defaults to `false`). Once I add myself and reach Home, `TonightPivotCard` says 'Nothing planned for tonight', Discovery is empty, and nobody tells me what to do first."_
+   - **Brand-New User:** _"After entering the `HEARTH_SECRET` family passphrase on `/welcome`, I land on `/onboarding` (`FamilySelector.tsx`) seeing a message that there are no members, yet the 'Add member' form is collapsed behind a secondary button (`showAddForm` defaults to `false`). Once I add myself and reach Home, `TonightPivotCard` says 'Nothing planned for tonight', Discovery is empty, and nobody tells me what to do first."_
    - **Grandparents:** _"And when you ask me for a 'Family passphrase' or put settings behind a tiny gear icon in the top corner of Profile, I'm scared I'll break something."_
    - **Developer:** _"We shouldn't add wizard bloat or fake persistent data to a user's real database."_
-   - **Convergence:** Auto-expand member creation when `familyMembers.length === 0`, offer an explicit optional starter trio / guided first recipe capture on empty Home, and replace jargon ("GOTO", hex secrets) with plain language and gentle defaults.
+   - **Convergence:** Auto-expand member creation when `familyMembers.length === 0`, offer an explicit optional starter trio / guided first recipe capture on empty Home, and replace jargon ("GOTO", cryptic setup secrets) with plain language and gentle defaults.
 
 2. **Delight vs. Screen Time (Son + Daughter vs. UX Researcher + Mom)**
    - **Son:** _"Swiping is fun, and I'd love streaks, points, or badges when I vote or help cook!"_
@@ -40,11 +40,6 @@
    - **Grandparents:** _"The step text in Cook's Mode gets small when I set the tablet across the counter, and I wish it could read the step aloud."_
    - **Convergence:** Prioritize kitchen-floor ergonomics (read-aloud / large print mode, leftover/fridge rescue search, and remembered pantry staples) over extra planning controls.
 
-4. **Contract Authoring & Runtime Configuration Boundaries (Developer + Tester)**
-   - **Developer:** _"`specs/openapi.yaml` has grown into a 5,593-line single-file contract that exceeds single-read limits and makes reviewing contract edits noisy, while `NEXT_PUBLIC_AISLE_ORDER` is still baked into the PWA image at build time instead of living in runtime household settings."_
-   - **Tester:** _"Contract edits are where merge conflicts and build-arg drift still bite self-hosters and agents; pre-built Docker Hub images cannot customize store aisle order via `.env`."_
-   - **Convergence:** Shard `specs/openapi.yaml` authoring into domain partials bundled deterministically during client generation, and move `AISLE_ORDER` into `family_settings` exposed via `/api/settings` once contract edits are authorized.
-
 ---
 
 ## 2. Nine Delightful Features That Advance the Mission & North Star
@@ -53,7 +48,7 @@
 
 ### 1. Blank-Kitchen Rescue: Zero-Jargon First-Run & Optional Starter Trio
 
-- **What it is:** When a fresh household opens `/onboarding` with `0` members, automatically display the "Add your name" input (no extra button click). Allow renaming the auto-generated 64-char hex `HEARTH_SECRET` to a memorable household phrase from Settings (or guided first-run prompt), and when Home/Recipes is empty, offer a one-tap **"Add 3 starter family classics (or scan your first recipe)"** card with clear plain-language next steps.
+- **What it is:** When a fresh household opens `/onboarding` with `0` members, automatically display the "Add your name" input (no extra button click). Keep `HEARTH_SECRET` as an admin-managed `.env` variable (with `setup.sh` generating a readable random ingredient combination such as `garlic-basil-pasta` and reminding the admin to replace it with their own household passphrase in `.env`), and when Home/Recipes is empty, offer a one-tap **"Add 3 starter family classics (or scan your first recipe)"** card with clear plain-language next steps.
 - **Impact:** **High** (eliminates the #1 abandonment cliff for self-hosters with no developer to ask).
 - **User Benefit:** Brand-new users and low-tech relatives understand what to do within 30 seconds instead of hitting empty cards and cryptic terminology.
 - **Agent Benefit:** Makes fresh-install acceptance tests and agent-assisted deployments predictable without manual database seeding hacks.
@@ -67,12 +62,12 @@
 - **Agent Benefit:** Reuses existing `StructuredRecipeContent` ingredients and `RecipeSearchService` lexical/vector scoring without adding new database tables.
 - **Champions:** Mom, UX Researcher, Developer.
 
-### 3. Remembered Pantry Staples & In-App Store Aisle Reordering
+### 3. Remembered Pantry Staples
 
-- **What it is:** Let a household mark everyday staples (`salt`, `pepper`, `olive oil`, `water`) as _"Usually on hand"_ so they stay collapsed or pre-acknowledged at the bottom of `GroceryList` unless tapped, and move store aisle ordering (`AISLE_ORDER`) from a build-time `NEXT_PUBLIC_AISLE_ORDER` Docker env var into `family_settings` with drag-to-reorder in Settings.
+- **What it is:** Let a household mark everyday staples (`salt`, `pepper`, `olive oil`, `water`) as _"Usually on hand"_ so they stay collapsed or pre-acknowledged at the bottom of `GroceryList` unless tapped. _(Note: runtime store aisle reordering is now implemented via `family_settings` key `aisle_order` and the Grocery List header & reorder sheet.)_
 - **Impact:** **High**.
-- **User Benefit:** Stops the weekly frustration of unchecking salt and water every shopping trip, and matches the actual layout of the family's local grocery store without rebuilding containers.
-- **Agent Benefit:** Removes a major source of build-time vs runtime config confusion (`NEXT_PUBLIC_AISLE_ORDER` in Compose/Dockerfiles) and simplifies grocery presentation testing.
+- **User Benefit:** Stops the weekly frustration of unchecking salt and water every shopping trip.
+- **Agent Benefit:** Keeps grocery presentation focused on actual purchases without adding pantry inventory tracking.
 - **Champions:** Mom, Mère-Designer, Developer.
 
 ### 4. Post-Supper Verdict & Living Family Kitchen Notes
@@ -125,36 +120,9 @@
 
 ---
 
-## 3. Remaining Engineering, Contract & Runtime Configuration Improvements
-
-> Impact ratings: **High** (dramatically cuts token cost, regression rate, or build/test cycle time) · **Medium-High** · **Medium**.
->
-> **Scope Status:** Deferred pending explicit authorization to modify `specs/openapi.yaml`, `api/database/schema.sql`, and regenerate contract artifacts.
-
-### 1. Author `specs/openapi.yaml` (5,593 lines / 248 KB) as Domain-Split OpenAPI Partials
-
-- **Observation:** `specs/openapi.yaml` exceeds single-read limits and makes merging/reviewing contract edits noisy.
-- **Proposal:** Split authoring into `specs/openapi/paths/*.yaml` and `specs/openapi/schemas/*.yaml`, bundling deterministically into `specs/openapi.yaml` inside `task gen:client` / `task prepare`.
-- **Status:** Deferred to a dedicated OpenSpec / contract authoring slice.
-- **Impact:** **High**
-- **Agent Benefit:** Edit and verify one endpoint's schema in ~80 lines without overflowing context or risking accidental edits elsewhere in a 5,593-line YAML file.
-- **User / Maintainer Benefit:** Clean, conflict-free PR diffs on API contract changes.
-
-### 2. Move `AISLE_ORDER` & Feature Metadata from Build-Time Env to Runtime Settings
-
-- **Observation:** `NEXT_PUBLIC_AISLE_ORDER` is baked into Next.js at Docker image build time (`pwa/Dockerfile`), meaning self-hosters using pre-built Docker Hub images cannot customize grocery aisle order at all via `.env`.
-- **Proposal:** Store household aisle order in `family_settings` (with the current default list as fallback) and expose it via `/api/settings`.
-- **Status:** Deferred until `/api/settings` DTO schema changes in `specs/openapi.yaml` and `schema.sql` are scoped in an OpenSpec change.
-- **Impact:** **Medium**
-- **Agent Benefit:** Removes build-arg plumbing across Dockerfiles, Compose files, `.env.example`, and Playwright build tests.
-- **User / Maintainer Benefit:** Self-hosters can customize aisle order immediately without building custom Docker images.
-
----
-
-## 4. Recommended Next Priorities (Panel Consensus)
+## 3. Recommended Next Priorities (Panel Consensus)
 
 If tackling only the highest-leverage items next:
 
 1. **Blank-Kitchen Rescue (#1 Feature)** — Fix `FamilySelector` auto-open on 0 members, plain-language passphrase guidance, and empty-Home starter path so brand-new users never stall.
 2. **Use What's In The Fridge + Remembered Pantry Staples (#2 & #3 Features)** — Direct relief for real-life weeknights without adding inventory complexity.
-3. **Domain-Split OpenAPI Partials & Runtime `AISLE_ORDER` (#1 & #2 Engineering)** — Next engineering slice once `specs/openapi.yaml` and `schema.sql` contract edits are authorized.

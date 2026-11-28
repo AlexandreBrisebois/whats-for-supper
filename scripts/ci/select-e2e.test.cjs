@@ -14,7 +14,7 @@ test('route selection includes known cross-feature consumers', () => {
 test('shared and unknown PWA inputs retain complete coverage', () => {
   for (const file of ['pwa/e2e/fixtures.ts', 'pwa/src/store/weekStore.ts', 'pwa/new-file.ts',
     'pwa/package-lock.json', 'pwa/playwright.config.ts', '.nvmrc', 'specs/openapi.yaml',
-    '.github/workflows/validate.yml', 'scripts/ci/select-e2e.cjs']) {
+    'specs/openapi/paths/recipes.yaml', '.github/workflows/validate.yml', 'scripts/ci/select-e2e.cjs']) {
     assert.deepEqual(selectSuites([file]), all, file);
   }
 });

@@ -189,8 +189,40 @@ for v in "$gemini" "$tunnel" "$pin"; do
   [[ "$v" != *$'\n'* && "$v" != *$'\r'* && "$v" != *'#'* && "$v" != *'$'* && "$v" != *' '* ]] || { echo "A value contains unsupported .env characters." >&2; exit 1; }
 done
 
+generate_hearth_passphrase() {
+  local -a ingredients=(
+    apple avocado bacon basil bean beef beet berry
+    bread broccoli butter cabbage carrot celery cheddar cheese
+    cherry chicken chili chive cinnamon clove cocoa coconut
+    corn cream cumin curry dill eggplant fennel garlic
+    ginger honey kale leek lemon lentil lime mango
+    maple mint mushroom mustard nutmeg oat olive onion
+    oregano paprika parsley pasta peach peanut pear pepper
+    pesto plum potato pumpkin radish rice rosemary spaghetti
+  )
+  local -a chosen=()
+  local count="${#ingredients[@]}"
+  local hex idx candidate existing duplicate
+  while (( ${#chosen[@]} < 3 )); do
+    hex="$(openssl rand -hex 2)"
+    idx=$(( 16#$hex % count ))
+    candidate="${ingredients[$idx]}"
+    duplicate=false
+    for existing in "${chosen[@]+"${chosen[@]}"}"; do
+      if [[ "$existing" == "$candidate" ]]; then
+        duplicate=true
+        break
+      fi
+    done
+    if [[ "$duplicate" == false ]]; then
+      chosen+=("$candidate")
+    fi
+  done
+  printf '%s-%s-%s\n' "${chosen[0]}" "${chosen[1]}" "${chosen[2]}"
+}
+
 password="$(openssl rand -hex 32)"
-secret="$(openssl rand -hex 32)"
+secret="$(generate_hearth_passphrase)"
 tmp="$(mktemp ./.env.tmp.XXXXXXXX)"
 trap 'rm -f "$tmp"' EXIT
 WFS_DB_PW="$password" WFS_HEARTH="$secret" WFS_GEMINI="$gemini" WFS_TUNNEL="$tunnel" WFS_PIN="$pin" WFS_OVERLAY="$overlay" WFS_NETWORK="$proxy_network" WFS_ALIAS="$proxy_alias" awk '
@@ -219,6 +251,7 @@ elif [[ "$(uname -s)" == "Linux" ]]; then
   echo "(On Synology NAS File Station, grant Everyone Read/Write on data/app only.)"
 fi
 echo "Configuration saved securely. Future docker compose commands use the selected overlay from .env."
+echo "A temporary ingredient passphrase was saved to HEARTH_SECRET in .env. Update HEARTH_SECRET in .env with your own household passphrase before sharing access."
 if [[ "$scenario" == 2 ]]; then
   echo "Verify the independent connector and external network exist before starting the app."
   echo "Cloudflare origin: http://$proxy_alias:80"

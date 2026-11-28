@@ -111,19 +111,19 @@ This contrasts with the planner move, where the echoed `week_updated` snapshot c
 
 ## SSE event table
 
-| Event             | Payload                                                                                       | Trigger                                   | Store updated                                        |
-| ----------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------- |
+| Event             | Payload                                                                                        | Trigger                                   | Store updated                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------- |
 | `grocery_updated` | `{ weekOffset, weekStartDate, groceryListVersion, groceryState, groceryItems, presentation* }` | `PATCH /grocery/item` or `PATCH /grocery` | `weekStore.applyGrocerySnapshot` + `refreshGroceries` |
 
 ---
 
 ## Files
 
-| File                                                  | Role                                                                              |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------- |
+| File                                                  | Role                                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `specs/openapi.yaml`                                  | Defines `PATCH /api/schedule/{weekOffset}/grocery/item` and `GroceryMutationResult` |
-| `api/src/RecipeApi/Dto/ScheduleDtos.cs`               | `GroceryItemMutationDto` and `GroceryMutationResult`                              |
-| `api/src/RecipeApi/Controllers/ScheduleController.cs` | Grocery item mutation endpoint                                                    |
-| `api/src/RecipeApi/Services/ScheduleService.cs`       | `MutateGroceryItemAsync` — server-side merge & presentation version tracking      |
-| `pwa/src/lib/api/schedule.ts`                         | Uses Kiota `apiClient.api.schedule.byWeekOffset(...).grocery.item.patch`          |
+| `api/src/RecipeApi/Dto/ScheduleDtos.cs`               | `GroceryItemMutationDto` and `GroceryMutationResult`                                |
+| `api/src/RecipeApi/Controllers/ScheduleController.cs` | Grocery item mutation endpoint                                                      |
+| `api/src/RecipeApi/Services/ScheduleService.cs`       | `MutateGroceryItemAsync` — server-side merge & presentation version tracking        |
+| `pwa/src/lib/api/schedule.ts`                         | Uses Kiota `apiClient.api.schedule.byWeekOffset(...).grocery.item.patch`            |
 | `pwa/src/hooks/useScheduleStream.ts`                  | Handles `grocery_updated` via `weekStore.applyGrocerySnapshot` & `refreshGroceries` |

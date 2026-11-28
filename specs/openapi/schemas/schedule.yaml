@@ -1,0 +1,448 @@
+    # --- Schedule ---
+    DeploymentCalendarContext:
+      type: object
+      description: >
+        Authoritative supper calendar captured once at operation entry. Calendar:TimeZone
+        selects the deployment IANA timezone; absence defaults to UTC. Browser and host
+        OS timezones do not select meal dates. Stored civil dates and UTC timestamps are unchanged.
+      required: [timeZone, capturedAtUtc, today, currentWeekStartDate, referenceWeekStartDate, nextDayAtUtc]
+      properties:
+        timeZone: { type: string, example: America/Toronto }
+        capturedAtUtc: { type: string, format: date-time, example: '2026-10-12T01:30:00Z' }
+        today: { type: string, format: date, example: '2026-10-11' }
+        currentWeekStartDate: { type: string, format: date, description: Monday containing today., example: '2026-10-05' }
+        referenceWeekStartDate: { type: string, format: date, description: Monday used to interpret request offsets., example: '2026-10-05' }
+        nextDayAtUtc: { type: string, format: date-time, description: Next deployment midnight as a UTC instant., example: '2026-10-12T04:00:00Z' }
+
+    SupperServingDay:
+      type: object
+      required: [date, servings, overrideServings, editable]
+      properties:
+        date: { type: string, format: date }
+        servings: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+        overrideServings: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+        editable: { type: boolean, description: 'True for ordinary unprepared current or future dates and deployment-local today when Cooked without a preparation receipt. Past, future Cooked, non-cooking and explicitly prepared dates are read-only.' }
+    ServingGroceryRefresh:
+      type: object
+      required: [status, version, appliedVersion, resetSummaryVersion]
+      properties:
+        status: { type: string, enum: [current, updating, failed] }
+        version: { type: string, description: Current persisted projection input version. }
+        appliedVersion: { type: [string, 'null'] }
+        resetSummaryVersion: { type: [string, 'null'], description: Opaque identity of an actual check-reset event, independent of reusable input digests. Unchanged refresh retains it; a later changed projection with no reset retires it. }
+        workflowId: { type: [string, 'null'], format: uuid }
+    SupperServings:
+      type: object
+      required: [referenceWeekStartDate, weekOffset, weekStartDate, defaultServings, defaultServingsSource, version, days, groceryRefresh]
+      properties:
+        referenceWeekStartDate: { type: string, format: date }
+        weekOffset: { type: integer }
+        weekStartDate: { type: string, format: date }
+        defaultServings: { type: [integer, 'null'], minimum: 1, maximum: 2147483647, description: Effective usual portions; automatic family size is null when no positive member count is available. }
+        defaultServingsSource: { type: string, enum: [explicit, family], description: Positive saved choice is explicit even when equal to family size; missing or null saved choice uses persisted family membership. }
+        version: { type: string, description: Opaque snapshot of usual-size and dated state; send unchanged as expectedVersion. }
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items: { $ref: '#/components/schemas/SupperServingDay' }
+        groceryRefresh: { $ref: '#/components/schemas/ServingGroceryRefresh' }
+        affectedWeekStartDates:
+          type: array
+          items: { type: string, format: date }
+    SupperServingsSave:
+      type: object
+      required: [referenceWeekStartDate, weekOffset, expectedVersion, days]
+      properties:
+        referenceWeekStartDate: { type: string, format: date }
+        weekOffset: { type: integer }
+        expectedVersion: { type: string, minLength: 1 }
+        defaultServings:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 2147483647
+          description: Omit to preserve the saved mode/value; null selects automatic persisted family-member count; a positive value selects an explicit total. Equal-number source changes are meaningful and change the optimistic version. Automatic member-count changes conflict with prior versions; explicit choices survive membership changes. Current/future inherited dates follow the effective usual; overrides, past, Cooked, prepared and non-cooking snapshots remain protected. A default-only batch has an empty days array.
+        days:
+          type: array
+          maxItems: 7
+          items:
+            type: object
+            required: [date, servings]
+            properties:
+              date: { type: string, format: date }
+              servings: { type: [integer, 'null'], minimum: 1, maximum: 2147483647, description: Null resets this dated override to usual size. }
+      example:
+        referenceWeekStartDate: '2026-10-05'
+        weekOffset: 0
+        expectedVersion: captured-opaque-version
+        defaultServings: 4
+        days: [{ date: '2026-10-07', servings: 6 }, { date: '2026-10-10', servings: null }]
+    SupperServingsRefresh:
+      type: object
+      required: [weekStartDates]
+      properties:
+        weekStartDates:
+          type: array
+          minItems: 1
+          items: { type: string, format: date }
+
+    ScheduleDays:
+      type: object
+      required: [weekOffset, locked, days, status, calendar, weekStartDate, groceryListVersion, presentationVersion, presentationEpoch]
+      properties:
+        presentationVersion: { $ref: '#/components/schemas/GroceryPresentationVersion' }
+        presentationEpoch: { type: string, format: uuid }
+        weekOffset: { type: integer }
+        votingRoundId:
+          type: [string, 'null']
+          format: uuid
+          description: Opaque operational round identity. Capture with this schedule and send unchanged when closing; retain it when retrying a lost close response.
+        calendar: { $ref: '#/components/schemas/DeploymentCalendarContext' }
+        weekStartDate:
+          type: string
+          format: date
+          description: Requested Monday, calendar.referenceWeekStartDate plus seven times weekOffset days.
+        locked: { type: boolean }
+        status: { type: integer, description: '0: Draft, 1: VotingOpen, 2: Locked' }
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items: { $ref: '#/components/schemas/ScheduleDayDto' }
+        groceryListVersion: { type: [string, 'null'], pattern: '^[1-9][0-9]{0,19}$', description: Null only when this week has no materialized recipe grocery list. }
+        groceryRefresh: { $ref: '#/components/schemas/ServingGroceryRefresh' }
+        groceryState:
+          type: object
+          additionalProperties: { type: boolean }
+          nullable: true
+        groceryItems:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/GroceryLineItemDto' }
+          nullable: true
+        groceryExtras:
+          type: array
+          description: Authoritative extra occurrences for the selected view. Every future week projects outstanding unchecked current-week extras until checked or deleted; projected rows retain their current occurrence identity.
+          items: { $ref: '#/components/schemas/GroceryExtraDto' }
+
+    NonCookingPlanDto:
+      type: object
+      required: [kind]
+      description: Recipe-free supper plan. customLabel is required for custom and optional for order_in/eating_out; trimmed to 1-80 Unicode scalar values when present. Blank optional notes normalize to null. Mystery requires null or absent customLabel.
+      properties:
+        kind: { type: string, enum: [order_in, eating_out, mystery, custom] }
+        customLabel: { type: [string, 'null'], maxLength: 80 }
+
+    ScheduleDayDto:
+      type: object
+      required: [day, date]
+      properties:
+        day: { type: string }
+        date: { type: string }
+        recipe:
+          nullable: true
+          oneOf:
+            - { $ref: '#/components/schemas/ScheduleRecipeDto' }
+            - { type: 'null' }
+        status: { type: integer, description: '0: Planned, 1: Locked, 2: Cooked, 3: Skipped, 4: AwaitingConsensus' }
+        nonCooking:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
+        occurrenceId:
+          type: [string, 'null']
+          format: uuid
+          description: Persisted supper CalendarEvent identity. Null for an empty date; a recreated same-recipe assignment has a new identity. Capture with date and recipe for assigned ingredient reads.
+        preparation:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/SupperPreparation' }]
+        removalToken:
+          type: [string, 'null']
+          maxLength: 46
+          pattern: '^v1\.[A-Za-z0-9_-]{43}$'
+          description: Opaque fingerprint of the persisted supper entry and its plan state. Null when no supper entry exists; unrelated meal slots do not supply a token. Capture from an authoritative schedule read and pass unchanged to guarded removal.
+
+    ScheduleRecipeDto:
+      type: object
+      required: [id, name, image]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        image: { type: string, description: 'Relative path proxied through /backend', example: '/api/recipes/550e8400-e29b-41d4-a716-446655440001/hero' }
+        description: { type: [string, 'null'] }
+        ingredients:
+          type: [array, 'null']
+          items: { type: string }
+        voteCount: { type: [integer, 'null'] }
+        totalTime: { type: [string, 'null'] }
+
+    MoveScheduleDto:
+      type: object
+      required: [weekOffset, recipeId]
+      properties:
+        weekOffset: { type: integer }
+        recipeId: { type: string, format: uuid }
+        fromIndex: { type: [integer, 'null'] }
+        toIndex: { type: [integer, 'null'] }
+        sourceDate: { type: [string, 'null'], format: date }
+        intent: { type: string, enum: [swap, tomorrow, defer], default: swap }
+        targetWeekOffset: { type: [integer, 'null'] }
+        sourceDisposition:
+          type: [string, 'null']
+          enum: [order_in, null]
+          description: Tomorrow only. Leave a recipe-free Order In source in the same commit as movement.
+        sourceNonCooking:
+          nullable: true
+          description: Tomorrow and defer only. Leave a recipe-free non-cooking source (order_in, eating_out, or custom with trimmed 1-80 scalar-value customLabel; mystery is rejected with 400) in the same commit as movement. Preferred over legacy sourceDisposition when supplied.
+          allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
+        cookedDisposition:
+          type: [string, 'null']
+          enum: [reset, preserve, null]
+          description: Defer only. Controls how a Cooked source meal moves (reset default clears Cooked status and preparation receipt and recalculates LastCookedDate; preserve keeps Cooked status, preparation receipt, and LastCookedDate). Rejected with 400 on other intents or unrecognized values.
+
+    MoveScheduleResultDto:
+      type: object
+      required: [message]
+      description: Tomorrow and defer movement return moved=true and all date/refresh fields (defer also populates scheduledWeekOffset). Same-week swap returns message only.
+      properties:
+        message: { type: string }
+        moved: { type: boolean }
+        sourceDate: { type: string, format: date }
+        destinationDate: { type: string, format: date }
+        scheduledWeekOffset: { type: [integer, 'null'] }
+        affectedWeekStartDates:
+          type: array
+          items: { type: string, format: date }
+        refreshComplete: { type: boolean }
+
+    AssignScheduleDto:
+      type: object
+      required: [weekOffset, dayIndex, recipeId]
+      properties:
+        weekOffset: { type: integer }
+        dayIndex: { type: integer }
+        recipeId: { type: string, format: uuid }
+        requireEmpty:
+          type: boolean
+          default: false
+          description: When true, require an explicit reference Monday and dayIndex 0-6; insert only into an absent supper slot (mealSlot zero). Any existing supper entry returns 409 without mutation or displacement.
+
+    DisplacedRecipeDto:
+      type: object
+      required: [id, movedToWeekOffset, movedToDayIndex]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        movedToWeekOffset: { type: integer, description: 'Week the recipe was carried forward to' }
+        movedToDayIndex: { type: integer, description: 'Day index within that week (0=Monday)' }
+
+    SmartDefaultsDto:
+      type: object
+      required: [weekOffset, weekStartDate, familySize, consensusThreshold, preSelectedRecipes, openSlots, consensusRecipesCount]
+      properties:
+        weekOffset: { type: integer }
+        weekStartDate: { type: string, format: date, description: Absolute Monday identifying these suggestions. }
+        familySize: { type: integer }
+        consensusThreshold: { type: integer }
+        preSelectedRecipes:
+          type: array
+          items: { $ref: '#/components/schemas/PreSelectedRecipeDto' }
+        openSlots:
+          type: array
+          items: { type: object, required: [dayIndex], properties: { dayIndex: { type: integer } } }
+        consensusRecipesCount: { type: integer }
+
+    VotingSessionSnapshot:
+      type: object
+      description: Fresh projection of the single operational voting round. Convergence is latched only for this host lifetime and never saves meals or closes voting.
+      required: [incarnationId, revision, roundId, weekStartDate, phase, requiredSlots, coveredSlots, candidateCount, smartDefaults]
+      properties:
+        incarnationId: { type: string, format: uuid, description: Opaque host lifetime identity; only an authoritative read establishes a changed incarnation. }
+        revision: { type: integer, format: int64, minimum: 0, description: Monotonic across rounds within this incarnation. }
+        roundId: { type: [string, 'null'], format: uuid }
+        weekStartDate: { type: [string, 'null'], format: date, description: Active absolute Monday; null when unowned. }
+        phase: { type: string, enum: [unowned, collecting, converged] }
+        requiredSlots: { type: [integer, 'null'], minimum: 0, maximum: 7, description: Persisted empty dates before suggestions; null when unowned. }
+        coveredSlots: { type: [integer, 'null'], minimum: 0, maximum: 7 }
+        candidateCount: { type: [integer, 'null'], minimum: 0, description: Distinct consensus candidates excluding selected recipes. }
+        smartDefaults:
+          oneOf:
+            - $ref: '#/components/schemas/SmartDefaultsDto'
+            - type: 'null'
+
+    UpdateRecipeDto:
+      type: object
+      description: For structured recipes every supplied semantic field requires expectedContentRevision; conflicts apply no field. Structured and legacy arrays cannot coexist. Omission preserves; nullable row facts clear explicitly.
+      properties:
+        expectedContentRevision: { type: string, minLength: 1 }
+        ingredientLines:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeIngredientLineInput' }
+        instructionSections:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeInstructionSectionInput' }
+        name: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        ingredients:
+          type:
+            - array
+            - 'null'
+          items: { type: string }
+        recipeInstructions:
+          type:
+            - array
+            - 'null'
+          items: {}
+          description: 'Parsed recipe instructions (string array or HowToStep objects)'
+        servings:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: Number of servings made by the stored ingredients. Omission preserves the saved count, including unknown; supplied null is invalid. Does not change raw yield or ingredient quantities.
+        notes: { type: [string, 'null'] }
+        totalTime:
+          type: [string, 'null']
+          description: Total preparation and cooking duration (e.g. ISO 8601 "PT35M"). Omission preserves the saved duration; empty string or null clears it.
+        rating: { type: [integer, 'null'], minimum: 0, maximum: 3 }
+        isDiscoverable:
+          type: [boolean, 'null']
+          description: Human OFF remains off until explicit ON. ON requires supper suitability and clears effective cooldown until the next successful Dreaming pass. Omitted/null preserves intent.
+        cuisineType: { type: [string, 'null'] }
+        mealTypes:
+          type: [array, 'null']
+          description: Explicit household meal suitability. Including Supper qualifies this recipe for Supper Discovery; empty retains the existing Supper default.
+          items:
+            type: string
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage]
+
+    DescribeRecipeDto:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, description: 'Short name for the recipe (e.g. "Our family spaghetti")' }
+        description: { type: [string, 'null'], description: 'Free-text description used to synthesize the full recipe via AI' }
+
+    CaptureUrlDto:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, format: uri, description: 'The recipe URL to capture' }
+        notes: { type: [string, 'null'] }
+        rating: { type: [integer, 'null'], minimum: 0, maximum: 3 }
+
+    HowToStepDto:
+      type: object
+      required: ["@type", text]
+      properties:
+        "@type": { type: string, enum: [HowToStep], default: HowToStep }
+        text: { type: string }
+
+    HowToSectionDto:
+      type: object
+      required: ["@type", itemListElement]
+      properties:
+        "@type": { type: string, enum: [HowToSection], default: HowToSection }
+        name: { type: [string, 'null'] }
+        itemListElement:
+          type: array
+          items: { $ref: '#/components/schemas/HowToStepDto' }
+
+    ImportedRecipeDto:
+      type: object
+      required: [name, ingredients, instructions, isSynthesized]
+      properties:
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        ingredients:
+          type: array
+          items: { type: string }
+        instructions:
+          type: array
+          items: { $ref: '#/components/schemas/HowToSectionDto' }
+        notes: { type: [string, 'null'] }
+        rating: { type: [integer, 'null'], minimum: 0, maximum: 3 }
+        totalTimeMinutes: { type: [integer, 'null'] }
+        servings: { type: [integer, 'null'], minimum: 1, description: Declared positive share count when supplied. Omitted or null stays unknown; this count does not certify original-source evidence. }
+        sourceUrl: { type: [string, 'null'], format: uri }
+        sourceName: { type: [string, 'null'] }
+        category: { type: [string, 'null'] }
+        isSynthesized: { type: boolean }
+        cuisineType: { type: [string, 'null'] }
+        mealTypes:
+          type: [array, 'null']
+          items:
+            type: string
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage]
+
+    RecipeShareInfoDto:
+      type: object
+      required: [exportedAtUtc, bundleSource]
+      properties:
+        exportedAtUtc: { type: string, format: date-time }
+        bundleSource: { type: string, enum: [wfs-share] }
+        appVersion: { type: [string, 'null'] }
+        recipeId: { type: string, format: uuid }
+
+    SharedImageDto:
+      type: object
+      required: [mimeType, base64]
+      properties:
+        mimeType: { type: string, example: image/jpeg }
+        base64: { type: string }
+
+    RecipeShareBundleDto:
+      type: object
+      required: [version, recipe, info, originals]
+      properties:
+        version: { type: string, example: '1.0' }
+        recipe: { $ref: '#/components/schemas/ImportedRecipeDto' }
+        info: { $ref: '#/components/schemas/RecipeShareInfoDto' }
+        hero:
+          oneOf:
+            - { $ref: '#/components/schemas/SharedImageDto' }
+            - { type: 'null' }
+        originals:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/SharedImageDto' }
+
+    RecipeStatusDto:
+      type: object
+      required: [id, status, imageCount, isSynthesized]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        status: { type: string, enum: [pending, ready], description: '"pending" while synthesis is in progress; "ready" once Name is set and either ImageCount > 0 (photo-upload path) or IsSynthesized = true (describe path)' }
+        imageCount: { type: integer }
+        isSynthesized: { type: boolean, description: 'true once the goto-synthesis workflow has completed successfully' }
+
+    PreSelectedRecipeDto:
+      type: object
+      required: [recipeId, name, heroImageUrl, voteCount, familySize, unanimousVote, dayIndex, isLocked]
+      properties:
+        recipeId: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        heroImageUrl: { type: string }
+        voteCount: { type: integer }
+        familySize: { type: integer }
+        unanimousVote: { type: boolean }
+        dayIndex: { type: integer }
+        isLocked: { type: boolean }
+        totalTime: { type: [string, 'null'] }
+
+    ValidationDto:
+      type: object
+      required: [status]
+      properties:
+        status: { type: integer, description: '1: Planned, 2: Cooked, 3: Skipped, 4: AwaitingConsensus' }
+        nonCooking:
+          nullable: true
+          description: Only valid with status 3. Cannot overwrite a persisted recipe unless replaceRecipe is true; legacy status-only requests remain supported.
+          allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
+        replaceRecipe:
+          type: boolean
+          nullable: true
+          description: Optional opt-in for status 3 with nonCooking. Atomically clears a planned/locked recipe on the date and saves the recipe-free non-cooking plan without a separate delete; rejects cooked, prepared, or awaiting-consensus days with 409.
+        recipeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'For status 2, record cooking for this recipe. Only mark the scheduled day cooked when its recipe matches. Omit for legacy day-only validation.'

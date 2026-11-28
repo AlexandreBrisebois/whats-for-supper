@@ -13,40 +13,62 @@ covered by existing authorization. Review may end with findings only.
 
 ## Resolve dialect and tooling
 
-Read `specs/openapi.yaml` for the OpenAPI version and any schema-dialect overrides.
-Resolve Kiota from `.config/dotnet-tools.json`, generated settings from
-`pwa/src/lib/api/generated/kiota-lock.json`, and runtime dependencies from
-`pwa/package.json`/`package-lock.json`. For ASP.NET publication, inspect the affected
-project/lock files and `Program.cs`; SDK selection and tool runtime are separate.
-These files declare inputs, not successful generation or installed runtime identity.
-Use version-matched [OpenAPI specification](https://spec.openapis.org/oas/v3.1.0.html),
-[JSON Schema semantics](https://json-schema.org/draft/2020-12/json-schema-validation)
-and [Kiota guidance](https://learn.microsoft.com/en-us/openapi/kiota/using).
-Read [API design principles](api-design-principles.md) for a schema or wire-shape
-decision; do not import a newer dialect or generator recipe by default.
+Author contract changes in the domain partials under `specs/openapi/` (listed in
+`specs/openapi/manifest.yaml`), which `task openapi:bundle`
+(`scripts/agent/bundle_openapi.py`) stitches deterministically into
+`specs/openapi.yaml`. Read `specs/openapi/manifest.yaml` and `specs/openapi/base.yaml`
+instead of loading the full bundled `specs/openapi.yaml` for the OpenAPI version,
+domain layout, and any schema-dialect overrides.
+
+Partial structure and verbatim-stitching rules:
+
+- `specs/openapi/base.yaml` and `specs/openapi/components/meta.yaml` use `0`-space top-level keys.
+- `specs/openapi/schemas/*.yaml` use `4`-space indented schema keys (under `components.schemas`).
+- `specs/openapi/paths/*.yaml` use `2`-space indented path keys (under `paths`).
+- Register any new partial file in `specs/openapi/manifest.yaml`, and preserve existing
+  section order, flow-style YAML, and `# --- <Section> ---` comments (raw-text Vitest
+  contract tests match against the bundled `specs/openapi.yaml`).
+  Resolve Kiota from `.config/dotnet-tools.json`, generated settings from
+  `pwa/src/lib/api/generated/kiota-lock.json`, and runtime dependencies from
+  `pwa/package.json`/`package-lock.json`. For ASP.NET publication, inspect the affected
+  project/lock files and `Program.cs`; SDK selection and tool runtime are separate.
+  These files declare inputs, not successful generation or installed runtime identity.
+  Use version-matched [OpenAPI specification](https://spec.openapis.org/oas/v3.1.0.html),
+  [JSON Schema semantics](https://json-schema.org/draft/2020-12/json-schema-validation)
+  and [Kiota guidance](https://learn.microsoft.com/en-us/openapi/kiota/using).
+  Read [API design principles](api-design-principles.md) for a schema or wire-shape
+  decision; do not import a newer dialect or generator recipe by default.
 
 ## Establish and synchronize the seam
 
-1. Locate the approved operation and affected controller/DTO, client wrapper and
-   mocks using [shared investigation](../../core/context-loading.md#investigation).
+1. Locate the owning partial(s) in `specs/openapi/manifest.yaml` (reading only the
+   affected `specs/openapi/paths/<domain>.yaml` and `specs/openapi/schemas/<domain>.yaml`
+   files) and the affected controller/DTO, client wrapper and mocks using
+   [shared investigation](../../core/context-loading.md#investigation).
    Use `task agent:api` or `task agent:slice -- <route>` when helpful for discovery.
 2. For an authorized API change, define paths, parameters, response schemas and
-   schema-valid examples first. Preserve camelCase JSON; use deterministic valid
+   schema-valid examples in the domain partials first. Preserve camelCase JSON; use deterministic valid
    UUIDs in examples and test fixtures. Production identifier behavior follows the
    approved contract. Include applicable empty collections and documented errors.
-3. Regenerate with `task gen:client`; its pipeline is
-   `scripts/agent/kiota_client.py` and `pwa/scripts/fix-kiota-imports.js`.
+3. Bundle `specs/openapi.yaml` and regenerate with `task gen:client`; its pipeline is
+   `scripts/agent/bundle_openapi.py`, `scripts/agent/kiota_client.py`, and
+   `pwa/scripts/fix-kiota-imports.js`.
    The wrapper owns pinned clean-output generation, postprocessing and formatting;
-   its check compares temporary generated output, excluding lock/log metadata.
+   `task openapi:check` validates YAML syntax, rejects duplicate keys within and across
+   partials, verifies all internal `#/...` `$ref` targets resolve, and enforces
+   byte-for-byte parity on `specs/openapi.yaml`. `task gen:client:check` compares
+   temporary generated output, excluding lock/log metadata.
    Inspect the affected route/models under `pwa/src/lib/api/generated/`; validate
-   compilation with `task typecheck`. Do not hand-edit generated types.
+   compilation with `task typecheck`. Do not hand-edit `specs/openapi.yaml` or generated SDK types.
 4. Write affected seam regression tests before implementation. Synchronize backend
    DTOs, wrapper calls, builders and Playwright mocks with the approved contract.
    Follow [database](../database/SKILL.md) for persistence changes: storage shapes
    may differ from API DTOs and require explicit conversion/constraint checks.
 5. Follow the shared [execution harness](../../core/execution-harness.md) for final
-   verification. Use individual reconciliation or drift commands when helpful
-   during development.
+   verification (including the edited `specs/openapi/...` partial(s), re-bundled
+   `specs/openapi.yaml`, and any regenerated `pwa/src/lib/api/generated/` files in
+   explicit `task prepare -- <paths>` and `task verify -- <paths>` path sets).
+   Use individual reconciliation or drift commands when helpful during development.
 
 ## Check coverage
 

@@ -1,0 +1,20 @@
+openapi: 3.1.0
+info:
+  title: What's For Supper API
+  description: >-
+    API for the What's For Supper PWA, including recipe discovery, planning, and management.
+    In demo mode, healthy /api/health and coordinated household responses carry X-Demo-Generation.
+    Clients pin it when their view loads; allowed household writes require that header and reject
+    missing/stale generations with 412 before mutation. Refresh without replaying an old draft.
+    This protocol does not alter non-demo behavior; management/recovery status and deterministic
+    publication resume remain reachable during recovery. AI-only and manual restore refusals
+    retain their 403 behavior. Generation-keyed recipe asset URLs avoid reusing cached visitor bytes.
+  version: 0.1.0
+servers:
+  - url: /
+    description: Unified API (same origin)
+  - url: http://localhost:9001
+    description: Local direct API
+security:
+  - HearthSecret: []
+  - HearthToken: []

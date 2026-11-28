@@ -1,0 +1,381 @@
+  /api/family:
+    get:
+      summary: Get all family members
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        browseViewMode:
+                          type: string
+                          enum: [stack, list]
+                        cookingViewMode:
+                          type: [string, 'null']
+                          enum: [step-by-step, all-steps]
+                        preferredLanguage:
+                          type: [string, 'null']
+                          enum: [en, fr]
+                        contrastMode:
+                          type: [string, 'null']
+                          enum: [standard, high]
+                        createdAt: { type: string, format: date-time }
+                        updatedAt: { type: string, format: date-time }
+              examples:
+                default:
+                  value:
+                    data:
+                      - id: '550e8400-e29b-41d4-a716-446655440001'
+                        name: 'Alex'
+                        browseViewMode: 'stack'
+                        cookingViewMode: 'all-steps'
+                        preferredLanguage: 'en'
+                        contrastMode: null
+                        createdAt: '2024-01-01T00:00:00Z'
+                        updatedAt: '2024-01-01T00:00:00Z'
+                      - id: '550e8400-e29b-41d4-a716-446655440002'
+                        name: 'Jordan'
+                        browseViewMode: 'list'
+                        cookingViewMode: 'step-by-step'
+                        preferredLanguage: 'en'
+                        contrastMode: 'high'
+                        createdAt: '2024-01-01T00:00:00Z'
+                        updatedAt: '2024-01-01T00:00:00Z'
+                      - id: '550e8400-e29b-41d4-a716-446655440003'
+                        name: 'Test User'
+                        browseViewMode: 'stack'
+                        cookingViewMode: null
+                        preferredLanguage: 'en'
+                        contrastMode: null
+                        createdAt: '2024-01-01T00:00:00Z'
+                        updatedAt: '2024-01-01T00:00:00Z'
+
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Create a family member
+      description: Persists a new named family member. The submitted name is trimmed and compared case-insensitively against existing members; duplicate names are rejected with 409 Conflict while preserving trimmed display casing on creation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      browseViewMode:
+                        type: string
+                        enum: [stack, list]
+                      cookingViewMode:
+                        type: [string, 'null']
+                        enum: [step-by-step, all-steps]
+                      preferredLanguage:
+                        type: [string, 'null']
+                        enum: [en, fr]
+                      contrastMode:
+                        type: [string, 'null']
+                        enum: [standard, high]
+                      createdAt: { type: string, format: date-time }
+                      updatedAt: { type: string, format: date-time }
+              example:
+                data:
+                  id: '550e8400-e29b-41d4-a716-446655440003'
+                  name: 'Test User'
+                  browseViewMode: 'stack'
+                  cookingViewMode: null
+                  preferredLanguage: 'en'
+                  contrastMode: null
+                  createdAt: '2024-01-01T00:00:00Z'
+                  updatedAt: '2024-01-01T00:00:00Z'
+        '403':
+          description: New user creation is restricted in Demo Mode.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+              example:
+                message: New user creation is restricted in Demo Mode.
+        '409':
+          description: A family member with an equivalent name already exists (matching trimmed, case-insensitive comparison).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, message]
+                properties:
+                  status: { type: integer, example: 409 }
+                  message: { type: string }
+              example:
+                status: 409
+                message: A family member with this name already exists.
+
+  /api/family/me:
+    get:
+      summary: Get the profile of the currently selected family member
+      description: Resolves the identity from the X-Family-Member-Id header or cookie.
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      browseViewMode:
+                        type: string
+                        enum: [stack, list]
+                      cookingViewMode:
+                        type: [string, 'null']
+                        enum: [step-by-step, all-steps]
+                      preferredLanguage:
+                        type: [string, 'null']
+                        enum: [en, fr]
+                      contrastMode:
+                        type: [string, 'null']
+                        enum: [standard, high]
+                      createdAt: { type: string, format: date-time }
+                      updatedAt: { type: string, format: date-time }
+        '401':
+          description: No family member identity found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+              example:
+                message: "No family member identity found in headers or cookies."
+
+  /api/family/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Update a family member
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      browseViewMode:
+                        type: string
+                        enum: [stack, list]
+                      cookingViewMode:
+                        type: [string, 'null']
+                        enum: [step-by-step, all-steps]
+                      preferredLanguage:
+                        type: [string, 'null']
+                        enum: [en, fr]
+                      contrastMode:
+                        type: [string, 'null']
+                        enum: [standard, high]
+                      createdAt: { type: string, format: date-time }
+                      updatedAt: { type: string, format: date-time }
+              example:
+                data:
+                  id: '550e8400-e29b-41d4-a716-446655440001'
+                  name: 'Alex'
+                  browseViewMode: 'stack'
+                  cookingViewMode: null
+                  preferredLanguage: 'en'
+                  contrastMode: null
+                  createdAt: '2024-01-01T00:00:00Z'
+                  updatedAt: '2024-01-01T00:00:00Z'
+    delete:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Delete a family member
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '204':
+          description: Deleted
+
+  /api/family/{id}/preferences:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Update family member preferences
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                browseViewMode:
+                  type: string
+                  enum: [stack, list]
+                preferredLanguage:
+                  type: [string, 'null']
+                  enum: [en, fr]
+                cookingViewMode:
+                  type: string
+                  enum: [step-by-step, all-steps]
+                contrastMode:
+                  type: [string, 'null']
+                  enum: [standard, high]
+              minProperties: 1
+              description: Only supplied properties are updated; omitted preferences retain their persisted values.
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      browseViewMode:
+                        type: string
+                        enum: [stack, list]
+                      cookingViewMode:
+                        type: [string, 'null']
+                        enum: [step-by-step, all-steps]
+                      preferredLanguage:
+                        type: [string, 'null']
+                        enum: [en, fr]
+                      contrastMode:
+                        type: [string, 'null']
+                        enum: [standard, high]
+                      createdAt: { type: string, format: date-time }
+                      updatedAt: { type: string, format: date-time }
+              example:
+                data:
+                  id: '550e8400-e29b-41d4-a716-446655440001'
+                  name: 'Alex'
+                  browseViewMode: 'list'
+                  cookingViewMode: 'all-steps'
+                  preferredLanguage: 'fr'
+                  contrastMode: 'high'
+                  createdAt: '2024-01-01T00:00:00Z'
+                  updatedAt: '2024-01-01T00:00:00Z'
+        '400':
+          description: Invalid supplied preference value
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+              example:
+                error: "The supplied preference value is invalid."
+        '404':
+          description: Family member not found

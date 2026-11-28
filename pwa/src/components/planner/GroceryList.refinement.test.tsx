@@ -94,12 +94,6 @@ vi.mock('@/store/uiStore', () => ({
     selector({ addToast: mockAddToast }),
 }));
 
-// ── aisleOrder mock — pin to a single section so tests are deterministic ──────
-
-vi.mock('@/lib/grocery/aisleOrder', () => ({
-  AISLE_ORDER: ['Produce', 'Pantry'],
-}));
-
 // ── Framer Motion mock ────────────────────────────────────────────────────────
 
 vi.mock('framer-motion', () => ({
@@ -134,6 +128,7 @@ vi.mock('@/locales', () => ({
 import { GroceryList } from './GroceryList';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import { reclassifyIngredient } from '@/lib/api/ingredients';
+import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -173,6 +168,10 @@ const item = makeItem('pasta', 'Pantry', 'pasta', {
 beforeEach(() => {
   vi.clearAllMocks();
   mockLocale.value = 'en';
+  useFamilyStore.setState({
+    aisleOrder: ['Produce', 'Pantry'],
+    aisleOrderLoaded: true,
+  });
   mockGroceryState = fixtureGroceryChecks({});
   mockGetSourceRecipe.mockResolvedValue({ id, name: 'Family pasta' });
   mockToggleGroceryItem.mockResolvedValue(undefined);

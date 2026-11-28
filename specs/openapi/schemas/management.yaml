@@ -1,0 +1,66 @@
+    # --- Management ---
+    ManagementTaskStatusResponse:
+      type: object
+      required: [workflowId, workflowType, status, createdAt, updatedAt, demoSnapshotReady, demoSnapshotMissing, demoRestoreSeederHealthy, demoRestoreSeederErrorCode, demoRestoreCronValid, demoSnapshotErrorCode, demoBaselineId, demoRecoveryState, demoNextRestoreAt, demoLastResetTaskId, demoLastResetStatus]
+      properties:
+        workflowId: { type: string, format: uuid }
+        workflowType: { type: string }
+        status: { type: string, enum: [Pending, Processing, Completed, Failed] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        result: { type: [object, 'null'] }
+        demoSnapshotReady:
+          type: boolean
+        demoSnapshotMissing:
+          type: array
+          items: { type: string }
+        demoRestoreSeederHealthy:
+          type: boolean
+        demoRestoreSeederErrorCode:
+          type: [string, 'null']
+        demoRestoreCronValid: { type: boolean }
+        demoSnapshotErrorCode: { type: [string, 'null'] }
+        demoBaselineId: { type: [string, 'null'], format: uuid }
+        demoRecoveryState: { type: string, enum: [available, reconciliation-required] }
+        demoNextRestoreAt: { type: [string, 'null'], format: date-time }
+        demoLastResetTaskId: { type: [string, 'null'], format: uuid }
+        demoLastResetStatus: { type: [string, 'null'], enum: [Pending, Processing, Completed, Failed, Waiting, null] }
+
+    ManagementTaskAcceptedResponse:
+      type: object
+      required: [message, taskId]
+      properties:
+        message: { type: string }
+        taskId: { type: string, format: uuid }
+
+    ManagementBackfillSearchRequest:
+      type: object
+      properties:
+        force:
+          type: boolean
+          default: false
+
+    ManagementBackfillSearchAcceptedResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          example: Search index backfill triggered in the background.
+
+    ManagementSearchStatusResponse:
+      type: object
+      required: [totalReadyRecipes, searchableRecipes, enrichedRecipes, activeIndexingJobs, demoMode]
+      properties:
+        totalReadyRecipes: { type: integer }
+        searchableRecipes: { type: integer }
+        enrichedRecipes: { type: integer }
+        activeIndexingJobs: { type: integer }
+        demoMode: { type: boolean }
+
+    RecipeReindexAcceptedResponse:
+      type: object
+      required: [message, queued]
+      properties:
+        message: { type: string }
+        queued: { type: boolean }

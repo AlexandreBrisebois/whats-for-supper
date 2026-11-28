@@ -1,0 +1,352 @@
+    # --- Grocery ---
+    GroceryRational:
+      type: object
+      additionalProperties: false
+      required: [n, d]
+      properties:
+        n: { type: string, pattern: '^(0|[1-9][0-9]{0,37})$' }
+        d: { type: string, pattern: '^[1-9][0-9]{0,37}$' }
+    GroceryScalar:
+      type: object
+      additionalProperties: false
+      required: [kind, value]
+      properties:
+        kind: { type: string, const: scalar }
+        value: { $ref: '#/components/schemas/GroceryRational' }
+    GroceryRange:
+      type: object
+      additionalProperties: false
+      required: [kind, min, max]
+      properties:
+        kind: { type: string, const: range }
+        min: { $ref: '#/components/schemas/GroceryRational' }
+        max: { $ref: '#/components/schemas/GroceryRational' }
+    GroceryItemMutation:
+      type: object
+      additionalProperties: false
+      required: [rowId, weekStartDate, expectedRowVersion, checked, clientMutationId]
+      properties:
+        rowId: { type: string, format: uuid }
+        weekStartDate: { type: string, format: date }
+        expectedRowVersion: { type: string, pattern: '^[1-9][0-9]{0,19}$' }
+        expectedPresentationEpoch: { type: [string, 'null'], format: uuid, description: 'Observed opaque grocery presentation epoch. Missing/null is accepted only while the authoritative epoch is the nil UUID. A stale or missing epoch after vocabulary installation, recovery or a retained fenced migration plan rejects with epoch_conflict before replay or mutation.' }
+        checked: { type: boolean }
+        clientMutationId: { type: string, format: uuid }
+    GroceryBulkMutation:
+      type: object
+      additionalProperties: false
+      required: [weekStartDate, expectedListVersion, checks, clientMutationId]
+      properties:
+        weekStartDate: { type: string, format: date }
+        expectedListVersion: { type: string, pattern: '^[1-9][0-9]{0,19}$' }
+        expectedPresentationEpoch: { type: [string, 'null'], format: uuid, description: 'Observed opaque grocery presentation epoch. Missing/null is accepted only while the authoritative epoch is the nil UUID. A stale or missing epoch after vocabulary installation, recovery or a retained fenced migration plan rejects with epoch_conflict before replay or mutation.' }
+        checks: { type: object, additionalProperties: { type: boolean } }
+        clientMutationId: { type: string, format: uuid }
+    GroceryMutationResult:
+      type: object
+      required: [updatedAt, weekStartDate, listVersion, checks, rows, presentationVersion, presentationEpoch]
+      properties:
+        presentationVersion: { $ref: '#/components/schemas/GroceryPresentationVersion' }
+        presentationEpoch: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        weekStartDate: { type: string, format: date }
+        listVersion: { type: string, pattern: '^[1-9][0-9]{0,19}$' }
+        rowId: { type: string, format: uuid }
+        rowVersion: { type: string, pattern: '^[1-9][0-9]{0,19}$' }
+        checked: { type: boolean }
+        checks: { type: object, additionalProperties: { type: boolean } }
+        rows: { type: array, items: { $ref: '#/components/schemas/GroceryLineItemDto' } }
+    GroceryMutationConflict:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, enum: [upgrade_required, grocery_conflict, mutation_conflict, week_conflict, active_legacy_list, epoch_conflict] }
+        current: { $ref: '#/components/schemas/GroceryMutationResult' }
+        absent: { type: boolean }
+    GroceryPresentationVersion:
+      type: string
+      pattern: '^(0|[1-9][0-9]*)$'
+      description: Exact independent presentation counter. Compare only within the same opaque presentationEpoch; establish a changed epoch through a fresh authoritative read. Locale selection never advances this counter or grocery versions. Legacy absence with no retained migration plan uses version zero and the nil UUID epoch. A retained fenced migration plan changes the opaque epoch independently of row demand; its epoch remains stable through receipt pruning and resume.
+    GroceryDisplayLabels:
+      type: object
+      required: [en, fr]
+      properties:
+        en: { type: string }
+        fr: { type: string }
+    GroceryDisplayNameVariants:
+      type: object
+      required: [en, fr]
+      properties:
+        en: { type: array, items: { $ref: '#/components/schemas/GroceryDisplayNameVariant' } }
+        fr: { type: array, items: { $ref: '#/components/schemas/GroceryDisplayNameVariant' } }
+    GroceryDisplayNameVariant:
+      type: object
+      required: [text, contributors]
+      properties:
+        text: { type: string }
+        contributors:
+          type: array
+          items: { $ref: '#/components/schemas/GroceryDisplayContributor' }
+    GroceryDisplayContributor:
+      type: object
+      required: [occurrenceId, recipeId, ingredientLineId]
+      properties:
+        occurrenceId: { type: string, format: uuid }
+        recipeId: { type: string, format: uuid }
+        ingredientLineId: { type: string, format: uuid }
+    GroceryCategoryChoice:
+      type: object
+      required: [normalizedKey, grocerySection, source]
+      properties:
+        normalizedKey: { type: string }
+        grocerySection: { type: string }
+        source: { type: string }
+    ReclassifyFoodCategoryRequest:
+      type: object
+      additionalProperties: false
+      required: [grocerySection, expectedCategoryRevision]
+      properties:
+        grocerySection: { $ref: '#/components/schemas/GrocerySection' }
+        expectedCategoryRevision:
+          type: [string, 'null']
+          description: Null requires no existing household food override; otherwise must match its current opaque category revision. Absence is an upgrade conflict, never blind overwrite.
+    FoodCategoryConflict:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, enum: [upgrade_required, food_category_conflict, food_identity_conflict] }
+        categoryRevision: { type: [string, 'null'] }
+
+    GroceryLineItemDto:
+      type: object
+      required: [rowId, rowVersion, weekStartDate, source, demandIdentity, displayName, normalizedKey, section, recipeIds, displayLabels, labelStatus, displayNameVariants, categoryScope, categoryStatus, categoryRevision, categoryChoices]
+      properties:
+        foodId: { type: [string, 'null'], format: uuid, description: Saved validated purchase identity; absent or null for source fallback. }
+        displayLabels: { $ref: '#/components/schemas/GroceryDisplayLabels' }
+        labelStatus: { type: string, enum: [resolved, fallback, conflict] }
+        displayNameVariants: { $ref: '#/components/schemas/GroceryDisplayNameVariants' }
+        categoryScope: { type: string, enum: [food, fallback] }
+        categoryStatus: { type: string, enum: [resolved, conflict] }
+        categoryRevision: { type: [string, 'null'] }
+        categoryChoices:
+          type: array
+          items: { $ref: '#/components/schemas/GroceryCategoryChoice' }
+        rowId: { type: string, format: uuid }
+        rowVersion: { type: string, pattern: '^[1-9][0-9]{0,19}$' }
+        weekStartDate: { type: string, format: date }
+        source: { type: string, const: recipe }
+        demandIdentity: { type: string }
+        displayName: { type: string }
+        normalizedKey: { type: string }
+        section: { type: string }
+        quantity:
+          oneOf:
+            - $ref: '#/components/schemas/GroceryScalar'
+            - $ref: '#/components/schemas/GroceryRange'
+            - { type: 'null' }
+        unitText: { type: [string, 'null'] }
+        quantityComplete:
+          type: [boolean, 'null']
+          description: False when this line includes unknown or unusable numeric contributions, so a non-null quantity is only the known subtotal. Structured null amounts stay unknown without phrase classification; retained qualitative legacy evidence keeps its compatibility semantics. Null or legacy absence means unknown completeness and cannot prove a requirement increase.
+        recipeIds:
+          type: array
+          items: { type: string, format: uuid }
+
+    GrocerySection:
+      type: string
+      enum: [Produce, Meat, Seafood, Dairy & Eggs, Frozen, Bakery, Pantry, Beverages, Deli, Grocery]
+
+    GroceryExtraDto:
+      type: object
+      additionalProperties: false
+      required: [id, lineageId, occurrenceWeekStartDate, name, normalizedKey, grocerySection, checked, version, source, readOnly]
+      properties:
+        id: { type: string, format: uuid, description: Stable weekly occurrence identity. }
+        lineageId: { type: string, format: uuid }
+        occurrenceWeekStartDate: { type: string, format: date, description: Absolute Monday owning this occurrence. }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        normalizedKey: { type: string, minLength: 1 }
+        grocerySection: { $ref: '#/components/schemas/GrocerySection' }
+        checked: { type: boolean }
+        version: { type: integer, minimum: 1 }
+        source: { type: string, const: extra }
+        readOnly: { type: boolean }
+      example: { id: 8de23b7a-48f7-4bb8-9631-b18926f90101, lineageId: b4dc4658-b59b-45f7-b40d-a303a2cb0f01, occurrenceWeekStartDate: '2026-10-19', name: Coffee, normalizedKey: coffee, grocerySection: Grocery, checked: false, version: 1, source: extra, readOnly: false }
+
+    CreateGroceryExtraRequest:
+      type: object
+      additionalProperties: false
+      required: [clientId, weekStartDate, name]
+      properties:
+        clientId: { type: string, format: uuid, description: Client idempotency identity reused only for retrying the same submission. }
+        weekStartDate: { type: string, format: date, description: Absolute Monday; only the deployment current week is accepted. }
+        name: { type: string, minLength: 1, maxLength: 200, description: Trimmed nonblank name and the only household-entered item field. }
+      example: { clientId: ddc16052-6591-45a7-bb64-9d1208c70a01, weekStartDate: '2026-10-19', name: Coffee }
+
+    UpdateGroceryExtraRequest:
+      type: object
+      additionalProperties: false
+      required: [weekStartDate, expectedVersion]
+      minProperties: 3
+      maxProperties: 3
+      description: Exactly one of name, checked, or grocerySection is supplied with the concurrency fields.
+      properties:
+        weekStartDate: { type: string, format: date }
+        expectedVersion: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        checked: { type: boolean }
+        grocerySection: { $ref: '#/components/schemas/GrocerySection' }
+      oneOf:
+        - required: [name]
+        - required: [checked]
+        - required: [grocerySection]
+
+    GroceryExtraConflictResponse:
+      type: object
+      additionalProperties: false
+      required: [message, absent, current]
+      properties:
+        message: { type: string }
+        absent: { type: boolean }
+        current:
+          oneOf:
+            - { $ref: '#/components/schemas/GroceryExtraDto' }
+            - { type: 'null' }
+
+    GroceryExtraSuggestionResponse:
+      type: object
+      additionalProperties: false
+      required: [names]
+      properties:
+        names:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items: { type: string, minLength: 1 }
+
+    ReclassifyIngredientRequest:
+      type: object
+      required: [grocerySection]
+      properties:
+        grocerySection:
+          type: string
+          enum:
+            - Produce
+            - Meat
+            - Seafood
+            - Dairy & Eggs
+            - Frozen
+            - Bakery
+            - Pantry
+            - Beverages
+            - Deli
+            - Grocery
+
+
+    RecipeTrashItemDto:
+      type: object
+      required: [id, deletedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        imageUrl: { type: [string, 'null'] }
+        deletedAt: { type: string, format: date-time }
+        deletedBy: { type: [string, 'null'], format: uuid }
+
+    RecipeTrashListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeTrashItemDto' }
+
+    RecipePurgeResponse:
+      type: object
+      required: [purged]
+      properties:
+        purged: { type: boolean }
+
+    CaptureFailureDto:
+      type: object
+      required: [id, workflowInstanceId, sourceWorkflowId, sourceType, friendlyReason, status, retryCount, isReady, createdAt, lastFailedAt]
+      properties:
+        id: { type: string, format: uuid }
+        workflowInstanceId: { type: string, format: uuid }
+        recipeId: { type: [string, 'null'], format: uuid }
+        familyMemberId: { type: [string, 'null'], format: uuid }
+        sourceWorkflowId: { type: string }
+        sourceType: { type: string, enum: [url, photos, description] }
+        previewText: { type: [string, 'null'] }
+        friendlyReason: { type: string }
+        failureCode: { type: [string, 'null'] }
+        failedStep: { type: [string, 'null'] }
+        status: { type: string, enum: [failed] }
+        retryCount: { type: integer }
+        isReady: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        lastFailedAt: { type: string, format: date-time }
+
+    CaptureFailureDetailsDto:
+      type: object
+      required: [workflowInstanceId, sourceWorkflowId, sourceType, friendlyReason, retryCount, lastFailedAt]
+      properties:
+        workflowInstanceId: { type: string, format: uuid }
+        recipeId: { type: [string, 'null'], format: uuid }
+        sourceWorkflowId: { type: string }
+        sourceType: { type: string, enum: [url, photos, description] }
+        failedStep: { type: [string, 'null'] }
+        friendlyReason: { type: string }
+        errorMessage: { type: [string, 'null'] }
+        stackTrace: { type: [string, 'null'] }
+        retryCount: { type: integer }
+        lastFailedAt: { type: string, format: date-time }
+
+    CaptureActivityItemDto:
+      type: object
+      required: [id, stage, title, retryCount, isReady, isSuspectedDuplicate, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        workflowInstanceId: { type: [string, 'null'], format: uuid }
+        recipeId: { type: [string, 'null'], format: uuid }
+        stage: { type: string, enum: [failed, preparing, indexing, enriching, enrichment_paused] }
+        title: { type: string }
+        sourceWorkflowId: { type: [string, 'null'] }
+        sourceType: { type: [string, 'null'], enum: [url, photos, description] }
+        stepName: { type: [string, 'null'] }
+        stepLabel: { type: [string, 'null'] }
+        previewText: { type: [string, 'null'] }
+        friendlyReason: { type: [string, 'null'] }
+        retryCount: { type: integer }
+        isReady: { type: boolean }
+        isSuspectedDuplicate: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+
+    CaptureActivityListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CaptureActivityItemDto' }
+
+    CaptureFailureListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CaptureFailureDto' }
+
+    CaptureFailureRetryResponse:
+      type: object
+      required: [queued]
+      properties:
+        queued: { type: boolean }
+
+    CaptureFailureClearResponse:
+      type: object
+      required: [cleared, cleanupCommandId]
+      properties:
+        cleared: { type: boolean }
+        cleanupCommandId: { type: string, format: uuid }

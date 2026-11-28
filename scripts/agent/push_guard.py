@@ -66,7 +66,8 @@ def selection(paths, full=False):
             if path.startswith('openspec/'):
                 tasks.add('spec:check')
             reasons.add('Harness/pipeline inputs: existing tooling regression tests.')
-        elif (path == 'specs/openapi.yaml' or path.startswith('pwa/src/lib/api/generated/')
+        elif (path == 'specs/openapi.yaml' or path.startswith('specs/openapi/')
+              or path.startswith('pwa/src/lib/api/generated/')
               or path.startswith(('api/src/RecipeApi/Controllers/', 'api/src/RecipeApi/Dto/'))):
             tasks.update(('check:node', 'check:contracts', 'gen:client:check', 'check:push:api', 'check:push:pwa'))
             pwa_files.append('specs/openapi.yaml')

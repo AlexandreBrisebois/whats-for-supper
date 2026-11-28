@@ -301,24 +301,24 @@ The planner lets users navigate between weeks. SSE must work correctly for any w
 
 ## Store Update Summary
 
-| SSE event                    | `weekStore`                | `todayStore`                   | `discoveryStore`       | Other stores                                                                 |
-| ---------------------------- | -------------------------- | ------------------------------ | ---------------------- | ---------------------------------------------------------------------------- |
-| `connected`                  | `applySnapshot`            | `offerToday`                   | —                      | —                                                                            |
-| `slot_updated`               | `applySlotUpdate`          | `applyServerUpdate` (if today) | —                      | —                                                                            |
-| `week_updated`               | `applySnapshot`            | `offerToday` (week 0)          | —                      | —                                                                            |
-| `vote_updated`               | `applyVoteUpdate`          | —                              | `applyVoteUpdate`      | —                                                                            |
-| `voting_session_updated`     | —                          | —                              | updates session state  | —                                                                            |
-| `smart_defaults_updated`     | `applySmartDefaultsUpdate` | —                              | —                      | —                                                                            |
-| `fill_the_gap_invalidated`   | —                          | —                              | `invalidateFillTheGap` | —                                                                            |
-| `grocery_updated`            | `applyGrocerySnapshot`     | —                              | —                      | `refreshGroceries()`                                                         |
-| `grocery_extras_updated`     | —                          | —                              | —                      | refreshes week grocery extras                                                |
-| `capture_step_updated`       | —                          | —                              | —                      | `captureStore.hydrate()`                                                     |
-| `recipe_ready`               | —                          | —                              | —                      | `gotoStore.markReady`, `captureStore.hydrate()`                              |
-| `recipe_failed`              | —                          | —                              | —                      | `captureStore.hydrate()`                                                     |
-| `recipe_searchable`          | —                          | —                              | —                      | `captureStore.hydrate()`, refreshes library search                           |
-| `recipe_enriched`            | —                          | —                              | —                      | `captureStore.hydrate()`                                                     |
-| `recipe_enrichment_failed`   | —                          | —                              | —                      | `captureStore.hydrate()`                                                     |
-| `demo_reset`                 | resets / reloads           | resets / reloads               | resets / reloads       | resets volatile client state to new `X-Demo-Generation`                      |
+| SSE event                  | `weekStore`                | `todayStore`                   | `discoveryStore`       | Other stores                                            |
+| -------------------------- | -------------------------- | ------------------------------ | ---------------------- | ------------------------------------------------------- |
+| `connected`                | `applySnapshot`            | `offerToday`                   | —                      | —                                                       |
+| `slot_updated`             | `applySlotUpdate`          | `applyServerUpdate` (if today) | —                      | —                                                       |
+| `week_updated`             | `applySnapshot`            | `offerToday` (week 0)          | —                      | —                                                       |
+| `vote_updated`             | `applyVoteUpdate`          | —                              | `applyVoteUpdate`      | —                                                       |
+| `voting_session_updated`   | —                          | —                              | updates session state  | —                                                       |
+| `smart_defaults_updated`   | `applySmartDefaultsUpdate` | —                              | —                      | —                                                       |
+| `fill_the_gap_invalidated` | —                          | —                              | `invalidateFillTheGap` | —                                                       |
+| `grocery_updated`          | `applyGrocerySnapshot`     | —                              | —                      | `refreshGroceries()`                                    |
+| `grocery_extras_updated`   | —                          | —                              | —                      | refreshes week grocery extras                           |
+| `capture_step_updated`     | —                          | —                              | —                      | `captureStore.hydrate()`                                |
+| `recipe_ready`             | —                          | —                              | —                      | `gotoStore.markReady`, `captureStore.hydrate()`         |
+| `recipe_failed`            | —                          | —                              | —                      | `captureStore.hydrate()`                                |
+| `recipe_searchable`        | —                          | —                              | —                      | `captureStore.hydrate()`, refreshes library search      |
+| `recipe_enriched`          | —                          | —                              | —                      | `captureStore.hydrate()`                                |
+| `recipe_enrichment_failed` | —                          | —                              | —                      | `captureStore.hydrate()`                                |
+| `demo_reset`               | resets / reloads           | resets / reloads               | resets / reloads       | resets volatile client state to new `X-Demo-Generation` |
 
 ---
 

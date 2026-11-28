@@ -3,9 +3,10 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { AnimatePresence } from 'framer-motion';
 import { useLocale } from '@/components/common/LocaleProvider';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
-import { AISLE_ORDER } from '@/lib/grocery/aisleOrder';
 import { cn } from '@/lib/utils';
+import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
+import { AisleOrderSheet } from './grocery-list/AisleOrderSheet';
 import { GroceryAisleSection } from './grocery-list/GroceryAisleSection';
 import { GroceryExtraComposer } from './grocery-list/GroceryExtraComposer';
 import { GroceryEmptyState, GroceryListHeader } from './grocery-list/GroceryListHeader';
@@ -27,10 +28,20 @@ export function GroceryList({
   isEmbedded,
 }: GroceryListProps) {
   const { locale } = useLocale();
+  const aisleOrder = useFamilyStore((state) => state.aisleOrder);
+  const aisleOrderLoaded = useFamilyStore((state) => state.aisleOrderLoaded);
+  const loadAisleOrder = useFamilyStore((state) => state.loadAisleOrder);
   const weekStartDate = useWeekStore((state) => state.weekStartDate);
   const referenceWeekStartDate = useWeekStore((state) => state.calendar?.referenceWeekStartDate);
   const currentWeekStartDate = useWeekStore((state) => state.calendar?.currentWeekStartDate);
 
+  useEffect(() => {
+    if (!aisleOrderLoaded) {
+      Promise.resolve(loadAisleOrder()).catch(() => {});
+    }
+  }, [aisleOrderLoaded, loadAisleOrder]);
+
+  const [aisleOrderOpen, setAisleOrderOpen] = useState(false);
   const checklistRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -135,8 +146,11 @@ export function GroceryList({
     setReclassifyOpen,
   });
 
-  const extrasBySection = useMemo(() => groupExtrasBySection(extras), [extras]);
-  const grouped = useMemo(() => groupItemsBySection(items), [items]);
+  const extrasBySection = useMemo(
+    () => groupExtrasBySection(extras, aisleOrder),
+    [extras, aisleOrder]
+  );
+  const grouped = useMemo(() => groupItemsBySection(items, aisleOrder), [items, aisleOrder]);
 
   const { reviewKey, setReviewKey, sourceTitles, sourceReturnParams } = useGrocerySourceReview({
     weekOffset,
@@ -149,7 +163,7 @@ export function GroceryList({
   const completedAisles = useMemo(
     () =>
       new Set(
-        AISLE_ORDER.filter((aisle) => {
+        aisleOrder.filter((aisle) => {
           const aisleItems = grouped[aisle] ?? [];
           const aisleExtras = extrasBySection[aisle] ?? [];
           return (
@@ -159,7 +173,7 @@ export function GroceryList({
           );
         })
       ),
-    [extrasBySection, grouped, groceryState]
+    [aisleOrder, extrasBySection, grouped, groceryState]
   );
 
   const [collapsedAisles, setCollapsedAisles] = useState<Set<GrocerySection>>(
@@ -202,6 +216,15 @@ export function GroceryList({
     setReclassifyOpen((current) => (current === pickerKey ? null : pickerKey));
   };
 
+  const handleCloseAisleOrder = useCallback(() => {
+    setAisleOrderOpen(false);
+    requestAnimationFrame(() => {
+      checklistRef.current
+        ?.querySelector<HTMLButtonElement>('[data-testid="grocery-aisle-order-trigger"]')
+        ?.focus();
+    });
+  }, []);
+
   return (
     <div
       ref={checklistRef}
@@ -211,6 +234,7 @@ export function GroceryList({
       <GroceryListHeader
         isEmbedded={isEmbedded}
         onClose={onClose}
+        onOpenAisleOrder={() => setAisleOrderOpen(true)}
         setHeadingNode={setHeadingNode}
         servingRefresh={servingRefresh}
         refreshError={refreshError}
@@ -233,7 +257,7 @@ export function GroceryList({
               <GroceryEmptyState onClose={onClose} />
             ) : (
               <div className="space-y-8">
-                {AISLE_ORDER.map((aisle) => {
+                {aisleOrder.map((aisle) => {
                   const aisleItems = grouped[aisle] || [];
                   const aisleExtras = extrasBySection[aisle] ?? [];
                   if (aisleItems.length === 0 && aisleExtras.length === 0) return null;
@@ -301,6 +325,8 @@ export function GroceryList({
           onSubmitExtra={() => void handleAddExtra()}
         />
       )}
+
+      <AisleOrderSheet isOpen={aisleOrderOpen} onClose={handleCloseAisleOrder} />
     </div>
   );
 }

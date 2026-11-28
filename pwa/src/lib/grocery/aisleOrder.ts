@@ -1,12 +1,9 @@
-// Feature: grocery-section-categorization
-// Task 7.4: Make AISLE_ORDER configurable via environment variable
-
 import type { GrocerySection } from './aisleMapper';
 
 /**
- * All valid GrocerySection values. Used to validate entries from the env var.
+ * All valid canonical GrocerySection values.
  */
-const VALID_SECTIONS: readonly GrocerySection[] = [
+export const VALID_SECTIONS: readonly GrocerySection[] = [
   'Produce',
   'Meat',
   'Seafood',
@@ -20,8 +17,8 @@ const VALID_SECTIONS: readonly GrocerySection[] = [
 ];
 
 /**
- * The hardcoded default aisle order, used when NEXT_PUBLIC_AISLE_ORDER is not set
- * or contains unrecognised section names.
+ * The default aisle order, used when no custom household aisle order is configured
+ * or when a stored payload is empty or invalid.
  */
 export const DEFAULT_AISLE_ORDER: GrocerySection[] = [
   'Produce',
@@ -41,42 +38,53 @@ function isValidSection(value: string): value is GrocerySection {
 }
 
 /**
- * Parses the NEXT_PUBLIC_AISLE_ORDER environment variable.
+ * Normalizes an unknown aisle-order input (string array or `{ sections: string[] }`)
+ * into a complete, deduplicated list of all 10 canonical `GrocerySection` values.
  *
- * - If the env var is not set or is empty, returns the default order.
- * - If the env var contains any unrecognised section name, discards the entire
- *   value, emits a console.warn, and returns the default order.
- * - Otherwise returns the parsed order.
+ * - Falls back to a fresh copy of `DEFAULT_AISLE_ORDER` when input is null, undefined,
+ *   empty, or contains zero valid `GrocerySection` entries.
+ * - Filters out invalid entries and preserves first occurrence of each valid section.
+ * - Appends any omitted canonical sections in `DEFAULT_AISLE_ORDER` order so no
+ *   grocery items can ever be orphaned.
  */
-function parseAisleOrder(): GrocerySection[] {
-  const raw = process.env.NEXT_PUBLIC_AISLE_ORDER;
+export function normalizeAisleOrder(input: unknown): GrocerySection[] {
+  let rawEntries: unknown[] | null = null;
 
-  if (!raw || raw.trim() === '') {
-    return DEFAULT_AISLE_ORDER;
+  if (Array.isArray(input)) {
+    rawEntries = input;
+  } else if (
+    input !== null &&
+    typeof input === 'object' &&
+    'sections' in input &&
+    Array.isArray((input as { sections?: unknown }).sections)
+  ) {
+    rawEntries = (input as { sections: unknown[] }).sections;
   }
 
-  const entries = raw.split(',').map((s) => s.trim());
-  const invalid = entries.filter((entry) => !isValidSection(entry));
-
-  if (invalid.length > 0) {
-    console.warn(
-      `[aisleOrder] NEXT_PUBLIC_AISLE_ORDER contains unrecognised section(s): ${invalid.map((s) => JSON.stringify(s)).join(', ')}. ` +
-        `Falling back to the default order. Valid sections are: ${VALID_SECTIONS.join(', ')}.`
-    );
-    return DEFAULT_AISLE_ORDER;
+  if (!rawEntries || rawEntries.length === 0) {
+    return [...DEFAULT_AISLE_ORDER];
   }
 
-  return entries as GrocerySection[];
+  const seen = new Set<GrocerySection>();
+  const normalized: GrocerySection[] = [];
+
+  for (const entry of rawEntries) {
+    if (typeof entry === 'string' && isValidSection(entry) && !seen.has(entry)) {
+      seen.add(entry);
+      normalized.push(entry);
+    }
+  }
+
+  if (normalized.length === 0) {
+    return [...DEFAULT_AISLE_ORDER];
+  }
+
+  for (const canonical of DEFAULT_AISLE_ORDER) {
+    if (!seen.has(canonical)) {
+      seen.add(canonical);
+      normalized.push(canonical);
+    }
+  }
+
+  return normalized;
 }
-
-/**
- * The display order for grocery sections.
- *
- * Configurable via the NEXT_PUBLIC_AISLE_ORDER environment variable as a
- * comma-separated list of GrocerySection names, e.g.:
- *   NEXT_PUBLIC_AISLE_ORDER="Produce,Deli,Bakery,Meat,Seafood,Dairy & Eggs,Frozen,Pantry,Beverages,Grocery"
- *
- * If the env var is absent, empty, or contains any unrecognised section name,
- * the hardcoded DEFAULT_AISLE_ORDER is used instead.
- */
-export const AISLE_ORDER: GrocerySection[] = parseAisleOrder();

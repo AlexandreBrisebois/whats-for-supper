@@ -1,0 +1,604 @@
+    # --- Recipes ---
+    RecipeImportIssueReason:
+      type: string
+      enum: [ingredients, steps, duplicate]
+
+    RecipeImportIssueStatus:
+      type: string
+      enum: [reported, readyToReview]
+
+    RecipeImportIssueRequest:
+      type: object
+      required: [reasons]
+      properties:
+        reasons:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/RecipeImportIssueReason' }
+        note:
+          type: [string, 'null']
+          maxLength: 500
+      examples:
+        - reasons: [duplicate]
+          note: 'This is the same recipe as our family lasagna.'
+        - reasons: [ingredients, duplicate]
+          note: 'The ingredient list needs repair, and this recipe is also a duplicate.'
+
+    RecipeImportIssueDto:
+      type: object
+      required: [reasons, note, status, isReimporting, reimportFailureMessage, reimportFailureImportId]
+      properties:
+        reasons:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/RecipeImportIssueReason' }
+        note:
+          type: [string, 'null']
+          maxLength: 500
+        status:
+          $ref: '#/components/schemas/RecipeImportIssueStatus'
+          description: readyToReview means human attention is needed, including a system-flagged content validation issue; it does not by itself certify re-import completion. System flags carry an explanatory note without launching repair on creation or unchanged Save; eligible changed human comments retain automatic correction semantics.
+        isReimporting: { type: boolean }
+        reimportFailureMessage: { type: [string, 'null'] }
+        reimportFailureImportId: { type: [string, 'null'], format: uuid }
+        suspectedDuplicateRecipeId: { type: [string, 'null'], format: uuid }
+      examples:
+        - reasons: [duplicate]
+          note: 'This is the same recipe as our family lasagna.'
+          status: reported
+        - reasons: [ingredients, duplicate]
+          note: 'The ingredient list needs repair, and this recipe is also a duplicate.'
+          status: reported
+
+    RecipeImportReportSubmissionResponseDto:
+      type: object
+      required: [updatedAt, recipe, reimportStarted, importId, reimportLaunchFailed]
+      properties:
+        updatedAt: { type: string, format: date-time }
+        recipe: { $ref: '#/components/schemas/RecipeDto' }
+        reimportStarted: { type: boolean }
+        importId: { type: [string, 'null'], format: uuid }
+        reimportLaunchFailed: { type: boolean }
+
+    # Structured recipe domain schemas. Recipe content fields are nullable on unmigrated reads.
+    RecipeUnit:
+      type: object
+      additionalProperties: false
+      required: [text, definitionId]
+      properties:
+        text: { type: string, minLength: 1 }
+        definitionId: { type: [string, 'null'], description: 'Validated exact definition; culinary cup, teaspoon and tablespoon are independent families, never implicit millilitres.' }
+    RecipePackage:
+      type: object
+      additionalProperties: false
+      required: [countUnit, capacity, basis]
+      description: 'Explicit package facts. Ordinary guarded ingredient Save may add or change literal units whose definitionId is null, or retain an unchanged validated definition at the same saved field. New or changed non-null definition objects require qualified definition validation. countUnit is an independently declared package label: a null ingredient unit remains null, and clearing it does not clear the package. Only the ingredient amount scales; capacity and basis remain fixed. No package-size, unit-equivalence or net/drained conversion is inferred.'
+      example:
+        countUnit: { text: cans, definitionId: null }
+        capacity:
+          amount: { kind: scalar, value: { n: '400', d: '1' } }
+          unit: { text: g, definitionId: null }
+        basis: net
+      properties:
+        countUnit: { $ref: '#/components/schemas/RecipeUnit' }
+        capacity:
+          type: object
+          additionalProperties: false
+          required: [amount, unit]
+          properties:
+            amount:
+              oneOf:
+                - $ref: '#/components/schemas/GroceryScalar'
+                - $ref: '#/components/schemas/GroceryRange'
+            unit: { $ref: '#/components/schemas/RecipeUnit' }
+        basis: { type: string, enum: [net, drained, unspecified] }
+    RecipeShoppingAssociation:
+      type: object
+      additionalProperties: false
+      required: [name, foodId, mappingRevision]
+      properties:
+        name: { type: string, minLength: 1 }
+        foodId: { type: [string, 'null'], format: uuid }
+        mappingRevision: { type: [string, 'null'] }
+    RecipeIngredientProvenance:
+      type: object
+      additionalProperties: false
+      required: [origin, sourceRef, protectedFields]
+      description: Server-owned provenance. Public references never disclose private evidence bytes.
+      properties:
+        origin: { type: string, enum: [human, source, legacy_unknown, unknown], description: 'Unknown authorship remains protected; legacy_unknown is retained for compatible reads.' }
+        sourceRef: { type: [string, 'null'] }
+        protectedFields:
+          type: array
+          uniqueItems: true
+          items: { type: string, enum: [description, amount, amountText, unit, scaling, package, shopping] }
+    RecipeIngredientFacts:
+      type: object
+      required: [description, amount, amountText, unit, scaling, package, shopping]
+      properties:
+        description: { type: string, minLength: 1 }
+        amount:
+          description: Exact normalized nonnegative rationals with at most 38 digits per operand; ranges are ordered. Null is unknown, zero is known.
+          oneOf:
+            - $ref: '#/components/schemas/GroceryScalar'
+            - $ref: '#/components/schemas/GroceryRange'
+            - type: 'null'
+        amountText: { type: [string, 'null'], description: 'Original supported notation; must parse to exactly amount. Null when amount is null.' }
+        unit:
+          oneOf:
+            - $ref: '#/components/schemas/RecipeUnit'
+            - type: 'null'
+        scaling: { type: string, enum: [proportional, fixed] }
+        package:
+          oneOf:
+            - $ref: '#/components/schemas/RecipePackage'
+            - type: 'null'
+        shopping: { $ref: '#/components/schemas/RecipeShoppingAssociation' }
+    RecipeIngredientLine:
+      allOf:
+        - $ref: '#/components/schemas/RecipeIngredientFacts'
+        - type: object
+          required: [id, provenance]
+          properties:
+            id: { type: string, format: uuid, description: Server-issued saved row identity, independent of order and name. }
+            provenance: { $ref: '#/components/schemas/RecipeIngredientProvenance' }
+    RecipeIngredientLineInput:
+      allOf:
+        - $ref: '#/components/schemas/RecipeIngredientFacts'
+        - type: object
+          description: Supply exactly one existing saved id or request-local clientId. Provenance is server-owned.
+          oneOf:
+            - required: [id]
+              not: { required: [clientId] }
+            - required: [clientId]
+              not: { required: [id] }
+          properties:
+            id: { type: string, format: uuid }
+            clientId: { type: string, minLength: 1, maxLength: 128 }
+    RecipeInstructionStep:
+      type: object
+      required: [id, text, textRevision, bindings]
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string }
+        textRevision: { type: string, minLength: 1, description: Opaque token changes only when step text changes. }
+        bindings:
+          type: array
+          items: { $ref: '#/components/schemas/IngredientUseBinding' }
+          description: Revision-bound validated ingredient uses owned by the cooking-step contract. Unvalidated source objects cannot authorize substitutions or demand.
+    IngredientUseBinding:
+      type: object
+      required: [id, ingredientLineId, stepId, validatedContentRevision, validatedTextRevision, span, role, payload, status]
+      properties:
+        id: { type: string, format: uuid }
+        ingredientLineId: { type: string, format: uuid }
+        stepId: { type: string, format: uuid }
+        validatedContentRevision: { type: string }
+        validatedTextRevision: { type: string }
+        span:
+          type: object
+          required: [start, end, expectedText]
+          properties:
+            start: { type: integer, minimum: 0, description: UTF-16 half-open offset against exact stored text. }
+            end: { type: integer, minimum: 0 }
+            expectedText: { type: string }
+        role: { type: string, enum: [mention, whole, absolute, fraction, remainder, fixed, perItem] }
+        payload:
+          type: object
+          description: 'Role evidence: whole uses the saved row total; absolute/fixed carry amount and unit; ungrouped fixed uses require a unique binding identity across current steps and structured amount/unit evidence matching the bound row; their exact span wording remains unchanged at every target, including missing serving basis and permitted original-total corrections. Fixed is a binding policy independent of ingredient-row scaling and grocery demand. Grouped fixed uses, including exhaustive and remainder members, are unsupported and preserve affected original wording; fraction carries fraction {n,d}, a canonical exact rational in [0,1] of the current row total; validated relative spans retain their exact original wording at every target. An optional annotationSpan {start,end,expectedText} uses UTF-16 half-open offsets for an existing numeric measurement independently proved by explicit half wording, one unique current ingredient and compatible exact original-total evidence. Projection may replace only that validated nonoverlapping annotation with the fraction of the current total at the requested portions; it never adds an annotation or changes saved wording. Stale, forged, ambiguous, contradictory, conditional or overlapping annotation evidence leaves source wording unchanged; remainder carries allocationGroupId (UUID) and predecessors (ordered binding UUIDs), matching every preceding member of its explicit exhaustive allocationGroup; a single final remainder uses the current total less those proven uses. Its original relative span is retained with a parenthesized exact quantity in projection only; saved prose is unchanged. Scalar prior uses subtract exactly; fractions refer to the same current total, permitting correlation-safe range arithmetic; independent prior ranges cannot prove a remainder. perItem carries dose {amount,unit} (a canonical scalar fixed dose in the bound ingredient unit) and countBindingId (UUID of a separately validated whole item-count binding on a different ingredient row). The per-item binding identity must itself be unique across current steps. The count proof must be unique across current steps, revision/span-valid, ungrouped, scalar and proportional; the declared link is item-count evidence, never numeric discovery. Only that count scales; the exact per-item span remains unchanged. Missing, stale, overlapping, duplicate, cyclic, grouped or unsupported count proof leaves the dose wording uncertain; other valid bindings remain independent. Ingredient-total edits may carry this proof only when both linked rows and the count step keep identity, wording, unit, policy, package, shopping and source dependencies; their original totals may change without altering the fixed dose. An optional allocationGroup carries id (UUID), exhaustive (true), and ordered bindingIds (UUID array) repeated identically on every member. Only complete same-row groups of compatible whole/absolute/fraction uses whose exact sum equals the saved scalar total, or a terminal remainder whose known compatible predecessors and current total prove a nonnegative bounded exact result may project; missing, stale, ambiguous, contradictory or unsupported members preserve affected wording. Fraction proof requires a structured known total and bounded exact arithmetic at the requested serving context; corrected totals retain the fraction and binding identity when other proof dependencies are unchanged. Ungrouped uses are never summed. Unsupported or unproved roles preserve original wording.'
+          additionalProperties: true
+        status: { type: string, enum: [validated, uncertain] }
+    InstructionProjection:
+      type: object
+      required: [sections, validatedUses, uncertainUses]
+      properties:
+        validatedUses: { type: integer, minimum: 0 }
+        uncertainUses: { type: integer, minimum: 0 }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [sectionId, name, steps]
+            properties:
+              sectionId: { type: string, format: uuid }
+              name: { type: string, nullable: true }
+              steps:
+                type: array
+                items:
+                  type: object
+                  required: [stepId, textRevision, originalText, text]
+                  properties:
+                    stepId: { type: string, format: uuid }
+                    textRevision: { type: string }
+                    originalText: { type: string }
+                    text: { type: string, description: Only validated spans substituted; all other source text retained. }
+    RecipeInstructionSection:
+      type: object
+      required: [id, name, steps]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        steps: { type: array, items: { $ref: '#/components/schemas/RecipeInstructionStep' } }
+    RecipeInstructionStepInput:
+      type: object
+      required: [text]
+      oneOf:
+        - required: [id]
+          not: { required: [clientId] }
+        - required: [clientId]
+          not: { required: [id] }
+      properties:
+        id: { type: string, format: uuid }
+        clientId: { type: string, minLength: 1, maxLength: 128 }
+        text: { type: string }
+    RecipeInstructionSectionInput:
+      type: object
+      required: [name, steps]
+      oneOf:
+        - required: [id]
+          not: { required: [clientId] }
+        - required: [clientId]
+          not: { required: [id] }
+      properties:
+        id: { type: string, format: uuid }
+        clientId: { type: string, minLength: 1, maxLength: 128 }
+        name: { type: [string, 'null'] }
+        steps: { type: array, items: { $ref: '#/components/schemas/RecipeInstructionStepInput' } }
+    RecipeContentConflict:
+      type: object
+      required: [code, currentContentRevision, upgradeRequired]
+      properties:
+        code: { type: string, const: recipe_content_conflict }
+        currentContentRevision: { type: string, minLength: 1 }
+        upgradeRequired: { type: boolean }
+
+    RecipeDto:
+      type: object
+      required: [id, name, imageUrl, createdAt, sourceType, canReimport, imageCount, finishedDishIndex, isReady]
+      properties:
+        id: { type: string, format: uuid }
+        isReady: { type: boolean }
+        name: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        imageUrl: { type: [string, 'null'], example: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c' }
+
+        totalTime: { type: [string, 'null'] }
+        category: { type: [string, 'null'] }
+        cuisineType: { type: [string, 'null'] }
+        mealTypes:
+          type: [array, 'null']
+          items:
+            type: string
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage]
+        images:
+          type: array
+          items: { type: integer }
+        rating: { type: integer }
+        voteCount: { type: [integer, 'null'], description: 'Aggregate Like count; populated by Discovery responses.' }
+        isVegetarian: { type: boolean }
+        isDiscoverable: { type: boolean }
+        notes: { type: [string, 'null'] }
+        sourceUrl: { type: [string, 'null'] }
+        sourceType: { type: string, enum: [url, photos, synthesized] }
+        canReimport: { type: boolean }
+        importIssue:
+          $ref: '#/components/schemas/RecipeImportIssueDto'
+          nullable: true
+        imageCount: { type: integer }
+        finishedDishIndex: { type: integer, default: -1 }
+        addedBy: { type: [string, 'null'], format: uuid }
+        servings:
+          type: [integer, 'null']
+          minimum: 1
+          description: Number of servings made by the stored ingredient quantities; null when unknown.
+        contentSchemaVersion: { type: [integer, 'null'], minimum: 2, maximum: 2, description: 'Null for legacy ownership; GET never initializes saved identities.' }
+        contentRevision: { type: [string, 'null'], description: 'Opaque original-content guard. Clients never order tokens lexically.' }
+        ingredientLines:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/RecipeIngredientLine' }
+        instructionSections:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/RecipeInstructionSection' }
+        ingredients:
+          type: [array, 'null']
+          items: { type: string }
+        recipeInstructions:
+          type: [array, 'null']
+          items: {}
+          description: 'Parsed recipe instructions (string array or HowToStep objects)'
+        createdAt: { type: string, format: date-time }
+        deletedAt: { type: [string, 'null'], format: date-time }
+
+    RecipeListResponse:
+      type: object
+      required: [updatedAt, recipes, pagination]
+      properties:
+        historyGeneration: { type: [string, 'null'], description: Explore ordering generation. Send on later pages; HTTP 409 requires restarting at page one. }
+        updatedAt: { type: string, format: date-time }
+        recipes:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeDto' }
+        pagination:
+          $ref: '#/components/schemas/PaginationDto'
+
+    RecipeLibrarySummaryDto:
+      type: object
+      required: [total, neverCooked, ratings]
+      properties:
+        total: { type: integer, description: 'Count of all non-soft-deleted recipes.' }
+        neverCooked: { type: integer, description: 'Count where lastCookedDate IS NULL and deletedAt IS NULL.' }
+        ratings:
+          type: object
+          required: [love, like, dislike, unrated]
+          properties:
+            love: { type: integer, description: 'rating == 3' }
+            like: { type: integer, description: 'rating == 2' }
+            dislike: { type: integer, description: 'rating == 1' }
+            unrated: { type: integer, description: 'rating == 0' }
+
+    RecipeDetailResponse:
+      type: object
+      required: [updatedAt, recipe]
+      properties:
+        updatedAt: { type: string, format: date-time }
+        recipe: { $ref: '#/components/schemas/RecipeDto' }
+        createdIds:
+          type: object
+          additionalProperties: { type: string, format: uuid }
+          description: Request-local clientId to server-issued saved UUID mapping on successful creation of rows, sections or steps.
+
+    IngredientProjectionLine:
+      type: object
+      required: [originalText, name, quantity, unitText, status, issues]
+      properties:
+        originalText: { type: string }
+        displayText:
+          type: [string, 'null']
+          description: 'Optional server-derived ingredient presentation for the captured portion context. Structured non-package lines with a reliable projected amount use exact scalar or range text, their independently declared unit and current shopping name; rounded compatibility quantity is not used to construct this text. Original, unquantified or unresolved non-package lines may omit this field or return null and retain originalText, without inventing an amount or factor. Package lines retain the exact projected ingredient count and unchanged declared capacity, count label and basis; no purchase rounding. If package scaling is unresolved, retains the original count without inventing a factor. originalText always retains original-basis wording and supported notation. Presentation is not an input to grocery identity, relationship discovery or semantic quantity versions. Older legacy lines may omit this field or return null.'
+        name: { type: string }
+        quantity: { type: number, nullable: true }
+        unitText: { type: string, nullable: true }
+        status: { type: string, enum: [scaled, original, unquantified, unresolved] }
+        issues:
+          type: array
+          items: { type: string, enum: [missing_basis, unreliable_amount, stale_source] }
+    SupperPreparation:
+      type: object
+      required: [preparedOn, preparedAtUtc, servings, portionContext, originalServings, planToken, servingVersion]
+      description: Stored preparation outcome. Null metadata on legacy Cooked entries does not imply an observed preparation date.
+      properties:
+        preparedOn: { type: string, format: date }
+        preparedAtUtc: { type: string, format: date-time }
+        servings: { type: integer, nullable: true, minimum: 1 }
+        portionContext: { type: string, enum: [dated, original], description: 'Original explicitly freezes the unconfigured original-basis context; a later household default cannot supply portions.' }
+        originalServings: { type: integer, nullable: true, minimum: 1 }
+        planToken: { type: string, description: Original accepted plan fingerprint. }
+        servingVersion: { type: string, description: Original accepted effective quantity/source fingerprint. }
+    PrepareSupperRequest:
+      type: object
+      required: [expectedOccurrenceId, recipeId, expectedPlanToken, expectedServingVersion]
+      properties:
+        expectedOccurrenceId: { type: string, format: uuid }
+        recipeId: { type: string, format: uuid }
+        expectedPlanToken: { type: string, pattern: '^v1\.[A-Za-z0-9_-]{43}$' }
+        expectedServingVersion: { type: string, pattern: '^[A-F0-9]{64}$', description: 'Captured preparationServingVersion from the displayed assigned projection, scoped to occurrence/date, effective count and ingredient source. Unrelated dates/default edits under an override do not conflict.' }
+    PrepareSupperResult:
+      type: object
+      required: [occurrenceId, recipeId, supperDate, preparation]
+      properties:
+        occurrenceId: { type: string, format: uuid }
+        recipeId: { type: string, format: uuid }
+        supperDate: { type: string, format: date }
+        preparation: { $ref: '#/components/schemas/SupperPreparation' }
+
+    IngredientPreview:
+      type: object
+      required: [recipeId, contentRevision, contextKey, baseServings, targetServings, factor, version, status, lines]
+      properties:
+        contentRevision: { type: string, description: Captured semantic recipe revision shared by both projections. }
+        contextKey: { type: string, description: Opaque identity including content revision and original/preview/dated serving context. }
+        instructionProjection:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/InstructionProjection' }]
+        recipeId: { type: string, format: uuid }
+        baseServings: { type: integer, nullable: true, minimum: 1 }
+        targetServings: { type: integer, enum: [2, 4, 6] }
+        factor: { type: number, nullable: true }
+        version: { type: string, description: 'Opaque recipe ingredient identity for this preview, not a dated portions or preparation token.' }
+        status: { type: string, enum: [scaled, partial, unresolved] }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/IngredientProjectionLine' }
+
+    IngredientProjection:
+      type: object
+      required: [recipeId, contentRevision, contextKey, supperDate, context, occurrenceId, baseServings, targetServings, factor, servingVersion, version, editable, status, lines]
+      properties:
+        contentRevision: { type: string, description: Captured semantic recipe revision shared by both projections. }
+        contextKey: { type: string, description: Opaque identity including content revision and original/preview/dated serving context. }
+        instructionProjection:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/InstructionProjection' }]
+        recipeId: { type: string, format: uuid }
+        supperDate: { type: string, format: date }
+        context: { type: string, enum: [proposed, assigned] }
+        occurrenceId: { type: string, format: uuid, nullable: true }
+        baseServings: { type: integer, nullable: true, minimum: 1 }
+        targetServings: { type: integer, nullable: true, minimum: 1 }
+        factor: { type: number, nullable: true }
+        preparationPlanToken: { type: string, nullable: true, description: 'Assigned occurrence fingerprint captured in the same repeatable-read snapshot as displayed quantities; proposed context is null.' }
+        preparationServingVersion: { type: string, nullable: true, description: 'Assigned effective ingredient identity for preparation, distinct from the week-wide portions edit version; proposed context is null.' }
+        preparation:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/SupperPreparation' }]
+        servingVersion: { type: string, description: 'Opaque portions optimistic-concurrency version, distinct from derived recipe input identity.' }
+        version: { type: string, description: 'Opaque effective ingredient identity for this recipe/date/context and occurrence. Includes original basis, target and ordered projected lines/issues; unaffected by unrelated dates, optimistic serving versions, notes or instruction-only edits.' }
+        editable: { type: boolean, description: 'Whether portions may be edited: ordinary unprepared current or future dates and deployment-local today when Cooked without a preparation receipt. Past, future Cooked, non-cooking and explicitly prepared dates are read-only.' }
+        status: { type: string, enum: [scaled, original, partial, unresolved] }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/IngredientProjectionLine' }
+
+    PaginationDto:
+      type: object
+      required: [page, limit, total]
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+
+    RecommendationsResponse:
+      type: object
+      required: [topPick, results]
+      properties:
+        topPick: { $ref: '#/components/schemas/TopPickDto' }
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/RecommendationResultDto' }
+
+    RecipeSearchFiltersDto:
+      type: object
+      properties:
+        cuisines: { type: array, items: { type: string } }
+        mealTypes: { type: array, items: { type: string } }
+        includedIngredients: { type: array, items: { type: string } }
+        categories: { type: array, items: { type: string } }
+        maximumTotalMinutes: { type: integer, minimum: 1 }
+        excludedIngredients: { type: array, items: { type: string }, description: Unsupported; requests containing it return 400. }
+        newRecipes: { type: [boolean, 'null'] }
+        neverCooked: { type: [boolean, 'null'] }
+        familyFavorite: { type: [boolean, 'null'] }
+        quickOnly: { type: [boolean, 'null'] }
+        vegetarianOnly: { type: [boolean, 'null'], description: Restricts results to recipes classified as vegetarian. }
+        notCookedInLongTime: { type: [boolean, 'null'] }
+        gotoOnly:
+          type: [boolean, 'null']
+          description: True restricts all retrieval paths to current configured household GOTO membership before candidate limits and pagination. False or absent is inactive. Included in continuation compatibility; ranked continuations recheck membership without adding new candidates.
+        discoverableOnly: { type: [boolean, 'null'] }
+        reportedOnly:
+          type: [boolean, 'null']
+          description: Includes existing reported recipes for review, including retained incomplete imports in the explicit filter-only list; ordinary discovery remains ready-only.
+        readyToReviewOnly: { type: [boolean, 'null'] }
+
+    RecipeSearchReasonDto:
+      type: object
+      required: [source, label]
+      properties:
+        source:
+          type: string
+          enum:
+            - name-match
+            - notes-match
+            - rating-boost
+            - vote-boost
+            - planner-fit
+            - semantic-match
+        label: { type: string }
+
+    RecipeSearchResultDto:
+      type: object
+      required: [id, rating, isDiscoverable, isPromotionEligible, reasons]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        imageUrl: { type: [string, 'null'] }
+        totalTime: { type: [string, 'null'] }
+        rating: { type: integer }
+        isDiscoverable: { type: boolean }
+        isPromotionEligible: { type: boolean, description: Search browse-only server-vetted candidate eligibility for Top Pick and Surprise Me. }
+        notes: { type: [string, 'null'] }
+        reasons:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeSearchReasonDto' }
+        importIssueStatus:
+          $ref: '#/components/schemas/RecipeImportIssueStatus'
+          nullable: true
+
+    RecipeSearchRequestDto:
+      type: object
+      properties:
+        query: { type: [string, 'null'], description: Original caller query. Omit or leave empty for browse only when preferences.concepts has no usable value; concept-only requests are ranked searches. }
+        similarToRecipeId: { type: [string, 'null'], format: uuid }
+        weekOffset: { type: [integer, 'null'] }
+        dayIndex: { type: [integer, 'null'] }
+        limit: { type: integer, minimum: 1, maximum: 50, default: 12, description: Number of alternatives only; topPick is not counted. }
+        filters: { $ref: '#/components/schemas/RecipeSearchFiltersDto' }
+        preferences: { $ref: '#/components/schemas/RecipeSearchPreferencesDto' }
+        continuationToken: { type: [string, 'null'], description: Opaque continuation token. Expired tokens return 409 with restart guidance. }
+
+    RecipeSearchPreferencesDto:
+      type: object
+      properties:
+        ingredients: { type: array, items: { type: string } }
+        cuisines: { type: array, items: { type: string } }
+        concepts: { type: array, items: { type: string }, description: Semantic preferences. With an empty query and non-blank concepts, semantic retrieval is attempted; disabled/unavailable/timeout/error lexical fallback uses the non-blank selected concepts. A successful semantic zero-match remains empty. }
+
+    RecipeSearchFilterDiscoveryDto:
+      type: object
+      required: [generatedAt, main, mealTypes, cuisines]
+      properties:
+        generatedAt: { type: [string, 'null'], format: date-time, description: Timestamp of the cuisine materialization only; null when no materialized state exists. }
+        main:
+          type: array
+          description: Configured order; no score or promotion fields are exposed.
+          items: { $ref: '#/components/schemas/RecipeSearchMainDefinitionDto' }
+        mealTypes:
+          type: array
+          items: { type: string, enum: [Supper, Lunch, Breakfast, Dessert] }
+        cuisines: { $ref: '#/components/schemas/RecipeSearchCuisineOptionsDto' }
+
+    RecipeSearchMainDefinitionDto:
+      type: object
+      required: [id, concept, label]
+      properties:
+        id: { type: string }
+        concept: { type: string }
+        label: { type: [string, 'null'], description: Non-null only for a configured custom ID; built-in IDs use PWA translations. }
+
+    RecipeSearchCuisineOptionsDto:
+      type: object
+      required: [promoted, all]
+      properties:
+        promoted: { type: array, items: { type: string } }
+        all: { type: array, items: { type: string } }
+
+    RecipeSearchResponseDto:
+      type: object
+      required: [results, appliedFilters, searchMode, resultPath]
+      properties:
+        topPick:
+          oneOf:
+            - { $ref: '#/components/schemas/RecipeSearchResultDto' }
+            - { type: 'null' }
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeSearchResultDto' }
+        appliedFilters: { $ref: '#/components/schemas/RecipeSearchFiltersDto' }
+        searchMode:
+          type: string
+          enum: [discovery, explicit, similar]
+        resultPath:
+          type: string
+          enum: [lexical-only, hybrid, fallback-lexical, browse]
+        nextCursor: { type: [string, 'null'] }
+
+    TopPickDto:
+      type: object
+      required: [id, name, description, imageUrl, totalTime]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        imageUrl: { type: string, description: 'Relative path proxied through /backend', example: '/api/recipes/550e8400-e29b-41d4-a716-446655440000/hero' }
+        totalTime: { type: string }
+
+    RecommendationResultDto:
+      type: object
+      required: [id, name, totalTime, image]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        totalTime: { type: string }
+        image: { type: string, description: 'Relative path proxied through /backend', example: '/api/recipes/550e8400-e29b-41d4-a716-446655440001/hero' }

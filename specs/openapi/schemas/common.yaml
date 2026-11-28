@@ -1,0 +1,125 @@
+    DemoResetRequiredError:
+      type: object
+      additionalProperties: false
+      required: [status, code, message, generation]
+      properties:
+        status: { type: integer, enum: [412] }
+        code: { type: string, enum: [DEMO_RESET_REQUIRED] }
+        message: { type: string }
+        generation: { type: string, format: uuid }
+
+    DemoManagementUnavailableError:
+      type: object
+      additionalProperties: false
+      required: [status, code, message]
+      properties:
+        status: { type: integer, enum: [403] }
+        code: { type: string, enum: [DEMO_MANAGEMENT_UNAVAILABLE] }
+        message: { type: string }
+
+    DemoAiUnavailableError:
+      type: object
+      additionalProperties: false
+      required: [status, code, message]
+      properties:
+        status: { type: integer, enum: [403] }
+        code: { type: string, enum: [DEMO_AI_UNAVAILABLE] }
+        message: { type: string }
+
+    RecoveryBusyError:
+      type: object
+      required: [errorCode, message]
+      properties:
+        errorCode: { type: string, enum: [RECOVERY_BUSY] }
+        message: { type: string }
+
+    RecoveryError:
+      type: object
+      required: [state, message]
+      properties:
+        state: { type: string }
+        message: { type: string }
+        snapshotId: { type: string, format: uuid, nullable: true }
+
+    RecoveryResult:
+      type: object
+      required: [state, message]
+      properties:
+        state: { type: string }
+        message: { type: string }
+        snapshotId: { type: string, format: uuid, nullable: true }
+
+    FoodVocabularyDocumentReference:
+      type: object
+      additionalProperties: false
+      required: [revision, sha256]
+      properties:
+        revision: { type: string, minLength: 1 }
+        sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+    FoodVocabularyDestinationBaseline:
+      type: object
+      additionalProperties: false
+      required: [version, revision, generation, membershipSha256, overridesSha256, historySha256, documents]
+      description: Versioned exact destination observation. Hashes include absence, private override sequences and clears, typed live and retained inert history, generation and every referenced immutable document. Raw private history is not exposed.
+      properties:
+        version: { type: integer, const: 1 }
+        revision: { type: string, pattern: '^[0-9a-f]{64}$' }
+        generation: { type: [string, 'null'] }
+        membershipSha256: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$' }
+        overridesSha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+        historySha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+        documents:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/FoodVocabularyDocumentReference' }
+    RecoveryRestorePreflight:
+      type: object
+      additionalProperties: false
+      required: [snapshotId, manifestSha256, destination, requiresExpectedDestinationRevision]
+      properties:
+        snapshotId: { type: string, format: uuid }
+        manifestSha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+        destination: { $ref: '#/components/schemas/FoodVocabularyDestinationBaseline' }
+        requiresExpectedDestinationRevision: { type: boolean }
+    RecoveryRestoreRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedDestinationRevision:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{64}$'
+          description: Exact preflight destination revision. Required for a new-format snapshot replacing a different valid vocabulary head. A mismatch rejects before a durable journal or live mutation; refresh preflight before another request.
+
+    PdfCaptureRequest:
+      type: object
+      required: [file]
+      additionalProperties: false
+      properties:
+        file:
+          type: string
+          format: binary
+          description: Exactly one .pdf file with application/pdf MIME type, 1–20,971,520 bytes. Document validity is checked asynchronously.
+        rating:
+          type: integer
+          minimum: 0
+          maximum: 3
+          default: 0
+          description: Multipart decimal integer; omitted means unknown (0).
+        notes:
+          type: string
+          description: Optional text; trimmed, with blank text stored as null.
+    PdfCaptureAccepted:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+    PdfCaptureError:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: integer }
+        message: { type: string }

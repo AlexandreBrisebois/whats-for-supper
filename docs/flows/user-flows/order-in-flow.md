@@ -129,10 +129,10 @@ sequenceDiagram
 
 What `HomeCommandCenter` renders for each `todayStatus` value via `todayStore`:
 
-| `todaysEntry.status`          | `nonCooking`        | Card shown                                                         |
-| ----------------------------- | ------------------- | ------------------------------------------------------------------ |
-| `0` — Draft (recipe assigned) | `null`              | **TonightMenuCard** (planned recipe)                               |
-| `0` — Draft (no recipe)       | `null`              | **TonightPivotCard** (empty / Go-To prompt)                        |
-| `2` — Cooked                  | `null`              | **CookedSuccessCard**                                              |
-| `3` — Non-cooking plan        | `order_in` / etc.   | **TonightMenuCard** (saved non-cooking plan + `Edit supper plan`)  |
-| `3` — Mystery night (empty)   | `mystery`           | **TonightPivotCard** (saved Mystery night without ready suggestion)|
+| `todaysEntry.status`          | `nonCooking`      | Card shown                                                          |
+| ----------------------------- | ----------------- | ------------------------------------------------------------------- |
+| `0` — Draft (recipe assigned) | `null`            | **TonightMenuCard** (planned recipe)                                |
+| `0` — Draft (no recipe)       | `null`            | **TonightPivotCard** (empty / Go-To prompt)                         |
+| `2` — Cooked                  | `null`            | **CookedSuccessCard**                                               |
+| `3` — Non-cooking plan        | `order_in` / etc. | **TonightMenuCard** (saved non-cooking plan + `Edit supper plan`)   |
+| `3` — Mystery night (empty)   | `mystery`         | **TonightPivotCard** (saved Mystery night without ready suggestion) |

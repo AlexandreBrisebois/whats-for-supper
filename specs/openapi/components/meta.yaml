@@ -1,0 +1,42 @@
+components:
+  headers:
+    DemoGeneration:
+      description: In demo mode, identifies the committed household generation for this response. Health and ordinary reads let clients pin it before editing. Not a credential; absent outside demo mode or while status is unavailable.
+      schema: { type: string, format: uuid }
+  parameters:
+    DemoGeneration:
+      name: X-Demo-Generation
+      in: header
+      required: false
+      description: Required for allowed household mutations in demo mode; send the generation observed when the current view loaded. A missing/stale value returns 412 without applying the request. Ignored outside demo mode. Refresh on 412; never automatically replay an old draft.
+      schema: { type: string, format: uuid }
+    DemoMediaGeneration:
+      name: demoGeneration
+      in: query
+      required: false
+      description: Optional demo generation for a cache-distinct recipe asset URL; stale generations return 412 rather than caching different bytes under an obsolete key.
+      schema: { type: string, format: uuid }
+  responses:
+    DemoAiUnavailable:
+      description: AI processing is unavailable in demo mode; rejected before request-body processing or model work.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/DemoAiUnavailableError' }
+          example:
+            status: 403
+            code: DEMO_AI_UNAVAILABLE
+            message: AI capture and generation are unavailable in Demo Mode. Explore the prepared recipes instead.
+
+  securitySchemes:
+    FamilyMemberId:
+      type: apiKey
+      in: header
+      name: X-Family-Member-Id
+    HearthSecret:
+      type: apiKey
+      in: header
+      name: X-Hearth-Secret
+    HearthToken:
+      type: http
+      scheme: bearer
+      bearerFormat: HMAC

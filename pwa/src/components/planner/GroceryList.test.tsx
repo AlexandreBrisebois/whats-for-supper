@@ -106,12 +106,6 @@ vi.mock('@/store/uiStore', () => ({
   ),
 }));
 
-// ── aisleOrder mock — pin to a single section so tests are deterministic ──────
-
-vi.mock('@/lib/grocery/aisleOrder', () => ({
-  AISLE_ORDER: ['Produce', 'Pantry'],
-}));
-
 // ── Framer Motion mock ────────────────────────────────────────────────────────
 
 vi.mock('framer-motion', () => ({
@@ -162,6 +156,7 @@ import { GroceryList } from './GroceryList';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import { reclassifyIngredient } from '@/lib/api/ingredients';
 import { reclassifyFoodCategory } from '@/lib/api/foods';
+import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -260,6 +255,10 @@ function renderStoreBacked(items: GroceryLineItemDto[], weekOffset = 0) {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
+  useFamilyStore.setState({
+    aisleOrder: ['Produce', 'Pantry'],
+    aisleOrderLoaded: true,
+  });
   mockReadSchedule.mockReset();
   mockGetSourceRecipe.mockReset().mockRejectedValue(new Error('Recipe unavailable'));
   useWeekStore.setState({ schedule: [] });
@@ -1672,6 +1671,46 @@ describe('GroceryList — reclassify affordance', () => {
     await act(async () => resolvePatch());
 
     expect(useWeekStore.getState().groceryItems).toEqual([makeItem('Rice', 'Pantry', 'rice')]);
+  });
+});
+
+describe('GroceryList — runtime aisle order', () => {
+  it('renders aisle sections and section picker options in the store aisleOrder and loads on mount when unloaded', () => {
+    const originalLoadAisleOrder = useFamilyStore.getState().loadAisleOrder;
+    const loadAisleOrder = vi.fn().mockResolvedValue(['Pantry', 'Produce']);
+    useFamilyStore.setState({
+      aisleOrder: ['Pantry', 'Produce', 'Bakery'],
+      aisleOrderLoaded: false,
+      loadAisleOrder,
+    });
+
+    try {
+      render(
+        <GroceryList
+          weekOffset={0}
+          items={[makeItem('Tomato', 'Produce'), makeItem('Rice', 'Pantry')]}
+        />
+      );
+
+      expect(loadAisleOrder).toHaveBeenCalledTimes(1);
+
+      const renderedSections = Array.from(
+        document.querySelectorAll('[data-testid^="aisle-section-"]')
+      ).map((el) => el.getAttribute('data-testid'));
+      expect(renderedSections).toEqual(['aisle-section-Pantry', 'aisle-section-Produce']);
+
+      fireEvent.click(screen.getAllByTestId('reclassify-btn')[0]);
+      const pickerOptions = Array.from(
+        screen.getByTestId('section-picker').querySelectorAll('button')
+      ).map((btn) => btn.getAttribute('data-testid'));
+      expect(pickerOptions).toEqual([
+        'section-option-Pantry',
+        'section-option-Produce',
+        'section-option-Bakery',
+      ]);
+    } finally {
+      useFamilyStore.setState({ loadAisleOrder: originalLoadAisleOrder });
+    }
   });
 });
 

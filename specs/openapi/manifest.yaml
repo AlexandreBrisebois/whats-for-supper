@@ -1,0 +1,29 @@
+base: base.yaml
+components_meta: components/meta.yaml
+schemas:
+  - schemas/common.yaml
+  - schemas/envelopes.yaml
+  - schemas/discovery.yaml
+  - schemas/recipes.yaml
+  - schemas/schedule.yaml
+  - schemas/settings.yaml
+  - schemas/sse-stream-events.yaml
+  - schemas/health.yaml
+  - schemas/management.yaml
+  - schemas/import.yaml
+  - schemas/workflow.yaml
+  - schemas/grocery.yaml
+paths:
+  - paths/grocery-extras.yaml
+  - paths/stream.yaml
+  - paths/health.yaml
+  - paths/foods.yaml
+  - paths/discovery.yaml
+  - paths/family.yaml
+  - paths/recipes.yaml
+  - paths/schedule.yaml
+  - paths/management.yaml
+  - paths/imports.yaml
+  - paths/workflows.yaml
+  - paths/settings.yaml
+  - paths/captures.yaml

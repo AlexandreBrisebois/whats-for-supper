@@ -1,0 +1,57 @@
+    # --- Settings ---
+    GoToItem:
+      type: object
+      required: [recipeId, description]
+      properties:
+        recipeId:    { type: string, format: uuid }
+        description: { type: string }
+        imageUrl:    { type: [string, 'null'] }
+        status:      { type: string, enum: [pending, ready] }
+
+    GoToListDto:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/GoToItem' }
+
+    SettingsDto:
+      type: object
+      required: [key, value]
+      properties:
+        key:   { type: string }
+        value:
+          type: object
+          additionalProperties: true
+          description: Opaque JSON value. Structure depends on the setting key.
+
+    FeatureFlagMode:
+      type: string
+      enum: [off, opt-in, on]
+
+    FeatureFlagDto:
+      type: object
+      required: [key, enabled, mode]
+      properties:
+        key: { type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' }
+        enabled: { type: boolean }
+        mode: { $ref: '#/components/schemas/FeatureFlagMode' }
+        memberEnabled: { type: boolean }
+        displayName: { type: string }
+        description: { type: string }
+
+    FeatureFlagListDto:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/FeatureFlagDto' }
+
+    UpdateFeatureFlagRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }

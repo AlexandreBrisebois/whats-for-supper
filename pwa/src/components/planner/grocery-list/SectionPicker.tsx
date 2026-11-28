@@ -1,14 +1,16 @@
 import React from 'react';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
-import { AISLE_ORDER } from '@/lib/grocery/aisleOrder';
+import { DEFAULT_AISLE_ORDER } from '@/lib/grocery/aisleOrder';
 import { t } from '@/locales';
+import { useFamilyStore } from '@/store/familyStore';
 
 interface RecipeItemSectionPickerProps {
   item: GroceryLineItemDto;
   itemLabel: string;
   isPending: boolean;
   onSelectSection: (item: GroceryLineItemDto, section: GrocerySection) => void;
+  aisleOrder?: readonly GrocerySection[];
 }
 
 export function RecipeItemSectionPicker({
@@ -16,7 +18,11 @@ export function RecipeItemSectionPicker({
   itemLabel,
   isPending,
   onSelectSection,
+  aisleOrder,
 }: RecipeItemSectionPickerProps) {
+  const storeAisleOrder = useFamilyStore((state) => state.aisleOrder);
+  const sections = aisleOrder ?? storeAisleOrder ?? DEFAULT_AISLE_ORDER;
+
   return (
     <div
       className="mx-4 mb-2 flex flex-wrap gap-2 p-3 bg-charcoal/3 rounded-2xl"
@@ -46,7 +52,7 @@ export function RecipeItemSectionPicker({
           )}
         </div>
       )}
-      {AISLE_ORDER.map((section) => (
+      {sections.map((section) => (
         <button
           type="button"
           key={section}
@@ -72,6 +78,7 @@ interface ExtraSectionPickerProps {
   pending: boolean;
   onClosePicker: () => void;
   onSelectSection: (section: GrocerySection) => void;
+  aisleOrder?: readonly GrocerySection[];
 }
 
 export function ExtraSectionPicker({
@@ -79,14 +86,18 @@ export function ExtraSectionPicker({
   pending,
   onClosePicker,
   onSelectSection,
+  aisleOrder,
 }: ExtraSectionPickerProps) {
+  const storeAisleOrder = useFamilyStore((state) => state.aisleOrder);
+  const sections = aisleOrder ?? storeAisleOrder ?? DEFAULT_AISLE_ORDER;
+
   return (
     <div
       className="flex flex-wrap gap-2 px-3 pb-2"
       role="group"
       aria-label={t('grocery.chooseSection', 'Choose section')}
     >
-      {AISLE_ORDER.map((nextSection) => (
+      {sections.map((nextSection) => (
         <button
           type="button"
           key={nextSection}

@@ -1,0 +1,156 @@
+  /api/recipe-imports/{importId}:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get an authorized contextual recipe import by ID
+      operationId: getRecipeImportById
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowInstanceDetailDto' }
+        '404':
+          description: The import is absent or is not accessible to this family member
+
+  /api/recipes/import-status:
+    get:
+      summary: Get summary of the import pipeline's health
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeImportSummaryDto' }
+
+  /api/recipes/imports/bulk:
+    post:
+      summary: Bulk-trigger recipe-import for all unimported recipes
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkImportTriggerResponseDto' }
+              example:
+                queuedCount: 5
+                instanceIds:
+                  - '550e8400-e29b-41d4-a716-446655440010'
+                  - '550e8400-e29b-41d4-a716-446655440011'
+
+  /api/recipes/describe:
+    post:
+      security: [{ FamilyMemberId: [] }]
+      summary: Create a stub recipe from a text description and trigger AI synthesis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DescribeRecipeDto' }
+            example:
+              name: 'Our family spaghetti'
+              description: 'Homemade tomato sauce with meatballs, slow-cooked for two hours'
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted — stub recipe created; synthesis workflow triggered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/RecipeDto' }
+              example:
+                data:
+                  id: '660e8400-e29b-41d4-a716-446655440020'
+                  name: 'Our family spaghetti'
+                  description: 'Homemade tomato sauce with meatballs, slow-cooked for two hours'
+                  imageUrl: null
+                  createdAt: '2026-04-30T12:00:00Z'
+
+  /api/recipes/capture-url:
+    post:
+      summary: Capture a recipe from a URL
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaptureUrlDto' }
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted with a persisted pending recipe and durable workflow recovery identity. Acquisition remains asynchronous; initialization failure is exposed through capture failures and does not invalidate the returned recipe identity.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+
+  /api/recipes/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get the synthesis status of a recipe
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/RecipeStatusDto' }
+              example:
+                data:
+                  id: '660e8400-e29b-41d4-a716-446655440020'
+                  name: 'Our family spaghetti'
+                  status: 'pending'
+                  imageCount: 0
+        '404':
+          description: Recipe not found

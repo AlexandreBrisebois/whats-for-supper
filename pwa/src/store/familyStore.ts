@@ -16,7 +16,10 @@ import {
 } from '@/lib/identity/cookie';
 import { setFamilyMemberCookie, clearFamilyMemberCookie } from '@/lib/auth';
 import { apiClient } from '@/lib/api/api-client';
+import { getAisleOrderSetting, saveAisleOrderSetting } from '@/lib/api/aisle-order';
 import type { GoToListDto, GoToItem } from '@/lib/api/generated/models/index';
+import type { GrocerySection } from '@/lib/grocery/aisleMapper';
+import { DEFAULT_AISLE_ORDER, normalizeAisleOrder } from '@/lib/grocery/aisleOrder';
 import type { FamilyMember } from '@/types/domain';
 
 interface FamilyState {
@@ -28,6 +31,8 @@ interface FamilyState {
   hasLoaded: boolean;
   familySettings: Record<string, unknown>;
   gotoMembershipVersion: number;
+  aisleOrder: GrocerySection[];
+  aisleOrderLoaded: boolean;
 
   setFamilyMembers: (members: FamilyMember[]) => void;
   selectFamilyMember: (id: string | null) => Promise<void>;
@@ -50,9 +55,12 @@ interface FamilyState {
   saveGoTo: (dto: GoToListDto) => Promise<void>;
   loadActiveGoTo: () => Promise<GoToItem | null>;
   loadCurrentIdentity: () => Promise<void>;
+  loadAisleOrder: () => Promise<GrocerySection[]>;
+  saveAisleOrder: (sections: GrocerySection[]) => Promise<GrocerySection[]>;
 }
 
 const preferenceSaveGeneration = new Map<string, number>();
+let aisleOrderGeneration = 0;
 
 export const useFamilyStore = create<FamilyState>((set, get) => ({
   familyMembers: [],
@@ -65,6 +73,8 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
   hasLoaded: false,
   familySettings: {},
   gotoMembershipVersion: 0,
+  aisleOrder: [...DEFAULT_AISLE_ORDER],
+  aisleOrderLoaded: false,
 
   setFamilyMembers: (members) => set({ familyMembers: members }),
 
@@ -294,6 +304,34 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
       }
     } catch (err) {
       console.error('Failed to recover family identity from server:', err);
+    }
+  },
+
+  loadAisleOrder: async () => {
+    const generation = aisleOrderGeneration;
+    const order = await getAisleOrderSetting();
+    if (generation === aisleOrderGeneration) {
+      set({ aisleOrder: order, aisleOrderLoaded: true });
+    }
+    return get().aisleOrder;
+  },
+
+  saveAisleOrder: async (sections: GrocerySection[]) => {
+    const previous = get().aisleOrder;
+    const normalized = normalizeAisleOrder(sections);
+    const generation = ++aisleOrderGeneration;
+    set({ aisleOrder: normalized, aisleOrderLoaded: true });
+    try {
+      const saved = await saveAisleOrderSetting(normalized);
+      if (generation === aisleOrderGeneration) {
+        set({ aisleOrder: saved, aisleOrderLoaded: true });
+      }
+      return saved;
+    } catch (err) {
+      if (generation === aisleOrderGeneration) {
+        set({ aisleOrder: previous, aisleOrderLoaded: true });
+      }
+      throw err;
     }
   },
 }));

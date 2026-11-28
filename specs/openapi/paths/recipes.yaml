@@ -1,0 +1,1035 @@
+  /api/recipes:
+    get:
+      summary: List recipes
+      description: Returns ready, non-soft-deleted recipes only. Pending imports are hidden until the recipe has a name and either at least one image or completed synthesis.
+      parameters:
+        - name: historyGeneration
+          in: query
+          required: false
+          schema: { type: string }
+          description: Generation returned by the first Explore page. A changed history window/configuration or round returns 409; restart from page one. Omit only for page one. Later Explore pages require this token; older clients must restart or update.
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [explore]
+          description: |
+            Sort order for recipes. When "explore" is specified, recipes are ordered by
+            lastCookedDate ASC NULLS FIRST, then recent unselected household interest, creation time and stable identity.
+            When absent, default ordering (newest-created first) is applied.
+            Returns HTTP 400 for unrecognised values.
+        - name: gotoOnly
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+          description: When true, restrict ready, nondeleted recipes to configured household GOTO membership before counting, ordering and pagination. Combines with all other filters; an empty configured list yields no matches. False or absent adds no restriction.
+        - name: discoverableOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: |
+            When true, only returns recipes marked as discoverable (high family interest).
+            When false (default), returns all ready, non-soft-deleted recipes.
+        - name: id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+          description: Optional exact ID filter to find duplicate recipes by original GUID.
+        - name: name
+          in: query
+          required: false
+          schema: { type: string }
+          description: Optional exact, case-insensitive name filter to find duplicate recipes.
+        - name: url
+          in: query
+          required: false
+          schema: { type: string }
+          description: Optional exact, case-insensitive source URL filter to find duplicate recipes.
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '409':
+          description: Explore history generation expired; restart from page one.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  code: { type: string }
+        '200':
+          description: OK (Not wrapped in data envelope)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeListResponse' }
+        '400':
+          description: Invalid order parameter value
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+    post:
+      summary: Create a recipe
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                rating: { type: integer, minimum: 0, maximum: 3, default: 0 }
+                finishedDishImageIndex: { type: integer, default: -1 }
+                notes: { type: [string, 'null'] }
+                images:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted (Import workflow triggered)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+              example:
+                data:
+                  id: '550e8400-e29b-41d4-a716-446655440003'
+
+  /api/recipes/capture-pdf:
+    post:
+      operationId: capturePdfRecipe
+      summary: Capture one recipe from a PDF
+      description: |
+        Requires household authentication and an established member. Stores unchanged
+        source bytes and a pending recipe before returning. Conversion is a separate recipe-import task; 202
+        establishes persistence, not readiness or verified workflow launch.
+        Corrupt, encrypted and over-10-page documents fail the workflow and remain
+        in Settings for Retry/Delete. No page truncation or PDF download.
+        A witnessed fresh PDF extraction that can preserve its supported original
+        facts losslessly publishes structured ingredients and steps through its
+        guarded publication before readiness. Usable content requiring review
+        retains the existing unready review behavior. Rendered pages retain their
+        PDF conversion ancestry; later reimports do not inherit fresh-intake authority.
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PdfCaptureRequest'
+            encoding:
+              file:
+                contentType: application/pdf
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Pending recipe persisted before conversion
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PdfCaptureAccepted' }
+        '400':
+          description: Missing/extra file, missing or invalid member, malformed multipart or invalid metadata
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PdfCaptureError' }
+        '401':
+          description: Household authentication required (existing authentication response)
+        '413':
+          description: File exceeds 20,971,520 bytes; no pending recipe or workflow created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PdfCaptureError' }
+        '415':
+          description: Unsupported transport type (requires PDF extension and application/pdf MIME type)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PdfCaptureError' }
+
+  /api/recipes/library-summary:
+    get:
+      summary: Get recipe library health counts
+      description: |
+        Returns a lightweight summary of the recipe library for use in the depth indicator.
+        All counts exclude soft-deleted recipes.
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RecipeLibrarySummaryDto'
+              example:
+                data:
+                  total: 42
+                  neverCooked: 12
+                  ratings:
+                    love: 8
+                    like: 15
+                    dislike: 3
+                    unrated: 16
+
+  /api/recipes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get recipe detail
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeDetailResponse' }
+    patch:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Update a recipe
+      description: Recipe basis or ingredient corrections commit together with invalidation and durable grocery refresh work for affected current/future grocery contributions, preserving dated portion snapshots and original unscaled legacy non-supper/night-away contributions. Counts and original amounts are preserved; reads expose pending freshness until the worker recomputes. Existing week updates invalidate dated readers after commit.
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateRecipeDto' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Authoritative original saved detail (unwrapped), with createdIds when new content entities were assigned identities
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeDetailResponse' }
+        '400':
+          description: Invalid supplied content, identity, quantity or conflicting legacy/current arrays; no field applied
+        '404':
+          description: Recipe unavailable
+        '409':
+          description: Missing/stale content guard or required client upgrade; no field applied
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeContentConflict' }
+    delete:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Soft-delete a recipe (returns updated recipe with deletedAt set)
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Soft-deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeDetailResponse' }
+        '409':
+          description: Recipe is assigned to an active planner slot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [errorCode, message, assignedDays]
+                properties:
+                  errorCode: { type: string, enum: [RECIPE_ASSIGNED_TO_PLANNER] }
+                  message: { type: string }
+                  assignedDays:
+                    type: array
+                    items: { type: string, format: date }
+
+  /api/recipes/{id}/ingredient-preview:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Preview ingredient quantities for two, four or six portions without saving
+      description: 'Read-only projection of current saved recipe ingredients using the shared scaling rules. Reliable structured amounts bind independently to their unchanged original ingredient lines; omitted or ambiguous lines cannot shift quantities or invalidate unrelated verified amounts. No date, occurrence or preparation authority is returned. Never changes recipes, portions, assignments, preparation, groceries, checks or refresh jobs. Missing basis returns unresolved with null factor; unreliable lines retain original evidence and intentional unquantified text stays ordinary.'
+      parameters:
+        - { name: targetServings, in: query, required: true, schema: { type: integer, enum: [2, 4, 6] } }
+      responses:
+        '200':
+          description: Preview with shared quantity completeness and original evidence
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientPreview' }
+              example:
+                recipeId: '11111111-1111-4111-8111-111111111111'
+                baseServings: 2
+                targetServings: 4
+                factor: 2
+                version: recipe-preview-identity
+                status: scaled
+                lines: [{ originalText: '200 g pasta', name: pasta, quantity: 400, unitText: g, status: scaled, issues: [] }]
+        '400': { description: Missing or unsupported preview target }
+        '404': { description: Recipe not found }
+        '503':
+          description: Online recovery coordination is busy
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/recipes/{id}/ingredient-projection:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Read ingredients for a proposed date or captured assigned occurrence
+      description: 'Read-only. Resolve portions on the server; never assign, materialise snapshots, change defaults or call AI. No arbitrary targetServings input is accepted. Assigned context requires a matching supper occurrence identity. An assigned legacy recipe-backed night away uses original quantities with no target and editable false; a proposed replacement still resolves the dated portions. Original strings remain unchanged; absent coherent supply retains name-only fallback without numeric extraction. Intentionally unquantified directions are normal content.'
+      parameters:
+        - { name: supperDate, in: query, required: true, schema: { type: string, format: date }, example: '2026-10-14' }
+        - { name: context, in: query, required: true, schema: { type: string, enum: [proposed, assigned] }, example: proposed }
+        - { name: occurrenceId, in: query, required: false, schema: { type: string, format: uuid }, description: 'Required only for assigned context; captured from the matching schedule day.' }
+      responses:
+        '200':
+          description: Authoritative dated projection; unresolved lines retain current source text
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientProjection' }
+              examples:
+                proposedFour:
+                  value:
+                    recipeId: '11111111-1111-4111-8111-111111111111'
+                    supperDate: '2026-10-14'
+                    context: proposed
+                    occurrenceId: null
+                    baseServings: 2
+                    targetServings: 4
+                    factor: 2
+                    servingVersion: portions-version
+                    version: recipe-and-portions-version
+                    editable: true
+                    status: scaled
+                    lines: [{ originalText: '200 g pasta', name: pasta, quantity: 400, unitText: g, status: scaled, issues: [] }]
+                assignedSix:
+                  value:
+                    recipeId: '11111111-1111-4111-8111-111111111111'
+                    supperDate: '2026-10-16'
+                    context: assigned
+                    occurrenceId: '22222222-2222-4222-8222-222222222222'
+                    baseServings: 2
+                    targetServings: 6
+                    factor: 3
+                    servingVersion: portions-version
+                    version: recipe-and-portions-version
+                    editable: true
+                    status: scaled
+                    lines: [{ originalText: '200 g pasta', name: pasta, quantity: 600, unitText: g, status: scaled, issues: [] }]
+        '400': { description: 'Missing/invalid date or context, unexpected targetServings, or missing assigned occurrence identity' }
+        '404': { description: Recipe not found }
+        '409': { description: Captured occurrence no longer matches this recipe and supper date }
+        '503':
+          description: Online recovery coordination is busy
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/recipes/{id}/import-report:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Submit a recipe import issue and start contextual re-import when eligible
+      operationId: postRecipeImportReport
+      description: Eligible contextual URL repair uses the recipe's saved source URL and normalized feedback. Active matching feedback reuses its attempt; unchanged terminal feedback does not start another attempt. A failed launch retains the report and exposes reimportLaunchFailed for retry.
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeImportIssueRequest' }
+            examples:
+              ingredients:
+                summary: Report imported ingredients
+                value:
+                  reasons: [ingredients]
+                  note: null
+              ingredientsAndSteps:
+                summary: Update both reasons with a note
+                value:
+                  reasons: [ingredients, steps]
+                  note: 'The quantities and final two steps need another pass.'
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: The authoritative recipe detail and contextual re-import outcome
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeImportReportSubmissionResponseDto' }
+              example:
+                updatedAt: '2026-08-11T16:00:00Z'
+                recipe:
+                  id: '550e8400-e29b-41d4-a716-446655440003'
+                  name: 'Weeknight Tomato Pasta'
+                  imageUrl: '/api/recipes/550e8400-e29b-41d4-a716-446655440003/hero'
+                  sourceType: url
+                  canReimport: true
+                  imageCount: 0
+                  finishedDishIndex: -1
+                  createdAt: '2026-08-10T16:00:00Z'
+                  isReady: true
+                  importIssue:
+                    reasons: [ingredients, steps]
+                    note: 'The quantities and final two steps need another pass.'
+                    status: readyToReview
+        '400':
+          description: Invalid reasons, duplicate reasons, or note over 500 characters
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, message]
+                properties:
+                  status: { type: integer, example: 400 }
+                  message: { type: string }
+              example:
+                status: 400
+                message: 'At least one import issue reason is required.'
+        '404':
+          description: Recipe or family member not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, message]
+                properties:
+                  status: { type: integer, example: 404 }
+                  message: { type: string }
+              example:
+                status: 404
+                message: 'Recipe 550e8400-e29b-41d4-a716-446655440003 not found.'
+        '409':
+          description: The recipe is not eligible for re-import
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+              example:
+                message: 'Import issues can only be reported for recipes that can be re-imported.'
+    delete:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Mark the active recipe import issue as resolved
+      operationId: deleteRecipeImportReport
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: The authoritative recipe detail with importIssue cleared
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeDetailResponse' }
+              example:
+                updatedAt: '2026-08-11T16:10:00Z'
+                recipe:
+                  id: '550e8400-e29b-41d4-a716-446655440003'
+                  name: 'Weeknight Tomato Pasta'
+                  imageUrl: '/api/recipes/550e8400-e29b-41d4-a716-446655440003/hero'
+                  sourceType: url
+                  canReimport: true
+                  imageCount: 0
+                  finishedDishIndex: -1
+                  createdAt: '2026-08-10T16:00:00Z'
+                  isReady: true
+                  importIssue: null
+        '400':
+          description: Family member identity is required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+              example:
+                message: 'X-Family-Member-Id header is required.'
+        '404':
+          description: Recipe or family member not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, message]
+                properties:
+                  status: { type: integer, example: 404 }
+                  message: { type: string }
+              example:
+                status: 404
+                message: 'Recipe 550e8400-e29b-41d4-a716-446655440003 not found.'
+
+  /api/recipes/{id}/share:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Export a privacy-scrubbed portable recipe bundle
+      description: Reads one coherent saved recipe and selected media snapshot. Structured ingredient and instruction text is current; private evidence and local content identities are omitted. A pending file publication must be reconciled before export.
+      operationId: exportRecipeShareBundle
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '409':
+          description: Recipe has a pending file publication; refresh after reconciliation before sharing
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeContentConflict' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeShareBundleDto'
+              example:
+                version: '1.0'
+                recipe:
+                  name: 'Weeknight Tomato Pasta'
+                  description: 'Fast tomato pasta with basil and parmesan.'
+                  ingredients:
+                    - '300g spaghetti'
+                    - '2 cups tomato sauce'
+                  instructions:
+                    - name: 'Instructions'
+                      itemListElement:
+                        - text: 'Boil pasta'
+                        - text: 'Finish in sauce'
+                  sourceUrl: 'https://example.com/tomato-pasta'
+                  sourceName: Example Kitchen
+                  category: Dinner
+                  isSynthesized: false
+                info:
+                  exportedAtUtc: '2026-05-14T16:00:00Z'
+                  bundleSource: wfs-share
+                hero:
+                  mimeType: image/jpeg
+                  base64: '/9j/4AAQSkZJRgABAQAAAQABAAD'
+                originals: []
+        '400':
+          description: Bad Request (e.g. Missing hero image)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+              example:
+                message: "Recipe must have a hero image before it can be shared."
+
+  /api/recipes/import-bundle:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Import a reviewed portable recipe bundle
+      operationId: importRecipeShareBundle
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeShareBundleDto' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/RecipeDto' }
+        '400':
+          description: Unsupported bundle version or malformed payload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+
+  /api/recipes/trash:
+    get:
+      summary: List soft-deleted recipes (Recycle Bin)
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/RecipeTrashListResponse' }
+
+  /api/recipes/{id}/restore:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Restore a soft-deleted recipe
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Restored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeDetailResponse' }
+
+  /api/recipes/{id}/purge:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      summary: Hard-delete (purge) a soft-deleted recipe from the Recycle Bin
+      security: [{ FamilyMemberId: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: X-Elevated-Pin
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '200':
+          description: Purged successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/RecipePurgeResponse' }
+        '403':
+          description: Missing or incorrect elevated PIN
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errorCode: { type: string }
+                  message: { type: string }
+        '409':
+          description: Recipe is not in trash (deleted_at is null)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errorCode: { type: string }
+                  message: { type: string }
+        '503':
+          description: Elevated PIN not configured or online recovery busy (retry after Retry-After)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errorCode: { type: string, enum: [PIN_NOT_CONFIGURED, RECOVERY_BUSY] }
+                  message: { type: string }
+
+  /api/recipes/{recipeId}/original/{photoIndex}:
+    parameters:
+      - name: recipeId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: photoIndex
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      parameters:
+        - $ref: '#/components/parameters/DemoMediaGeneration'
+      summary: Get original recipe image by index
+      operationId: getRecipeOriginalImage
+      description: |
+        For PDF captures this returns the selected rendered page by its ordered
+        image index. The retained source PDF remains separate and is not returned
+        by this image operation.
+      tags: [Recipes]
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          headers:
+            X-Demo-Generation:
+              $ref: '#/components/headers/DemoGeneration'
+          description: Raw image binary
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Recipe or image not found
+
+  /api/recipes/{id}/hero:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      parameters:
+        - $ref: '#/components/parameters/DemoMediaGeneration'
+      summary: Get recipe hero image
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          headers:
+            X-Demo-Generation:
+              $ref: '#/components/headers/DemoGeneration'
+          description: Image binary data
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+
+  /api/recipes/{id}/originals:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Upload an original photo for the recipe
+      description: Capture current recipe and source membership before reading the upload. Append one photo only against that baseline, retaining earlier media and dish selection. A committed file-delivery interruption remains pending; refresh before retrying an uncertain upload.
+      operationId: uploadRecipeOriginal
+      tags: [Recipes]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '400':
+          description: Invalid or empty image, unsupported MIME type, or supported 20-photo limit exceeded
+        '404':
+          description: Recipe not found
+        '409':
+          description: Recipe/source changed during upload or pending file publication; no new append was published
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeContentConflict' }
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: { type: integer, minimum: 0, maximum: 19 }
+
+  /api/recipes/{id}/hero/regenerate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Force regeneration of the recipe hero image
+      operationId: regenerateRecipeHero
+      tags: [Recipes]
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
+
+  /api/recipes/{id}/reindex:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Queue search index refresh for a single ready recipe
+      operationId: reindexRecipe
+      tags: [Recipes]
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeReindexAcceptedResponse' }
+        '404':
+          description: Recipe not found
+        '409':
+          description: Recipe is not ready for search indexing
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/recipes/recommendations:
+    get:
+      summary: Get recipe recommendations
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK (Wrapped in data envelope because it doesn't end in ResponseDto)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/RecommendationsResponse' }
+                example:
+                  data:
+                    topPick:
+                      id: '550e8400-e29b-41d4-a716-446655440000'
+                      name: 'Homemade Lasagna'
+                      description: 'Classic comfort food with layered pasta, rich meat sauce, and melted cheese.'
+                      imageUrl: '/api/recipes/550e8400-e29b-41d4-a716-446655440000/hero'
+                      prepTime: '45 mins'
+                    results:
+                      - id: '550e8400-e29b-41d4-a716-446655440001'
+                        name: 'Zesty Lemon Chicken'
+                        time: '25 mins'
+                        image: '/api/recipes/550e8400-e29b-41d4-a716-446655440001/hero'
+                      - id: '550e8400-e29b-41d4-a716-446655440002'
+                        name: 'Gorgonzola Gnocchi'
+                        time: '20 mins'
+                        image: '/api/recipes/550e8400-e29b-41d4-a716-446655440002/hero'
+
+  /api/recipes/search:
+    post:
+      summary: Search recipes
+      description: Searches ready, non-soft-deleted recipes only. Query is preserved verbatim. Empty query browses the eligible library only without usable preference concepts; concept-only requests are ranked searches. Excluded ingredients are not supported and return 400.
+      operationId: searchRecipes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeSearchRequestDto' }
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeSearchResponseDto' }
+              example:
+                topPick: null
+                results: []
+                appliedFilters: {}
+                searchMode: discovery
+                resultPath: lexical-only
+                nextCursor: null
+        '400':
+          description: Malformed request, out-of-range limit, or unsupported excludedIngredients filter.
+        '409':
+          description: Continuation expired; retain displayed cards and restart the search.
+
+  /api/recipes/search/filters:
+    get:
+      summary: Get Search filter vocabulary
+      description: Returns configured Main definitions, fixed Meal Types, and the latest materialized cuisine state. It does not aggregate votes/calendar history or query the recipe catalog at request time.
+      operationId: getRecipeSearchFilters
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Filter vocabulary. Without materialized cuisine state, generatedAt is null and both cuisine arrays are empty.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeSearchFilterDiscoveryDto' }
+              example:
+                generatedAt: null
+                main:
+                  - { id: beef, concept: beef, label: null }
+                  - { id: poultry, concept: poultry, label: null }
+                  - { id: pork, concept: pork, label: null }
+                  - { id: fish, concept: fish, label: null }
+                  - { id: pasta, concept: pasta, label: null }
+                  - { id: vegetarian, concept: vegetarian, label: null }
+                mealTypes: [Supper, Lunch, Breakfast, Dessert]
+                cuisines:
+                  promoted: []
+                  all: []

@@ -92,7 +92,7 @@ def build_impact_plan(changed_files: list[str]) -> ImpactPlan:
     for file in changed_files:
         if file.startswith("pwa/"):
             continue
-        if file in {"specs/openapi.yaml", "Taskfile.yml"}:
+        if file == "Taskfile.yml" or file == "specs/openapi.yaml" or file.startswith("specs/openapi/"):
             reasons.append(f"{file}: shared contract or test infrastructure requires all E2E")
             return ImpactPlan((str(E2E_DIR),), tuple(reasons), True)
 
@@ -138,7 +138,7 @@ def documentation_artifact(path: str) -> bool:
 
 
 def non_application_path(path: str) -> bool:
-    if path.endswith('.sql') or path == 'specs/openapi.yaml':
+    if path.endswith('.sql') or path == 'specs/openapi.yaml' or path.startswith('specs/openapi/'):
         return False
     if openspec_path_class(path) is not None or documentation_artifact(path):
         return True

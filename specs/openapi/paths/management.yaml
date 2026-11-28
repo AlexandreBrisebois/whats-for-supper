@@ -1,0 +1,330 @@
+  /api/management/recovery/snapshots:
+    post:
+      summary: Capture an independent exact snapshot while the app remains online
+      responses:
+        '200':
+          description: Operation completed or current status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryResult' }
+        '400':
+          description: Invalid or incomplete snapshot; live state not changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '409':
+          description: Recovery already active or pending reconciliation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '503':
+          description: Recovery not configured or coordination timed out; retry safely
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+
+  /api/management/recovery/restore/{snapshotId}:
+    post:
+      summary: Replace household state from a validated exact snapshot
+      parameters:
+        - in: path
+          name: snapshotId
+          required: true
+          schema: { type: string, format: uuid }
+      description: Historical empty-body restores keep their existing interpretation. New ordinary3/demo4 snapshots validate exact vocabulary/history authority and require the preflight destination revision when replacing a different valid head. Every new-format request captures and rechecks its destination baseline after writers drain, before the durable journal or live writes. An uncertain response must be reconciled through recovery status before another write.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryRestoreRequest' }
+      responses:
+        '403':
+          description: Manual household restore is unavailable in demo mode; automatic demo resets remain server-owned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '200':
+          description: Operation completed or current status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryResult' }
+        '400':
+          description: Invalid or incomplete snapshot; live state not changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '409':
+          description: Recovery is busy, or destination authority differs from the expected revision (state destination-conflict). No new live restore writes occurred. Refresh preflight before another correction.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '503':
+          description: Recovery not configured or coordination timed out; retry safely
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+
+  /api/management/recovery/restore/{snapshotId}/preflight:
+    get:
+      summary: Inspect an exact snapshot and its current restore destination
+      description: Read-only validation and coherent destination observation. Creates no staging files, durable journal, pointer changes or live mutations. Does not reserve the returned revision; restore rechecks it after writers drain.
+      operationId: preflightExactRecoveryRestore
+      parameters:
+        - in: path
+          name: snapshotId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Valid snapshot and exact current destination baseline, without a data wrapper.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryRestorePreflight' }
+        '400':
+          description: Snapshot or destination authority is missing, corrupt or unsupported; live state unchanged.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '403':
+          description: Manual restore preflight is unavailable in demo mode.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '409':
+          description: Recovery is busy or pending reconciliation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '503':
+          description: Recovery is unavailable or coordination timed out.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+
+  /api/management/recovery/resume:
+    post:
+      summary: Reconcile an interrupted exact restore
+      responses:
+        '200':
+          description: Operation completed or current status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryResult' }
+        '400':
+          description: Invalid or incomplete snapshot; live state not changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '409':
+          description: Recovery already active or pending reconciliation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '503':
+          description: Recovery not configured or coordination timed out; retry safely
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+
+  /api/management/recovery/status:
+    get:
+      summary: Read online recovery availability
+      responses:
+        '200':
+          description: Operation completed or current status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryResult' }
+        '400':
+          description: Invalid or incomplete snapshot; live state not changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '409':
+          description: Recovery already active or pending reconciliation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+        '503':
+          description: Recovery not configured or coordination timed out; retry safely
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryError' }
+
+  /api/management/backup:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Trigger an asynchronous backup
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
+
+  /api/management/seed:
+    post:
+      summary: Trigger an asynchronous restore (seed)
+      responses:
+        '403':
+          description: Manual household restore is unavailable in demo mode; automatic demo resets remain server-owned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
+
+  /api/management/disaster-recovery:
+    post:
+      summary: Trigger an asynchronous disaster recovery
+      responses:
+        '403':
+          description: Manual household restore is unavailable in demo mode; automatic demo resets remain server-owned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
+
+  /api/management/search-status:
+    get:
+      summary: Get search index health counts across ready recipes
+      operationId: getManagementSearchStatus
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Search index health counts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementSearchStatusResponse' }
+
+  /api/management/backfill-search:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Trigger a search index backfill
+      description: Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ManagementBackfillSearchRequest' }
+      responses:
+        '500':
+          description: Workflow acceptance failed; no successful acceptance is claimed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, message]
+                properties:
+                  status: { type: integer, enum: [500] }
+                  message: { type: string }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementBackfillSearchAcceptedResponse' }
+
+
+  /api/management/demo-capture:
+    post:
+      summary: Capture the current core state as the Demo Mode master snapshot
+      responses:
+        '403':
+          description: Demo mode prohibits baseline capture and visitor-triggered demo reset or retry; automatic resets remain server-owned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
+              example:
+                message: Demo capture task enqueued.
+                taskId: '660e8400-e29b-41d4-a716-446655440010'
+
+  /api/management/demo-restore:
+    post:
+      summary: Restore the Demo Mode master snapshot
+      responses:
+        '403':
+          description: Demo mode prohibits baseline capture and visitor-triggered demo reset or retry; automatic resets remain server-owned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
+              example:
+                message: Demo restore task enqueued.
+                taskId: '660e8400-e29b-41d4-a716-446655440011'
+
+  /api/management/status:
+    get:
+      summary: Get status of the current or most recent management task
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementTaskStatusResponse' }

@@ -8,13 +8,13 @@ This reference records the current maintainer deployment configuration while the
 
 ## Prerequisites
 
-| Requirement                   | Notes                                                                                               |
-| ----------------------------- | --------------------------------------------------------------------------------------------------- |
-| Docker with Compose V2        | `docker compose` (not `docker-compose`)                                                             |
-| 2 GB RAM minimum              | API + PWA + PostgreSQL                                                                              |
-| Persistent local storage      | Mapped via `DATA_ROOT` — recipe images live here                                                    |
+| Requirement                   | Notes                                                                                                                                                    |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker with Compose V2        | `docker compose` (not `docker-compose`)                                                                                                                  |
+| 2 GB RAM minimum              | API + PWA + PostgreSQL                                                                                                                                   |
+| Persistent local storage      | Mapped via `DATA_ROOT` — recipe images live here                                                                                                         |
 | Google Gemini API key         | Required (with billing enabled for text, image, and embedding models; no model-free mode). Get one at [aistudio.google.com](https://aistudio.google.com) |
-| (Optional) Cloudflare account | For remote access via Cloudflare Tunnel                                                             |
+| (Optional) Cloudflare account | For remote access via Cloudflare Tunnel                                                                                                                  |
 
 ---
 
@@ -49,12 +49,12 @@ For production deployments with Cloudflare Tunnel and `traefik_dynamic.yml`, rep
 
 Services that start:
 
-| Container  | Port             | Role                      |
-| ---------- | ---------------- | ------------------------- |
-| `traefik`  | 80, 8080 (admin) | Reverse proxy             |
-| `api`      | 9001 (internal)  | .NET API                  |
-| `pwa`      | 3000 (internal)  | Next.js PWA               |
-| `postgres` | 5432 (internal)  | PostgreSQL 18             |
+| Container  | Port             | Role          |
+| ---------- | ---------------- | ------------- |
+| `traefik`  | 80, 8080 (admin) | Reverse proxy |
+| `api`      | 9001 (internal)  | .NET API      |
+| `pwa`      | 3000 (internal)  | Next.js PWA   |
+| `postgres` | 5432 (internal)  | PostgreSQL 18 |
 
 The database schema is applied by the `psqldef` migration sidecar running `migrate.sh`, not by API startup.
 
@@ -215,8 +215,8 @@ Semantic search runs out of the box using trigram-based lexical retrieval. Vecto
 
 ### Embedding provider
 
-| Variable             | Default             | What it does                                                                                                                                          |
-| -------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Variable             | Default              | What it does                                                                                                                                          |
+| -------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `EMBEDDING_MODEL_ID` | `gemini-embedding-2` | The embedding model used to generate recipe vectors. Must match the model used when the index was built. Changing this value requires a full reindex. |
 
 When `EMBEDDING_MODEL_ID` is set and an embedding provider is registered, the search pipeline uses hybrid retrieval: lexical trigram candidates merged with pgvector cosine-similarity candidates. If the embedding provider is unavailable or times out (300 ms budget per request), search falls back to lexical-only and reports `resultPath: "fallback-lexical"` — the user sees identical results with no error.
@@ -261,15 +261,15 @@ Schema changes are applied by the `psqldef` migration sidecar running `migrate.s
 
 See [`docker/.env.example`](docker/.env.example) and [`release-template/synology/.env.example`](release-template/synology/.env.example) for annotated templates. A Google Gemini API key is required (there is no model-free version). Recreate containers (`docker compose up -d`) after editing runtime `.env` values.
 
-| Group | Variables & Defaults |
-| --- | --- |
-| **Required secrets & auth** | `POSTGRES_PASSWORD`, `HEARTH_SECRET`, `GEMINI_API_KEY`, `ELEVATED_ACTIONS_PIN` (6+ digits; empty disables Recycle Bin purge with HTTP 503), `Cors__AllowedOrigins` (mapped from `CORS_ALLOWED_ORIGINS` in `docker/compose/`) |
-| **AI & translation** | `GEMINI_MODEL_ID` (`gemini-3.8-flash`), `GEMINI_MODEL_ID_HERO` (`models/gemini-3-pro-image`), `GEMINI_ENDPOINT` (`https://generativelanguage.googleapis.com/v1beta/openai/`), `GEMINI_MAX_OUTPUT_TOKENS` (`16384`), `IMPORT_TARGET_LANGUAGE` (`NONE` \| `English` \| `French`) |
-| **Search & embeddings** | `EMBEDDING_MODEL_ID` (`gemini-embedding-2`), `EMBEDDING_DIMENSIONS` (`1536`), `EMBEDDING_MODEL_VERSION` (optional), `WFS_ENABLE_SEMANTIC_RETRIEVAL` (`true`), `WFS_SEMANTIC_CANDIDATE_LIMIT` (`50`), `WFS_SEARCH_CONFIGURATION_VERSION` (`hybrid-search-v1`) |
-| **Calendar, interest & rotation** | `Calendar__TimeZone` (`America/Toronto` in Compose, `UTC` API fallback), `HISTORICAL_INTEREST_ENABLED` (`true`), `HISTORICAL_INTEREST_WEEKS` (`4`), `COOKED_COOLDOWN_WEEKS` (`4`), `DREAMING_ROTATION_ENABLED` (`true`), `DREAMING_CRON_UTC` (`0 6 * * *`) |
-| **Exact recovery** | `Recovery__BackupRoot` (optional absolute path outside `DATA_ROOT` / `RECIPES_ROOT`), `Recovery__WaitSeconds` (`5`, 1–60), `Recovery__MaxFreezeSeconds` (`30`, 1–3600) |
-| **Demo mode** | `DEMO_MODE` (`false`), `DEMO_RESTORE_CRON_UTC` (`0 3 * * *`) |
-| **Workflow tuning** | `WorkflowThrottle__Default` (`5`), `WorkflowThrottle__ExtractRecipe` (`1`), `WorkflowThrottle__GenerateHero` (`1`), `WorkflowThrottle__BackupDatabase` (`1`), `WorkflowThrottle__RestoreDatabase` (`1`), `WorkflowThrottle__DisasterRecovery` (`1`), `WorkflowRetry__MaxRetries` (`10`), `WorkflowRetry__QuietWindowStartHour` (`1`), `WorkflowRetry__QuietWindowEndHour` (`5`) |
-| **Storage & database** | `DATA_ROOT` (`/data` in containers), `RECIPES_ROOT`, `WORKFLOWS_ROOT`, `POSTGRES_USER` (`recipe_app`), `POSTGRES_DB` (`recipe_app_db`), `POSTGRES_PORT` (`5432`), `POSTGRES_CONNECTION_STRING`, `WFS_POSTGRES_DEBUG_PORT` (`5432`) |
-| **PWA** | Runtime: `API_INTERNAL_URL` (`http://api:9001`), `HEARTH_SECRET`, `DEMO_MODE`, `WFS_VERSION`. Build-time (`NEXT_PUBLIC_*`, baked into prebuilt Docker images): `NEXT_PUBLIC_API_BASE_URL` (empty behind Traefik), `NEXT_PUBLIC_COOKIE_DOMAIN`, `NEXT_PUBLIC_ENVIRONMENT`, `NEXT_PUBLIC_DEFAULT_LOCALE` (`en` \| `fr`), `NEXT_PUBLIC_AISLE_ORDER` |
-| **Infrastructure & tunnel** | `WFS_VERSION`, `COMPOSE_FILE`, `CLOUDFLARE_TUNNEL_TOKEN`, `WFS_PROXY_NETWORK` (`cloudflare-proxy`), `WFS_PROXY_ALIAS`, `WFS_HTTP_PORT` (`9100`), `DOMAIN_NAME` (`pwa.wfs.localhost`), `TRAEFIK_HTTP_PORT`, `TRAEFIK_ADMIN_PORT`, `DOCKER_ENDPOINT`, `WFS_REGISTRY`, `TAG` |
+| Group                             | Variables & Defaults                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Required secrets & auth**       | `POSTGRES_PASSWORD`, `HEARTH_SECRET`, `GEMINI_API_KEY`, `ELEVATED_ACTIONS_PIN` (6+ digits; empty disables Recycle Bin purge with HTTP 503), `Cors__AllowedOrigins` (mapped from `CORS_ALLOWED_ORIGINS` in `docker/compose/`)                                                                                                                                                    |
+| **AI & translation**              | `GEMINI_MODEL_ID` (`gemini-3.8-flash`), `GEMINI_MODEL_ID_HERO` (`models/gemini-3-pro-image`), `GEMINI_ENDPOINT` (`https://generativelanguage.googleapis.com/v1beta/openai/`), `GEMINI_MAX_OUTPUT_TOKENS` (`16384`), `IMPORT_TARGET_LANGUAGE` (`NONE` \| `English` \| `French`)                                                                                                  |
+| **Search & embeddings**           | `EMBEDDING_MODEL_ID` (`gemini-embedding-2`), `EMBEDDING_DIMENSIONS` (`1536`), `EMBEDDING_MODEL_VERSION` (optional), `WFS_ENABLE_SEMANTIC_RETRIEVAL` (`true`), `WFS_SEMANTIC_CANDIDATE_LIMIT` (`50`), `WFS_SEARCH_CONFIGURATION_VERSION` (`hybrid-search-v1`)                                                                                                                    |
+| **Calendar, interest & rotation** | `Calendar__TimeZone` (`America/Toronto` in Compose, `UTC` API fallback), `HISTORICAL_INTEREST_ENABLED` (`true`), `HISTORICAL_INTEREST_WEEKS` (`4`), `COOKED_COOLDOWN_WEEKS` (`4`), `DREAMING_ROTATION_ENABLED` (`true`), `DREAMING_CRON_UTC` (`0 6 * * *`)                                                                                                                      |
+| **Exact recovery**                | `Recovery__BackupRoot` (optional absolute path outside `DATA_ROOT` / `RECIPES_ROOT`), `Recovery__WaitSeconds` (`5`, 1–60), `Recovery__MaxFreezeSeconds` (`30`, 1–3600)                                                                                                                                                                                                          |
+| **Demo mode**                     | `DEMO_MODE` (`false`), `DEMO_RESTORE_CRON_UTC` (`0 3 * * *`)                                                                                                                                                                                                                                                                                                                    |
+| **Workflow tuning**               | `WorkflowThrottle__Default` (`5`), `WorkflowThrottle__ExtractRecipe` (`1`), `WorkflowThrottle__GenerateHero` (`1`), `WorkflowThrottle__BackupDatabase` (`1`), `WorkflowThrottle__RestoreDatabase` (`1`), `WorkflowThrottle__DisasterRecovery` (`1`), `WorkflowRetry__MaxRetries` (`10`), `WorkflowRetry__QuietWindowStartHour` (`1`), `WorkflowRetry__QuietWindowEndHour` (`5`) |
+| **Storage & database**            | `DATA_ROOT` (`/data` in containers), `RECIPES_ROOT`, `WORKFLOWS_ROOT`, `POSTGRES_USER` (`recipe_app`), `POSTGRES_DB` (`recipe_app_db`), `POSTGRES_PORT` (`5432`), `POSTGRES_CONNECTION_STRING`, `WFS_POSTGRES_DEBUG_PORT` (`5432`)                                                                                                                                              |
+| **PWA**                           | Runtime: `API_INTERNAL_URL` (`http://api:9001`), `HEARTH_SECRET`, `DEMO_MODE`, `WFS_VERSION`. Build-time (`NEXT_PUBLIC_*`, baked into prebuilt Docker images): `NEXT_PUBLIC_API_BASE_URL` (empty behind Traefik), `NEXT_PUBLIC_COOKIE_DOMAIN`, `NEXT_PUBLIC_ENVIRONMENT`, `NEXT_PUBLIC_DEFAULT_LOCALE` (`en` \| `fr`)                                                           |
+| **Infrastructure & tunnel**       | `WFS_VERSION`, `COMPOSE_FILE`, `CLOUDFLARE_TUNNEL_TOKEN`, `WFS_PROXY_NETWORK` (`cloudflare-proxy`), `WFS_PROXY_ALIAS`, `WFS_HTTP_PORT` (`9100`), `DOMAIN_NAME` (`pwa.wfs.localhost`), `TRAEFIK_HTTP_PORT`, `TRAEFIK_ADMIN_PORT`, `DOCKER_ENDPOINT`, `WFS_REGISTRY`, `TAG`                                                                                                       |

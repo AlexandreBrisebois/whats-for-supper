@@ -6,7 +6,7 @@ import type {
   GroceryScalar,
 } from '@/lib/api/generated/models';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
-import { AISLE_ORDER } from '@/lib/grocery/aisleOrder';
+import { DEFAULT_AISLE_ORDER } from '@/lib/grocery/aisleOrder';
 
 export interface GroceryListProps {
   weekOffset: number;
@@ -88,12 +88,14 @@ export function grocerySourceKey(aisle: string, item: GroceryLineItemDto, index:
 }
 
 export function groupItemsBySection(
-  items: GroceryLineItemDto[]
+  items: GroceryLineItemDto[],
+  aisleOrder: readonly GrocerySection[] = DEFAULT_AISLE_ORDER
 ): Partial<Record<GrocerySection, GroceryLineItemDto[]>> {
+  const validSections = new Set<string>(aisleOrder);
   const result: Partial<Record<GrocerySection, GroceryLineItemDto[]>> = {};
   for (const item of items) {
     const section = (item.section ?? 'Grocery') as GrocerySection;
-    const bucket = AISLE_ORDER.includes(section) ? section : 'Grocery';
+    const bucket = validSections.has(section) ? section : 'Grocery';
     if (!result[bucket]) result[bucket] = [];
     result[bucket]!.push(item);
   }
@@ -101,12 +103,14 @@ export function groupItemsBySection(
 }
 
 export function groupExtrasBySection(
-  extras: GroceryExtraDto[]
+  extras: GroceryExtraDto[],
+  aisleOrder: readonly GrocerySection[] = DEFAULT_AISLE_ORDER
 ): Partial<Record<GrocerySection, GroceryExtraDto[]>> {
+  const validSections = new Set<string>(aisleOrder);
   const result: Partial<Record<GrocerySection, GroceryExtraDto[]>> = {};
   for (const extra of extras) {
     const candidate = (extra.grocerySection ?? 'Grocery') as GrocerySection;
-    const section = AISLE_ORDER.includes(candidate) ? candidate : 'Grocery';
+    const section = validSections.has(candidate) ? candidate : 'Grocery';
     (result[section] ??= []).push(extra);
   }
   return result;

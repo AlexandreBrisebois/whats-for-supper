@@ -1,0 +1,83 @@
+    # --- Workflow ---
+    WorkflowTriggerRequestDto:
+      type: object
+      required: [parameters]
+      properties:
+        parameters:
+          type: object
+          additionalProperties: { type: string }
+
+    WorkflowTriggerResponseDto:
+      type: object
+      required: [instanceId]
+      properties:
+        instanceId: { type: string, format: uuid }
+
+    BulkImportTriggerResponseDto:
+      type: object
+      required: [queuedCount, instanceIds]
+      properties:
+        queuedCount:
+          type: integer
+        instanceIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    WorkflowTaskDto:
+      type: object
+      required: [taskId, taskName, processorName, status, retryCount, createdAt, updatedAt]
+      properties:
+        taskId: { type: string, format: uuid }
+        taskName: { type: string }
+        processorName: { type: string }
+        status: { type: string, enum: [Waiting, Pending, Processing, Completed, Failed] }
+        dependsOn: { type: [array, 'null'], items: { type: string } }
+        retryCount: { type: integer }
+        scheduledAt: { type: [string, 'null'], format: date-time }
+        errorMessage: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    WorkflowTaskDiagnosticsDto:
+      type: object
+      description: Internal task diagnostics. Contains a stored exception stack trace and is not family-facing.
+      required: [taskId, instanceId, workflowId, taskName, processorName, status, retryCount, createdAt, updatedAt]
+      properties:
+        taskId: { type: string, format: uuid }
+        instanceId: { type: string, format: uuid }
+        workflowId: { type: string }
+        taskName: { type: string }
+        processorName: { type: string }
+        status: { type: string }
+        retryCount: { type: integer }
+        errorMessage: { type: [string, 'null'] }
+        stackTrace: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    WorkflowInstanceDetailDto:
+      type: object
+      required: [id, workflowId, status, createdAt, updatedAt, tasks]
+      properties:
+        id: { type: string, format: uuid }
+        workflowId: { type: string }
+        status: { type: string, enum: [Pending, Processing, Completed, Failed, Paused] }
+        parameters: { type: [object, 'null'], additionalProperties: { type: string } }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        tasks:
+          type: array
+          items: { $ref: '#/components/schemas/WorkflowTaskDto' }
+
+    WorkflowInstanceSummaryDto:
+      type: object
+      required: [id, workflowId, status, createdAt, updatedAt, taskCount]
+      properties:
+        id: { type: string, format: uuid }
+        workflowId: { type: string }
+        status: { type: string, enum: [Pending, Processing, Completed, Failed, Paused] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        taskCount: { type: integer }

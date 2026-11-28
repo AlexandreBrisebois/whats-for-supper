@@ -1,0 +1,143 @@
+  /api/captures/activity:
+    get:
+      summary: List household capture activity across active, indexing, enriching, enrichment-paused, and failed items
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Ordered list of household capture activity items without raw diagnostics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CaptureActivityListResponse' }
+
+  /api/captures/failures:
+    get:
+      summary: List active failed capture records
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: List of failed captures, including saved URL captures whose acquisition has not started; friendly guidance identifies that saved state.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CaptureFailureListResponse' }
+
+  /api/captures/failures/{id}/details:
+    get:
+      summary: Get on-demand technical diagnostics for a failed capture
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Technical failure diagnostics for copying or support inspection
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CaptureFailureDetailsDto' }
+        '404':
+          description: Failed capture not found
+
+  /api/captures/failures/{id}/retry:
+    post:
+      summary: Retry a failed capture
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Retry queued on the existing workflow and recipe. Saved URL initialization retries reconcile existing work and do not create another capture; acceptance does not certify recipe readiness.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CaptureFailureRetryResponse' }
+        '409':
+          description: Retry already in progress
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errorCode: { type: string }
+                  message: { type: string }
+
+  /api/captures/failures/{id}:
+    delete:
+      summary: Clear a failed capture and queue Dreaming cleanup
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Failed capture cleared and cleanup queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CaptureFailureClearResponse' }
+        '404':
+          description: Failed capture not found
+        '409':
+          description: Capture workflow is not in a clearable failed state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errorCode: { type: string }
+                  message: { type: string }
+        '422':
+          description: Unsupported payload version
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errorCode: { type: string }
+                  message: { type: string }

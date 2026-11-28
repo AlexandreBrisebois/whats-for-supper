@@ -65,6 +65,7 @@ configuration. Do not claim that setup exit zero proves startup.
 
 For manual/non-interactive `.env` preparation by the human, the required keys in
 `.env` are:
+
 - `POSTGRES_PASSWORD` (random hex or strong password)
 - `HEARTH_SECRET` (shared household passphrase or generated hex)
 - `GEMINI_API_KEY` (required Google Gemini API key; no model-free mode exists)

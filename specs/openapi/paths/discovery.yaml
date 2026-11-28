@@ -1,0 +1,124 @@
+  /api/discovery/session:
+    get:
+      summary: Read the authoritative household voting session
+      description: Recalculates from persisted round ownership, votes and occupancy. Does not create a round, assign meals, close voting or capture history. Failed reads never imply zero capacity.
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      responses:
+        '200':
+          description: Current session snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/VotingSessionSnapshot' }
+        '401':
+          description: Household authorization required.
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/discovery/categories:
+    get:
+      summary: Get recipe discovery categories
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { type: string }
+              example:
+                data: ['Gourmet Discovery', 'Coastal Kitchen', 'Organic Vitality']
+
+  /api/discovery:
+    get:
+      summary: Get recipes for discovery stack
+      security: [{ FamilyMemberId: [] }]
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: cuisine
+          in: query
+          schema: { type: string }
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/RecipeDto' }
+              example:
+                data:
+                  - id: '660e8400-e29b-41d4-a716-446655440001'
+                    name: 'Mock Gourmet Discovery 1'
+                    imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c'
+                    createdAt: '2026-04-23T20:00:00Z'
+                  - id: '660e8400-e29b-41d4-a716-446655440002'
+                    name: 'Mock Gourmet Discovery 2'
+                    imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c'
+                    createdAt: '2026-04-23T20:00:00Z'
+
+  /api/discovery/{id}/vote:
+    post:
+      summary: Submit a vote for a discovery recipe
+      security: [{ FamilyMemberId: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VoteDto' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message: { type: string }
+              example:
+                data:
+                  message: "Vote recorded"

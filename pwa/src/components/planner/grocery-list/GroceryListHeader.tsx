@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ShoppingCart } from 'lucide-react';
+import { ArrowUpDown, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ServingGroceryRefresh } from '@/lib/api/generated/models';
 import { cn } from '@/lib/utils';
@@ -9,6 +9,7 @@ import { t } from '@/locales';
 interface GroceryListHeaderProps {
   isEmbedded?: boolean;
   onClose?: () => void;
+  onOpenAisleOrder?: () => void;
   setHeadingNode: (node: HTMLHeadingElement | null) => void;
   servingRefresh?: ServingGroceryRefresh | null;
   refreshError: boolean;
@@ -18,6 +19,7 @@ interface GroceryListHeaderProps {
 export function GroceryListHeader({
   isEmbedded,
   onClose,
+  onOpenAisleOrder,
   setHeadingNode,
   servingRefresh,
   refreshError,
@@ -27,11 +29,11 @@ export function GroceryListHeader({
     <>
       <div
         className={cn(
-          'flex items-center justify-between border-b border-chrome-line bg-white backdrop-blur-md',
+          'flex items-center justify-between gap-3 border-b border-chrome-line bg-white backdrop-blur-md',
           isEmbedded ? 'px-6 py-2.5' : 'p-8'
         )}
       >
-        <div className={cn(isEmbedded ? 'py-0.5' : 'py-0')}>
+        <div className={cn('min-w-0 flex-1', isEmbedded ? 'py-0.5' : 'py-0')}>
           {!isEmbedded && (
             <p className="text-xs font-semibold text-garden-ink">
               {t('grocery.smartShopping', 'Smart Shopping')}
@@ -48,15 +50,33 @@ export function GroceryListHeader({
             {t('grocery.checklist', 'Grocery Checklist')}
           </h2>
         </div>
-        {onClose && !isEmbedded && (
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            aria-label={t('grocery.close', 'Close grocery list')}
-            className="rounded-full h-14 w-14 p-0 border-chrome-line"
-          >
-            ×
-          </Button>
+        {(onOpenAisleOrder || (onClose && !isEmbedded)) && (
+          <div className="flex shrink-0 items-center gap-2">
+            {onOpenAisleOrder && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onOpenAisleOrder}
+                data-testid="grocery-aisle-order-trigger"
+                aria-label={t('grocery.aisleOrder.triggerAria', 'Store aisle order')}
+                title={t('grocery.aisleOrder.triggerAria', 'Store aisle order')}
+                className="h-12 w-12 min-h-12 min-w-12 shrink-0 rounded-full border-chrome-line bg-white !px-0 !py-0 text-hearth-ink hover:bg-cream"
+              >
+                <ArrowUpDown className="h-5 w-5" aria-hidden="true" />
+              </Button>
+            )}
+            {onClose && !isEmbedded && (
+              <Button
+                variant="secondary"
+                onClick={onClose}
+                aria-label={t('grocery.close', 'Close grocery list')}
+                className="rounded-full h-14 w-14 p-0 border-chrome-line"
+              >
+                ×
+              </Button>
+            )}
+          </div>
         )}
       </div>
 

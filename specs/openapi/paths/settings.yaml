@@ -1,0 +1,195 @@
+  /api/settings/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: Get a setting by key
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/SettingsDto' }
+        '404':
+          description: Setting not found
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Upsert a setting by key
+      description: >-
+        supper_servings_default is reserved; use the typed PUT /api/schedule/servings operation with its captured version.
+        food_vocabulary_publication is reserved for the reviewed vocabulary publication owner and cannot be written through generic settings.
+        Reserved-key rejection saves no setting; GET remains available and unrelated settings retain their existing behavior.
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsDto' }
+      responses:
+        '400': { description: Reserved supper_servings_default or food_vocabulary_publication key. Use its typed owner. No setting is saved. }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/SettingsDto' }
+
+  /api/feature-flags:
+    get:
+      summary: Get the effective feature-flag snapshot for the authenticated member
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Effective registered feature flags
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FeatureFlagListDto' }
+              example:
+                data:
+                  items: []
+        '401': { description: Family member identity is required }
+
+  /api/feature-flags/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Update the authenticated member's opt-in choice
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateFeatureFlagRequest' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Updated effective feature flag
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FeatureFlagDto' }
+        '400': { description: Malformed request }
+        '401': { description: Family member identity is required }
+        '404': { description: Feature flag or family member not found }
+        '409': { description: Feature flag is not available for opt-in }
+
+  /api/goto:
+    get:
+      summary: Get the full family GOTO recipe list (Management)
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/GoToListDto' }
+        '404':
+          description: No GOTO list configured yet
+    put:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Replace the family GOTO recipe list
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoToListDto' }
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/GoToListDto' }
+
+  /api/goto/active:
+    get:
+      summary: Get a single random READY GOTO recipe for the Home screen
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/GoToItem' }
+        '404':
+          description: No ready GOTO recipes found
