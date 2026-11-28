@@ -140,4 +140,22 @@ describe('planner hold to move', () => {
     expect(moveBySlot).toHaveBeenCalledWith(direction);
     expect(start).not.toHaveBeenCalled();
   });
+  it('replaces text-icon-affordance with text-garden-ink while grabbed', () => {
+    render(<PlannerDragHandle start={start} />);
+    const svg = screen.getByTestId('planner-drag-handle').querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveClass('text-icon-affordance');
+    expect(svg).not.toHaveClass('text-garden-ink');
+
+    down();
+    act(() => vi.advanceTimersByTime(250));
+    expect(screen.getByTestId('planner-drag-handle')).toHaveAttribute('data-grabbed', 'true');
+    expect(svg).toHaveClass('text-garden-ink');
+    expect(svg).not.toHaveClass('text-icon-affordance');
+
+    fireEvent.pointerUp(window);
+    expect(screen.getByTestId('planner-drag-handle')).toHaveAttribute('data-grabbed', 'false');
+    expect(svg).toHaveClass('text-icon-affordance');
+    expect(svg).not.toHaveClass('text-garden-ink');
+  });
 });

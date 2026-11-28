@@ -134,8 +134,8 @@ export function DragHandle({
       >
         <GripVertical
           className={cn(
-            'text-icon-affordance transition-colors group-hover/handle:text-garden-ink',
-            grabbed && 'text-garden-ink'
+            'transition-colors group-hover/handle:text-garden-ink',
+            grabbed ? 'text-garden-ink' : 'text-icon-affordance'
           )}
           size={20}
         />
