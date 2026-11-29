@@ -1,4 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
+import { useLayoutEffect, useRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -122,5 +123,148 @@ describe('useReplacementRecovery close', () => {
     act(() => result.current.close());
     expect(result.current.confirmAbandon).toBe(true);
     expect(onClosed).not.toHaveBeenCalled();
+  });
+});
+
+describe('useReplacementRecovery slot transition', () => {
+  it('retains a session started before passive effects flush on initial slot mount', async () => {
+    let resolveDispose!: (value: {
+      action: 'next_week';
+      recipeName: string;
+      sourceDate: string;
+      destinationDate: string;
+    }) => void;
+    mocks.dispose.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDispose = resolve;
+        })
+    );
+    mocks.assign.mockRejectedValueOnce({ responseStatusCode: 400 });
+    mocks.getSchedule.mockResolvedValue({
+      days: [{ date: '2026-05-06', status: 0, recipe: null, nonCooking: null }],
+    });
+
+    const slotA = {
+      referenceWeekStartDate: '2026-05-04',
+      weekOffset: 0,
+      dayIndex: 2,
+      date: '2026-05-06',
+      recipe: { id: 'original', name: 'Lasagna' },
+      status: 0,
+    } as never;
+
+    let latestFeedback: ReturnType<typeof useReplacementRecovery>['feedback'] = null;
+
+    function Harness({ activeSlot }: { activeSlot?: typeof slotA }) {
+      const startedForRef = useRef<typeof slotA | undefined>(undefined);
+      const recovery = useReplacementRecovery({
+        slot: activeSlot,
+        recipe,
+        onClosed: vi.fn(),
+        onSaved: vi.fn(),
+        onReview: vi.fn(),
+      });
+      latestFeedback = recovery.feedback;
+
+      useLayoutEffect(() => {
+        if (activeSlot && startedForRef.current !== activeSlot) {
+          startedForRef.current = activeSlot;
+          void recovery.act('next_week');
+        }
+      });
+
+      return null;
+    }
+
+    const view = render(<Harness activeSlot={undefined} />);
+
+    await act(async () => {
+      view.rerender(<Harness activeSlot={slotA} />);
+    });
+
+    expect(mocks.dispose).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveDispose({
+        action: 'next_week',
+        recipeName: 'Lasagna',
+        sourceDate: '2026-05-06',
+        destinationDate: '2026-05-18',
+      });
+    });
+
+    await waitFor(() => expect(mocks.assign).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(latestFeedback?.phase).toBe('retry'));
+  });
+
+  it('clears an in-flight session when transitioning to a different slot', async () => {
+    let resolveDispose!: (value: {
+      action: 'next_week';
+      recipeName: string;
+      sourceDate: string;
+      destinationDate: string;
+    }) => void;
+    mocks.dispose.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDispose = resolve;
+        })
+    );
+
+    const slotA = {
+      referenceWeekStartDate: '2026-05-04',
+      weekOffset: 0,
+      dayIndex: 2,
+      date: '2026-05-06',
+      recipe: { id: 'original-a', name: 'Lasagna' },
+      status: 0,
+    } as never;
+
+    const slotB = {
+      referenceWeekStartDate: '2026-05-04',
+      weekOffset: 0,
+      dayIndex: 3,
+      date: '2026-05-07',
+      recipe: { id: 'original-b', name: 'Tacos' },
+      status: 0,
+    } as never;
+
+    let latestRecovery!: ReturnType<typeof useReplacementRecovery>;
+
+    function Harness({ activeSlot }: { activeSlot?: typeof slotA }) {
+      latestRecovery = useReplacementRecovery({
+        slot: activeSlot,
+        recipe,
+        onClosed: vi.fn(),
+        onSaved: vi.fn(),
+        onReview: vi.fn(),
+      });
+      return null;
+    }
+
+    const view = render(<Harness activeSlot={slotA} />);
+
+    await act(async () => {
+      void latestRecovery.act('next_week');
+    });
+
+    expect(mocks.dispose).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      view.rerender(<Harness activeSlot={slotB} />);
+    });
+
+    await act(async () => {
+      resolveDispose({
+        action: 'next_week',
+        recipeName: 'Lasagna',
+        sourceDate: '2026-05-06',
+        destinationDate: '2026-05-18',
+      });
+    });
+
+    expect(mocks.assign).not.toHaveBeenCalled();
+    expect(latestRecovery.feedback).toBeNull();
   });
 });

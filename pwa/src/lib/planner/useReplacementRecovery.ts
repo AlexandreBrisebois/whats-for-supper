@@ -52,11 +52,13 @@ export function useReplacementRecovery(options: {
     setConfirmAbandon(false);
   }
   useEffect(() => {
-    sessionRef.current = null;
+    if (sessionRef.current && sessionRef.current.slot !== options.slot) {
+      sessionRef.current = null;
+    }
   }, [options.slot]);
   const retry = async () => {
     const session = sessionRef.current;
-    if (!session || submitting.current) return;
+    if (!session || session.slot !== options.slot || submitting.current) return;
     submitting.current = true;
     setPending(true);
     const active = () => mounted.current && sessionRef.current === session;
@@ -117,6 +119,9 @@ export function useReplacementRecovery(options: {
   const act = async (action: string) => {
     if (action !== 'tomorrow' && action !== 'next_week' && action !== 'drop') return;
     if (!options.slot || !options.recipe || submitting.current) return;
+    if (sessionRef.current && sessionRef.current.slot !== options.slot) {
+      sessionRef.current = null;
+    }
     sessionRef.current ??= createReplacementSession(
       options.slot,
       options.recipe,
@@ -126,7 +131,7 @@ export function useReplacementRecovery(options: {
   };
   const close = (reason: 'dismiss' | 'review' | 'chooseDay' = 'dismiss') => {
     if (submitting.current) return;
-    const session = sessionRef.current;
+    const session = sessionRef.current?.slot === options.slot ? sessionRef.current : null;
     // Only completed or uncertain changes need an explicit abandon choice. Before
     // anything committed (for example a plan conflict), leaving is simply leaving.
     if (
