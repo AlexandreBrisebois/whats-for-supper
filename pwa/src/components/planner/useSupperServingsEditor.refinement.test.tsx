@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DateOnly } from '@microsoft/kiota-abstractions';
+import { useLayoutEffect, useRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupperServings } from '@/lib/api/generated/models';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
@@ -439,6 +440,43 @@ it('keeps legacy default-only context for explicit review, then closes without a
   const review = await screen.findByTestId('portions-saved-review');
   expect(screen.getByTestId('save-portions')).toBeDisabled();
   fireEvent.click(within(review).getByRole('button', { name: 'Keep date edits only' }));
+  await waitFor(() => expect(screen.getByTestId('at-the-table-mode')).toBeVisible());
+  expect(sessionStorage.getItem(storageKey)).toBeNull();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('does not re-persist a legacy default-only draft when dismissed before passive effects flush', async () => {
+  retainLegacyDraft();
+  const retained = JSON.parse(sessionStorage.getItem(storageKey)!);
+  retained.draft = {};
+  sessionStorage.setItem(storageKey, JSON.stringify(retained));
+
+  function ImmediateDismissEditor() {
+    const dismissedRef = useRef(false);
+    const hostRef = useRef<HTMLDivElement>(null);
+    const editor = useSupperServingsEditor(1, reference, schedule, undefined, undefined);
+
+    useLayoutEffect(() => {
+      if (dismissedRef.current) return;
+      const review = hostRef.current?.querySelector('[data-testid="portions-saved-review"]');
+      if (!review) return;
+      const btn = within(review as HTMLElement).queryByRole('button', {
+        name: 'Keep date edits only',
+      });
+      if (!btn) return;
+      dismissedRef.current = true;
+      (btn as HTMLButtonElement).click();
+    });
+
+    return (
+      <div ref={hostRef}>
+        {editor.strip}
+        {editor.rows}
+      </div>
+    );
+  }
+
+  render(<ImmediateDismissEditor />);
   await waitFor(() => expect(screen.getByTestId('at-the-table-mode')).toBeVisible());
   expect(sessionStorage.getItem(storageKey)).toBeNull();
   expect(save).not.toHaveBeenCalled();

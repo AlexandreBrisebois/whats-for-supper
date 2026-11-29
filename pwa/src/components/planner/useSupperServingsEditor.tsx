@@ -74,6 +74,7 @@ export function useSupperServingsEditor(
   const [departure, setDeparture] = useState<(() => void) | null>(null);
   const historyOwner = useRef(false);
   const restoreOwner = useRef(0);
+  const editingKeyRef = useRef<string | null>(null);
   const pendingRef = useRef(false);
   const reviewingRef = useRef(false);
   const stateRef = useRef<SupperServings | null>(null);
@@ -90,6 +91,7 @@ export function useSupperServingsEditor(
   const open = async () => {
     restoreOwner.current++;
     const token = lifetime.current;
+    editingKeyRef.current = key;
     setEditingKey(key);
     setState(null);
     stateRef.current = null;
@@ -134,6 +136,7 @@ export function useSupperServingsEditor(
     draftRef.current = {};
     setLegacyUsualReview(undefined);
     legacyUsualReviewRef.current = undefined;
+    editingKeyRef.current = null;
     setEditingKey(null);
     setError(false);
     setRestored(false);
@@ -215,6 +218,7 @@ export function useSupperServingsEditor(
         setState(restoredState);
         setDraft(saved.draft);
         setLegacyUsualReview(legacyUsual);
+        editingKeyRef.current = key;
         setEditingKey(key);
         setRestored(true);
         setUncertainSave(saved.uncertainSave === true);
@@ -270,8 +274,9 @@ export function useSupperServingsEditor(
       }
       return;
     }
+    if (editingKeyRef.current !== key) return;
     persistDraft();
-  }, [dirty, editing, persistDraft, storageKey]);
+  }, [dirty, editing, key, persistDraft, storageKey]);
   useEffect(() => {
     if (!editing) return;
     return registerPortionsDeparture((next) => {
