@@ -173,6 +173,7 @@ test('shared demo matches require explicit saving, then groceries and cooking cl
     async () => (await (await fetch('/api/schedule?weekOffset=0')).json()).data.days[0]
   );
   await next.click();
+  await expect(page.getByTestId('cooks-mode-overlay')).toHaveCount(0);
   await expect(page.getByTestId('preparation-status')).toContainText('Already prepared');
   await expect(page.getByTestId('preparation-status')).toContainText('Prepared Monday, May 4');
   const prepared = await page.evaluate(async () =>

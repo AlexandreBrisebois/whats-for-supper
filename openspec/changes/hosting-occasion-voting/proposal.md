@@ -2,86 +2,101 @@
 
 ## Why
 
-What's For Supper helps households choose weekly meals together, but planning a special evening—such as a birthday dinner or holiday meal with extended family or friends—currently forces households into two awkward workarounds: either choosing alone without guest input, or sending a permanent `/invite` link that writes a 1-year `h_access` household cookie and exposes the entire recipe library, grocery list, and settings. Meanwhile, weekly voting is global (only one week owns the active voting round, and closing promotes and clears weekly votes across the whole library), which does not fit a single-evening occasion scheduled weeks in advance with a host-curated shortlist.
+Planning a special evening, such as a birthday or holiday supper with extended family or friends, currently leaves households with two poor options. They either choose alone, or send the permanent `/invite` link, which writes a 1-year `h_access` cookie and exposes the whole recipe library, groceries and settings. Weekly voting is global (one active round, convergence clears weekly votes), so it doesn't fit a single evening planned weeks ahead with a host-curated shortlist. Households that host several times a year also shouldn't have to retype the same dozen guest names each time.
 
 ## Outcome and Scope
 
-Households can host a single-evening recipe vote directly from any future date in Planner (`+ Plan supper` -> `We're hosting`), curate a recipe shortlist from scratch, manage a guest list with auto-included (togglable) household members, and share personalized, scoped invite links that let guests vote blind with Like/Pass (plus read-only scrubbed ingredient peek and scoped Pass-the-phone) without granting household access.
+A household can host a single-evening recipe vote from any future Planner date (`+ Plan supper` → `We're hosting`). They build a dish shortlist from scratch, choose which household members take part, add guests (or bring them back from a past supper), and share a personal scoped link with each guest. Guests vote blind with Like/Pass, can check ingredients, and can pass the phone to another guest or a plus-one, without household access. When the host picks the dish, the occasion becomes **Menu's in!**, the same phrase the family already sees when their weekly votes match. Guests then see a read-only Menu Reveal until the supper date passes.
 
 ```text
 END-TO-END JOURNEY
 ===========================================================================
 
 1. TRIGGER (Planner)
-   Navigate to target date -> [+ Plan supper] -> [We're hosting]
-   (Peer of "Pick a recipe" and "Other plans"; keeps Other plans recipe-free)
+   Future date -> [+ Plan supper] -> [We're hosting]   (peer of Other plans)
 
-2. SETUP (Host)
-   - Name the occasion (e.g., "Grandma's Birthday")
-   - Build the candidate recipe shortlist from scratch
-   - Build the guest list (household members auto-included & togglable)
-   - Portions for that date auto-sync to (included family + guests)
-     and stay live as guests are added or removed (manual override allowed)
+2. SETUP (any household member)
+   Title, dishes from scratch, family toggles, guest names
+   [Bring back guests from a past supper] -> tick list
+   Save -> Overview (all invite links live here; need >= 2 dishes)
+   Portions follow headcount until edited by hand ("Follow guest count")
 
-3. INVITE & VOTE (Scoped, Blind, Zero-Friction)
-   - Each guest gets a personalized, scoped invite link (Settings Invite UI)
-   - Guest taps link -> auto-recognized as themselves, NO h_access cookie,
-     NO passphrase, NO access to library / groceries / settings
-   - Classic Like / Pass cards (reusing Discovery) + read-only "Ingredients"
-     peek for allergies/dietary needs (private household notes/ratings scrubbed)
-   - Voting is blind for guests; host sees per-person breakdown in Planner
-   - After voting, "Pass the phone" lets another guest or a new plus-one vote
-     on the same device (plus-one is added to the guest list & Portions)
+3. INVITE & VOTE
+   Per-guest link -> welcome card -> blind Like/Pass + Ingredients
+   No h_access, no passphrase, EN|FR switch, no household nav
+   Wrap-up -> Review & edit -> Pass the phone (vote-only, plus-ones)
+   Household members vote in-app; Overview shows tally + At the table
 
-4. CLOSE & AFTER-STATE (No Dead Ends)
-   - Host picks the winning recipe from Planner -> assigns recipe to that date
-   - Occasion title ("Grandma's Birthday") stays visible on Planner & Home
-   - Guest link flips to a warm, read-only Menu Reveal card ("We're having X!")
-   - Link expires automatically the day after the supper date (or immediately
-     if the guest is removed or the occasion is cancelled)
-   - Remote-link reachability / HTTPS note documented in the user guide
-     (no extra UI clutter in the invite dialog)
+4. TABLE'S SET
+   Choose -> confirm -> "Menu's in!" card; Planner badge "Menu's in"
+   Guests see Menu Reveal; guests/links/portions stay live; no reopen
+   Moves (drag, Tomorrow, Next Week, Change date) carry the occasion
+   Cancel asks keep-dish or clear-day; links expire after supper
 ```
 
 ### Boundaries and Exclusions
 
-- **Single-evening scope**: Occasions are anchored to one civil date (`YYYY-MM-DD`) and stay isolated from the weekly `VotingOpen` round, weekly convergence, and `weekly-household-interest` counts.
-- **No pre-cleaned Discovery queue**: The host builds the candidate shortlist from scratch for the occasion rather than filtering/pruning the household's live Discovery queue.
-- **No recipe-free conflation**: `We're hosting` sits alongside recipe picking and `Other plans` in the Planner date pivot; `non-cooking-plans` remains strictly recipe-free.
-- **No invite-dialog LAN/HTTPS warning clutter**: Self-hosted HTTPS and remote reachability guidance for guest links is documented in `docs/user-guide.md`, not added as extra banners in the guest link dialog.
+- **Single evening**: occasions are anchored to one civil date and isolated from the weekly round, convergence and `weekly-household-interest`.
+- **From-scratch shortlist**: not derived from the Discovery queue.
+- **Recipe-free plans stay recipe-free**: `We're hosting` is a peer of `Other plans`, which stays recipe-free.
+- **No contact list**: repeat guests come from past occasions, not an address book.
+- **No caps on dishes or guests**: only a plus-one creation throttle (12/min per link) as an abuse guard.
+- **No LAN/HTTPS banners in the invite dialog**: reachability guidance lives in `docs/user-guide.md`.
+- **Deferred**: notifications when everyone has voted; deleting past suppers.
 
 ## What Changes
 
-- **Planner entry & occasion lifecycle**:
-  - Add **We're hosting** to the Planner date pivot (`pwa/src/components/planner/PlanningPivotSheet.tsx`) for current/future dates without an assigned recipe or non-cooking plan.
-  - Allow the host to create, edit, and cancel a named hosting occasion on that date, curate a candidate recipe shortlist from scratch, toggle which household members are included, and add or remove named guests.
-  - Show active hosting status and per-person vote breakdown to household members in Planner, and let the host pick the winning recipe to assign to that date (with occasion title preserved on Planner and Home Tonight cards).
-- **Scoped guest access, voting, and Pass-the-phone**:
-  - Issue one personalized, scoped capability link per guest (reusing the `pwa/src/components/common/InviteLinkDialog.tsx` pattern) pointing to a dedicated guest route exempted from the `h_access` page gate.
-  - Let guests vote blind using classic Like/Pass cards (reusing `pwa/src/components/discovery/DiscoveryCard.tsx`) with a read-only **Ingredients** peek (private household notes and ratings scrubbed).
-  - Support scoped **Pass the phone** (reusing `pwa/src/components/discovery/PassThePhone.tsx`) after voting so another invited guest or a newly added plus-one can vote on the same device; adding a plus-one persists that guest to the occasion guest list.
-  - Transition guest links to a warm read-only **Menu Reveal** view once a winning recipe is chosen, expiring automatically the day after the supper date or immediately upon guest removal or occasion cancellation.
-- **Dated portions synchronization**:
-  - Automatically sync the target date's portions baseline with `(included household members + active guests)` as guests or toggles change (including plus-ones added during Pass-the-phone), while preserving explicit manual portion overrides on that date.
-- **User documentation**:
-  - Document self-hosted HTTPS / remote-link reachability for guest links in `docs/user-guide.md`.
+- **Planner**:
+  - `We're hosting` peer in `pwa/src/components/planner/PlanningPivotSheet.tsx`, with a hosting-safe option set on hosting days (`Manage occasion`, `Change dish`, `Change date`, `Cancel occasion`; no `Remove recipe`).
+  - Day card states: Open, `Menu's in`, and past `no menu set`.
+  - Portions `Synced from <Title>` and `Set by hand · Follow guest count`.
+  - Drop onto an Open-occasion date swaps it.
+- **Hosting sheets** (new, under `pwa/src/components/hosting/`):
+  - Setup without links, shortlist picker, past-supper guest recall.
+  - Overview with tally and the `At the table` list (status and invite links).
+  - In-app family vote; choose-winner confirmation and `Menu's in!` card.
+  - Invite dialog, Change date, cancel dialog (keep the dish or clear the day for Chosen occasions).
+- **Guest route `/hosting/[token]`**:
+  - Minimal frame with `EN | FR` (browser language default) and a one-time welcome card.
+  - Loading, error and empty states; blind ballot with Ingredients peek; wrap-up, review/edit and a new-dish prompt.
+  - Vote-only Pass the phone with plus-ones, curtain and `Back to <Owner>` dock.
+  - `Menu's in!` Menu Reveal (with a date-changed note) and three expired states.
+- **Movement**: drag swap, Move to Tomorrow, Save for Next Week and cooked defer carry the occasion. Home Tonight hides `Just Drop Tonight` and `Not cooking tonight` on a hosting day.
+- **Portions**: headcount sync with a manual override and an explicit way back.
+- **User guide**: the hosting workflow and HTTPS reachability for remote guest links.
+
+Hosting components visually mirror `DiscoveryCard.tsx`, `PassThePhone.tsx` and `InviteLinkDialog.tsx` but do not import or modify them.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `hosting-occasion-voting`: Single-evening hosting occasions on a target date, including host setup (occasion title, from-scratch recipe shortlist, guest list, household participation toggles), per-guest scoped invite links, blind Like/Pass voting with scrubbed ingredient peek, scoped Pass-the-phone with plus-one creation, host vote breakdown and winner selection, read-only Menu Reveal, and post-supper or revocation expiry.
+- `hosting-occasion-voting`: occasion lifecycle (Open → Chosen → Cancelled, derived expiry), shortlist, participants and guests, past-supper recall, scoped links and sharing gate, guest frame and language, blind ballots, review, Pass the phone and plus-ones (throttled), in-app family voting, Overview, winner confirmation and Menu's in, Menu Reveal, Change date, cancellation outcomes and expiry.
 
 ### Modified Capabilities
 
-- `household-identity`: Exempt the scoped guest hosting voting page route and dedicated token-authenticated guest endpoints from `h_access` household authentication without granting household access or writing `h_access`.
-- `meal-planning`: Expose **We're hosting** as a top-level option on the Planner date pivot and display an occasion title on Planner (and Home Tonight) when an occasion is active or assigned on a date.
-- `supper-servings`: Automatically synchronize an active hosting date's portions target with `included household members + active guests` as guests are added or removed, while allowing explicit manual overrides.
+- `household-identity`: exempt `/hosting/*` and `/api/hosting/guest/*` from household authentication without granting it.
+- `meal-planning`: `We're hosting` pivot peer, hosting-day pivot options, Planner day card states, Home Tonight occasion display.
+- `meal-rescheduling`: occasions move with their supper slot through swap, Tomorrow and defer.
+- `tonight-meal-decisions`: hosting-day limits on Home recovery choices.
+- `supper-servings`: headcount sync, manual override, `Follow guest count`.
 
 ## Impact
 
-- **Contracts & Generated Client**: New OpenAPI partial under `specs/openapi/` (registered in `specs/openapi/manifest.yaml`) plus schedule/servings read model additions in `specs/openapi/schemas/schedule.yaml` (occasion summary/title on day snapshots); regenerated Kiota client under `pwa/src/lib/api/generated/`.
-- **Backend (`api/src/RecipeApi/`)**: New relational persistence entities/tables in `RecipeDbContext` and PostgreSQL migrations for hosting occasions, shortlist recipes, participants/guests, and occasion votes; new controller and service for host management and scoped guest token endpoints; schedule snapshot projection and `SupperServingsService` integration; SSE publication for household live updates when guests vote or a plus-one joins.
-- **Frontend (`pwa/src/`)**: `pwa/src/proxy.ts` public route allowance for the scoped guest route; Planner pivot (`pwa/src/components/planner/PlanningPivotSheet.tsx`), hosting setup/review sheets, Planner/Home occasion title presentation (`pwa/src/components/home/TonightMenuCard.tsx`), and the scoped guest voting/Menu Reveal route reusing `InviteLinkDialog`, `DiscoveryCard`, and `PassThePhone`.
-- **Mocks & Tests**: Schema-compliant handlers and builders in `pwa/e2e/mock-api.ts`, API integration tests, PWA unit tests, and Playwright E2E specs.
-- **Documentation**: `docs/user-guide.md` section covering hosting occasions and HTTPS/remote-link reachability.
+- **Contracts and generated client**:
+  - New `specs/openapi/paths/hosting.yaml` and `specs/openapi/schemas/hosting.yaml` (registered in `specs/openapi/manifest.yaml`).
+  - Optional `hostingOccasion` on schedule and Home Today reads (`specs/openapi/schemas/schedule.yaml`).
+  - Occasion-carrying rules in the `POST /api/schedule/move` description.
+  - Regenerated client under `pwa/src/lib/api/generated/`.
+- **Backend (`api/src/RecipeApi/`)**:
+  - Four new tables plus a migration.
+  - `HostingService` and `HostingController`.
+  - Changes to `ScheduleService` movement and assignment, and `SupperServingsService` sync.
+  - Plus-one throttle; SSE `hosting_updated`.
+- **Frontend (`pwa/src/`)**:
+  - The `/hosting` public path in `proxy.ts` and the guest route.
+  - Hosting components and the seams listed in `design.md`.
+  - Hosting locale strings (EN/FR), reusing `discovery.menuIsIn` and `navigation.menuReady`.
+- **Mocks and tests**: stateful handlers in `pwa/e2e/mock-api.ts`, API integration tests, PWA unit tests, Playwright E2E, AA/AAA checks.
+- **Design**: the three hosting SVGs under `docs/design/visual-language/designs/` are updated to the panel map in `design.md`.
+- **Documentation**: `docs/user-guide.md`.

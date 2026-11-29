@@ -1,52 +1,259 @@
 # Tasks
 
-## 1. Tracer Bullet: Occasion Creation, Scoped Guest Invite, and Blind Guest Ballot
+Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each UI task must match its panels in `docs/design/visual-language/designs/hosting-occasion-voting-suite.svg` and `hosting-occasion-voting-guest-suite.svg`, including copy, states, EN/FR and 320 px reflow.
 
-**Outcome and scenarios:** Establish the first full vertical slice across OpenAPI, generated client, API, PostgreSQL persistence, mocks, Planner pivot, and the unauthenticated guest route so a household member can create a named `We're hosting` occasion on a future date with a from-scratch shortlist and an external guest, copy the guest's scoped link, and cast a blind Like/Pass vote (with read-only scrubbed `Ingredients` peek) without writing `h_access`. Covers `Create and manage a single-evening hosting occasion on a Planner date`, `Build and maintain the candidate recipe shortlist from scratch`, `Issue personalized scoped invite links per guest`, `Present blind Like/Pass ballots and scrubbed ingredient peek to guests`, `Exempt scoped hosting guest ballots from household authentication`, and `Offer We're hosting as a peer on eligible Planner date pivots`.
-**Owners and boundaries:** `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `specs/openapi/manifest.yaml`, `pwa/src/lib/api/generated/`, `pwa/e2e/mock-api.ts`, `api/src/RecipeApi/Data/RecipeDbContext.cs`, `api/src/RecipeApi/Controllers/HostingController.cs`, `api/src/RecipeApi/Services/HostingService.cs`, `pwa/src/proxy.ts`, `pwa/src/components/planner/PlanningPivotSheet.tsx` (additive `onHosting` seam only), `pwa/src/app/(app)/planner/_components/PlannerOverlays.tsx`, `pwa/src/components/hosting/HostingSetupSheet.tsx`, `pwa/src/components/hosting/HostingShortlistPickerSheet.tsx`, `pwa/src/components/hosting/HostingGuestInviteDialog.tsx`, `pwa/src/components/hosting/HostingBallotCard.tsx`, and `pwa/src/app/hosting/[token]/page.tsx`. Existing `InviteLinkDialog.tsx`, `DiscoveryCard.tsx`, `NonCookingDaySheet.tsx`, and `QuickFindModal.tsx` remain untouched.
-**Dependencies and prerequisites:** OpenSpec change `hosting-occasion-voting` specs and design approved; `DeploymentCalendar` and `HearthAuthenticationHandler` remain authoritative for household routes.
-**Acceptance boundary:** API tests against `TestWebApplicationFactory` and real EF/PostgreSQL migration boundaries; `task gen:client:check` for contract parity; PWA unit tests for `PlanningPivotSheet`, `proxy.ts`, and guest ballot components; Playwright E2E against stateful `pwa/e2e/mock-api.ts` handlers for `POST /api/hosting`, `GET /api/hosting/{id}`, `GET /api/hosting/guest/{token}`, and `POST /api/hosting/guest/{token}/votes` (including `401`/`404` on household APIs without `h_access` and scrubbed notes/ratings).
+## 1. Tracer Bullet: Create, Share, Vote Blind
 
-- [ ] 1.1 Define the OpenAPI contract partials (`specs/openapi/schemas/hosting.yaml`, `specs/openapi/paths/hosting.yaml`, optional `hostingOccasion` summary on `ScheduleDayDto` in `specs/openapi/schemas/schedule.yaml`, registered in `specs/openapi/manifest.yaml`), bundle `specs/openapi.yaml`, regenerate the Kiota client via `task gen:client`, and confirm `task openapi:check` and `task gen:client:check` pass.
-- [ ] 1.2 Add failing API integration tests (and DB migration checks) in `api/tests/` asserting: creating a `We're hosting` occasion on a future date with a from-scratch shortlist and guest list; rejecting blank/oversized (>80 Unicode scalar values) titles with `400`; `GET /api/hosting/guest/{token}` returning scrubbed candidate recipes (`ingredients` present, household `notes`/`rating` and other votes absent) without `h_access`; `POST /api/hosting/guest/{token}/votes` persisting idempotent Like/Pass votes (`1`/`2`); and household endpoints (`/api/recipes`, `/api/family`, `/api/schedule`) returning `401` to guest tokens. Run `task test:api` to observe the red failure before implementation.
-- [ ] 1.3 Add `HostingOccasion`, `HostingOccasionCandidate`, `HostingOccasionParticipant`, and `HostingOccasionVote` entities, EF configuration, and PostgreSQL migration in `api/src/RecipeApi/Data/`, implement `HostingService` and `HostingController` (protecting `/api/hosting/*` with household auth and exposing `/api/hosting/guest/{token}*` with token validation), and project `hostingOccasion` onto schedule snapshots. Run `task test:api` and `task test:database` until green.
-- [ ] 1.4 Implement stateful, method-sensitive mock handlers and schema-compliant builders in `pwa/e2e/mock-api.ts` (using `MOCK_IDS` GUIDs) for `POST /api/hosting`, `GET /api/hosting/{id}`, `GET /api/hosting/guest/{token}`, and `POST /api/hosting/guest/{token}/votes` (including `400`, `401`, `404`, and idempotent vote updates), plus `hostingOccasion` projection in mock schedule snapshots.
-- [ ] 1.5 Add failing PWA unit and Playwright E2E tests for: `We're hosting` peer entry in `PlanningPivotSheet.tsx`, `HostingSetupSheet.tsx` title validation + `HostingShortlistPickerSheet.tsx` from-scratch search/`All`/`Favorites`/empty states, `HostingGuestInviteDialog.tsx` (`Generating`/`Ready`/`Copied`/`Error` states without LAN-warning clutter), `proxy.ts` allowing `/hosting/[token]` without `h_access` or setting `h_access`, and `/hosting/[token]` loading/error/empty-shortlist shell states plus `HostingBallotCard.tsx` blind Like/Pass + expandable `Ingredients` peek (no notes/ratings/counts). Run `task test:unit` and targeted Playwright tests to observe red failures before UI implementation.
-- [ ] 1.6 Implement `pwa/src/proxy.ts` route allowance for `/hosting`, the minimal `onHosting` seam in `PlanningPivotSheet.tsx`, decoupled `HostingSetupSheet.tsx`, `HostingShortlistPickerSheet.tsx`, and `HostingGuestInviteDialog.tsx` under `pwa/src/components/hosting/`, and `/hosting/[token]` (loading/error/empty shell + `HostingBallotCard.tsx`) matching `docs/design/visual-language/designs/hosting-occasion-voting-suite.svg` and `docs/design/visual-language/designs/hosting-occasion-voting-guest-suite.svg` under Era 3 visual-contract rules. Re-run `task test:unit`, `task typecheck`, `task lint:pwa`, `task gen:client:check`, and targeted Playwright E2E specs until green.
+**Outcome and scenarios:** A member creates `Grandma's Birthday` on a future date with 2 dishes and one guest, saves into the Overview, copies the guest's link, and the guest opens `/hosting/[token]`, sees the welcome card and casts one blind vote without `h_access`. Covers:
+- `Create a hosting occasion on an unplanned Planner date`
+- `Keep the Setup sheet free of invite links`
+- `Build the candidate shortlist from scratch` (add only)
+- `Allow sharing only when there is a real choice`
+- `Show who is at the table in the Overview` (status only)
+- `Issue personalized scoped invite links`
+- `Scope guest links strictly to one occasion`
+- `Frame the guest page and choose its language`
+- `Welcome a guest once before the ballot`
+- `Recover from guest loading, failure and empty shortlist`
+- `Present blind Like/Pass ballots with scrubbed ingredient peek`
+- `Make guest votes idempotent and editable until the menu is set` (idempotency)
+- `household-identity`: `Exempt scoped hosting guest routes from the PWA page gate`, `Authenticate guest hosting API endpoints solely via scoped occasion tokens`
+- `meal-planning`: `Offer We're hosting as a peer on eligible Planner date pivots`
 
-## 2. Guest Management, Scoped Pass-the-Phone, Plus-Ones, and Portions Sync
+**Panels:** host §1A, §2A, §2B, §3A (At the table, share gating), §4A; guest §1A, §1B, §1C.
+**Owners and boundaries:**
+- Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `specs/openapi/manifest.yaml`, `pwa/src/lib/api/generated/`
+- Mocks: `pwa/e2e/mock-api.ts`
+- API: `api/src/RecipeApi/Data/RecipeDbContext.cs` (+ migration), `api/src/RecipeApi/Controllers/HostingController.cs`, `api/src/RecipeApi/Services/HostingService.cs`
+- PWA seams: `pwa/src/proxy.ts`, `pwa/src/components/planner/PlanningPivotSheet.tsx` (`onHosting` seam), `pwa/src/app/(app)/planner/_components/PlannerOverlays.tsx`
+- New PWA files: `pwa/src/components/hosting/{HostingSetupSheet,HostingShortlistPickerSheet,HostingOverviewSheet,HostingGuestInviteDialog,HostingGuestShell,HostingWelcomeCard,HostingBallotCard}.tsx`, `pwa/src/app/hosting/[token]/page.tsx`
+- Strings: `pwa/src/locales/{en,fr}/common.json`
 
-**Outcome and scenarios:** Enable toggling household members, adding/removing external guests, handing the phone to another invited guest or adding a new named plus-one directly on `/hosting/[token]`, and automatically synchronizing the target date's `SupperServings` portions count with `(included household members + active guests)` while preserving manual dated overrides. Covers `Manage household participation and named guests`, `Support scoped Pass-the-phone and on-device plus-one addition`, and `Synchronize hosting occasion headcount with dated portions`.
-**Owners and boundaries:** `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `pwa/src/lib/api/generated/`, `pwa/e2e/mock-api.ts`, `api/src/RecipeApi/Services/HostingService.cs`, `api/src/RecipeApi/Services/SupperServingsService.cs`, `pwa/src/components/planner/useSupperServingsEditor.tsx`, `pwa/src/components/hosting/HostingBallotReview.tsx`, `pwa/src/components/hosting/HostingPassThePhone.tsx`, and `pwa/src/components/hosting/HostingSetupSheet.tsx`. Existing `pwa/src/components/discovery/PassThePhone.tsx` remains untouched.
-**Dependencies and prerequisites:** Slice 1 complete and green.
-**Acceptance boundary:** API + `SupperServingsService` integration tests proving headcount-to-portions sync, manual override preservation, immediate token revocation on guest removal, and plus-one creation; `pwa/e2e/mock-api.ts` stateful parity; unit and Playwright E2E tests for decoupled `HostingPassThePhone` scoped to the occasion.
+**Dependencies:** none.
+**Acceptance boundary:**
+- `task test:api` and `task test:database` against real EF/PostgreSQL migrations.
+- `task gen:client:check`.
+- Unit tests for the pivot, `proxy.ts`, Setup, picker, invite dialog, guest shell (locale resolution) and ballot.
+- Playwright against stateful mocks for `POST /api/hosting`, `GET /api/hosting/{id}`, `GET /api/hosting/{id}/participants/{pid}/link`, `GET /api/hosting/guest/{token}` and `POST /api/hosting/guest/{token}/votes`.
 
-- [ ] 2.1 Update OpenAPI contract partials (`specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`) for guest add/remove, household participation toggle, and `POST /api/hosting/guest/{token}/pass-the-phone` (existing guest switch or new named plus-one), bundle `specs/openapi.yaml`, regenerate `pwa/src/lib/api/generated/` via `task gen:client`, and update stateful handlers in `pwa/e2e/mock-api.ts`.
-- [ ] 2.2 Add failing API tests verifying: auto-inclusion of household members on create, toggling household participation, removing an external guest revoking their token immediately (`401`/`404` on subsequent guest calls), adding a guest/plus-one updating non-overridden dated `SupperServing` counts (and refreshing grocery projections when assigned), and manual Planner portions overrides remaining protected across subsequent guest changes. Run `task test:api` to observe red before implementing.
-- [ ] 2.3 Implement guest management, household toggle, `PassThePhone` plus-one endpoint, and `SupperServingsService` headcount-sync integration (with manual-override tracking) plus SSE `week_updated` / `hosting_updated` publication after commit. Run `task test:api` and `task test:database` until green.
-- [ ] 2.4 Add failing PWA unit and Playwright E2E tests for: toggling household members, adding/removing guests in `HostingSetupSheet.tsx` with live headcount/Portions reflection (including synced vs manual override cue in Planner `Portions`), `HostingBallotReview.tsx` (`Thanks, <Guest>!` wrap-up + 1-tap `Review & edit my votes` editor), and `HostingPassThePhone.tsx` (guest chooser, inline plus-one blank/duplicate validation, full-screen cream Handoff Curtain, and curtain error retry) on `/hosting/[token]`. Implement the decoupled UI, then run `task test:unit`, `task gen:client:check`, and targeted Playwright E2E specs until green.
+- [ ] 1.1 Define the contract partials (create, overview with `canShare` and participant status, link, guest `GET` with `state` discriminator, guest votes; optional `hostingOccasion` on `ScheduleDayDto`), bundle `specs/openapi.yaml`, run `task gen:client`, and confirm `task openapi:check` and `task gen:client:check`.
+- [ ] 1.2 Add failing API tests:
+  - create on a future unplanned date, with `400` for blank or >80-scalar titles
+  - `canShare` false with <2 dishes and true with 2
+  - `FirstOpenedAt` set on the first guest read
+  - the guest read is scrubbed (no notes, rating, instructions or vote counts) and writes no `h_access`
+  - votes upsert per (participant, dish)
+  - household endpoints return `401` to a guest token
 
-## 3. In-App Household Voting, Host Breakdown, Winner Selection, Menu Reveal, and Expiry
+  Observe red with `task test:api`.
+- [ ] 1.3 Implement the entities, migration, `HostingService` and `HostingController` (household auth on `/api/hosting`, token auth on `/api/hosting/guest/*`) and the schedule projection. Run `task test:api` and `task test:database` until green.
+- [ ] 1.4 Implement stateful mock handlers and builders in `pwa/e2e/mock-api.ts` (`MOCK_IDS` GUIDs) for the slice's routes, including `400`, `401` and `404`, idempotent votes and `canShare`.
+- [ ] 1.5 Add failing tests:
+  - **Unit:**
+    - the pivot shows `We're hosting` between `Search library` and `Other plans`, and not on past or planned dates
+    - Setup title validation; guest rows have no invite action; Save opens the Overview
+    - picker search, `All`/`Favorites`, empty state and order kept
+    - Overview `Invite link` disabled with the `Add at least 2 dishes to share invites` hint
+    - invite dialog `Generating`/`Ready`/`Copied`/`Try again`, with no LAN text and the share text format
+    - `proxy.ts` allows `/hosting/*` without setting `h_access`
+    - guest shell locale (saved, then `fr*` browser, then `en`) and the `EN | FR` switch persisting
+    - the welcome card shows on first visit and is skipped after one vote
+    - loading, error and empty states without a `/welcome` redirect
+    - ballot Like/Pass, Ingredients peek, no counts, image fallback
+  - **Playwright:** the full slice journey.
 
-**Outcome and scenarios:** Complete the full occasion lifecycle: household members vote Like/Pass inside the app, Planner shows the per-person vote breakdown and lets the host pick the winning recipe (assigning it to the target date while keeping the occasion title visible on Planner and Home Tonight), guest links switch to the warm read-only Menu Reveal card, and guest links expire automatically once `today > supperDate` or upon occasion cancellation. Covers `Support in-app household voting and host vote breakdown`, `Choose the winning recipe and preserve occasion title`, `Show Menu Reveal after closing and expire guest links automatically`, and `Display hosting occasion title on Planner and Home`.
-**Owners and boundaries:** `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `pwa/src/lib/api/generated/`, `pwa/e2e/mock-api.ts`, `api/src/RecipeApi/Services/HostingService.cs`, `api/src/RecipeApi/Services/ScheduleService.cs`, `pwa/src/app/(app)/planner/_components/PlannerDayCard.tsx` (additive occasion summary), `pwa/src/components/home/TonightMenuCard.tsx` & `HomeCommandCenter.tsx` (optional `occasionTitle` pill + unchosen-today link), `pwa/src/components/hosting/HostingOverviewSheet.tsx`, `pwa/src/components/hosting/HostingFamilyVoteSheet.tsx`, `pwa/src/components/hosting/HostingCancelConfirmDialog.tsx`, `pwa/src/components/hosting/HostingMenuRevealCard.tsx`, `pwa/src/components/hosting/HostingExpiredCard.tsx`, and `pwa/src/app/hosting/[token]/page.tsx`.
-**Dependencies and prerequisites:** Slice 2 complete and green.
-**Acceptance boundary:** API tests for household member in-app voting, per-person breakdown, winner assignment (isolated from weekly `VotingRoundState` and `WeeklyHouseholdInterest`), cancellation revocation, and `DeploymentCalendar.Today > SupperDate` automatic expiry; stateful `pwa/e2e/mock-api.ts` transitions; PWA unit + Playwright E2E tests (including Standard AA and High Contrast AAA checks via `assertCookbookVisualA11y` where new Cookbook UI renders).
+  Observe red with `task test:unit`.
+- [ ] 1.6 Implement the slice UI to the cited panels. Run `task test:unit`, `task typecheck`, `task lint:pwa`, `task gen:client:check` and targeted Playwright until green.
 
-- [ ] 3.1 Update OpenAPI contract partials (`specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`) for candidate add/remove, in-app household vote submission, host vote breakdown, `choose-winner`, and `cancel` operations, bundle `specs/openapi.yaml`, regenerate `pwa/src/lib/api/generated/` via `task gen:client`, and implement stateful transitions (including `MenuReveal` and `Expired`/`Cancelled` responses) in `pwa/e2e/mock-api.ts`.
-- [ ] 3.2 Add failing API tests asserting: in-app household member Like/Pass voting without affecting `RecipeVote` or `WeeklyHouseholdInterest`; candidate removal discarding only that candidate's occasion votes; `choose-winner` assigning the recipe on `supperDate` via `ScheduleService` without closing/altering the weekly round; `GET /api/hosting/guest/{token}` returning `MenuReveal` when chosen (`today <= supperDate`) and rejecting votes with `409`; and returning expired (`410`/`Expired` payload) when `DeploymentCalendar.Today > SupperDate` or cancelled. Run `task test:api` to observe red before implementing.
-- [ ] 3.3 Implement shortlist edit, in-app household voting, host breakdown projection, `choose-winner` (via `ScheduleService` + occasion status transition), cancellation, and `DeploymentCalendar`-based expiry in `HostingService` and `HostingController` (plus Home Today / Schedule projection of the occasion title). Run `task test:api` and `task test:database` until green.
-- [ ] 3.4 Add failing PWA unit and Playwright E2E tests covering: `HostingOverviewSheet.tsx` waiting-for-votes empty state and per-person breakdown (including ties), `HostingFamilyVoteSheet.tsx` in-app household voting, `HostingCancelConfirmDialog.tsx` pre-commit confirmation, winner selection and `409` mid-ballot recovery on `/hosting/[token]`, `PlannerDayCard.tsx` / `TonightMenuCard.tsx` / `HomeCommandCenter.tsx` occasion label & unchosen-today banner, `HostingMenuRevealCard.tsx` (with read-only `Ingredients` peek), `HostingExpiredCard.tsx` (3 distinct supper-passed / cancelled / removed states), and Era 3 visual/a11y contract compliance (`visual-contract.test.ts`, `assertCookbookVisualA11y` AA & AAA). Implement the decoupled UI and run `task test:unit`, `task gen:client:check`, and targeted Playwright E2E specs until green.
+## 2. Guests, Past-Supper Recall, Pass the Phone, Plus-Ones and Portions
 
-## 4. User Guide Documentation
+**Outcome and scenarios:** Members toggle household members, add and remove guests (guest name rule), and bring guests back from past suppers. Guests wrap up, review and edit their votes, pass the phone (vote-only), and add plus-ones (throttled). Portions follow headcount with `Set by hand · Follow guest count`. Covers:
+- `Manage household participation and named guests`
+- `Bring back guests from a past supper`
+- `Add brought-back guests as new invitations without a contact list`
+- `Make guest votes idempotent and editable until the menu is set`
+- `Wrap up the ballot and offer review`
+- `Prompt for dishes added after a guest finished`
+- `Pass the phone between guests without breaking blind voting`
+- `Hand off behind a curtain and return to the link owner`
+- `Add a plus-one from a guest's phone`
+- `Throttle plus-one creation per link`
+- `Build the candidate shortlist from scratch` (remove with confirmation)
+- `supper-servings`: `Synchronize hosting occasion headcount with dated portions`, `Preserve manual portions overrides and allow returning to sync`
 
-**Outcome and scenarios:** Document the `We're hosting` journey and remote guest link HTTPS reachability requirements in `docs/user-guide.md`. Covers `Document remote guest link HTTPS requirements in the user guide`.
-**Owners and boundaries:** `docs/user-guide.md` (documentation only; behavior red/green cycle is not applicable).
-**Dependencies and prerequisites:** Slices 1–3 routes, labels, and behavior finalized.
-**Acceptance boundary:** Consistency review against implemented UI labels/routes and passing documentation checks during `task verify`.
+**Panels:** host §1D, §2A, §2B (remove confirm), §2C, §3A (`+1 via`, live); guest §2A, §2B, §3A, §3B, §3C.
+**Owners and boundaries:**
+- Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `pwa/src/lib/api/generated/`
+- Mocks: `pwa/e2e/mock-api.ts`
+- API: `HostingService.cs`, `SupperServingsService.cs`
+- PWA seam: `pwa/src/components/planner/useSupperServingsEditor.tsx`
+- New PWA files: `pwa/src/components/hosting/{HostingPastGuestsSheet,HostingBallotReview,HostingPassThePhone}.tsx`, plus updates to Setup, picker and Overview
 
-- [ ] 4.1 Add a `We're hosting (Special Occasions)` section to `docs/user-guide.md` explaining how to create an occasion from Planner, curate the shortlist, manage guests/household toggles, share scoped links, use `Pass the phone`, pick the winner, and why remote guest links require an HTTPS-reachable public/tunnel URL rather than a LAN-only or `localhost` address.
+`pwa/src/components/discovery/PassThePhone.tsx` stays untouched.
+**Dependencies:** slice 1 green.
+**Acceptance boundary:**
+- API and `SupperServingsService` integration tests: sync, override, follow, revocation, plus-one creation, `429` after 12 per minute, `GET /past-guests` ordering and merge inputs.
+- Mock parity.
+- Unit and Playwright tests for the guest flows (handoff, reload during handoff, voted guest inert).
 
-## 5. Final Integration and Verification
+- [ ] 2.1 Extend the contract:
+  - `PUT /{id}` (toggles and guests) and `PUT /{id}/candidates`
+  - `GET /past-guests`
+  - `POST /{id}/portions/follow`
+  - guest `POST /handoff` (`409` for a Voted target) and guest `POST /plus-ones` (`400`/`409`/`429` with `Retry-After`)
 
-- [ ] 5.1 Reconcile every scenario in `openspec/changes/hosting-occasion-voting/specs/` with actual test evidence, verify `openspec validate hosting-occasion-voting`, confirm `git diff` stays strictly within authorized scope, and run `task check:contracts`, `task gen:client:check`, `task test:api`, `task test:database`, `task test:unit`, targeted Playwright E2E specs, and `task verify` with the complete reviewed changed-path set.
+  Then bundle, regenerate, and update the mocks.
+- [ ] 2.2 Add failing API tests:
+  - household members are auto-included and can be toggled
+  - guest name rule (1–60, case-insensitive unique)
+  - removing a guest revokes their link (`410` with `notActive`)
+  - candidate removal clears only that dish's votes
+  - headcount sync on add, remove, toggle and plus-one, including the groceries refresh when assigned
+  - a manual edit sets `PortionsFollowsHeadcount=false`, and follow resyncs
+  - plus-ones get `AddedByParticipantId` and their own token; the 13th within a minute returns `429`
+  - past guests: newest first, cancelled included, current occasion excluded
+
+  Observe red.
+- [ ] 2.3 Implement guest management, past-guest recall, handoff, the plus-one endpoint with a sliding-window throttle, and portions sync and follow, with SSE `hosting_updated` and `week_updated` after commit. Run `task test:api` and `task test:database` until green.
+- [ ] 2.4 Add failing tests:
+  - **Unit:**
+    - Setup toggles and guest add/remove with inline errors
+    - remove-dish confirmation copy
+    - past-supper sheet: list, search, multi-select, merged tick list and `No past suppers yet`
+    - Portions `Synced from`, `Set by hand · <n> at the table` and `Follow guest count`
+    - wrap-up copy, review toggles with `aria-pressed`, and the new-dish prompt
+    - chooser lists only external guests, with Voted guests inert
+    - plus-one validation and the throttle message
+    - curtain focus trap and Escape; failure copy
+    - the dock and `Back to <Owner>`
+    - reload during a handoff returns to the owner
+    - no plus-one link rendered on the guest device
+  - **Playwright** for the journeys.
+
+  Then implement, and run `task test:unit`, `task gen:client:check` and targeted Playwright until green.
+
+## 3. Family Vote, Tally, Menu's In, Menu Reveal, Cancel and Expiry
+
+**Outcome and scenarios:** Household members vote in-app. The Overview shows the tally and statuses. Choosing a winner confirms and shows `Menu's in!`. The Chosen state keeps guests and links live. Guests see the Menu Reveal. `Change dish` keeps the occasion. Cancel offers keep or clear. Links expire. Planner and Home show the states. Covers:
+- `Isolate hosting occasions from weekly voting`
+- `Show the vote tally in the Overview`
+- `Let included household members vote in the app`
+- `Pick the winning dish with confirmation and a Menu's in moment`
+- `Set the menu when the winner is confirmed`
+- `Keep guests, links and portions live after the winner is chosen`
+- `Show the Menu's in Menu Reveal to guests`
+- `Cancel an occasion with an honest outcome`
+- `Choose what happens to the dish when cancelling a Chosen occasion`
+- `Expire guest links after supper or revocation`
+- `Explain why a guest link expired`
+- `Record a supper date that passes without a winner`
+- `Meet accessibility and localization targets on hosting surfaces`
+- `meal-planning`: `Show hosting occasions on Planner day cards`, `Offer hosting-safe actions on a hosting day's pivot`, `Display hosting occasion title on Home Tonight`
+
+**Panels:** host §1B, §1C, §1E, §3A, §3B, §3C, §3D, §4C; guest §4A, §4B, §4C.
+**Owners and boundaries:**
+- Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `pwa/src/lib/api/generated/`
+- Mocks: `pwa/e2e/mock-api.ts`
+- API: `HostingService.cs`, `ScheduleService.cs`
+- PWA seams: `pwa/src/app/(app)/planner/_components/PlannerDayCard.tsx`, `PlanningPivotSheet.tsx` (hosting-day options), `pwa/src/components/home/TonightMenuCard.tsx`, `HomeCommandCenter.tsx`
+- New PWA files: `pwa/src/components/hosting/{HostingFamilyVoteSheet,HostingChooseWinnerDialog,HostingCancelConfirmDialog,HostingMenuRevealCard,HostingExpiredCard}.tsx`, `pwa/src/app/hosting/[token]/page.tsx`
+
+**Dependencies:** slice 2 green.
+**Acceptance boundary:**
+- API tests: weekly isolation (`RecipeVote`, `VotingRoundState` and `WeeklyHouseholdInterest` unchanged); choose via `ScheduleService`; Chosen locks candidates (`409`); Menu Reveal reflects the current assignment; cancel keep/clear; derived expiry (`DeploymentCalendar.Today > SupperDate`) and its reasons.
+- Mocks for the transitions.
+- Unit and Playwright tests, plus `assertCookbookVisualA11y` AA and AAA and `visual-contract.test.ts`.
+
+- [ ] 3.1 Extend the contract:
+  - `POST /{id}/votes` (household)
+  - tally on `GET /{id}`
+  - `POST /{id}/choose`
+  - `POST /{id}/cancel` (`dishDisposition`)
+  - the guest `menuReveal` and `expired` states with `expiredReason`
+  - schedule `hostingOccasion.status`
+
+  Then bundle, regenerate, and implement the mock transitions.
+- [ ] 3.2 Add failing API tests for the acceptance boundary above, plus guest votes after Chosen returning `409` and after expiry returning `410`. Observe red.
+- [ ] 3.3 Implement household voting, the tally projection (sorted by Likes, ties in shortlist order), choose, Chosen locking, cancel with keep/clear (keep returns portions to the household default) and derived expiry. Run `task test:api` and `task test:database` until green.
+- [ ] 3.4 Add failing tests:
+  - **Unit:**
+    - Overview waiting state, ties with names, and `Cast your vote`
+    - family vote returns to the Overview
+    - the choose confirmation shows the not-voted count, and `Not yet` changes nothing
+    - the `Menu's in!` card with `Share the menu`
+    - Overview Chosen is read-only with guests editable
+    - Planner day card Open, `Menu's in` and past `no menu set`
+    - hosting-day pivot options (no `Remove recipe`); `Change dish` keeps Chosen
+    - Home occasion pill and unchosen-tonight banner
+    - Menu Reveal copy (`Menu's in!`, `We're having …`)
+    - mid-ballot `409` switches to the Menu Reveal
+    - the three expired messages with no redirect
+    - cancel dialogs for Open and Chosen, with inline retry
+    - EN/FR copy and 320 px reflow
+  - **Playwright** for the journeys.
+
+  Then implement, and run `task test:unit`, `task gen:client:check` and targeted Playwright until green.
+
+## 4. Occasions Move with Their Supper Slot
+
+**Outcome and scenarios:** Drag swap, drop onto an Open occasion, Move to Tomorrow, Save for Next Week (including cooked) and `Change date` all carry the occasion, and guests see `Date changed`. Home Tonight hides `Just Drop Tonight` and `Not cooking tonight` on a hosting day. Covers:
+- `meal-rescheduling`: `Carry hosting occasions with their supper slot`, `Swap hosting occasions through Planner drag`, `Shift hosting occasions with a Move to Tomorrow chain`, `Defer hosting occasions with their meal`
+- `hosting-occasion-voting`: `Change the occasion's date`
+- `tonight-meal-decisions`: `Limit Tonight recovery choices on a hosting day`
+
+**Panels:** host §1B, §1E, §4B; guest §1A, §4A (date-changed note).
+**Owners and boundaries:**
+- Contract and client: `specs/openapi/paths/schedule.yaml` (move description), `specs/openapi/paths/hosting.yaml` (`POST /{id}/date`), `specs/openapi/schemas/hosting.yaml` (`issuedForSupperDate`), `pwa/src/lib/api/generated/`
+- Mocks: `pwa/e2e/mock-api.ts`
+- API: `ScheduleService.cs` (swap, tomorrow and defer), `HostingService.cs`
+- PWA seams: `pwa/src/components/planner/usePlannerDrag.ts` (drop onto an Open-occasion date), `pwa/src/components/home/SkipRecoveryDialog.tsx`, `TonightPivotCard.tsx`
+- New PWA file: `pwa/src/components/hosting/HostingChangeDateSheet.tsx`
+
+**Dependencies:** slice 3 green.
+**Acceptance boundary:**
+- API tests for each intent with occasions:
+  - swap with a Chosen occasion, and a drop onto an Open one
+  - Tomorrow chain across weeks with an Open occasion
+  - defer moves a Chosen occasion and skips Open dates
+  - cooked defer
+  - a rejected move leaves the occasion unchanged
+- `Change date` validation (past or taken dates rejected).
+- Expiry and portions follow the new date.
+- Unit and Playwright tests for the drag drop, the Change date sheet, the date-changed note and the Home choice set.
+
+- [ ] 4.1 Update the move description and add `POST /{id}/date` and `issuedForSupperDate` to the contract, then bundle, regenerate and update the mocks.
+- [ ] 4.2 Add failing API tests for the acceptance boundary above. Observe red.
+- [ ] 4.3 Implement occasion carrying inside the existing movement transaction and `Change date`. Run `task test:api` and `task test:database` until green.
+- [ ] 4.4 Add failing tests:
+  - **Unit:**
+    - drag preview and commit when dropping onto an Open-occasion date
+    - the Change date sheet only offers eligible dates
+    - the guest `Date changed · now …` note on the welcome card, ballot header and Menu Reveal
+    - Home recovery on a hosting day hides the two choices and keeps the rest
+  - **Playwright.**
+
+  Then implement, and run `task test:unit` and targeted Playwright until green.
+
+## 5. User Guide
+
+**Outcome and scenarios:** `Document remote guest link HTTPS requirements in the user guide`.
+**Owners and boundaries:** `docs/user-guide.md` (documentation only; a red/green behavior cycle does not apply).
+**Dependencies:** slices 1–4 labels final.
+**Acceptance boundary:** consistency review against the implemented labels and routes; documentation checks pass in `task verify`.
+
+- [ ] 5.1 Add a `We're hosting` section covering:
+  - creating an occasion and building the shortlist
+  - bringing back past guests
+  - sharing links (needs 2 dishes)
+  - Pass the phone and plus-ones
+  - picking the winner (`Menu's in!`)
+  - changing the date and how moves carry the occasion
+  - cancelling
+  - why remote guest links need an HTTPS-reachable public or tunnel URL
+
+## 6. Final Integration and Verification
+
+- [ ] 6.1 Reconcile every scenario under `openspec/changes/hosting-occasion-voting/specs/` with test evidence and every cited panel with the implemented UI.
+- [ ] 6.2 Run `openspec validate hosting-occasion-voting --strict`.
+- [ ] 6.3 Confirm `git diff` stays within the authorized scope.
+- [ ] 6.4 Run `task check:contracts`, `task gen:client:check`, `task test:api`, `task test:database`, `task test:unit`, targeted Playwright and `task verify` on the reviewed changed-path set.
