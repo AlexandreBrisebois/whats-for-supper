@@ -380,4 +380,26 @@ describe('AisleOrderSheet', () => {
     expect(screen.getByTestId('aisle-order-reset')).toHaveTextContent('Réinitialiser');
     expect(screen.getByTestId('aisle-order-done')).toHaveTextContent('Terminé');
   });
+
+  it('uses explicit safe-area breathing room in header/footer and a circular close button', () => {
+    useFamilyStore.setState({ aisleOrderLoaded: true });
+    render(<AisleOrderSheet isOpen onClose={onClose} />);
+
+    const sheet = screen.getByTestId('aisle-order-sheet');
+    const header = sheet.querySelector('header');
+    const footer = sheet.querySelector('footer');
+    const closeButton = screen.getByTestId('aisle-order-close');
+
+    expect(header).not.toBeNull();
+    expect(header!.className).toContain('pt-[calc(1rem+env(safe-area-inset-top))]');
+    expect(header!.className).not.toContain('safe-top');
+
+    expect(footer).not.toBeNull();
+    expect(footer!.className).toContain('pb-[calc(1rem+env(safe-area-inset-bottom))]');
+    expect(footer!.className).not.toContain('safe-bottom');
+
+    expect(closeButton.className).toContain('rounded-full');
+    expect(closeButton.className).not.toContain('rounded-xl');
+    expect(closeButton.className).not.toContain('rounded-2xl');
+  });
 });

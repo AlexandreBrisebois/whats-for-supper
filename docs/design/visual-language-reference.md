@@ -14,6 +14,9 @@ Normative visual reference for What's For Supper (WFS). Organized in three coher
 - [Design · Pass the Phone Discovery Handoff Suite](visual-language/designs/pass-the-phone-handoff-suite.svg)
 - [Design · Pass the Phone Handoff Journeys](visual-language/designs/pass-the-phone-handoff-journeys.svg)
 - [Design · Grocery Aisle Order Trigger & Reorder Sheet Suite](visual-language/designs/grocery-aisle-order-suite.svg)
+- [Design · We're Hosting Host & Household UI Suite](visual-language/designs/hosting-occasion-voting-suite.svg)
+- [Design · We're Hosting Scoped Guest UI Suite](visual-language/designs/hosting-occasion-voting-guest-suite.svg)
+- [Design · We're Hosting Occasion Voting Journeys](visual-language/designs/hosting-occasion-voting-journeys.svg)
 
 ![Board 01: Era 3 dual-mode Standard AA / High Contrast AAA neutral and brand semantic roles (Hearth, Sunlight, cooled herb Garden), Outfit and Inter type scale, context-paired Ready in pills, 48px targets, outline-ink-body focus ring, bottom navigation with three-state Discovery medallion, and shipped Lucide icons.](visual-language/01-foundations-roles-and-type.svg)
 

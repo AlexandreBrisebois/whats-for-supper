@@ -53,18 +53,16 @@ export function GroceryListHeader({
         {(onOpenAisleOrder || (onClose && !isEmbedded)) && (
           <div className="flex shrink-0 items-center gap-2">
             {onOpenAisleOrder && (
-              <Button
+              <button
                 type="button"
-                variant="secondary"
-                size="sm"
                 onClick={onOpenAisleOrder}
                 data-testid="grocery-aisle-order-trigger"
                 aria-label={t('grocery.aisleOrder.triggerAria', 'Store aisle order')}
                 title={t('grocery.aisleOrder.triggerAria', 'Store aisle order')}
-                className="h-12 w-12 min-h-12 min-w-12 shrink-0 rounded-full border-chrome-line bg-white !px-0 !py-0 text-hearth-ink hover:bg-cream"
+                className="inline-flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-hearth-ink shadow-sm transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
               >
                 <ArrowUpDown className="h-5 w-5" aria-hidden="true" />
-              </Button>
+              </button>
             )}
             {onClose && !isEmbedded && (
               <Button

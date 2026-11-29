@@ -985,6 +985,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
 
         var lovedNonMatch = CreateRecipe("Berry Pancakes", "Weekend breakfast favorite", "20 min");
         lovedNonMatch.Rating = RecipeRating.Love;
+        lovedNonMatch.Ingredients = JsonSerializer.Serialize(new[] { "berries", "flour", "milk" });
 
         await SeedRecipeAsync(matchingRecipe);
         await SeedRecipeAsync(lovedNonMatch);

@@ -129,7 +129,7 @@ public partial class RecipeSearchService(
                 catch (OperationCanceledException)
                 {
                     candidates = conceptOnly
-                        ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds)
+                        ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds, prioritizeMultiTermMatches: false)
                         : lexicalCandidates;
                     resultPath = "fallback-lexical";
                     failureClass = "semantic_budget_exhausted";
@@ -143,7 +143,7 @@ public partial class RecipeSearchService(
                 catch (Exception)
                 {
                     candidates = conceptOnly
-                        ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds)
+                        ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds, prioritizeMultiTermMatches: false)
                         : lexicalCandidates;
                     resultPath = "fallback-lexical";
                     failureClass = "semantic_provider_or_vector_error";
@@ -163,11 +163,14 @@ public partial class RecipeSearchService(
             else
             {
                 candidates = conceptOnly
-                    ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds)
+                    ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds, prioritizeMultiTermMatches: false)
                     : lexicalCandidates;
                 resultPath = conceptOnly ? "fallback-lexical" : resultPath;
             }
         }
+        if (searchMode == "explicit" && dto.SimilarToRecipeId is null && !string.IsNullOrWhiteSpace(query))
+            candidates = ApplyIngredientOverlapScoring(candidates, query);
+
         // 3. Strict-mode ordering. Discovery returns above through its separately personalized browse pipeline.
         var finalCandidates = OrderStrictCandidates(candidates, searchMode, appliedFilters);
 
@@ -714,7 +717,7 @@ public partial class RecipeSearchService(
         if (string.IsNullOrWhiteSpace(query)) return [];
 
         var lexicalCandidates = await GetLexicalCandidatesAsync(
-            recipesQuery.Where(recipe => recipe.Id != source.Id), query, appliedFilters, ct, source.Id, gotoRecipeIds);
+            recipesQuery.Where(recipe => recipe.Id != source.Id), query, appliedFilters, ct, source.Id, gotoRecipeIds, prioritizeMultiTermMatches: false);
         var sourceInput = ToSimilarityInput(source);
         var scorer = new RecipeSimilarityScorer();
         return lexicalCandidates
@@ -780,7 +783,8 @@ public partial class RecipeSearchService(
         RecipeSearchFiltersDto? filters,
         CancellationToken ct,
         Guid? excludedRecipeId = null,
-        Guid[]? gotoRecipeIds = null)
+        Guid[]? gotoRecipeIds = null,
+        bool prioritizeMultiTermMatches = true)
     {
         if (lexicalRepository is null)
         {
@@ -791,11 +795,11 @@ public partial class RecipeSearchService(
             // PostgreSQL's trigram query. This branch is deliberately unavailable to
             // relational serving and keeps the public endpoint testable there.
             var recipes = await recipesQuery.ToListAsync(ct);
-            return BuildInMemoryTestCandidates(recipes, query).Take(LexicalCandidateLimit).ToList();
+            return BuildInMemoryTestCandidates(recipes, query, prioritizeMultiTermMatches).Take(LexicalCandidateLimit).ToList();
         }
 
         var repository = lexicalRepository;
-        var databaseCandidates = await repository.SearchAsync(query, filters ?? new RecipeSearchFiltersDto(), LexicalCandidateLimit, excludedRecipeId, ct, gotoRecipeIds);
+        var databaseCandidates = await repository.SearchAsync(query, filters ?? new RecipeSearchFiltersDto(), LexicalCandidateLimit, excludedRecipeId, ct, gotoRecipeIds, prioritizeMultiTermMatches);
         var candidateIds = databaseCandidates.Select(candidate => candidate.RecipeId).ToArray();
         var recipesById = candidateIds.Length == 0
             ? new Dictionary<Guid, Recipe>()
@@ -811,7 +815,32 @@ public partial class RecipeSearchService(
             .ToList();
     }
 
-    private static List<RankedRecipe> BuildInMemoryTestCandidates(IEnumerable<Recipe> recipes, string query)
+    private static List<RankedRecipe> ApplyIngredientOverlapScoring(List<RankedRecipe> candidates, string query)
+    {
+        if (IngredientOverlapScorer.ExtractQueryTerms(query).Count < 2)
+            return candidates;
+
+        return candidates
+            .Select(candidate =>
+            {
+                var overlap = IngredientOverlapScorer.Score(query, candidate.Recipe.Name, candidate.Recipe.Ingredients);
+                return candidate with
+                {
+                    Score = candidate.Score + overlap.Boost,
+                    ScoreComponents = WithComponents(
+                        candidate.ScoreComponents,
+                        ("retrieval.ingredient_overlap.matched", overlap.MatchedTerms),
+                        ("retrieval.ingredient_overlap.total", overlap.TotalTerms),
+                        ("retrieval.ingredient_overlap.boost", overlap.Boost))
+                };
+            })
+            .ToList();
+    }
+
+    private static List<RankedRecipe> BuildInMemoryTestCandidates(
+        IEnumerable<Recipe> recipes,
+        string query,
+        bool prioritizeMultiTermMatches = true)
     {
         var normalizedQuery = Normalize(query);
         return recipes
@@ -833,11 +862,20 @@ public partial class RecipeSearchService(
                 }
                 if (reasons.Count == 0)
                     reasons.Add(new RecipeSearchReasonDto { Source = "name-match", Label = "Matches your search" });
-                return new RankedRecipe(recipe, score, reasons, new Dictionary<string, double> { ["retrieval.lexical.raw"] = score });
+                var overlap = prioritizeMultiTermMatches
+                    ? IngredientOverlapScorer.Score(query, recipe.Name, recipe.Ingredients)
+                    : null;
+                return new
+                {
+                    Candidate = new RankedRecipe(recipe, score, reasons, new Dictionary<string, double> { ["retrieval.lexical.raw"] = score }),
+                    Overlap = overlap
+                };
             })
-            .Where(candidate => candidate.Score >= 0.15)
-            .OrderByDescending(candidate => candidate.Score)
-            .ThenByDescending(candidate => candidate.Recipe.CreatedAt)
+            .Where(item => item.Candidate.Score >= 0.15 || (item.Overlap is { IsActive: true, MatchedTerms: > 0 }))
+            .OrderByDescending(item => item.Overlap?.MatchedTerms ?? 0)
+            .ThenByDescending(item => item.Candidate.Score)
+            .ThenByDescending(item => item.Candidate.Recipe.CreatedAt)
+            .Select(item => item.Candidate)
             .ToList();
     }
 

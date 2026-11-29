@@ -2299,3 +2299,12 @@ it('establishes the freshly read generation after a stale grocery write is refus
     useWeekStore.setState(previous);
   }
 });
+
+it('renders the store aisle order trigger as a circular button without rounded-square classes', () => {
+  render(<GroceryList weekOffset={0} items={[makeItem('Tomato', 'Produce')]} />);
+
+  const trigger = screen.getByTestId('grocery-aisle-order-trigger');
+  expect(trigger.className).toContain('rounded-full');
+  expect(trigger.className).not.toContain('rounded-xl');
+  expect(trigger.className).not.toContain('rounded-2xl');
+});

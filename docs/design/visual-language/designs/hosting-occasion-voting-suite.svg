@@ -1,0 +1,468 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2540" viewBox="0 0 1440 2540" role="img" aria-labelledby="host-suite-title host-suite-desc">
+  <title id="host-suite-title">We're Hosting — Host &amp; Household UI Suite (Era 3 · Decoupled)</title>
+  <desc id="host-suite-desc">Complete Era 3 Family Cookbook UI specification for host and household surfaces: minimal additive seams in PlanningPivotSheet, PlannerDayCard, Planner Portions, and TonightMenuCard; plus dedicated decoupled components HostingSetupSheet, HostingShortlistPickerSheet, HostingOverviewSheet, HostingFamilyVoteSheet, HostingGuestInviteDialog (all 4 states), and HostingCancelConfirmDialog.</desc>
+
+  <defs>
+    <filter id="sheetShadow" x="-12%" y="-10%" width="124%" height="126%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#28231F" flood-opacity="0.18"/>
+    </filter>
+    <filter id="softShadow" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#28231F" flood-opacity="0.07"/>
+    </filter>
+    <linearGradient id="foodPhotoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D97E54"/>
+      <stop offset="55%" stop-color="#B85542"/>
+      <stop offset="100%" stop-color="#524A43"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .heading { font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+  </style>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1440" height="2540" fill="#FDFCF0"/>
+
+  <!-- HEADER -->
+  <text x="40" y="44" font-size="14" font-weight="700" fill="#A44A37">WFS / Shared Table · Family Cookbook Era 3 · Part 1: Host &amp; Household UIs</text>
+  <rect x="974" y="24" width="426" height="28" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="1187" y="42.5" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="middle">4 Minimal Seams · 6 Host Components · Zero Legacy Regressions</text>
+
+  <text x="40" y="88" font-size="32" font-weight="800" fill="#28231F" class="heading">We're Hosting — Host &amp; Household UI Suite</text>
+  <text x="40" y="116" font-size="15" font-weight="400" fill="#6E645B">Every Planner, Home, Setup, Shortlist Picker, Overview Breakdown, In-App Family Vote, Guest Invite, and Cancel Confirmation UI.</text>
+  <line x1="40" y1="136" x2="1400" y2="136" stroke="#E5DFD7" stroke-width="1"/>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 1 · MINIMAL EXISTING SEAMS                                     -->
+  <!-- ====================================================================== -->
+  <text x="40" y="168" font-size="18" font-weight="700" fill="#28231F" class="heading">1. Minimal Existing Seams — Pivot Peer, Planner (Meals + Portions) &amp; Home Tonight</text>
+
+  <!-- 1A: PlanningPivotSheet -->
+  <g transform="translate(40, 188)">
+    <rect x="0" y="0" width="668" height="520" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="324" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="182" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">1A · PlanningPivotSheet (Peer Option)</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Other plans stays recipe-free</text>
+
+    <rect x="20" y="56" width="380" height="444" rx="28" fill="#28231F" opacity="0.45"/>
+    <rect x="28" y="80" width="364" height="410" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+    <text x="48" y="108" font-size="12" font-weight="700" fill="#6E645B">Planner options · Sat, Dec 19</text>
+    <circle cx="356" cy="108" r="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="356" y="113" font-size="15" font-weight="700" fill="#6E645B" text-anchor="middle">×</text>
+    <text x="48" y="144" font-size="20" font-weight="800" fill="#28231F" class="heading">Plan supper</text>
+    <text x="48" y="164" font-size="12" fill="#6E645B">Choose what works for this day</text>
+    <line x1="48" y1="176" x2="372" y2="176" stroke="#E5DFD7" stroke-width="1"/>
+
+    <rect x="48" y="188" width="324" height="58" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="68" y="213" font-size="15" font-weight="800" fill="#28231F" class="heading">Suggestions</text>
+    <text x="68" y="231" font-size="12" fill="#6E645B">Browse up to 5 recipe suggestions</text>
+
+    <rect x="48" y="256" width="324" height="58" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="68" y="281" font-size="15" font-weight="800" fill="#28231F" class="heading">Search library</text>
+    <text x="68" y="299" font-size="12" fill="#6E645B">Browse your collection</text>
+
+    <rect x="48" y="324" width="324" height="62" rx="18" fill="#FFF3B0" stroke="#FFE666" stroke-width="1.4"/>
+    <text x="68" y="350" font-size="15" font-weight="800" fill="#28231F" class="heading">We're hosting</text>
+    <text x="68" y="369" font-size="12" font-weight="600" fill="#856400">Invite guests to vote on a menu</text>
+    <text x="354" y="360" font-size="15" font-weight="700" fill="#856400" text-anchor="middle">&gt;</text>
+
+    <rect x="48" y="396" width="324" height="58" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="68" y="421" font-size="15" font-weight="800" fill="#28231F" class="heading">Other plans</text>
+    <text x="68" y="439" font-size="12" fill="#6E645B">Take out, eat out, or add your own</text>
+
+    <g transform="translate(418, 56)">
+      <rect x="0" y="0" width="230" height="444" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">Seam 1 · Pivot Sheet</text>
+      <text x="16" y="56" font-size="12" font-weight="700" fill="#4E6E52">PlanningPivotSheet.tsx</text>
+      <text x="16" y="76" font-size="12" fill="#6E645B">• Optional onHosting prop</text>
+      <text x="16" y="94" font-size="12" fill="#6E645B">• Hidden on past dates,</text>
+      <text x="24" y="110" font-size="12" fill="#6E645B">assigned recipes &amp;</text>
+      <text x="24" y="126" font-size="12" fill="#6E645B">non-cooking days</text>
+      <line x1="16" y1="146" x2="214" y2="146" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="170" font-size="12" font-weight="700" fill="#A44A37">Untouched Neighbors</text>
+      <text x="16" y="190" font-size="12" fill="#6E645B">• NonCookingDaySheet.tsx</text>
+      <text x="16" y="208" font-size="12" fill="#6E645B">• QuickFindModal.tsx</text>
+      <text x="16" y="226" font-size="12" fill="#6E645B">• DiscoveryCard.tsx</text>
+      <text x="16" y="244" font-size="12" fill="#6E645B">• PassThePhone.tsx</text>
+      <text x="16" y="262" font-size="12" fill="#6E645B">• InviteLinkDialog.tsx</text>
+    </g>
+  </g>
+
+  <!-- 1B: PlannerDayCard + Portions Sync + Home Tonight (Chosen & Unchosen) -->
+  <g transform="translate(732, 188)">
+    <rect x="0" y="0" width="668" height="520" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="386" height="26" rx="13" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
+    <text x="213" y="33.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">1B · Planner (Meals &amp; Portions) + Home Tonight</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Seams 2 &amp; 3</text>
+
+    <rect x="20" y="56" width="380" height="444" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
+
+    <!-- Planner Open Card -->
+    <text x="38" y="82" font-size="12" font-weight="700" fill="#6E645B">PLANNER · OPEN OCCASION</text>
+    <rect x="38" y="90" width="344" height="84" rx="16" fill="#FFFFFF" stroke="#FFE666" stroke-width="1.3"/>
+    <text x="54" y="112" font-size="12" font-weight="700" fill="#6E645B">Sat, Dec 19</text>
+    <rect x="136" y="98" width="112" height="22" rx="11" fill="#FFF3B0"/>
+    <text x="192" y="113" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">We're hosting</text>
+    <text x="54" y="138" font-size="16" font-weight="800" fill="#28231F" class="heading">Grandma's Birthday · 5/7 voted</text>
+    <text x="54" y="158" font-size="12" font-weight="700" fill="#4E6E52">Manage &amp; pick winner &gt;</text>
+
+    <!-- Planner Portions Mode -->
+    <text x="38" y="198" font-size="12" font-weight="700" fill="#6E645B">PLANNER PORTIONS · AUTO-SYNCED VS MANUAL</text>
+    <rect x="38" y="206" width="344" height="68" rx="16" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.2"/>
+    <text x="54" y="230" font-size="14" font-weight="800" fill="#28231F" class="heading">Sat, Dec 19</text>
+    <text x="54" y="250" font-size="12" font-weight="600" fill="#4E6E52">Synced from Grandma's Birthday</text>
+    <rect x="266" y="218" width="100" height="40" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="316" y="243" font-size="14" font-weight="800" fill="#28231F" text-anchor="middle">-   7   +</text>
+
+    <!-- Home Tonight Chosen -->
+    <text x="38" y="298" font-size="12" font-weight="700" fill="#6E645B">HOME TONIGHT · CHOSEN VS UNCHOSEN TODAY</text>
+    <rect x="38" y="306" width="344" height="106" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="52" y="318" width="194" height="24" rx="12" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="149" y="334" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Hosting · Grandma's Birthday</text>
+    <text x="52" y="366" font-size="17" font-weight="800" fill="#28231F" class="heading">Homemade Lasagna</text>
+    <text x="52" y="392" font-size="12.5" font-weight="700" fill="#A44A37">Cook  ·  Change plan  ·  Ingredients</text>
+
+    <!-- Home Unchosen Hosting Today Banner -->
+    <rect x="38" y="422" width="344" height="64" rx="18" fill="#FFF3B0" stroke="#FFE666" stroke-width="1.2"/>
+    <text x="54" y="446" font-size="13.5" font-weight="800" fill="#28231F" class="heading">Grandma's Birthday is tonight (no winner yet)</text>
+    <text x="54" y="468" font-size="12" font-weight="700" fill="#856400">Pick tonight's winner in Planner &gt;</text>
+
+    <g transform="translate(418, 56)">
+      <rect x="0" y="0" width="230" height="444" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">Seams 2 &amp; 3 Contract</text>
+      <text x="16" y="56" font-size="12" font-weight="700" fill="#4E6E52">PlannerDayCard &amp; Portions</text>
+      <text x="16" y="76" font-size="12" fill="#6E645B">• Additive hostingOccasion</text>
+      <text x="24" y="92" font-size="12" fill="#6E645B">badge + tap-to-manage</text>
+      <text x="16" y="112" font-size="12" fill="#6E645B">• Portions shows quiet sync</text>
+      <text x="24" y="128" font-size="12" fill="#6E645B">note; editing switches</text>
+      <text x="24" y="144" font-size="12" fill="#6E645B">date to manual override</text>
+      <line x1="16" y1="166" x2="214" y2="166" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="190" font-size="12" font-weight="700" fill="#A44A37">TonightMenuCard / Home</text>
+      <text x="16" y="210" font-size="12" fill="#6E645B">• Chosen: optional Garden</text>
+      <text x="24" y="226" font-size="12" fill="#6E645B">occasionTitle pill</text>
+      <text x="16" y="246" font-size="12" fill="#6E645B">• Unchosen Today: quiet</text>
+      <text x="24" y="262" font-size="12" fill="#6E645B">link to Planner overview</text>
+    </g>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 2 · HOSTINGSETUPSHEET & HOSTINGSHORTLISTPICKERSHEET            -->
+  <!-- ====================================================================== -->
+  <text x="40" y="744" font-size="18" font-weight="700" fill="#28231F" class="heading">2. Host Setup &amp; From-Scratch Shortlist Picker (Decoupled)</text>
+
+  <!-- 2A: HostingSetupSheet -->
+  <g transform="translate(40, 764)">
+    <rect x="0" y="0" width="668" height="560" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="330" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="185" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">2A · HostingSetupSheet (Title, Guests &amp; Save)</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Validation + live headcount</text>
+
+    <rect x="20" y="56" width="380" height="484" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
+    <text x="38" y="88" font-size="12" font-weight="700" fill="#A44A37">We're hosting · Sat, Dec 19</text>
+    <circle cx="360" cy="84" r="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="360" y="89" font-size="14" font-weight="700" fill="#6E645B" text-anchor="middle">×</text>
+
+    <text x="38" y="114" font-size="12" font-weight="700" fill="#28231F">Occasion name (1-80 chars)</text>
+    <rect x="38" y="122" width="344" height="42" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="52" y="148" font-size="14" font-weight="600" fill="#28231F">Grandma's Birthday</text>
+    <text x="38" y="178" font-size="12" fill="#A44A37">Inline alert on blank/over-limit: "Enter a title (1-80 chars)"</text>
+
+    <text x="38" y="204" font-size="12" font-weight="700" fill="#28231F">Shortlist (3 dishes chosen from scratch)</text>
+    <rect x="38" y="212" width="344" height="48" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="52" y="241" font-size="13.5" font-weight="700" fill="#4E6E52">Lasagna, Roast Chicken, Tart</text>
+    <text x="368" y="241" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="end">Add / Edit &gt;</text>
+
+    <text x="38" y="284" font-size="12" font-weight="700" fill="#28231F">Family (auto-included · tap to toggle)</text>
+    <rect x="38" y="292" width="84" height="32" rx="16" fill="#F1F3EB" stroke="#4E6E52" stroke-width="1"/>
+    <text x="80" y="312.5" font-size="12" font-weight="700" fill="#324D36" text-anchor="middle">✓ Alex</text>
+    <rect x="130" y="292" width="84" height="32" rx="16" fill="#F1F3EB" stroke="#4E6E52" stroke-width="1"/>
+    <text x="172" y="312.5" font-size="12" font-weight="700" fill="#324D36" text-anchor="middle">✓ Maya</text>
+    <rect x="222" y="292" width="90" height="32" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="267" y="312.5" font-size="12" fill="#6E645B" text-anchor="middle">Sam (off)</text>
+
+    <text x="38" y="348" font-size="12" font-weight="700" fill="#28231F">External guests</text>
+    <rect x="38" y="356" width="246" height="40" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="52" y="381" font-size="12.5" fill="#6E645B">Guest name (e.g. Uncle Sam)</text>
+    <rect x="292" y="356" width="90" height="40" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="337" y="381" font-size="12.5" font-weight="700" fill="#324D36" text-anchor="middle">+ Add</text>
+
+    <rect x="38" y="406" width="344" height="58" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="54" y="431" font-size="13" font-weight="700" fill="#28231F">Grandma</text>
+    <text x="258" y="431" font-size="12" font-weight="700" fill="#4E6E52">Invite link</text>
+    <text x="348" y="431" font-size="12" font-weight="700" fill="#A44A37">Remove</text>
+    <text x="54" y="452" font-size="12" fill="#6E645B">Grandpa · Invite link · Remove</text>
+
+    <rect x="38" y="476" width="128" height="48" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="102" y="505" font-size="12.5" font-weight="700" fill="#324D36" text-anchor="middle">Portions: 4</text>
+    <rect x="176" y="476" width="206" height="48" rx="18" fill="#B85542"/>
+    <text x="279" y="505" font-size="14" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save occasion</text>
+
+    <g transform="translate(418, 56)">
+      <rect x="0" y="0" width="230" height="484" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">HostingSetupSheet</text>
+      <text x="16" y="56" font-size="12" font-weight="700" fill="#4E6E52">Form &amp; State Guards</text>
+      <text x="16" y="76" font-size="12" fill="#6E645B">• Title trimmed, 1-80 chars</text>
+      <text x="16" y="94" font-size="12" fill="#6E645B">• Shortlist starts empty (0)</text>
+      <text x="16" y="112" font-size="12" fill="#6E645B">• Add/Edit opens dedicated</text>
+      <text x="24" y="128" font-size="12" fill="#6E645B">HostingShortlistPickerSheet</text>
+      <text x="16" y="148" font-size="12" fill="#6E645B">• Guest name blank check</text>
+      <text x="16" y="166" font-size="12" fill="#6E645B">• Remove guest revokes</text>
+      <text x="24" y="182" font-size="12" fill="#6E645B">token &amp; drops headcount</text>
+      <text x="16" y="202" font-size="12" fill="#6E645B">• Busy state disables Save</text>
+      <text x="24" y="218" font-size="12" fill="#6E645B">and shows Saving...</text>
+    </g>
+  </g>
+
+  <!-- 2B: HostingShortlistPickerSheet -->
+  <g transform="translate(732, 764)">
+    <rect x="0" y="0" width="668" height="560" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="376" height="26" rx="13" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
+    <text x="208" y="33.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">2B · HostingShortlistPickerSheet (From Scratch)</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Ready recipes only</text>
+
+    <rect x="20" y="56" width="380" height="484" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
+    <text x="38" y="88" font-size="12" font-weight="700" fill="#6E645B">&lt; Back to setup</text>
+    <text x="38" y="114" font-size="19" font-weight="800" fill="#28231F" class="heading">Pick menu choices</text>
+
+    <!-- Search + Filter chips -->
+    <rect x="38" y="128" width="344" height="44" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="54" y="155" font-size="13" fill="#6E645B">Search your ready recipes...</text>
+
+    <rect x="38" y="182" width="76" height="34" rx="17" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="76" y="203.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">✓ All</text>
+    <rect x="122" y="182" width="106" height="34" rx="17" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="175" y="203.5" font-size="12" font-weight="600" fill="#28231F" text-anchor="middle">Favorites</text>
+
+    <!-- Recipe rows -->
+    <rect x="38" y="228" width="344" height="68" rx="18" fill="#FFFFFF" stroke="#4E6E52" stroke-width="1.2"/>
+    <rect x="48" y="238" width="48" height="48" rx="12" fill="url(#foodPhotoGrad)"/>
+    <text x="108" y="257" font-size="14.5" font-weight="800" fill="#28231F" class="heading">Homemade Lasagna</text>
+    <text x="108" y="276" font-size="12" fill="#6E645B">Ready in 55m</text>
+    <rect x="284" y="242" width="86" height="40" rx="14" fill="#F1F3EB" stroke="#4E6E52" stroke-width="1"/>
+    <text x="327" y="267" font-size="12.5" font-weight="700" fill="#324D36" text-anchor="middle">✓ Added</text>
+
+    <rect x="38" y="306" width="344" height="68" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="48" y="316" width="48" height="48" rx="12" fill="url(#foodPhotoGrad)"/>
+    <text x="108" y="335" font-size="14.5" font-weight="800" fill="#28231F" class="heading">Garlic Butter Salmon</text>
+    <text x="108" y="354" font-size="12" fill="#6E645B">Ready in 25m</text>
+    <rect x="284" y="320" width="86" height="40" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="327" y="345" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="middle">+ Add</text>
+
+    <!-- Empty search state box -->
+    <rect x="38" y="386" width="344" height="72" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="210" y="416" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">Empty search fallback:</text>
+    <text x="210" y="436" font-size="12" fill="#6E645B" text-anchor="middle">"No ready recipes match — Clear search"</text>
+
+    <!-- Sticky bottom dock -->
+    <rect x="38" y="472" width="344" height="52" rx="18" fill="#B85542"/>
+    <text x="210" y="503" font-size="14" font-weight="700" fill="#FDFCF0" text-anchor="middle">Done · 3 dishes selected</text>
+
+    <g transform="translate(418, 56)">
+      <rect x="0" y="0" width="230" height="484" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">Shortlist Picker</text>
+      <text x="16" y="56" font-size="12" font-weight="700" fill="#4E6E52">Dedicated Component</text>
+      <text x="16" y="76" font-size="12" fill="#6E645B">• HostingShortlistPickerSheet</text>
+      <text x="16" y="94" font-size="12" fill="#6E645B">• Leaves QuickFindModal</text>
+      <text x="24" y="110" font-size="12" fill="#6E645B">&amp; Browse stack untouched</text>
+      <line x1="16" y1="130" x2="214" y2="130" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="154" font-size="12" font-weight="700" fill="#28231F">Queries &amp; States</text>
+      <text x="16" y="174" font-size="12" fill="#6E645B">• Filters ready, undeleted</text>
+      <text x="24" y="190" font-size="12" fill="#6E645B">library recipes only</text>
+      <text x="16" y="210" font-size="12" fill="#6E645B">• Empty library state with</text>
+      <text x="24" y="226" font-size="12" fill="#6E645B">link to Capture</text>
+      <text x="16" y="246" font-size="12" fill="#6E645B">• Keeps shortlist order</text>
+    </g>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 3 · HOSTINGOVERVIEWSHEET & HOSTINGFAMILYVOTESHEET              -->
+  <!-- ====================================================================== -->
+  <text x="40" y="1356" font-size="18" font-weight="700" fill="#28231F" class="heading">3. Host Breakdown Overview &amp; In-App Household Voting (Decoupled)</text>
+
+  <!-- 3A: HostingOverviewSheet -->
+  <g transform="translate(40, 1376)">
+    <rect x="0" y="0" width="668" height="560" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="372" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="206" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">3A · HostingOverviewSheet (Ties &amp; Winner Pick)</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Empty + Active states</text>
+
+    <rect x="20" y="56" width="380" height="484" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
+    <text x="38" y="86" font-size="12" font-weight="700" fill="#4E6E52">Grandma's Birthday · Sat, Dec 19</text>
+    <text x="38" y="110" font-size="18" font-weight="800" fill="#28231F" class="heading">5 of 7 voted · 7 portions</text>
+
+    <!-- Household member vote shortcut -->
+    <rect x="38" y="122" width="344" height="44" rx="14" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
+    <text x="54" y="149" font-size="12.5" font-weight="700" fill="#856400">Alex hasn't voted yet — Cast your vote &gt;</text>
+
+    <!-- Ranked dish 1 -->
+    <rect x="38" y="176" width="344" height="100" rx="18" fill="#FFFFFF" stroke="#4E6E52" stroke-width="1.3"/>
+    <text x="54" y="200" font-size="15.5" font-weight="800" fill="#28231F" class="heading">Homemade Lasagna</text>
+    <rect x="284" y="183" width="84" height="24" rx="12" fill="#F1F3EB"/>
+    <text x="326" y="199.5" font-size="12" font-weight="700" fill="#324D36" text-anchor="middle">4 Likes</text>
+    <text x="54" y="220" font-size="12" fill="#4E6E52">Liked: Grandma, Grandpa, Maya, Sam</text>
+    <rect x="54" y="230" width="210" height="36" rx="14" fill="#B85542"/>
+    <text x="159" y="253" font-size="12.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Choose for Sat Dec 19</text>
+
+    <!-- Ranked dish 2 (tie) -->
+    <rect x="38" y="286" width="344" height="72" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="54" y="310" font-size="15" font-weight="800" fill="#28231F" class="heading">Herb Roast Chicken</text>
+    <rect x="284" y="293" width="84" height="24" rx="12" fill="#FFF3B0"/>
+    <text x="326" y="309.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">4 Likes</text>
+    <text x="54" y="334" font-size="12" fill="#6E645B">Liked: Grandpa, Maya... · Pass: Grandma</text>
+
+    <!-- Waiting for first votes state -->
+    <rect x="38" y="368" width="344" height="58" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="54" y="392" font-size="12" font-weight="700" fill="#28231F">Before anyone votes (0/7):</text>
+    <text x="54" y="410" font-size="12" fill="#6E645B">"Waiting for votes — Share guest links below"</text>
+
+    <!-- Secondary management actions -->
+    <rect x="38" y="438" width="166" height="44" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="121" y="465" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">Edit menu &amp; guests</text>
+    <rect x="216" y="438" width="166" height="44" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="299" y="465" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="middle">Cancel occasion</text>
+
+    <g transform="translate(418, 56)">
+      <rect x="0" y="0" width="230" height="484" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">HostingOverviewSheet</text>
+      <text x="16" y="56" font-size="12" font-weight="700" fill="#4E6E52">Host Breakdown Rules</text>
+      <text x="16" y="76" font-size="12" fill="#6E645B">• Sorted by Like count</text>
+      <text x="16" y="94" font-size="12" fill="#6E645B">• Shows voter names so</text>
+      <text x="24" y="110" font-size="12" fill="#6E645B">guest of honor breaks ties</text>
+      <text x="16" y="130" font-size="12" fill="#6E645B">• Choose button assigns</text>
+      <text x="24" y="146" font-size="12" fill="#6E645B">date without touching</text>
+      <text x="24" y="162" font-size="12" fill="#6E645B">weekly voting round</text>
+      <text x="16" y="182" font-size="12" fill="#6E645B">• Waiting-on list shows</text>
+      <text x="24" y="198" font-size="12" fill="#6E645B">unvoted guests + Invite</text>
+    </g>
+  </g>
+
+  <!-- 3B: HostingFamilyVoteSheet -->
+  <g transform="translate(732, 1376)">
+    <rect x="0" y="0" width="668" height="560" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="350" height="26" rx="13" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
+    <text x="195" y="33.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">3B · HostingFamilyVoteSheet (In-App Member)</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Uses active member context</text>
+
+    <rect x="20" y="56" width="380" height="484" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
+    <text x="38" y="88" font-size="12" font-weight="700" fill="#4E6E52">Voting as Alex · Grandma's Birthday</text>
+    <circle cx="360" cy="84" r="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="360" y="89" font-size="14" font-weight="700" fill="#6E645B" text-anchor="middle">×</text>
+
+    <rect x="38" y="114" width="344" height="360" rx="30" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <rect x="52" y="128" width="316" height="142" rx="22" fill="url(#foodPhotoGrad)"/>
+    <rect x="64" y="230" width="106" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="117" y="248.5" font-size="12" font-weight="700" fill="#28231F" text-anchor="middle">Ready in 55m</text>
+
+    <text x="56" y="298" font-size="19" font-weight="800" fill="#28231F" class="heading">Homemade Lasagna</text>
+    <text x="56" y="320" font-size="12.5" fill="#6E645B">Dish 1 of 3 · Your votes feed the occasion tally</text>
+    <text x="56" y="346" font-size="12.5" font-weight="700" fill="#4E6E52">View ingredients v</text>
+
+    <rect x="56" y="396" width="146" height="52" rx="18" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="129" y="427" font-size="14.5" font-weight="700" fill="#A44A37" text-anchor="middle">×  Pass</text>
+    <rect x="218" y="396" width="146" height="52" rx="18" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.2"/>
+    <text x="291" y="427" font-size="14.5" font-weight="700" fill="#4E6E52" text-anchor="middle">♥  Like</text>
+
+    <text x="210" y="512" font-size="12.5" font-weight="700" fill="#6E645B" text-anchor="middle">Returns cleanly to HostingOverviewSheet on wrap-up</text>
+
+    <g transform="translate(418, 56)">
+      <rect x="0" y="0" width="230" height="484" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">Family Vote Sheet</text>
+      <text x="16" y="56" font-size="12" font-weight="700" fill="#4E6E52">HostingFamilyVoteSheet</text>
+      <text x="16" y="76" font-size="12" fill="#6E645B">• Reuses HostingBallotCard</text>
+      <text x="24" y="92" font-size="12" fill="#6E645B">&amp; HostingBallotReview</text>
+      <text x="16" y="112" font-size="12" fill="#6E645B">• Submits via household</text>
+      <text x="24" y="128" font-size="12" fill="#6E645B">member context (not token)</text>
+      <text x="16" y="148" font-size="12" fill="#6E645B">• Zero writes to RecipeVote</text>
+      <text x="24" y="164" font-size="12" fill="#6E645B">or WeeklyHouseholdInterest</text>
+      <text x="16" y="184" font-size="12" fill="#6E645B">• Leaves Discovery page</text>
+      <text x="24" y="200" font-size="12" fill="#6E645B">100% untouched</text>
+    </g>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 4 · GUEST INVITE STATES & CANCEL CONFIRMATION                  -->
+  <!-- ====================================================================== -->
+  <text x="40" y="1968" font-size="18" font-weight="700" fill="#28231F" class="heading">4. Per-Guest Scoped Invite States &amp; Cancel Confirmation</text>
+
+  <!-- 4A: HostingGuestInviteDialog (all 4 states) -->
+  <g transform="translate(40, 1988)">
+    <rect x="0" y="0" width="668" height="510" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="356" height="26" rx="13" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="198" y="33.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">4A · HostingGuestInviteDialog (4 States)</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Zero LAN banner clutter</text>
+
+    <!-- State 1: Generating -->
+    <rect x="20" y="56" width="304" height="148" rx="22" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <text x="38" y="84" font-size="14.5" font-weight="800" fill="#28231F" class="heading">State 1 · Generating</text>
+    <rect x="38" y="96" width="268" height="36" rx="10" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="50" y="119" font-size="12" fill="#6E645B">Generating link...</text>
+    <rect x="38" y="142" width="128" height="44" rx="14" fill="#E5DFD7"/>
+    <text x="102" y="169" font-size="12.5" font-weight="700" fill="#524A43" text-anchor="middle">Copy (disabled)</text>
+
+    <!-- State 2: Ready + Native Share -->
+    <rect x="344" y="56" width="304" height="186" rx="22" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <text x="362" y="84" font-size="14.5" font-weight="800" fill="#28231F" class="heading">State 2 · Invite Grandma</text>
+    <text x="362" y="102" font-size="12" fill="#6E645B">Share her personal voting link</text>
+    <rect x="362" y="114" width="268" height="40" rx="10" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="372" y="139" font-size="12" fill="#6E645B">https://supper.home/hosting/t_9k2m</text>
+    <rect x="362" y="168" width="128" height="48" rx="16" fill="#B85542"/>
+    <text x="426" y="197" font-size="13" font-weight="700" fill="#FDFCF0" text-anchor="middle">Copy link</text>
+    <rect x="502" y="168" width="128" height="48" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="566" y="197" font-size="13" font-weight="700" fill="#A44A37" text-anchor="middle">Share</text>
+
+    <!-- State 3: Copied -->
+    <rect x="20" y="224" width="304" height="122" rx="22" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.2" filter="url(#softShadow)"/>
+    <text x="38" y="254" font-size="14.5" font-weight="800" fill="#28231F" class="heading">State 3 · Copied Feedback</text>
+    <text x="38" y="280" font-size="13" font-weight="700" fill="#4E6E52">Link copied! (2s Garden message)</text>
+    <text x="38" y="308" font-size="12" fill="#6E645B">Overlay click, Close &amp; Escape dismiss cleanly</text>
+
+    <!-- State 4: Error + Retry -->
+    <rect x="344" y="262" width="304" height="148" rx="22" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1.2" filter="url(#softShadow)"/>
+    <text x="362" y="290" font-size="14.5" font-weight="800" fill="#A44A37" class="heading">State 4 · Token Load Failure</text>
+    <text x="362" y="314" font-size="12.5" fill="#28231F">Could not load Grandma's invite link.</text>
+    <rect x="362" y="336" width="136" height="48" rx="16" fill="#B85542"/>
+    <text x="430" y="365" font-size="13" font-weight="700" fill="#FDFCF0" text-anchor="middle">Try again</text>
+
+    <text x="20" y="458" font-size="12" fill="#6E645B">• Dedicated HostingGuestInviteDialog.tsx leaves common/InviteLinkDialog.tsx untouched.</text>
+    <text x="20" y="478" font-size="12" fill="#6E645B">• Self-hosted HTTPS / public reachability guidance lives in docs/user-guide.md.</text>
+  </g>
+
+  <!-- 4B: HostingCancelConfirmDialog -->
+  <g transform="translate(732, 1988)">
+    <rect x="0" y="0" width="668" height="510" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="368" height="26" rx="13" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="204" y="33.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">4B · HostingCancelConfirmDialog (Pre-Commit)</text>
+
+    <rect x="20" y="56" width="380" height="432" rx="28" fill="#28231F" opacity="0.45"/>
+    <rect x="44" y="124" width="332" height="276" rx="28" fill="#FDFCF0" stroke="#E6B3A9" stroke-width="1.4" filter="url(#sheetShadow)"/>
+    <text x="68" y="160" font-size="12" font-weight="700" fill="#A44A37">Cancel occasion</text>
+    <text x="68" y="190" font-size="20" font-weight="800" fill="#28231F" class="heading">Cancel Grandma's Birthday?</text>
+    <text x="68" y="218" font-size="13" fill="#6E645B">All guest links will stop working right</text>
+    <text x="68" y="236" font-size="13" fill="#6E645B">away and votes for this evening will end.</text>
+    <text x="68" y="258" font-size="12" font-weight="600" fill="#4E6E52">Your household recipes &amp; weekly votes stay safe.</text>
+
+    <rect x="68" y="280" width="284" height="48" rx="18" fill="#B85542"/>
+    <text x="210" y="309" font-size="13.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Cancel occasion</text>
+    <rect x="68" y="338" width="284" height="48" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="210" y="367" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Keep occasion</text>
+
+    <g transform="translate(418, 56)">
+      <rect x="0" y="0" width="230" height="432" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">Cancel Guardrails</text>
+      <text x="16" y="56" font-size="12" font-weight="700" fill="#A44A37">HostingCancelConfirmDialog</text>
+      <text x="16" y="76" font-size="12" fill="#6E645B">• Prevents accidental tap</text>
+      <text x="24" y="92" font-size="12" fill="#6E645B">from revoking active links</text>
+      <text x="16" y="112" font-size="12" fill="#6E645B">• Busy state disables both</text>
+      <text x="24" y="128" font-size="12" fill="#6E645B">actions &amp; Escape</text>
+      <text x="16" y="148" font-size="12" fill="#6E645B">• Inline Hearth alert + retry</text>
+      <text x="24" y="164" font-size="12" fill="#6E645B">if cancellation API fails</text>
+      <line x1="16" y1="186" x2="214" y2="186" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="210" font-size="12" font-weight="700" fill="#4E6E52">See Part 2 SVG for:</text>
+      <text x="16" y="230" font-size="12" fill="#6E645B">• /hosting/[token] guest</text>
+      <text x="24" y="246" font-size="12" fill="#6E645B">ballot, review/edit list,</text>
+      <text x="24" y="262" font-size="12" fill="#6E645B">Pass the phone curtain,</text>
+      <text x="24" y="278" font-size="12" fill="#6E645B">Menu Reveal &amp; Expiry</text>
+    </g>
+  </g>
+</svg>

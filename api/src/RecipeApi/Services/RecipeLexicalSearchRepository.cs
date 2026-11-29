@@ -15,7 +15,8 @@ public sealed class RecipeLexicalSearchRepository(RecipeDbContext db, IClock clo
         int candidateLimit,
         Guid? excludedRecipeId = null,
         CancellationToken ct = default,
-        Guid[]? gotoRecipeIds = null)
+        Guid[]? gotoRecipeIds = null,
+        bool prioritizeMultiTermMatches = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
         var trimmedQuery = query.Trim();
@@ -27,15 +28,55 @@ public sealed class RecipeLexicalSearchRepository(RecipeDbContext db, IClock clo
         };
         var matchPredicates = new List<string>();
         AddPattern("phrase", trimmedQuery);
-        foreach (var term in Regex.Matches(trimmedQuery, @"[\p{L}\p{N}]+")
-                     .Select(match => match.Value)
-                     .Distinct(StringComparer.OrdinalIgnoreCase)
-                     .Where(term => !string.Equals(term, trimmedQuery, StringComparison.OrdinalIgnoreCase)))
-            AddPattern("term" + matchPredicates.Count, term);
+
+        var meaningfulTerms = IngredientOverlapScorer.ExtractQueryTerms(trimmedQuery);
+        string orderBy;
+
+        if (prioritizeMultiTermMatches && meaningfulTerms.Count >= 2)
+        {
+            var termPredicates = new List<string>(meaningfulTerms.Count);
+            for (var index = 0; index < meaningfulTerms.Count; index++)
+            {
+                var term = meaningfulTerms[index];
+                var stem = IngredientOverlapScorer.NormalizeInflection(term);
+                var termParam = $"term{index}";
+                string termPredicate;
+
+                if (!string.Equals(stem, term, StringComparison.Ordinal) &&
+                    !term.Contains(stem, StringComparison.Ordinal))
+                {
+                    var stemParam = $"stem{index}";
+                    parameters.Add(new NpgsqlParameter(termParam, IngredientOverlapScorer.BuildAccentInsensitiveRegex(term)));
+                    parameters.Add(new NpgsqlParameter(stemParam, IngredientOverlapScorer.BuildAccentInsensitiveRegex(stem)));
+                    termPredicate = $"(d.document_text ~* @{termParam} OR d.document_text ~* @{stemParam})";
+                }
+                else
+                {
+                    parameters.Add(new NpgsqlParameter(termParam, IngredientOverlapScorer.BuildAccentInsensitiveRegex(stem)));
+                    termPredicate = $"d.document_text ~* @{termParam}";
+                }
+
+                termPredicates.Add(termPredicate);
+                matchPredicates.Add(termPredicate);
+            }
+
+            var hitCountExpression = string.Join(" + ", termPredicates.Select(predicate => $"CASE WHEN {predicate} THEN 1 ELSE 0 END"));
+            orderBy = $"({hitCountExpression}) DESC, word_similarity(@query, d.document_text) DESC, d.recipe_id";
+        }
+        else
+        {
+            foreach (var term in Regex.Matches(trimmedQuery, @"[\p{L}\p{N}]+")
+                         .Select(match => match.Value)
+                         .Distinct(StringComparer.OrdinalIgnoreCase)
+                         .Where(term => !string.Equals(term, trimmedQuery, StringComparison.OrdinalIgnoreCase)))
+                AddPattern("term" + matchPredicates.Count, term);
+
+            orderBy = "word_similarity(@query, d.document_text) DESC, d.recipe_id";
+        }
 
         // Each predicate remains trigram-indexable. The whole phrase preserves exact
         // recall while individual meaningful terms admit documents where the words are
-        // separated or reordered; word_similarity still ranks the original request.
+        // separated or reordered; multi-term hit count + word_similarity ranks candidates.
         var matchPredicate = $"({string.Join(" OR ", matchPredicates)})";
         if (filters.GotoOnly == true && gotoRecipeIds is null)
             gotoRecipeIds = await (goToService ?? new GoToService(clock, db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance)).GetConfiguredRecipeIdsAsync();
@@ -51,7 +92,7 @@ public sealed class RecipeLexicalSearchRepository(RecipeDbContext db, IClock clo
               AND d.document_text <> ''
               AND (@excludedRecipeId::uuid IS NULL OR d.recipe_id <> @excludedRecipeId)
               AND {matchPredicate}{hardFilters}
-            ORDER BY word_similarity(@query, d.document_text) DESC, d.recipe_id
+            ORDER BY {orderBy}
             LIMIT @candidateLimit
             """;
 

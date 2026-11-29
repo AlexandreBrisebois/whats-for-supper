@@ -257,17 +257,224 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => timeout.SearchAsync(new RecipeSearchRequestDto { Query = "chicken" }, cancelled.Token));
     }
 
-    private RecipeSearchService CreateService(IEmbeddingProvider provider, int candidateLimit = 50)
+    [PostgresFact]
+    public async Task SearchAsync_MultiTermQuery_RecallsSingularPluralIngredients()
+    {
+        var target = await SeedReadyDocumentAsync("Skillet Hash", "[\"1 large egg\", \"2 diced tomato\"]");
+        var repository = new RecipeLexicalSearchRepository(_db, new SystemClock());
+
+        var results = await repository.SearchAsync("eggs, tomatoes", new RecipeSearchFiltersDto(), 50);
+
+        Assert.Contains(results, candidate => candidate.RecipeId == target.Id);
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_MultiTermQuery_RecallsAccentFoldedFrenchIngredientsWithoutConnectorNoise()
+    {
+        var target = await SeedReadyDocumentAsync("Tarte verte", "[\"200g épinards frais\", \"fromage feta\"]");
+        var connectorOnly = await SeedReadyDocumentAsync("Soupe et pain", "[\"carotte\", \"pain\"]");
+        var repository = new RecipeLexicalSearchRepository(_db, new SystemClock());
+
+        var results = await repository.SearchAsync("epinards et fromage", new RecipeSearchFiltersDto(), 50);
+
+        Assert.Contains(results, candidate => candidate.RecipeId == target.Id);
+        Assert.DoesNotContain(results, candidate => candidate.RecipeId == connectorOnly.Id);
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_MultiTermQuery_PrioritizesMultiTermMatchesOverSingleTermOverflow()
+    {
+        for (var index = 0; index < 55; index++)
+            await SeedReadyDocumentAsync($"Spinach {index:D2}", "[\"spinach\"]");
+
+        var threeOfThree = await SeedReadyDocumentAsync(
+            "Weeknight Bake",
+            "[\"1 bunch fresh spinach\", \"200g crumbled feta cheese\", \"4 large pasture raised eggs\"]");
+        var repository = new RecipeLexicalSearchRepository(_db, new SystemClock());
+
+        var results = await repository.SearchAsync("spinach, feta, eggs", new RecipeSearchFiltersDto(), 50);
+
+        Assert.Equal(50, results.Count);
+        Assert.Equal(threeOfThree.Id, results[0].RecipeId);
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_MultiTermTypedQuery_RanksHigherIngredientOverlapFirst_AndRetainsPartialMatches_InLexicalAndHybridPaths()
+    {
+        var oneMatch = await SeedReadyDocumentAsync("Spinach", "[\"spinach\", \"broth\"]", embedding: UnitVector(0));
+        var twoMatch = await SeedReadyDocumentAsync("Spinach Feta", "[\"spinach\", \"feta\", \"cucumber\"]", embedding: UnitVector(0));
+        var threeMatch = await SeedReadyDocumentAsync(
+            "Weeknight Frittata",
+            "[\"1 bunch fresh spinach\", \"200g crumbled feta cheese\", \"4 large pasture raised eggs\"]",
+            embedding: UnitVector(0));
+
+        foreach (var semanticEnabled in new[] { false, true })
+        {
+            var service = CreateService(new FixedEmbeddingProvider(UnitVector(0)), semanticEnabled: semanticEnabled);
+            var response = await service.SearchAsync(new RecipeSearchRequestDto { Query = "spinach, feta, eggs", Limit = 10 });
+
+            Assert.Equal(semanticEnabled ? "hybrid" : "lexical-only", response.ResultPath);
+            Assert.Equal([threeMatch.Id, twoMatch.Id, oneMatch.Id], OrderedResultIds(response));
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_MultiTermTypedQuery_PreservesStrongRecipeNameMatch()
+    {
+        var chickenSoup = await SeedReadyDocumentAsync(
+            "Chicken Soup",
+            "[\"chicken broth\", \"carrots\", \"noodles\"]",
+            embedding: UnitVector(0));
+        var incidental = await SeedReadyDocumentAsync(
+            "Weeknight Bake",
+            "[\"chicken breast\", \"cream of mushroom soup\"]",
+            embedding: UnitVector(0));
+
+        foreach (var semanticEnabled in new[] { false, true })
+        {
+            var service = CreateService(new FixedEmbeddingProvider(UnitVector(0)), semanticEnabled: semanticEnabled);
+            var response = await service.SearchAsync(new RecipeSearchRequestDto { Query = "chicken soup", Limit = 10 });
+
+            Assert.NotNull(response.TopPick);
+            Assert.Equal(chickenSoup.Id, response.TopPick!.Id);
+            Assert.Equal([chickenSoup.Id, incidental.Id], OrderedResultIds(response));
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_MultiTermTypedQuery_NormalizesFrenchAndInflections_WithZeroExtraEmbeddingCalls()
+    {
+        var tarteVerte = await SeedReadyDocumentAsync("Tarte verte", "[\"200g épinards frais\", \"150g fromage feta\"]", embedding: UnitVector(0));
+        var gratin = await SeedReadyDocumentAsync("Fromage Gratin", "[\"fromage feta\"]", embedding: UnitVector(0));
+        var skillet = await SeedReadyDocumentAsync("Breakfast Skillet", "[\"1 large egg\", \"2 diced tomato\"]", embedding: UnitVector(0));
+        var toast = await SeedReadyDocumentAsync("Eggs Toast", "[\"1 large egg\"]", embedding: UnitVector(0));
+
+        var lexicalProvider = new CountingEmbeddingProvider(UnitVector(0));
+        var lexicalService = CreateService(lexicalProvider, semanticEnabled: false);
+        var frenchLexical = await lexicalService.SearchAsync(new RecipeSearchRequestDto { Query = "epinards et fromage", Limit = 10 });
+        var englishLexical = await lexicalService.SearchAsync(new RecipeSearchRequestDto { Query = "eggs, tomatoes", Limit = 10 });
+
+        Assert.Equal(0, lexicalProvider.CallCount);
+        Assert.Equal([tarteVerte.Id, gratin.Id], OrderedResultIds(frenchLexical));
+        Assert.Equal([skillet.Id, toast.Id], OrderedResultIds(englishLexical));
+
+        var hybridProvider = new CountingEmbeddingProvider(UnitVector(0));
+        var hybridService = CreateService(hybridProvider, semanticEnabled: true);
+        var frenchHybrid = await hybridService.SearchAsync(new RecipeSearchRequestDto { Query = "epinards et fromage", Limit = 10 });
+        Assert.Equal(1, hybridProvider.CallCount);
+        var englishHybrid = await hybridService.SearchAsync(new RecipeSearchRequestDto { Query = "eggs, tomatoes", Limit = 10 });
+        Assert.Equal(2, hybridProvider.CallCount);
+
+        Assert.Equal(tarteVerte.Id, frenchHybrid.TopPick!.Id);
+        Assert.True(Array.IndexOf(OrderedResultIds(frenchHybrid), tarteVerte.Id) < Array.IndexOf(OrderedResultIds(frenchHybrid), gratin.Id));
+        Assert.Equal(skillet.Id, englishHybrid.TopPick!.Id);
+        Assert.True(Array.IndexOf(OrderedResultIds(englishHybrid), skillet.Id) < Array.IndexOf(OrderedResultIds(englishHybrid), toast.Id));
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_SingleTermConceptFilterDiscoveryAndSimilar_RemainUnchanged()
+    {
+        var olderMulti = await SeedReadyDocumentAsync(
+            "Weeknight Frittata",
+            "[\"spinach\", \"feta\", \"eggs\"]",
+            embedding: UnitVector(0));
+        olderMulti.IsVegetarian = true;
+        olderMulti.CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-10);
+
+        var newerSingle = await SeedReadyDocumentAsync(
+            "Spinach Broth",
+            "[\"spinach\", \"broth\"]",
+            embedding: UnitVector(0));
+        newerSingle.IsVegetarian = true;
+        newerSingle.CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-1);
+        await _db.SaveChangesAsync();
+
+        var service = CreateService(new FixedEmbeddingProvider(UnitVector(0)), semanticEnabled: true);
+
+        var singleTerm = await CreateService(new FixedEmbeddingProvider(UnitVector(0)), semanticEnabled: false)
+            .SearchAsync(new RecipeSearchRequestDto { Query = "spinach", Limit = 10 });
+        Assert.Equal(newerSingle.Id, singleTerm.TopPick!.Id);
+
+        var conceptOnly = await service.SearchAsync(new RecipeSearchRequestDto
+        {
+            Preferences = new RecipeSearchPreferencesDto { Concepts = ["spinach", "feta", "eggs"] },
+            Limit = 10
+        });
+        Assert.Equal("semantic-only", conceptOnly.ResultPath);
+        Assert.Equal(newerSingle.Id, conceptOnly.TopPick!.Id);
+
+        var filterOnly = await service.SearchAsync(new RecipeSearchRequestDto
+        {
+            Filters = new RecipeSearchFiltersDto { VegetarianOnly = true },
+            Limit = 10
+        });
+        Assert.Equal("browse", filterOnly.ResultPath);
+        Assert.Equal(newerSingle.Id, filterOnly.TopPick!.Id);
+
+        var discovery = await service.SearchAsync(new RecipeSearchRequestDto { Limit = 10 });
+        Assert.Equal("discovery", discovery.SearchMode);
+        Assert.Equal(newerSingle.Id, OrderedResultIds(discovery)[0]);
+
+        var source = await SeedReadyDocumentAsync("Simple Greens", "[\"spinach\", \"broth\"]", embedding: UnitVector(0));
+        var similar = await CreateSimilarService().SearchAsync(new RecipeSearchRequestDto
+        {
+            SimilarToRecipeId = source.Id,
+            Limit = 10
+        });
+        Assert.Equal("similar", similar.SearchMode);
+        Assert.Equal(newerSingle.Id, similar.TopPick!.Id);
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_MultiTermTypedQuery_NonPersonalizationAndContinuationStability()
+    {
+        var threeMatch = await SeedReadyDocumentAsync(
+            "Weeknight Frittata",
+            "[\"1 bunch fresh spinach\", \"200g crumbled feta cheese\", \"4 large pasture raised eggs\"]",
+            embedding: UnitVector(0));
+        threeMatch.Rating = RecipeRating.Dislike;
+        var twoMatch = await SeedReadyDocumentAsync("Spinach Feta", "[\"spinach\", \"feta\", \"cucumber\"]", embedding: UnitVector(0));
+        twoMatch.Rating = RecipeRating.Love;
+        var oneMatch = await SeedReadyDocumentAsync("Spinach", "[\"spinach\", \"banana\"]", embedding: UnitVector(0));
+        oneMatch.Rating = RecipeRating.Love;
+        await _db.SaveChangesAsync();
+
+        var service = CreateService(new FixedEmbeddingProvider(UnitVector(0)), semanticEnabled: true);
+        var page1 = await service.SearchAsync(new RecipeSearchRequestDto { Query = "spinach, feta, eggs", Limit = 1 });
+
+        Assert.Equal(threeMatch.Id, page1.TopPick!.Id);
+        Assert.Equal([twoMatch.Id], page1.Results.Select(result => result.Id).ToArray());
+        Assert.NotNull(page1.NextCursor);
+
+        var page2 = await service.SearchAsync(new RecipeSearchRequestDto
+        {
+            Query = "spinach, feta, eggs",
+            Limit = 1,
+            ContinuationToken = page1.NextCursor
+        });
+
+        Assert.Null(page2.TopPick);
+        Assert.Equal([oneMatch.Id], page2.Results.Select(result => result.Id).ToArray());
+        Assert.Null(page2.NextCursor);
+    }
+
+    private RecipeSearchService CreateService(IEmbeddingProvider provider, int candidateLimit = 50, bool semanticEnabled = true)
     {
         var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db));
         var schedule = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, new Mock<IScheduleEventPublisher>().Object, grocery, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db), new SupperProjectionInvalidation(_db,new SystemClock(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
-        return new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), _db, schedule, provider, lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: SearchOptions(candidateLimit));
+        return new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), _db, schedule, provider, lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: SearchOptions(candidateLimit, semanticEnabled), continuationStore: new RecipeSearchContinuationStore(new SystemClock()));
     }
 
-    private static RecipeSearchRolloutOptions SearchOptions(int candidateLimit = 50) => new()
+    private static RecipeSearchRolloutOptions SearchOptions(int candidateLimit = 50, bool semanticEnabled = true) => new()
     {
-        Semantic = new RecipeSemanticSearchOptions { CandidateLimit = candidateLimit, EmbeddingModel = "task4", EmbeddingVersion = "v1" }
+        Semantic = new RecipeSemanticSearchOptions { Enabled = semanticEnabled, CandidateLimit = candidateLimit, EmbeddingModel = "task4", EmbeddingVersion = "v1" }
     };
+
+    private static Guid[] OrderedResultIds(RecipeSearchResponseDto response) =>
+        (response.TopPick is null ? Array.Empty<RecipeSearchResultDto>() : [response.TopPick])
+        .Concat(response.Results)
+        .Select(result => result.Id)
+        .ToArray();
 
     private async Task<Recipe> SeedReadyDocumentAsync(string name, string ingredients, bool ready = true, bool deleted = false, float[]? embedding = null, string embeddingModel = "task4", string? embeddingVersion = "v1", string? embeddingFingerprint = null, string embeddingStatus = "ready")
     {
@@ -319,6 +526,16 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
     private sealed class FixedEmbeddingProvider(float[] embedding) : IEmbeddingProvider
     {
         public Task<float[]> GenerateAsync(string text, CancellationToken ct = default) => Task.FromResult(embedding);
+    }
+
+    private sealed class CountingEmbeddingProvider(float[] embedding) : IEmbeddingProvider
+    {
+        public int CallCount { get; private set; }
+        public Task<float[]> GenerateAsync(string text, CancellationToken ct = default)
+        {
+            CallCount++;
+            return Task.FromResult(embedding);
+        }
     }
 
     private sealed class DelayedEmbeddingProvider : IEmbeddingProvider

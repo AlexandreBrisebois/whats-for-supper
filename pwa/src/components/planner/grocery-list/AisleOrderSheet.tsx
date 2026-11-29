@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DragHandle } from '@/components/ui/DragHandle';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
@@ -195,7 +195,7 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
         data-testid="aisle-order-sheet"
         className="flex h-full w-full flex-col overscroll-contain bg-cream sm:h-auto sm:max-h-[85vh] sm:max-w-lg sm:rounded-3xl sm:border sm:border-chrome-line sm:shadow-2xl"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-chrome-line bg-white px-5 py-4 safe-top sm:rounded-t-3xl">
+        <header className="flex items-center justify-between gap-3 border-b border-chrome-line bg-white px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:rounded-t-3xl sm:pt-4">
           <div className="min-w-0 flex-1">
             <h2
               ref={headingRef}
@@ -209,17 +209,16 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
               {t('grocery.aisleOrder.subtitle', 'Applies for the whole household')}
             </p>
           </div>
-          <Button
+          <button
             type="button"
-            variant="secondary"
-            size="sm"
             onClick={onClose}
             data-testid="aisle-order-close"
             aria-label={t('grocery.aisleOrder.close', 'Close aisle order')}
-            className="h-12 w-12 min-h-12 min-w-12 shrink-0 rounded-full border-chrome-line !px-0 !py-0 text-xl"
+            title={t('grocery.aisleOrder.close', 'Close aisle order')}
+            className="inline-flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-muted shadow-sm transition-colors hover:bg-charcoal/5 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
           >
-            ×
-          </Button>
+            <X size={20} aria-hidden="true" />
+          </button>
         </header>
 
         <div
@@ -328,7 +327,7 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-chrome-line bg-white px-4 py-3 safe-bottom sm:rounded-b-3xl">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-chrome-line bg-white px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-b-3xl sm:pb-4">
           <Button
             type="button"
             variant="secondary"
