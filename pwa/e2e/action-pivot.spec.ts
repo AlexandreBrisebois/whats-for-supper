@@ -15,7 +15,7 @@ test.describe('Recipe Action Pivot', () => {
           nextDayAtUtc: '2026-05-14T00:00:00Z',
         })
       : undefined;
-    await setupCommonRoutes(page, calendar);
+    await setupCommonRoutes(page, calendar, { sseMode: 'connected-once' });
 
     const baseUrl = baseURL || 'http://127.0.0.1:3000';
 
@@ -204,7 +204,22 @@ test.describe('Recipe Action Pivot', () => {
     }, MOCK_IDS.RECIPE_CHICKEN);
     await page.goto('/planner?weekOffset=1&referenceWeekStartDate=2026-05-04');
     await expect(page.getByTestId('day-card-1')).toContainText('Chicken');
-    await page.getByTestId('day-card-1').getByTestId('change-recipe-button').click();
+    const changeRecipeButton = page.getByTestId('day-card-1').getByTestId('change-recipe-button');
+    await expect(changeRecipeButton).toBeVisible();
+    await expect
+      .poll(() =>
+        changeRecipeButton.evaluate((el) => {
+          let node: Element | null = el;
+          while (node) {
+            const style = getComputedStyle(node);
+            if (Number(style.opacity) < 0.99 || style.transform !== 'none') return false;
+            node = node.parentElement;
+          }
+          return true;
+        })
+      )
+      .toBe(true);
+    await changeRecipeButton.click();
     await expect(page.getByTestId('pivot-sheet').getByRole('time')).toHaveAttribute(
       'datetime',
       '2026-05-12'
