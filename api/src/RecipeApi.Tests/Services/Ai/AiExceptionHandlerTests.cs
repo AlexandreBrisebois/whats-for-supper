@@ -116,4 +116,49 @@ public class AiExceptionHandlerTests
         Assert.Equal("test-model", detail.ModelId);
         Assert.Equal("OpenAI/Gemini", detail.Provider);
     }
+
+    [Fact]
+    public void MapException_ShouldMapRecitationContentFilterFinishReason()
+    {
+        // Arrange
+        var ex = new ArgumentOutOfRangeException("value", "content_filter: RECITATION", "Unknown ChatFinishReason value.");
+
+        // Act
+        var detail = _handler.MapException(ex, "gemini-test");
+
+        // Assert
+        Assert.Equal("OpenAI/Gemini", detail.Provider);
+        Assert.Equal("ai_recitation_blocked", detail.ErrorCode);
+        Assert.Contains("recitation", detail.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("content_filter: RECITATION", detail.Message);
+    }
+
+    [Fact]
+    public void MapException_ShouldMapGenericContentFilterFinishReason()
+    {
+        // Arrange
+        var ex = new ArgumentOutOfRangeException("value", "content_filter: SAFETY", "Unknown ChatFinishReason value.");
+
+        // Act
+        var detail = _handler.MapException(ex, "gemini-test");
+
+        // Assert
+        Assert.Equal("OpenAI/Gemini", detail.Provider);
+        Assert.Equal("ai_content_filtered", detail.ErrorCode);
+        Assert.Contains("content filter", detail.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("content_filter: SAFETY", detail.Message);
+    }
+
+    [Fact]
+    public void IsTransient_ShouldReturnFalse_ForRecitationContentFilterFinishReason()
+    {
+        // Arrange
+        var ex = new ArgumentOutOfRangeException("value", "content_filter: RECITATION", "Unknown ChatFinishReason value.");
+
+        // Act
+        var result = _handler.IsTransient(ex);
+
+        // Assert
+        Assert.False(result);
+    }
 }

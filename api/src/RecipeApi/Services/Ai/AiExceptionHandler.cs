@@ -68,6 +68,29 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
             detail.Provider = "Data/Parser";
             detail.Message = "The AI returned an invalid or malformed response.";
         }
+        else if (ex is ArgumentOutOfRangeException aoore &&
+                 ((aoore.ActualValue?.ToString()?.Contains("content_filter", StringComparison.OrdinalIgnoreCase) ?? false) ||
+                  aoore.Message.Contains("content_filter", StringComparison.OrdinalIgnoreCase)))
+        {
+            var actualReason = aoore.ActualValue?.ToString();
+            if (string.IsNullOrWhiteSpace(actualReason))
+            {
+                actualReason = "content_filter";
+            }
+
+            detail.Provider = "OpenAI/Gemini";
+            if (actualReason.Contains("RECITATION", StringComparison.OrdinalIgnoreCase) ||
+                aoore.Message.Contains("RECITATION", StringComparison.OrdinalIgnoreCase))
+            {
+                detail.ErrorCode = "ai_recitation_blocked";
+                detail.Message = $"The AI provider blocked the response due to a copyright/recitation filter ({actualReason}).";
+            }
+            else
+            {
+                detail.ErrorCode = "ai_content_filtered";
+                detail.Message = $"The AI provider blocked the response due to its content filter ({actualReason}).";
+            }
+        }
 
         logger.LogWarning("Mapped AI exception to detail: {Detail}", detail.ToString());
         return detail;

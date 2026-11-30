@@ -166,10 +166,10 @@ export default function PlannerPage() {
 
   return (
     <div className="flex flex-col cookbook-bg pb-6">
-      {/* Animated Blobs */}
-      <div className="blob blob-terracotta -top-20 -left-20 animate-[pulse_8s_infinite]" />
-      <div className="blob blob-sage top-1/2 -right-40 animate-[pulse_10s_infinite] [animation-delay:1s]" />
-      <div className="blob blob-ochre -bottom-20 left-1/4 animate-[pulse_12s_infinite] [animation-delay:2s]" />
+      {/* Background Blobs */}
+      <div className="blob blob-terracotta -top-20 -left-20" />
+      <div className="blob blob-sage top-1/2 -right-40" />
+      <div className="blob blob-ochre -bottom-20 left-1/4" />
 
       <PlannerHeader
         isWide={isWide}

@@ -57,7 +57,7 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
                 SourceType = ResolveSourceType(instance.WorkflowId),
                 PreviewText = ResolvePreviewText(instance.WorkflowId, instance.Parameters, recipe),
                 FriendlyReason = ResolveFriendlyReason(instance, failedTask),
-                FailureCode = null,
+                FailureCode = ResolveFailureCode(instance, failedTask),
                 FailedStep = failedTask?.TaskName,
                 Status = "failed",
                 RetryCount = failedTask?.RetryCount ?? 0,
@@ -112,12 +112,20 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
 
         var searchDocs = await db.RecipeSearchDocuments
             .AsNoTracking()
-            .Include(d => d.Recipe)
             .Where(d => d.Recipe != null
                         && d.Recipe.DeletedAt == null
                         && d.Recipe.IsReady
                         && (d.IndexStatus != "ready" || d.EmbeddingStatus != "ready"))
             .OrderByDescending(d => d.Recipe!.UpdatedAt)
+            .Select(d => new ActivitySearchDocProjection(
+                d.RecipeId,
+                d.IndexStatus,
+                d.EmbeddingStatus,
+                d.LastIndexedAt,
+                d.Recipe!.Name,
+                d.Recipe.SourceUrl,
+                d.Recipe.ImageCount,
+                d.Recipe.UpdatedAt))
             .ToListAsync(ct);
 
         var allRecipeIds = workflowRecipeIds
@@ -125,21 +133,26 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
             .Distinct()
             .ToList();
 
-        var recipes = await db.Recipes
-            .AsNoTracking()
-            .Where(r => allRecipeIds.Contains(r.Id) && r.DeletedAt == null)
-            .ToDictionaryAsync(r => r.Id, ct);
+        var recipes = workflowRecipeIds.Count == 0
+            ? new Dictionary<Guid, ActivityRecipeProjection>()
+            : await db.Recipes
+                .AsNoTracking()
+                .Where(r => workflowRecipeIds.Contains(r.Id) && r.DeletedAt == null)
+                .Select(r => new ActivityRecipeProjection(r.Id, r.Name, r.SourceUrl, r.IsReady))
+                .ToDictionaryAsync(r => r.Id, ct);
 
         var searchDocByRecipeId = searchDocs.ToDictionary(d => d.RecipeId);
 
-        var duplicateRecipeIds = (await db.RecipeImportReports
-            .AsNoTracking()
-            .Where(r => allRecipeIds.Contains(r.RecipeId))
-            .Select(r => new { r.RecipeId, r.Reasons })
-            .ToListAsync(ct))
-            .Where(r => r.Reasons.Contains("duplicate"))
-            .Select(r => r.RecipeId)
-            .ToHashSet();
+        var duplicateRecipeIds = allRecipeIds.Count == 0
+            ? []
+            : (await db.RecipeImportReports
+                .AsNoTracking()
+                .Where(r => allRecipeIds.Contains(r.RecipeId))
+                .Select(r => new { r.RecipeId, r.Reasons })
+                .ToListAsync(ct))
+                .Where(r => r.Reasons.Contains("duplicate"))
+                .Select(r => r.RecipeId)
+                .ToHashSet();
 
         var items = new List<CaptureActivityItemDto>();
         var coveredRecipeIds = new HashSet<Guid>();
@@ -147,11 +160,11 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
         foreach (var instance in instances)
         {
             var recipeId = TryGetRecipeId(instance.Parameters);
-            Recipe? recipe = null;
+            ActivityRecipeProjection? recipe = null;
             if (recipeId.HasValue)
                 recipes.TryGetValue(recipeId.Value, out recipe);
 
-            var previewText = ResolvePreviewText(instance.WorkflowId, instance.Parameters, recipe);
+            var previewText = ResolvePreviewText(instance.WorkflowId, instance.Parameters, recipe?.Name, recipe?.SourceUrl);
             var isReady = recipe?.IsReady ?? false;
             var isDuplicate = recipeId.HasValue && duplicateRecipeIds.Contains(recipeId.Value);
 
@@ -165,7 +178,7 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
                     WorkflowInstanceId = instance.Id,
                     RecipeId = recipeId,
                     Stage = "failed",
-                    Title = ResolveTitle(recipe, previewText),
+                    Title = ResolveTitle(recipe is not null, recipe?.Name, isReady, previewText),
                     SourceWorkflowId = instance.WorkflowId,
                     SourceType = ResolveSourceType(instance.WorkflowId),
                     StepName = failedTask?.TaskName,
@@ -192,7 +205,7 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
                     WorkflowInstanceId = instance.Id,
                     RecipeId = recipeId,
                     Stage = stage,
-                    Title = ResolveTitle(recipe, previewText),
+                    Title = ResolveTitle(recipe is not null, recipe?.Name, isReady, previewText),
                     SourceWorkflowId = instance.WorkflowId,
                     SourceType = ResolveSourceType(instance.WorkflowId),
                     StepName = activeTask?.TaskName,
@@ -209,10 +222,10 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
 
         foreach (var doc in searchDocs)
         {
-            if (coveredRecipeIds.Contains(doc.RecipeId) || doc.Recipe is null)
+            if (coveredRecipeIds.Contains(doc.RecipeId))
                 continue;
 
-            var stage = ResolveSearchDocumentStage(doc);
+            var stage = ResolveSearchDocumentStage(doc.IndexStatus, doc.EmbeddingStatus);
             if (stage is null)
                 continue;
 
@@ -222,21 +235,21 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
                 WorkflowInstanceId = null,
                 RecipeId = doc.RecipeId,
                 Stage = stage,
-                Title = doc.Recipe.Name ?? string.Empty,
+                Title = doc.RecipeName ?? string.Empty,
                 SourceWorkflowId = null,
-                SourceType = !string.IsNullOrWhiteSpace(doc.Recipe.SourceUrl)
+                SourceType = !string.IsNullOrWhiteSpace(doc.SourceUrl)
                     ? "url"
-                    : doc.Recipe.ImageCount > 0 ? "photos" : "description",
+                    : doc.ImageCount > 0 ? "photos" : "description",
                 StepName = null,
                 StepLabel = null,
-                PreviewText = doc.Recipe.SourceUrl,
+                PreviewText = doc.SourceUrl,
                 FriendlyReason = stage == "enrichment_paused"
                     ? "Your recipe is saved and keyword-searchable, but smart search enrichment paused."
                     : null,
                 RetryCount = 0,
                 IsReady = true,
                 IsSuspectedDuplicate = duplicateRecipeIds.Contains(doc.RecipeId),
-                UpdatedAt = doc.LastIndexedAt ?? doc.Recipe.UpdatedAt,
+                UpdatedAt = doc.LastIndexedAt ?? doc.RecipeUpdatedAt,
             });
         }
 
@@ -420,28 +433,31 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
                 ? "description"
                 : "photos";
 
-    private static string? ResolvePreviewText(string workflowId, string? parameters, Recipe? recipe)
+    private static string? ResolvePreviewText(string workflowId, string? parameters, Recipe? recipe) =>
+        ResolvePreviewText(workflowId, parameters, recipe?.Name, recipe?.SourceUrl);
+
+    private static string? ResolvePreviewText(string workflowId, string? parameters, string? recipeName, string? recipeSourceUrl)
     {
         if (workflowId.Equals("goto-synthesis", StringComparison.OrdinalIgnoreCase))
         {
             return TryGetStringParameter(parameters, "description")
-                   ?? (!IsPlaceholderRecipeName(recipe?.Name) ? recipe?.Name : null);
+                   ?? (!IsPlaceholderRecipeName(recipeName) ? recipeName : null);
         }
 
         if (workflowId.Equals("url-import", StringComparison.OrdinalIgnoreCase))
-            return TryGetStringParameter(parameters, "url") ?? recipe?.SourceUrl;
+            return TryGetStringParameter(parameters, "url") ?? recipeSourceUrl;
 
-        return (!IsPlaceholderRecipeName(recipe?.Name) ? recipe?.Name : null)
+        return (!IsPlaceholderRecipeName(recipeName) ? recipeName : null)
                ?? TryGetStringParameter(parameters, "url")
-               ?? recipe?.SourceUrl;
+               ?? recipeSourceUrl;
     }
 
-    private static string ResolveTitle(Recipe? recipe, string? previewText)
+    private static string ResolveTitle(bool hasRecipe, string? recipeName, bool isReady, string? previewText)
     {
-        if (recipe is not null && (recipe.IsReady || !IsPlaceholderRecipeName(recipe.Name)))
-            return recipe.Name!;
+        if (hasRecipe && (isReady || !IsPlaceholderRecipeName(recipeName)))
+            return recipeName!;
 
-        return previewText ?? recipe?.Name ?? string.Empty;
+        return previewText ?? recipeName ?? string.Empty;
     }
 
     private static bool IsPlaceholderRecipeName(string? name) =>
@@ -450,34 +466,58 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
         || name.Equals("Importing Recipe", StringComparison.OrdinalIgnoreCase)
         || name.Equals("Creating Recipe...", StringComparison.OrdinalIgnoreCase);
 
+    private static string? ResolveFailureCode(WorkflowInstance instance, WorkflowTask? failedTask) =>
+        (UrlCaptureInitialization.IsPending(instance) || RecipeFollowupInitialization.IsPending(instance))
+            ? null
+            : CaptureFailureReasonMapper.InferFailureCode(failedTask?.ErrorMessage);
+
     private static string ResolveFriendlyReason(WorkflowInstance instance, WorkflowTask? failedTask) =>
         (UrlCaptureInitialization.IsPending(instance) || RecipeFollowupInitialization.IsPending(instance))
             ? "Your recipe was saved, but its import has not started. Retry to start importing it."
-            : CaptureFailureReasonMapper.ToFriendlyReason(null, failedTask?.TaskName, instance.WorkflowId);
+            : CaptureFailureReasonMapper.ToFriendlyReason(
+                ResolveFailureCode(instance, failedTask),
+                failedTask?.TaskName,
+                instance.WorkflowId);
 
-    private static string ResolveActiveStage(bool isReady, RecipeSearchDocument? doc)
+    private static string ResolveActiveStage(bool isReady, ActivitySearchDocProjection? doc)
     {
         if (!isReady) return "preparing";
         if (doc is not null)
         {
-            return ResolveSearchDocumentStage(doc) ?? "indexing";
+            return ResolveSearchDocumentStage(doc.IndexStatus, doc.EmbeddingStatus) ?? "indexing";
         }
         return "indexing";
     }
 
-    private static string? ResolveSearchDocumentStage(RecipeSearchDocument doc)
+    private static string? ResolveSearchDocumentStage(string indexStatus, string embeddingStatus)
     {
-        if (doc.IndexStatus == "ready")
+        if (indexStatus == "ready")
         {
-            if (doc.EmbeddingStatus == "failed") return "enrichment_paused";
-            if (doc.EmbeddingStatus is "pending" or "indexing") return "enriching";
+            if (embeddingStatus == "failed") return "enrichment_paused";
+            if (embeddingStatus is "pending" or "indexing") return "enriching";
             return null;
         }
-        if (doc.IndexStatus is "pending" or "indexing")
+        if (indexStatus is "pending" or "indexing")
             return "indexing";
 
         return null;
     }
+
+    private sealed record ActivitySearchDocProjection(
+        Guid RecipeId,
+        string IndexStatus,
+        string EmbeddingStatus,
+        DateTimeOffset? LastIndexedAt,
+        string? RecipeName,
+        string? SourceUrl,
+        int ImageCount,
+        DateTimeOffset RecipeUpdatedAt);
+
+    private sealed record ActivityRecipeProjection(
+        Guid Id,
+        string? Name,
+        string? SourceUrl,
+        bool IsReady);
 
     private static int GetStagePriority(string stage) => stage switch
     {

@@ -173,6 +173,74 @@ public class CaptureFailureIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetFailuresAndActivity_ExposeRecitationContext_ForContentFilterRecitationError()
+    {
+        var recipeId = await SeedPlaceholderRecipeAsync(isReady: false);
+        const string rawError = "[AI Error | Unknown | Status: 0] Unknown ChatFinishReason value. (Parameter 'value')\nActual value was content_filter: RECITATION.. ";
+        var instanceId = await SeedWorkflowAsync(
+            workflowId: "recipe-import",
+            instanceStatus: WorkflowStatus.Paused,
+            taskStatus: RecipeApi.Models.TaskStatus.Failed,
+            recipeId: recipeId,
+            taskName: "extract_recipe",
+            errorMessage: rawError);
+
+        var failuresResponse = await _client.GetAsync("/api/captures/failures");
+        Assert.Equal(HttpStatusCode.OK, failuresResponse.StatusCode);
+        var failuresJson = await failuresResponse.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Unknown ChatFinishReason value", failuresJson);
+
+        using (var doc = JsonDocument.Parse(failuresJson))
+        {
+            var items = doc.RootElement.GetProperty("data").GetProperty("items").EnumerateArray().ToList();
+            var item = Assert.Single(items, i => i.GetProperty("id").GetGuid() == instanceId);
+            Assert.Equal("ai_recitation_blocked", item.GetProperty("failureCode").GetString());
+            var reason = item.GetProperty("friendlyReason").GetString()!;
+            Assert.Contains("copyrighted", reason, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("retrying", reason, StringComparison.OrdinalIgnoreCase);
+
+            var activityResponse = await _client.GetAsync("/api/captures/activity");
+            Assert.Equal(HttpStatusCode.OK, activityResponse.StatusCode);
+            var activityJson = await activityResponse.Content.ReadAsStringAsync();
+            Assert.DoesNotContain("Unknown ChatFinishReason value", activityJson);
+
+            using var activityDoc = JsonDocument.Parse(activityJson);
+            var activityItems = activityDoc.RootElement.GetProperty("data").GetProperty("items").EnumerateArray().ToList();
+            var activityItem = Assert.Single(activityItems, i => i.GetProperty("workflowInstanceId").GetGuid() == instanceId);
+            Assert.Equal(reason, activityItem.GetProperty("friendlyReason").GetString());
+
+            var detailsResponse = await _client.GetAsync($"/api/captures/failures/{instanceId}/details");
+            Assert.Equal(HttpStatusCode.OK, detailsResponse.StatusCode);
+            using var detailsDoc = JsonDocument.Parse(await detailsResponse.Content.ReadAsStringAsync());
+            var detailsData = detailsDoc.RootElement.GetProperty("data");
+            Assert.Equal(reason, detailsData.GetProperty("friendlyReason").GetString());
+            Assert.Equal(rawError, detailsData.GetProperty("errorMessage").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task GetFailures_ExposeContentFilterContext_ForNonRecitationContentFilterError()
+    {
+        var recipeId = await SeedPlaceholderRecipeAsync(isReady: false);
+        var instanceId = await SeedWorkflowAsync(
+            workflowId: "recipe-import",
+            instanceStatus: WorkflowStatus.Paused,
+            taskStatus: RecipeApi.Models.TaskStatus.Failed,
+            recipeId: recipeId,
+            taskName: "extract_recipe",
+            errorMessage: "Actual value was content_filter: SAFETY");
+
+        var response = await _client.GetAsync("/api/captures/failures");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var items = doc.RootElement.GetProperty("data").GetProperty("items").EnumerateArray().ToList();
+        var item = Assert.Single(items, i => i.GetProperty("id").GetGuid() == instanceId);
+        Assert.Equal("ai_content_filtered", item.GetProperty("failureCode").GetString());
+        Assert.Contains("content filter", item.GetProperty("friendlyReason").GetString()!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task GetActivity_ReturnsOrderedActiveEnrichingPausedAndFailedCaptures_WithoutRawDiagnostics()
     {
         var activeId = await SeedPlaceholderRecipeAsync(isReady: false);

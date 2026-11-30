@@ -16,6 +16,10 @@ public static class CaptureFailureReasonMapper
                 "The recipe took too long to process. Try again in a moment.",
             ["image_parse_failure"] =
                 "The photos were too unclear to turn into a recipe.",
+            ["ai_recitation_blocked"] =
+                "The AI blocked this recipe because its text closely matches copyrighted material. Retrying usually won’t fix this — try entering it manually or from a different source.",
+            ["ai_content_filtered"] =
+                "The AI blocked this recipe due to its content filter. Try entering it manually or using a different source.",
         };
 
     private static readonly Dictionary<string, string> StepFailureReasons =
@@ -64,6 +68,22 @@ public static class CaptureFailureReasonMapper
             ["complete_import_report"] = "Checking duplicates",
             ["queue_search_index"] = "Preparing search index",
         };
+
+    public static string? InferFailureCode(string? errorMessage)
+    {
+        if (string.IsNullOrWhiteSpace(errorMessage))
+            return null;
+
+        if (errorMessage.Contains("content_filter", StringComparison.OrdinalIgnoreCase) ||
+            errorMessage.Contains("recitation filter", StringComparison.OrdinalIgnoreCase))
+        {
+            return errorMessage.Contains("recitation", StringComparison.OrdinalIgnoreCase)
+                ? "ai_recitation_blocked"
+                : "ai_content_filtered";
+        }
+
+        return null;
+    }
 
     public static string ToFriendlyReason(string? failureCode, string? failedStep = null, string? workflowId = null)
     {

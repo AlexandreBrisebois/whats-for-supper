@@ -59,13 +59,16 @@ export function RecipesListView({
             data-testid="browse-list-recipe-card"
             data-recipe-id={recipe.id}
             onClick={() => onCardTap(recipe.id!)}
-            className="group flex flex-col justify-start items-stretch overflow-hidden rounded-lg bg-white/85 text-left shadow-sm border border-charcoal/8 backdrop-blur-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body focus:ring-2 focus:ring-ochre focus:ring-offset-2"
+            style={{ contentVisibility: 'auto', containIntrinsicSize: '240px 280px' }}
+            className="group flex flex-col justify-start items-stretch overflow-hidden rounded-lg bg-white/95 text-left shadow-sm border border-charcoal/8 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body focus:ring-2 focus:ring-ochre focus:ring-offset-2"
           >
             <div className="relative aspect-[4/3] bg-sage/10 overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getImageUrl(searchActive ? recipe.imageUrl : `/api/recipes/${recipe.id}/hero`)}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
               />
               {recipe.importIssue?.status && (

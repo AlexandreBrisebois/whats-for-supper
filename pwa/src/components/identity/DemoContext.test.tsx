@@ -422,4 +422,19 @@ describe('demo context', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Start exploring' }));
     expect(useDemoContextVisit.getState().acknowledged).toBe(true);
   });
+
+  it('stops updating interacted state after the first pointer, key, or wheel interaction', () => {
+    render(<DemoContext />);
+    const setStateSpy = vi.spyOn(useDemoContextVisit, 'setState');
+
+    fireEvent.wheel(document.body);
+    expect(useDemoContextVisit.getState().interacted).toBe(true);
+    const callsAfterFirst = setStateSpy.mock.calls.length;
+
+    fireEvent.wheel(document.body);
+    fireEvent.pointerDown(document.body);
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+
+    expect(setStateSpy).toHaveBeenCalledTimes(callsAfterFirst);
+  });
 });

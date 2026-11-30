@@ -61,15 +61,22 @@ function DemoContextState({ mode }: { mode: boolean | null }) {
   }, [pathname, params, contextMode, mode]);
 
   useEffect(() => {
-    const interact = () => useDemoContextVisit.setState({ interacted: true });
-    document.addEventListener('pointerdown', interact, true);
-    document.addEventListener('keydown', interact, true);
-    document.addEventListener('wheel', interact, { capture: true, passive: true });
-    return () => {
+    if (useDemoContextVisit.getState().interacted) return;
+    const cleanup = () => {
       document.removeEventListener('pointerdown', interact, true);
       document.removeEventListener('keydown', interact, true);
       document.removeEventListener('wheel', interact, true);
     };
+    const interact = () => {
+      if (!useDemoContextVisit.getState().interacted) {
+        useDemoContextVisit.setState({ interacted: true });
+      }
+      cleanup();
+    };
+    document.addEventListener('pointerdown', interact, true);
+    document.addEventListener('keydown', interact, true);
+    document.addEventListener('wheel', interact, { capture: true, passive: true });
+    return cleanup;
   }, []);
 
   useEffect(() => {
