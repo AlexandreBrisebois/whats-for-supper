@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import tailwindConfig from '../../tailwind.config';
 
 const CHARCOAL_STOPS = [
   '50',
@@ -100,23 +99,14 @@ describe('Family Cookbook design tokens', () => {
   const globalsCssPath = path.resolve(__dirname, '../app/globals.css');
   const globalsCss = fs.readFileSync(globalsCssPath, 'utf8');
   const cssTokens = parseCssThemeTokens(globalsCss);
-  const twColors = (tailwindConfig.theme?.extend?.colors ?? {}) as Record<
-    string,
-    Record<string, string>
-  >;
 
-  it('defines monotonically darker warm espresso-ink charcoal stops 50..900 across globals.css and tailwind.config.ts', () => {
+  it('defines monotonically darker warm espresso-ink charcoal stops 50..900 in globals.css', () => {
     let previousLuminance = Number.POSITIVE_INFINITY;
 
     for (const stop of CHARCOAL_STOPS) {
       const cssHex = cssTokens[`charcoal-${stop}`];
-      const twHex = twColors.charcoal?.[stop]?.toUpperCase();
 
       expect(cssHex, `globals.css missing --color-charcoal-${stop}`).toMatch(/^#[0-9A-F]{6}$/);
-      expect(twHex, `tailwind.config.ts missing charcoal.${stop}`).toMatch(/^#[0-9A-F]{6}$/);
-      expect(cssHex, `charcoal-${stop} mismatch between globals.css and tailwind.config.ts`).toBe(
-        twHex
-      );
 
       const [r, g, b] = hexToRgb(cssHex);
       expect(
@@ -134,25 +124,16 @@ describe('Family Cookbook design tokens', () => {
     }
 
     expect(cssTokens.charcoal).toBe('#28231F');
-    expect(twColors.charcoal?.DEFAULT?.toUpperCase()).toBe('#28231F');
     expect(contrastRatio(cssTokens.charcoal, cssTokens.cream)).toBeGreaterThanOrEqual(14);
     expect(contrastRatio(cssTokens['charcoal-600'], cssTokens.cream)).toBeGreaterThanOrEqual(7);
   });
 
-  it('synchronizes brand anchors across globals.css and tailwind.config.ts including #B85542 terracotta', () => {
+  it('defines brand anchors in globals.css including #B85542 terracotta', () => {
     expect(cssTokens.terracotta).toBe('#B85542');
     expect(cssTokens['terracotta-500']).toBe('#B85542');
-    expect(twColors.terracotta?.DEFAULT?.toUpperCase()).toBe('#B85542');
-    expect(twColors.terracotta?.['500']?.toUpperCase()).toBe('#B85542');
-
     expect(cssTokens.ochre).toBe('#E1AD01');
-    expect(twColors.ochre?.DEFAULT?.toUpperCase()).toBe('#E1AD01');
-
     expect(cssTokens.sage).toBe('#8A9A5B');
-    expect(twColors.sage?.DEFAULT?.toUpperCase()).toBe('#8A9A5B');
-
     expect(cssTokens.cream).toBe('#FDFCF0');
-    expect(twColors.cream?.DEFAULT?.toUpperCase()).toBe('#FDFCF0');
   });
 
   it('satisfies role-locked WCAG 2.2 AA contrast floors across Hearth, Sunlight, Garden, and Error pairings', () => {
@@ -194,7 +175,7 @@ describe('Family Cookbook design tokens', () => {
     expect(globalsCss).toMatch(/\.solar-earth-bg\b/);
   });
 
-  it('defines dual-mode semantic role tokens across :root, :root[data-contrast="high"], @theme inline, and tailwind.config.ts', () => {
+  it('defines dual-mode semantic role tokens across :root, :root[data-contrast="high"], and @theme inline', () => {
     const standardRoles = parseCssCustomProperties(
       globalsCss,
       /(?:^|\n):root\s*\{([\s\S]*?)\n\}/,
@@ -213,7 +194,6 @@ describe('Family Cookbook design tokens', () => {
       '@theme inline',
       'color'
     );
-    const twAllColors = (tailwindConfig.theme?.extend?.colors ?? {}) as Record<string, unknown>;
 
     for (const role of SEMANTIC_COLOR_ROLES) {
       expect(standardRoles[role], `:root missing --role-${role}`).toMatch(/^#[0-9A-F]{6}$/);
@@ -221,9 +201,6 @@ describe('Family Cookbook design tokens', () => {
         /^#[0-9A-F]{6}$/
       );
       expect(inlineTheme[role], `@theme inline missing --color-${role}`).toBe(
-        `var(--role-${role})`
-      );
-      expect(twAllColors[role], `tailwind.config.ts missing semantic key ${role}`).toBe(
         `var(--role-${role})`
       );
     }

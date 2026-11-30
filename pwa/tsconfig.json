@@ -19,7 +19,7 @@
         "name": "next"
       }
     ],
-    "types": ["node", "react", "react-dom", "canvas-confetti"],
+    "types": ["node", "react", "react-dom"],
     "paths": {
       "@/*": ["./src/*"]
     }

@@ -547,14 +547,6 @@
           "bblanchon.PDFium.macOS": "152.0.7961"
         }
       },
-      "Pgvector": {
-        "type": "Transitive",
-        "resolved": "0.3.2",
-        "contentHash": "n7M5LuNejHUmtWky3zCbNO+tP1Gnjiuv9Qtu4LyvB1602dD8RiBxxCQp9jEjM0ZFDxAZF1oOWkNIkXw46KT00Q==",
-        "dependencies": {
-          "Npgsql": "8.0.5"
-        }
-      },
       "Serilog": {
         "type": "Transitive",
         "resolved": "4.4.0",
@@ -758,7 +750,6 @@
           "Microsoft.OpenApi": "[3.11.1, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0-rc.3, )",
           "PDFtoImage": "[5.4.0, )",
-          "Pgvector": "[0.3.2, )",
           "Serilog.AspNetCore": "[11.0.0, )",
           "Serilog.Enrichers.Environment": "[3.0.1, )",
           "Serilog.Sinks.Console": "[6.1.1, )",

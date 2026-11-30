@@ -80,7 +80,6 @@ test('legacy telemetry configuration cannot activate collection while navigation
       'public',
       'next.config.js',
       'postcss.config.js',
-      'tailwind.config.ts',
       'tsconfig.json',
       'package.json',
       'package-lock.json',

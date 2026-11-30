@@ -5,11 +5,7 @@ import { describe, expect, it } from 'vitest';
 import enDemoReset from './en/demo-reset.json';
 import frDemoReset from './fr/demo-reset.json';
 import enCommon from './en/common.json';
-import enHints from './en/hints.json';
-import enJourneys from './en/journeys.json';
 import frCommon from './fr/common.json';
-import frHints from './fr/hints.json';
-import frJourneys from './fr/journeys.json';
 
 type TranslationTable = Record<string, unknown>;
 
@@ -74,9 +70,25 @@ function usedTranslationKeys(): string[] {
   return [...keys].sort();
 }
 
+const DYNAMIC_KEY_PREFIXES = [
+  'capture.pdf.',
+  'home.captureActivity.steps.',
+  'previewFeatures.flags.',
+  'recipes.filterMain',
+  'recipes.filterMeal',
+  'recipes.units.',
+  'grocery.aisles.',
+] as const;
+
+function allSourceContents(): string {
+  const srcRoot = path.resolve(__dirname, '..');
+  const files = walkFiles(srcRoot).filter((file) => !file.startsWith(__dirname + path.sep));
+  return files.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
+}
+
 describe('locale integrity', () => {
-  const en = flatten(mergeTranslations(enCommon, enHints, enJourneys, enDemoReset));
-  const fr = flatten(mergeTranslations(frCommon, frHints, frJourneys, frDemoReset));
+  const en = flatten(mergeTranslations(enCommon, enDemoReset));
+  const fr = flatten(mergeTranslations(frCommon, frDemoReset));
 
   it('keeps English and French catalogs in structural parity', () => {
     expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
@@ -86,5 +98,16 @@ describe('locale integrity', () => {
     const usedKeys = usedTranslationKeys();
     expect(usedKeys.filter((key) => !(key in en))).toEqual([]);
     expect(usedKeys.filter((key) => !(key in fr))).toEqual([]);
+  });
+
+  it('has no orphaned catalog entries unused by application source', () => {
+    const source = allSourceContents();
+    const orphaned = Object.keys(en)
+      .filter(
+        (key) =>
+          !source.includes(key) && !DYNAMIC_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
+      )
+      .sort();
+    expect(orphaned).toEqual([]);
   });
 });
