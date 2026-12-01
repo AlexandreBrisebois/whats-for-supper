@@ -23,7 +23,7 @@
  * Validates: Requirements 2.5, 3.5
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import * as fc from 'fast-check';
 
@@ -156,7 +156,6 @@ vi.mock('@/store/libraryStore', () => {
 // Import component under test AFTER mocks are registered
 // ---------------------------------------------------------------------------
 import MinimalCapture from './MinimalCapture';
-import { useCapture } from '@/hooks/useCapture';
 import { useUiStore } from '@/store/uiStore';
 
 // ---------------------------------------------------------------------------

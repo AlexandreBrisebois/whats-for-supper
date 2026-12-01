@@ -12,6 +12,7 @@ public sealed class RecipeMediaService(
     IValidationService validation,
     IRecipeStore recipeStore,
     IWorkflowOrchestrator orchestrator,
+    IRecipeImageOptimizer imageOptimizer,
     ILogger logger)
 {
     /// <summary>
@@ -33,6 +34,11 @@ public sealed class RecipeMediaService(
         }
         if (buffer.Length == 0) throw new ArgumentException("Image file must not be empty.");
 
+        if (!await db.Recipes.AnyAsync(r => r.Id == recipeId))
+            throw new KeyNotFoundException($"Recipe {recipeId} not found.");
+
+        var optimized = imageOptimizer.Optimize(buffer.ToArray());
+
         int newIndex;
         await using (var transaction = await RecipeRotation.LockAsync(db, recipeId))
         {
@@ -41,8 +47,8 @@ public sealed class RecipeMediaService(
             newIndex = recipe.ImageCount;
             validation.ValidateImageCount(newIndex + 1);
 
-            buffer.Position = 0;
-            await recipeStore.SaveOriginalImageAsync(recipeId, newIndex, file.ContentType, buffer);
+            using var optimizedStream = new MemoryStream(optimized.Bytes);
+            await recipeStore.SaveOriginalImageAsync(recipeId, newIndex, optimized.ContentType, optimizedStream);
 
             var info = await recipeStore.ReadInfoAsync(recipeId) ?? new RecipeInfo { Id = recipeId };
             info.ImageCount = newIndex + 1;

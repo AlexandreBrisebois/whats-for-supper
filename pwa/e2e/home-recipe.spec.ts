@@ -242,7 +242,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
           [667, 375],
           [820, 1180],
           [1180, 820],
-        ]) {
+        ] as const) {
           await page.setViewportSize({ width, height });
           await page.evaluate(() => window.scrollTo(0, 0));
           const geometry = await capture.evaluate((el) => {
@@ -474,7 +474,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
           [320, 640],
           [820, 1180],
           [1180, 820],
-        ]) {
+        ] as const) {
           await page.setViewportSize({ width, height });
           for (const growth of [1, 2]) {
             const scaleText = () =>
@@ -655,7 +655,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
               [412, 915],
               [820, 1180],
               [1180, 820],
-            ]) {
+            ] as const) {
               await page.setViewportSize({ width, height });
               for (const growth of [1, 2]) {
                 await card.evaluate(
@@ -691,8 +691,10 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
           image: '',
           totalTime: null,
         });
+        const today = toDateStr(currentMonday());
+        if (!today) throw new Error('Expected today date string');
         await mockSseWithSlotUpdate(page, {
-          date: toDateStr(currentMonday()),
+          date: today,
           recipe,
           status: 0,
         });
@@ -716,8 +718,10 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
             image: '',
             totalTime: 'PT6H',
           });
+          const today = toDateStr(currentMonday());
+          if (!today) throw new Error('Expected today date string');
           await mockSseWithSlotUpdate(page, {
-            date: toDateStr(currentMonday()),
+            date: today,
             recipe,
             status: 0,
           });
@@ -800,7 +804,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
             [412, 915],
             [820, 1180],
             [1180, 820],
-          ];
+          ] as const;
           for (const [width, height] of sizes) {
             await page.setViewportSize({ width, height });
             for (const growth of [1, 2]) {
@@ -838,6 +842,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
   test('Shows tonight menu card when recipe is planned', async ({ page }) => {
     const monday = currentMonday();
     const today = toDateStr(monday);
+    if (!today) throw new Error('Expected today date string');
     const lasagnaRecipe = builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_LASAGNA,
       name: 'Test Lasagna',
@@ -899,6 +904,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
   }) => {
     const monday = currentMonday();
     const today = toDateStr(monday); // fixed test Monday: 2026-05-04
+    if (!today) throw new Error('Expected today date string');
 
     const recipe = builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_LASAGNA,
@@ -1008,6 +1014,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
     // Schedule with a planned recipe for today
     const monday = currentMonday();
     const today = toDateStr(monday);
+    if (!today) throw new Error('Expected today date string');
     const lasagnaRecipe = builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_LASAGNA,
       name: 'Test Lasagna',
@@ -1077,6 +1084,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
   test('"Pick Something Else" flow opens Quick Find then Step 2', async ({ page }) => {
     const monday = currentMonday();
     const today = toDateStr(monday);
+    if (!today) throw new Error('Expected today date string');
     const lasagnaRecipe = builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_LASAGNA,
       name: 'Test Lasagna',
@@ -1189,6 +1197,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
   test('"Take Out → Move to Tomorrow" sends recipeId and closes dialog', async ({ page }) => {
     const monday = currentMonday();
     const today = toDateStr(monday);
+    if (!today) throw new Error('Expected today date string');
     const lasagnaRecipe = builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_LASAGNA,
       name: 'Test Lasagna',
@@ -1265,6 +1274,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
   }) => {
     const monday = currentMonday();
     const today = toDateStr(monday);
+    if (!today) throw new Error('Expected today date string');
     const lasagnaRecipe = builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_LASAGNA,
       name: 'Test Lasagna',
@@ -2238,6 +2248,7 @@ for (const appLocale of ['en', 'fr'] as const) {
 
         await page.setViewportSize({ width: 390, height: 844 });
         const today = toDateStr(currentMonday());
+        if (!today) throw new Error('Expected today date string');
         const lasagnaRecipe = builders.scheduleRecipe({
           id: MOCK_IDS.RECIPE_LASAGNA,
           name: 'Test Lasagna',

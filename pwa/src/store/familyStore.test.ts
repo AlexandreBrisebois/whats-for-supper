@@ -66,7 +66,7 @@ describe('familyStore cooking preferences', () => {
     resolveFirst({ ...alex, cookingViewMode: 'all-steps' });
     await first;
 
-    expect(useFamilyStore.getState().familyMembers[0].cookingViewMode).toBe('step-by-step');
+    expect(useFamilyStore.getState().familyMembers[0]?.cookingViewMode).toBe('step-by-step');
   });
 
   it('rolls back only the failed field and does not show the error under another member', async () => {
@@ -136,14 +136,14 @@ describe('familyStore contrastMode preferences', () => {
       .getState()
       .updateMemberPreferences(alexWithContrast.id.toUpperCase(), { contrastMode: 'high' });
 
-    expect(useFamilyStore.getState().familyMembers[0].contrastMode).toBe('high');
+    expect(useFamilyStore.getState().familyMembers[0]?.contrastMode).toBe('high');
     expect(apiMocks.updateMemberPreferences).toHaveBeenCalledWith(alexWithContrast.id, {
       contrastMode: 'high',
     });
 
     resolveSave({ ...alexWithContrast, contrastMode: 'high' });
     await save;
-    expect(useFamilyStore.getState().familyMembers[0].contrastMode).toBe('high');
+    expect(useFamilyStore.getState().familyMembers[0]?.contrastMode).toBe('high');
   });
 
   it('reconciles contrastMode on error under case-insensitive selectedFamilyMemberId', async () => {
@@ -162,7 +162,7 @@ describe('familyStore contrastMode preferences', () => {
     rejectSave(new Error('save failed'));
     await save;
 
-    expect(useFamilyStore.getState().familyMembers[0].contrastMode).toBeNull();
+    expect(useFamilyStore.getState().familyMembers[0]?.contrastMode).toBeNull();
     expect(useFamilyStore.getState().error).toBe('save failed');
   });
 
@@ -185,7 +185,7 @@ describe('familyStore contrastMode preferences', () => {
     resolveFirst({ ...alexWithContrast, contrastMode: 'high' });
     await first;
 
-    expect(useFamilyStore.getState().familyMembers[0].contrastMode).toBe('standard');
+    expect(useFamilyStore.getState().familyMembers[0]?.contrastMode).toBe('standard');
   });
 
   it('rolls back contrastMode on error without overwriting unrelated changes or leaking error to another member', async () => {

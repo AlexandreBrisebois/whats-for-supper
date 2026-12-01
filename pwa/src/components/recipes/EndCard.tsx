@@ -1,9 +1,8 @@
 'use client';
 
 import React from 'react';
-import { useRouter } from 'next/navigation';
 import { motion, useMotionValue, useTransform, useAnimation, PanInfo } from 'framer-motion';
-import { Compass, Search, Plus, CheckCircle2 } from 'lucide-react';
+import { Compass, Search, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { ROUTES } from '@/lib/constants/routes';
 
@@ -20,7 +19,6 @@ export const EndCard: React.FC<EndCardProps> = ({
   onSwipeLeft,
   onAddRecipe,
 }) => {
-  const router = useRouter();
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-15, 15]);
   const controls = useAnimation();
@@ -53,14 +51,6 @@ export const EndCard: React.FC<EndCardProps> = ({
         rotate: 0,
         transition: { type: 'spring', stiffness: 100, damping: 15 },
       });
-    }
-  };
-
-  const handleCaptureCta = () => {
-    if (onAddRecipe) {
-      onAddRecipe();
-    } else {
-      router.push(ROUTES.CAPTURE);
     }
   };
 

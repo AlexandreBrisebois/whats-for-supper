@@ -1,8 +1,8 @@
-import { test as base, type Page, type APIRequestContext } from '@playwright/test';
+import { test as base, type Page } from '@playwright/test';
 import { generateSecretToken } from './auth-utils';
 import { pinCivilDate } from './date-only-clock';
 
-export type { Page, APIRequestContext };
+export type { Page };
 
 export const test = base.extend<{ appLocale: 'en' | 'fr'; dateOnlyClock: boolean }>({
   appLocale: ['en', { option: true }],

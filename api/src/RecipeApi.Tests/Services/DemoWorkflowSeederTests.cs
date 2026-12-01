@@ -84,7 +84,7 @@ public class DemoWorkflowSeederTests : IDisposable
             l => l.Log(
                 LogLevel.Warning,
                 It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("INVALID_CRON")),
+                It.Is<It.IsAnyType>((state, _) => state != null && state.ToString()!.Contains("INVALID_CRON")),
                 It.IsAny<Exception>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Once);

@@ -31,7 +31,9 @@ function duplicateProperties(raw: string) {
     if (token === '{') {
       const names = new Set<string>();
       while (tokens[index] !== '}') {
-        const key = JSON.parse(tokens[index++]) as string;
+        const keyToken = tokens[index++];
+        if (!keyToken) throw new Error('Expected property name token');
+        const key = JSON.parse(keyToken) as string;
         if (names.has(key)) duplicates.push(path + '.' + key);
         names.add(key);
         expect(tokens[index++]).toBe(':');

@@ -46,12 +46,16 @@ internal static partial class MaintenanceCommandLifecycle
             else await entry.ReloadAsync(CancellationToken.None);
         }
     }
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedCommand(Guid Id, string CommandType, string Status, string Payload, string? Result,
         int Attempts, Guid? RequestedBy, DateTimeOffset CreatedAt, DateTimeOffset? ScheduledFor,
         DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, string? LastError);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedWorkflow(Guid Id, Guid OperationId, string Disposition, string PayloadHash);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedPhysical(Guid RecipeId, Guid OperationId, string Kind, string PayloadHash,
         bool? FilesRemoved, DateTimeOffset? FilesDeliveredAt, DateTimeOffset? CompletedAt);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedPayload(int Version, string ExecutionDisposition, RetainedCommand Command,
         RetainedWorkflow[] WorkflowRetirements, RetainedPhysical[] PhysicalRetirements);
 

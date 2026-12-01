@@ -1,7 +1,5 @@
 using System.Text.Json;
-using FsCheck;
 using FsCheck.Fluent;
-using FsCheck.Xunit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -24,12 +22,13 @@ namespace RecipeApi.Tests.Services;
 /// Property tests (P6–P9) use a manual 100-iteration loop because FsCheck 3.x
 /// does not support async property bodies, and the service requires async DB access.
 /// </summary>
-public partial class GroceryRecomputeServiceTests : IAsyncLifetime
+public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
 {
     private TestWebApplicationFactory _factory = null!;
     private IServiceScope _scope = null!;
     private RecipeDbContext _db = null!;
     private GroceryRecomputeService _service = null!;
+    private bool _disposed;
 
     // A fixed Monday used by unit tests
     private static readonly DateOnly TestMonday = new DateOnly(2025, 1, 6); // Monday
@@ -41,13 +40,32 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var logger = _scope.ServiceProvider.GetRequiredService<ILogger<GroceryRecomputeService>>();
         var aisleMapper = new AisleMapper();
-        _service = new GroceryRecomputeService(_db, aisleMapper, logger, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>());
+        _service = new GroceryRecomputeService(_db, aisleMapper, logger, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>());
     }
 
     public async Task DisposeAsync()
     {
-        _scope.Dispose();
-        await _factory.DisposeAsync();
+        if (_disposed) return;
+        _disposed = true;
+        _scope?.Dispose();
+        if (_factory is not null) await _factory.DisposeAsync();
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (disposing)
+        {
+            _scope?.Dispose();
+            _db?.Dispose();
+        }
     }
 
     [Fact]
@@ -205,11 +223,12 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime
     {
         await SeedRecipeWithSupplyAsync(TestMonday, [("salt to taste", null, null)]);
         await _service.RecomputeForWeekAsync(TestMonday, default);
-        var plan = await _db.WeeklyPlans.SingleAsync();
+        await _db.WeeklyPlans.SingleAsync();
         await SetChecksAsync(("salt to taste", true));
         await _service.RecomputeForWeekAsync(TestMonday, default);
         _db.ChangeTracker.Clear();
-        var line = Assert.Single(JsonDocument.Parse((await _db.WeeklyPlans.SingleAsync()).GroceryItems).RootElement.EnumerateArray());
+        using var itemsDoc = JsonDocument.Parse((await _db.WeeklyPlans.SingleAsync()).GroceryItems);
+        var line = Assert.Single(itemsDoc.RootElement.EnumerateArray());
         Assert.False(line.GetProperty("quantityComplete").GetBoolean());
         Assert.Equal(JsonValueKind.Null, line.GetProperty("quantity").ValueKind);
         Assert.False(line.TryGetProperty("checkReviewReason", out _));
@@ -225,9 +244,10 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime
         using var client = _factory.CreateAuthenticatedClient();
         var today = _scope.ServiceProvider.GetRequiredService<DeploymentCalendar>()
             .Capture(_scope.ServiceProvider.GetRequiredService<IClock>().UtcNow).Today;
-        var response = await client.GetAsync($"/api/recipes/{recipe.Id}/ingredient-projection?supperDate={today.AddDays(1):yyyy-MM-dd}&context=proposed");
+        using var response = await client.GetAsync($"/api/recipes/{recipe.Id}/ingredient-projection?supperDate={today.AddDays(1):yyyy-MM-dd}&context=proposed");
         response.EnsureSuccessStatusCode();
-        var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        using var resultDoc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var result = resultDoc.RootElement;
         Assert.Equal("unresolved", result.GetProperty("status").GetString());
     }
 
@@ -685,7 +705,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime
     {
         var monday = new DateOnly(2025, 3, 3);
         var publisher = new Mock<IScheduleEventPublisher>();
-        var service = new GroceryRecomputeService(_db, new AisleMapper(), _scope.ServiceProvider.GetRequiredService<ILogger<GroceryRecomputeService>>(), new FixedClock(new DateTimeOffset(2025, 3, 4, 12, 0, 0, TimeSpan.Zero)), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), publisher.Object);
+        var service = new GroceryRecomputeService(_db, new AisleMapper(), _scope.ServiceProvider.GetRequiredService<ILogger<GroceryRecomputeService>>(), new FixedClock(new DateTimeOffset(2025, 3, 4, 12, 0, 0, TimeSpan.Zero)), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), publisher.Object);
         var predecessorLines = new List<GroceryLineItemDto>
         {
             new("huile d'olive", "huile d'olive", "Pantry", 1, "ml", []),
@@ -739,10 +759,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime
         Assert.Equal(row.RowVersion, current.RowVersion);
         Assert.Equal("zucchini", current.DisplayName);
     }
-
-    private static bool MatchesState(Dictionary<string, bool> published, Dictionary<string, bool> expected) =>
-        published.Count == expected.Count
-        && published.All(entry => expected.TryGetValue(entry.Key, out var value) && value == entry.Value);
 
     private sealed class FixedClock(DateTimeOffset now) : IClock
     {

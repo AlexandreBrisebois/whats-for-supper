@@ -863,7 +863,10 @@ describe('Planner result trust', () => {
     renderPlanner(0);
     await screen.findByTestId('planner-confirmation-refresh');
     const changed = makeSchedule('2026-05-17');
-    changed[0].recipe!.id = '22222222-2222-2222-2222-222222222222';
+    const changedFirst = changed[0];
+    expect(changedFirst?.recipe).toBeTruthy();
+    if (!changedFirst?.recipe) return;
+    changedFirst.recipe.id = '22222222-2222-2222-2222-222222222222';
     mocks.getSchedule.mockResolvedValue({ days: changed });
     fireEvent.click(screen.getByTestId('planner-confirmation-refresh'));
     await waitFor(() =>
@@ -952,7 +955,7 @@ describe('PlannerPage voting action row', () => {
     fireEvent.click(within(review).getByTestId('portions-save-recovered'));
     await waitFor(() => expect(screen.getByTestId('at-the-table-mode')).toBeVisible());
     expect(mocks.servingsPut).toHaveBeenCalledTimes(2);
-    expect(mocks.servingsPut.mock.calls[1][0]).toMatchObject({
+    expect(mocks.servingsPut.mock.calls[1]?.[0]).toMatchObject({
       expectedVersion: 'fresh',
       days: [{ date: expect.anything(), servings: 6 }],
     });
@@ -1187,7 +1190,7 @@ describe('PlannerPage voting action row', () => {
         expect.anything()
       )
     );
-    expect(mocks.servingsPut.mock.calls[0][0]).not.toHaveProperty('defaultServings');
+    expect(mocks.servingsPut.mock.calls[0]?.[0]).not.toHaveProperty('defaultServings');
   });
   it('auto-saves valid edits on tab departure and pauses invalid departure with Hearth discard escape', async () => {
     mocks.servingsGet.mockReset();
@@ -1894,7 +1897,10 @@ describe('PlannerPage voting action row', () => {
         '2026-05-10',
         0
       ) as import('@/store/weekStore').UILocalScheduleDay[];
-      schedule[0] = { ...schedule[0], _isPending: pending };
+      const firstDay = schedule[0];
+      expect(firstDay).toBeDefined();
+      if (!firstDay) return;
+      schedule[0] = { ...firstDay, _isPending: pending };
       mocks.setWeekState({
         ...mocks.getWeekState(),
         calendar: { referenceWeekStartDate: '2026-05-04' },
@@ -2020,7 +2026,10 @@ describe('PlannerPage voting action row', () => {
       reorderLocally: mocks.reorderLocally,
     });
     const changed = makeAssignedSchedule('2026-05-10', 0);
-    changed[0].recipe = {
+    const changedFirst = changed[0];
+    expect(changedFirst).toBeDefined();
+    if (!changedFirst) return;
+    changedFirst.recipe = {
       id: '22222222-2222-2222-2222-222222222222',
       name: 'Replacement',
       image: '',
@@ -2134,7 +2143,10 @@ describe('PlannerPage voting action row', () => {
     fireEvent.click(within(screen.getByTestId('day-card-0')).getByTestId('edit-recipe-button'));
     expect(await screen.findByTestId('mock-planned')).toBeInTheDocument();
     const changed = makeAssignedSchedule('2026-05-10', 0);
-    changed[0].recipe = {
+    const changedFirst = changed[0];
+    expect(changedFirst).toBeDefined();
+    if (!changedFirst) return;
+    changedFirst.recipe = {
       id: '22222222-2222-2222-2222-222222222222',
       name: 'Replacement',
       image: '',
@@ -2202,9 +2214,12 @@ describe('PlannerPage voting action row', () => {
         setGroceryState: mocks.setGroceryState,
       });
       const days = makeAssignedSchedule('2026-05-10', 0);
-      days[0].status = mealStatus;
+      const firstDay = days[0];
+      expect(firstDay).toBeDefined();
+      if (!firstDay) return;
+      firstDay.status = mealStatus;
       if (preparedOn) {
-        (days[0] as { preparation?: { preparedOn: string } }).preparation = { preparedOn };
+        (firstDay as { preparation?: { preparedOn: string } }).preparation = { preparedOn };
       }
       mocks.setWeekState({
         calendar: { referenceWeekStartDate: '2026-05-04' },
@@ -2257,8 +2272,11 @@ describe('PlannerPage voting action row', () => {
       setGroceryState: mocks.setGroceryState,
     });
     const days = makeAssignedSchedule('2026-05-10', 0);
-    days[0].status = 2;
-    (days[0] as { preparation?: { preparedOn: string } }).preparation = {
+    const firstDay = days[0];
+    expect(firstDay).toBeDefined();
+    if (!firstDay) return;
+    firstDay.status = 2;
+    (firstDay as { preparation?: { preparedOn: string } }).preparation = {
       preparedOn: '2026-05-03',
     };
     mocks.setWeekState({
@@ -2938,7 +2956,7 @@ describe('Planner Plan later completion', () => {
     );
     expect(screen.queryByTestId('cooked-defer-sheet')).not.toBeInTheDocument();
     expect(mocks.movePost).toHaveBeenCalledTimes(1);
-    expect(mocks.movePost.mock.calls[0][0]).not.toHaveProperty('cookedDisposition');
+    expect(mocks.movePost.mock.calls[0]?.[0]).not.toHaveProperty('cookedDisposition');
   });
 
   it.each([

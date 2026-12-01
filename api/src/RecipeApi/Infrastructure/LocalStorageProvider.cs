@@ -15,10 +15,24 @@ public class LocalStorageProvider(DataRootResolver dataRoot, RecipesRootResolver
     {
         return partition switch
         {
-            "recipes" => Path.Combine((recipes ?? new RecipesRootResolver(dataRoot, new ConfigurationManager())).Root, key),
-            "workflows" => Path.Combine((workflows ?? new WorkflowRootResolver(dataRoot, new ConfigurationManager())).Root, key),
+            "recipes" => Path.Combine(ResolveRecipesRoot(), key),
+            "workflows" => Path.Combine(ResolveWorkflowsRoot(), key),
             _ => Path.Combine(dataRoot.Root, partition, key)
         };
+    }
+
+    private string ResolveRecipesRoot()
+    {
+        if (recipes is not null) return recipes.Root;
+        using var config = new ConfigurationManager();
+        return new RecipesRootResolver(dataRoot, config).Root;
+    }
+
+    private string ResolveWorkflowsRoot()
+    {
+        if (workflows is not null) return workflows.Root;
+        using var config = new ConfigurationManager();
+        return new WorkflowRootResolver(dataRoot, config).Root;
     }
 
     public async Task SaveAsync(string partition, string key, string value)

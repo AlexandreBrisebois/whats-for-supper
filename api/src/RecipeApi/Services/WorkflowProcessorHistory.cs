@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 
 namespace RecipeApi.Services;
@@ -184,19 +183,19 @@ internal static class WorkflowProcessorHistory
         }
         if (outcome.ProcessorReturned && request.Task.ProcessorName == "ConvertPdf")
             ValidateRecipeAssociation(request, Processors.PdfConversionProcessor.ValidateOriginalHistory(
-                request.Task.Payload, outcome.ReturnedResult));
+                request.Task.Payload));
         if (outcome.ProcessorReturned && request.Task.ProcessorName == "RecipeReady")
             ValidateRecipeAssociation(request, Processors.RecipeReadyProcessor.ValidateOriginalHistory(
-                request.Task.Payload, outcome.ReturnedResult, outcome.Publications));
+                request.Task.Payload, outcome.ReturnedResult));
         if (outcome.ProcessorReturned && request.Task.ProcessorName == "FetchUrlContent")
             ValidateRecipeAssociation(request, Agents.WebAcquisitionAgent.ValidateOriginalHistory(
-                request.Task.Payload, outcome.ReturnedResult));
+                request.Task.Payload));
         if (outcome.ProcessorReturned && request.Task.ProcessorName is "ExtractRecipe" or "GenerateDescription" or "SynthesizeRecipe")
             ValidateRecipeAssociation(request, Agents.RecipeAgent.ValidateOriginalHistory(
-                request.Task.ProcessorName, request.Task.Payload, outcome.ReturnedResult));
+                request.Task.Payload));
         if (outcome.ProcessorReturned && request.Task.ProcessorName == "GenerateHero")
             ValidateRecipeAssociation(request, Agents.RecipeHeroAgent.ValidateOriginalHistory(
-                request.Task.Payload, outcome.ReturnedResult, outcome.Publications));
+                request.Task.Payload, outcome.ReturnedResult));
         if (outcome.ProcessorReturned && request.Task.ProcessorName == "CompleteRecipeImportReport")
             ValidateRecipeAssociation(request, Processors.CompleteRecipeImportReportProcessor.ValidateOriginalHistory(
                 request.Task.Payload, outcome.ReturnedResult, request.Task.InstanceId));
@@ -211,14 +210,7 @@ internal static class WorkflowProcessorHistory
                 request.Task.Payload, outcome.ReturnedResult));
         if (outcome.ProcessorReturned && request.Task.ProcessorName == "SyncRecipe")
             ValidateRecipeAssociation(request, Processors.SyncRecipeProcessor.ValidateOriginalHistory(
-                request.Task.Payload, outcome.ReturnedResult, new WorkflowInstance
-                {
-                    Id = attempt.InstanceId,
-                    WorkflowId = request.WorkflowId,
-                    Parameters = request.Parameters,
-                    RecipePublicationCapture = request.Capture
-                },
-                attempt.TaskId, outcome.Version == 3));
+                request.Task.Payload, outcome.ReturnedResult));
         if (outcome.ProcessorReturned && request.Task.ProcessorName == "IndexRecipeSearch")
             ValidateRecipeAssociation(request, SearchIndexWorkflow.ValidateOriginalHistory(
                 request.Task.Payload, outcome.ReturnedResult, request.Parameters));

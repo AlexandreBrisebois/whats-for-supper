@@ -56,11 +56,13 @@ test('two real members converge next week, receive late suggestions, reconnect a
     );
   };
 
+  const [member0, member1, member2] = members;
+  if (!member0 || !member1 || !member2) throw new Error('Expected three VOTING_LIVE_MEMBERS');
   const firstContext = await browser.newContext();
   const secondContext = await browser.newContext();
   try {
-    await prepare(firstContext, members[0]);
-    await prepare(secondContext, members[1]);
+    await prepare(firstContext, member0);
+    await prepare(secondContext, member1);
     const first = await firstContext.newPage();
     const second = await secondContext.newPage();
     const planner = await secondContext.newPage();
@@ -121,7 +123,7 @@ test('two real members converge next week, receive late suggestions, reconnect a
     await expect(first.getByTestId('discovery-converged')).toBeVisible();
 
     const lastSuggestion = converged.smartDefaults.preSelectedRecipes.at(-1).recipeId;
-    await vote(members[2], lastSuggestion);
+    await vote(member2, lastSuggestion);
     const reordered = await session();
     // Every member reads the identical household-wide day assignments.
     const placements = async (member: string) =>
@@ -134,7 +136,7 @@ test('two real members converge next week, receive late suggestions, reconnect a
           ).json()
         ).data.smartDefaults.preSelectedRecipes as { recipeId: string; dayIndex: number }[]
       ).map(({ recipeId, dayIndex }) => ({ recipeId, dayIndex }));
-    expect(await placements(members[0])).toEqual(await placements(members[1]));
+    expect(await placements(member0)).toEqual(await placements(member1));
     expect(reordered.smartDefaults.preSelectedRecipes[0].recipeId).toBe(lastSuggestion);
     await expect(planner.getByTestId('day-card-4')).toContainText(
       `Live supper ${Number(lastSuggestion.slice(-1))}`
@@ -152,8 +154,8 @@ test('two real members converge next week, receive late suggestions, reconnect a
         })
       ).status()
     ).toBe(200);
-    await vote(members[0], recipeId(4));
-    await vote(members[1], recipeId(4));
+    await vote(member0, recipeId(4));
+    await vote(member1, recipeId(4));
     const reconnected = first.waitForResponse(
       (response) => new URL(response.url()).pathname === '/api/discovery/session' && response.ok(),
       { timeout: 15_000 }
@@ -218,8 +220,8 @@ test('two real members converge next week, receive late suggestions, reconnect a
     expect(reopened.requiredSlots).toBe(1);
     expect(reopened.phase).toBe('collecting');
     // Existing selected meals are excluded; the removed meal supplies exactly one new match.
-    await vote(members[0], removed.recipe.id);
-    await vote(members[1], removed.recipe.id);
+    await vote(member0, removed.recipe.id);
+    await vote(member1, removed.recipe.id);
     await expect(first.getByTestId('discovery-converged')).toBeVisible();
     await expect(second.getByTestId('discovery-converged')).toBeVisible();
     const final = await session();

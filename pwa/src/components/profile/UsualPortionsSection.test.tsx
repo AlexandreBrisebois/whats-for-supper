@@ -106,7 +106,9 @@ describe('UsualPortionsSection', () => {
     fireEvent.change(input(), { target: { value: '5' } });
     fireEvent.blur(input());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    const body = save.mock.calls[0][0];
+    const body = save.mock.calls[0]?.[0];
+    expect(body).toBeDefined();
+    if (!body) return;
     expect(body).toMatchObject({
       expectedVersion: 'baseline',
       defaultServings: 5,
@@ -137,7 +139,7 @@ describe('UsualPortionsSection', () => {
     });
 
     expect(save).toHaveBeenCalledTimes(1);
-    expect(save.mock.calls[0][0]).toMatchObject({ defaultServings: 5 });
+    expect(save.mock.calls[0]?.[0]).toMatchObject({ defaultServings: 5 });
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
   });
 
@@ -151,7 +153,7 @@ describe('UsualPortionsSection', () => {
 
     fireEvent.click(automatic());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0][0].defaultServings).toBeNull();
+    expect(save.mock.calls[0]?.[0]?.defaultServings).toBeNull();
     await waitFor(() => expect(automatic()).toBeChecked());
     expect(screen.getByTestId('usual-portions-display')).toHaveTextContent('4 portions');
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
@@ -213,7 +215,7 @@ describe('UsualPortionsSection', () => {
     fireEvent.click(automatic());
     fireEvent.click(automatic());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
-    expect(save.mock.calls[1][0]).toMatchObject({
+    expect(save.mock.calls[1]?.[0]).toMatchObject({
       expectedVersion: 'conflict-v2',
       defaultServings: null,
       days: [],
@@ -294,7 +296,7 @@ describe('UsualPortionsSection', () => {
     expect(input()).toHaveValue(7);
     fireEvent.blur(input());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0][0]).toMatchObject({
+    expect(save.mock.calls[0]?.[0]).toMatchObject({
       expectedVersion: 'changed-baseline',
       defaultServings: 7,
     });
@@ -312,7 +314,7 @@ describe('UsualPortionsSection', () => {
     fireEvent.change(input(), { target: { value: '5' } });
     fireEvent.blur(input());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0][0]).toMatchObject({ defaultServings: 5 });
+    expect(save.mock.calls[0]?.[0]).toMatchObject({ defaultServings: 5 });
   });
 
   it('shows an unavailable automatic count honestly and allows an explicit choice', async () => {
@@ -327,7 +329,7 @@ describe('UsualPortionsSection', () => {
     fireEvent.change(input(), { target: { value: '3' } });
     fireEvent.blur(input());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0][0]).toMatchObject({ defaultServings: 3 });
+    expect(save.mock.calls[0]?.[0]).toMatchObject({ defaultServings: 3 });
   });
 
   it('renders a wire-null automatic count after actual generated Kiota deserialization', async () => {

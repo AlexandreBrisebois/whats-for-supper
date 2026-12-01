@@ -279,7 +279,10 @@ export function useGroceryExtras({
       });
     } else if (event.key === 'Enter' && suggestionsOpen && activeSuggestion >= 0) {
       event.preventDefault();
-      setExtraName(suggestions[activeSuggestion]);
+      const selected = suggestions[activeSuggestion];
+      if (selected !== undefined) {
+        setExtraName(selected);
+      }
       setSuggestionsOpen(false);
       setActiveSuggestion(-1);
     }

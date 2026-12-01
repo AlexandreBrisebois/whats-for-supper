@@ -87,7 +87,7 @@ public sealed class GroceryExtraServiceTests
         var logger = new Mock<ILogger<GroceryExtraService>>();
         var service = new GroceryExtraService(db,
             new FixedClock(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero)),
-            new DeploymentCalendar(new ConfigurationManager()), new AisleMapper(), logger: logger.Object);
+            new DeploymentCalendar(new ConfigurationBuilder().Build()), new AisleMapper(), logger: logger.Object);
 
         var suggestions = await service.SuggestAsync("mi");
 
@@ -95,7 +95,7 @@ public sealed class GroceryExtraServiceTests
         logger.Verify(x => x.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((state, _) => SuggestionLogIsNameFree(state.ToString())),
+            It.Is<It.IsAnyType>((state, _) => state != null && SuggestionLogIsNameFree(state.ToString())),
             null,
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
@@ -155,7 +155,7 @@ public sealed class GroceryExtraServiceTests
         db.GroceryExtraOccurrences.Add(original);
         await db.SaveChangesAsync();
         var clock = new FixedClock(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero));
-        var rollover = new GroceryExtraRolloverService(db, clock, new DeploymentCalendar(new ConfigurationManager()));
+        var rollover = new GroceryExtraRolloverService(db, clock, new DeploymentCalendar(new ConfigurationBuilder().Build()));
 
         Assert.Equal(3, (await rollover.ReconcileAsync(new(2026, 10, 19))).Created);
         Assert.Equal(0, (await rollover.ReconcileAsync(new(2026, 10, 19))).Created);
@@ -172,7 +172,7 @@ public sealed class GroceryExtraServiceTests
         publisher.Setup(x => x.PublishGroceryExtrasUpdatedAsync(monday, It.IsAny<IReadOnlyList<GroceryExtraDto>>(), "origin"))
             .ThrowsAsync(new IOException("stream unavailable"));
         var service = new GroceryExtraService(db, new FixedClock(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero)),
-            new DeploymentCalendar(new ConfigurationManager()), new AisleMapper(), publisher.Object);
+            new DeploymentCalendar(new ConfigurationBuilder().Build()), new AisleMapper(), publisher.Object);
 
         var result = await service.CreateAsync(new(Guid.NewGuid(), monday, "Coffee"), "origin");
 
@@ -249,7 +249,7 @@ public sealed class GroceryExtraServiceTests
     }
 
     private static GroceryExtraService Create(RecipeDbContext db, DateTimeOffset now) =>
-        new(db, new FixedClock(now), new DeploymentCalendar(new ConfigurationManager()), new AisleMapper());
+        new(db, new FixedClock(now), new DeploymentCalendar(new ConfigurationBuilder().Build()), new AisleMapper());
 
     private static bool SuggestionLogIsNameFree(string? message) =>
         message is not null && message.Contains("3 results") &&

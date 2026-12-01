@@ -50,10 +50,10 @@ test('remote move sequence applies through the schedule stream without a local m
   // Another connection's committed move arrives as a push, with its own sequence.
   // Do not call the mock move endpoint: its automatic events would hide this seam.
   const remote = structuredClone(schedule);
-  [remote.days![0].recipe, remote.days![1].recipe] = [
-    remote.days![1].recipe,
-    remote.days![0].recipe,
-  ];
+  const remoteDay0 = remote.days?.[0];
+  const remoteDay1 = remote.days?.[1];
+  if (!remoteDay0 || !remoteDay1) throw new Error('Expected remote days 0 and 1');
+  [remoteDay0.recipe, remoteDay1.recipe] = [remoteDay1.recipe, remoteDay0.recipe];
   await page.evaluate((schedule) => {
     (window as any).__sseSource.dispatchEvent(
       new MessageEvent('week_updated', {
@@ -115,11 +115,13 @@ for (const event of ['week_updated', 'connected'] as const) {
     await expect(monday).toContainText('Last saved supper');
 
     // The other device commits removal before its snapshot reaches this Planner.
+    const firstDate = schedule.days?.[0]?.date;
+    if (!firstDate) throw new Error('Expected schedule day 0 date');
     const empty = await page.evaluate(async (date) => {
       const removed = await fetch(`/api/schedule/day/${date}/remove`, { method: 'DELETE' });
       if (!removed.ok) throw new Error('Mock removal failed');
       return (await (await fetch('/api/schedule?weekOffset=0')).json()).data;
-    }, schedule.days![0].date!);
+    }, firstDate);
     expect(empty.days.every((day: { recipe: unknown }) => !day.recipe)).toBe(true);
     await expect(monday).toContainText('Last saved supper');
 
@@ -212,27 +214,32 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
       await page.keyboard.press('ArrowDown');
     };
     const finish = async (index: number) => {
-      const body = moves[index].request().postDataJSON();
-      [schedule.days![body.fromIndex], schedule.days![body.toIndex]] = [
-        {
-          ...schedule.days![body.fromIndex],
-          ...schedule.days![body.toIndex],
-          date: schedule.days![body.fromIndex].date,
-          day: schedule.days![body.fromIndex].day,
-        },
-        {
-          ...schedule.days![body.toIndex],
-          ...schedule.days![body.fromIndex],
-          date: schedule.days![body.toIndex].date,
-          day: schedule.days![body.toIndex].day,
-        },
-      ];
+      const moveRoute = moves[index];
+      if (!moveRoute) throw new Error(`Expected move route ${index}`);
+      const body = moveRoute.request().postDataJSON();
+      const fromDay = schedule.days?.[body.fromIndex];
+      const toDay = schedule.days?.[body.toIndex];
+      if (!fromDay || !toDay || !schedule.days) {
+        throw new Error(`Expected schedule days ${body.fromIndex} and ${body.toIndex}`);
+      }
+      schedule.days[body.fromIndex] = {
+        ...fromDay,
+        ...toDay,
+        date: fromDay.date,
+        day: fromDay.day,
+      };
+      schedule.days[body.toIndex] = {
+        ...toDay,
+        ...fromDay,
+        date: toDay.date,
+        day: toDay.day,
+      };
       const done = page.waitForResponse(
         (response) =>
           new URL(response.url()).pathname === '/api/schedule/move' &&
-          response.request() === moves[index].request()
+          response.request() === moveRoute.request()
       );
-      await moves[index].fulfill({ json: { data: schedule } });
+      await moveRoute.fulfill({ json: { data: schedule } });
       await done;
     };
     await move(0);
@@ -251,7 +258,9 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
       expect(reads).toHaveLength(0);
       await finish(1);
       await expect.poll(() => reads.length).toBe(1);
-      await reads[0].route.fulfill({ json: { data: reads[0].snapshot } });
+      const read0 = reads[0];
+      if (!read0) throw new Error('Expected refresh read 0');
+      await read0.route.fulfill({ json: { data: read0.snapshot } });
       await expect(page.getByTestId('day-card-3')).toContainText('Third supper');
       await expect(page.getByTestId('day-card-1')).toContainText('First supper');
     } else if (scenario === 'out-of-order reads') {
@@ -261,9 +270,12 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
       await expect.poll(() => moves.length).toBe(2);
       await finish(1);
       await expect.poll(() => reads.length).toBe(2);
-      await reads[1].route.fulfill({ json: { data: reads[1].snapshot } });
+      const read1 = reads[1];
+      const read0 = reads[0];
+      if (!read0 || !read1) throw new Error('Expected refresh reads 0 and 1');
+      await read1.route.fulfill({ json: { data: read1.snapshot } });
       await expect(page.getByTestId('day-card-3')).toContainText('Third supper');
-      await reads[0].route.fulfill({ json: { data: reads[0].snapshot } });
+      await read0.route.fulfill({ json: { data: read0.snapshot } });
       await page.evaluate(
         () =>
           new Promise<void>((resolve) =>
@@ -275,8 +287,12 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
     } else {
       await finish(0);
       await expect.poll(() => reads.length).toBe(1);
+      const read0 = reads[0];
+      if (!read0) throw new Error('Expected refresh read 0');
       const remote = structuredClone(schedule);
-      remote.days![4].recipe = builders.scheduleRecipe({
+      const remoteDay4 = remote.days?.[4];
+      if (!remoteDay4) throw new Error('Expected remote day 4');
+      remoteDay4.recipe = builders.scheduleRecipe({
         id: MOCK_IDS.RECIPE_LASAGNA,
         name: 'Remote family supper',
       });
@@ -288,7 +304,7 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
         remote
       );
       await expect(page.getByTestId('day-card-4')).toContainText('Remote family supper');
-      await reads[0].route.fulfill({ json: { data: reads[0].snapshot } });
+      await read0.route.fulfill({ json: { data: read0.snapshot } });
       // A second browser turn observes the actual response/store integration.
       await page.evaluate(
         () =>
@@ -399,25 +415,29 @@ for (const refreshFails of [false, true]) {
         intent: 'swap',
       },
     ]);
-    [schedule.days![2].recipe, schedule.days![3].recipe] = [
-      schedule.days![3].recipe,
-      schedule.days![2].recipe,
-    ];
-    await moves[1].fulfill({ json: { data: schedule } });
+    const day2 = schedule.days?.[2];
+    const day3 = schedule.days?.[3];
+    if (!day2 || !day3) throw new Error('Expected schedule days 2 and 3');
+    [day2.recipe, day3.recipe] = [day3.recipe, day2.recipe];
+    const [move0, move1] = moves;
+    if (!move0 || !move1) throw new Error('Expected 2 move routes');
+    await move1.fulfill({ json: { data: schedule } });
     await expect(page.getByTestId('day-card-3')).toContainText('Third supper');
     expect(reads).toHaveLength(0);
-    await moves[0].fulfill({ status: 400, json: { message: 'Move rejected' } });
+    await move0.fulfill({ status: 400, json: { message: 'Move rejected' } });
     await expect.poll(() => reads.length).toBe(1);
+    const read0 = reads[0];
+    if (!read0) throw new Error('Expected refresh read');
     // Before the authoritative response, the newer optimistic schedule survives.
     await expect(page.getByTestId('day-card-3')).toContainText('Third supper');
     await expect(page.getByTestId('day-card-1')).toContainText('First supper');
     if (refreshFails) {
-      await reads[0].fulfill({ status: 400, json: { message: 'Refresh unavailable' } });
+      await read0.fulfill({ status: 400, json: { message: 'Refresh unavailable' } });
       await expect(page.getByTestId('toast')).toHaveText(/Impossible d’actualiser votre planning/);
       await expect(page.getByTestId('day-card-3')).toContainText('Third supper');
       await expect(page.getByTestId('day-card-1')).toContainText('First supper');
     } else {
-      await reads[0].fulfill({ json: { data: schedule } });
+      await read0.fulfill({ json: { data: schedule } });
       await expect(page.getByTestId('day-card-0')).toContainText('First supper');
       await expect(page.getByTestId('day-card-1')).toContainText('Second supper');
       await expect(page.getByTestId('day-card-3')).toContainText('Third supper');

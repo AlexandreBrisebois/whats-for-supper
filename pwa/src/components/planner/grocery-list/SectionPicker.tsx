@@ -1,4 +1,3 @@
-import React from 'react';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
 import { DEFAULT_AISLE_ORDER } from '@/lib/grocery/aisleOrder';

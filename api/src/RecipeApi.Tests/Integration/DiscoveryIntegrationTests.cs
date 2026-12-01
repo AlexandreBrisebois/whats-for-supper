@@ -5,7 +5,6 @@ using RecipeApi.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using System.Text.Json;
-using System.Net.Http.Json;
 
 namespace RecipeApi.Tests.Integration;
 

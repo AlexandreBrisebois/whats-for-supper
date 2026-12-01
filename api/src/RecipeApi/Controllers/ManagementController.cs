@@ -141,6 +141,7 @@ public class ManagementController(
         return Accepted(new { message = "Search index backfill triggered in the background." });
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record BackfillSearchRequest(bool Force = false);
 
     /// <summary>

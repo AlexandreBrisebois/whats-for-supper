@@ -1,7 +1,5 @@
 'use client';
 
-import React from 'react';
-
 /**
  * BackgroundBlobs renders the animated organic shapes used in premium pages.
  * These are fixed to the viewport and sit behind all content.

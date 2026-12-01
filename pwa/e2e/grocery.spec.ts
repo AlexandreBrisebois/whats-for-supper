@@ -46,22 +46,28 @@ test('known unitless amounts preserve shopping rows and source disclosure withou
       recipeIds: [MOCK_IDS.RECIPE_LASAGNA],
     })),
   };
-  snapshot.days[0].recipe = builders.scheduleRecipe({
+  const firstDay = snapshot.days[0];
+  if (!firstDay) throw new Error('Expected first schedule day');
+  firstDay.recipe = builders.scheduleRecipe({
     id: MOCK_IDS.RECIPE_LASAGNA,
     name: 'Family lasagna',
   });
   groceryRows.decorate(snapshot);
+  const weekStartDate = snapshot.weekStartDate;
+  if (!weekStartDate) throw new Error('Expected snapshot weekStartDate');
+  const saltItem = snapshot.groceryItems[1];
+  if (!saltItem) throw new Error('Expected second grocery item');
   // Seed an accepted check through the existing row owner; decoration alone
   // intentionally starts new rows unchecked.
-  const checked = groceryRows.mutate(snapshot.weekStartDate, 'item', {
-    rowId: snapshot.groceryItems[1].rowId,
-    weekStartDate: snapshot.weekStartDate,
-    expectedRowVersion: snapshot.groceryItems[1].rowVersion,
+  const checked = groceryRows.mutate(weekStartDate, 'item', {
+    rowId: saltItem.rowId,
+    weekStartDate,
+    expectedRowVersion: saltItem.rowVersion,
     checked: true,
     clientMutationId: '04000000-0000-4000-8000-000000000099',
   });
   expect(checked.status).toBe(200);
-  Object.assign(snapshot, groceryRows.snapshot(snapshot.weekStartDate));
+  Object.assign(snapshot, groceryRows.snapshot(weekStartDate));
   const before = structuredClone(snapshot);
   const writes: string[] = [];
   page.on('request', (request) => {
@@ -82,7 +88,7 @@ test('known unitless amounts preserve shopping rows and source disclosure withou
   await page.goto('/planner?tab=grocery');
   await page.getByTestId('grocery-tab').click();
   await expect(page.getByTestId('grocery-item-checkbox')).toHaveCount(2);
-  const salt = page.locator(`[data-row-id="${snapshot.groceryItems[1].rowId}"]`);
+  const salt = page.locator(`[data-row-id="${saltItem.rowId}"]`);
   await expect(salt).toHaveAttribute('aria-checked', 'true');
   await expect(
     page.getByTestId('grocery-item-quantity-hint').filter({ hasText: /^\(0\)$/ })
@@ -110,7 +116,7 @@ test('opaque water row controls remain independent from other buckets and the ex
     '04000000-0000-4000-8000-000000000001',
     '04000000-0000-4000-8000-000000000002',
     '04000000-0000-4000-8000-000000000003',
-  ];
+  ] as const;
   const week = '2026-05-04';
   const snapshot = {
     ...builders.scheduleDays(),
@@ -518,6 +524,7 @@ async function setupGroceryPage(
       if (route.request().method() !== 'PATCH') return route.fallback();
       const change = route.request().postDataJSON() as Record<string, unknown>;
       const current = groceryExtras[index];
+      if (!current) throw new Error(`Expected grocery extra at index ${index}`);
       const updated = {
         ...current,
         ...Object.fromEntries(
@@ -1126,8 +1133,9 @@ test.describe('Grocery List — everyday extras', () => {
     }
     const rows = page.getByTestId('grocery-extra-row');
     await expect(rows).toHaveCount(2);
-    const firstId = groceryExtras[0].id as string;
-    const secondId = groceryExtras[1].id as string;
+    const firstId = groceryExtras[0]?.id;
+    const secondId = groceryExtras[1]?.id;
+    if (!firstId || !secondId) throw new Error('Expected two grocery extras');
     const first = page.locator(`[data-testid="grocery-extra-row"][data-extra-id="${firstId}"]`);
     const second = page.locator(`[data-testid="grocery-extra-row"][data-extra-id="${secondId}"]`);
     await first.getByRole('checkbox').press('Space');

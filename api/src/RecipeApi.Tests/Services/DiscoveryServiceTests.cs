@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
@@ -16,7 +15,7 @@ public class DiscoveryServiceTests
     {
         await using var ctx = TestDbContextFactory.Create();
         var clock = new RecipeApi.Tests.Integration.DeploymentCalendarIntegrationTests.CalendarClock();
-        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager());
+        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         var publisher = new Mock<IScheduleEventPublisher>();
         var service = new DiscoveryService(ctx, publisher.Object, clock, calendar,
             TestHistoricalInterest.Create(ctx, clock, calendar));
@@ -65,7 +64,7 @@ public class DiscoveryServiceTests
     private static DiscoveryService MakeService(RecipeDbContext ctx)
         {
         var clock = new RecipeApi.Tests.Integration.DeploymentCalendarIntegrationTests.CalendarClock();
-        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager());
+        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         return new(ctx, new Mock<IScheduleEventPublisher>().Object, clock, calendar,
             TestHistoricalInterest.Create(ctx, clock, calendar));
     }

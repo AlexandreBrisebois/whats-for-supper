@@ -1,11 +1,14 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
+using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SkiaSharp;
 using Xunit;
 
 namespace RecipeApi.Tests.Controllers;
@@ -15,8 +18,8 @@ public class RecipeControllerTests : IAsyncLifetime
     private TestWebApplicationFactory _factory = null!;
     private HttpClient _client = null!;
 
-    // A minimal valid JPEG header (enough to satisfy IFormFile.Length > 0).
-    private static readonly byte[] MinimalJpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
+    // A minimal valid JPEG image (generated with SkiaSharp).
+    private static readonly byte[] MinimalJpeg = CreateSolidJpeg(16, 16);
 
     public async Task InitializeAsync()
     {
@@ -35,10 +38,7 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task CreateRecipe_Without_Images_Returns_BadRequest()
     {
-        var form    = BuildRecipeForm(rating: 2, cookedIndex: -1, includeImage: false);
-        var request = BuildPostRequest(form, familyMemberId: _factory.DefaultFamilyMemberId);
-
-        var response = await _client.SendAsync(request);
+        using var response = await SendRecipeFormAsync(rating: 2, cookedIndex: -1, includeImage: false, familyMemberId: _factory.DefaultFamilyMemberId);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -47,10 +47,7 @@ public class RecipeControllerTests : IAsyncLifetime
     public async Task CreateRecipe_With_Invalid_Rating_Returns_BadRequest()
     {
         // Rating=99 is outside [0,3] — fails [Range] model validation before reaching service.
-        var form    = BuildRecipeForm(rating: 99, cookedIndex: -1, includeImage: true);
-        var request = BuildPostRequest(form, familyMemberId: _factory.DefaultFamilyMemberId);
-
-        var response = await _client.SendAsync(request);
+        using var response = await SendRecipeFormAsync(rating: 99, cookedIndex: -1, includeImage: true, familyMemberId: _factory.DefaultFamilyMemberId);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -58,10 +55,7 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task CreateRecipe_Without_FamilyMemberHeader_Returns_BadRequest()
     {
-        var form    = BuildRecipeForm(rating: 2, cookedIndex: -1, includeImage: true);
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes") { Content = form };
-
-        var response = await _client.SendAsync(request);
+        using var response = await SendRecipeFormAsync(rating: 2, cookedIndex: -1, includeImage: true, familyMemberId: null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -71,10 +65,7 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task CreateRecipe_With_Valid_Data_Returns_Accepted_With_RecipeId()
     {
-        var form    = BuildRecipeForm(rating: 2, cookedIndex: 0, includeImage: true);
-        var request = BuildPostRequest(form, familyMemberId: _factory.DefaultFamilyMemberId);
-
-        var response = await _client.SendAsync(request);
+        using var response = await SendRecipeFormAsync(rating: 2, cookedIndex: 0, includeImage: true, familyMemberId: _factory.DefaultFamilyMemberId);
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 
@@ -95,6 +86,70 @@ public class RecipeControllerTests : IAsyncLifetime
                                           w.Parameters.Contains(recipeId.ToString()));
             Assert.NotNull(workflow);
         }
+    }
+
+    [Fact]
+    public async Task CreateRecipe_WithOversizedRotatedJpeg_StoresUprightOptimizedWebpUnder1MB()
+    {
+        // 2600x1800 raw pixels with EXIF Orientation 6 (90° CW -> upright 1800x2600 -> downscaled to 1523x2200)
+        var raw = CreateSolidJpeg(2600, 1800);
+        var rotated = InjectExifOrientation(raw, orientation: 6);
+
+        using var form = new MultipartFormDataContent();
+        using var ratingContent = new StringContent("2");
+        using var cookedContent = new StringContent("0");
+        form.Add(ratingContent, "Rating");
+        form.Add(cookedContent, "FinishedDishImageIndex");
+        using var imageContent = new ByteArrayContent(rotated);
+        imageContent.Headers.ContentType = MediaTypeHeaderValue.Parse("image/jpeg");
+        form.Add(imageContent, "files", "portrait-photo.jpg");
+
+        using var request = BuildPostRequest(form, _factory.DefaultFamilyMemberId);
+        using var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(json);
+        var recipeId = doc.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        using var storedResponse = await _client.GetAsync($"/api/recipes/{recipeId}/original/0");
+        Assert.Equal(HttpStatusCode.OK, storedResponse.StatusCode);
+        Assert.Equal("image/webp", storedResponse.Content.Headers.ContentType?.MediaType);
+
+        var storedBytes = await storedResponse.Content.ReadAsByteArrayAsync();
+        Assert.InRange(storedBytes.Length, 1, RecipeImageOptimizer.StrictMaxBytes - 1);
+
+        using var data = SKData.CreateCopy(storedBytes);
+        using var codec = SKCodec.Create(data);
+        Assert.NotNull(codec);
+        Assert.Equal(SKEncodedImageFormat.Webp, codec!.EncodedFormat);
+        Assert.Equal(SKEncodedOrigin.TopLeft, codec.EncodedOrigin);
+        Assert.Equal(1523, codec.Info.Width);
+        Assert.Equal(2200, codec.Info.Height);
+        using var decoded = SKBitmap.Decode(codec);
+        Assert.NotNull(decoded);
+    }
+
+    [Fact]
+    public async Task CreateRecipe_WithCorruptImageBytes_ReturnsBadRequest_AndPersistsNoRecipe()
+    {
+        using var form = new MultipartFormDataContent();
+        using var ratingContent = new StringContent("2");
+        using var cookedContent = new StringContent("0");
+        form.Add(ratingContent, "Rating");
+        form.Add(cookedContent, "FinishedDishImageIndex");
+        using var imageContent = new ByteArrayContent([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]);
+        imageContent.Headers.ContentType = MediaTypeHeaderValue.Parse("image/jpeg");
+        form.Add(imageContent, "files", "corrupt.jpg");
+
+        using var request = BuildPostRequest(form, _factory.DefaultFamilyMemberId);
+        using var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        Assert.Empty(await db.Recipes.AsNoTracking().ToListAsync());
     }
 
     // ── GET /api/recipes?order=explore ───────────────────────────────────────
@@ -416,9 +471,7 @@ public class RecipeControllerTests : IAsyncLifetime
     public async Task GetRecipeDetail_Returns_Recipe()
     {
         // Arrange: create a recipe
-        var form    = BuildRecipeForm(rating: 3, cookedIndex: 0, includeImage: true);
-        var create  = BuildPostRequest(form, familyMemberId: _factory.DefaultFamilyMemberId);
-        var created = await _client.SendAsync(create);
+        using var created = await SendRecipeFormAsync(rating: 3, cookedIndex: 0, includeImage: true, familyMemberId: _factory.DefaultFamilyMemberId);
         Assert.Equal(HttpStatusCode.Accepted, created.StatusCode);
 
         var createJson = await created.Content.ReadAsStringAsync();
@@ -857,22 +910,28 @@ public class RecipeControllerTests : IAsyncLifetime
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private MultipartFormDataContent BuildRecipeForm(int rating, int cookedIndex, bool includeImage)
+    private async Task<HttpResponseMessage> SendRecipeFormAsync(
+        int rating, int cookedIndex, bool includeImage, Guid? familyMemberId)
     {
-        var form = new MultipartFormDataContent();
-        form.Add(new StringContent(rating.ToString()),      "Rating");
-        form.Add(new StringContent(cookedIndex.ToString()), "FinishedDishImageIndex");
+        using var form = new MultipartFormDataContent();
+        using var ratingContent = new StringContent(rating.ToString());
+        using var cookedContent = new StringContent(cookedIndex.ToString());
+        form.Add(ratingContent, "Rating");
+        form.Add(cookedContent, "FinishedDishImageIndex");
 
-        if (includeImage)
+        using var imageContent = includeImage ? new ByteArrayContent(MinimalJpeg) : null;
+        if (imageContent is not null)
         {
-            var imageContent = new ByteArrayContent(MinimalJpeg);
             imageContent.Headers.ContentType = MediaTypeHeaderValue.Parse("image/jpeg");
             // Field name must match the controller's parameter name ("files")
             // because [FromForm] IFormFileCollection binds by name.
             form.Add(imageContent, "files", "test.jpg");
         }
 
-        return form;
+        using var request = familyMemberId is { } memberId
+            ? BuildPostRequest(form, familyMemberId: memberId)
+            : new HttpRequestMessage(HttpMethod.Post, "/api/recipes") { Content = form };
+        return await _client.SendAsync(request);
     }
 
     private static HttpRequestMessage BuildPostRequest(
@@ -884,5 +943,47 @@ public class RecipeControllerTests : IAsyncLifetime
         };
         request.Headers.Add("X-Family-Member-Id", familyMemberId.ToString());
         return request;
+    }
+
+    private static byte[] CreateSolidJpeg(int width, int height)
+    {
+        using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(new SKColor(245, 240, 230));
+        using var image = SKImage.FromBitmap(bitmap);
+        using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, 90);
+        return encoded.ToArray();
+    }
+
+    private static byte[] InjectExifOrientation(byte[] jpegBytes, ushort orientation)
+    {
+        using var tiff = new MemoryStream();
+        using var bw = new BinaryWriter(tiff);
+        bw.Write((byte)'I');
+        bw.Write((byte)'I');
+        bw.Write((ushort)42);
+        bw.Write((uint)8);
+        bw.Write((ushort)1);
+        bw.Write((ushort)0x0112);
+        bw.Write((ushort)3);
+        bw.Write((uint)1);
+        bw.Write(orientation);
+        bw.Write((ushort)0);
+        bw.Write((uint)0);
+
+        var tiffBytes = tiff.ToArray();
+        var exifHeader = Encoding.ASCII.GetBytes("Exif\0\0");
+        var segmentLength = checked((ushort)(2 + exifHeader.Length + tiffBytes.Length));
+
+        using var output = new MemoryStream();
+        output.Write(jpegBytes, 0, 2);
+        output.WriteByte(0xFF);
+        output.WriteByte(0xE1);
+        output.WriteByte((byte)(segmentLength >> 8));
+        output.WriteByte((byte)(segmentLength & 0xFF));
+        output.Write(exifHeader, 0, exifHeader.Length);
+        output.Write(tiffBytes, 0, tiffBytes.Length);
+        output.Write(jpegBytes, 2, jpegBytes.Length - 2);
+        return output.ToArray();
     }
 }

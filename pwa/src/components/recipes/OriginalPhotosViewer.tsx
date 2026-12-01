@@ -106,9 +106,12 @@ export function OriginalPhotosViewer({
   const handleTouchMove = useCallback(
     (e: React.TouchEvent) => {
       if (e.touches.length === 2) {
+        const firstTouch = e.touches[0];
+        const secondTouch = e.touches[1];
+        if (!firstTouch || !secondTouch) return;
         const distance = Math.hypot(
-          e.touches[0].pageX - e.touches[1].pageX,
-          e.touches[0].pageY - e.touches[1].pageY
+          firstTouch.pageX - secondTouch.pageX,
+          firstTouch.pageY - secondTouch.pageY
         );
 
         if (lastPinchDistance !== null) {

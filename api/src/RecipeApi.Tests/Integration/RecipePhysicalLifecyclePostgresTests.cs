@@ -1,4 +1,3 @@
-using RecipeApi.Tests.Infrastructure;
 using System.Data.Common;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;

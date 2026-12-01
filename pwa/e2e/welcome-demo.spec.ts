@@ -75,7 +75,8 @@ test('private synthetic secret never appears in HTML, RSC or client assets', asy
   }
   const assets = new Set<string>();
   page.on('response', (response) => {
-    if (response.url().includes('/_next/static/') && response.url().split('?')[0].endsWith('.js'))
+    const assetPath = response.url().split('?')[0] ?? '';
+    if (response.url().includes('/_next/static/') && assetPath.endsWith('.js'))
       assets.add(response.url());
   });
   await page.goto('/welcome');
@@ -180,7 +181,7 @@ test('compact band and dialog retain native keyboard controls, contrast and larg
             const c = v / 255;
             return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
           })
-          .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+          .reduce((sum, c, i) => sum + c * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
       const style = getComputedStyle(node),
         a = l(rgb(style.color)),
         b = l(rgb(style.backgroundColor));
@@ -407,7 +408,7 @@ test.describe('Beta context', () => {
               const c = x / 255;
               return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
             })
-            .reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
+            .reduce((a, x, i) => a + x * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
         const s = getComputedStyle(node),
           a = lum(rgb(s.color)),
           b = lum(rgb(s.backgroundColor));

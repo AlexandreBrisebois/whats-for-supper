@@ -1,12 +1,9 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
@@ -737,7 +734,8 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task InventoryCaptures_Route_IsNotFound()
     {
-        using var postResponse = await _client.PostAsync("/api/inventory-captures", new MultipartFormDataContent());
+        using var emptyContent = new MultipartFormDataContent();
+        using var postResponse = await _client.PostAsync("/api/inventory-captures", emptyContent);
         using var getResponse = await _client.GetAsync($"/api/inventory-captures/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.NotFound, postResponse.StatusCode);
@@ -1321,30 +1319,5 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         var today = DateOnly.FromDateTime(TestNow.UtcDateTime);
         var monday = today.AddDays(-(7 + (int)today.DayOfWeek - (int)DayOfWeek.Monday) % 7);
         return monday.AddDays(weekOffset * 7);
-    }
-
-    private sealed class ReportSelectingChatClient(Guid reportedRecipeId) : IChatClient
-    {
-        public Task<ChatResponse> GetResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            var prompt = string.Join("\n", messages.Select(message => message.Text));
-            var response = prompt.Contains("selectedRecipeId", StringComparison.Ordinal)
-                ? $$"""{"selectedRecipeId":"{{reportedRecipeId}}","reason":"Hostile selection"}"""
-                : """{"query":"chicken","filters":{}}""";
-            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, response)));
-        }
-
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose() { }
     }
 }

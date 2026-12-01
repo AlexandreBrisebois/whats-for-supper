@@ -50,9 +50,12 @@ test('two household shoppers observe extra mutations and reconnect recovers a mi
     browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } }),
   ]);
   try {
-    for (let index = 0; index < contexts.length; index++)
-      await prepare(contexts[index], members[index]);
-    const [first, second] = await Promise.all(contexts.map((context) => context.newPage()));
+    const [firstContext, secondContext] = contexts;
+    const [firstMember, secondMember] = members;
+    if (!firstMember || !secondMember) throw new Error('Expected 2 live grocery extras members');
+    await prepare(firstContext, firstMember);
+    await prepare(secondContext, secondMember);
+    const [first, second] = await Promise.all([firstContext.newPage(), secondContext.newPage()]);
     for (const page of [first, second]) {
       await page.clock.setFixedTime(new Date('2026-10-20T12:00:00Z'));
       await page.goto('/planner?weekOffset=0&referenceWeekStartDate=2026-10-19');

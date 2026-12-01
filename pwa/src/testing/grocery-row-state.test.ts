@@ -28,6 +28,7 @@ function fixture() {
   const mutationId = () => `05000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}`;
   const check = (value: boolean) => {
     const row = state.snapshot(week).groceryItems[0];
+    if (!row) throw new Error('Expected grocery row in snapshot');
     const body = {
       rowId: row.rowId,
       expectedRowVersion: row.rowVersion,
@@ -132,9 +133,9 @@ it('updates server presentation without changing demand versions, checks or rece
   const after = f.state.snapshot(week);
   expect(after.groceryListVersion).toBe(before.groceryListVersion);
   expect(after.groceryState).toEqual(before.groceryState);
-  expect(after.groceryItems[0].rowVersion).toBe(before.groceryItems[0].rowVersion);
+  expect(after.groceryItems[0]?.rowVersion).toBe(before.groceryItems[0]?.rowVersion);
   expect(after.presentationVersion).toBe('8');
-  expect(after.groceryItems[0].displayLabels.fr).toBe('Oignon');
+  expect(after.groceryItems[0]?.displayLabels.fr).toBe('Oignon');
   const replay = f.state.mutate(week, 'item', receipt) as any;
   expect(replay.status).toBe(200);
   expect(replay.json.listVersion).toBe((original as any).json.listVersion);
@@ -150,6 +151,7 @@ it.each(['item', 'bulk'] as const)(
     f.project(scalarQuantity(50));
     const before = f.state.snapshot(week);
     const row = before.groceryItems[0];
+    if (!row) throw new Error('Expected grocery row before mutation');
     const body =
       kind === 'item'
         ? {
@@ -179,7 +181,7 @@ it.each(['item', 'bulk'] as const)(
     const fresh = {
       ...body,
       clientMutationId: f.mutationId(),
-      expectedRowVersion: restored.groceryItems[0].rowVersion,
+      expectedRowVersion: restored.groceryItems[0]?.rowVersion,
       expectedListVersion: restored.groceryListVersion,
     };
     expect(f.state.mutate(week, kind, fresh)).toMatchObject({

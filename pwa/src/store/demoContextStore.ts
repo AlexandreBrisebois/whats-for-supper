@@ -45,6 +45,3 @@ export function acknowledgeContext(mode: ContextMode) {
     /* Share visit memory even without persistence. */
   }
 }
-
-export const readDemoContextAcknowledgement = () => readContextAcknowledgement('demo');
-export const acknowledgeDemoContext = () => acknowledgeContext('demo');

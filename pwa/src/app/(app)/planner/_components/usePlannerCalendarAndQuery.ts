@@ -278,8 +278,9 @@ export function usePlannerCalendarAndQuery({
   const handleNextWeek = () => navigateToWeekOffset(currentWeekOffset + 1);
 
   const weekIsPast = useMemo(() => {
-    if (schedule.length < 7) return false;
-    return (schedule[6].date ?? '') < (useTodayStore.getState().calendar?.today ?? '');
+    const lastDay = schedule.length >= 7 ? schedule[6] : undefined;
+    if (!lastDay) return false;
+    return (lastDay.date ?? '') < (useTodayStore.getState().calendar?.today ?? '');
   }, [schedule]);
   const canOpenVoting = !weekIsPast && (status === 0 || status === 2);
 

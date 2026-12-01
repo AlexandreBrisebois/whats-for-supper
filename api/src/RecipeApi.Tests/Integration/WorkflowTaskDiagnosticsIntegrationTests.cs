@@ -1,6 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
 using RecipeApi.Models;
@@ -99,11 +97,13 @@ public class WorkflowTaskDiagnosticsIntegrationTests : IAsyncLifetime
         return (instanceId, taskId);
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed class WorkflowTaskDiagnosticsEnvelope
     {
         public WorkflowTaskDiagnosticsResponse? Data { get; init; }
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed class WorkflowTaskDiagnosticsResponse
     {
         public Guid TaskId { get; init; }

@@ -139,7 +139,7 @@ describe('discoveryStore — applyVoteUpdate', () => {
     useDiscoveryStore.getState().setStack([makeRecipe('r1')]);
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'not-here', voteCount: 1 });
     expect(useDiscoveryStore.getState().discoveryStack).toHaveLength(1);
-    expect(useDiscoveryStore.getState().discoveryStack[0].hasFamilyInterest).toBe(false);
+    expect(useDiscoveryStore.getState().discoveryStack[0]?.hasFamilyInterest).toBe(false);
   });
 
   it('moves a position-2 card up to position-1 (not position-0)', () => {
@@ -153,7 +153,7 @@ describe('discoveryStore — applyVoteUpdate', () => {
     // Moved up by 2 from index 2 → target is max(1, 2-2) = max(1, 0) = 1
     expect(newIdx).toBe(1);
     // Position 0 must still be r0
-    expect(stack[0].id).toBe('r0');
+    expect(stack[0]?.id).toBe('r0');
   });
 
   it('moves a position-3 card up by 2 to position-1', () => {
@@ -165,7 +165,7 @@ describe('discoveryStore — applyVoteUpdate', () => {
     const newIdx = stack.findIndex((r) => r.id === 'r3');
     // max(1, 3-2) = max(1, 1) = 1
     expect(newIdx).toBe(1);
-    expect(stack[0].id).toBe('r0');
+    expect(stack[0]?.id).toBe('r0');
   });
 
   it('does NOT move the position-0 card (top card is locked)', () => {
@@ -173,8 +173,8 @@ describe('discoveryStore — applyVoteUpdate', () => {
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'r0', voteCount: 1 });
     const stack = useDiscoveryStore.getState().discoveryStack;
     // r0 stays at position 0
-    expect(stack[0].id).toBe('r0');
-    expect(stack[0].hasFamilyInterest).toBe(true);
+    expect(stack[0]?.id).toBe('r0');
+    expect(stack[0]?.hasFamilyInterest).toBe(true);
   });
 
   it('re-ranks a position-4+ card across the full tail while keeping the front locked', () => {
@@ -187,9 +187,9 @@ describe('discoveryStore — applyVoteUpdate', () => {
     ]);
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'r4', voteCount: 1 });
     const stack = useDiscoveryStore.getState().discoveryStack;
-    expect(stack[1].id).toBe('r4');
-    expect(stack[1].hasFamilyInterest).toBe(true);
-    expect(stack[0].id).toBe('r0');
+    expect(stack[1]?.id).toBe('r4');
+    expect(stack[1]?.hasFamilyInterest).toBe(true);
+    expect(stack[0]?.id).toBe('r0');
   });
 });
 

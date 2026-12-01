@@ -132,7 +132,7 @@ export function usePlannerSlotActions({
 
   const handleRemoveRecipe = async () => {
     if (pivotDayIndex === null) return;
-    const date = schedule[pivotDayIndex].date;
+    const date = schedule[pivotDayIndex]?.date;
     if (!date) return;
     closeOverlay();
     useWeekStore.getState().removeRecipe(pivotDayIndex, date);

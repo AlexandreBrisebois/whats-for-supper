@@ -1,7 +1,6 @@
 import { apiClient } from './api-client';
 import type { FamilyPostRequestBody } from './generated/api/family/index';
 import type { PreferencesPutRequestBody } from './generated/api/family/item/preferences/index';
-import { Locale, DEFAULT_LOCALE } from '@/lib/i18n';
 
 export type FamilyMember = {
   id: string;

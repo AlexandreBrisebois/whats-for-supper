@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using RecipeApi.Services;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +15,7 @@ using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests
 
 namespace RecipeApi.Tests.Integration;
 
-public partial class OnlineRecoveryPostgresTests : IAsyncLifetime
+public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = "wfs_recovery_test_" + Guid.NewGuid().ToString("N");
     private readonly string backup = Path.Combine(Path.GetTempPath(), "wfs-recovery-backup-" + Guid.NewGuid().ToString("N"));
@@ -29,14 +28,14 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         settings.Database = database;
         connection = settings.ConnectionString;
         await using var sql = new NpgsqlConnection(connection);
         await sql.OpenAsync();
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-        await new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")), sql).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
         app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
         {
             ["Tests:PostgresConnectionString"] = connection,
@@ -51,10 +50,24 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime
         if (app is not null) await app.DisposeAsync();
         if (admin is not null)
         {
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
             await admin.DisposeAsync();
+            admin = null!;
         }
         if (Directory.Exists(backup)) Directory.Delete(backup, true);
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        admin?.Dispose();
+        admin = null!;
     }
 
     [PostgresTheory]
@@ -85,7 +98,7 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime
         await db.Database.ExecuteSqlRawAsync("DROP VIEW vw_discovery_recipes; ALTER TABLE recipes DROP COLUMN servings");
         var snapshot = await scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>().CaptureAsync(CancellationToken.None);
         await db.Database.ExecuteSqlRawAsync("ALTER TABLE recipes ADD COLUMN servings integer CONSTRAINT recipes_servings_check CHECK (servings IS NULL OR servings > 0)");
-        await db.Database.ExecuteSqlRawAsync(RecipeServingsPostgresTests.DiscoveryViewDdl());
+        await PostgresScript.ExecuteAsync(db, RecipeServingsPostgresTests.DiscoveryViewDdl());
         await db.Database.ExecuteSqlRawAsync("UPDATE recipes SET servings=4");
         using var client = app.CreateAuthenticatedClient();
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null)).StatusCode);
@@ -219,7 +232,7 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime
         var originalRoot = scope.ServiceProvider.GetRequiredService<RecipesRootResolver>().Root;
         Directory.Delete(originalRoot, true);
         var targetDatabase = database + "_target";
-        await new NpgsqlCommand($"CREATE DATABASE {targetDatabase}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, targetDatabase);
         try
         {
             var targetConnection = new NpgsqlConnectionStringBuilder(connection) { Database = targetDatabase }.ConnectionString;
@@ -228,7 +241,7 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime
                 await sql.OpenAsync();
                 var root = new DirectoryInfo(AppContext.BaseDirectory);
                 while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-                await new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")), sql).ExecuteNonQueryAsync();
+                await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
             }
             await using var target = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
             {
@@ -253,7 +266,7 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime
             Assert.NotNull(await targetScope.ServiceProvider.GetRequiredService<IStorageProvider>().LoadAsync("recipes", recipe.Id + "/recipe.json"));
             Assert.False(Directory.Exists(originalRoot));
         }
-        finally { await new NpgsqlCommand($"DROP DATABASE IF EXISTS {targetDatabase} WITH (FORCE)", admin).ExecuteNonQueryAsync(); }
+        finally { await PostgresScript.DropDatabaseAsync(admin, targetDatabase); }
     }
 
     [PostgresTheory]
@@ -453,7 +466,8 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime
         Assert.Equal("pepper,\nred", (await db.IngredientCategories.SingleAsync()).NormalizedKey);
         Assert.Equal(0.875, (await db.IngredientCategories.SingleAsync()).Confidence);
         var plan = await db.WeeklyPlans.SingleAsync();
-        Assert.True(JsonDocument.Parse(plan.GroceryState).RootElement.GetProperty("water").GetBoolean());
+        using var groceryState = JsonDocument.Parse(plan.GroceryState);
+        Assert.True(groceryState.RootElement.GetProperty("water").GetBoolean());
         Assert.True(plan.RequiresRoundIdentity);
         Assert.NotEqual(oldRound, plan.VotingRoundId);
         Assert.Null(plan.LastClosedRoundId);

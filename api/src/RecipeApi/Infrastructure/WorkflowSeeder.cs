@@ -1,4 +1,3 @@
-using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Infrastructure;
 

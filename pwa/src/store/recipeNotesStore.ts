@@ -18,9 +18,12 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const writes = new Map<string, Promise<void>>();
 
 function patch(id: string, changes: Partial<RecipeNotesDraft>) {
-  useRecipeNotesStore.setState((state) => ({
-    drafts: { ...state.drafts, [id]: { ...state.drafts[id], ...changes } },
-  }));
+  useRecipeNotesStore.setState((state) => {
+    const prev = state.drafts[id] ?? { text: '', acknowledged: null, status: 'idle' as const };
+    return {
+      drafts: { ...state.drafts, [id]: { ...prev, ...changes } },
+    };
+  });
 }
 
 function cancelTimer(id: string) {

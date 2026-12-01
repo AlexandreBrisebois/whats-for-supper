@@ -17,9 +17,15 @@ console.log(`🔧 Fixing Kiota imports in ${targetDir}...`);
 
 walkDir(targetDir, (filePath) => {
   if (filePath.endsWith('.ts')) {
-    let content = fs.readFileSync(filePath, 'utf8');
+    const content = fs.readFileSync(filePath, 'utf8');
     // Replace .js' or .js"; with ' or ";
-    const newContent = content.replace(/\.js(['"])/g, '$1');
+    let newContent = content.replace(/\.js(['"])/g, '$1');
+    if (
+      !newContent.startsWith('// @ts-nocheck\n') &&
+      !newContent.startsWith('// @ts-nocheck\r\n')
+    ) {
+      newContent = `// @ts-nocheck\n${newContent}`;
+    }
     if (content !== newContent) {
       fs.writeFileSync(filePath, newContent, 'utf8');
       console.log(`  ✅ Fixed: ${path.relative(targetDir, filePath)}`);

@@ -7,7 +7,10 @@ import { beginGroceryIntent, finishGroceryIntent } from '@/lib/grocery/rowState'
 const week = '2026-05-04';
 const epoch = 'c87604be-598c-4a36-9c38-9f04a248dc73';
 const restoredEpoch = 'bc34397f-b8b6-487f-9d4d-74da9b7cbf66';
-const row = builders.groceryItems(['Source onion'])[0];
+const firstRow = builders.groceryItems(['Source onion'])[0];
+if (!firstRow?.rowId) throw new Error('Expected grocery row fixture with rowId');
+const row = firstRow;
+const rowId = firstRow.rowId;
 const snapshot = (
   presentationVersion: string,
   label: string,
@@ -17,7 +20,7 @@ const snapshot = (
   weekStartDate: week,
   groceryListVersion: listVersion,
   groceryItems: [{ ...row, displayLabels: { en: label, fr: 'Oignon' } }],
-  groceryState: { [row.rowId!]: true },
+  groceryState: { [rowId]: true },
   presentationVersion,
   presentationEpoch,
 });
@@ -40,43 +43,47 @@ describe('independent grocery presentation fence', () => {
     const store = useWeekStore.getState();
     expect(store.applyGrocerySnapshot(snapshot('9007199254740993', 'Current onion'))).toBe(true);
     expect(store.applyGrocerySnapshot(snapshot('9007199254740992', 'Old onion'))).toBe(false);
-    expect(useWeekStore.getState().groceryItems[0].displayLabels?.en).toBe('Current onion');
-    expect(usePlannerStore.getState().groceryState[row.rowId!]).toBe(true);
+    expect(useWeekStore.getState().groceryItems[0]?.displayLabels?.en).toBe('Current onion');
+    expect(usePlannerStore.getState().groceryState[rowId]).toBe(true);
   });
 
   it('applies newer check/demand state without downgrading an unchanged row label', () => {
     const store = useWeekStore.getState();
     store.applyGrocerySnapshot(snapshot('8', 'Current onion'));
     const newerDemand = snapshot('7', 'Old onion', '2');
-    newerDemand.groceryState[row.rowId!] = false;
+    newerDemand.groceryState[rowId] = false;
     expect(store.applyGrocerySnapshot(newerDemand)).toBe(true);
     expect(useWeekStore.getState().groceryListVersion).toBe('2');
-    expect(useWeekStore.getState().groceryItems[0].displayLabels?.en).toBe('Current onion');
-    expect(usePlannerStore.getState().groceryState[row.rowId!]).toBe(false);
+    expect(useWeekStore.getState().groceryItems[0]?.displayLabels?.en).toBe('Current onion');
+    expect(usePlannerStore.getState().groceryState[rowId]).toBe(false);
   });
 
   it('keeps the newer category section while accepting a later demand response', () => {
     const current = snapshot('8', 'Current onion');
-    Object.assign(current.groceryItems[0], {
+    const currentItem = current.groceryItems[0];
+    if (!currentItem) throw new Error('Expected current grocery item');
+    Object.assign(currentItem, {
       section: 'Produce',
       categoryStatus: 'resolved',
       categoryRevision: 'new-revision',
     });
     useWeekStore.getState().applyGrocerySnapshot(current);
     const delayed = snapshot('7', 'Old onion', '2');
-    Object.assign(delayed.groceryItems[0], {
+    const delayedItem = delayed.groceryItems[0];
+    if (!delayedItem) throw new Error('Expected delayed grocery item');
+    Object.assign(delayedItem, {
       section: 'Grocery',
       categoryStatus: 'conflict',
       categoryRevision: 'old-revision',
     });
-    delayed.groceryState[row.rowId!] = false;
+    delayed.groceryState[rowId] = false;
     expect(useWeekStore.getState().applyGrocerySnapshot(delayed)).toBe(true);
     expect(useWeekStore.getState().groceryItems[0]).toMatchObject({
       section: 'Produce',
       categoryStatus: 'resolved',
       categoryRevision: 'new-revision',
     });
-    expect(usePlannerStore.getState().groceryState[row.rowId!]).toBe(false);
+    expect(usePlannerStore.getState().groceryState[rowId]).toBe(false);
   });
 
   it('requires a fresh read fence to establish an opaque changed epoch', () => {
@@ -93,7 +100,7 @@ describe('independent grocery presentation fence', () => {
         expectedPresentationEpoch: epoch,
       })
     ).toBe(false);
-    expect(useWeekStore.getState().groceryItems[0].displayLabels?.en).toBe('Restored');
+    expect(useWeekStore.getState().groceryItems[0]?.displayLabels?.en).toBe('Restored');
   });
 
   it.each(['1', '9'])(
@@ -102,12 +109,12 @@ describe('independent grocery presentation fence', () => {
       const store = useWeekStore.getState();
       store.applyGrocerySnapshot(snapshot('8', 'Before restore', '9'));
       const restored = snapshot('1', 'Restored', listVersion, restoredEpoch);
-      restored.groceryState[row.rowId!] = false;
+      restored.groceryState[rowId] = false;
       expect(store.applyGrocerySnapshot(restored)).toBe(false);
       expect(store.applyGrocerySnapshot(restored, { expectedPresentationEpoch: epoch })).toBe(true);
       expect(useWeekStore.getState().groceryListVersion).toBe(listVersion);
-      expect(useWeekStore.getState().groceryItems[0].displayLabels?.en).toBe('Restored');
-      expect(usePlannerStore.getState().groceryState[row.rowId!]).toBe(false);
+      expect(useWeekStore.getState().groceryItems[0]?.displayLabels?.en).toBe('Restored');
+      expect(usePlannerStore.getState().groceryState[rowId]).toBe(false);
       expect(store.applyGrocerySnapshot(snapshot('9', 'Late pre-restore', '10'))).toBe(false);
     }
   );
@@ -141,16 +148,16 @@ describe('independent grocery presentation fence', () => {
 it('retires pre-restore optimistic checks only when a changed epoch is authoritatively accepted', () => {
   const store = useWeekStore.getState();
   const original = snapshot('8', 'Before restore', '9');
-  original.groceryState[row.rowId!] = false;
+  original.groceryState[rowId] = false;
   store.applyGrocerySnapshot(original);
-  const token = beginGroceryIntent(week, row.rowId!, true);
+  const token = beginGroceryIntent(week, rowId, true);
   try {
     const restored = snapshot('1', 'Restored', '1', restoredEpoch);
-    restored.groceryState[row.rowId!] = false;
+    restored.groceryState[rowId] = false;
     expect(store.applyGrocerySnapshot(restored)).toBe(false);
     expect(store.applyGrocerySnapshot(restored, { expectedPresentationEpoch: epoch })).toBe(true);
-    expect(usePlannerStore.getState().groceryState[row.rowId!]).toBe(false);
+    expect(usePlannerStore.getState().groceryState[rowId]).toBe(false);
   } finally {
-    finishGroceryIntent(week, row.rowId!, token);
+    finishGroceryIntent(week, rowId, token);
   }
 });

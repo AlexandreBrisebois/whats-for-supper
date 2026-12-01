@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using RecipeApi.Tests.Integration;
 using Xunit;
 
@@ -43,7 +44,9 @@ public class DeploymentCalendarTests
     [InlineData("2026-11-01T06:30:00Z", "2026-11-01", "2026-11-02T05:00:00Z")]
     public void DstBoundaries_PreserveCivilDatesAndNextMidnight(string instant, string today, string next)
     {
-        var configuration = new Microsoft.Extensions.Configuration.ConfigurationManager { ["Calendar:TimeZone"] = "America/Toronto" };
+        var configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Calendar:TimeZone"] = "America/Toronto" })
+            .Build();
         var calendar = new RecipeApi.Services.DeploymentCalendar(configuration);
         var context = calendar.Capture(DateTimeOffset.Parse(instant));
         Assert.Equal(DateOnly.Parse(today), context.Today);
@@ -75,7 +78,7 @@ public class DeploymentCalendarTests
         Assert.Contains("America/Toronto", taskfile);
         Assert.Contains("Calendar__TimeZone:", taskfile);
 
-        var unconfigured = new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager());
+        var unconfigured = new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         Assert.Equal("UTC", unconfigured.Capture(DateTimeOffset.UtcNow).TimeZone);
     }
 

@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { calendarTime } from '@/lib/deployment-calendar';
 import { useTodayStore } from '@/store/todayStore';
-import { useFamilyStore } from '@/store/familyStore';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
 import { useWeekStore } from '@/store/weekStore';
 
@@ -397,9 +396,12 @@ describe('RecipesPage', () => {
 
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
     expect(mocks.librarySummaryGet).toHaveBeenCalledTimes(1);
-    expect(mocks.librarySummaryGet.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.recipesGet.mock.invocationCallOrder[0]
-    );
+    const summaryOrder = mocks.librarySummaryGet.mock.invocationCallOrder[0];
+    const recipesOrder = mocks.recipesGet.mock.invocationCallOrder[0];
+    expect(summaryOrder).toBeDefined();
+    expect(recipesOrder).toBeDefined();
+    if (summaryOrder === undefined || recipesOrder === undefined) return;
+    expect(summaryOrder).toBeLessThan(recipesOrder);
     expect(mocks.searchRecipes).not.toHaveBeenCalled();
     expect(screen.queryByTestId('recipe-search-input')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /search/i })).toHaveAttribute(
@@ -414,7 +416,10 @@ describe('RecipesPage', () => {
       'browse-view-list',
       'recycle-bin-entry',
     ].map((id) => screen.getByTestId(id));
-    expect(toolbar.map((element) => element.compareDocumentPosition(toolbar[0]))).toEqual([
+    const [firstToolbarItem] = toolbar;
+    expect(firstToolbarItem).toBeDefined();
+    if (!firstToolbarItem) return;
+    expect(toolbar.map((element) => element.compareDocumentPosition(firstToolbarItem))).toEqual([
       0, 2, 2, 2, 2, 2,
     ]);
     expect(screen.queryByTestId('browse-all-exit')).not.toBeInTheDocument();
@@ -878,7 +883,7 @@ describe('RecipesPage', () => {
       expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Third match')
     );
     expect(mocks.searchRecipes).toHaveBeenCalledTimes(3);
-    expect(mocks.searchRecipes.mock.calls[1][0]).toEqual(mocks.searchRecipes.mock.calls[2][0]);
+    expect(mocks.searchRecipes.mock.calls[1]?.[0]).toEqual(mocks.searchRecipes.mock.calls[2]?.[0]);
   });
 
   it('returns to scoped Explore when the last text criterion is cleared', async () => {
@@ -1063,7 +1068,7 @@ describe('RecipesPage', () => {
     fireEvent.click(action);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Read unavailable'));
     expect(mocks.assignRecipeToDay).toHaveBeenCalledTimes(1);
-    const snapshot = await mocks.getSchedule.mock.results[0].value;
+    const snapshot = await mocks.getSchedule.mock.results[0]?.value;
     mocks.getSchedule.mockResolvedValue({
       ...snapshot,
       days: snapshot.days.map((day: any, i: number) =>

@@ -107,7 +107,7 @@ export function PlannerHeader({
                   ></span>
                 </span>
               )}
-              {schedule.length >= 7
+              {schedule.length >= 7 && schedule[0] && schedule[6]
                 ? (() => {
                     const start = new Date(schedule[0].date ?? '');
                     const end = new Date(schedule[6].date ?? '');

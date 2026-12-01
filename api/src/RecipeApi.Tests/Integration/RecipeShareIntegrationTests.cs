@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,7 +72,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
             }
         }
 
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
         request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
 
         var response = await _client.SendAsync(request);
@@ -156,7 +155,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
             await store.SaveHeroImageAsync(recipeId, new MemoryStream(MinimalJpeg));
         }
 
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
         request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
 
         var response = await _client.SendAsync(request);
@@ -200,7 +199,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
             await store.SaveHeroImageAsync(recipeId, new MemoryStream(MinimalJpeg));
         }
 
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
         request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
 
         var response = await _client.SendAsync(request);
@@ -241,7 +240,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
             // NOTE: We do NOT save a hero image here.
         }
 
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
         request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
 
         var response = await _client.SendAsync(request);
@@ -254,7 +253,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ImportBundle_WithUnsupportedVersion_ReturnsBadRequest()
     {
-        var request = BuildBundleRequest(
+        using var request = BuildBundleRequest(
             new
             {
                 version = "99.0",
@@ -286,7 +285,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ImportBundle_WithMalformedPayload_ReturnsBadRequest()
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")
         {
             Content = new StringContent("""{"version":"1.0","recipe":null}""", Encoding.UTF8, "application/json"),
         };
@@ -300,7 +299,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ImportBundle_WithValidPayload_CreatesReadyRecipe_AndPreservesSynthesizedFlag()
     {
-        var request = BuildBundleRequest(
+        using var request = BuildBundleRequest(
             new
             {
                 version = "1.0",
@@ -379,7 +378,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ImportBundle_RestoresNotesAndRating_WhenPresentInBundle()
     {
-        var request = BuildBundleRequest(
+        using var request = BuildBundleRequest(
             new
             {
                 version = "1.0",
@@ -428,7 +427,15 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         {
             Content = JsonContent.Create(body),
         };
-        request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
-        return request;
+        try
+        {
+            request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
+            return request;
+        }
+        catch
+        {
+            request.Dispose();
+            throw;
+        }
     }
 }

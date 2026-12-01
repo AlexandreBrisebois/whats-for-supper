@@ -24,14 +24,15 @@ public class DemoWorkflowSeeder(
     public async Task<DemoScheduleResult> EnsureNextAsync(Guid? currentInstance, CancellationToken ct)
     {
         if (!demoMode.Enabled) return new("disabled", "DEMO_DISABLED");
-        NpgsqlConnection? scheduling = null;
+        await using var scheduling = db.Database.IsNpgsql()
+            ? new NpgsqlConnection(db.Database.GetConnectionString())
+            : null;
         var locked = false;
         try
         {
             // This session lock spans shared workflow acceptance without nesting its transaction.
-            if (db.Database.IsNpgsql())
+            if (scheduling is not null)
             {
-                scheduling = new NpgsqlConnection(db.Database.GetConnectionString());
                 await scheduling.OpenAsync(ct);
                 await using var command = new NpgsqlCommand("SELECT pg_advisory_lock(244003)", scheduling) { CommandTimeout = 5 };
                 await command.ExecuteNonQueryAsync(ct);
@@ -76,17 +77,10 @@ public class DemoWorkflowSeeder(
         }
         finally
         {
-            if (scheduling is not null)
+            if (locked && scheduling is not null)
             {
-                try
-                {
-                    if (locked)
-                    {
-                        await using var command = new NpgsqlCommand("SELECT pg_advisory_unlock(244003)", scheduling);
-                        await command.ExecuteNonQueryAsync(CancellationToken.None);
-                    }
-                }
-                finally { await scheduling.DisposeAsync(); }
+                await using var command = new NpgsqlCommand("SELECT pg_advisory_unlock(244003)", scheduling);
+                await command.ExecuteNonQueryAsync(CancellationToken.None);
             }
         }
     }

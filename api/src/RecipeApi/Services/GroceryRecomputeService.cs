@@ -470,14 +470,6 @@ public partial class GroceryRecomputeService(
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    /// <summary>Returns the Monday of the week containing <paramref name="date"/>.</summary>
-    private static DateOnly GetMonday(DateOnly date)
-    {
-        // DayOfWeek: Sunday=0, Monday=1, ..., Saturday=6
-        var daysFromMonday = ((int)date.DayOfWeek - 1 + 7) % 7;
-        return date.AddDays(-daysFromMonday);
-    }
-
     internal static string[] CategoryKeys(string name) => new[] { IngredientNormalizer.Normalize(name), LegacyNormalize(name) }
         .Where(key => !string.IsNullOrWhiteSpace(key)).Distinct(StringComparer.Ordinal).ToArray();
 
@@ -495,64 +487,6 @@ public partial class GroceryRecomputeService(
         }
 
         return string.Join(' ', stripped.ToString().ToLowerInvariant().Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-    }
-
-    private static List<GroceryLineItemDto> DeserializeGroceryItems(string? json)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize<List<GroceryLineItemDto>>(json ?? "[]") ?? [];
-        }
-        catch (JsonException)
-        {
-            return [];
-        }
-    }
-
-    private static Dictionary<string, bool> DeserializeGroceryState(string? json)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize<Dictionary<string, bool>>(json ?? "{}") ?? new(StringComparer.Ordinal);
-        }
-        catch (JsonException)
-        {
-            return new(StringComparer.Ordinal);
-        }
-    }
-
-    private static bool ApplyMergedStateTransitions(
-        IReadOnlyList<GroceryLineItemDto> previousItems,
-        IReadOnlyList<RecomputedGroup> recomputedGroups,
-        Dictionary<string, bool> groceryState)
-    {
-        var changed = false;
-        foreach (var group in recomputedGroups)
-        {
-            var predecessors = previousItems
-                .Where(item => group.LegacyNormalizedKeys.Contains(item.NormalizedKey)
-                    && (UnitNormalizer.Normalize(item.UnitText)?.CanonicalUnit ?? item.UnitText ?? string.Empty) == group.BucketUnit)
-                .OrderBy(item => item.DisplayName, StringComparer.Ordinal)
-                .ToList();
-            if (predecessors.Count == 0)
-                continue;
-
-            var isNewMerge = predecessors.Count > 1;
-            var isDisplayNameRename = predecessors.Count == 1
-                && !string.Equals(predecessors[0].DisplayName, group.Line.DisplayName, StringComparison.Ordinal);
-            if (!isNewMerge && !isDisplayNameRename)
-                continue;
-
-            var isChecked = isNewMerge
-                ? predecessors.All(item => groceryState.TryGetValue(item.DisplayName, out var checked_) && checked_)
-                : groceryState.TryGetValue(predecessors[0].DisplayName, out var priorChecked) && priorChecked;
-            foreach (var predecessor in predecessors)
-                groceryState.Remove(predecessor.DisplayName);
-            groceryState[group.Line.DisplayName] = isChecked;
-            changed = true;
-        }
-
-        return changed;
     }
 
     private static bool IsKnownPackageTransition(string previousIdentity, RecipePackageDto? currentPackage)

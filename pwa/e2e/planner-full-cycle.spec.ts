@@ -114,16 +114,20 @@ async function setupPlanner(page: Page, locked = false, capturedCooking = false)
 
   const draftDays = buildDraftDays();
   // Use explicit MOCK_IDS to ensure uniqueness and validity
-  draftDays[0].recipe = builders.scheduleRecipe({
+  const [mon, tue, wed, thu, fri, sat, sun] = draftDays;
+  if (!mon || !tue || !wed || !thu || !fri || !sat || !sun) {
+    throw new Error('Expected 7 draft days');
+  }
+  mon.recipe = builders.scheduleRecipe({
     id: MOCK_IDS.RECIPE_CARBONARA,
     name: 'Pasta Carbonara',
   });
-  draftDays[1].recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Lasagna' });
-  draftDays[2].recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Chicken' });
-  draftDays[3].recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_GNOCCHI, name: 'Gnocchi' });
-  draftDays[4].recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_STIR_FRY, name: 'Stir Fry' });
-  draftDays[5].recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_TACOS, name: 'Tacos' });
-  draftDays[6].recipe = builders.scheduleRecipe({
+  tue.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Lasagna' });
+  wed.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Chicken' });
+  thu.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_GNOCCHI, name: 'Gnocchi' });
+  fri.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_STIR_FRY, name: 'Stir Fry' });
+  sat.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_TACOS, name: 'Tacos' });
+  sun.recipe = builders.scheduleRecipe({
     id: '660e8400-e29b-41d4-a716-446655440099',
     name: 'Other',
   });
@@ -323,7 +327,9 @@ test.describe('Planner — Ordered-In State', () => {
       async (route) => {
         if (route.request().method() === 'DELETE') {
           expect(new URL(route.request().url()).pathname).toBe(`/api/schedule/day/${today}/remove`);
-          days[0].status = 0;
+          const firstDay = days[0];
+          if (!firstDay) throw new Error('Expected day 0');
+          firstDay.status = 0;
           await route.fulfill({ status: 204 });
           return;
         }
@@ -554,6 +560,7 @@ test.describe('Planner — SSE Live Updates', () => {
 
     // Target Monday's slot — the first day card (index 0).
     const targetDate = toDateStr(monday);
+    if (!targetDate) throw new Error('Expected targetDate');
     const pushedRecipe = builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_CARBONARA,
       name: 'Pasta Carbonara',

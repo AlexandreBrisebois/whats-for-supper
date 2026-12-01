@@ -87,6 +87,7 @@ public class RecipeController(
         return Accepted(new { id = recipeId });
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record MaterializedCuisinePayload(List<string>? Promoted, List<string>? All);
 
     /// <summary>GET /api/recipes — paginated list. Default: newest first. order=explore: lastCookedDate ASC NULLS FIRST.</summary>

@@ -18,7 +18,8 @@ function interfaceBlock(source: string, name: string): string {
     new RegExp(`export interface ${name}[^\\n]*\\{([\\s\\S]*?)\\n\\}`, 'm')
   );
   expect(match, `${name} should exist in generated models`).not.toBeNull();
-  return match![1];
+  if (match?.[1] === undefined) throw new Error(`${name} should exist in generated models`);
+  return match[1];
 }
 
 describe('recipe import report contract', () => {

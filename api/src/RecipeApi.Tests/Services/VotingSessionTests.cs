@@ -13,7 +13,7 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-public class VotingSessionTests : IAsyncLifetime
+public class VotingSessionTests : IAsyncLifetime, IDisposable
 {
     private TestWebApplicationFactory _app = null!;
     private IServiceScope _scope = null!;
@@ -21,6 +21,7 @@ public class VotingSessionTests : IAsyncLifetime
     private ScheduleService _schedule = null!;
     private VotingSession _session = null!;
     private readonly DateOnly _monday = new(2026, 10, 19);
+    private bool _disposed;
 
     public async Task InitializeAsync()
     {
@@ -31,7 +32,31 @@ public class VotingSessionTests : IAsyncLifetime
         _session = _app.Services.GetRequiredService<VotingSession>();
     }
 
-    public async Task DisposeAsync() { _scope.Dispose(); await _app.DisposeAsync(); }
+    public async Task DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _scope?.Dispose();
+        if (_app is not null) await _app.DisposeAsync();
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (disposing)
+        {
+            _scope?.Dispose();
+            _db?.Dispose();
+            _session?.Dispose();
+        }
+    }
 
     private async Task<Recipe[]> SeedAsync(int otherPlans = 6, int candidates = 1)
     {
@@ -75,7 +100,7 @@ public class VotingSessionTests : IAsyncLifetime
         Assert.Equal("converged", withdrawn.Phase);
         Assert.Equal(0, withdrawn.CoveredSlots);
         Assert.Empty(withdrawn.SmartDefaults!.PreSelectedRecipes);
-        var restarted = new VotingSession(_app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<VotingSession>.Instance);
+        using var restarted = new VotingSession(_app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<VotingSession>.Instance);
         var recovered = await restarted.ReadAsync();
         Assert.Equal("collecting", recovered.Phase);
         Assert.NotEqual(first.IncarnationId, recovered.IncarnationId);
@@ -92,7 +117,7 @@ public class VotingSessionTests : IAsyncLifetime
         var repeated = await _session.ReadAsync();
         Assert.Equal(first.RoundId, repeated.RoundId);
         Assert.True(repeated.Revision > first.Revision);
-        var restarted = new VotingSession(_app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<VotingSession>.Instance);
+        using var restarted = new VotingSession(_app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<VotingSession>.Instance);
         Assert.Equal("converged", (await restarted.ReadAsync()).Phase);
     }
 
@@ -122,7 +147,7 @@ public class VotingSessionTests : IAsyncLifetime
     public async Task FailedScopedReadCannotFabricateProgressOrAdvanceRevision()
     {
         var scopes = new FallibleScopes(_app.Services.GetRequiredService<IServiceScopeFactory>());
-        var session = new VotingSession(scopes, NullLogger<VotingSession>.Instance);
+        using var session = new VotingSession(scopes, NullLogger<VotingSession>.Instance);
         var first = await session.ReadAsync();
         scopes.Fail = true;
         await Assert.ThrowsAsync<IOException>(() => session.ReadAsync());
@@ -228,7 +253,7 @@ public class VotingSessionTests : IAsyncLifetime
         using var client = _app.CreateClient();
         client.DefaultRequestHeaders.Add("X-Family-Member-Id", _app.DefaultFamilyMemberId.ToString());
         using var body = new StringContent("{\"vote\":\"invalid\"}", Encoding.UTF8, "application/json");
-        var response = await client.PostAsync($"/api/discovery/{recipes[0].Id}/vote", body);
+        using var response = await client.PostAsync($"/api/discovery/{recipes[0].Id}/vote", body);
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("collecting", (await _session.ReadAsync()).Phase);
         Assert.Empty(_db.RecipeVotes);

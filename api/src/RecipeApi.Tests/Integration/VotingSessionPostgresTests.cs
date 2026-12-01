@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Net;
 using System.Diagnostics;
 using System.Collections.Concurrent;
@@ -20,7 +19,7 @@ using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests
 
 namespace RecipeApi.Tests.Integration;
 
-public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime
+public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime, IDisposable
 {
     private readonly string database = $"wfs_voting_test_{Guid.NewGuid():N}";
     private NpgsqlConnection admin = null!;
@@ -32,7 +31,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         settings.Database = database;
         connection = settings.ConnectionString;
         db = new(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connection).Options);
@@ -40,7 +39,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
         await using var schemaConnection = new NpgsqlConnection(connection);
         await schemaConnection.OpenAsync();
-        await new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")), schemaConnection).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(schemaConnection, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
     }
 
     public async Task DisposeAsync()
@@ -48,8 +47,21 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         if (db is not null) await db.DisposeAsync();
         if (admin is null) return;
         if (admin.State == System.Data.ConnectionState.Open)
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
         await admin.DisposeAsync();
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        db?.Dispose();
+        admin?.Dispose();
     }
 
     [PostgresFact]
@@ -86,7 +98,8 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         var secondConnection = manager.AddConnection(secondContext.Response);
         try
         {
-            (await client.PostAsync("/api/schedule/voting/open?weekOffset=1", null)).EnsureSuccessStatusCode();
+            using (var openResponse = await client.PostAsync("/api/schedule/voting/open?weekOffset=1", null))
+                openResponse.EnsureSuccessStatusCode();
             foreach (var recipe in recipes.Take(3))
             {
                 // Four household members still require the existing strict majority of three.
@@ -94,11 +107,12 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
                 {
                     client.DefaultRequestHeaders.Remove("X-Family-Member-Id");
                     client.DefaultRequestHeaders.Add("X-Family-Member-Id", member.Id.ToString());
-                    (await client.PostAsJsonAsync($"/api/discovery/{recipe.Id}/vote", new { vote = 1 })).EnsureSuccessStatusCode();
+                    using var voteResponse = await client.PostAsJsonAsync($"/api/discovery/{recipe.Id}/vote", new { vote = 1 });
+                    voteResponse.EnsureSuccessStatusCode();
                 }
             }
 
-            var response = await client.GetAsync("/api/discovery/session");
+            using var response = await client.GetAsync("/api/discovery/session");
             response.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             var session = json.RootElement.GetProperty("data");
@@ -164,14 +178,14 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
 
         // Recreate only the host-local singleton; the HTTP test factory always seeds a new member.
         // Keeping its scoped database provider preserves the household while discarding the latch.
-        var restarted = new VotingSession(app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<VotingSession>.Instance);
+        using var restarted = new VotingSession(app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<VotingSession>.Instance);
         var recovered = await restarted.ReadAsync();
         Assert.Equal("collecting", recovered.Phase);
         Assert.Equal(latched.GetProperty("roundId").GetGuid(), recovered.RoundId);
         Assert.NotEqual(latched.GetProperty("incarnationId").GetGuid(), recovered.IncarnationId);
         await Vote(client, members[1], withdrawn.Id);
         Assert.Equal("converged", (await restarted.ReadAsync()).Phase);
-        var sufficientRestart = new VotingSession(app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<VotingSession>.Instance);
+        using var sufficientRestart = new VotingSession(app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<VotingSession>.Instance);
         Assert.Equal("converged", (await sufficientRestart.ReadAsync()).Phase);
         Assert.Equal(4, await db.CalendarEvents.CountAsync());
         Assert.Empty(await db.WeeklyHouseholdInterests.ToListAsync());
@@ -223,15 +237,15 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         var round = session.GetProperty("roundId").GetGuid();
         var suggestions = session.GetProperty("smartDefaults").GetProperty("preSelectedRecipes").EnumerateArray().ToArray();
         var first = suggestions[0];
-        (await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new
+        using (var assignResponse = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new
         {
             weekOffset = 1, dayIndex = first.GetProperty("dayIndex").GetInt32(),
             recipeId = first.GetProperty("recipeId").GetGuid(), requireEmpty = true
-        })).EnsureSuccessStatusCode();
+        })) assignResponse.EnsureSuccessStatusCode();
         var blocked = suggestions[1];
         var blockedDate = new DateOnly(2026, 10, 19).AddDays(blocked.GetProperty("dayIndex").GetInt32());
         await AddOther(client, blockedDate.ToString("yyyy-MM-dd"));
-        var conflict = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new
+        using var conflict = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new
         {
             weekOffset = 1, dayIndex = blocked.GetProperty("dayIndex").GetInt32(),
             recipeId = blocked.GetProperty("recipeId").GetGuid(), requireEmpty = true
@@ -244,10 +258,10 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         Assert.Empty(await db.WeeklyHouseholdInterests.ToListAsync());
 
         var close = $"/api/schedule/lock?weekOffset=1&referenceWeekStartDate=2026-10-12&votingRoundId={round}";
-        (await client.PostAsync(close, null)).EnsureSuccessStatusCode();
+        using (var closeResponse = await client.PostAsync(close, null)) closeResponse.EnsureSuccessStatusCode();
         await Vote(client, members[0], recipes[3].Id);
         // Replaying a lost response cannot clear this next-round early vote or recapture history.
-        (await client.PostAsync(close, null)).EnsureSuccessStatusCode();
+        using (var replayResponse = await client.PostAsync(close, null)) replayResponse.EnsureSuccessStatusCode();
         Assert.Equal(1, await db.RecipeVotes.CountAsync());
         Assert.Equal(3, await db.WeeklyHouseholdInterests.CountAsync());
         Assert.Equal("unowned", (await Session(client)).GetProperty("phase").GetString());
@@ -261,7 +275,8 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         Assert.Equal(3, await db.WeeklyHouseholdInterests.CountAsync());
         await Vote(client, members[0], blocked.GetProperty("recipeId").GetGuid(), (int)VoteType.Dislike);
         var secondRound = reopened.GetProperty("roundId").GetGuid();
-        (await client.PostAsync($"/api/schedule/lock?weekOffset=1&referenceWeekStartDate=2026-10-12&votingRoundId={secondRound}", null)).EnsureSuccessStatusCode();
+        using (var lockResponse = await client.PostAsync($"/api/schedule/lock?weekOffset=1&referenceWeekStartDate=2026-10-12&votingRoundId={secondRound}", null))
+            lockResponse.EnsureSuccessStatusCode();
         db.ChangeTracker.Clear();
         Assert.False(await db.WeeklyHouseholdInterests.AnyAsync(h => h.RecipeId == blocked.GetProperty("recipeId").GetGuid()));
         var untouched = await db.WeeklyHouseholdInterests.SingleAsync(h => h.RecipeId == suggestions[2].GetProperty("recipeId").GetGuid());
@@ -321,21 +336,28 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         return ([firstMember, .. members.Select(m => m.Id)], recipes);
     }
 
-    private static async Task Open(HttpClient client) =>
-        (await client.PostAsync("/api/schedule/voting/open?weekOffset=1", null)).EnsureSuccessStatusCode();
+    private static async Task Open(HttpClient client)
+    {
+        using var response = await client.PostAsync("/api/schedule/voting/open?weekOffset=1", null);
+        response.EnsureSuccessStatusCode();
+    }
 
     private static async Task Vote(HttpClient client, Guid member, Guid recipe, int vote = 1)
     {
         client.DefaultRequestHeaders.Remove("X-Family-Member-Id");
         client.DefaultRequestHeaders.Add("X-Family-Member-Id", member.ToString());
-        (await client.PostAsJsonAsync($"/api/discovery/{recipe}/vote", new { vote })).EnsureSuccessStatusCode();
+        using var response = await client.PostAsJsonAsync($"/api/discovery/{recipe}/vote", new { vote });
+        response.EnsureSuccessStatusCode();
     }
 
-    private static async Task AddOther(HttpClient client, string date) =>
-        (await client.PostAsJsonAsync($"/api/schedule/day/{date}/validate", new
+    private static async Task AddOther(HttpClient client, string date)
+    {
+        using var response = await client.PostAsJsonAsync($"/api/schedule/day/{date}/validate", new
         {
             status = 3, nonCooking = new { kind = "eating_out", label = "Family outing" }
-        })).EnsureSuccessStatusCode();
+        });
+        response.EnsureSuccessStatusCode();
+    }
 
     private static async Task<JsonElement> Session(HttpClient client)
     {
@@ -378,7 +400,8 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
                 {
                     using var gateway = new HttpClient();
                     using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method), pwaUrl + context.Request.Path + context.Request.QueryString);
-                    if (context.Request.ContentLength > 0) request.Content = new StreamContent(context.Request.Body);
+                    using var requestContent = context.Request.ContentLength > 0 ? new StreamContent(context.Request.Body) : null;
+                    if (requestContent is not null) request.Content = requestContent;
                     foreach (var header in context.Request.Headers)
                         if (!string.Equals(header.Key, "Host", StringComparison.OrdinalIgnoreCase))
                             request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
@@ -404,7 +427,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
             WorkingDirectory = Path.Combine(root, "pwa"), RedirectStandardOutput = true, RedirectStandardError = true
         };
         foreach (var arg in new[] { "node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", new Uri(pwaUrl).Port.ToString() }) start.ArgumentList.Add(arg);
-        DeploymentCalendarPostgresTests.ConfigureEnvironment(start, app.HttpAddress, pwaUrl);
+        DeploymentCalendarPostgresTests.ConfigureEnvironment(start, app.HttpAddress);
         using var server = Process.Start(start)!;
         server.OutputDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
         server.ErrorDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
@@ -416,7 +439,11 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
             var ready = false;
             for (var attempt = 0; attempt < 60; attempt++)
             {
-                try { ready = (await probe.GetAsync(pwaUrl + "/welcome")).IsSuccessStatusCode; }
+                try
+                {
+                    using var probeResponse = await probe.GetAsync(pwaUrl + "/welcome");
+                    ready = probeResponse.IsSuccessStatusCode;
+                }
                 catch (HttpRequestException) { }
                 if (ready || server.HasExited) break;
                 await Task.Delay(500);
@@ -424,7 +451,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
             Assert.True(ready, "Task-owned PWA failed to start.");
             var acceptance = new ProcessStartInfo("task") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var arg in new[] { "test:e2e:reuse-server", "--", "voting-session-live.spec.ts" }) acceptance.ArgumentList.Add(arg);
-            DeploymentCalendarPostgresTests.ConfigureEnvironment(acceptance, app.HttpAddress, pwaUrl);
+            DeploymentCalendarPostgresTests.ConfigureEnvironment(acceptance, app.HttpAddress);
             acceptance.Environment["VOTING_LIVE_MEMBERS"] = string.Join(',', members);
             output.WriteLine($"Isolated API {app.HttpAddress}; PWA {pwaUrl}; PostgreSQL {database}; clock 2026-10-12T12:00Z");
             var progressPath = Path.Combine(Path.GetTempPath(), "wfs-voting-browser-progress.log");

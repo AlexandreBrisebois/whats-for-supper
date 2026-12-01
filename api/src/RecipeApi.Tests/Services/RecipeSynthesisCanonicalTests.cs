@@ -1,12 +1,10 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Dto;
@@ -104,8 +102,7 @@ public sealed partial class RecipeSynthesisCanonicalTests
         var syncProcessor = ActivatorUtilities.CreateInstance<SyncRecipeProcessor>(services);
         var syncReturned = await syncProcessor.ExecuteAsync(sync, default);
         var validateSync = typeof(SyncRecipeProcessor).GetMethod("ValidateOriginalHistory", BindingFlags.Static | BindingFlags.NonPublic)!;
-        Assert.Equal(id, validateSync.Invoke(null, [sync.Payload, JsonSerializer.Serialize(syncReturned, JsonDefaults.CamelCase),
-            workflow, sync.TaskId, false]));
+        Assert.Equal(id, validateSync.Invoke(null, [sync.Payload, JsonSerializer.Serialize(syncReturned, JsonDefaults.CamelCase)]));
 
         var categorization = Assert.Single(workflow.Tasks, x => x.ProcessorName == "CategorizeRecipe");
         var catChat = new Mock<IChatClient>();

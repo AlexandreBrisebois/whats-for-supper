@@ -1,6 +1,5 @@
 using System.Data.Common;
 using System.Net;
-using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,7 +44,7 @@ public class RecipeServingsBackfillPostgresTests(ITestOutputHelper output)
             var before = (await db.Recipes.IgnoreQueryFilters().AsNoTracking().ToListAsync()).ToDictionary(r => r.Id, r => (r.RawMetadata, r.Ingredients));
             using var client = factory.CreateAuthenticatedClient();
             for (var repeat = 0; repeat < 2; repeat++) {
-                var response = await client.PostAsJsonAsync("/api/workflows/recipe-servings-backfill/trigger", new { parameters = new { } });
+                using var response = await client.PostAsJsonAsync("/api/workflows/recipe-servings-backfill/trigger", new { parameters = new { } });
                 Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
                 var task = await db.WorkflowTasks.OrderByDescending(t => t.CreatedAt).FirstAsync();
                 var processor = new BackfillRecipeServingsProcessor(db, scope.ServiceProvider.GetRequiredService<IWorkflowOrchestrator>(), new SystemClock());
@@ -98,10 +97,16 @@ public class RecipeServingsBackfillPostgresTests(ITestOutputHelper output)
             var updates = 0;
             faults.Before = async () => {
                 await using var other = new NpgsqlConnection(settings.ConnectionString); await other.OpenAsync();
-                var sql = ++updates == 1
-                    ? "UPDATE recipes SET raw_metadata='{\"recipeYield\":\"unknown\"}' WHERE id='00000000-0000-0000-0000-000000000001'"
-                    : "UPDATE recipes SET servings=7 WHERE id='00000000-0000-0000-0000-000000000002'";
-                await new NpgsqlCommand(sql, other).ExecuteNonQueryAsync();
+                if (++updates == 1)
+                {
+                    await using var cmd = new NpgsqlCommand("UPDATE recipes SET raw_metadata='{\"recipeYield\":\"unknown\"}' WHERE id='00000000-0000-0000-0000-000000000001'", other);
+                    await cmd.ExecuteNonQueryAsync();
+                }
+                else
+                {
+                    await using var cmd = new NpgsqlCommand("UPDATE recipes SET servings=7 WHERE id='00000000-0000-0000-0000-000000000002'", other);
+                    await cmd.ExecuteNonQueryAsync();
+                }
             };
             await new BackfillRecipeServingsProcessor(db, Mock.Of<IWorkflowOrchestrator>(), new SystemClock()).ExecuteAsync(new WorkflowTask(), CancellationToken.None);
             db.ChangeTracker.Clear();
@@ -122,12 +127,15 @@ public class RecipeServingsBackfillPostgresTests(ITestOutputHelper output)
             var recipe = Row(1, "4 portions"); db.Recipes.Add(recipe); await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient();
             faults.Before = async () => {
-                var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", new StringContent("{\"servings\":3}", System.Text.Encoding.UTF8, "application/json"));
+                using var content = new StringContent("{\"servings\":3}", System.Text.Encoding.UTF8, "application/json");
+                using var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", content);
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             };
             await new BackfillRecipeServingsProcessor(db, Mock.Of<IWorkflowOrchestrator>(), new SystemClock()).ExecuteAsync(new WorkflowTask(), CancellationToken.None);
             db.ChangeTracker.Clear(); var saved = await db.Recipes.SingleAsync();
-            Assert.Equal(3, saved.Servings); Assert.True(System.Text.Json.JsonElement.DeepEquals(System.Text.Json.JsonDocument.Parse(recipe.RawMetadata!).RootElement, System.Text.Json.JsonDocument.Parse(saved.RawMetadata!).RootElement)); Assert.Equal(RecipeService.DeserializeIngredients(recipe.Ingredients), RecipeService.DeserializeIngredients(saved.Ingredients));
+            using var expectedMetadata = System.Text.Json.JsonDocument.Parse(recipe.RawMetadata!);
+            using var actualMetadata = System.Text.Json.JsonDocument.Parse(saved.RawMetadata!);
+            Assert.Equal(3, saved.Servings); Assert.True(System.Text.Json.JsonElement.DeepEquals(expectedMetadata.RootElement, actualMetadata.RootElement)); Assert.Equal(RecipeService.DeserializeIngredients(recipe.Ingredients), RecipeService.DeserializeIngredients(saved.Ingredients));
         });
     }
 

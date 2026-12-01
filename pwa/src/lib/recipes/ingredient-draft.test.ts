@@ -9,8 +9,8 @@ describe('exact original amount drafts', () => {
       const row = { ...ingredientDraft(), description: 'pasta', amount: notation };
       const result = prepareIngredientDrafts([row]);
       expect(result.invalid).toBe(false);
-      expect(result.lines[0].amountText).toBe(notation);
-      expect(result.lines[0].amount).toEqual(parseIngredientAmount(notation));
+      expect(result.lines[0]?.amountText).toBe(notation);
+      expect(result.lines[0]?.amount).toEqual(parseIngredientAmount(notation));
     }
   );
   it.each([

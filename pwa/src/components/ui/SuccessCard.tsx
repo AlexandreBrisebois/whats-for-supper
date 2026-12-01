@@ -20,7 +20,6 @@ export function SuccessCard({
   actionLabel,
   onAction,
   headingAs: Heading = 'h3',
-  smallTextTone = 'default',
   testId,
   titleTestId,
   actionTestId,

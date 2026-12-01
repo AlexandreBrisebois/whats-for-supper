@@ -1,5 +1,5 @@
 'use client';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useLocale } from '@/components/common/LocaleProvider';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
@@ -20,10 +20,20 @@ import { useGroceryReclassify } from './grocery-list/useGroceryReclassify';
 import { useGroceryRowSync } from './grocery-list/useGroceryRowSync';
 import { useGrocerySourceReview } from './grocery-list/useGrocerySourceReview';
 
+const EMPTY_EXTRAS: NonNullable<GroceryListProps['extras']> = [];
+
+function setsEqual(a: ReadonlySet<GrocerySection>, b: ReadonlySet<GrocerySection>): boolean {
+  if (a.size !== b.size) return false;
+  for (const item of a) {
+    if (!b.has(item)) return false;
+  }
+  return true;
+}
+
 export function GroceryList({
   weekOffset,
   items,
-  extras = [],
+  extras = EMPTY_EXTRAS,
   onClose,
   isEmbedded,
 }: GroceryListProps) {
@@ -80,10 +90,12 @@ export function GroceryList({
     // return focus to body even though the initiating control was focused.
     if (document.activeElement !== document.body && document.activeElement !== intent.control)
       return;
-    const target = intent.control.isConnected
+    const isReachable = (element: HTMLElement) =>
+      element.isConnected && !element.closest('[hidden]');
+    const target = isReachable(intent.control)
       ? intent.control
       : intent.keyboard
-        ? (intent.adjacent.find((control) => control.isConnected) ?? headingRef.current)
+        ? (intent.adjacent.find(isReachable) ?? headingRef.current)
         : null;
     if (target && document.activeElement !== target) target.focus({ preventScroll: true });
     if (scrollRef.current) scrollRef.current.scrollTop = intent.scrollTop;
@@ -179,6 +191,28 @@ export function GroceryList({
   const [collapsedAisles, setCollapsedAisles] = useState<Set<GrocerySection>>(
     () => new Set(completedAisles)
   );
+  const [previousCompletedAisles, setPreviousCompletedAisles] =
+    useState<Set<GrocerySection>>(completedAisles);
+
+  if (!setsEqual(previousCompletedAisles, completedAisles)) {
+    setPreviousCompletedAisles(completedAisles);
+    setCollapsedAisles((current) => {
+      let next: Set<GrocerySection> | null = null;
+      completedAisles.forEach((aisle) => {
+        if (!previousCompletedAisles.has(aisle) && !current.has(aisle)) {
+          next ??= new Set(current);
+          next.add(aisle);
+        }
+      });
+      previousCompletedAisles.forEach((aisle) => {
+        if (!completedAisles.has(aisle) && current.has(aisle)) {
+          next ??= new Set(current);
+          next.delete(aisle);
+        }
+      });
+      return next ?? current;
+    });
+  }
 
   useEffect(() => {
     const collapseCompletedAislesOnReturn = () => {

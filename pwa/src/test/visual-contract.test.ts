@@ -333,7 +333,10 @@ describe('Family Cookbook visual contract scanner', () => {
       'src/components/home/TonightPivotCard.tsx',
     ]) {
       expect(LEGACY_ERA_ALLOWLIST[era3CleanFile]).toBeUndefined();
-      expect(scanSource(era3CleanFile, sources[era3CleanFile])).toEqual([]);
+      const source = sources[era3CleanFile];
+      expect(source).toBeDefined();
+      if (!source) continue;
+      expect(scanSource(era3CleanFile, source)).toEqual([]);
     }
 
     expect(Object.keys(LEGACY_ERA_ALLOWLIST)).toHaveLength(0);
@@ -370,11 +373,13 @@ describe('Family Cookbook visual contract scanner', () => {
     ];
 
     for (const file of tier1Files) {
-      expect(sources[file], `Expected Tier 1 file ${file} in UI source scan`).toBeDefined();
-      expect(scanSource(file, sources[file]), `Era 3 scan failures in ${file}`).toEqual([]);
+      const source = sources[file];
+      expect(source, `Expected Tier 1 file ${file} in UI source scan`).toBeDefined();
+      if (!source) continue;
+      expect(scanSource(file, source), `Era 3 scan failures in ${file}`).toEqual([]);
       for (const removed of bannedRemovedIdentifiers) {
         expect(
-          sources[file],
+          source,
           `Removed pull-forward control ${removed} must not reappear in ${file}`
         ).not.toContain(removed);
       }

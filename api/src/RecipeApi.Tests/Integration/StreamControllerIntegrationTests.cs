@@ -37,10 +37,10 @@ public class StreamControllerIntegrationTests : IAsyncLifetime
     public async Task Stream_WithValidCookie_ReceivesConnectedEventWithSchedule()
     {
         // Arrange
-        var client = _factory.CreateClient();
+        using var client = _factory.CreateClient();
         var memberId = _factory.DefaultFamilyMemberId;
 
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/stream");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/stream");
         // Simulate the x-family-member-id cookie that EventSource sends automatically
         // because it was set during onboarding (withCredentials: true).
         request.Headers.Add("Cookie", $"x-family-member-id={memberId}");
@@ -95,7 +95,7 @@ public class StreamControllerIntegrationTests : IAsyncLifetime
     public async Task Stream_WithoutCookie_Returns400()
     {
         // Arrange
-        var client = _factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         // Act — no Cookie header at all
         var response = await client.GetAsync("/api/stream");
@@ -115,13 +115,13 @@ public class StreamControllerIntegrationTests : IAsyncLifetime
     public async Task Stream_OnDisconnect_RemovesConnectionFromManager()
     {
         // Arrange
-        var client = _factory.CreateClient();
+        using var client = _factory.CreateClient();
         var memberId = _factory.DefaultFamilyMemberId;
 
         var manager = _factory.Services.GetRequiredService<SseConnectionManager>();
         var countBefore = manager.ConnectionCount;
 
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/stream");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/stream");
         request.Headers.Add("Cookie", $"x-family-member-id={memberId}");
 
         using var cts = new CancellationTokenSource();

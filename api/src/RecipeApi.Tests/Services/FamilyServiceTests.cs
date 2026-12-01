@@ -6,7 +6,21 @@ namespace RecipeApi.Tests.Services;
 
 public class FamilyServiceTests
 {
-    private static FamilyService CreateService(RecipeApi.Data.RecipeDbContext db)
+    private sealed class ServiceHarness(
+        FamilyService service,
+        VotingSession session,
+        Microsoft.Extensions.DependencyInjection.ServiceProvider provider) : IDisposable
+    {
+        public FamilyService Service { get; } = service;
+
+        public void Dispose()
+        {
+            session.Dispose();
+            provider.Dispose();
+        }
+    }
+
+    private static ServiceHarness CreateService(RecipeApi.Data.RecipeDbContext db)
     {
         var clock = new SystemClock();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
@@ -16,9 +30,27 @@ public class FamilyServiceTests
         Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, calendar);
         Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<RecipeApi.Infrastructure.IScheduleEventPublisher>(services, Moq.Mock.Of<RecipeApi.Infrastructure.IScheduleEventPublisher>());
         var provider = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
-        var scopes = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>(provider);
-        return new(clock, db, calendar, new SupperProjectionInvalidation(db, clock, calendar),
-            Moq.Mock.Of<ISupperProjectionPublisher>(), new VotingSession(scopes, Microsoft.Extensions.Logging.Abstractions.NullLogger<VotingSession>.Instance));
+        try
+        {
+            var scopes = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>(provider);
+            var session = new VotingSession(scopes, Microsoft.Extensions.Logging.Abstractions.NullLogger<VotingSession>.Instance);
+            try
+            {
+                var service = new FamilyService(clock, db, calendar, new SupperProjectionInvalidation(db, clock, calendar),
+                    Moq.Mock.Of<ISupperProjectionPublisher>(), session);
+                return new ServiceHarness(service, session, provider);
+            }
+            catch
+            {
+                session.Dispose();
+                throw;
+            }
+        }
+        catch
+        {
+            provider.Dispose();
+            throw;
+        }
     }
 
     // ── CreateFamilyMember ────────────────────────────────────────────────────
@@ -27,7 +59,8 @@ public class FamilyServiceTests
     public async Task CreateFamilyMember_Creates_With_Unique_Id()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         var alice = await service.CreateFamilyMember("Alice");
         var bob   = await service.CreateFamilyMember("Bob");
@@ -41,7 +74,8 @@ public class FamilyServiceTests
     public async Task CreateFamilyMember_Defaults_BrowseViewMode_To_List()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         var member = await service.CreateFamilyMember("Alice");
 
@@ -52,7 +86,8 @@ public class FamilyServiceTests
     public async Task CreateFamilyMember_Empty_Name_Throws()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         await Assert.ThrowsAsync<ArgumentException>(() => service.CreateFamilyMember(""));
         await Assert.ThrowsAsync<ArgumentException>(() => service.CreateFamilyMember("   "));
@@ -62,7 +97,8 @@ public class FamilyServiceTests
     public async Task CreateFamilyMember_Exact_Duplicate_Throws_DuplicateFamilyMemberException()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         await service.CreateFamilyMember("Alex");
         await Assert.ThrowsAsync<DuplicateFamilyMemberException>(() => service.CreateFamilyMember("Alex"));
@@ -72,7 +108,8 @@ public class FamilyServiceTests
     public async Task CreateFamilyMember_Casing_Variant_Throws_DuplicateFamilyMemberException()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         await service.CreateFamilyMember("Alex");
         await Assert.ThrowsAsync<DuplicateFamilyMemberException>(() => service.CreateFamilyMember("alex"));
@@ -82,7 +119,8 @@ public class FamilyServiceTests
     public async Task CreateFamilyMember_Whitespace_Variant_Throws_DuplicateFamilyMemberException()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         await service.CreateFamilyMember("Alex");
         await Assert.ThrowsAsync<DuplicateFamilyMemberException>(() => service.CreateFamilyMember(" Alex "));
@@ -96,7 +134,8 @@ public class FamilyServiceTests
         ctx.FamilyMembers.Add(new RecipeApi.Models.FamilyMember { Name = " Alex " });
         await ctx.SaveChangesAsync();
 
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
         await Assert.ThrowsAsync<DuplicateFamilyMemberException>(() => service.CreateFamilyMember("alex"));
     }
 
@@ -104,7 +143,8 @@ public class FamilyServiceTests
     public async Task CreateFamilyMember_Distinct_Name_Preserves_Display_Casing()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         var member = await service.CreateFamilyMember(" aLeX ");
         Assert.Equal("aLeX", member.Name);
@@ -116,7 +156,8 @@ public class FamilyServiceTests
     public async Task GetAllFamilyMembers_Returns_All_Members()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         await service.CreateFamilyMember("Charlie");
         await service.CreateFamilyMember("Dana");
@@ -136,7 +177,8 @@ public class FamilyServiceTests
     public async Task UpdateFamilyMember_Updates_Name_And_UpdatedAt()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         var member = await service.CreateFamilyMember("Old Name");
         var originalUpdatedAt = member.UpdatedAt;
@@ -158,7 +200,8 @@ public class FamilyServiceTests
     public async Task UpdateFamilyMember_Empty_Name_Throws()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         var member = await service.CreateFamilyMember("Valid Name");
 
@@ -170,7 +213,8 @@ public class FamilyServiceTests
     public async Task UpdateFamilyMember_NonExistent_Throws_KeyNotFoundException()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
             () => service.UpdateFamilyMember(Guid.NewGuid(), "New Name"));
@@ -183,7 +227,8 @@ public class FamilyServiceTests
         string browseViewMode)
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
         var member = await service.CreateFamilyMember("Alex");
 
         var updated = await service.UpdateFamilyMemberPreferences(member.Id, browseViewMode, null, null);
@@ -200,7 +245,8 @@ public class FamilyServiceTests
     public async Task UpdateFamilyMemberPreferences_Invalid_BrowseViewMode_Throws()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
         var member = await service.CreateFamilyMember("Alex");
 
         await Assert.ThrowsAsync<ArgumentException>(
@@ -211,7 +257,8 @@ public class FamilyServiceTests
     public async Task UpdateFamilyMemberPreferences_NonExistent_Throws_KeyNotFoundException()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
             () => service.UpdateFamilyMemberPreferences(Guid.NewGuid(), "list", null, null));
@@ -223,7 +270,8 @@ public class FamilyServiceTests
     public async Task UpdateFamilyMemberPreferences_Persists_CookingView_Only(string cookingViewMode)
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
         var member = await service.CreateFamilyMember("Alex");
         member.PreferredLanguage = "fr";
         await ctx.SaveChangesAsync();
@@ -240,7 +288,8 @@ public class FamilyServiceTests
     public async Task UpdateFamilyMemberPreferences_Invalid_CookingView_Does_Not_Change_Member()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
         var member = await service.CreateFamilyMember("Alex");
 
         await Assert.ThrowsAsync<ArgumentException>(
@@ -257,7 +306,8 @@ public class FamilyServiceTests
         string expected)
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
         var member = await service.CreateFamilyMember("Alex");
         await service.UpdateFamilyMemberPreferences(member.Id, "stack", "fr", "step-by-step");
 
@@ -276,7 +326,8 @@ public class FamilyServiceTests
     public async Task UpdateFamilyMemberPreferences_Invalid_ContrastMode_Does_Not_Change_Member(string supplied)
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
         var member = await service.CreateFamilyMember("Alex");
         await service.UpdateFamilyMemberPreferences(member.Id, null, null, null, "high");
 
@@ -289,7 +340,8 @@ public class FamilyServiceTests
     public async Task UpdateFamilyMemberPreferences_All_Null_Throws_ArgumentException()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
         var member = await service.CreateFamilyMember("Alex");
 
         await Assert.ThrowsAsync<ArgumentException>(
@@ -302,7 +354,8 @@ public class FamilyServiceTests
     public async Task DeleteFamilyMember_Removes_Member()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         var member = await service.CreateFamilyMember("Frank");
 
@@ -316,7 +369,8 @@ public class FamilyServiceTests
     public async Task DeleteFamilyMember_NonExistent_Throws_KeyNotFoundException()
     {
         await using var ctx = TestDbContextFactory.Create();
-        var service = CreateService(ctx);
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
             () => service.DeleteFamilyMember(Guid.NewGuid()));

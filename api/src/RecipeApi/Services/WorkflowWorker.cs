@@ -5,7 +5,6 @@ using Microsoft.Extensions.Options;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
-using RecipeApi.Models.Ai;
 using RecipeApi.Services.Ai;
 using RecipeApi.Workflow;
 using RecipeApi.Workflow.Exceptions;
@@ -40,7 +39,7 @@ public class WorkflowWorker(
         // Initialize throttles from configuration
         if (!_initialized)
         {
-            await InitializeThrottles(stoppingToken);
+            await InitializeThrottles();
             _initialized = true;
         }
 
@@ -87,7 +86,7 @@ public class WorkflowWorker(
         logger.LogInformation("WorkflowWorker stopped");
     }
 
-    private async Task InitializeThrottles(CancellationToken ct)
+    private Task InitializeThrottles()
     {
         using var scope = scopeFactory.CreateScope();
         var services = scope.ServiceProvider;
@@ -127,6 +126,8 @@ public class WorkflowWorker(
                 break;
             }
         }
+
+        return Task.CompletedTask;
     }
 
     // Public method for testing
@@ -538,7 +539,7 @@ public class WorkflowWorker(
                     instance.UpdatedAt = clock.UtcNow;
                     await db.SaveChangesAsync(ct);
 
-                    await RecordImportReportFailureAsync(instance, task, ex, ct);
+                    await RecordImportReportFailureAsync(instance, task, ex);
 
                     // Publish recipe_failed SSE event — all retries exhausted, workflow is fatally failed.
                     // This fires on the fatal path only.
@@ -736,8 +737,7 @@ public class WorkflowWorker(
     private async Task RecordImportReportFailureAsync(
         WorkflowInstance instance,
         WorkflowTask failedTask,
-        Exception failure,
-        CancellationToken ct)
+        Exception failure)
     {
         if (instance.WorkflowId is not ("recipe-import" or "url-import")) return;
 

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
@@ -30,7 +29,7 @@ public class AuthEnforcementTests : IAsyncLifetime
     [Fact]
     public async Task NoCredentials_Returns401()
     {
-        var client = _factory.CreateClient();
+        using var client = _factory.CreateClient();
         var response = await client.PostAsJsonAsync("/api/recipes/describe", new
         {
             name = "test",
@@ -42,7 +41,7 @@ public class AuthEnforcementTests : IAsyncLifetime
     [Fact]
     public async Task WrongSecret_Returns401()
     {
-        var client = _factory.CreateClient();
+        using var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Hearth-Secret", "wrong-secret");
         var response = await client.PostAsJsonAsync("/api/recipes/describe", new
         {
@@ -55,8 +54,8 @@ public class AuthEnforcementTests : IAsyncLifetime
     [Fact]
     public async Task CorrectSecret_HeaderPasses()
     {
-        var client = _factory.CreateAuthenticatedClient();
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
+        using var client = _factory.CreateAuthenticatedClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
         {
             Content = System.Net.Http.Json.JsonContent.Create(new
             {
@@ -74,7 +73,7 @@ public class AuthEnforcementTests : IAsyncLifetime
     {
         // GET /health is decorated [AllowAnonymous] — must remain accessible
         // without credentials even when auth enforcement is enabled.
-        var client = _factory.CreateClient();
+        using var client = _factory.CreateClient();
         var response = await client.GetAsync("/api/health");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

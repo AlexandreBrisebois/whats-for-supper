@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -361,7 +360,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
             var root = RepositoryRoot();
             var pwa = new ProcessStartInfo("node") { WorkingDirectory = Path.Combine(root, "pwa"), RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var arg in new[] { "node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", new Uri(pwaUrl).Port.ToString() }) pwa.ArgumentList.Add(arg);
-            ConfigureEnvironment(pwa, factory.HttpAddress, pwaUrl);
+            ConfigureEnvironment(pwa, factory.HttpAddress);
             using var server = Process.Start(pwa)!;
             server.OutputDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
             server.ErrorDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
@@ -381,7 +380,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
                 output.WriteLine($"API {factory.HttpAddress}; PWA {pwaUrl}; DB {settings.Database}; clock 2026-10-12T01:30Z; zone America/Toronto");
                 var acceptance = new ProcessStartInfo("task") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
                 foreach (var arg in new[] { "test:e2e", "--", "deployment-calendar-live.spec.ts" }) acceptance.ArgumentList.Add(arg);
-                ConfigureEnvironment(acceptance, factory.HttpAddress, pwaUrl);
+                ConfigureEnvironment(acceptance, factory.HttpAddress);
                 using var browser = Process.Start(acceptance)!;
                 var stdout = browser.StandardOutput.ReadToEndAsync();
                 var stderr = browser.StandardError.ReadToEndAsync();
@@ -409,7 +408,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
         });
     }
 
-    internal static void ConfigureEnvironment(ProcessStartInfo process, string apiUrl, string pwaUrl)
+    internal static void ConfigureEnvironment(ProcessStartInfo process, string apiUrl)
     {
         process.Environment["BASE_URL"] = apiUrl;
         process.Environment["CALENDAR_API_URL"] = apiUrl;
@@ -555,19 +554,19 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
         var database = $"wfs_calendar_{Guid.NewGuid():N}";
         await using var admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         try
         {
             settings.Database = database;
             await using (var connection = new NpgsqlConnection(settings.ConnectionString))
             {
                 await connection.OpenAsync();
-                await new NpgsqlCommand(File.ReadAllText(Path.Combine(RepositoryRoot(), "api/database/schema.sql")), connection).ExecuteNonQueryAsync();
+                await PostgresScript.ExecuteAsync(connection, await File.ReadAllTextAsync(Path.Combine(RepositoryRoot(), "api/database/schema.sql")));
             }
             output.WriteLine($"Disposable PostgreSQL database {database}, host {settings.Host}, port {settings.Port}");
             await check(settings);
         }
-        finally { await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync(); }
+        finally { await PostgresScript.DropDatabaseAsync(admin, database); }
     }
 
     internal static string RepositoryRoot()

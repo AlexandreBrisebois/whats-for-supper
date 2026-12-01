@@ -13,6 +13,12 @@ import type { Recipe } from '@/lib/api/recipes';
 import type { RecipeDto } from '@/lib/api/generated/models';
 import { ingredientDraft, ingredientPackageDraft } from './ingredient-draft';
 import { prepareIngredientDrafts } from './ingredient-draft';
+
+function first<T>(items: readonly T[] | undefined, label = 'item'): T {
+  const item = items?.[0];
+  if (item === undefined) throw new Error(`Expected first ${label}`);
+  return item;
+}
 const recipe = {
   id: 'recipe',
   name: 'Pasta',
@@ -63,7 +69,7 @@ describe('per-tab original editor recovery', () => {
     'retains malformed baseline package bytes without installing an unusable draft: %j',
     (packageEscaped) => {
       const value = draft();
-      Object.assign(value.fields.ingredientDrafts[0].source, { packageEscaped });
+      Object.assign(first(value.fields.ingredientDrafts).source, { packageEscaped });
       const bytes = JSON.stringify(value);
       sessionStorage.setItem(editorDraftKey(recipe.id), bytes);
       expect(readEditorDraft(recipe.id).status).toBe('incompatible');
@@ -102,13 +108,13 @@ describe('per-tab original editor recovery', () => {
       baseline: old,
       fields: structuredClone(old.fields),
     };
-    value.fields.ingredientDrafts[0].amount = '3';
+    first(value.fields.ingredientDrafts).amount = '3';
     const current = editorBaseline({ ...original, contentRevision: 'r2', name: 'Their name' }, [
       'Supper',
     ]);
     const reconciled = reconcileEditorDraft(value, current);
     expect(reconciled.conflicts).toEqual([]);
-    expect(reconciled.fields.ingredientDrafts[0].amount).toBe('3');
+    expect(reconciled.fields.ingredientDrafts[0]?.amount).toBe('3');
     expect(reconciled.fields.name).toBe('Their name');
   });
   it.each([
@@ -118,7 +124,7 @@ describe('per-tab original editor recovery', () => {
     { packageBasis: 'cooked' },
   ])('preserves malformed package draft bytes without installing them: %j', (patch) => {
     const value = draft();
-    Object.assign(value.fields.ingredientDrafts[0], patch);
+    Object.assign(first(value.fields.ingredientDrafts), patch);
     const bytes = JSON.stringify(value);
     sessionStorage.setItem(editorDraftKey(recipe.id), bytes);
     expect(readEditorDraft(recipe.id).status).toBe('incompatible');
@@ -273,9 +279,10 @@ describe('per-tab original editor recovery', () => {
     });
     const values = { ...base.fields, ingredientDrafts: [row] };
     const restored = restoreDeletedEditorRows(values, base);
-    expect(restored.ingredientDrafts[0].source.id).toBeUndefined();
-    expect(restored.ingredientDrafts[0].source.clientId).toBeTruthy();
-    expect(restored.ingredientDrafts[0].description).toBe('Pasta');
+    const restoredRow = first(restored.ingredientDrafts);
+    expect(restoredRow.source.id).toBeUndefined();
+    expect(restoredRow.source.clientId).toBeTruthy();
+    expect(restoredRow.description).toBe('Pasta');
     expect(row.source.id).toBe('saved-row');
   });
   it('restores deleted package literals as a new declaration without carrying definition authority', () => {
@@ -300,10 +307,11 @@ describe('per-tab original editor recovery', () => {
     const restored = restoreDeletedEditorRows({ ...base.fields, ingredientDrafts: [row] }, base);
     const result = prepareIngredientDrafts(restored.ingredientDrafts);
     expect(result.invalid).toBe(false);
-    expect(result.lines[0].id).toBeUndefined();
-    expect(result.lines[0].clientId).toBeTruthy();
-    expect(result.lines[0].unit).toEqual({ text: 'cans', definitionId: null });
-    expect(result.lines[0].packageEscaped).toEqual({
+    const firstLine = first(result.lines);
+    expect(firstLine.id).toBeUndefined();
+    expect(firstLine.clientId).toBeTruthy();
+    expect(firstLine.unit).toEqual({ text: 'cans', definitionId: null });
+    expect(firstLine.packageEscaped).toEqual({
       countUnit: { text: 'containers', definitionId: null },
       capacity: {
         amount: { kind: 'scalar', value: { n: '400', d: '1' } },
@@ -418,12 +426,14 @@ describe('retained version1 generated quantity representations', () => {
       baseline,
       fields: structuredClone(baseline.fields),
     };
-    value.fields.ingredientDrafts[0].description = 'My retained tomatoes';
-    expect(value.baseline.fields.ingredientDrafts[0].source.amount).toEqual({
+    first(value.fields.ingredientDrafts).description = 'My retained tomatoes';
+    expect(first(value.baseline.fields.ingredientDrafts).source.amount).toEqual({
       kind: 'scalar',
       additionalData: { value: { n: '2', d: '1' } },
     });
-    expect(value.baseline.fields.ingredientDrafts[0].source.packageEscaped == null).toBe(!packaged);
+    expect(first(value.baseline.fields.ingredientDrafts).source.packageEscaped == null).toBe(
+      !packaged
+    );
     expect(persistEditorDraft(value)).toBe(true);
     return { value, bytes: sessionStorage.getItem(editorDraftKey(id))! };
   };
@@ -432,7 +442,7 @@ describe('retained version1 generated quantity representations', () => {
     const { bytes } = await retained();
     const restored = readEditorDraft(id);
     expect(restored.status).toBe('ready');
-    expect(restored.draft!.fields.ingredientDrafts[0].description).toBe('My retained tomatoes');
+    expect(restored.draft?.fields.ingredientDrafts[0]?.description).toBe('My retained tomatoes');
     const current = editorBaseline(await currentAdapter(wire()), ['Supper']);
     expect(sessionStorage.getItem(editorDraftKey(id))).toBe(bytes);
     expect(editorBaselineMatches(restored.draft!.baseline, current)).toBe(true);
@@ -448,8 +458,8 @@ describe('retained version1 generated quantity representations', () => {
     const reviewed = reconcileEditorDraft(restored.draft!, current);
     expect(sessionStorage.getItem(editorDraftKey(id))).toBe(bytes);
     expect(reviewed.conflicts).toEqual([]);
-    expect(reviewed.fields.ingredientDrafts[0].description).toBe('My retained tomatoes');
-    expect(reviewed.fields.ingredientDrafts[0].amount).toBe('2');
+    expect(reviewed.fields.ingredientDrafts[0]?.description).toBe('My retained tomatoes');
+    expect(reviewed.fields.ingredientDrafts[0]?.amount).toBe('2');
     expect(JSON.stringify(restored.draft)).toBe(bytes);
   });
 
@@ -462,15 +472,15 @@ describe('retained version1 generated quantity representations', () => {
     ]);
     expect(editorBaselineMatches(restored.draft!.baseline, current)).toBe(false);
     expect(reconcileEditorDraft(restored.draft!, current).conflicts).toEqual(['ingredients']);
-    expect(restored.draft!.fields.ingredientDrafts[0].description).toBe('My retained tomatoes');
-    expect(restored.draft!.fields.ingredientDrafts[0].amount).toBe('2');
+    expect(restored.draft?.fields.ingredientDrafts[0]?.description).toBe('My retained tomatoes');
+    expect(restored.draft?.fields.ingredientDrafts[0]?.amount).toBe('2');
     expect(JSON.stringify(restored.draft)).toBe(bytes);
     expect(sessionStorage.getItem(editorDraftKey(id))).toBe(bytes);
   });
 
   it('accepts an older decoded scalar package source as retained facts and compares it without a representation conflict', async () => {
     const { value, bytes } = await retained(true);
-    expect(value.fields.ingredientDrafts[0].source.packageEscaped!.capacity!.amount).toEqual({
+    expect(first(value.fields.ingredientDrafts).source.packageEscaped?.capacity?.amount).toEqual({
       kind: 'scalar',
       additionalData: { value: { n: '400', d: '1' } },
     });
@@ -480,12 +490,12 @@ describe('retained version1 generated quantity representations', () => {
     const current = editorBaseline(await currentAdapter(wire(true)), ['Supper']);
     expect(editorBaselineMatches(restored.draft!.baseline, current)).toBe(true);
     expect(reconcileEditorDraft(restored.draft!, current).conflicts).toEqual([]);
-    const row = restored.draft!.fields.ingredientDrafts[0];
+    const row = first(restored.draft?.fields.ingredientDrafts);
     expect(ingredientPackageDraft(row).capacityAmount).toBe('400');
     const prepared = prepareIngredientDrafts([row]);
     expect(prepared.invalid).toBe(false);
-    expect(prepared.lines[0].packageEscaped).toEqual(wire(true).ingredientLines[0].package);
-    expect(restored.draft!.fields.ingredientDrafts[0].description).toBe('My retained tomatoes');
+    expect(prepared.lines[0]?.packageEscaped).toEqual(wire(true).ingredientLines[0]?.package);
+    expect(restored.draft?.fields.ingredientDrafts[0]?.description).toBe('My retained tomatoes');
     expect(JSON.stringify(restored.draft)).toBe(bytes);
     expect(sessionStorage.getItem(editorDraftKey(id))).toBe(bytes);
   });
@@ -494,12 +504,12 @@ describe('retained version1 generated quantity representations', () => {
     const { bytes } = await retained(true);
     // Isolate the derived-control seam from the source-guard readiness regression above.
     const stored = JSON.parse(sessionStorage.getItem(editorDraftKey(id))!) as EditorDraft;
-    const row = stored.fields.ingredientDrafts[0];
+    const row = first(stored.fields.ingredientDrafts);
     expect(row).not.toHaveProperty('packageCapacityAmount');
     expect(ingredientPackageDraft(row).capacityAmount).toBe('400');
     const prepared = prepareIngredientDrafts([row]);
     expect(prepared.invalid).toBe(false);
-    expect(prepared.lines[0].packageEscaped).toEqual(wire(true).ingredientLines[0].package);
+    expect(prepared.lines[0]?.packageEscaped).toEqual(wire(true).ingredientLines[0]?.package);
     expect(row.description).toBe('My retained tomatoes');
     expect(JSON.stringify(stored)).toBe(bytes);
     expect(sessionStorage.getItem(editorDraftKey(id))).toBe(bytes);
@@ -507,11 +517,11 @@ describe('retained version1 generated quantity representations', () => {
 
   it('keeps an explicitly retained blank capacity blank and invalid instead of restoring the source amount', async () => {
     const { value } = await retained(true);
-    value.fields.ingredientDrafts[0].packageCapacityAmount = '';
+    first(value.fields.ingredientDrafts).packageCapacityAmount = '';
     expect(persistEditorDraft(value)).toBe(true);
     const bytes = sessionStorage.getItem(editorDraftKey(id))!;
     const stored = JSON.parse(bytes) as EditorDraft;
-    const row = stored.fields.ingredientDrafts[0];
+    const row = first(stored.fields.ingredientDrafts);
     expect(ingredientPackageDraft(row).capacityAmount).toBe('');
     expect(prepareIngredientDrafts([row]).invalid).toBe(true);
     expect(row.description).toBe('My retained tomatoes');
@@ -532,7 +542,7 @@ describe('retained version1 generated quantity representations', () => {
     });
     old.fields.ingredientDrafts = [oldRow];
     const current = structuredClone(old);
-    current.fields.ingredientDrafts[0].source.amount = null;
+    first(current.fields.ingredientDrafts).source.amount = null;
     const bytes = JSON.stringify(old);
     expect(editorBaselineMatches(old, current)).toBe(false);
     expect(JSON.stringify(old)).toBe(bytes);

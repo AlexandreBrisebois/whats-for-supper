@@ -1,10 +1,6 @@
 using System.Net;
-using System.Data.Common;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Moq;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Services.Processors;
 using RecipeApi.Infrastructure;
 using Npgsql;
 using System.Text.Json;
@@ -34,16 +30,26 @@ public partial class RecipeServingsPostgresTests(ITestOutputHelper output)
                 foreach (var row in recipes) { row.RawMetadata = "{\"recipeYield\":\"4 portions\"}"; row.Ingredients = "[\"510 g beef\",\"340 g pasta\"]"; }
                 db.Recipes.AddRange(recipes); await db.SaveChangesAsync(); using var client = factory.CreateAuthenticatedClient();
                 foreach (var row in recipes) {
-                    Assert.Equal(HttpStatusCode.OK, (await client.PatchAsync($"/api/recipes/{row.Id}", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"))).StatusCode);
-                    var original = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{row.Id}")).RootElement.GetProperty("recipe").GetProperty("servings");
+                    using var emptyContent = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+                    using var emptyPatch = await client.PatchAsync($"/api/recipes/{row.Id}", emptyContent);
+                    Assert.Equal(HttpStatusCode.OK, emptyPatch.StatusCode);
+                    using var originalDoc = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{row.Id}"));
+                    var original = originalDoc.RootElement.GetProperty("recipe").GetProperty("servings");
                     Assert.Equal(row.Servings, original.ValueKind == JsonValueKind.Null ? (int?)null : original.GetInt32());
                 }
                 foreach (var (row, count) in recipes.Zip(new[] {3, 2})) {
-                    var response = await client.PatchAsync($"/api/recipes/{row.Id}", new StringContent($"{{\"servings\":{count}}}", System.Text.Encoding.UTF8, "application/json")); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-                    Assert.Equal(HttpStatusCode.OK, (await client.PatchAsync($"/api/recipes/{row.Id}", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"))).StatusCode);
+                    using var countContent = new StringContent($"{{\"servings\":{count}}}", System.Text.Encoding.UTF8, "application/json");
+                    using var response = await client.PatchAsync($"/api/recipes/{row.Id}", countContent); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                    using var noopContent = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+                    using var noopPatch = await client.PatchAsync($"/api/recipes/{row.Id}", noopContent);
+                    Assert.Equal(HttpStatusCode.OK, noopPatch.StatusCode);
                     foreach (var invalid in new[] {"null", "0", "-1", "1.5", "2147483648", "\"3\"", "true"})
-                        Assert.Equal(HttpStatusCode.BadRequest, (await client.PatchAsync($"/api/recipes/{row.Id}", new StringContent("{\"servings\":" + invalid + "}", System.Text.Encoding.UTF8, "application/json"))).StatusCode);
-                    var json = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{row.Id}")); Assert.Equal(count, json.RootElement.GetProperty("recipe").GetProperty("servings").GetInt32());
+                    {
+                        using var invalidContent = new StringContent("{\"servings\":" + invalid + "}", System.Text.Encoding.UTF8, "application/json");
+                        using var invalidPatch = await client.PatchAsync($"/api/recipes/{row.Id}", invalidContent);
+                        Assert.Equal(HttpStatusCode.BadRequest, invalidPatch.StatusCode);
+                    }
+                    using var json = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{row.Id}")); Assert.Equal(count, json.RootElement.GetProperty("recipe").GetProperty("servings").GetInt32());
                 }
                 db.ChangeTracker.Clear(); var management = scope.ServiceProvider.GetRequiredService<ManagementService>();
                 await management.BackupAsync();
@@ -56,7 +62,8 @@ public partial class RecipeServingsPostgresTests(ITestOutputHelper output)
                         var saved = await db.Recipes.SingleAsync(r => r.Id == row.Id); Assert.Equal(row.Id == recipes[0].Id ? 3 : 2, saved.Servings); Assert.Equal(RecipeService.DeserializeIngredients(row.Ingredients), RecipeService.DeserializeIngredients(saved.Ingredients));
                         var info = JsonSerializer.Serialize(await scope.ServiceProvider.GetRequiredService<IRecipeStore>().ReadInfoAsync(row.Id), JsonDefaults.CamelCase); Assert.DoesNotContain("servings", info); Assert.DoesNotContain("recipeYield", info);
                     }
-                    Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null)).StatusCode);
+                    using var restoreResponse = await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null);
+                    Assert.Equal(HttpStatusCode.OK, restoreResponse.StatusCode);
                     db.ChangeTracker.Clear(); Assert.Equal(3, (await db.Recipes.SingleAsync(r => r.Id == recipes[0].Id)).Servings); Assert.Equal(2, (await db.Recipes.SingleAsync(r => r.Id == recipes[1].Id)).Servings);
                 }
             } finally { if (Directory.Exists(backup)) Directory.Delete(backup, true); }
@@ -78,10 +85,10 @@ public partial class RecipeServingsPostgresTests(ITestOutputHelper output)
                 db.Recipes.AddRange(known, unknown); await db.SaveChangesAsync();
                 var snapshot = await scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>().CaptureAsync(CancellationToken.None);
                 await db.Database.ExecuteSqlRawAsync("DROP VIEW vw_discovery_recipes; ALTER TABLE recipes DROP COLUMN servings");
-                await RecipeApi.Tests.Infrastructure.PostgresScript.ExecuteAsync(db, await File.ReadAllTextAsync(Path.Combine(TomorrowPushPostgresTests.Root(), "api/database/compatibility.sql")));
-                await db.Database.ExecuteSqlRawAsync(DiscoveryViewDdl());
+                await PostgresScript.ExecuteAsync(db, await File.ReadAllTextAsync(Path.Combine(TomorrowPushPostgresTests.Root(), "api/database/compatibility.sql")));
+                await PostgresScript.ExecuteAsync(db, DiscoveryViewDdl());
                 using var client = factory.CreateAuthenticatedClient();
-                var response = await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null);
+                using var response = await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null);
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
                 db.ChangeTracker.Clear();
                 Assert.Equal(4, (await db.Recipes.SingleAsync(r => r.Id == known.Id)).Servings);
@@ -100,26 +107,14 @@ public partial class RecipeServingsPostgresTests(ITestOutputHelper output)
             var unknown = new Recipe { Name = "Unknown", Servings = null, IsReady = true, IsDiscoverable = true };
             db.Recipes.AddRange(known, unknown); await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient(); client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
-            var response = await client.GetAsync("/api/discovery"); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var rows = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("data").EnumerateArray().ToList();
+            using var response = await client.GetAsync("/api/discovery"); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var rows = doc.RootElement.GetProperty("data").EnumerateArray().ToList();
             var count = rows.Single(r => r.GetProperty("id").GetGuid() == known.Id).GetProperty("servings");
             Assert.Equal(JsonValueKind.Number, count.ValueKind);
             Assert.Equal(4, count.GetInt32());
             Assert.Equal(JsonValueKind.Null, rows.Single(r => r.GetProperty("id").GetGuid() == unknown.Id).GetProperty("servings").ValueKind);
         });
-    }
-
-    private sealed class BeforeContentSave : DbCommandInterceptor
-    {
-        public bool Armed { get; set; }
-        public bool Ran { get; private set; }
-        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-        {
-            if (Armed && !Ran && command.CommandText.Contains("UPDATE recipes", StringComparison.Ordinal)) { Ran = true; Entered.TrySetResult(); await Release.Task.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken); }
-            return result;
-        }
     }
 
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
@@ -128,26 +123,34 @@ public partial class RecipeServingsPostgresTests(ITestOutputHelper output)
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
             await using var connection = new NpgsqlConnection(settings.ConnectionString);
             await connection.OpenAsync();
-            var hasColumn = await new NpgsqlCommand("SELECT count(*) FROM information_schema.columns WHERE table_name='recipes' AND column_name='servings'", connection).ExecuteScalarAsync();
+            await using var hasColumnCmd = new NpgsqlCommand("SELECT count(*) FROM information_schema.columns WHERE table_name='recipes' AND column_name='servings'", connection);
+            var hasColumn = await hasColumnCmd.ExecuteScalarAsync();
             Assert.Equal(1L, hasColumn);
             async Task RejectNonPositive()
             {
                 foreach (var count in new[] { 0, -1 }) {
-                    var ex = await Assert.ThrowsAsync<PostgresException>(() => new NpgsqlCommand($"INSERT INTO recipes (id,rating,is_discoverable,servings) VALUES ('{Guid.NewGuid()}',0,false,{count})", connection).ExecuteNonQueryAsync());
+                    await using var cmd = new NpgsqlCommand("INSERT INTO recipes (id,rating,is_discoverable,servings) VALUES (@id,0,false,@servings)", connection);
+                    cmd.Parameters.AddWithValue("id", Guid.NewGuid());
+                    cmd.Parameters.AddWithValue("servings", count);
+                    var ex = await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync());
                     Assert.Equal(PostgresErrorCodes.CheckViolation, ex.SqlState);
                 }
             }
             await RejectNonPositive();
-            await new NpgsqlCommand("INSERT INTO recipes (id,rating,is_discoverable,is_ready,ingredients) VALUES ('11111111-1111-1111-1111-111111111111',0,true,true,'[\"340 g pasta\"]'); DROP VIEW vw_discovery_recipes; ALTER TABLE recipes DROP COLUMN servings", connection).ExecuteNonQueryAsync();
+            await using (var setupCmd = new NpgsqlCommand("INSERT INTO recipes (id,rating,is_discoverable,is_ready,ingredients) VALUES ('11111111-1111-1111-1111-111111111111',0,true,true,'[\"340 g pasta\"]'); DROP VIEW vw_discovery_recipes; ALTER TABLE recipes DROP COLUMN servings", connection))
+                await setupCmd.ExecuteNonQueryAsync();
             var compatibility = await File.ReadAllTextAsync(Path.Combine(TomorrowPushPostgresTests.Root(), "api/database/compatibility.sql"));
             for (var attempt = 0; attempt < 2; attempt++) {
-                await new NpgsqlCommand(compatibility, connection).ExecuteNonQueryAsync();
-                await new NpgsqlCommand(DiscoveryViewDdl(), connection).ExecuteNonQueryAsync();
-                Assert.Equal(DBNull.Value, await new NpgsqlCommand("SELECT servings FROM vw_discovery_recipes WHERE id='11111111-1111-1111-1111-111111111111'", connection).ExecuteScalarAsync());
-                Assert.Equal(DBNull.Value, await new NpgsqlCommand("SELECT servings FROM recipes WHERE id='11111111-1111-1111-1111-111111111111'", connection).ExecuteScalarAsync());
+                await PostgresScript.ExecuteAsync(connection, compatibility);
+                await PostgresScript.ExecuteAsync(connection, DiscoveryViewDdl());
+                await using (var viewCmd = new NpgsqlCommand("SELECT servings FROM vw_discovery_recipes WHERE id='11111111-1111-1111-1111-111111111111'", connection))
+                    Assert.Equal(DBNull.Value, await viewCmd.ExecuteScalarAsync());
+                await using (var tableCmd = new NpgsqlCommand("SELECT servings FROM recipes WHERE id='11111111-1111-1111-1111-111111111111'", connection))
+                    Assert.Equal(DBNull.Value, await tableCmd.ExecuteScalarAsync());
                 await RejectNonPositive();
             }
-            Assert.Contains("340 g pasta", (string)(await new NpgsqlCommand("SELECT ingredients::text FROM recipes WHERE id='11111111-1111-1111-1111-111111111111'", connection).ExecuteScalarAsync())!);
+            await using var ingredientsCmd = new NpgsqlCommand("SELECT ingredients::text FROM recipes WHERE id='11111111-1111-1111-1111-111111111111'", connection);
+            Assert.Contains("340 g pasta", (string)(await ingredientsCmd.ExecuteScalarAsync())!);
         });
     }
 
@@ -160,9 +163,10 @@ public partial class RecipeServingsPostgresTests(ITestOutputHelper output)
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var id = await RecipeServingsTests.ExtractAndSync(db);
             using var client = factory.CreateAuthenticatedClient();
-            var response = await client.GetAsync($"/api/recipes/{id}");
+            using var response = await client.GetAsync($"/api/recipes/{id}");
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var body = doc.RootElement;
             Assert.Equal(4, body.GetProperty("recipe").GetProperty("servings").GetInt32());
             Assert.True(body.TryGetProperty("updatedAt", out _));
             output.WriteLine("HTTP 200 recipe.servings=4; persisted 510 g beef/340 g pasta; provider boundary double only.");

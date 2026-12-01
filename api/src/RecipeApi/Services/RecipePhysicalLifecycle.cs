@@ -298,6 +298,7 @@ internal static class RecipePhysicalLifecycle
             throw;
         }
     }
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedRecipe(Guid Id, RecipeRating Rating, Guid? AddedBy, string? Notes, string? Description,
         string? Name, string? TotalTime, string? SourceUrl, int ImageCount, bool IsSynthesized, bool IsDiscoverable,
         bool RotationHumanOff, string RotationSource, bool CookedSuppressed, bool? SupperSuitable, bool IsReady,
@@ -305,12 +306,16 @@ internal static class RecipePhysicalLifecycle
         string? Ingredients, [property: JsonPropertyName("canonicalContent")] string? StructuredContent, int? Servings,
         DateTimeOffset? DeletedAt, Guid? DeletedBy, string? DeleteNote, DateTimeOffset CreatedAt,
         DateTimeOffset UpdatedAt, DateTimeOffset? LastCookedDate, int FinishedDishIndex, string? FoodMappingEvidence = null);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedReport(Guid RecipeId, string[] Reasons, string? Note, RecipeImportReportStatus Status,
         Guid? ReportedBy, Guid? UpdatedBy, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
         Guid? RepairIntentId, Guid? LastWorkflowInstanceId, DateTimeOffset? LastAttemptAt,
         DateTimeOffset? ReimportedAt, string? LastError);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedIntent(Guid RecipeId, Guid OperationId, string Kind, string Target);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedWorkflowLink(Guid Id, string Disposition, string PayloadHash);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedPayload(int Version, RetainedIntent PhysicalIntent, PhysicalCapture PhysicalCapture,
         string HistoryDisposition, RetainedRecipe Recipe, string HistoryHash, RecipeFilePublication[] Publications,
         [property: JsonPropertyName("canonicalOperations")] StructuredRecipeOperation[] StructuredOperations, RecipeRepairIntent[] RepairCommands, RetainedReport[] Reports,

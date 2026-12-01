@@ -505,7 +505,7 @@ test('ordinary guarded Save discovers a final remainder and step editing replace
   baseURL,
 }) => {
   const recipe: any = cookingAllocationRecipe(true);
-  const originalSteps = ['Use 1 tbsp oil.', 'Finally, use all the remaining oil.'];
+  const originalSteps = ['Use 1 tbsp oil.', 'Finally, use all the remaining oil.'] as const;
   for (const [index, step] of recipe.instructionSections[0].steps.entries()) {
     step.text = originalSteps[index];
     step.bindings = [];

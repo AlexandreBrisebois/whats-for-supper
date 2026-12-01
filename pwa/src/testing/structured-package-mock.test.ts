@@ -102,7 +102,7 @@ it('projects only the package count exactly and preserves fixed capacity and ind
   expect((structuredIngredientLines(recipe, 8)[0] as any).displayText).toBe(
     '4 tomatoes (400 g / cans; net)'
   );
-  expect(structuredIngredientLines(recipe, 8)[0].unitText).toBeNull();
+  expect(structuredIngredientLines(recipe, 8)[0]?.unitText).toBeNull();
   expect(row.package.capacity.amount).toEqual(scalar('400'));
 });
 it('retains the original readable count and truthful unresolved status on bounded arithmetic overflow', () => {

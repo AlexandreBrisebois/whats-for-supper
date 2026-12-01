@@ -50,6 +50,7 @@ public sealed partial class RecoveryBoundary(RecipeDbContext db, IConfiguration 
         || File.Exists(Path.Combine(recipes.BaseRoot, ".recovery-journal.json"));
     // Writes participate before the first snapshot so activation can drain in-flight work.
     public bool CoordinatesWrites => db.Database.IsNpgsql() || Enabled;
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Ownership transfers to the returned Lease; failure paths dispose asynchronously in finally.")]
     public async Task<IAsyncDisposable> EnterAsync(RecoveryAccess access, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -57,7 +58,7 @@ public sealed partial class RecoveryBoundary(RecipeDbContext db, IConfiguration 
         if (ambientLease.Value is { } held && held.TryRetain(access, out var borrowed)) return borrowed!;
         if (!Enabled && !db.Database.IsNpgsql()) return new EmptyLease(this);
         if (!db.Database.IsNpgsql()) throw new RecoveryBusyException("Online recovery coordination requires PostgreSQL.");
-        var connection = new NpgsqlConnection(db.Database.GetConnectionString());
+        NpgsqlConnection? connection = new NpgsqlConnection(db.Database.GetConnectionString());
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(configuration.GetValue("Recovery:WaitSeconds", 5), 1, 60)));
         try
@@ -75,14 +76,18 @@ public sealed partial class RecoveryBoundary(RecipeDbContext db, IConfiguration 
             }
             if (access != RecoveryAccess.Publish && File.Exists(Path.Combine(recipes.BaseRoot, ".recovery-journal.json")))
                 throw new RecoveryBusyException("An interrupted restore requires reconciliation; use recovery resume.");
-            return new Lease(new LeaseState(this, access, connection));
+            var lease = new Lease(new LeaseState(this, access, connection));
+            connection = null;
+            return lease;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            await connection.DisposeAsync();
             throw new RecoveryBusyException("Recovery is coordinating household operations; retry after five seconds.");
         }
-        catch { await connection.DisposeAsync(); throw; }
+        finally
+        {
+            if (connection is not null) await connection.DisposeAsync();
+        }
     }
     private sealed class EmptyLease(RecoveryBoundary owner) : IAsyncDisposable
     {

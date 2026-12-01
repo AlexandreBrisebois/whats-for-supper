@@ -3,13 +3,13 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Services;
 
 public sealed partial class RecoveryBoundary
 {
     private static readonly AsyncLocal<MaintenanceCapability?> Operator = new();
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record MaintenanceHold(int Version, Guid OperationId, string Candidate,
         DateTimeOffset CreatedAt, string ApiImage, string DatabaseContainer);
     private sealed class MaintenanceCapability(string root, string database, string markerSha256, Guid operationId, string candidate, NpgsqlConnection connection)

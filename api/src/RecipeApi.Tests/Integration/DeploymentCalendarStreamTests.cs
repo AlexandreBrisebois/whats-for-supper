@@ -1,10 +1,7 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
-using RecipeApi.Dto;
 using RecipeApi.Models;
-using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;

@@ -7,9 +7,11 @@ using RecipeApi.Infrastructure;
 namespace RecipeApi.Services;
 
 /// <summary>Host-local, serialized projection. Persisted voting ownership remains with VotingBoundary.</summary>
-public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSession> logger)
+public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSession> logger) : IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    public void Dispose() => _gate.Dispose();
     private readonly Guid _incarnationId = Guid.NewGuid();
     private long _revision;
     private Guid? _roundId;

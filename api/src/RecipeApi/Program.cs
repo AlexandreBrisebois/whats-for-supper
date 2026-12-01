@@ -164,6 +164,7 @@ try
     builder.Services.AddSingleton<AiExceptionHandler>();
     builder.Services.AddScoped<FamilyService>();
     builder.Services.AddScoped<IValidationService, ValidationService>();
+    builder.Services.AddSingleton<IRecipeImageOptimizer, RecipeImageOptimizer>();
     builder.Services.AddScoped<ImageService>();
     builder.Services.AddScoped<SearchIndexWorkflow>();
     builder.Services.AddScoped<SearchReconciliationWorkflow>();

@@ -32,11 +32,13 @@ public class RecipeServingsTests
         var recipe = new Recipe { Name = "Radiatore", Servings = initial, Ingredients = "[\"510 g beef\",\"340 g pasta\"]", RawMetadata = "{\"recipeYield\":\"4 portions\"}" };
         db.Recipes.Add(recipe); await db.SaveChangesAsync();
         using var client = factory.CreateAuthenticatedClient();
-        var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", new StringContent(payload, System.Text.Encoding.UTF8, "application/json"));
+        using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+        using var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", content);
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         db.ChangeTracker.Clear(); var saved = await db.Recipes.FindAsync(recipe.Id);
         Assert.Equal(expected, saved!.Servings); Assert.Equal(recipe.RawMetadata, saved.RawMetadata); Assert.Equal(recipe.Ingredients, saved.Ingredients);
-        var detail = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{recipe.Id}")).RootElement.GetProperty("recipe");
+        using var detailDoc = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{recipe.Id}"));
+        var detail = detailDoc.RootElement.GetProperty("recipe");
         Assert.Equal(expected, detail.GetProperty("servings").ValueKind == JsonValueKind.Null ? (int?)null : detail.GetProperty("servings").GetInt32());
     }
 
@@ -48,7 +50,8 @@ public class RecipeServingsTests
         using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = new Recipe { Name = "Keep", Servings = 4 }; db.Recipes.Add(recipe); await db.SaveChangesAsync();
         using var client = factory.CreateAuthenticatedClient();
-        var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", new StringContent("{\"name\":\"Changed\",\"servings\":" + supplied + "}", System.Text.Encoding.UTF8, "application/json"));
+        using var content = new StringContent("{\"name\":\"Changed\",\"servings\":" + supplied + "}", System.Text.Encoding.UTF8, "application/json");
+        using var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", content);
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
         db.ChangeTracker.Clear(); var saved = await db.Recipes.FindAsync(recipe.Id); Assert.Equal(4, saved!.Servings); Assert.Equal("Keep", saved.Name);
     }
@@ -58,7 +61,9 @@ public class RecipeServingsTests
     {
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync();
         using var client = factory.CreateClient();
-        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, (await client.PatchAsync($"/api/recipes/{Guid.NewGuid()}", new StringContent("{\"servings\":3}", System.Text.Encoding.UTF8, "application/json"))).StatusCode);
+        using var content = new StringContent("{\"servings\":3}", System.Text.Encoding.UTF8, "application/json");
+        using var response = await client.PatchAsync($"/api/recipes/{Guid.NewGuid()}", content);
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -99,7 +104,7 @@ public class RecipeServingsTests
         await storage.SaveAsync("recipes", $"{id}/recipe.json", JsonSerializer.Serialize(new { recipeYield = yield, recipeIngredient = new[] { "340 g pasta" } }));
         db.Recipes.Add(new Recipe { Id = id });
         await db.SaveChangesAsync();
-        var task = await ProducerTask(db, repository, id);
+        var task = await ProducerTask(db, id);
         for (var attempt = 0; attempt < 2; attempt++) {
             await Sync(db, repository, task);
             var wire = JsonSerializer.SerializeToElement(RecipeService.MapToDto((await db.Recipes.FindAsync(id))!));
@@ -123,11 +128,11 @@ public class RecipeServingsTests
             .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "Radiatore with beef and pasta.")));
         var prompts = new Mock<IPromptRepository>();
         prompts.Setup(p => p.GetPrompt(It.IsAny<PromptType>())).Returns("Extract the supplied recipe.");
-        var agent = new RecipeAgent(chat.Object, prompts.Object, new ConfigurationManager(), NullLogger<RecipeAgent>.Instance,
+        var agent = new RecipeAgent(chat.Object, prompts.Object, new ConfigurationBuilder().Build(), NullLogger<RecipeAgent>.Instance,
             "ExtractRecipe", db, recipeRepository: repository, vocabulary: TestPublicationStore.Vocabulary(db, repository.StorageProvider, new SystemClock()));
         db.Recipes.Add(new Recipe { Id = id, Name = "Pending", IsReady = true });
         await db.SaveChangesAsync();
-        var task = await ProducerTask(db, repository, id);
+        var task = await ProducerTask(db, id);
         await agent.ExecuteAsync(task, CancellationToken.None);
         await Sync(db, repository, task);
         db.ChangeTracker.Clear();
@@ -136,18 +141,19 @@ public class RecipeServingsTests
         Assert.True(dto.TryGetProperty("servings", out var servings), "Recipe DTO must expose the stored ingredient serving basis.");
         Assert.Equal(4, servings.GetInt32());
         Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeService.DeserializeIngredients(recipe.Ingredients));
-        Assert.Equal("4 portions", JsonDocument.Parse(recipe.RawMetadata!).RootElement.GetProperty("recipeYield").GetString());
-        var info = JsonDocument.Parse((await storage.LoadAsync("recipes", $"{id}/recipe.info"))!);
+        using var rawDoc = JsonDocument.Parse(recipe.RawMetadata!);
+        Assert.Equal("4 portions", rawDoc.RootElement.GetProperty("recipeYield").GetString());
+        using var info = JsonDocument.Parse((await storage.LoadAsync("recipes", $"{id}/recipe.info"))!);
         Assert.False(info.RootElement.TryGetProperty("servings", out _));
         Assert.False(info.RootElement.TryGetProperty("recipeYield", out _));
         chat.Verify(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
         return id;
     }
 
-    internal static Task<RecipeReadyProcessor> ReadyProcessor(RecipeDbContext db, WorkflowTask task, IScheduleEventPublisher publisher) =>
+    internal static Task<RecipeReadyProcessor> ReadyProcessor(RecipeDbContext db, IScheduleEventPublisher publisher) =>
         Task.FromResult(new RecipeReadyProcessor(db, NullLogger<RecipeReadyProcessor>.Instance, publisher));
 
-    internal static async Task<WorkflowTask> ProducerTask(RecipeDbContext db, RecipeRepository repository, Guid recipeId)
+    internal static async Task<WorkflowTask> ProducerTask(RecipeDbContext db, Guid recipeId)
     {
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "recipe-import" };
         var task = new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = instance.Id,
@@ -161,7 +167,7 @@ public class RecipeServingsTests
 
     internal static Task<object?> Sync(RecipeDbContext db, RecipeRepository repository, WorkflowTask task)
     {
-        var invalidation = new SupperProjectionInvalidation(db, new SystemClock(), new DeploymentCalendar(new ConfigurationManager()));
+        var invalidation = new SupperProjectionInvalidation(db, new SystemClock(), new DeploymentCalendar(new ConfigurationBuilder().Build()));
         return new SyncRecipeProcessor(new SystemClock(), db, repository, invalidation, Mock.Of<ISupperProjectionPublisher>(), NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, (repository).StorageProvider, new SystemClock())).ExecuteAsync(task, CancellationToken.None);
     }
 }

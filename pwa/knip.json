@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "public/pdf-share.js",
+    "public/pdf-share.test.mjs",
+    "public/sw.js",
+    "scripts/fix-kiota-imports.js",
+    "scripts/generate-splash.mjs",
+    "e2e/fixtures/profile-local/app/**/*.{ts,tsx}"
+  ],
+  "ignore": ["src/lib/api/generated/**", "coverage/**"],
+  "ignoreIssues": {
+    "src/components/ui/SolarLoader.tsx": ["duplicates"]
+  },
+  "ignoreExportsUsedInFile": true,
+  "next": true,
+  "vitest": true,
+  "playwright": {
+    "config": ["playwright.config.ts", "e2e/*.playwright.config.ts"]
+  },
+  "eslint": true
+}

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -9,14 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using RecipeApi.Data;
-using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Agents;
 using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
-using RecipeApi.Utils;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -48,7 +45,8 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
         var acquisition = new Mock<IChatClient>();
         acquisition.Setup(x => x.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "{\"name\":\"Bounded source\"}")));
-        using var http = new HttpClient(new BoundedSourceHandler());
+        using var sourceHandler = new BoundedSourceHandler();
+        using var http = new HttpClient(sourceHandler);
         await new WebAcquisitionAgent(acquisition.Object, recipeRepository, prompts.Object, http, NullLogger<WebAcquisitionAgent>.Instance, db, clock)
             .ExecuteAsync(workflow.Tasks.Single(x => x.ProcessorName == "FetchUrlContent"), default);
         var names = locale == "fr"
@@ -66,7 +64,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
         provider.Setup(x => x.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, source)));
         var extraction = workflow.Tasks.Single(x => x.ProcessorName == "ExtractRecipe");
-        var agent = new RecipeAgent(provider.Object, prompts.Object, new ConfigurationManager(), NullLogger<RecipeAgent>.Instance,
+        var agent = new RecipeAgent(provider.Object, prompts.Object, new ConfigurationBuilder().Build(), NullLogger<RecipeAgent>.Instance,
             "ExtractRecipe", db, recipeStore, recipeRepository, vocabulary, clock);
         await agent.ExecuteAsync(extraction, default);
         using (var heroStream = new MemoryStream([7, 8, 9]))

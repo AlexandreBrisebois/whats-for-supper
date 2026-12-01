@@ -27,7 +27,7 @@ public class RecipeServingsProviderQualificationTests(ITestOutputHelper output)
     {
         var root = TomorrowPushPostgresTests.Root();
         var evidence = Path.Combine(root, ".task", "servings", "provider"); Directory.CreateDirectory(evidence);
-        var configuration = new ConfigurationManager(); configuration.AddEnvironmentVariables();
+        var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
         var model = configuration["GEMINI_MODEL_ID"] ?? "gemini-3.8-flash";
         var endpoint = configuration["GEMINI_ENDPOINT"] ?? "https://generativelanguage.googleapis.com/v1beta/openai/";
         var key = configuration["GEMINI_API_KEY"] ?? throw new InvalidOperationException("GEMINI_API_KEY required for explicit provider qualification.");
@@ -56,7 +56,7 @@ public class RecipeServingsProviderQualificationTests(ITestOutputHelper output)
                 using var chat = new RecordingClient(api, Path.Combine(evidence, example.Id));
                 var agent = new RecipeAgent(chat, prompts, configuration, NullLogger<RecipeAgent>.Instance,
                     "ExtractRecipe", db, recipeRepository: repository, vocabulary: TestPublicationStore.Vocabulary(db, repository.StorageProvider, new SystemClock()));
-                var producer = await RecipeServingsTests.ProducerTask(db, repository, id);
+                var producer = await RecipeServingsTests.ProducerTask(db, id);
                 await agent.ExecuteAsync(producer, CancellationToken.None);
                 var normalized = await repository.GetRecipeJsonAsync(id, CancellationToken.None);
                 await RecipeServingsTests.Sync(db, repository, producer);

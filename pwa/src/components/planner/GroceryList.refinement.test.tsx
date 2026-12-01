@@ -213,7 +213,9 @@ describe('shopping focus and category parity', () => {
     useWeekStore.setState({ groceryExtras: [coffee, tea] });
     mockUpdateExtra.mockResolvedValue({ ...coffee, checked: true, version: 2 });
     render(<View />);
-    const check = screen.getAllByTestId('grocery-extra-checkbox')[0];
+    const [check] = screen.getAllByTestId('grocery-extra-checkbox');
+    expect(check).toBeDefined();
+    if (!check) return;
     check.focus();
     fireEvent.click(check);
     await waitFor(() => expect(mockUpdateExtra).toHaveBeenCalledOnce());
@@ -233,8 +235,10 @@ describe('shopping focus and category parity', () => {
     });
     mockUpdateExtra.mockResolvedValue({ ...coffee, checked: true, version: 2 });
     render(<View future />);
-    const check = screen.getAllByTestId('grocery-extra-checkbox')[0];
-    const adjacent = screen.getAllByTestId('grocery-extra-checkbox')[1];
+    const [check, adjacent] = screen.getAllByTestId('grocery-extra-checkbox');
+    expect(check).toBeDefined();
+    expect(adjacent).toBeDefined();
+    if (!check || !adjacent) return;
     check.focus();
     fireEvent.click(check, { detail: 0 });
     await waitFor(() => expect(check).not.toBeInTheDocument());
@@ -251,6 +255,9 @@ describe('shopping focus and category parity', () => {
     useWeekStore.setState({ groceryExtras: [coffee, tea] });
     render(<View />);
     const [check, other] = screen.getAllByTestId('grocery-extra-checkbox');
+    expect(check).toBeDefined();
+    expect(other).toBeDefined();
+    if (!check || !other) return;
     check.focus();
     fireEvent.click(check);
     other.focus();
@@ -274,9 +281,12 @@ describe('shopping focus and category parity', () => {
     );
     expect(normal.querySelector('svg')).toHaveClass('mx-auto');
     fireEvent.click(tag);
-    fireEvent.click(
-      screen.getByRole('group', { name: 'Choose section' }).querySelectorAll('button')[1]
-    );
+    const secondSectionButton = screen
+      .getByRole('group', { name: 'Choose section' })
+      .querySelectorAll('button')[1];
+    expect(secondSectionButton).toBeDefined();
+    if (!secondSectionButton) return;
+    fireEvent.click(secondSectionButton);
     expect(screen.queryByRole('group', { name: 'Choose section' })).not.toBeInTheDocument();
     expect(mockUpdateExtra).not.toHaveBeenCalled();
   });

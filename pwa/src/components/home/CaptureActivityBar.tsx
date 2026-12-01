@@ -81,15 +81,16 @@ export function CaptureActivityBar() {
           )
         : attention;
     const firstFailed = failedItems[0];
-    subline =
-      firstFailed.title?.trim() ||
-      firstFailed.previewText?.trim() ||
-      firstFailed.friendlyReason ||
-      '';
+    subline = firstFailed
+      ? firstFailed.title?.trim() ||
+        firstFailed.previewText?.trim() ||
+        firstFailed.friendlyReason ||
+        ''
+      : '';
   } else if (preparingItems.length > 0 || items.some((i) => i.stage === 'indexing')) {
     variant = 'active';
-    if (items.length === 1) {
-      const only = items[0];
+    const only = items.length === 1 ? items[0] : undefined;
+    if (only) {
       const title = only.title?.trim();
       heading = title
         ? tWithVars('home.captureActivity.preparingOne', 'Preparing {{title}}', { title }, locale)
@@ -123,7 +124,7 @@ export function CaptureActivityBar() {
       'Searchable · Enrichment paused',
       locale
     );
-    subline = pausedEnrichItems[0].title?.trim() || '';
+    subline = pausedEnrichItems[0]?.title?.trim() || '';
   } else {
     variant = 'enriching';
     heading = t(
@@ -131,7 +132,7 @@ export function CaptureActivityBar() {
       'Searchable · Still enriching',
       locale
     );
-    subline = items[0].title?.trim() || '';
+    subline = items[0]?.title?.trim() || '';
   }
 
   const barClasses =

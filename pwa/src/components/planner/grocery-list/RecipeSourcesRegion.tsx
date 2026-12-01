@@ -1,4 +1,3 @@
-import React from 'react';
 import Link from 'next/link';
 import { BookOpen } from 'lucide-react';
 import { t, tWithVars } from '@/locales';

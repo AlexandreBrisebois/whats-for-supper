@@ -366,9 +366,10 @@ export function createGroceryRowState(checks: Map<string, Record<string, boolean
     const matches = [...weeks.values()].flatMap((state) =>
       state.groceryItems.filter((row) => row.foodId === foodId)
     );
-    if (!matches.length || matches.some((row) => row.categoryScope !== 'food'))
+    const firstMatch = matches[0];
+    if (!firstMatch || matches.some((row) => row.categoryScope !== 'food'))
       return failure(409, 'food_identity_conflict');
-    const current = foodCategories.get(foodId)?.revision ?? matches[0].categoryRevision ?? null;
+    const current = foodCategories.get(foodId)?.revision ?? firstMatch.categoryRevision ?? null;
     if (body.expectedCategoryRevision !== current) return failure(409, 'food_category_conflict');
     const category = { section: body.grocerySection, revision: randomUUID() };
     foodCategories.set(foodId, category);

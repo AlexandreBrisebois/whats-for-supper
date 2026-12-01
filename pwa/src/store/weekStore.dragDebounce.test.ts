@@ -19,7 +19,6 @@ vi.mock('@/lib/api/planner', () => ({
   moveRecipe: vi.fn().mockResolvedValue(undefined),
   openVoting: vi.fn().mockResolvedValue(undefined),
   lockSchedule: vi.fn().mockResolvedValue(undefined),
-  isScheduleRecipe: vi.fn((r: any) => r && typeof r.id === 'string' && r.id.length > 0),
   getSmartDefaults: vi.fn().mockResolvedValue(null),
 }));
 
@@ -87,6 +86,7 @@ describe('weekStore fixed-date preview and commit', () => {
       expect(plannerApi.moveRecipe).not.toHaveBeenCalled();
     }
     const to = targets[targets.length - 1];
+    if (to === undefined) throw new Error('Expected target');
     useWeekStore.getState().commitMove(from, to, original);
     expect(plannerApi.moveRecipe).toHaveBeenCalledExactlyOnceWith(
       0,
@@ -112,8 +112,8 @@ describe('weekStore fixed-date preview and commit', () => {
             expect(preview.map((day) => day.date)).toEqual(original.map((day) => day.date));
             expect(preview.map((day) => day.day)).toEqual(original.map((day) => day.day));
             for (let index = 0; index < 7; index++) {
-              expect(preview[index].recipe).toBe(
-                original[index === from ? to : index === to ? from : index].recipe
+              expect(preview[index]?.recipe).toBe(
+                original[index === from ? to : index === to ? from : index]?.recipe
               );
             }
             expect(new Set(preview.map((day) => day._uiId))).toEqual(
@@ -131,7 +131,7 @@ describe('weekStore fixed-date preview and commit', () => {
     vi.mocked(plannerApi.moveRecipe).mockRejectedValueOnce(new Error('Network error'));
     const original = useWeekStore.getState().schedule;
     useWeekStore.getState().reorderLocally(0, 3, original);
-    expect(useWeekStore.getState().schedule[3].recipe).toBe(original[0].recipe);
+    expect(useWeekStore.getState().schedule[3]?.recipe).toBe(original[0]?.recipe);
     useWeekStore.getState().commitMove(0, 3, original);
     await vi.waitFor(() => expect(useWeekStore.getState().schedule).toEqual(original));
     expect(plannerApi.moveRecipe).toHaveBeenCalledTimes(1);
@@ -154,9 +154,12 @@ describe('weekStore fixed-date preview and commit', () => {
 
   it('swaps non-cooking kind/label and pending/voting metadata with the meal content', () => {
     const original = makeSevenDaySchedule();
-    original[0] = { ...original[0], _isPending: true, _voteCount: 3, _unanimousVote: true };
+    const day0 = original[0];
+    const day1 = original[1];
+    if (!day0 || !day1) throw new Error('Expected 7-day schedule');
+    original[0] = { ...day0, _isPending: true, _voteCount: 3, _unanimousVote: true };
     original[1] = {
-      ...original[1],
+      ...day1,
       recipe: undefined,
       status: 3,
       nonCooking: { kind: 'custom', customLabel: 'Grandma' },
@@ -167,20 +170,23 @@ describe('weekStore fixed-date preview and commit', () => {
     expect(preview[0]).toMatchObject({
       status: 3,
       nonCooking: { kind: 'custom', customLabel: 'Grandma' },
-      date: original[0].date,
+      date: day0.date,
     });
     expect(preview[1]).toMatchObject({
       _isPending: true,
       _voteCount: 3,
       _unanimousVote: true,
-      date: original[1].date,
+      date: day1.date,
     });
     expect(plannerApi.moveRecipe).not.toHaveBeenCalled();
   });
 
   it('commits the explicit source when recipe IDs repeat', () => {
     const original = useWeekStore.getState().schedule;
-    original[2].recipe = original[0].recipe;
+    const day0 = original[0];
+    const day2 = original[2];
+    if (!day0 || !day2) throw new Error('Expected 7-day schedule');
+    day2.recipe = day0.recipe;
     useWeekStore.getState().reorderLocally(2, 5, original);
     useWeekStore.getState().commitMove(2, 5, original);
     expect(plannerApi.moveRecipe).toHaveBeenCalledExactlyOnceWith(
@@ -216,8 +222,8 @@ describe('weekStore non-drag preservation', () => {
 
     // Optimistic update: schedule[2] should have the new recipe immediately
     const scheduleAfter = useWeekStore.getState().schedule;
-    expect(scheduleAfter[2].recipe?.id).toBe('new-recipe-id');
-    expect(scheduleAfter[2].recipe?.name).toBe('New Recipe');
+    expect(scheduleAfter[2]?.recipe?.id).toBe('new-recipe-id');
+    expect(scheduleAfter[2]?.recipe?.name).toBe('New Recipe');
 
     // assignRecipeToDay API should be called (not moveRecipeApi)
     await vi.waitFor(() => {
@@ -307,7 +313,7 @@ describe('weekStore non-drag preservation', () => {
     });
 
     expect(useWeekStore.getState().groceryItems).toHaveLength(1);
-    expect(useWeekStore.getState().groceryItems[0].displayName).toBe('Pasta');
+    expect(useWeekStore.getState().groceryItems[0]?.displayName).toBe('Pasta');
   });
 
   it('removeRecipe updates schedule immediately and calls removeRecipeFromDay API', async () => {
@@ -328,12 +334,13 @@ describe('weekStore non-drag preservation', () => {
     vi.clearAllMocks();
     removeMock.mockResolvedValueOnce(undefined as any);
 
-    const date = schedule[1].date;
-    useWeekStore.getState().removeRecipe(1, date!);
+    const date = schedule[1]?.date;
+    if (!date) throw new Error('Expected day 1 date');
+    useWeekStore.getState().removeRecipe(1, date);
 
     // Optimistic update: schedule[1] should have no recipe
     const scheduleAfter = useWeekStore.getState().schedule;
-    expect(scheduleAfter[1].recipe).toBeUndefined();
+    expect(scheduleAfter[1]?.recipe).toBeUndefined();
 
     // removeRecipeFromDay API should be called (not moveRecipeApi)
     await vi.waitFor(() => {
@@ -380,13 +387,14 @@ describe('weekStore non-drag preservation', () => {
     vi.clearAllMocks();
     removeMock.mockResolvedValueOnce(undefined as any);
 
-    const date = schedule[1].date;
-    useWeekStore.getState().removeRecipe(1, date!);
+    const date = schedule[1]?.date;
+    if (!date) throw new Error('Expected day 1 date');
+    useWeekStore.getState().removeRecipe(1, date);
 
     const groceryItemsAfter = useWeekStore.getState().groceryItems;
     expect(groceryItemsAfter).toHaveLength(1);
-    expect(groceryItemsAfter[0].displayName).toBe('Olive Oil');
-    expect(groceryItemsAfter[0].recipeIds).toEqual(['recipe-2']);
+    expect(groceryItemsAfter[0]?.displayName).toBe('Olive Oil');
+    expect(groceryItemsAfter[0]?.recipeIds).toEqual(['recipe-2']);
 
     await vi.waitFor(() => {
       expect(removeMock).toHaveBeenCalledTimes(1);
@@ -409,9 +417,9 @@ it('drag onto a custom skipped day moves the message with its status and restore
   useWeekStore.setState({ schedule: original, weekOffset: 0 });
   vi.mocked(plannerApi.moveRecipe).mockRejectedValueOnce(new Error('offline'));
   useWeekStore.getState().reorderLocally(0, 1, original);
-  expect(useWeekStore.getState().schedule[0].nonCooking?.customLabel).toBe('Supper at Grandma’s');
-  expect(useWeekStore.getState().schedule[0].date).toBe(original[0].date);
-  expect(useWeekStore.getState().schedule[1].nonCooking).toBeNull();
+  expect(useWeekStore.getState().schedule[0]?.nonCooking?.customLabel).toBe('Supper at Grandma’s');
+  expect(useWeekStore.getState().schedule[0]?.date).toBe(original[0]?.date);
+  expect(useWeekStore.getState().schedule[1]?.nonCooking).toBeNull();
   useWeekStore.getState().commitMove(0, 1, original);
   await Promise.resolve();
   expect(useWeekStore.getState().schedule).toEqual(original);

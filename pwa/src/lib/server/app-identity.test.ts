@@ -117,8 +117,8 @@ describe('runtime install identity', () => {
         base.icons.map((icon) => prefix + icon.src)
       );
       expect(
-        manifest.shortcuts.map((shortcut: { icons: { src: string }[] }) => shortcut.icons[0].src)
-      ).toEqual(base.shortcuts.map((shortcut) => prefix + shortcut.icons[0].src));
+        manifest.shortcuts.map((shortcut: { icons: { src: string }[] }) => shortcut.icons[0]?.src)
+      ).toEqual(base.shortcuts.map((shortcut) => prefix + (shortcut.icons[0]?.src ?? '')));
       expect({ ...manifest, icons: base.icons, shortcuts: base.shortcuts }).toEqual({
         ...pdfManifest(),
         name,

@@ -64,7 +64,7 @@ public class RecipeAgent(
 
     private static string PublishedMessage(Guid recipeId) => $"Published recipe candidate for {recipeId}";
 
-    internal static Guid ValidateOriginalHistory(string processor, string? payload, string? returned)
+    internal static Guid ValidateOriginalHistory(string? payload)
     {
         using var input = JsonDocument.Parse(payload ?? "null");
         if (input.RootElement.ValueKind != JsonValueKind.Object)
@@ -191,7 +191,7 @@ RULES:
         if (!isInitialValid)
         {
             logger.LogInformation("Initial extraction for {RecipeId} is incomplete. Triggering refinement.", recipeId);
-            finalJson = await RefineExtractionAsync(recipeId, messages, ct) ?? sanitizedExtraction;
+            finalJson = await RefineExtractionAsync(messages, ct) ?? sanitizedExtraction;
         }
 
         var finalExtraction = RecipeExtractionParser.ParseAndNormalize(finalJson);
@@ -427,7 +427,7 @@ RULES:
             """;
     }
 
-    private async Task<string?> RefineExtractionAsync(Guid recipeId, List<ChatMessage> messages, CancellationToken ct)
+    private async Task<string?> RefineExtractionAsync(List<ChatMessage> messages, CancellationToken ct)
     {
         var refinementUserMessage = new ChatMessage(ChatRole.User, @$"The initial extraction was incomplete or contains errors (e.g., missing pantry items or summarized instructions).
 

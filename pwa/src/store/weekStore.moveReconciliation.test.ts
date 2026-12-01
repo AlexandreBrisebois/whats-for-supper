@@ -42,6 +42,11 @@ const days = (start = 4): UILocalScheduleDay[] =>
     status: 0,
     recipe: { id: `recipe-${i}`, name: `Meal ${i}`, image: '' },
   }));
+const dayDate = (index: number) => {
+  const date = days()[index]?.date;
+  if (!date) throw new Error(`Expected date at index ${index}`);
+  return date;
+};
 const response = (schedule: UILocalScheduleDay[], offset = 0) =>
   ({
     weekOffset: offset,
@@ -128,17 +133,19 @@ describe('settled movement reconciliation', () => {
       await flush();
       if (change === 'snapshot') {
         const current = days();
-        current[4].recipe = { id: 'remote', name: 'Remote supper', image: '' };
+        const day4 = current[4];
+        if (!day4) throw new Error('Expected day 4');
+        day4.recipe = { id: 'remote', name: 'Remote supper', image: '' };
         week.getState().applySnapshot(response(current));
       } else
         week.getState().applySlotUpdate({
-          date: days()[4].date!,
+          date: dayDate(4),
           recipe: { id: 'remote', name: 'Remote supper' },
           status: 0,
         });
       read.resolve(response(stale));
       await flush();
-      expect(week.getState().schedule[4].recipe?.id).toBe('remote');
+      expect(week.getState().schedule[4]?.recipe?.id).toBe('remote');
     }
   );
 
@@ -258,10 +265,10 @@ describe('rejected movement recovery', () => {
       expect(week.getState().schedule).toBe(newer);
       expect(api.getSchedule).toHaveBeenCalledExactlyOnceWith(0, '2026-05-04');
       const authoritative = days();
-      [authoritative[2].recipe, authoritative[3].recipe] = [
-        authoritative[3].recipe,
-        authoritative[2].recipe,
-      ];
+      const auth2 = authoritative[2];
+      const auth3 = authoritative[3];
+      if (!auth2 || !auth3) throw new Error('Expected days 2 and 3');
+      [auth2.recipe, auth3.recipe] = [auth3.recipe, auth2.recipe];
       read.resolve(response(authoritative));
       await flush();
       expect(week.getState().schedule.map((d) => d.recipe?.id)).toEqual(
@@ -283,7 +290,7 @@ describe('rejected movement recovery', () => {
         await week.getState().assignRecipe(4, { id: 'newer', name: 'New supper', image: '' });
       } else
         week.getState().applySlotUpdate({
-          date: days()[4].date!,
+          date: dayDate(4),
           recipe: { id: 'newer', name: 'New supper' },
           status: 0,
         });
@@ -292,7 +299,7 @@ describe('rejected movement recovery', () => {
       request.reject(new Error('rejected'));
       await flush();
       expect(week.getState().schedule).toBe(newer);
-      expect(week.getState().schedule[4].recipe?.id).toBe('newer');
+      expect(week.getState().schedule[4]?.recipe?.id).toBe('newer');
       expect(api.getSchedule).toHaveBeenCalledTimes(1);
       read.resolve(response(newer));
       await flush();
@@ -343,7 +350,7 @@ describe('rejected movement recovery', () => {
       vi.mocked(api.moveRecipe).mockReturnValueOnce(request.promise);
       const committed = move(0, 1);
       week.getState().applySlotUpdate({
-        date: days()[4].date!,
+        date: dayDate(4),
         recipe: { id: 'newer', name: 'New supper' },
         status: 0,
       });
@@ -362,7 +369,7 @@ describe('rejected movement recovery', () => {
           message: t('planner.refreshError', 'missing', 'fr'),
         }),
       ]);
-      expect(useUiStore.getState().toasts[0].message).not.toBe('missing');
+      expect(useUiStore.getState().toasts[0]?.message).not.toBe('missing');
       expect(api.moveRecipe).toHaveBeenCalledTimes(1);
       expect(api.getSchedule).toHaveBeenCalledTimes(1);
     }
@@ -383,9 +390,7 @@ describe('rejected movement recovery', () => {
         planner.getState().setWeekOffset(1);
         week.setState({ weekOffset: 1, weekStartDate: '2026-05-11', schedule: days(11) });
       } else if (change === 'slot')
-        week
-          .getState()
-          .applySlotUpdate({ date: days()[4].date!, recipe: { id: 'remote' }, status: 0 });
+        week.getState().applySlotUpdate({ date: dayDate(4), recipe: { id: 'remote' }, status: 0 });
       else {
         vi.mocked(api.getSchedule).mockResolvedValueOnce(response(days()));
         move(2, 3);
@@ -434,7 +439,7 @@ it('waits for a newer pending assignment before authoritative movement recovery'
   assignment.resolve();
   await assigned;
   await flush();
-  expect(week.getState().schedule[4].recipe?.id).toBe('assigned');
+  expect(week.getState().schedule[4]?.recipe?.id).toBe('assigned');
   expect(api.assignRecipeToDay).toHaveBeenCalledTimes(1);
   expect(api.moveRecipe).toHaveBeenCalledTimes(1);
   // Assignment's grocery refresh plus the movement batch's final authoritative read.
@@ -470,7 +475,7 @@ it('waits for a newer pending removal before authoritative movement recovery', a
   vi.mocked(api.moveRecipe).mockReturnValueOnce(movement.promise);
   vi.mocked(api.removeRecipeFromDay).mockReturnValueOnce(removal.promise);
   move(0, 1);
-  week.getState().removeRecipe(4, days()[4].date!);
+  week.getState().removeRecipe(4, dayDate(4));
   const newer = week.getState().schedule;
   vi.mocked(api.getSchedule).mockResolvedValue(response(days()));
   movement.reject(new Error('rejected'));
@@ -480,7 +485,7 @@ it('waits for a newer pending removal before authoritative movement recovery', a
   vi.mocked(api.getSchedule).mockResolvedValue(response(newer));
   removal.resolve();
   await flush();
-  expect(week.getState().schedule[4].recipe).toBeFalsy();
+  expect(week.getState().schedule[4]?.recipe).toBeFalsy();
   expect(api.removeRecipeFromDay).toHaveBeenCalledTimes(1);
   expect(api.moveRecipe).toHaveBeenCalledTimes(1);
   expect(api.getSchedule).toHaveBeenCalledTimes(1);

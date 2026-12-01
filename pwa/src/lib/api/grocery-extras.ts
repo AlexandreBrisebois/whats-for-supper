@@ -39,11 +39,6 @@ export async function updateGroceryExtra(
   return result;
 }
 
-export type GroceryExtraConflict = Error & {
-  current?: GroceryExtraDto | null;
-  absent?: boolean | null;
-};
-
 export async function deleteGroceryExtra(extra: GroceryExtraDto): Promise<void> {
   if (!extra.id || !extra.occurrenceWeekStartDate || extra.version == null)
     throw new Error('This extra must be refreshed before it can be deleted.');

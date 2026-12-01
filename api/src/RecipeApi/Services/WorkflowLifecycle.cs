@@ -133,6 +133,7 @@ internal static class WorkflowLifecycle
             CreatedAt = now
         });
     }
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedTask(Guid TaskId, Guid InstanceId, string TaskName, string ProcessorName,
         string? Payload, Models.TaskStatus Status, string[] DependsOn, int RetryCount, DateTimeOffset? ScheduledAt,
         string? ErrorMessage, string? StackTrace, Guid? ChildLaunchIntentId, Guid? ResetIntentId, string? Result,
@@ -158,9 +159,12 @@ internal static class WorkflowLifecycle
             UpdatedAt = UpdatedAt
         };
     }
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedWorkflow(Guid Id, string WorkflowId, WorkflowStatus Status, string? Parameters,
         string? RecipePublicationCapture, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, RetainedTask[] Tasks);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedReport(Guid RecipeId, Guid? LastWorkflowInstanceId, Guid? RepairIntentId);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedPayload(int Version, string ExecutionDisposition, RetainedWorkflow Workflow,
         WorkflowChildIntent[] ChildCommands, WorkflowResetIntent[] ResetCommands, WorkflowProcessorAttempt[] ProcessorAttempts,
         RecipeRepairIntent[] RepairCommands, RecipeFilePublication[] Publications,

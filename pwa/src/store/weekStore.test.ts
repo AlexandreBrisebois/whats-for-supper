@@ -1,6 +1,5 @@
 import { scalarQuantity, fixtureGroceryId } from '@/testing/grocery-fixtures';
 import { DateOnly } from '@microsoft/kiota-abstractions';
-import { calendarTime } from '@/lib/deployment-calendar';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useWeekStore } from './weekStore';
 import type { UILocalScheduleDay } from './weekStore';
@@ -42,6 +41,12 @@ const calendar = {
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`Expected item at index ${index}`);
+  return item;
+}
 
 function makeDay(overrides: Partial<UILocalScheduleDay> = {}): UILocalScheduleDay {
   return {
@@ -459,7 +464,7 @@ describe('weekStore — grocery reclassification', () => {
       groceryState: {},
     } as any);
 
-    expect(useWeekStore.getState().groceryItems[0].section).toBe('Grocery');
+    expect(at(useWeekStore.getState().groceryItems, 0).section).toBe('Grocery');
   });
 });
 
@@ -483,7 +488,7 @@ describe('weekStore — applySnapshot', () => {
 
     const state = useWeekStore.getState();
     expect(state.schedule).toHaveLength(1);
-    expect(state.schedule[0].recipe?.id).toBe('r1');
+    expect(at(state.schedule, 0).recipe?.id).toBe('r1');
     expect(state.optimisticWriteAt).toBeNull();
     expect(state.lastSyncedAt).not.toBeNull();
   });
@@ -494,8 +499,8 @@ describe('weekStore — applySnapshot', () => {
 
     useWeekStore.getState().applySnapshot(makeScheduleDays([{}]));
 
-    expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
-    expect(useWeekStore.getState().schedule[0].status).not.toBe(1);
+    expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
+    expect(at(useWeekStore.getState().schedule, 0).status).not.toBe(1);
   });
 
   it.each(['same', 'changed', 'closed'] as const)(
@@ -525,7 +530,7 @@ describe('weekStore — applySnapshot', () => {
           },
         ],
       });
-      expect(useWeekStore.getState().schedule[1]._isPending).toBe(true);
+      expect(at(useWeekStore.getState().schedule, 1)._isPending).toBe(true);
       const incoming = structuredClone(empty);
       if (roundState === 'changed') incoming.votingRoundId = '00000000-0000-4000-8000-000000000003';
       if (roundState === 'closed') incoming.status = 2;
@@ -533,7 +538,7 @@ describe('weekStore — applySnapshot', () => {
       useWeekStore.getState().applySnapshot(incoming);
 
       const days = useWeekStore.getState().schedule;
-      expect(days[0].recipe).toBeUndefined();
+      expect(at(days, 0).recipe).toBeUndefined();
       if (roundState === 'same') {
         expect(days[1]).toMatchObject({
           recipe: { id: MOCK_IDS.RECIPE_TACOS },
@@ -542,8 +547,8 @@ describe('weekStore — applySnapshot', () => {
           _unanimousVote: true,
         });
       } else {
-        expect(days[1].recipe).toBeUndefined();
-        expect(days[1]._isPending).not.toBe(true);
+        expect(at(days, 1).recipe).toBeUndefined();
+        expect(at(days, 1)._isPending).not.toBe(true);
       }
       expect(days[2]).toMatchObject({
         status: 3,
@@ -579,10 +584,10 @@ describe('weekStore — applySnapshot', () => {
     useWeekStore.getState().applySnapshot(snapshot);
 
     const state = useWeekStore.getState();
-    expect(state.schedule[0]._isPending).toBe(true);
-    expect(state.schedule[0]._voteCount).toBe(2);
-    expect(state.schedule[0]._unanimousVote).toBe(false);
-    expect(state.schedule[0].recipe?.id).toBe('pending-1');
+    expect(at(state.schedule, 0)._isPending).toBe(true);
+    expect(at(state.schedule, 0)._voteCount).toBe(2);
+    expect(at(state.schedule, 0)._unanimousVote).toBe(false);
+    expect(at(state.schedule, 0).recipe?.id).toBe('pending-1');
   });
 
   it('does NOT preserve _isPending when snapshot has a real recipe for that date', () => {
@@ -610,9 +615,9 @@ describe('weekStore — applySnapshot', () => {
     useWeekStore.getState().applySnapshot(snapshot);
 
     const state = useWeekStore.getState();
-    expect(state.schedule[0].recipe?.id).toBe('server-1');
+    expect(at(state.schedule, 0).recipe?.id).toBe('server-1');
     // _isPending is not set by buildScheduleDays for a real recipe
-    expect(state.schedule[0]._isPending).toBeUndefined();
+    expect(at(state.schedule, 0)._isPending).toBeUndefined();
   });
 
   it('applies snapshot when no pending moves (localMoveSeq === confirmedMoveSeq)', () => {
@@ -622,7 +627,7 @@ describe('weekStore — applySnapshot', () => {
     const snapshot = makeScheduleDays([{ date: '2025-01-06', recipe: { id: 'new' } as any }]);
     useWeekStore.getState().applySnapshot(snapshot);
 
-    expect(useWeekStore.getState().schedule[0].recipe?.id).toBe('new');
+    expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('new');
   });
 
   it('skips schedule update when there are pending unconfirmed moves', () => {
@@ -674,7 +679,7 @@ describe('weekStore — applySnapshot', () => {
 
     expect(usePlannerStore.getState().confirmedMoveSeq).toBe(seq);
     expect(usePlannerStore.getState().pendingMoveSeqs).toEqual([]);
-    expect(useWeekStore.getState().schedule[0].recipe?.id).toBe('remote');
+    expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('remote');
   });
 
   it('applySnapshot sets groceryState atomically — same tick as schedule', () => {
@@ -749,10 +754,10 @@ describe('weekStore — applySlotUpdate', () => {
     useWeekStore.getState().applySlotUpdate({ date: '2025-01-06', recipe, status: 1 });
 
     const state = useWeekStore.getState();
-    expect(state.schedule[0].recipe?.id).toBe('r1');
-    expect(state.schedule[0].status).toBe(1);
+    expect(at(state.schedule, 0).recipe?.id).toBe('r1');
+    expect(at(state.schedule, 0).status).toBe(1);
     // Other day unchanged
-    expect(state.schedule[1].recipe).toBeUndefined();
+    expect(at(state.schedule, 1).recipe).toBeUndefined();
   });
 
   it('is a no-op when schedule is [] (BS-2 pre-init SSE event drop)', () => {
@@ -775,7 +780,7 @@ describe('weekStore — applySlotUpdate', () => {
     useWeekStore.getState().applySlotUpdate({ date: '2025-02-10', recipe: newRecipe, status: 1 });
 
     // Schedule unchanged
-    expect(useWeekStore.getState().schedule[0].recipe?.id).toBe('r-existing');
+    expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('r-existing');
   });
 
   it('clears recipe when recipe is null', () => {
@@ -786,7 +791,7 @@ describe('weekStore — applySlotUpdate', () => {
 
     useWeekStore.getState().applySlotUpdate({ date: '2025-01-06', recipe: null, status: 0 });
 
-    expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+    expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
   });
 });
 
@@ -805,9 +810,9 @@ describe('weekStore — applyVoteUpdate', () => {
     useWeekStore.getState().applyVoteUpdate({ recipeId: 'r1', voteCount: 3 });
 
     const state = useWeekStore.getState();
-    expect(state.schedule[0].recipe?.voteCount).toBe(3);
+    expect(at(state.schedule, 0).recipe?.voteCount).toBe(3);
     // Other day unchanged
-    expect(state.schedule[1].recipe).toBeUndefined();
+    expect(at(state.schedule, 1).recipe).toBeUndefined();
   });
 
   it('is a no-op when recipeId does not match any day', () => {
@@ -818,7 +823,7 @@ describe('weekStore — applyVoteUpdate', () => {
 
     useWeekStore.getState().applyVoteUpdate({ recipeId: 'r-unknown', voteCount: 99 });
 
-    expect(useWeekStore.getState().schedule[0].recipe?.voteCount).toBe(1);
+    expect(at(useWeekStore.getState().schedule, 0).recipe?.voteCount).toBe(1);
   });
 });
 
@@ -856,12 +861,12 @@ describe('weekStore — applySmartDefaultsUpdate', () => {
     useWeekStore.getState().applySmartDefaultsUpdate(defaults);
 
     const state = useWeekStore.getState();
-    expect(state.schedule[0].recipe?.id).toBe('smart-1');
-    expect(state.schedule[0].recipe?.name).toBe('Smart Pasta');
-    expect(state.schedule[0]._isPending).toBe(true);
-    expect(state.schedule[0]._voteCount).toBe(3);
+    expect(at(state.schedule, 0).recipe?.id).toBe('smart-1');
+    expect(at(state.schedule, 0).recipe?.name).toBe('Smart Pasta');
+    expect(at(state.schedule, 0)._isPending).toBe(true);
+    expect(at(state.schedule, 0)._voteCount).toBe(3);
     // Day 1 unchanged
-    expect(state.schedule[1].recipe).toBeUndefined();
+    expect(at(state.schedule, 1).recipe).toBeUndefined();
   });
 
   it('does not overwrite confirmed (non-pending) slots', () => {
@@ -902,8 +907,8 @@ describe('weekStore — applySmartDefaultsUpdate', () => {
 
     // Confirmed slot must not be overwritten
     const state = useWeekStore.getState();
-    expect(state.schedule[0].recipe?.id).toBe('confirmed-1');
-    expect(state.schedule[0]._isPending).toBe(false);
+    expect(at(state.schedule, 0).recipe?.id).toBe('confirmed-1');
+    expect(at(state.schedule, 0)._isPending).toBe(false);
   });
 
   it('clears a pending slot when its recipe drops below threshold (not in defaults)', () => {
@@ -934,10 +939,10 @@ describe('weekStore — applySmartDefaultsUpdate', () => {
     useWeekStore.getState().applySmartDefaultsUpdate(defaults);
 
     const state = useWeekStore.getState();
-    expect(state.schedule[0].recipe).toBeUndefined();
-    expect(state.schedule[0]._isPending).toBe(false);
-    expect(state.schedule[0]._voteCount).toBeNull();
-    expect(state.schedule[0]._unanimousVote).toBeNull();
+    expect(at(state.schedule, 0).recipe).toBeUndefined();
+    expect(at(state.schedule, 0)._isPending).toBe(false);
+    expect(at(state.schedule, 0)._voteCount).toBeNull();
+    expect(at(state.schedule, 0)._unanimousVote).toBeNull();
   });
 });
 
@@ -983,7 +988,7 @@ describe('weekStore — closeVoting', () => {
 
     // Status should be 2 (Locked)
     expect(useWeekStore.getState().status).toBe(2);
-    expect(useWeekStore.getState().schedule[0]._isPending).toBe(false);
+    expect(at(useWeekStore.getState().schedule, 0)._isPending).toBe(false);
   });
 });
 
@@ -1119,8 +1124,8 @@ describe('weekStore — applySmartDefaultsUpdate week guard', () => {
     } as any);
 
     const state = useWeekStore.getState();
-    expect(state.schedule[0]._isPending).toBe(true);
-    expect(state.schedule[0].recipe?.id).toBe('r1');
+    expect(at(state.schedule, 0)._isPending).toBe(true);
+    expect(at(state.schedule, 0).recipe?.id).toBe('r1');
   });
 
   it('ignores smart defaults when defaults.weekOffset differs from current weekOffset', () => {
@@ -1152,8 +1157,8 @@ describe('weekStore — applySmartDefaultsUpdate week guard', () => {
     } as any);
 
     const state = useWeekStore.getState();
-    expect(state.schedule[0]._isPending).toBeUndefined();
-    expect(state.schedule[0].recipe).toBeUndefined();
+    expect(at(state.schedule, 0)._isPending).toBeUndefined();
+    expect(at(state.schedule, 0).recipe).toBeUndefined();
   });
 });
 
@@ -1194,7 +1199,7 @@ it('keeps a skipped day occupied when stale smart defaults and snapshots arrive'
     ],
   });
   await useWeekStore.getState().init(0);
-  expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+  expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
   useWeekStore.getState().applySmartDefaultsUpdate({
     weekOffset: 0,
     weekStartDate: '2025-01-06' as any,
@@ -1204,7 +1209,7 @@ it('keeps a skipped day occupied when stale smart defaults and snapshots arrive'
     openSlots: [],
     preSelectedRecipes: [{ dayIndex: 0, recipeId: '550e8400-e29b-41d4-a716-446655440001' }],
   });
-  expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+  expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
 });
 
 describe('weekStore deployment reference', () => {
@@ -1263,7 +1268,7 @@ describe('weekStore absolute Monday identity', () => {
       weekStartDate: '2026-10-05',
       days: [{ day: 'Mon', date: '2026-10-05', recipe: mockRecipeForCalendar() }],
     } as any);
-    expect(useWeekStore.getState().schedule[0].date).toBe('2026-10-12');
+    expect(at(useWeekStore.getState().schedule, 0).date).toBe('2026-10-12');
   });
 
   it('maps October 12 from another reference before checking numeric offsets', () => {
@@ -1272,7 +1277,7 @@ describe('weekStore absolute Monday identity', () => {
       weekStartDate: '2026-10-12',
       days: [{ day: 'Mon', date: '2026-10-12', recipe: mockRecipeForCalendar() }],
     } as any);
-    expect(useWeekStore.getState().schedule[0].recipe?.id).toBe(
+    expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe(
       '660e8400-e29b-41d4-a716-446655440011'
     );
   });
@@ -1285,7 +1290,7 @@ describe('weekStore absolute Monday identity', () => {
         days: [{ day: 'Mon', date: '2026-10-05', recipe: mockRecipeForCalendar() }],
       } as any);
       expect(sync).toHaveBeenCalledOnce();
-      expect(useWeekStore.getState().schedule[0].date).toBe('2026-10-12');
+      expect(at(useWeekStore.getState().schedule, 0).date).toBe('2026-10-12');
     } finally {
       sync.mockRestore();
     }
@@ -1299,7 +1304,7 @@ describe('weekStore absolute Monday identity', () => {
         { recipeId: '660e8400-e29b-41d4-a716-446655440011', name: 'Old candidate', dayIndex: 0 },
       ],
     } as any);
-    expect(useWeekStore.getState().schedule[0].recipe).toBeFalsy();
+    expect(at(useWeekStore.getState().schedule, 0).recipe).toBeFalsy();
   });
 });
 
@@ -1318,7 +1323,7 @@ it('uses elapsed time for the loaded-week optimistic window', async () => {
   } as any);
   vi.mocked(getSchedule).mockResolvedValueOnce(makeScheduleDays([{ recipe: undefined }]));
   await useWeekStore.getState().sync();
-  expect(useWeekStore.getState().schedule[0].recipe?.id).toBe(recipe.id);
+  expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe(recipe.id);
   elapsed.mockRestore();
 });
 
@@ -1337,7 +1342,7 @@ it('does not merge a delayed HTTP response after the loaded absolute week change
   });
   resolve(makeScheduleDays([{ date: '2025-01-06' }]));
   await pending;
-  expect(useWeekStore.getState().schedule[0].date).toBe('2026-10-12');
+  expect(at(useWeekStore.getState().schedule, 0).date).toBe('2026-10-12');
 });
 
 describe('session pending suggestion authority', () => {
@@ -1378,7 +1383,7 @@ describe('session pending suggestion authority', () => {
       preSelectedRecipes: [{ dayIndex: 0, recipeId: 'old', name: 'Old' }],
     });
     await init;
-    expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+    expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
   });
   it('an ordinary week snapshot cannot resurrect replaced pending suggestions', () => {
     useWeekStore.setState({
@@ -1393,7 +1398,7 @@ describe('session pending suggestion authority', () => {
       status: 1,
       votingRoundId: '00000000-0000-4000-8000-000000000002',
     });
-    expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+    expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
   });
   it('reconciles successful promotions after another target conflicts, without locking', async () => {
     useWeekStore.setState({
@@ -1418,8 +1423,8 @@ describe('session pending suggestion authority', () => {
     vi.mocked(getSchedule).mockResolvedValue({ ...persisted, status: 1 });
     await expect(useWeekStore.getState().closeVoting()).rejects.toThrow('Failed to close voting');
     expect(lockSchedule).not.toHaveBeenCalled();
-    expect(useWeekStore.getState().schedule[0]._isPending).not.toBe(true);
-    expect(useWeekStore.getState().schedule[1].status).toBe(3);
+    expect(at(useWeekStore.getState().schedule, 0)._isPending).not.toBe(true);
+    expect(at(useWeekStore.getState().schedule, 1).status).toBe(3);
   });
 });
 
@@ -1480,7 +1485,7 @@ it('does not apply an earlier round session defaults when the same week reopens'
     preSelectedRecipes: [{ dayIndex: 0, recipeId: 'old' }],
   } as any);
   await useWeekStore.getState().init(0);
-  expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+  expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
 });
 it('confirmed close removes prior pending suggestion retention', () => {
   useWeekStore.setState({
@@ -1488,7 +1493,7 @@ it('confirmed close removes prior pending suggestion retention', () => {
     schedule: [makeDay({ recipe: { id: 'old' } as any, _isPending: true })],
   });
   useWeekStore.getState().applySnapshot({ ...makeScheduleDays([{}]), status: 2 });
-  expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+  expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
 });
 
 it('a delayed initialization cannot reopen a confirmed closed round', async () => {
@@ -1527,7 +1532,7 @@ it('a delayed initialization cannot reopen a confirmed closed round', async () =
   resolve({ weekStartDate: '2025-01-06', preSelectedRecipes: [{ dayIndex: 0, recipeId: 'old' }] });
   await init;
   expect(useWeekStore.getState().status).toBe(2);
-  expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+  expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
   expect(useWeekStore.getState().isLoading).toBe(false);
 });
 
@@ -1573,7 +1578,7 @@ it('delayed open results cannot restore a round closed by another member', async
   resolve({ weekStartDate: '2025-01-06', preSelectedRecipes: [{ dayIndex: 0, recipeId: 'old' }] });
   await opening;
   expect(useWeekStore.getState().status).toBe(2);
-  expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+  expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
 });
 
 it('failed old open completion cannot roll back a later confirmed round', async () => {
@@ -1619,8 +1624,8 @@ it('a recovered old close receipt cannot replace a subsequently reopened round',
   await closing;
   expect(useWeekStore.getState().status).toBe(1);
   expect(useWeekStore.getState().votingRoundId).toBe(newRound);
-  expect(useWeekStore.getState().schedule[0].recipe?.id).toBe('new-pending');
-  expect(useWeekStore.getState().schedule[0]._isPending).toBe(true);
+  expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('new-pending');
+  expect(at(useWeekStore.getState().schedule, 0)._isPending).toBe(true);
 });
 
 it.each(['init', 'sync', 'openVoting'] as const)(
@@ -1648,7 +1653,7 @@ it.each(['init', 'sync', 'openVoting'] as const)(
       votingRoundId: round,
     });
     await pending;
-    expect(useWeekStore.getState().schedule[0].recipe?.id).toBe('saved');
+    expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('saved');
   }
 );
 
@@ -1676,8 +1681,8 @@ it('shows persisted promotions after session updates withdraw their pending sugg
     votingRoundId: round,
   });
   await useWeekStore.getState().closeVoting();
-  expect(useWeekStore.getState().schedule[0].recipe?.id).toBe(saved.id);
-  expect(useWeekStore.getState().schedule[0]._isPending).not.toBe(true);
+  expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe(saved.id);
+  expect(at(useWeekStore.getState().schedule, 0)._isPending).not.toBe(true);
 });
 
 describe('grocery freshness reread lifetime', () => {
@@ -1732,8 +1737,8 @@ describe('captured assigned occurrence', () => {
       status: 0,
       occurrenceId: 'recreated',
     });
-    expect(useWeekStore.getState().schedule[0].occurrenceId).toBe('recreated');
+    expect(at(useWeekStore.getState().schedule, 0).occurrenceId).toBe('recreated');
     useWeekStore.getState().applySlotUpdate({ date: '2026-05-06', recipe: null, status: 0 });
-    expect(useWeekStore.getState().schedule[0].occurrenceId).toBeNull();
+    expect(at(useWeekStore.getState().schedule, 0).occurrenceId).toBeNull();
   });
 });

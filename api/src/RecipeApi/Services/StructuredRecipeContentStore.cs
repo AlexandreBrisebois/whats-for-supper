@@ -8,7 +8,6 @@ using Microsoft.Extensions.Options;
 using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Models;
-using RecipeApi.Infrastructure;
 using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services;

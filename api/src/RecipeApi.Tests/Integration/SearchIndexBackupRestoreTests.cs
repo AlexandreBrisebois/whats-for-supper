@@ -19,7 +19,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
     private RecipeDbContext _db = null!;
     private ManagementService _management = null!;
     private SearchIndexWorkflow _workflow = null!;
-    private string _dataRoot = null!;
 
     public async Task InitializeAsync()
     {
@@ -28,7 +27,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         _management = _scope.ServiceProvider.GetRequiredService<ManagementService>();
         _workflow = _scope.ServiceProvider.GetRequiredService<SearchIndexWorkflow>();
-        _dataRoot = _scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
     }
 
     public async Task DisposeAsync()
@@ -172,7 +170,7 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         _db.RecipeSearchDocuments.Remove(doc!);
         await _db.SaveChangesAsync();
 
-        var result = await _management.RestoreAsync();
+        await _management.RestoreAsync();
 
         var restored = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         Assert.NotNull(restored);
@@ -221,7 +219,7 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         // Write recipe.info so restore picks it up
         await WriteRecipeInfoAsync(recipe);
 
-        var result = await _management.RestoreAsync();
+        await _management.RestoreAsync();
 
         var doc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         // Missing sidecar → should be pending

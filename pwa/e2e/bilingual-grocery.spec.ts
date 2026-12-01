@@ -45,22 +45,29 @@ for (const locale of ['en', 'fr'] as const) {
         ],
       };
       groceryRows.decorate(schedule);
-      const first = groceryRows.snapshot(schedule.weekStartDate).groceryItems[0];
+      const weekStartDate = schedule.weekStartDate;
+      expect(weekStartDate).toBeDefined();
+      if (!weekStartDate) throw new Error('Expected schedule weekStartDate');
+      const first = groceryRows.snapshot(weekStartDate).groceryItems[0];
+      expect(first).toBeDefined();
+      if (!first) throw new Error('Expected first grocery item');
       expect(
-        groceryRows.mutate(schedule.weekStartDate, 'item', {
+        groceryRows.mutate(weekStartDate, 'item', {
           rowId: first.rowId,
           expectedRowVersion: first.rowVersion,
-          weekStartDate: schedule.weekStartDate,
+          weekStartDate,
           checked: true,
           clientMutationId: '09000000-0000-4000-8000-000000000003',
         }).status
       ).toBe(200);
-      const before = groceryRows.snapshot(schedule.weekStartDate);
+      const before = groceryRows.snapshot(weekStartDate);
+      const beforeFirst = before.groceryItems[0];
+      if (!beforeFirst) throw new Error('Expected first grocery item in initial snapshot');
       await page.route(
         (url) => url.pathname === '/api/schedule',
         (route) =>
           route.fulfill({
-            json: { data: { ...schedule, ...groceryRows.snapshot(schedule.weekStartDate) } },
+            json: { data: { ...schedule, ...groceryRows.snapshot(weekStartDate) } },
           })
       );
       await mockSseWithConnectedSchedule(page, { ...schedule, ...before } as any);
@@ -90,7 +97,7 @@ for (const locale of ['en', 'fr'] as const) {
       });
       await page.getByTestId('section-option-Pantry').click();
       await expect(page.getByTestId('reclassify-error')).toBeVisible();
-      expect(groceryRows.snapshot(schedule.weekStartDate)).toEqual(before);
+      expect(groceryRows.snapshot(weekStartDate)).toEqual(before);
       await expect(item).toHaveAttribute('aria-checked', 'true');
       await expect(page.getByTestId('section-option-Pantry')).toBeEnabled();
       await page.getByTestId('section-option-Pantry').click();
@@ -109,15 +116,17 @@ for (const locale of ['en', 'fr'] as const) {
         },
       ]);
       expect(attempts).toBe(2);
-      const after = groceryRows.snapshot(schedule.weekStartDate);
+      const after = groceryRows.snapshot(weekStartDate);
+      const afterFirst = after.groceryItems[0];
+      if (!afterFirst) throw new Error('Expected first grocery item after reclassify');
       expect(after.groceryState).toEqual(before.groceryState);
-      expect(after.groceryItems[0]).toMatchObject({
+      expect(afterFirst).toMatchObject({
         rowId: first.rowId,
-        rowVersion: before.groceryItems[0].rowVersion,
-        demandIdentity: before.groceryItems[0].demandIdentity,
-        quantity: before.groceryItems[0].quantity,
+        rowVersion: beforeFirst.rowVersion,
+        demandIdentity: beforeFirst.demandIdentity,
+        quantity: beforeFirst.quantity,
       });
-      expect(after.groceryItems[0].categoryChoices).toEqual(before.groceryItems[0].categoryChoices);
+      expect(afterFirst.categoryChoices).toEqual(beforeFirst.categoryChoices);
     });
   });
 }
@@ -136,10 +145,14 @@ test.describe('fenced migration presentation epoch', () => {
     const schedule = { ...builders.scheduleDays(), groceryItems: builders.groceryItems(['flour']) };
     const preservedDays = structuredClone(schedule.days);
     groceryRows.decorate(schedule);
-    const before = groceryRows.snapshot(schedule.weekStartDate);
+    const weekStartDate = schedule.weekStartDate;
+    if (!weekStartDate) throw new Error('Expected schedule weekStartDate');
+    const before = groceryRows.snapshot(weekStartDate);
+    const beforeFirst = before.groceryItems[0];
+    if (!beforeFirst) throw new Error('Expected initial grocery item');
     const oldItem = {
-      rowId: before.groceryItems[0].rowId,
-      expectedRowVersion: before.groceryItems[0].rowVersion,
+      rowId: beforeFirst.rowId,
+      expectedRowVersion: beforeFirst.rowVersion,
       weekStartDate: before.weekStartDate,
       checked: true,
       clientMutationId: MOCK_IDS.RECIPE_CHICKEN,
@@ -160,10 +173,12 @@ test.describe('fenced migration presentation epoch', () => {
     const migrationEpoch = '09000000-0000-4000-8000-000000000055';
     groceryRows.advanceGeneration(migrationEpoch);
     const prior = groceryRows.snapshot(before.weekStartDate);
+    const priorFirst = prior.groceryItems[0];
+    if (!priorFirst) throw new Error('Expected migrated grocery item');
     expect(
       groceryRows.mutate(before.weekStartDate, 'item', {
         ...oldItem,
-        expectedRowVersion: prior.groceryItems[0].rowVersion,
+        expectedRowVersion: priorFirst.rowVersion,
         checked: false,
         clientMutationId: MOCK_IDS.RECIPE_GNOCCHI,
         expectedPresentationEpoch: migrationEpoch,

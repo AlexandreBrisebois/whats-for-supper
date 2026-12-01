@@ -106,7 +106,7 @@ for (const locale of ['en', 'fr'] as const) {
         [667, 375],
         [820, 1180],
         [1180, 820],
-      ]) {
+      ] as const) {
         await page.setViewportSize({ width, height });
         if (width === 320 && height === 568) {
           await page.route('**/api/recipes?*', async (route) => {

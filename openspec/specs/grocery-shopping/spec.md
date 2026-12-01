@@ -499,14 +499,14 @@ Each aisle SHALL sort unchecked before checked rows, retaining supplied order wi
 - **WHEN** an extra moves after an optimistic check and the mutation is rejected
 - **THEN** its authoritative unchecked state and source-relative position are restored while other rows retain their states and positions
 
-### Requirement: Allow aisle collapse without immediately hiding a final checked item
+### Requirement: Auto-collapse completed aisles and allow manual toggle
 
-Aisle headers SHALL expose expanded state and toggle only their own item region. Completed aisles SHALL initialize collapsed and re-collapse when the document returns visible. Checking the last item in an expanded aisle SHALL leave it expanded until another collapse trigger.
+Aisle headers SHALL expose expanded state and toggle only their own item region. Completed aisles SHALL initialize collapsed, auto-collapse when their last unchecked item is checked, re-expand if they become incomplete again, and re-collapse when the document returns visible if manually expanded.
 
 #### Scenario: Final item
 
 - **WHEN** the last unchecked item in an expanded aisle is checked
-- **THEN** completion is shown and the aisle stays expanded
+- **THEN** completion is shown and the aisle collapses
 
 #### Scenario: Return to app
 

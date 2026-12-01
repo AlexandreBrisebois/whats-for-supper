@@ -24,7 +24,8 @@ public sealed class RecipeSearchFilterDiscoveryIntegrationTests
         var generatedAt = new DateTimeOffset(2026, 9, 18, 6, 0, 0, TimeSpan.Zero);
         await AddStateAsync(factory, generatedAt, "{\"promoted\":[\"Japanese\"],\"all\":[\"Italian\",\"Japanese\"]}");
 
-        var response = await factory.CreateClient().GetAsync("/api/recipes/search/filters");
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/api/recipes/search/filters");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -52,7 +53,8 @@ public sealed class RecipeSearchFilterDiscoveryIntegrationTests
             await db.SaveChangesAsync();
         }
 
-        var response = await factory.CreateClient().GetAsync("/api/recipes/search/filters");
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/api/recipes/search/filters");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -71,7 +73,8 @@ public sealed class RecipeSearchFilterDiscoveryIntegrationTests
         var staleAt = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
         await AddStateAsync(factory, staleAt, "{\"promoted\":[\"French\"],\"all\":[\"French\"]}");
 
-        var response = await factory.CreateClient().GetAsync("/api/recipes/search/filters");
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/api/recipes/search/filters");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -89,7 +92,8 @@ public sealed class RecipeSearchFilterDiscoveryIntegrationTests
             ["RecipeSearchFilters:Main:0:Label"] = " "
         });
 
-        var response = await factory.CreateClient().GetAsync("/api/recipes/search/filters");
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/api/recipes/search/filters");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

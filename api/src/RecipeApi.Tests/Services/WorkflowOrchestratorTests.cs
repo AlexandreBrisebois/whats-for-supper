@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Moq;
 
 using RecipeApi.Data;
 using TaskStatus = RecipeApi.Models.TaskStatus;
@@ -9,7 +8,6 @@ using RecipeApi.Models;
 using RecipeApi.Infrastructure;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace RecipeApi.Tests.Services;

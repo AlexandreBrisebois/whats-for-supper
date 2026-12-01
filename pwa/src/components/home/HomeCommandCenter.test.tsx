@@ -381,13 +381,8 @@ vi.mock('@/lib/api/planner', async (importOriginal) => ({
   getSchedule: mocks.readSchedule,
 }));
 
-vi.mock('@/lib/formatTime', () => ({
-  formatTotalTime: () => undefined,
-}));
-
 import { HomeCommandCenter } from './HomeCommandCenter';
 import { useDiscoveryStore } from '@/store/discoveryStore';
-import { usePlannerStore } from '@/store/plannerStore';
 import type { VotingSessionSnapshot } from '@/lib/api/generated/models';
 
 const votingSession = (

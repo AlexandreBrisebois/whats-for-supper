@@ -11,6 +11,7 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <SuppressTfmSupportCheck>true</SuppressTfmSupportCheck>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <IncludeOpenAPIAnalyzers>true</IncludeOpenAPIAnalyzers>
   </PropertyGroup>
 
   <!-- Disable optimizer in Debug so hot-reload / edit-and-continue work reliably. -->

@@ -28,7 +28,6 @@ import { CaptureHeader } from './CaptureHeader';
 import { useLocale } from '@/components/common/LocaleProvider';
 
 import { ROUTES } from '@/lib/constants/routes';
-import { normalizeGotos } from '@/lib/gotoUtils';
 import { t, tWithVars } from '@/locales';
 import type {
   GoToListDto,
@@ -66,7 +65,6 @@ export default function MinimalCapture({
   intent,
   mode,
   initialUrl,
-  initialTitle,
   initialText,
 }: MinimalCaptureProps) {
   const { locale } = useLocale();
@@ -89,7 +87,6 @@ export default function MinimalCapture({
     isSubmitting,
     submitRecipe,
     submitUrl,
-    clearError,
     error,
     rating,
     setRating,
@@ -108,7 +105,6 @@ export default function MinimalCapture({
   // Shared content from manifest or props
   const sharedUrl = initialUrl || searchParams.get('url');
   const sharedText = initialText || searchParams.get('text');
-  const sharedTitle = initialTitle || searchParams.get('title');
 
   // If no direct URL, try to extract one from text
   const extractedUrl = sharedUrl || extractUrl(sharedText);
@@ -328,8 +324,6 @@ export default function MinimalCapture({
     },
     [submitUrl, isGoto, saveGoTo, familySettings, locale, router]
   );
-
-  const capturedUrlRef = useRef<string | null>(null);
 
   // REMOVED: Automatic URL capture on mount.
   // We now use showUrlReview to let the user manually save.

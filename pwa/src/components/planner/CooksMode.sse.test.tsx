@@ -69,7 +69,11 @@ class Source {
   }
   close() {}
   emit(schedule = builders.scheduleDays()) {
-    Object.assign(schedule.days[0], { recipe, occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE });
+    const firstDay = schedule.days[0];
+    if (!firstDay) {
+      throw new Error('Expected schedule days to contain a first day');
+    }
+    Object.assign(firstDay, { recipe, occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE });
     this.listeners.get('week_updated')?.(
       new MessageEvent('week_updated', { data: JSON.stringify({ schedule }) })
     );
@@ -198,7 +202,7 @@ it.each(['focus', 'schedule', 'same-version', 'older-probe', 'changed-context'] 
     expect(screen.getByTestId('cooks-mode-instructions')).toHaveTextContent(draft);
     expect(screen.queryByTestId('cooking-quantities-available')).not.toBeInTheDocument();
     expect(api.update).toHaveBeenCalledTimes(1);
-    expect(api.update.mock.calls[0][1].expectedContentRevision).toBe('before');
+    expect(api.update.mock.calls[0]?.[1]?.expectedContentRevision).toBe('before');
     fireEvent.click(screen.getByTestId('cooks-mode-step-prev'));
     expect(screen.getByTestId('ingredient-toggle')).toHaveAttribute('aria-checked', 'true');
   }

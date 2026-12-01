@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
+import { MOCK_IDS, setupCommonRoutes } from './mock-api';
 
 test.describe('Identity Persistence', () => {
   test.beforeEach(async ({ page }) => {

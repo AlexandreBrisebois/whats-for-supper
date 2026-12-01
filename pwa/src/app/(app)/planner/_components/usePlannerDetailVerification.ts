@@ -166,17 +166,12 @@ export function usePlannerDetailVerification({
     }
   };
 
+  const detailDay = detailSource ? schedule[detailSource.dayIndex] : undefined;
   const detailRecipeForChooser: AssignmentRecipe | null = openDetailRecipeId
     ? {
         id: openDetailRecipeId,
-        name:
-          schedule[detailSource?.dayIndex ?? -1]?.recipe?.id === openDetailRecipeId
-            ? (schedule[detailSource!.dayIndex].recipe?.name ?? null)
-            : null,
-        image:
-          schedule[detailSource?.dayIndex ?? -1]?.recipe?.id === openDetailRecipeId
-            ? (schedule[detailSource!.dayIndex].recipe?.image ?? '')
-            : '',
+        name: detailDay?.recipe?.id === openDetailRecipeId ? (detailDay.recipe.name ?? null) : null,
+        image: detailDay?.recipe?.id === openDetailRecipeId ? (detailDay.recipe.image ?? '') : '',
       }
     : null;
 

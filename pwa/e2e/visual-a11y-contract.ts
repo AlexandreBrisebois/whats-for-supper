@@ -79,28 +79,20 @@ export async function assertCookbookVisualA11y(
           /^\s*rgba?\(\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)\s*$/i
         );
         if (rgbMatch) {
-          return [
-            parseChannel(rgbMatch[1], 255),
-            parseChannel(rgbMatch[2], 255),
-            parseChannel(rgbMatch[3], 255),
-            parseAlpha(rgbMatch[4]),
-          ];
+          const [, r = '0', g = '0', b = '0', a] = rgbMatch;
+          return [parseChannel(r, 255), parseChannel(g, 255), parseChannel(b, 255), parseAlpha(a)];
         }
 
         const srgbMatch = cssColor.match(
           /^\s*color\(\s*srgb\s+([0-9.+-]+%?)\s+([0-9.+-]+%?)\s+([0-9.+-]+%?)(?:\s*\/\s*([0-9.+-]+%?))?\s*\)\s*$/i
         );
         if (srgbMatch) {
+          const [, r = '0', g = '0', b = '0', a] = srgbMatch;
           const to255 = (token: string) =>
             token.endsWith('%')
               ? parseChannel(token, 255)
               : Math.max(0, Math.min(1, parseFloat(token))) * 255;
-          return [
-            to255(srgbMatch[1]),
-            to255(srgbMatch[2]),
-            to255(srgbMatch[3]),
-            parseAlpha(srgbMatch[4]),
-          ];
+          return [to255(r), to255(g), to255(b), parseAlpha(a)];
         }
 
         if (ctx) {
@@ -109,7 +101,7 @@ export async function assertCookbookVisualA11y(
           ctx.fillStyle = cssColor;
           ctx.fillRect(0, 0, 1, 1);
           const data = ctx.getImageData(0, 0, 1, 1).data;
-          return [data[0], data[1], data[2], data[3] / 255];
+          return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, (data[3] ?? 0) / 255];
         }
 
         return null;
@@ -127,11 +119,11 @@ export async function assertCookbookVisualA11y(
       };
 
       const relativeLuminance = ([r, g, b]: Rgba): number => {
-        const [rl, gl, bl] = [r, g, b].map((channel) => {
+        const toLinear = (channel: number) => {
           const srgb = channel / 255;
           return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+        };
+        return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
       };
 
       const contrastRatio = (fg: Rgba, bg: Rgba): number => {
@@ -217,7 +209,8 @@ export async function assertCookbookVisualA11y(
         // Cream #FDFCF0 canvas fallback if ancestors are all transparent.
         let composite: Rgba = [253, 252, 240, 1];
         for (let i = layers.length - 1; i >= 0; i--) {
-          composite = compositeOver(layers[i], composite);
+          const layer = layers[i];
+          if (layer) composite = compositeOver(layer, composite);
         }
         return { color: composite, hasTranslucentBackdrop };
       };

@@ -18,7 +18,9 @@ describe('versioned install assets', () => {
         });
       }
       for (const shortcut of base.shortcuts) {
-        expect(existsSync(`public/icons/install-v1/${variant}${shortcut.icons[0].src}`)).toBe(true);
+        const iconSrc = shortcut.icons[0]?.src;
+        if (!iconSrc) throw new Error('Expected shortcut icon src');
+        expect(existsSync(`public/icons/install-v1/${variant}${iconSrc}`)).toBe(true);
       }
       expect(
         await sharp(`public/icons/install-v1/${variant}/favicon-16x16.png`).metadata()

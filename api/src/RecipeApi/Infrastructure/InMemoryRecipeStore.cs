@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Text.Json;
 using RecipeApi.Models;
 
 namespace RecipeApi.Infrastructure;
@@ -63,7 +62,7 @@ public sealed class InMemoryRecipeStore : IRecipeStore
 
     public Task<(Stream Stream, string ContentType)?> ReadOriginalImageAsync(Guid recipeId, int index, CancellationToken ct = default)
     {
-        foreach (var (mime, ext) in MimeToExt)
+        foreach (var ext in MimeToExt.Values)
         {
             var key = ImageKey(recipeId, $"original/{index}{ext}");
             if (_images.TryGetValue(key, out var entry))

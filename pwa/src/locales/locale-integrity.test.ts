@@ -63,7 +63,7 @@ function usedTranslationKeys(): string[] {
   for (const file of files) {
     const contents = fs.readFileSync(file, 'utf8');
     for (const match of contents.matchAll(callPattern)) {
-      keys.add(match[1]);
+      if (match[1]) keys.add(match[1]);
     }
   }
 

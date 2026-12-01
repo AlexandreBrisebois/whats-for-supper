@@ -27,7 +27,6 @@ import type {
   RecipeShareBundleDto,
   RecipeShareInfoDto_bundleSource,
   UpdateRecipeDto_mealTypes,
-  RecommendationResultDto,
   RecipeSearchRequestDto,
   RecipeSearchResponseDto,
   RecipeSearchResultDto,
@@ -98,24 +97,6 @@ function mapImportIssue(issue: RecipeImportIssueDto | null | undefined): RecipeI
       : null,
   };
 }
-
-export type RecommendationResult = {
-  id: string;
-  name: string;
-  totalTime: string;
-  image: string;
-};
-
-export type RecommendationsResponse = {
-  topPick: {
-    id: string;
-    name: string;
-    description: string;
-    imageUrl: string;
-    totalTime: string;
-  } | null;
-  results: RecommendationResult[];
-};
 
 export type RecipeSearchResult = {
   id: string;
@@ -272,19 +253,6 @@ function mapSearchResult(dto: RecipeSearchResultDto | null | undefined): RecipeS
   };
 }
 
-export async function getRecipes(
-  page = 1,
-  limit = 20
-): Promise<{ recipes: Recipe[]; total: number }> {
-  const result = await apiClient.api.recipes.get({
-    queryParameters: { page, limit },
-  });
-  return {
-    recipes: result?.recipes?.map(mapToRecipe) || [],
-    total: result?.pagination?.total || 0,
-  };
-}
-
 export async function getRecipe(id: string): Promise<Recipe> {
   const result = await apiClient.api.recipes.byId(id as any).get();
   if (!result?.recipe) throw new Error('Recipe not found');
@@ -380,11 +348,13 @@ function classifyIssueSubmission(value: unknown, submittedId: string): IssueResu
       d = Number(day);
     const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
     const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const maxDay = days[m - 1];
     return (
       m >= 1 &&
       m <= 12 &&
+      maxDay !== undefined &&
       d >= 1 &&
-      d <= days[m - 1] &&
+      d <= maxDay &&
       Number(hour) < 24 &&
       Number(minute) < 60 &&
       Number(second) < 60 &&
@@ -954,40 +924,6 @@ export async function purgeRecipe(id: string, elevatedPin: string): Promise<void
   if (!response.ok) {
     throw new Error(`Purge failed with status ${response.status}`);
   }
-}
-
-export async function getRecommendations(): Promise<RecommendationsResponse> {
-  const result = await apiClient.api.recipes.recommendations.get();
-  const data = result?.data;
-  return {
-    topPick: data?.topPick
-      ? {
-          id: data.topPick.id || '',
-          name: data.topPick.name || '',
-          description: data.topPick.description || '',
-          imageUrl: data.topPick.imageUrl || '',
-          totalTime: data.topPick.totalTime || '',
-        }
-      : null,
-    results: (data?.results || []).map((r: RecommendationResultDto) => ({
-      id: r.id || '',
-      name: r.name || '',
-      totalTime: r.totalTime || '',
-      image: r.image || '',
-    })),
-  };
-}
-
-/**
- * Fetches a recipe image by recipe ID and index.
- * Returns the image as a blob URL for use in <img> tags.
- */
-export async function getRecipeImage(recipeId: string, index: number): Promise<string> {
-  const response = await demoFetch(
-    `${requestAdapter.baseUrl}/api/recipes/${recipeId}/original/${index}`
-  );
-  const blob = await response.blob();
-  return URL.createObjectURL(blob);
 }
 
 /** Dedicated PDF multipart seam; identity is captured at Save, never re-read after awaiting. */

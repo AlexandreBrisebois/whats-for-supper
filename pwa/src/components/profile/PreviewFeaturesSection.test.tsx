@@ -123,8 +123,11 @@ describe('PreviewFeaturesSection', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Impossible d’enregistrer.');
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     await waitFor(() => expect(screen.getByText('Aperçu activé')).toBeInTheDocument());
+    const existingFlag = useFeatureFlagStore.getState().flags[key];
+    expect(existingFlag).toBeDefined();
+    if (!existingFlag) return;
     useFeatureFlagStore.setState({
-      flags: { [key]: { ...useFeatureFlagStore.getState().flags[key], memberEnabled: true } },
+      flags: { [key]: { ...existingFlag, memberEnabled: true } },
       pending: {},
       mutationErrors: {},
     });

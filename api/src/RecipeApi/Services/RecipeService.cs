@@ -21,7 +21,8 @@ public class RecipeService(
     RecipesRootResolver recipesRoot,
     IScheduleEventPublisher? publisher = null,
     StructuredRecipeContentStore? structuredEditor = null,
-    FoodVocabularyStore? vocabulary = null)
+    FoodVocabularyStore? vocabulary = null,
+    IRecipeImageOptimizer? imageOptimizer = null)
 {
     private readonly RecipeQueryService _queries = new(clock, historicalInterest, db, goToService);
     private readonly RecipeMutationService _mutations = new(
@@ -42,6 +43,7 @@ public class RecipeService(
         validation,
         recipeStore,
         orchestrator,
+        imageOptimizer ?? new RecipeImageOptimizer(),
         logger);
     private readonly RecipeLifecycleService _lifecycle = new(
         clock,
@@ -56,6 +58,7 @@ public class RecipeService(
         validation,
         recipeStore,
         orchestrator,
+        imageOptimizer ?? new RecipeImageOptimizer(),
         logger);
     private readonly RecipeShareBundleService _shareBundles = new(
         clock,

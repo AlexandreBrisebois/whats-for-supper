@@ -62,7 +62,9 @@ it('serializes the exact restore preflight destination revision through the actu
     ['GET', `/api/management/recovery/restore/${snapshotId}/preflight`],
     ['POST', `/api/management/recovery/restore/${snapshotId}`],
   ]);
-  expect(await requests[1].json()).toEqual({ expectedDestinationRevision: revision });
+  const postRequest = requests[1];
+  if (!postRequest) throw new Error('Expected POST request');
+  expect(await postRequest.json()).toEqual({ expectedDestinationRevision: revision });
 });
 
 it.each(['item', 'bulk'] as const)(
@@ -110,9 +112,11 @@ it.each(['item', 'bulk'] as const)(
         '2026-05-04'
       );
     expect(requests).toHaveLength(1);
-    const body = await requests[0].json();
+    const req0 = requests[0];
+    if (!req0) throw new Error('Expected request');
+    const body = await req0.json();
     expect(body.expectedPresentationEpoch).toBe(epoch);
     expect(body.weekStartDate).toBe('2026-05-04');
-    expect(new URL(requests[0].url).searchParams.get('referenceWeekStartDate')).toBe('2026-05-04');
+    expect(new URL(req0.url).searchParams.get('referenceWeekStartDate')).toBe('2026-05-04');
   }
 );

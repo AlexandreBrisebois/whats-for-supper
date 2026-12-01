@@ -4,7 +4,7 @@ import { getLocale, t } from '@/locales';
 
 // This replaces the root document; it must carry its own styling and cannot
 // depend on root providers, router context, downloaded fonts or global CSS.
-export default function GlobalError({ error, reset }: { error: unknown; reset: () => void }) {
+export default function GlobalError({ reset }: { error: unknown; reset: () => void }) {
   return (
     <html lang={getLocale()}>
       <head>

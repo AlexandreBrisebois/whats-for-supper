@@ -126,10 +126,15 @@ describe('AisleOrderSheet', () => {
       DEFAULT_AISLE_ORDER.map((section) => `aisle-order-row-${section}`)
     );
 
-    expect(within(rows[0]).getByText('1')).toBeVisible();
-    expect(within(rows[0]).getByText('Produce')).toBeVisible();
-    expect(within(rows[9]).getByText('10')).toBeVisible();
-    expect(within(rows[9]).getByText('Grocery')).toBeVisible();
+    const firstRow = rows[0];
+    const lastRow = rows[9];
+    expect(firstRow).toBeDefined();
+    expect(lastRow).toBeDefined();
+    if (!firstRow || !lastRow) return;
+    expect(within(firstRow).getByText('1')).toBeVisible();
+    expect(within(firstRow).getByText('Produce')).toBeVisible();
+    expect(within(lastRow).getByText('10')).toBeVisible();
+    expect(within(lastRow).getByText('Grocery')).toBeVisible();
 
     expect(screen.queryByTestId(/^aisle-order-move-/)).not.toBeInTheDocument();
 

@@ -135,13 +135,14 @@ export async function findFirstOpenPlannerSlot(
         !normalizeScheduleRecipe(day.recipe)
     );
 
-    if (dayIndex !== undefined && dayIndex >= 0) {
+    const matchedDay = dayIndex >= 0 ? schedule.days[dayIndex] : undefined;
+    if (matchedDay) {
       const expected = new Date(
         Date.parse(`${referenceWeekStartDate}T00:00:00Z`) + (weekOffset * 7 + dayIndex) * 86400000
       )
         .toISOString()
         .slice(0, 10);
-      if (schedule.days[dayIndex].date !== expected)
+      if (matchedDay.date !== expected)
         throw new Error(
           t(
             'recipes.selectedDateInvalid',

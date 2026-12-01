@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
-using RecipeApi.Models;
 using RecipeApi.Utils;
 
 namespace RecipeApi.Services;

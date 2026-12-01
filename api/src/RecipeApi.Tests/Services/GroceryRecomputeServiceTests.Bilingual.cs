@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Dto;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Integration;
 using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Utils;
 using Xunit;
@@ -165,22 +164,26 @@ public partial class GroceryRecomputeServiceTests
             new(Guid.Parse(original.RowId), TestMonday, original.RowVersion, true, Guid.NewGuid(), await BilingualMutationEpoch()), reference: TestMonday);
         var checkedBefore = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
         using var client = _factory.CreateClient();
-        using var initial = await client.SendAsync(new HttpRequestMessage(HttpMethod.Patch, $"/api/foods/{OnionFood}/category")
-            { Content = System.Net.Http.Json.JsonContent.Create(new { grocerySection = "Pantry", expectedCategoryRevision = (string?)null }) });
+        using var initialContent = System.Net.Http.Json.JsonContent.Create(new { grocerySection = "Pantry", expectedCategoryRevision = (string?)null });
+        using var initialRequest = new HttpRequestMessage(HttpMethod.Patch, $"/api/foods/{OnionFood}/category") { Content = initialContent };
+        using var initial = await client.SendAsync(initialRequest);
         Assert.Equal(System.Net.HttpStatusCode.NoContent, initial.StatusCode);
         var response = await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday);
         var row = Assert.Single(JsonSerializer.SerializeToElement(response, PackageJson).GetProperty("groceryItems").EnumerateArray());
         Assert.Equal("Pantry", row.GetProperty("section").GetString());
         var revision = row.GetProperty("categoryRevision").GetString();
         Assert.False(string.IsNullOrWhiteSpace(revision));
-        using var stale = await client.SendAsync(new HttpRequestMessage(HttpMethod.Patch, $"/api/foods/{OnionFood}/category")
-            { Content = System.Net.Http.Json.JsonContent.Create(new { grocerySection = "Produce", expectedCategoryRevision = (string?)null }) });
+        using var staleContent = System.Net.Http.Json.JsonContent.Create(new { grocerySection = "Produce", expectedCategoryRevision = (string?)null });
+        using var staleRequest = new HttpRequestMessage(HttpMethod.Patch, $"/api/foods/{OnionFood}/category") { Content = staleContent };
+        using var stale = await client.SendAsync(staleRequest);
         Assert.Equal(System.Net.HttpStatusCode.Conflict, stale.StatusCode);
-        using var missing = await client.SendAsync(new HttpRequestMessage(HttpMethod.Patch, $"/api/foods/{OnionFood}/category")
-            { Content = System.Net.Http.Json.JsonContent.Create(new { grocerySection = "Produce" }) });
+        using var missingContent = System.Net.Http.Json.JsonContent.Create(new { grocerySection = "Produce" });
+        using var missingRequest = new HttpRequestMessage(HttpMethod.Patch, $"/api/foods/{OnionFood}/category") { Content = missingContent };
+        using var missing = await client.SendAsync(missingRequest);
         Assert.Equal(System.Net.HttpStatusCode.Conflict, missing.StatusCode);
-        using var latest = await client.SendAsync(new HttpRequestMessage(HttpMethod.Patch, $"/api/foods/{OnionFood}/category")
-            { Content = System.Net.Http.Json.JsonContent.Create(new { grocerySection = "Deli", expectedCategoryRevision = revision }) });
+        using var latestContent = System.Net.Http.Json.JsonContent.Create(new { grocerySection = "Deli", expectedCategoryRevision = revision });
+        using var latestRequest = new HttpRequestMessage(HttpMethod.Patch, $"/api/foods/{OnionFood}/category") { Content = latestContent };
+        using var latest = await client.SendAsync(latestRequest);
         Assert.Equal(System.Net.HttpStatusCode.NoContent, latest.StatusCode);
         Assert.Empty(await _db.IngredientCategories.ToArrayAsync());
         Assert.Empty(await _db.GroceryExtraOccurrences.ToArrayAsync());
@@ -214,7 +217,8 @@ public partial class GroceryRecomputeServiceTests
         foreach (var row in rows) await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0,
             new(Guid.Parse(row.RowId), TestMonday, row.RowVersion, true, Guid.NewGuid(), await BilingualMutationEpoch()), reference: TestMonday);
         var before = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
-        var baseline = JsonDocument.Parse(before.GroceryCheckedDemandBaselines).RootElement.GetProperty(large.RowId).GetRawText();
+        using var baselineDoc = JsonDocument.Parse(before.GroceryCheckedDemandBaselines);
+        var baseline = baselineDoc.RootElement.GetProperty(large.RowId).GetRawText();
         var recipe = await _db.Recipes.AsNoTracking().SingleAsync(x => x.Id == smallId);
         var current = StructuredRecipeContentStore.Read(recipe)!;
         var line = current.IngredientLines[0];
@@ -231,11 +235,13 @@ public partial class GroceryRecomputeServiceTests
         var nextSmall = Assert.Single(nextRows, row => row.RecipeIds.Contains(smallId));
         Assert.Equal(large.RowId, nextLarge.RowId);
         Assert.Equal(large.DemandIdentity, nextLarge.DemandIdentity);
-        Assert.True(JsonDocument.Parse(after.GroceryState).RootElement.GetProperty(large.RowId).GetBoolean());
-        Assert.Equal(baseline, JsonDocument.Parse(after.GroceryCheckedDemandBaselines).RootElement.GetProperty(large.RowId).GetRawText());
+        using var afterStateDoc = JsonDocument.Parse(after.GroceryState);
+        using var afterBaselinesDoc = JsonDocument.Parse(after.GroceryCheckedDemandBaselines);
+        Assert.True(afterStateDoc.RootElement.GetProperty(large.RowId).GetBoolean());
+        Assert.Equal(baseline, afterBaselinesDoc.RootElement.GetProperty(large.RowId).GetRawText());
         Assert.NotEqual(small.RowId, nextSmall.RowId);
-        Assert.False(JsonDocument.Parse(after.GroceryState).RootElement.GetProperty(nextSmall.RowId).GetBoolean());
-        Assert.False(JsonDocument.Parse(after.GroceryCheckedDemandBaselines).RootElement.TryGetProperty(small.RowId, out _));
+        Assert.False(afterStateDoc.RootElement.GetProperty(nextSmall.RowId).GetBoolean());
+        Assert.False(afterBaselinesDoc.RootElement.TryGetProperty(small.RowId, out _));
     }
 
     [Fact]
@@ -268,7 +274,8 @@ public partial class GroceryRecomputeServiceTests
         Assert.Contains(shown.Presentation.DisplayNameVariants.Fr, variant => variant.Text == "onion, diced");
         Assert.Equal(2, shown.Presentation.DisplayNameVariants.En.Sum(variant => variant.Contributors.Count));
         var plan = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
-        Assert.True(JsonDocument.Parse(plan.GroceryState).RootElement.GetProperty(before.RowId).GetBoolean());
+        using var stateDoc = JsonDocument.Parse(plan.GroceryState);
+        Assert.True(stateDoc.RootElement.GetProperty(before.RowId).GetBoolean());
     }
 
     [Fact]
@@ -400,7 +407,8 @@ public partial class GroceryRecomputeServiceTests
                 new(DateTimeOffset.UtcNow, TestMonday, "1", [], [row]));
             var raw = System.Text.Encoding.UTF8.GetString(bytes.ToArray());
             var data = raw.Split('\n').Single(line => line.StartsWith("data: ", StringComparison.Ordinal))[6..];
-            var payload = JsonDocument.Parse(data).RootElement;
+            using var payloadDoc = JsonDocument.Parse(data);
+            var payload = payloadDoc.RootElement;
             var shown = payload.GetProperty("groceryItems")[0];
             Assert.Equal("Fresh bulb onion", shown.GetProperty("displayLabels").GetProperty("en").GetString());
             Assert.Equal("Oignon frais", shown.GetProperty("displayLabels").GetProperty("fr").GetString());
@@ -427,7 +435,8 @@ public partial class GroceryRecomputeServiceTests
             var raw = System.Text.Encoding.UTF8.GetString(bytes.ToArray());
             Assert.Contains("event: grocery_updated", raw, StringComparison.Ordinal);
             var data = raw.Split('\n').Single(line => line.StartsWith("data: ", StringComparison.Ordinal))[6..];
-            var payload = JsonDocument.Parse(data).RootElement;
+            using var payloadDoc = JsonDocument.Parse(data);
+            var payload = payloadDoc.RootElement;
             Assert.Equal("2", payload.GetProperty("presentationVersion").GetString());
             Assert.Equal(row.RowId, payload.GetProperty("groceryItems")[0].GetProperty("rowId").GetString());
         }

@@ -9,10 +9,12 @@ namespace RecipeApi.Services;
 // its child/publication commits use their existing independent scopes/locks.
 internal sealed class WorkflowExecutionLease : IAsyncDisposable
 {
-    private sealed class Gate
+    private sealed class Gate : IDisposable
     {
         public readonly SemaphoreSlim Semaphore = new(1, 1);
         public int Users;
+
+        public void Dispose() => Semaphore.Dispose();
     }
     private static readonly Dictionary<Guid, Gate> Gates = [];
     private readonly Guid id;
@@ -22,6 +24,7 @@ internal sealed class WorkflowExecutionLease : IAsyncDisposable
 
     private WorkflowExecutionLease(Guid id, Gate gate) { this.id = id; this.gate = gate; }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Ownership transfers to the returned lease; failure paths dispose asynchronously in finally.")]
     public static async Task<WorkflowExecutionLease?> EnterAsync(RecipeDbContext db, Guid id,
         bool wait, CancellationToken ct)
     {
@@ -33,6 +36,7 @@ internal sealed class WorkflowExecutionLease : IAsyncDisposable
         }
         var acquired = false;
         WorkflowExecutionLease? lease = null;
+        var transferred = false;
         try
         {
             acquired = await gate.Semaphore.WaitAsync(wait ? Timeout.Infinite : 0, ct);
@@ -53,21 +57,23 @@ internal sealed class WorkflowExecutionLease : IAsyncDisposable
                 var result = await command.ExecuteScalarAsync(ct);
                 if (!wait && result is not true)
                 {
-                    await lease.DisposeAsync();
                     return null;
                 }
             }
+            transferred = true;
             return lease;
-        }
-        catch
-        {
-            if (lease is not null) await lease.DisposeAsync();
-            else if (acquired) gate.Semaphore.Release();
-            throw;
         }
         finally
         {
-            if (lease is null) ReleaseReference(id, gate);
+            if (!transferred)
+            {
+                if (lease is not null) await lease.DisposeAsync();
+                else
+                {
+                    if (acquired) gate.Semaphore.Release();
+                    ReleaseReference(id, gate);
+                }
+            }
         }
     }
 
@@ -78,7 +84,7 @@ internal sealed class WorkflowExecutionLease : IAsyncDisposable
             if (--gate.Users == 0)
             {
                 Gates.Remove(id);
-                gate.Semaphore.Dispose();
+                gate.Dispose();
             }
         }
     }

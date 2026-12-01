@@ -21,9 +21,9 @@ describe('Step Parser Logic', () => {
     const input = [{ name: 'Prep', text: 'Chop onions' }, { text: 'Sauté until golden' }];
     const result = parseRecipeSteps(input);
     expect(result).toHaveLength(2);
-    expect(result[0].title).toBe('Prep');
-    expect(result[1].title).toBe('Step 2');
-    expect(result[1].instruction).toBe('Sauté until golden');
+    expect(result[0]?.title).toBe('Prep');
+    expect(result[1]?.title).toBe('Step 2');
+    expect(result[1]?.instruction).toBe('Sauté until golden');
   });
 
   it('handles HowToSection array (Issue 1)', () => {
@@ -46,12 +46,12 @@ describe('Step Parser Logic', () => {
     expect(result).toHaveLength(3);
 
     // Preparation is generic (see GENERIC_SECTION_NAMES), so no prefix
-    expect(result[0].instruction).toBe('Chop the onions');
+    expect(result[0]?.instruction).toBe('Chop the onions');
 
     // Cooking is NOT generic, so it adds a prefix
-    expect(result[2].instruction).toBe('Cooking: Sauté onions and garlic');
-    expect(result[2].editableInstruction).toBe('Sauté onions and garlic');
-    expect(result[2].sourcePath).toEqual([1, 0]);
+    expect(result[2]?.instruction).toBe('Cooking: Sauté onions and garlic');
+    expect(result[2]?.editableInstruction).toBe('Sauté onions and garlic');
+    expect(result[2]?.sourcePath).toEqual([1, 0]);
   });
 
   it('handles empty or null input', () => {

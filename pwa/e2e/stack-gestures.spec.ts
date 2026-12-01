@@ -438,7 +438,7 @@ for (const input of ['mouse', 'touch'] as const) {
       );
       await page.route('**/api/discovery/*/vote', async (route) => {
         votes.push({
-          id: new URL(route.request().url()).pathname.split('/')[3],
+          id: new URL(route.request().url()).pathname.split('/')[3] ?? '',
           vote: route.request().postDataJSON().vote,
         });
         await route.fulfill({
@@ -494,7 +494,9 @@ for (const input of ['mouse', 'touch'] as const) {
       expect(votes).toEqual([]);
       await drag(100);
       await expect.poll(() => votes.length).toBe(1);
-      await expect(front).toHaveAttribute('data-recipe-id', ids[1]);
+      const secondId = ids[1];
+      if (!secondId) throw new Error('Expected second discovery id');
+      await expect(front).toHaveAttribute('data-recipe-id', secondId);
       await drag(-100);
       await expect.poll(() => votes.length).toBe(2);
       // Preserve the existing page/API payload mapping; browsing never imports it.

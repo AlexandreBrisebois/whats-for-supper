@@ -12,6 +12,7 @@ public sealed class RecipeImportAndStatusService(
     IValidationService validation,
     IRecipeStore recipeStore,
     IWorkflowOrchestrator orchestrator,
+    IRecipeImageOptimizer imageOptimizer,
     ILogger logger)
 {
     /// <summary>
@@ -37,12 +38,9 @@ public sealed class RecipeImportAndStatusService(
         validation.ValidateRating(request.Rating);
         validation.ValidateFinishedDishImageIndex(request.FinishedDishImageIndex, files.Count);
 
-        var recipeId = Guid.NewGuid();
-        var now = clock.UtcNow;
-
-        for (var index = 0; index < files.Count; index++)
+        var optimizedImages = new List<OptimizedRecipeImage>(files.Count);
+        foreach (var file in files)
         {
-            var file = files[index];
             await using var source = file.OpenReadStream();
             using var buffer = new MemoryStream();
             var chunk = new byte[81920];
@@ -53,8 +51,17 @@ public sealed class RecipeImportAndStatusService(
                 await buffer.WriteAsync(chunk.AsMemory(0, read));
             }
             if (buffer.Length == 0) throw new ArgumentException("Image file must not be empty.");
-            buffer.Position = 0;
-            await recipeStore.SaveOriginalImageAsync(recipeId, index, file.ContentType, buffer);
+            optimizedImages.Add(imageOptimizer.Optimize(buffer.ToArray()));
+        }
+
+        var recipeId = Guid.NewGuid();
+        var now = clock.UtcNow;
+
+        for (var index = 0; index < optimizedImages.Count; index++)
+        {
+            var optimized = optimizedImages[index];
+            using var optimizedStream = new MemoryStream(optimized.Bytes);
+            await recipeStore.SaveOriginalImageAsync(recipeId, index, optimized.ContentType, optimizedStream);
         }
 
         var info = new RecipeInfo

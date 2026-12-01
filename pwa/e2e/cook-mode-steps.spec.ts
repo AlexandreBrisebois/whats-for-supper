@@ -31,7 +31,7 @@ const luminance = (rgb: number[]) =>
       const v = c / 255;
       return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
     })
-    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    .reduce((sum, v, i) => sum + v * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
 
 /**
  * Build a 7-day schedule response with RECIPE_SPAGHETTI on Monday (the fixed test date).
@@ -275,7 +275,9 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     );
     if (overrides.name || overrides.image === '') {
       const schedule = buildSpaghettiSchedule().data;
-      schedule.days[0].recipe = builders.scheduleRecipe({
+      const firstDay = schedule.days[0];
+      if (!firstDay) throw new Error('Expected first schedule day');
+      firstDay.recipe = builders.scheduleRecipe({
         id: MOCK_IDS.RECIPE_SPAGHETTI,
         name: String(overrides.name || 'Spaghetti with Toasted Garlic Bread'),
         ...(overrides.image === '' ? { image: '' } : {}),
@@ -355,7 +357,8 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
           const line = Math.floor(y / lineHeight);
           for (let x = 0; x < info.width; x++) {
             const i = (y * info.width + x) * info.channels;
-            const ratio = 1.05 / (luminance([data[i], data[i + 1], data[i + 2]]) + 0.05);
+            const ratio =
+              1.05 / (luminance([data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0]) + 0.05);
             ratios[line] = Math.min(ratios[line] ?? Infinity, ratio);
           }
         }
@@ -381,7 +384,7 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
           .toBuffer({ resolveWithObject: true });
         const at = (x: number) => {
           const i = (Math.floor(barInfo.height / 2) * barInfo.width + x) * barInfo.channels;
-          return luminance([pixels[i], pixels[i + 1], pixels[i + 2]]);
+          return luminance([pixels[i] ?? 0, pixels[i + 1] ?? 0, pixels[i + 2] ?? 0]);
         };
         const a = at(10),
           b = at(barInfo.width - 10);
@@ -662,9 +665,12 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
               return [parseFloat(style.fontSize), parseFloat(style.lineHeight)];
             });
             elements.forEach((element, index) => {
-              element.style.fontSize = `${sizes[index][0] * 2}px`;
-              if (Number.isFinite(sizes[index][1]))
-                element.style.lineHeight = `${sizes[index][1] * 2}px`;
+              const size = sizes[index];
+              if (!size) return;
+              const [fontSize, lineHeight] = size;
+              if (fontSize !== undefined) element.style.fontSize = `${fontSize * 2}px`;
+              if (lineHeight !== undefined && Number.isFinite(lineHeight))
+                element.style.lineHeight = `${lineHeight * 2}px`;
             });
           });
           const geometry = await expectCookingActionAlignment(page, width >= 768);
@@ -707,7 +713,7 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
                   const v = channel / 255;
                   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
                 })
-                .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+                .reduce((sum, v, i) => sum + v * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
             const foreground = luminance(rgb(style.color));
             const background = luminance(rgb(style.backgroundColor));
             return {
@@ -955,7 +961,11 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
       await page.route('**/api/schedule/day/*/validate', async (route) => {
         cookingRequest = route.request().postDataJSON();
         expect(new URL(route.request().url()).pathname).toContain('/day/2026-05-04/validate');
-        if (matchesSupper) schedule.days[0].status = 2;
+        if (matchesSupper) {
+          const firstDay = schedule.days[0];
+          if (!firstDay) throw new Error('Expected first schedule day');
+          firstDay.status = 2;
+        }
         await route.fulfill({
           json: { data: { message: 'Cooking status updated', mealMarkedCooked: matchesSupper } },
         });
@@ -1101,6 +1111,8 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     page,
   }) => {
     const schedule = buildSpaghettiSchedule();
+    const firstDay = schedule.data.days[0];
+    if (!firstDay) throw new Error('Expected first schedule day');
     let preparations = 0;
     await page.route(
       (url) => url.pathname === '/api/schedule',
@@ -1129,7 +1141,7 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
         planToken: body.expectedPlanToken,
         servingVersion: body.expectedServingVersion,
       };
-      Object.assign(schedule.data.days[0], { status: 2, preparation });
+      Object.assign(firstDay, { status: 2, preparation });
       return route.fulfill({
         json: {
           data: {
@@ -1168,6 +1180,6 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     await expect(page.getByTestId('cooks-mode-celebration')).toBeVisible({ timeout: 2_000 });
     await expect(page).toHaveURL(/\/home/, { timeout: 5_000 });
     expect(preparations).toBe(1);
-    expect(schedule.data.days[0].status).toBe(2);
+    expect(firstDay.status).toBe(2);
   });
 });

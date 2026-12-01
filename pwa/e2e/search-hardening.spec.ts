@@ -873,7 +873,7 @@ for (const appLocale of ['en', 'fr'] as const) {
         [667, 375],
         [820, 1180],
         [1180, 820],
-      ]) {
+      ] as const) {
         await page.setViewportSize({ width, height });
         for (const scale of [1, 2]) {
           await page.evaluate(async () =>

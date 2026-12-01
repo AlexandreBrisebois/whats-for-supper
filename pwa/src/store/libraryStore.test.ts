@@ -25,18 +25,18 @@ describe('libraryStore — pushNotification', () => {
     useLibraryStore.getState().pushNotification(makeReady('r1', 'Lasagna'));
     const { notifications } = useLibraryStore.getState();
     expect(notifications).toHaveLength(1);
-    expect(notifications[0].recipeId).toBe('r1');
-    expect(notifications[0].name).toBe('Lasagna');
-    expect(notifications[0].type).toBe('ready');
+    expect(notifications[0]?.recipeId).toBe('r1');
+    expect(notifications[0]?.name).toBe('Lasagna');
+    expect(notifications[0]?.type).toBe('ready');
   });
 
   it('adds a failed notification to the queue', () => {
     useLibraryStore.getState().pushNotification(makeFailed('r2'));
     const { notifications } = useLibraryStore.getState();
     expect(notifications).toHaveLength(1);
-    expect(notifications[0].type).toBe('failed');
-    expect(notifications[0].errorMessage).toBe('AI pipeline error');
-    expect(notifications[0].failedStep).toBe('ExtractRecipe');
+    expect(notifications[0]?.type).toBe('failed');
+    expect(notifications[0]?.errorMessage).toBe('AI pipeline error');
+    expect(notifications[0]?.failedStep).toBe('ExtractRecipe');
   });
 
   it('accumulates multiple notifications', () => {
@@ -53,7 +53,7 @@ describe('libraryStore — pushNotification', () => {
       imageUrl: '/api/recipes/r3/image/0',
     });
     const n = useLibraryStore.getState().notifications[0];
-    expect(n.imageUrl).toBe('/api/recipes/r3/image/0');
+    expect(n?.imageUrl).toBe('/api/recipes/r3/image/0');
   });
 });
 
@@ -64,7 +64,7 @@ describe('libraryStore — dismissNotification', () => {
     useLibraryStore.getState().dismissNotification('r1');
     const { notifications } = useLibraryStore.getState();
     expect(notifications).toHaveLength(1);
-    expect(notifications[0].recipeId).toBe('r2');
+    expect(notifications[0]?.recipeId).toBe('r2');
   });
 
   it('is a no-op when the recipeId is not in the queue', () => {

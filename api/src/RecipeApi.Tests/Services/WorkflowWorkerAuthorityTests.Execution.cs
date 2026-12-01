@@ -7,7 +7,6 @@ using Microsoft.Extensions.Configuration;
 using Moq;
 using Npgsql;
 using RecipeApi.Controllers;
-using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using Xunit;
@@ -93,7 +92,7 @@ public sealed partial class WorkflowWorkerAuthorityTests
             // A stale tracked row must also be refreshed after the execution wait.
             await resetDb.WorkflowTasks.SingleAsync(x => x.TaskId == task.TaskId);
             var controller = new WorkflowController(fixture.Clock, Mock.Of<IWorkflowOrchestrator>(), resetDb,
-                new DemoModeOptions(new ConfigurationManager()));
+                new DemoModeOptions(new ConfigurationBuilder().Build()));
             reset = controller.ResetTask(task.TaskId);
             var completed = await Task.WhenAny(reset, Task.Delay(150));
             Assert.NotSame(reset, completed);
@@ -137,7 +136,9 @@ public sealed partial class WorkflowWorkerAuthorityTests
         try
         {
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            var config = new ConfigurationManager { ["DEMO_MODE"] = demo.ToString() };
+            var config = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["DEMO_MODE"] = demo.ToString() })
+                .Build();
             var controller = new WorkflowController(fixture.Clock, Mock.Of<IWorkflowOrchestrator>(), resetDb,
                 new DemoModeOptions(config)) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
             reset = controller.ResetTask(task.TaskId);

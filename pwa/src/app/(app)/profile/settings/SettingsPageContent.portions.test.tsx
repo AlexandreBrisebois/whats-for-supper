@@ -129,7 +129,9 @@ describe('Settings usual portions', () => {
     fireEvent.change(input(), { target: { value: '5' } });
     fireEvent.blur(input());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    const body = save.mock.calls[0][0];
+    const body = save.mock.calls[0]?.[0];
+    expect(body).toBeDefined();
+    if (!body) return;
     expect(body).toMatchObject({
       expectedVersion: 'captured-version',
       weekOffset: 0,
@@ -153,7 +155,7 @@ describe('Settings usual portions', () => {
     await ready();
     fireEvent.click(automatic());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0][0]).toMatchObject({ defaultServings: null, days: [] });
+    expect(save.mock.calls[0]?.[0]).toMatchObject({ defaultServings: null, days: [] });
   });
 
   it('keeps explicit portions usable when the roster display failed', async () => {
@@ -165,7 +167,7 @@ describe('Settings usual portions', () => {
     fireEvent.change(input(), { target: { value: '5' } });
     fireEvent.blur(input());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0][0].defaultServings).toBe(5);
+    expect(save.mock.calls[0]?.[0]?.defaultServings).toBe(5);
   });
 
   it.each(['0', '-1', '1.5', '2147483648'])(

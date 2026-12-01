@@ -241,7 +241,7 @@ export function CooksMode({
                   onSaveEdit={() => void editor.handleSaveEdit()}
                   onCancelEdit={editor.handleCancelEdit}
                 />
-              ) : (
+              ) : currentStepData ? (
                 <CooksModeStepByStepView
                   currentStepData={currentStepData}
                   isEditing={isEditing}
@@ -252,7 +252,7 @@ export function CooksMode({
                   onSaveEdit={() => void editor.handleSaveEdit()}
                   onCancelEdit={editor.handleCancelEdit}
                 />
-              )}
+              ) : null}
             </motion.div>
           </div>
         </div>

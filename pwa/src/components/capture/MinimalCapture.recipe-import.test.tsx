@@ -341,7 +341,7 @@ describe('MinimalCapture recipe import', () => {
 
       const sections = screen.getAllByTestId('bundle-preview-section-title');
       expect(sections[0]).toHaveTextContent('Main Steps');
-      expect(sections[0].className).toContain('text-garden-ink');
+      expect(sections[0]?.className).toContain('text-garden-ink');
 
       const steps = screen.getAllByTestId('bundle-preview-step-text');
       expect(steps[0]).toHaveTextContent('Simmer');

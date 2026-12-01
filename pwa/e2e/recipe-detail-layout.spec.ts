@@ -279,7 +279,7 @@ for (const locale of ['en', 'fr'] as const)
         [320, 740, 2],
         [834, 1112, 1],
         [844, 390, 1],
-      ]) {
+      ] as const) {
         await page.setViewportSize({ width, height });
         await page.evaluate((scale) => {
           document.documentElement.style.fontSize = `${scale * 16}px`;
@@ -511,7 +511,7 @@ for (const locale of ['en', 'fr'] as const)
         [844, 390],
         [834, 1112],
         [1112, 834],
-      ];
+      ] as const;
       const metrics: unknown[] = [];
       const mutations = await prepare(page, locale);
       await expect(
@@ -717,7 +717,9 @@ for (const locale of ['en', 'fr'] as const)
       await page.setViewportSize({ width: 320, height: 740 });
       const mutations = await prepare(page, locale);
       const week = builders.scheduleDays();
-      Object.assign(week.days[2], {
+      const targetDay = week.days[2];
+      if (!targetDay) throw new Error('Expected schedule day 2');
+      Object.assign(targetDay, {
         status: 3,
         nonCooking: { kind: 'order_in', label: 'Take Out' },
         removalToken: 'v1.' + 'A'.repeat(43),
@@ -932,7 +934,11 @@ test.describe('automatic planning date freshness', () => {
           Number(url.searchParams.get('weekOffset') ?? 0),
           calendar
         );
-        if (writes.length) week.days[1].recipe = builders.scheduleRecipe({ id: recipeId });
+        if (writes.length) {
+          const day1 = week.days[1];
+          if (!day1) throw new Error('Expected schedule day 1');
+          day1.recipe = builders.scheduleRecipe({ id: recipeId });
+        }
         await route.fulfill({ json: { data: week } });
       }
     );

@@ -288,7 +288,7 @@ public class WorkflowDefinitionValidationTests
 
         var chatClient = new Mock<IChatClient>().Object;
         var prompts = new EmbeddedPromptRepository();
-        var config = new ConfigurationManager();
+        var config = new ConfigurationBuilder().Build();
 
         foreach (var agentProcessorName in ParameterizedRecipeAgentNames)
         {

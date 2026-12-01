@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using RecipeApi.Services.Ai;
@@ -48,12 +47,14 @@ public class GeminiEmbeddingProvider(
         return result?.Embedding?.Values ?? [];
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private class GeminiEmbeddingResponse
     {
         [JsonPropertyName("embedding")]
         public GeminiEmbeddingData? Embedding { get; set; }
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private class GeminiEmbeddingData
     {
         [JsonPropertyName("values")]

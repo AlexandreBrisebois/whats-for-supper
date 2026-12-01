@@ -7,5 +7,5 @@ namespace RecipeApi.Tests.Infrastructure;
 internal static class TestHistoricalInterest
 {
     public static HistoricalInterestService Create(RecipeDbContext db, IClock clock, DeploymentCalendar calendar)
-        => new(db, clock, calendar, new HistoricalInterestOptions(new ConfigurationManager()));
+        => new(db, clock, calendar, new HistoricalInterestOptions(new ConfigurationBuilder().Build()));
 }

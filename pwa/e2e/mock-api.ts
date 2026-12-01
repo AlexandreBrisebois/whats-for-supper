@@ -14,7 +14,6 @@ import {
   RecipeImportIssueReasonObject,
   RecipeImportIssueStatusObject,
   type RecipeShareBundleDto,
-  RecipeDto_sourceType,
   RecipeDto_sourceTypeObject,
   type ScheduleRecipeDto,
   type ScheduleDays,
@@ -22,14 +21,9 @@ import {
   type VotingSessionSnapshot,
   WorkflowInstanceDetailDto_statusObject,
 } from '../src/lib/api/generated/models/index';
-import {
-  type FamilyGetResponse,
-  type FamilyGetResponse_data,
-} from '../src/lib/api/generated/api/family/index';
 import type { FeatureFlagDto } from '../src/lib/api/generated/models/index';
-import { type UntypedNode } from '@microsoft/kiota-abstractions';
 import { MOCK_IDS } from '../src/testing/mock-ids';
-import { REALISTIC_RECIPES, REALISTIC_SCHEDULE_RECIPES } from '../src/testing/realistic-recipes';
+import { REALISTIC_RECIPES } from '../src/testing/realistic-recipes';
 import { builders, currentMonday, toDateStr } from '../src/testing/builders';
 
 export { MOCK_IDS, builders, currentMonday, toDateStr };
@@ -195,12 +189,12 @@ export async function mockFeatureFlags(
     const memberId = request.headers()['x-family-member-id'];
     if (!memberId || ![MOCK_IDS.MEMBER_ALEX, MOCK_IDS.MEMBER_JORDAN].includes(memberId))
       return reject(400, 'An established family member is required.');
-    if (!request.headers()['content-type']?.startsWith('multipart/form-data'))
-      return reject(415, 'Choose a PDF file.');
+    const contentType = request.headers()['content-type'];
+    if (!contentType?.startsWith('multipart/form-data')) return reject(415, 'Choose a PDF file.');
     try {
       const payload = request.postDataBuffer();
       const form = await new Response(payload ? new Uint8Array(payload) : null, {
-        headers: { 'content-type': request.headers()['content-type'] },
+        headers: { 'content-type': contentType },
       }).formData();
       const files = [...form.values()].filter((value) => typeof value !== 'string');
       const file = form.get('file');
@@ -533,7 +527,7 @@ export async function setupCommonRoutes(
   };
   const droppedNotification = (error: unknown) => {
     const message =
-      error instanceof Error ? error.message.split('\n', 1)[0].replace(/\.$/, '') : '';
+      error instanceof Error ? (error.message.split('\n', 1)[0] ?? '').replace(/\.$/, '') : '';
     return (
       message ===
         'page.evaluate: Execution context was destroyed, most likely because of a navigation' ||
@@ -821,7 +815,7 @@ export async function setupCommonRoutes(
   // POST /api/discovery/{id}/vote
   await page.route('**/api/discovery/*/vote', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    const recipeId = new URL(route.request().url()).pathname.split('/')[3];
+    const recipeId = new URL(route.request().url()).pathname.split('/')[3] ?? '';
     const member = route.request().headers()['x-family-member-id'] ?? MOCK_IDS.MEMBER_ALEX;
     liveVotes.set(`${recipeId}:${member}`, { recipeId, vote: route.request().postDataJSON().vote });
     await fulfill(route, {
@@ -1082,7 +1076,7 @@ export async function setupCommonRoutes(
 
   // GET /api/recipes/{id}/hero
   await page.route('**/api/recipes/*/hero', async (route) => {
-    const id = new URL(route.request().url()).pathname.split('/')[3];
+    const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
     const hero = importedShares.get(id)?.hero;
     if (route.request().method() === 'GET' && hero?.base64)
       return fulfill(route, {
@@ -1109,7 +1103,7 @@ export async function setupCommonRoutes(
   // POST /api/recipes/{id}/originals
   await page.route('**/api/recipes/*/originals', async (route) => {
     if (route.request().method() === 'POST') {
-      const id = new URL(route.request().url()).pathname.split('/')[3];
+      const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
       const recipe = builders.recipe({ id, ...recipeUpdates.get(id) });
       const index = recipe.imageCount ?? 0;
       if (index >= 20)
@@ -1223,7 +1217,7 @@ export async function setupCommonRoutes(
 
   // GET /api/recipes/{recipeId}/original/{photoIndex}
   await page.route('**/api/recipes/*/original/*', async (route) => {
-    const [, , , id, , index] = new URL(route.request().url()).pathname.split('/');
+    const [, , , id = '', , index] = new URL(route.request().url()).pathname.split('/');
     const original = importedShares.get(id)?.originals?.[Number(index)];
     if (route.request().method() === 'GET' && original?.base64)
       return fulfill(route, {
@@ -1362,7 +1356,7 @@ export async function setupCommonRoutes(
         }),
       });
     } else if (route.request().method() === 'PATCH') {
-      const id = new URL(route.request().url()).pathname.split('/')[3];
+      const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
       const changes = route.request().postDataJSON() as Partial<RecipeDto>;
       if (
         (Object.hasOwn(changes, 'ingredientLines') ||
@@ -1739,11 +1733,13 @@ export async function setupCommonRoutes(
         ...scheduleCalendar,
         referenceWeekStartDate: reference,
       });
-      const destination = scheduleEntries.get(nextWeek.days[0].date);
+      const nextMonday = nextWeek.days[0]?.date;
+      if (!nextMonday) throw new Error('Expected Monday in nextWeek schedule');
+      const destination = scheduleEntries.get(nextMonday);
       const carried = { recipe: existing.recipe, status: 0 };
       if (destination && entryIds.has(destination))
         entryIds.set(carried, entryIds.get(destination)!);
-      scheduleEntries.set(nextWeek.days[0].date, carried);
+      scheduleEntries.set(nextMonday, carried);
       displacedRecipe = {
         id: existing.recipe.id,
         name: existing.recipe.name,
@@ -2194,7 +2190,7 @@ export async function setupCommonRoutes(
   await page.route('**/api/schedule/day/*/remove**', async (route) => {
     if (route.request().method() !== 'DELETE') return route.fallback();
     const url = new URL(route.request().url());
-    const date = url.pathname.split('/')[4];
+    const date = url.pathname.split('/')[4] ?? '';
     if (url.searchParams.has('expectedPlanToken')) {
       const expected = url.searchParams.get('expectedPlanToken')!;
       if (!/^v1\.[A-Za-z0-9_-]{43}$/.test(expected))
@@ -2227,7 +2223,7 @@ export async function setupCommonRoutes(
 
   await page.route('**/api/schedule/day/*/prepare', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    const date = new URL(route.request().url()).pathname.split('/')[4];
+    const date = new URL(route.request().url()).pathname.split('/')[4] ?? '';
     const body = route.request().postDataJSON();
     if (
       !body?.recipeId ||
@@ -2306,7 +2302,7 @@ export async function setupCommonRoutes(
     (url) => /^\/api\/schedule\/day\/[^/]+\/validate$/.test(url.pathname),
     async (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
-      const date = new URL(route.request().url()).pathname.split('/')[4];
+      const date = new URL(route.request().url()).pathname.split('/')[4] ?? '';
       const body = route.request().postDataJSON();
       const previous = scheduleEntries.get(date);
       if (body.replaceRecipe === true) {
@@ -3129,7 +3125,7 @@ export async function setupCommonRoutes(
   await page.route('**/api/foods/*/category', async (route) => {
     if (route.request().method() !== 'PATCH') return route.fallback();
     await processGroceryWrite(async () => {
-      const foodId = new URL(route.request().url()).pathname.split('/')[3];
+      const foodId = new URL(route.request().url()).pathname.split('/')[3] ?? '';
       const result = groceryRows.reclassifyFood(foodId, route.request().postDataJSON());
       await fulfill(route, {
         status: result.status,
@@ -3469,31 +3465,6 @@ export async function mockSseWithWeekUpdate(
 }
 
 /**
- * Mocks the SSE stream to emit a `slot_updated` event representing an
- * "Take Out" action (recipe: null, status: 3) for the given date.
- *
- * @param page - Playwright Page instance
- * @param date - The date string (YYYY-MM-DD) of the ordered-in slot
- */
-export async function mockSseWithOrderIn(page: Page, date: string): Promise<void> {
-  await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'text/event-stream',
-      headers: {
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-        'X-Accel-Buffering': 'no',
-      },
-      body: buildSseBody([
-        buildConnectedEvent(),
-        buildSseFrame('slot_updated', { type: 'slot_updated', date, recipe: null, status: 3 }),
-      ]),
-    });
-  });
-}
-
-/**
  * Mocks the SSE stream to emit a `fill_the_gap_invalidated` event after the
  * initial `connected` snapshot. Use this to simulate a recipe being assigned
  * or removed, invalidating any open Quick Find modal's suggestion list.
@@ -3517,44 +3488,6 @@ export async function mockSseWithFillTheGapInvalidated(page: Page, weekOffset = 
           type: 'fill_the_gap_invalidated',
           weekOffset,
           weekStartDate: builders.scheduleDays(weekOffset).weekStartDate,
-        }),
-      ]),
-    });
-  });
-}
-
-/**
- * Mocks the SSE stream to emit a `smart_defaults_updated` event after the
- * initial `connected` snapshot. Use this to simulate the smart-defaults
- * threshold being crossed and pre-selected recipes being pushed to clients.
- *
- * @param page - Playwright Page instance
- * @param defaults - The SmartDefaultsDto payload to push
- */
-export async function mockSseWithSmartDefaultsUpdated(
-  page: Page,
-  defaults: SmartDefaultsDto
-): Promise<void> {
-  await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'text/event-stream',
-      headers: {
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-        'X-Accel-Buffering': 'no',
-      },
-      body: buildSseBody([
-        buildConnectedEvent(),
-        buildSseFrame('smart_defaults_updated', {
-          type: 'smart_defaults_updated',
-          weekOffset: defaults.weekOffset ?? 0,
-          defaults: {
-            ...defaults,
-            weekStartDate:
-              defaults.weekStartDate ??
-              builders.scheduleDays(defaults.weekOffset ?? 0).weekStartDate,
-          },
         }),
       ]),
     });
@@ -3673,116 +3606,6 @@ export async function mockSseWithGroceryUpdated(
       });
     },
   };
-}
-
-export async function mockSseWithGroceryExtrasUpdated(
-  page: Page,
-  weekStartDate: string,
-  groceryExtras: ReturnType<typeof builders.groceryExtra>[]
-): Promise<void> {
-  await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'text/event-stream',
-      headers: { 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' },
-      body: buildSseBody([
-        buildConnectedEvent(),
-        buildSseFrame('grocery_extras_updated', {
-          type: 'grocery_extras_updated',
-          weekStartDate,
-          groceryExtras,
-        }),
-      ]),
-    });
-  });
-}
-
-/**
- * Mocks the SSE stream to emit an enriched `recipe_ready` event (with name
- * and imageUrl) after the initial `connected` snapshot.
- *
- * Use this to test the MinimalCapture success screen transition from "queued"
- * to "ready" — the enriched payload is required so the screen can show
- * "[Name] is ready!" and `captureStore.addPending` is matched by recipeId.
- *
- * @param page      - Playwright Page instance
- * @param recipeId  - The recipe ID that has finished synthesis
- * @param name      - The recipe name to display in the ready heading
- * @param imageUrl  - Optional hero image URL
- */
-export async function mockSseWithRecipeReadyEnriched(
-  page: Page,
-  recipeId: string,
-  name: string,
-  imageUrl?: string,
-  isSuspectedDuplicate = false
-): Promise<void> {
-  await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'text/event-stream',
-      headers: {
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-        'X-Accel-Buffering': 'no',
-      },
-      body: buildSseBody([
-        buildConnectedEvent(),
-        buildSseFrame('recipe_ready', {
-          type: 'recipe_ready',
-          recipeId,
-          name,
-          imageUrl: imageUrl ?? null,
-          isSuspectedDuplicate,
-        }),
-      ]),
-    });
-  });
-}
-
-/**
- * Mocks the SSE stream to emit a `recipe_failed` event after the initial
- * `connected` snapshot. Use this to test the RecipeFailureBanner appearing
- * when a recipe synthesis workflow fails (all retries exhausted).
- *
- * The `recipe_failed` handler in `useScheduleStream` only pushes a notification
- * if the recipe is in `captureStore.pendingRecipes`. Tests must seed the store
- * via `page.evaluate` before navigating.
- *
- * @param page         - Playwright Page instance
- * @param recipeId     - The recipe ID that failed synthesis
- * @param errorMessage - Human-readable error description
- * @param failedStep   - The workflow step that failed
- * @param partialData  - Optional partial recipe data (name, imageUrl) recovered before failure
- */
-export async function mockSseWithRecipeFailed(
-  page: Page,
-  recipeId: string,
-  errorMessage: string,
-  failedStep: string,
-  partialData?: { name?: string; imageUrl?: string }
-): Promise<void> {
-  await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'text/event-stream',
-      headers: {
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-        'X-Accel-Buffering': 'no',
-      },
-      body: buildSseBody([
-        buildConnectedEvent(),
-        buildSseFrame('recipe_failed', {
-          type: 'recipe_failed',
-          recipeId,
-          errorMessage,
-          failedStep,
-          partialData: partialData ?? null,
-        }),
-      ]),
-    });
-  });
 }
 
 /** Stateful schedule boundary for non-cooking planner acceptance. */
@@ -4001,12 +3824,14 @@ export async function mockSupperServings(
     });
     return currentTexts.map((text, index) => {
       const bound = coherent
-        ? supplies.find(
-            (_, i) =>
-              candidates[i].length === 1 &&
-              candidates[i][0] === index &&
-              candidates.filter((matches) => matches.includes(index)).length === 1
-          )
+        ? supplies.find((_, i) => {
+            const matches = candidates[i];
+            return (
+              matches?.length === 1 &&
+              matches[0] === index &&
+              candidates.filter((other) => other.includes(index)).length === 1
+            );
+          })
         : undefined;
       const unquantified = !bound && /to taste|for frying|au goût|pour frire/i.test(text);
       return {
@@ -4494,7 +4319,7 @@ export async function mockSupperServings(
   const ingredientPreview = async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     const url = new URL(route.request().url());
-    const id = url.pathname.split('/')[3];
+    const id = url.pathname.split('/')[3] ?? '';
     const target = Number(url.searchParams.get('targetServings'));
     if (![2, 4, 6].includes(target))
       return route.fulfill({ status: 400, json: { message: 'Choose two, four or six portions.' } });
@@ -4532,7 +4357,7 @@ export async function mockSupperServings(
   const ingredientProjection = async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     const url = new URL(route.request().url());
-    const id = url.pathname.split('/')[3];
+    const id = url.pathname.split('/')[3] ?? '';
     const date = url.searchParams.get('supperDate');
     if (
       !date ||

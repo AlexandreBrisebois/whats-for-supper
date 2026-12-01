@@ -4,8 +4,6 @@ import {
   type RecipeShareBundleDto,
   RecipeDto_sourceTypeObject,
   type ScheduleRecipeDto,
-  type ScheduleDays,
-  type SmartDefaultsDto,
   type GroceryExtraDto,
   type GroceryLineItemDto,
 } from '../lib/api/generated/models/index';
@@ -23,7 +21,7 @@ export const currentMonday = () => {
   return d;
 };
 
-export const toDateStr = (d: Date) => d.toISOString().split('T')[0];
+export const toDateStr = (d: Date): string => d.toISOString().slice(0, 10);
 
 /**
  * Schema-compliant builders for mock data.

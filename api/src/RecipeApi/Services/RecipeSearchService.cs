@@ -14,7 +14,6 @@ public partial class RecipeSearchService(
     IClock clock,
     HistoricalInterestService historicalInterest,
     RecipeDbContext db,
-    ScheduleService scheduleService,
     IEmbeddingProvider? embeddingProvider = null,
     ISearchTelemetry? telemetry = null,
     RecipeLexicalSearchRepository? lexicalRepository = null,
@@ -33,7 +32,6 @@ public partial class RecipeSearchService(
     private readonly IClock _clock = clock;
     private readonly RecipeSearchFilterOptions? _filterOptions = filterOptions;
     private readonly HistoricalInterestService _history = historicalInterest;
-    private readonly ScheduleService _scheduleService = scheduleService;
 
     public async Task<RecipeSearchResponseDto> SearchAsync(RecipeSearchRequestDto dto, CancellationToken ct = default)
     {
@@ -298,7 +296,7 @@ public partial class RecipeSearchService(
         var history = await _history.CaptureAsync(ct);
         var ranked = await GetBrowseRankedRecipesAsync(recipesQuery, filters, weekOffset, history, ct);
         var recipes = ranked.Take(limit + 2).Select(candidate => candidate.Recipe).ToList();
-        var candidates = BuildDefaultCandidates(recipes, filters);
+        var candidates = BuildDefaultCandidates(recipes);
         var promotionEligibleIds = ranked.Where(candidate => candidate.IsPromotionEligible).Select(candidate => candidate.Recipe.Id).ToHashSet();
         var reportStatuses = await GetReportStatusesAsync(candidates.Select(candidate => candidate.Recipe.Id), ct);
         var reviewFilterActive = filters.ReportedOnly == true || filters.ReadyToReviewOnly == true;
@@ -347,7 +345,7 @@ public partial class RecipeSearchService(
                 .OrderByDescending(recipe => recipe.CreatedAt)
                 .ThenBy(recipe => Normalize(recipe.Name), StringComparer.Ordinal)
                 .ToList();
-        var candidates = BuildDefaultCandidates(orderedRecipes, filters);
+        var candidates = BuildDefaultCandidates(orderedRecipes);
         var reportStatuses = await GetReportStatusesAsync(candidates.Select(candidate => candidate.Recipe.Id), ct);
         var reviewFilterActive = filters.ReportedOnly == true || filters.ReadyToReviewOnly == true;
         var (topPick, alternatives) = SelectStrictTopPick(candidates, reportStatuses, reviewFilterActive);
@@ -387,7 +385,7 @@ public partial class RecipeSearchService(
         if (continuation.TopPickId is Guid topPickId)
             afterPosition = afterPosition.Where(candidate => candidate.Recipe.Id != topPickId);
         var recipes = afterPosition.Take(limit + 1).Select(candidate => candidate.Recipe).ToList();
-        var candidates = BuildDefaultCandidates(recipes, continuation.Response.AppliedFilters);
+        var candidates = BuildDefaultCandidates(recipes);
         var promotionEligibleIds = ranked.Where(candidate => candidate.IsPromotionEligible).Select(candidate => candidate.Recipe.Id).ToHashSet();
         var reportStatuses = await GetReportStatusesAsync(candidates.Select(candidate => candidate.Recipe.Id), ct);
         var results = candidates.Take(limit).Select(candidate => MapResult(candidate, reportStatuses, promotionEligibleIds.Contains(candidate.Recipe.Id))).ToList();
@@ -399,22 +397,6 @@ public partial class RecipeSearchService(
             : null;
         return response;
     }
-
-    private static IOrderedQueryable<Recipe> BrowseOrder(IQueryable<Recipe> recipes) => recipes
-        .OrderBy(recipe => recipe.LastCookedDate.HasValue ? 1 : 0)
-        .ThenBy(recipe => recipe.LastCookedDate)
-        .ThenByDescending(recipe => recipe.CreatedAt)
-        .ThenBy(recipe => recipe.Id);
-
-    private static IQueryable<Recipe> AfterBrowsePosition(IQueryable<Recipe> recipes, RecipeSearchContinuationStore.BrowsePosition position) =>
-        position.LastCookedDate is null
-            ? recipes.Where(recipe => recipe.LastCookedDate != null ||
-                (recipe.LastCookedDate == null && (recipe.CreatedAt < position.CreatedAt ||
-                    (recipe.CreatedAt == position.CreatedAt && recipe.Id.CompareTo(position.Id) > 0))))
-            : recipes.Where(recipe => recipe.LastCookedDate != null &&
-                (recipe.LastCookedDate > position.LastCookedDate ||
-                    (recipe.LastCookedDate == position.LastCookedDate && (recipe.CreatedAt < position.CreatedAt ||
-                        (recipe.CreatedAt == position.CreatedAt && recipe.Id.CompareTo(position.Id) > 0)))));
 
     private static IQueryable<Recipe> ApplyBrowseQuickEligibility(IQueryable<Recipe> recipes, RecipeSearchFiltersDto filters) =>
         filters.QuickOnly == true
@@ -534,7 +516,7 @@ public partial class RecipeSearchService(
         " ",
         new[] { query }.Concat(concepts).Where(value => !string.IsNullOrWhiteSpace(value)));
 
-    private static List<RankedRecipe> BuildDefaultCandidates(List<Recipe> recipes, RecipeSearchFiltersDto? filters)
+    private static List<RankedRecipe> BuildDefaultCandidates(List<Recipe> recipes)
     {
         var candidates = recipes
             .Select(recipe => new RankedRecipe(

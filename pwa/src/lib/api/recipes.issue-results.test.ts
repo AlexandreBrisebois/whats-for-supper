@@ -59,9 +59,9 @@ describe('Save result validity before generated response normalization', () => {
         importId: null,
       });
       expect(fetchResponse).toHaveBeenCalledTimes(1);
-      expect(JSON.parse(new TextDecoder().decode(fetchResponse.mock.calls[0][1].body))).toEqual(
-        draft
-      );
+      const call0 = fetchResponse.mock.calls[0];
+      if (!call0) throw new Error('Expected fetchResponse call');
+      expect(JSON.parse(new TextDecoder().decode(call0[1].body))).toEqual(draft);
     }
   );
   it('recognizes new or reused processing acknowledgement without carrying its identity in classification', async () => {

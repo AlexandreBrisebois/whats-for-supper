@@ -63,9 +63,11 @@ test('reconnect reconciles raw grocery checks and Plan later refreshes the other
   };
   const firstContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const secondContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const [member0, member1] = members;
+  if (!member0 || !member1) throw new Error('Expected two UX_LIVE_MEMBERS');
   try {
-    await prepare(firstContext, members[0]);
-    await prepare(secondContext, members[1]);
+    await prepare(firstContext, member0);
+    await prepare(secondContext, member1);
     const first = await firstContext.newPage();
     const second = await secondContext.newPage();
     first.setDefaultTimeout(15_000);
@@ -133,7 +135,7 @@ test('reconnect reconciles raw grocery checks and Plan later refreshes the other
       [0, 2],
       [3, 4],
       [4, 3],
-    ]) {
+    ] as const) {
       expect(
         (
           await request.post(`${api}/api/schedule/assign?referenceWeekStartDate=2026-10-12`, {
@@ -202,9 +204,9 @@ test('reconnect reconciles raw grocery checks and Plan later refreshes the other
           return (
             schedule && [
               schedule.status,
-              schedule.days[0].status,
-              schedule.days[3].status,
-              schedule.days[4].recipe ?? null,
+              schedule.days[0]?.status,
+              schedule.days[3]?.status,
+              schedule.days[4]?.recipe ?? null,
             ]
           );
         })

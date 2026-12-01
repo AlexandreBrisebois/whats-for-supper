@@ -10,7 +10,6 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Ai;
-using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Workflow;
 using RecipeApi.Workflow.Exceptions;
 using Xunit;
@@ -18,7 +17,7 @@ using TaskStatus = RecipeApi.Models.TaskStatus;
 
 namespace RecipeApi.Tests.Services;
 
-public class WorkflowWorkerTests : IAsyncLifetime
+public class WorkflowWorkerTests : IAsyncLifetime, IDisposable
 {
     private readonly RecipeApi.Tests.Integration.DeploymentCalendarIntegrationTests.CalendarClock _clock = new() { UtcNow = new DateTimeOffset(2026, 10, 12, 12, 0, 0, TimeSpan.Zero) };
 
@@ -28,6 +27,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
     private readonly CancellationTokenSource _cts;
     private readonly List<string> _executedProcessorNames;
     private readonly string _dbName = $"WorkflowWorkerTest_{Guid.NewGuid():N}";
+    private bool _disposed;
 
     public WorkflowWorkerTests()
     {
@@ -93,6 +93,8 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        if (_disposed) return;
+        _disposed = true;
         _cts.Dispose();
         _worker.Dispose();
         await _db.DisposeAsync();
@@ -103,6 +105,25 @@ public class WorkflowWorkerTests : IAsyncLifetime
         else if (_serviceProvider is IDisposable disposable)
         {
             disposable.Dispose();
+        }
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (disposing)
+        {
+            _cts.Dispose();
+            _worker.Dispose();
+            _db.Dispose();
+            (_serviceProvider as IDisposable)?.Dispose();
         }
     }
 
@@ -209,8 +230,8 @@ public class WorkflowWorkerTests : IAsyncLifetime
         await AcceptLaunchAsync(_db);
 
         // Act: Simulate two workers running concurrently
-        var cts1 = new CancellationTokenSource();
-        var cts2 = new CancellationTokenSource();
+        using var cts1 = new CancellationTokenSource();
+        using var cts2 = new CancellationTokenSource();
 
         var worker1Task = _worker.StartAsync(cts1.Token);
         var worker2Task = _worker.StartAsync(cts2.Token);
@@ -341,14 +362,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -357,7 +378,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         }));
 
         // Initialize worker by starting and immediately cancelling
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);  // Allow InitializeThrottles to complete
         initCts.Cancel();
@@ -427,10 +448,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         Assert.True(Math.Abs((secondRetry.ScheduledAt.Value - expectedSchedule2).TotalMinutes) < 0.1,
             $"ScheduledAt {secondRetry.ScheduledAt} not within 0.1 min of {expectedSchedule2}");
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     [Fact]
@@ -458,14 +476,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -474,7 +492,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         }));
 
         // Initialize worker by starting and immediately cancelling
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);  // Allow InitializeThrottles to complete
         initCts.Cancel();
@@ -526,10 +544,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         var pausedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Paused, pausedInstance.Status);
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     [Fact]
@@ -853,14 +868,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -869,7 +884,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         }));
 
         // Initialize throttles
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -925,10 +940,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         var updatedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Processing, updatedInstance.Status); // BUG: will be Paused
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     /// <summary>
@@ -967,14 +979,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -983,7 +995,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         }));
 
         // Initialize throttles
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -1035,10 +1047,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         var updatedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Processing, updatedInstance.Status); // BUG: will be Paused
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     [Fact]
@@ -1069,11 +1078,11 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, new Mock<ILogger<WorkflowWorker>>().Object, new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, new Mock<ILogger<WorkflowWorker>>().Object, new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1],
             MaxRetries = 10
@@ -1083,7 +1092,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         // Initialize the configured throttle deterministically before dispatch.
         await (Task)typeof(WorkflowWorker).GetMethod("InitializeThrottles",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(testWorker, [CancellationToken.None])!;
+            .Invoke(testWorker, null)!;
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "test", Status = WorkflowStatus.Processing };
@@ -1175,9 +1184,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         // Task C should NOT be affected by A's 429 rescheduling logic
         Assert.NotEqual(updatedA.ScheduledAt, updatedC.ScheduledAt);
 
-        // Cleanup
-        testWorker.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     // -------------------------------------------------------------------------
@@ -1220,14 +1227,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -1235,7 +1242,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
             QuietWindowEndHour = 5
         }));
 
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -1287,10 +1294,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         Assert.True(Math.Abs((updatedTask.ScheduledAt!.Value - expectedSchedule).TotalMinutes) < 0.5,
             $"ScheduledAt {updatedTask.ScheduledAt} not within 0.5 min of {expectedSchedule}");
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     /// <summary>
@@ -1328,14 +1332,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -1343,7 +1347,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
             QuietWindowEndHour = 5
         }));
 
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -1394,10 +1398,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         var updatedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Processing, updatedInstance.Status);
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     /// <summary>
@@ -1435,14 +1436,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -1450,7 +1451,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
             QuietWindowEndHour = 5
         }));
 
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -1502,10 +1503,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         var updatedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Paused, updatedInstance.Status);
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     // -------------------------------------------------------------------------
@@ -1549,14 +1547,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -1564,7 +1562,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
             QuietWindowEndHour = 5
         }));
 
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -1617,10 +1615,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         var updatedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Paused, updatedInstance.Status);
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
     /// <summary>
     /// Fatal import failures publish recipe_failed and remain retryable in Settings.
@@ -1671,14 +1666,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -1687,7 +1682,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         }));
 
         // Initialize throttles
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -1776,7 +1771,6 @@ public class WorkflowWorkerTests : IAsyncLifetime
             else Assert.Null(report);
             Assert.Single(failures);
             Assert.Single(publishedEvents);
-            testWorker.Dispose(); initCts.Dispose(); await db.DisposeAsync();
             return;
         }
         Assert.NotNull(report);
@@ -1787,9 +1781,6 @@ public class WorkflowWorkerTests : IAsyncLifetime
             Assert.Empty(failures);
             Assert.Equal(RecipeImportReportStatus.Reimporting, report.Status);
             Assert.Null(report.LastError);
-            testWorker.Dispose();
-            initCts.Dispose();
-            await db.DisposeAsync();
             return;
         }
         Assert.Single(failures);
@@ -1806,10 +1797,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         Assert.Contains(taskName, report.LastError);
         Assert.Contains("AI pipeline exploded", report.LastError);
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     /// <summary>
@@ -1853,14 +1841,14 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
         await db.Database.EnsureCreatedAsync();
 
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), Options.Create(new WorkflowRetryOptions
         {
             RetryScheduleMinutes = [1, 5, 20, 60, 300],
             MaxRetries = 10,
@@ -1868,7 +1856,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
             QuietWindowEndHour = 5
         }));
 
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -1921,10 +1909,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         // Assert: NO recipe_failed SSE event published
         Assert.Empty(publishedEvents);
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     /// <summary>
@@ -1963,8 +1948,8 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
@@ -1977,9 +1962,9 @@ public class WorkflowWorkerTests : IAsyncLifetime
             QuietWindowStartHour = 1,
             QuietWindowEndHour = 5
         });
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), retryOpts);
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), retryOpts);
 
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -2031,10 +2016,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         Assert.True(Math.Abs((updatedTask.ScheduledAt!.Value - expectedSchedule).TotalMinutes) < 0.5,
             $"ScheduledAt {updatedTask.ScheduledAt} not within 0.5 min of {expectedSchedule}");
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     /// <summary>
@@ -2072,8 +2054,8 @@ public class WorkflowWorkerTests : IAsyncLifetime
 
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
-        var serviceProvider = services.BuildServiceProvider();
-        var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
@@ -2086,9 +2068,9 @@ public class WorkflowWorkerTests : IAsyncLifetime
             QuietWindowStartHour = 1,
             QuietWindowEndHour = 5
         });
-        var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), retryOpts);
+        using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), retryOpts);
 
-        var initCts = new CancellationTokenSource();
+        using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
         initCts.Cancel();
@@ -2141,10 +2123,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         var updatedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Paused, updatedInstance.Status);
 
-        // Cleanup
-        testWorker.Dispose();
-        initCts.Dispose();
-        await db.DisposeAsync();
+        // Cleanup handled by using declarations.
     }
 
     [Fact]
@@ -2185,7 +2164,7 @@ public class WorkflowWorkerTests : IAsyncLifetime
         db.WorkflowTasks.Add(task);
         await db.SaveChangesAsync();
 
-        var worker = new WorkflowWorker(
+        using var worker = new WorkflowWorker(
             _clock,
             sp.GetRequiredService<IServiceScopeFactory>(),
             new Mock<ILogger<WorkflowWorker>>().Object,
@@ -2200,7 +2179,6 @@ public class WorkflowWorkerTests : IAsyncLifetime
         var verifyDb = verifyScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var completed = await verifyDb.WorkflowTasks.SingleAsync(x => x.TaskId == task.TaskId);
         Assert.Equal(TaskStatus.Completed, completed.Status);
-        worker.Dispose();
     }
 }
 

@@ -1,17 +1,14 @@
 using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using RecipeApi.Dto;
 using Moq;
 using RecipeApi.Infrastructure;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
@@ -40,8 +37,10 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var logger = _scope.ServiceProvider.GetRequiredService<ILogger<ScheduleService>>();
         _publisherMock = new Mock<IScheduleEventPublisher>();
         var groceryRecomputeService = _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>();
-        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db,_scope.ServiceProvider.GetRequiredService<IClock>(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), groceryVocabulary: _scope.ServiceProvider.GetRequiredService<FoodVocabularyStore>(), groceryRecoveryBoundary: _scope.ServiceProvider.GetRequiredService<RecoveryBoundary>());
-        _discoveryService = new DiscoveryService(_db, _publisherMock.Object, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
+        var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
+        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db, clock, calendar), groceryVocabulary: _scope.ServiceProvider.GetRequiredService<FoodVocabularyStore>(), groceryRecoveryBoundary: _scope.ServiceProvider.GetRequiredService<RecoveryBoundary>());
+        _discoveryService = new DiscoveryService(_db, _publisherMock.Object, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar));
         _client = _factory.CreateClient();
     }
 
@@ -1176,7 +1175,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         };
 
         // Act
-        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, task, publisherMock.Object);
+        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, publisherMock.Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
         // Assert: PublishRecipeReadyAsync called with the correct recipeId
@@ -1218,7 +1217,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         };
 
         // Act
-        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, task, publisherMock.Object);
+        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, publisherMock.Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
         // Assert: enriched payload — name and imageUrl are included
@@ -1275,7 +1274,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             UpdatedAt = new DateTimeOffset(2026, 10, 12, 1, 30, 0, TimeSpan.Zero),
         };
 
-        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, task, publisherMock.Object);
+        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, publisherMock.Object);
         var result = await processor.ExecuteAsync(task, CancellationToken.None);
 
         var receiptJson = System.Text.Json.JsonSerializer.Serialize(result);

@@ -63,7 +63,7 @@ public sealed class RecipeSearchDocumentBuilder : IRecipeSearchDocumentBuilder
     public static IEnumerable<string> ReadIngredients(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) yield break;
-        JsonDocument? document = null;
+        JsonDocument document;
         try { document = JsonDocument.Parse(json); }
         catch (JsonException) { yield break; }
         using (document)

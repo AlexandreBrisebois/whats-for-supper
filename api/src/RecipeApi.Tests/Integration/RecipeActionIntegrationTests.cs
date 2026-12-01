@@ -1,5 +1,5 @@
 using System.Net;
-using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +9,7 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
-using RecipeApi.Workflow;
+using SkiaSharp;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -55,9 +55,9 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
         var store = _factory.Services.GetRequiredService<IRecipeStore>();
         await store.WriteInfoAsync(new RecipeInfo { Id = recipeId, ImageCount = 2 });
 
-        // Create a dummy file for upload
-        var content = new MultipartFormDataContent();
-        var fileContent = new ByteArrayContent(new byte[] { 0x01, 0x02, 0x03 });
+        // Create a valid image file for upload
+        using var content = new MultipartFormDataContent();
+        using var fileContent = new ByteArrayContent(CreateSolidJpeg(100, 80));
         fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
         content.Add(fileContent, "file", "photo.jpg");
 
@@ -128,8 +128,8 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
     {
         // Arrange
         var recipeId = Guid.NewGuid();
-        var content = new MultipartFormDataContent();
-        var fileContent = new ByteArrayContent(new byte[] { 0x01 });
+        using var content = new MultipartFormDataContent();
+        using var fileContent = new ByteArrayContent(new byte[] { 0x01 });
         fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
         content.Add(fileContent, "file", "photo.jpg");
 
@@ -138,5 +138,119 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UploadOriginal_WithOversizedRotatedJpeg_StoresUprightOptimizedWebp()
+    {
+        var recipeId = Guid.NewGuid();
+        _db.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            Name = "Original Recipe",
+            ImageCount = 2,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        await _db.SaveChangesAsync();
+
+        var store = _factory.Services.GetRequiredService<IRecipeStore>();
+        await store.WriteInfoAsync(new RecipeInfo { Id = recipeId, ImageCount = 2 });
+
+        // 2800x2000 raw pixels with EXIF Orientation 6 (90° CW -> upright 2000x2800 -> downscaled to 1571x2200)
+        var rotated = InjectExifOrientation(CreateSolidJpeg(2800, 2000), orientation: 6);
+        using var content = new MultipartFormDataContent();
+        using var fileContent = new ByteArrayContent(rotated);
+        fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+        content.Add(fileContent, "file", "photo.jpg");
+
+        var response = await _client.PostAsync($"/api/recipes/{recipeId}/originals", content);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        using var storedResponse = await _client.GetAsync($"/api/recipes/{recipeId}/original/2");
+        Assert.Equal(HttpStatusCode.OK, storedResponse.StatusCode);
+        Assert.Equal("image/webp", storedResponse.Content.Headers.ContentType?.MediaType);
+
+        var storedBytes = await storedResponse.Content.ReadAsByteArrayAsync();
+        Assert.InRange(storedBytes.Length, 1, RecipeImageOptimizer.StrictMaxBytes - 1);
+
+        using var data = SKData.CreateCopy(storedBytes);
+        using var codec = SKCodec.Create(data);
+        Assert.NotNull(codec);
+        Assert.Equal(SKEncodedImageFormat.Webp, codec!.EncodedFormat);
+        Assert.Equal(SKEncodedOrigin.TopLeft, codec.EncodedOrigin);
+        Assert.Equal(1571, codec.Info.Width);
+        Assert.Equal(2200, codec.Info.Height);
+        using var decoded = SKBitmap.Decode(codec);
+        Assert.NotNull(decoded);
+    }
+
+    [Fact]
+    public async Task UploadOriginal_WithCorruptImageBytes_ReturnsBadRequest()
+    {
+        var recipeId = Guid.NewGuid();
+        _db.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            Name = "Original Recipe",
+            ImageCount = 2,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        await _db.SaveChangesAsync();
+
+        using var content = new MultipartFormDataContent();
+        using var fileContent = new ByteArrayContent([0x01, 0x02, 0x03]);
+        fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+        content.Add(fileContent, "file", "corrupt.jpg");
+
+        var response = await _client.PostAsync($"/api/recipes/{recipeId}/originals", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var recipe = await _db.Recipes.FindAsync(recipeId);
+        _db.Entry(recipe!).Reload();
+        Assert.Equal(2, recipe!.ImageCount);
+    }
+
+    private static byte[] CreateSolidJpeg(int width, int height)
+    {
+        using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(new SKColor(245, 240, 230));
+        using var image = SKImage.FromBitmap(bitmap);
+        using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, 90);
+        return encoded.ToArray();
+    }
+
+    private static byte[] InjectExifOrientation(byte[] jpegBytes, ushort orientation)
+    {
+        using var tiff = new MemoryStream();
+        using var bw = new BinaryWriter(tiff);
+        bw.Write((byte)'I');
+        bw.Write((byte)'I');
+        bw.Write((ushort)42);
+        bw.Write((uint)8);
+        bw.Write((ushort)1);
+        bw.Write((ushort)0x0112);
+        bw.Write((ushort)3);
+        bw.Write((uint)1);
+        bw.Write(orientation);
+        bw.Write((ushort)0);
+        bw.Write((uint)0);
+
+        var tiffBytes = tiff.ToArray();
+        var exifHeader = Encoding.ASCII.GetBytes("Exif\0\0");
+        var segmentLength = checked((ushort)(2 + exifHeader.Length + tiffBytes.Length));
+
+        using var output = new MemoryStream();
+        output.Write(jpegBytes, 0, 2);
+        output.WriteByte(0xFF);
+        output.WriteByte(0xE1);
+        output.WriteByte((byte)(segmentLength >> 8));
+        output.WriteByte((byte)(segmentLength & 0xFF));
+        output.Write(exifHeader, 0, exifHeader.Length);
+        output.Write(tiffBytes, 0, tiffBytes.Length);
+        output.Write(jpegBytes, 2, jpegBytes.Length - 2);
+        return output.ToArray();
     }
 }

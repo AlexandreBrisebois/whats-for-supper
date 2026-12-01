@@ -77,7 +77,10 @@ it('displays a 201-created member through the real store/client without changing
   expect(useFamilyStore.getState().selectedFamilyMemberId).toBe(MOCK_IDS.MEMBER_ALEX);
   expect(useOnboardingStore.getState().hasCompletedOnboarding).toBe(false);
   expect(setCookie).not.toHaveBeenCalled();
-  const [url, request] = fetchMock.mock.calls[0];
+  const firstCall = fetchMock.mock.calls[0];
+  expect(firstCall).toBeDefined();
+  if (!firstCall) return;
+  const [url, request] = firstCall;
   expect(String(url)).toBe('https://family.test/api/family');
   expect(request.method).toBe('POST');
   expect(JSON.parse(new TextDecoder().decode(request.body))).toEqual({ name: 'cAsEy' });
@@ -150,7 +153,10 @@ it('loads the full family list on mount when identity recovery has restored only
   expect(screen.getByTestId(`family-member-${MOCK_IDS.MEMBER_ALEX}`)).toHaveTextContent(
     'Selected family member'
   );
-  const [url, request] = fetchMock.mock.calls[0];
+  const firstCall = fetchMock.mock.calls[0];
+  expect(firstCall).toBeDefined();
+  if (!firstCall) return;
+  const [url, request] = firstCall;
   expect(String(url)).toBe('https://family.test/api/family');
   expect(request.method).toBe('GET');
 });

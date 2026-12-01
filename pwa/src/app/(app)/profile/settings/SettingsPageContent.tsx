@@ -8,7 +8,6 @@ import { QuickVotesSettingsSection } from '@/components/profile/QuickVotesSettin
 import { FailedCapturesSection } from '@/components/profile/FailedCapturesSection';
 import { t } from '@/locales';
 import { ROUTES } from '@/lib/constants/routes';
-import { useFamilyStore } from '@/store/familyStore';
 import { PreviewFeaturesSection } from '@/components/profile/PreviewFeaturesSection';
 import { UsualPortionsSection } from '@/components/profile/UsualPortionsSection';
 import { SearchIndexSection } from '@/components/profile/SearchIndexSection';
@@ -19,7 +18,6 @@ interface SettingsPageContentProps {
 
 export function SettingsPageContent({ buildVersion }: SettingsPageContentProps) {
   const router = useRouter();
-  const { selectedFamilyMemberId, updateMemberPreferences } = useFamilyStore();
 
   return (
     <div

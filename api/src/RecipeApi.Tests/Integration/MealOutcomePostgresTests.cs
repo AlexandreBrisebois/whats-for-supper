@@ -1,12 +1,7 @@
-using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
@@ -16,7 +11,7 @@ using PostgresTheory = RecipeApi.Tests.Integration.RecipeImportReportPostgresTes
 
 namespace RecipeApi.Tests.Integration;
 
-public class MealOutcomePostgresTests : IAsyncLifetime
+public class MealOutcomePostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = $"wfs_meal_outcome_test_{Guid.NewGuid():N}";
     private NpgsqlConnection admin = null!;
@@ -28,7 +23,7 @@ public class MealOutcomePostgresTests : IAsyncLifetime
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         settings.Database = database;
         connection = settings.ConnectionString;
         db = new(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connection).Options);
@@ -36,16 +31,36 @@ public class MealOutcomePostgresTests : IAsyncLifetime
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
         await using var schemaConnection = new NpgsqlConnection(connection);
         await schemaConnection.OpenAsync();
-        await new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")), schemaConnection).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(schemaConnection, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
     }
 
     public async Task DisposeAsync()
     {
-        if (db is not null) await db.DisposeAsync();
+        if (db is not null)
+        {
+            await db.DisposeAsync();
+            db = null!;
+        }
         if (admin is null) return;
         if (admin.State == System.Data.ConnectionState.Open)
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
         await admin.DisposeAsync();
+        admin = null!;
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        db?.Dispose();
+        db = null!;
+        admin?.Dispose();
+        admin = null!;
     }
 
     [PostgresFact]

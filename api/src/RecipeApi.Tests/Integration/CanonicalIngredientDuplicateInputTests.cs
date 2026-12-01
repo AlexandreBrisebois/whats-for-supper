@@ -75,7 +75,8 @@ public sealed class CanonicalIngredientDuplicateInputTests
         var sectionSteps = duplicate == "steps" ? $"\"steps\":{steps},\"steps\":{steps}" : $"\"steps\":{steps}";
         var input = $$$"""{"expectedContentRevision":{{{JsonSerializer.Serialize(convertedContent.ContentRevision)}}},"name":"Saved","notes":"Changed note","ingredientLines":[{{{line}}}],"instructionSections":[{ {{{sectionIdentity}}},"name":null,{{{sectionSteps}}}}]}""";
         using var client = factory.CreateClient();
-        using var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", new StringContent(input, Encoding.UTF8, "application/json"));
+        using var content = new StringContent(input, Encoding.UTF8, "application/json");
+        using var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", content);
         if (duplicate is not null)
         {
             Assert.True(response.StatusCode == HttpStatusCode.BadRequest,

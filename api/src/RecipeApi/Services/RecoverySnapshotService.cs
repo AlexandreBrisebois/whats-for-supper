@@ -55,6 +55,7 @@ public partial class RecoverySnapshotService(RecipeDbContext db, RecipesRootReso
         try { await connection.OpenAsync(ct); return connection; }
         catch { await connection.DisposeAsync(); throw; }
     }
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Internal helper invoked only with static or allowlisted table-list SQL and parameterized @json.")]
     internal static async Task<string> ScalarAsync(NpgsqlConnection connection, string sql, CancellationToken ct, string? json = null)
     {
         await using var command = new NpgsqlCommand(sql, connection);

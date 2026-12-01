@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,7 +32,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var before = await db.CalendarEvents.AsNoTracking().OrderBy(e => e.Date).ThenBy(e => e.MealSlot).ToListAsync();
             using var client = factory.CreateAuthenticatedClient();
-            var response = await client.PostAsJsonAsync(MoveUrl, Request());
+            using var response = await client.PostAsJsonAsync(MoveUrl, Request());
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             var result = json.RootElement.GetProperty("data");
@@ -71,7 +70,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         await using var factory = await DeploymentCalendarIntegrationTests.CreateAsync();
         await Seed(factory);
         using var client = factory.CreateAuthenticatedClient();
-        var response = await client.PostAsJsonAsync(MoveUrl, Request());
+        using var response = await client.PostAsJsonAsync(MoveUrl, Request());
         response.EnsureSuccessStatusCode();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -96,7 +95,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             await db.SaveChangesAsync();
             var before = await Snapshot(db);
             using var client = factory.CreateAuthenticatedClient();
-            var response = await client.PostAsJsonAsync(MoveUrl, Request("order_in"));
+            using var response = await client.PostAsJsonAsync(MoveUrl, Request("order_in"));
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
             Assert.Equal(before, await Snapshot(db));
         });
@@ -113,7 +112,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             await db.Database.ExecuteSqlRawAsync("ALTER TABLE calendar_events ADD CONSTRAINT tomorrow_failure CHECK (date <> DATE '2026-10-23') NOT VALID");
             var before = await Snapshot(db);
             using var client = factory.CreateAuthenticatedClient();
-            var response = await client.PostAsJsonAsync(MoveUrl, Request());
+            using var response = await client.PostAsJsonAsync(MoveUrl, Request());
             Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
             Assert.Equal(before, await Snapshot(db));
         });
@@ -128,8 +127,10 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             using var a = factory.CreateAuthenticatedClient();
             using var b = factory.CreateAuthenticatedClient();
             var responses = await Task.WhenAll(a.PostAsJsonAsync(MoveUrl, Request()), b.PostAsJsonAsync(MoveUrl, Request()));
-            Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
-            Assert.True(responses.Any(r => r.StatusCode == HttpStatusCode.Conflict), string.Join(";", await Task.WhenAll(responses.Select(r=>r.Content.ReadAsStringAsync()))));
+            try {
+                Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
+                Assert.True(responses.Any(r => r.StatusCode == HttpStatusCode.Conflict), string.Join(";", await Task.WhenAll(responses.Select(r=>r.Content.ReadAsStringAsync()))));
+            } finally { foreach (var response in responses) response.Dispose(); }
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             Assert.Equal(Selected, (await db.CalendarEvents.SingleAsync(e => e.Date == Sunday.AddDays(1) && e.MealSlot == 0)).RecipeId);
@@ -156,7 +157,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             nonCooking.NonCookingKind = "custom"; nonCooking.NonCookingLabel = "Grandma's supper";
             await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient();
-            var response = await client.PostAsJsonAsync(MoveUrl, Request(legacy ? null : "order_in"));
+            using var response = await client.PostAsJsonAsync(MoveUrl, Request(legacy ? null : "order_in"));
             response.EnsureSuccessStatusCode();
             db.ChangeTracker.Clear();
             var original = await db.CalendarEvents.SingleAsync(e => e.Date == Sunday && e.MealSlot == 0);
@@ -196,7 +197,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow", sourceNonCooking=new { kind="eating_out", customLabel=new string('a', 81) } },
             new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow", sourceNonCooking=new { kind="invalid_kind" } },
         }) {
-            var response = await client.PostAsJsonAsync(MoveUrl, request);
+            using var response = await client.PostAsJsonAsync(MoveUrl, request);
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             Assert.False(json.RootElement.TryGetProperty("data", out _));
@@ -216,7 +217,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         await using var factory = await DeploymentCalendarIntegrationTests.CreateAsync();
         await Seed(factory);
         using var client = factory.CreateAuthenticatedClient();
-        var response = await client.PostAsJsonAsync(MoveUrl, new {
+        using var response = await client.PostAsJsonAsync(MoveUrl, new {
             weekOffset = 0, fromIndex = 6, toIndex = 0, targetWeekOffset = 1,
             recipeId = Selected, intent = "tomorrow",
             sourceNonCooking = new { kind, customLabel = rawLabel },
@@ -247,7 +248,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         await db.SaveChangesAsync();
         var before = await Snapshot(db);
         using var client = factory.CreateAuthenticatedClient();
-        var response = await client.PostAsJsonAsync(MoveUrl, new {
+        using var response = await client.PostAsJsonAsync(MoveUrl, new {
             weekOffset = 0, fromIndex = 6, toIndex = 0, targetWeekOffset = 1,
             recipeId = Selected, intent = "tomorrow",
             sourceNonCooking = new { kind = "custom", customLabel = "Supper at Grandma's" },
@@ -263,7 +264,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             await using var factory = await CreateFactory(settings);
             await Seed(factory);
             using var client = factory.CreateAuthenticatedClient();
-            var response = await client.PostAsJsonAsync(MoveUrl, new {
+            using var response = await client.PostAsJsonAsync(MoveUrl, new {
                 weekOffset = 0, fromIndex = 6, toIndex = 0, targetWeekOffset = 1,
                 recipeId = Selected, intent = "tomorrow",
                 sourceNonCooking = new { kind = "custom", customLabel = "  Supper at Grandma's  " },
@@ -290,7 +291,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             await using var factory=await CreateFactory(settings);await Seed(factory);
             using var scope=factory.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION fail_tomorrow_grocery() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.week_start_date = DATE '2026-10-12' THEN RAISE EXCEPTION 'injected grocery failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER fail_tomorrow_grocery BEFORE UPDATE OF grocery_items ON weekly_plans FOR EACH ROW EXECUTE FUNCTION fail_tomorrow_grocery()");
-            using var client=factory.CreateAuthenticatedClient();var response=await client.PostAsJsonAsync(MoveUrl,Request());
+            using var client=factory.CreateAuthenticatedClient();using var response=await client.PostAsJsonAsync(MoveUrl,Request());
             response.EnsureSuccessStatusCode();using var json=JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             Assert.True(json.RootElement.GetProperty("data").GetProperty("moved").GetBoolean());
             Assert.False(json.RootElement.GetProperty("data").GetProperty("refreshComplete").GetBoolean());
@@ -363,16 +364,16 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         var database = $"wfs_tomorrow_{Guid.NewGuid():N}";
         await using var admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         try {
             settings.Database = database;
             await using (var connection = new NpgsqlConnection(settings.ConnectionString)) {
                 await connection.OpenAsync();
-                await new NpgsqlCommand(File.ReadAllText(Path.Combine(Root(), "api/database/schema.sql")), connection).ExecuteNonQueryAsync();
+                await PostgresScript.ExecuteAsync(connection, File.ReadAllText(Path.Combine(Root(), "api/database/schema.sql")));
             }
             output.WriteLine($"Disposable database {database}, host {settings.Host}, port {settings.Port}");
             await check(settings);
-        } finally { await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync(); }
+        } finally { await PostgresScript.DropDatabaseAsync(admin, database); }
     }
     internal static string Root() {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

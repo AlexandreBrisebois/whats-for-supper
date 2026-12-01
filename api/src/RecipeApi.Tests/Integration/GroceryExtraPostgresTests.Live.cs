@@ -5,10 +5,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Models;
 using RecipeApi.Infrastructure;
-using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
@@ -80,7 +78,7 @@ public sealed partial class GroceryExtraPostgresTests
             WorkingDirectory = Path.Combine(root, "pwa"), RedirectStandardOutput = true, RedirectStandardError = true
         };
         foreach (var arg in new[] { "node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", new Uri(pwaUrl).Port.ToString() }) start.ArgumentList.Add(arg);
-        DeploymentCalendarPostgresTests.ConfigureEnvironment(start, app.HttpAddress, pwaUrl);
+        DeploymentCalendarPostgresTests.ConfigureEnvironment(start, app.HttpAddress);
         using var server = Process.Start(start)!;
         server.OutputDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
         server.ErrorDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
@@ -100,7 +98,7 @@ public sealed partial class GroceryExtraPostgresTests
             Assert.True(ready, "Task-owned PWA failed to start.");
             var acceptance = new ProcessStartInfo("task") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var arg in new[] { "test:e2e:reuse-server", "--", "grocery-extras-live.spec.ts" }) acceptance.ArgumentList.Add(arg);
-            DeploymentCalendarPostgresTests.ConfigureEnvironment(acceptance, app.HttpAddress, pwaUrl);
+            DeploymentCalendarPostgresTests.ConfigureEnvironment(acceptance, app.HttpAddress);
             acceptance.Environment["GROCERY_EXTRAS_LIVE_MEMBERS"] = $"{app.DefaultFamilyMemberId},{secondMember.Id}";
             using var browser = Process.Start(acceptance)!;
             var progress = Path.Combine(Path.GetTempPath(), "wfs-grocery-extras-browser-progress.log");

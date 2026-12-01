@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Models;

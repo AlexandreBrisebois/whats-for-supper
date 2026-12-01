@@ -5,7 +5,6 @@ using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Services;
@@ -94,7 +93,7 @@ public sealed class FoodVocabularyPresentationEpochTests
         Assert.Equal(pointer, await File.ReadAllTextAsync(Path.Combine(fixture.Roots.BaseRoot, ".recovery-active")));
     }
 
-    private sealed class Fixture : IAsyncDisposable
+    private sealed class Fixture : IAsyncDisposable, IDisposable
     {
         private readonly string directory = Path.Combine(Path.GetTempPath(), "wfs-presentation-epoch-" + Guid.NewGuid().ToString("N"));
         public RecipeDbContext Db { get; } = new(new DbContextOptionsBuilder<RecipeDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -102,7 +101,13 @@ public sealed class FoodVocabularyPresentationEpochTests
         public FoodVocabularyStore Store { get; }
         public Fixture()
         {
-            var configuration = new ConfigurationManager { ["DataRoot"] = directory, ["RecipesRoot"] = Path.Combine(directory, "recipes") };
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["DataRoot"] = directory,
+                    ["RecipesRoot"] = Path.Combine(directory, "recipes")
+                })
+                .Build();
             Roots = new(new DataRootResolver(configuration), configuration);
             Assert.Equal(Path.Combine(directory, "recipes"), Roots.BaseRoot);
             Store = new(Db, new InMemoryStorageProvider(), Roots, new RecoveryBoundary(Db, configuration, Roots), new SystemClock());
@@ -118,6 +123,12 @@ public sealed class FoodVocabularyPresentationEpochTests
         private async Task<FoodVocabularyPublicationOutcome> PublishCore() => await Store.PublishReviewedAsync(await Definition(), null, Guid.NewGuid(), "generation-test");
         public static Task<byte[]> Definition() => File.ReadAllBytesAsync(Path.Combine(Integration.DeploymentCalendarPostgresTests.RepositoryRoot(),
             "api/src/RecipeApi.Tests/Fixtures/food-vocabulary-three-anchor-v1.json"));
+        public void Dispose()
+        {
+            Db.Dispose();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+
         public async ValueTask DisposeAsync()
         {
             await Db.DisposeAsync();

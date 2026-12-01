@@ -1,6 +1,6 @@
 'use client';
 
-import React, {
+import {
   useEffect,
   useId,
   useRef,
@@ -123,6 +123,7 @@ export function PivotSheetShell({
     if (!controls?.length) return;
     const first = controls[0];
     const last = controls[controls.length - 1];
+    if (!first || !last) return;
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last.focus();

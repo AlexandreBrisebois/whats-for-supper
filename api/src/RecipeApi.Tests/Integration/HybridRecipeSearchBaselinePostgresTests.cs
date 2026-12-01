@@ -1,20 +1,18 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 using RecipeApi.Data;
 using RecipeApi.Dto;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Integration.Fixtures;
 using RecipeApi.Tests.Infrastructure;
+using RecipeApi.Tests.Integration.Fixtures;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
 /// <summary>Opt-in, isolated PostgreSQL baseline for Task 1. It does not alter search serving.</summary>
-public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime
+public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposable
 {
     private const string ConnectionVariable = "WFS_TEST_POSTGRES_CONNECTION";
     private readonly string _databaseName = $"wfs_hybrid_baseline_{Guid.NewGuid():N}";
@@ -26,32 +24,50 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime
         var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ConnectionVariable)) { Pooling = false };
         _admin = new NpgsqlConnection(connection.ConnectionString);
         await _admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {_databaseName}", _admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(_admin, _databaseName);
         connection.Database = _databaseName;
         _db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connection.ConnectionString).Options);
         await using var schemaConnection = new NpgsqlConnection(connection.ConnectionString);
         await schemaConnection.OpenAsync();
-        await new NpgsqlCommand(ReadDatabaseFile("schema.sql"), schemaConnection).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(schemaConnection, ReadDatabaseFile("schema.sql"));
         await SeedAsync();
     }
 
     public async Task DisposeAsync()
     {
-        if (_db is not null) await _db.DisposeAsync();
+        if (_db is not null)
+        {
+            await _db.DisposeAsync();
+            _db = null!;
+        }
         if (_admin is not null)
         {
             if (_admin.State == System.Data.ConnectionState.Open)
-                await new NpgsqlCommand($"DROP DATABASE IF EXISTS {_databaseName} WITH (FORCE)", _admin).ExecuteNonQueryAsync();
+                await PostgresScript.DropDatabaseAsync(_admin, _databaseName);
             await _admin.DisposeAsync();
+            _admin = null!;
         }
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        _db?.Dispose();
+        _db = null!;
+        _admin?.Dispose();
+        _admin = null!;
     }
 
     [PostgresFact]
     public async Task BaselineHarness_RecordsVersionedRelevanceMeasurements()
     {
-        var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db));
-        var schedule = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, new Mock<IScheduleEventPublisher>().Object, grocery, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db), new SupperProjectionInvalidation(_db,new SystemClock(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
-        var service = new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), _db, schedule, new FixtureEmbeddingProvider(), lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: new RecipeSearchRolloutOptions
+        var service = new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new ConfigurationBuilder().Build())), _db, new FixtureEmbeddingProvider(), lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: new RecipeSearchRolloutOptions
             {
                 Semantic = new RecipeSemanticSearchOptions
                 {

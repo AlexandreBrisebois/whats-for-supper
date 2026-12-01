@@ -103,7 +103,8 @@ it('retains scalar operands after a generated detail read followed by an untouch
       },
     ],
   }).getObjectValue<RecipeDto>(createRecipeDtoFromDiscriminatorValue)!;
-  const row = recipe.ingredientLines![0];
+  const row = recipe.ingredientLines?.[0];
+  if (!row) throw new Error('Expected ingredient line');
   expect(
     serialize(
       {

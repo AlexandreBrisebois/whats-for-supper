@@ -7,7 +7,6 @@ import {
   currentMonday,
   toDateStr,
   setupCommonRoutes,
-  mockFeatureFlags,
   mockNonCookingSchedule,
 } from './mock-api';
 
@@ -127,12 +126,12 @@ async function renderedContrast(locator: import('@playwright/test').Locator) {
             v /= 255;
             return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
           })
-          .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+          .reduce((sum, v, i) => sum + v * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
       const sample = document.createElement('canvas').getContext('2d')!;
       sample.fillStyle = color;
       sample.fillRect(0, 0, 1, 1);
       const foreground = [...sample.getImageData(0, 0, 1, 1).data];
-      foreground[3] *= opacity;
+      foreground[3] = (foreground[3] ?? 0) * opacity;
       let ratio = Infinity;
       let background: number[] = [];
       for (
@@ -146,9 +145,10 @@ async function renderedContrast(locator: import('@playwright/test').Locator) {
           x += 2
         ) {
           const bg = [...context.getImageData(x, y, 1, 1).data].slice(0, 3);
+          const alpha = foreground[3] ?? 0;
           const fg = foreground
             .slice(0, 3)
-            .map((v, i) => (v * foreground[3]) / 255 + bg[i] * (1 - foreground[3] / 255));
+            .map((v, i) => (v * alpha) / 255 + (bg[i] ?? 0) * (1 - alpha / 255));
           const a = luminance(fg),
             b = luminance(bg);
           const current = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
@@ -232,13 +232,6 @@ test.describe('Supper Planner', () => {
       );
     }, MOCK_IDS.MEMBER_ALEX);
 
-    const monday = currentMonday();
-    const pinnedDates = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(monday);
-      d.setUTCDate(monday.getUTCDate() + i);
-      return toDateStr(d);
-    });
-
     let currentStatus = 0;
     let isLockedState = false;
     const assignments = new Map<number, ReturnType<typeof builders.scheduleRecipe>>();
@@ -263,7 +256,11 @@ test.describe('Supper Planner', () => {
             : {}),
         };
       });
-      for (const [index, recipe] of assignments) Object.assign(days[index], { recipe, status: 0 });
+      for (const [index, recipe] of assignments) {
+        const day = days[index];
+        if (!day) throw new Error(`Expected day ${index}`);
+        Object.assign(day, { recipe, status: 0 });
+      }
       return {
         ...builders.scheduleDays(),
         weekOffset: 0,
@@ -420,7 +417,9 @@ test.describe('Supper Planner', () => {
               );
               const sizes = labels.map((el) => parseFloat(getComputedStyle(el).fontSize));
               labels.forEach((el, i) => {
-                el.style.fontSize = `${sizes[i] * 2}px`;
+                const size = sizes[i];
+                if (size === undefined) return;
+                el.style.fontSize = `${size * 2}px`;
                 el.style.lineHeight = '1.4';
               });
             });
@@ -564,7 +563,9 @@ test.describe('Supper Planner', () => {
                 );
                 const sizes = labels.map((el) => parseFloat(getComputedStyle(el).fontSize));
                 labels.forEach((el, i) => {
-                  el.style.fontSize = `${sizes[i] * 2}px`;
+                  const size = sizes[i];
+                  if (size === undefined) return;
+                  el.style.fontSize = `${size * 2}px`;
                   el.style.lineHeight = '1.4';
                 });
               });
@@ -725,7 +726,8 @@ test.describe('Supper Planner', () => {
       }) => {
         await page.clock.setSystemTime(new Date('2026-05-07T03:30:00Z'));
         const schedule = await openEmphasis(page, 2);
-        const day = schedule.days![2];
+        const day = schedule.days?.[2];
+        if (!day) throw new Error('Expected schedule day 2');
         day.recipe =
           content === 'recipe' || content === 'cooked'
             ? builders.scheduleRecipe({ name: 'Today supper' })
@@ -806,8 +808,10 @@ test.describe('Supper Planner', () => {
         page,
       }) => {
         const schedule = await openEmphasis(page, 2);
-        const day = schedule.days![index];
+        const day = schedule.days?.[index];
+        if (!day) throw new Error(`Expected schedule day ${index}`);
         if (index === 0) {
+          if (!day.recipe) throw new Error('Expected schedule day 0 recipe');
           await page.evaluate(
             (result) => sessionStorage.setItem('wfs.planning-result', JSON.stringify(result)),
             {
@@ -815,8 +819,8 @@ test.describe('Supper Planner', () => {
               dayIndex: index,
               referenceWeekStartDate: '2026-05-04',
               date: String(day.date),
-              recipeId: day.recipe!.id,
-              recipeName: day.recipe!.name,
+              recipeId: day.recipe.id,
+              recipeName: day.recipe.name,
             }
           );
         }
@@ -889,7 +893,7 @@ test.describe('Supper Planner', () => {
         'aria-current',
         'date'
       );
-      expect(schedule.days![0].recipe!.name).toBe('Tuesday Tacos');
+      expect(schedule.days?.[0]?.recipe?.name).toBe('Tuesday Tacos');
       await page.keyboard.press('ArrowDown');
       await expect(page.getByTestId('day-card-2').getByTestId('planner-drag-handle')).toBeFocused();
       await expect(page.getByTestId('day-card-2')).toContainText('Monday Lasagna');
@@ -972,7 +976,7 @@ test.describe('Supper Planner', () => {
             await expect(row).toHaveCount(0);
           } else {
             await expect(row).toBeVisible();
-            const actions =
+            const actions: ReadonlyArray<readonly [string, string]> =
               status === 1
                 ? [
                     ['nudge-family-cta', locale === 'fr' ? 'Relancer' : 'Nudge'],
@@ -1284,11 +1288,14 @@ test.describe('Supper Planner', () => {
                     status: 503,
                     json: { message: 'Temporarily unavailable' },
                   });
-                if (changed)
-                  schedule.days![0].recipe = builders.scheduleRecipe({
+                if (changed) {
+                  const day0 = schedule.days?.[0];
+                  if (!day0) throw new Error('Expected schedule day 0');
+                  day0.recipe = builders.scheduleRecipe({
                     id: MOCK_IDS.RECIPE_TACOS,
                     name: 'Changed supper',
                   });
+                }
                 await route.fulfill({ json: { data: schedule } });
               }
             );
@@ -1633,7 +1640,9 @@ test.describe('Supper Planner', () => {
     page,
   }) => {
     const schedule = dragWeek();
-    Object.assign(schedule.days![2], {
+    const day2 = schedule.days?.[2];
+    if (!day2) throw new Error('Expected schedule day 2');
+    Object.assign(day2, {
       recipe: null,
       status: 3,
       nonCooking: { kind: 'custom', customLabel: 'Supper with Grandma' },
@@ -1661,7 +1670,9 @@ test.describe('Supper Planner', () => {
     page,
   }) => {
     const schedule = dragWeek();
-    Object.assign(schedule.days![1], {
+    const day1 = schedule.days?.[1];
+    if (!day1) throw new Error('Expected schedule day 1');
+    Object.assign(day1, {
       recipe: null,
       status: 3,
       nonCooking: { kind: 'custom', customLabel: 'Supper with Grandma' },
@@ -1677,12 +1688,12 @@ test.describe('Supper Planner', () => {
     await page.reload();
     await expect(page.getByTestId('day-card-0')).toContainText('Supper with Grandma');
     await expect(page.getByTestId('day-card-1')).toContainText('Monday Lasagna');
-    expect(schedule.days![0].nonCooking).toEqual({
+    expect(schedule.days?.[0]?.nonCooking).toEqual({
       kind: 'custom',
       customLabel: 'Supper with Grandma',
     });
-    expect(schedule.days![0].status).toBe(3);
-    expect(schedule.days![2].recipe?.name).toBe('Repeated Lasagna');
+    expect(schedule.days?.[0]?.status).toBe(3);
+    expect(schedule.days?.[2]?.recipe?.name).toBe('Repeated Lasagna');
   });
 
   for (const ending of ['source', 'Escape', 'pointercancel', 'outside', 'blur'] as const) {
@@ -1713,7 +1724,9 @@ test.describe('Supper Planner', () => {
   test('fixed date week navigation retires the old gesture', async ({ page }) => {
     const { moves } = await openDragWeek(page);
     const next = builders.scheduleDays(1);
-    next.days![0].recipe = builders.scheduleRecipe({ name: 'Next week supper' });
+    const nextDay0 = next.days?.[0];
+    if (!nextDay0?.date) throw new Error('Expected next week day 0 with date');
+    nextDay0.recipe = builders.scheduleRecipe({ name: 'Next week supper' });
     await page.route(
       (url) => url.pathname === '/api/schedule' && url.searchParams.get('weekOffset') === '1',
       (route) => route.fulfill({ json: { data: next } })
@@ -1723,7 +1736,7 @@ test.describe('Supper Planner', () => {
     await page.getByTestId('next-week').evaluate((button: HTMLButtonElement) => button.click());
     await expect(page.getByTestId('planner-drag-preview')).toHaveCount(0);
     await page.mouse.up();
-    await expect(page.getByTestId('day-card-0')).toHaveAttribute('data-date', next.days![0].date!);
+    await expect(page.getByTestId('day-card-0')).toHaveAttribute('data-date', nextDay0.date);
     await expect(page.getByTestId('day-card-0')).toContainText('Next week supper');
     expect(moves).toHaveLength(0);
   });
@@ -1764,8 +1777,9 @@ test.describe('Supper Planner', () => {
     page,
   }) => {
     const schedule = dragWeek();
-    schedule.days![0].recipe!.name =
-      'Monday Lasagna with roasted vegetables and a very long family recipe name';
+    const day0Recipe = schedule.days?.[0]?.recipe;
+    if (!day0Recipe) throw new Error('Expected day 0 recipe');
+    day0Recipe.name = 'Monday Lasagna with roasted vegetables and a very long family recipe name';
     await openDragWeek(page, schedule);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByTestId('reorder-group').locator('..')).toHaveCSS('transform', 'none');
@@ -1815,13 +1829,13 @@ test.describe('Supper Planner', () => {
     await page.getByTestId('non-cooking-custom-label').fill('Supper at Grandma’s');
     await page.getByTestId('non-cooking-save').click();
     await expect(page.getByTestId('non-cooking-sheet')).toHaveCount(0);
-    expect(schedule.days![3].nonCooking?.customLabel).toBe('Supper at Grandma’s');
+    expect(schedule.days?.[3]?.nonCooking?.customLabel).toBe('Supper at Grandma’s');
     await expect(day.getByTestId('non-cooking-indicator')).toHaveText('Supper at Grandma’s');
     await day.getByTestId('ordered-in-indicator').click();
     await page.getByTestId('pivot-no-cooking').click();
     await page.getByTestId('non-cooking-clear').click();
     await expect(day.getByTestId('plan-meal-button')).toBeVisible();
-    expect(schedule.days![3].nonCooking).toBeNull();
+    expect(schedule.days?.[3]?.nonCooking).toBeNull();
   });
 
   test('fixed date defers live snapshots during drag and an in-flight move', async ({ page }) => {
@@ -1837,7 +1851,9 @@ test.describe('Supper Planner', () => {
     const drag = await heldMouse(page);
     await drag.over(1);
     const live = structuredClone(schedule);
-    live.days![3].recipe = builders.scheduleRecipe({ name: 'Family update' });
+    const liveDay3 = live.days?.[3];
+    if (!liveDay3) throw new Error('Expected live day 3');
+    liveDay3.recipe = builders.scheduleRecipe({ name: 'Family update' });
     await liveWeek(page, live);
     await expect(page.getByTestId('day-card-3')).not.toContainText('Family update');
     await page.mouse.up();
@@ -1845,10 +1861,14 @@ test.describe('Supper Planner', () => {
     await expect(page.getByTestId('day-card-1')).toContainText('Monday Lasagna');
     // While HTTP is pending, protect the optimistic move from older snapshots.
     const confirmed = structuredClone(schedule);
-    confirmed.days![3].recipe = live.days![3].recipe;
+    const confirmedDay3 = confirmed.days?.[3];
+    if (!confirmedDay3) throw new Error('Expected confirmed day 3');
+    confirmedDay3.recipe = liveDay3.recipe;
     await liveWeek(page, confirmed);
     await expect(page.getByTestId('day-card-3')).not.toContainText('Family update');
-    schedule.days![3].recipe = live.days![3].recipe;
+    const scheduleDay3 = schedule.days?.[3];
+    if (!scheduleDay3) throw new Error('Expected schedule day 3');
+    scheduleDay3.recipe = liveDay3.recipe;
     release();
     await expect(page.getByTestId('day-card-3')).toContainText('Family update');
     await expect(page.getByTestId('day-card-0')).toContainText('Tuesday Tacos');
@@ -1860,7 +1880,9 @@ test.describe('Supper Planner', () => {
     page,
   }) => {
     const schedule = dragWeek();
-    schedule.days![6].recipe = builders.scheduleRecipe({
+    const day6 = schedule.days?.[6];
+    if (!day6) throw new Error('Expected day 6');
+    day6.recipe = builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_CARBONARA,
       name: 'Sunday supper',
     });
@@ -1887,8 +1909,9 @@ test.describe('Supper Planner', () => {
 
   test('fixed date handle keeps a 44px target with wrapped text', async ({ page }) => {
     const schedule = dragWeek();
-    schedule.days![0].recipe!.name =
-      'Monday Lasagna with roasted vegetables and a very long family recipe name';
+    const day0Recipe = schedule.days?.[0]?.recipe;
+    if (!day0Recipe) throw new Error('Expected day 0 recipe');
+    day0Recipe.name = 'Monday Lasagna with roasted vegetables and a very long family recipe name';
     await openDragWeek(page, schedule);
     await page.setViewportSize({ width: 320, height: 740 });
     const handle = page.getByTestId('day-card-0').getByTestId('planner-drag-handle');
@@ -1915,11 +1938,13 @@ test.describe('Supper Planner', () => {
       [390, 844],
       [768, 1024],
       [1024, 768],
-    ]) {
+    ] as const) {
       test(`fixed date layout ${locale} ${width}x${height}`, async ({ page }) => {
         await page.addInitScript((locale) => localStorage.setItem('locale', locale), locale);
         const schedule = dragWeek();
-        schedule.days![0].recipe!.name =
+        const day0Recipe = schedule.days?.[0]?.recipe;
+        if (!day0Recipe) throw new Error('Expected day 0 recipe');
+        day0Recipe.name =
           locale === 'fr'
             ? 'Monday Lasagna — Lasagnes aux légumes rôtis pour toute la famille'
             : 'Monday Lasagna with roasted vegetables for the whole family';
@@ -2034,7 +2059,9 @@ test.describe('Supper Planner', () => {
         fromIndex: 0,
         toIndex: 1,
       });
-      await expect(source).toHaveAttribute('data-date', schedule.days![0].date!);
+      const day0Date = schedule.days?.[0]?.date;
+      if (!day0Date) throw new Error('Expected day 0 date');
+      await expect(source).toHaveAttribute('data-date', day0Date);
       if (input === 'touch-empty')
         await expect(source.getByTestId('plan-meal-button')).toBeVisible();
       else await expect(source).toContainText('Tuesday Tacos');
@@ -2427,7 +2454,11 @@ for (const locale of ['fr', 'en'] as const) {
         });
         await page.getByTestId('quick-find-close').click();
         await expect(page.getByTestId('quick-find-modal')).not.toBeVisible();
-        if (dayIndex === 0) await expect(card).toContainText(schedule.days![0].recipe!.name!);
+        if (dayIndex === 0) {
+          const expectedName = schedule.days?.[0]?.recipe?.name;
+          if (!expectedName) throw new Error('Expected day 0 recipe name');
+          await expect(card).toContainText(expectedName);
+        }
       }
     });
     for (const count of [1, 2, 12]) {

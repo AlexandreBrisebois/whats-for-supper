@@ -38,13 +38,6 @@ export async function setHearthCookie(token: string): Promise<void> {
 }
 
 /**
- * Clears the h_access cookie
- */
-export async function clearAuth(): Promise<void> {
-  (await cookies()).delete('h_access');
-}
-
-/**
  * Validates a raw passphrase and returns a signed token if valid
  */
 export async function authenticateWithPassphrase(

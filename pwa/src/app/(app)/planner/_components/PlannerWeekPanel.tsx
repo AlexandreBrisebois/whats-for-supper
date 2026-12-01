@@ -228,14 +228,14 @@ export function PlannerWeekPanel({
                   className="fixed z-[999] pointer-events-none rounded-2xl border-2 border-sage-700 bg-white p-4 shadow-xl text-ink-body font-bold"
                   style={{ left: dragPreview.x, top: dragPreview.y, width: dragPreview.width }}
                 >
-                  {dragPreview.snapshot[dragPreview.from].recipe?.name}
+                  {dragPreview.snapshot[dragPreview.from]?.recipe?.name}
                   {dragPreview.target !== null && dragPreview.target !== dragPreview.from && (
                     <span
                       data-testid="planner-drop-feedback"
                       className="block mt-2 text-xs font-bold text-garden-ink"
                     >
-                      {dragPreview.snapshot[dragPreview.target].recipe?.id ||
-                      dragPreview.snapshot[dragPreview.target].status === 3
+                      {dragPreview.snapshot[dragPreview.target]?.recipe?.id ||
+                      dragPreview.snapshot[dragPreview.target]?.status === 3
                         ? t('planner.swapMeals', 'Swap meals')
                         : t('planner.moveHere', 'Move here')}
                     </span>

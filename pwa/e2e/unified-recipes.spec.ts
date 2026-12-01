@@ -142,8 +142,9 @@ async function expectLastRecipeReachable(page: Page, name: string, fittingRow = 
   const list = page.getByTestId('browse-list-scroll-container');
   await list.evaluate((el) => {
     const rows = el.querySelectorAll('[data-testid="browse-list-recipe-card"]');
-    el.scrollTop +=
-      rows[rows.length - 1].getBoundingClientRect().bottom - el.getBoundingClientRect().bottom + 4;
+    const lastRow = rows[rows.length - 1];
+    if (!lastRow) throw new Error('Expected last recipe row');
+    el.scrollTop += lastRow.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom + 4;
   });
   const last = page.getByTestId('browse-list-recipe-card').last();
   const geometry = await settledListGeometry(page);
@@ -165,7 +166,9 @@ async function expectLastRecipeReachable(page: Page, name: string, fittingRow = 
     if (!fittingRow) {
       await list.evaluate((el) => {
         const rows = el.querySelectorAll('[data-testid="browse-list-recipe-card"]');
-        const title = rows[rows.length - 1].querySelector('p')!;
+        const lastRow = rows[rows.length - 1];
+        const title = lastRow?.querySelector('p');
+        if (!title) throw new Error('Expected last recipe row title');
         el.scrollTop +=
           title.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom + 4;
       });
@@ -468,7 +471,9 @@ test('last recipe remains reachable after enlarged-text list append', async ({
   });
   await expect(page.getByTestId('browse-list-recipe-card')).toHaveCount(24);
   expect(pages).toContain(2);
-  await expectLastRecipeReachable(page, recipes[23].name!);
+  const lastName = recipes[23]?.name;
+  if (!lastName) throw new Error('Expected 24th recipe name');
+  await expectLastRecipeReachable(page, lastName);
   await page.screenshot({ path: testInfo.outputPath('last-list-recipe.png') });
 });
 
@@ -542,7 +547,9 @@ test.describe('French list viewport with reduced motion', () => {
     await expect(page.getByTestId('browse-list-recipe-card')).toHaveCount(12);
     release();
     await expect(page.getByTestId('browse-list-recipe-card')).toHaveCount(24);
-    await expectLastRecipeReachable(page, recipes[23].name!, false);
+    const lastName = recipes[23]?.name;
+    if (!lastName) throw new Error('Expected 24th recipe name');
+    await expectLastRecipeReachable(page, lastName, false);
     const last = page.getByTestId('browse-list-recipe-card').last();
     const beforeImageFailure = (await last.boundingBox())!.height;
     await page.route('**/missing-list-hero.svg', (route) => route.abort());
@@ -1651,7 +1658,7 @@ test('rendered toolbar and empty recovery text meet measured composite contrast'
     const parse = (value: string) => {
       const parts = value.match(/-?[\d.]+/g)?.map(Number) ?? [];
       if (value.startsWith('oklab(')) {
-        const [L, a, b] = parts;
+        const [L = 0, a = 0, b = 0] = parts;
         const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
         const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
         const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -1670,14 +1677,18 @@ test('rendered toolbar and empty recovery text meet measured composite contrast'
       }
       return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 1];
     };
-    const blend = (top: number[], bottom: number[]) =>
-      top.slice(0, 3).map((channel, index) => channel * top[3] + bottom[index] * (1 - top[3]));
+    const blend = (top: number[], bottom: number[]) => {
+      const alpha = top[3] ?? 1;
+      return top
+        .slice(0, 3)
+        .map((channel, index) => channel * alpha + (bottom[index] ?? 0) * (1 - alpha));
+    };
     const luminance = (rgb: number[]) => {
       const linear = rgb.map((value) => {
         const s = value / 255;
         return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
       });
-      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+      return 0.2126 * (linear[0] ?? 0) + 0.7152 * (linear[1] ?? 0) + 0.0722 * (linear[2] ?? 0);
     };
     const ratio = (id: string) => {
       const element = document.querySelector(`[data-testid="${id}"]`)!;
@@ -2475,7 +2486,9 @@ test('Planner detail visible Similar starts results without reopening detail or 
 }) => {
   await prepareNavigationMember(page);
   const schedule = builders.scheduleDays() as unknown as ScheduleDays;
-  schedule.days![0].recipe = builders.scheduleRecipe({
+  const day0 = schedule.days?.[0];
+  if (!day0) throw new Error('Expected schedule day 0');
+  day0.recipe = builders.scheduleRecipe({
     id: MOCK_IDS.RECIPE_LASAGNA,
     name: 'Planned Lasagna',
   });
@@ -2530,17 +2543,20 @@ test('RecipeDetailSheet separates cooked vs voting states, plans another day, fo
 }) => {
   await prepareNavigationMember(page);
   const schedule = builders.scheduleDays() as unknown as ScheduleDays;
-  schedule.days![1].status = 2;
-  schedule.days![1].recipe = builders.scheduleRecipe({
+  const day1 = schedule.days?.[1];
+  const day2 = schedule.days?.[2];
+  if (!day1 || !day2) throw new Error('Expected schedule days 1 and 2');
+  day1.status = 2;
+  day1.recipe = builders.scheduleRecipe({
     id: MOCK_IDS.RECIPE_CHICKEN,
     name: 'Cooked Chicken',
   });
-  (schedule.days![1] as Record<string, unknown>).preparation = {
+  (day1 as Record<string, unknown>).preparation = {
     preparedOn: '2026-05-03',
     preparedAtUtc: '2026-05-03T22:00:00Z',
   };
-  schedule.days![2].status = 4;
-  schedule.days![2].recipe = builders.scheduleRecipe({
+  day2.status = 4;
+  day2.recipe = builders.scheduleRecipe({
     id: MOCK_IDS.RECIPE_CARBONARA,
     name: 'Voting Carbonara',
   });
@@ -2549,7 +2565,6 @@ test('RecipeDetailSheet separates cooked vs voting states, plans another day, fo
   await page.goto(
     `/recipes?addToDay=1&weekOffset=0&referenceWeekStartDate=2026-05-04&open=${MOCK_IDS.RECIPE_LASAGNA}`
   );
-  const sheet = page.getByTestId('recipe-detail-sheet');
   const reading = page.getByTestId('recipe-detail-reading');
   const planningActions = page.getByTestId('recipe-planning-actions');
   const preparedBanner = reading.getByTestId('recipe-planning-status-banner');

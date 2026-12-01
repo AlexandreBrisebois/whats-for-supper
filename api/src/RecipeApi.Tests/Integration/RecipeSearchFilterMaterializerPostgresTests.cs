@@ -3,12 +3,13 @@ using Npgsql;
 using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
 /// <summary>Opt-in isolated PostgreSQL coverage for SFD-3 materialization and DDL transitions.</summary>
-public class RecipeSearchFilterMaterializerPostgresTests : IAsyncLifetime
+public class RecipeSearchFilterMaterializerPostgresTests : IAsyncLifetime, IDisposable
 {
     private const string ConnectionVariable = "WFS_TEST_POSTGRES_CONNECTION";
     private readonly string _databaseName = $"wfs_filter_materializer_{Guid.NewGuid():N}";
@@ -21,12 +22,12 @@ public class RecipeSearchFilterMaterializerPostgresTests : IAsyncLifetime
         _connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ConnectionVariable)) { Pooling = false };
         _admin = new NpgsqlConnection(_connection.ConnectionString);
         await _admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {_databaseName}", _admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(_admin, _databaseName);
         _connection.Database = _databaseName;
         _db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(_connection.ConnectionString).Options);
         await using var schemaConnection = new NpgsqlConnection(_connection.ConnectionString);
         await schemaConnection.OpenAsync();
-        await new NpgsqlCommand(ReadDatabaseFile("schema.sql"), schemaConnection).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(schemaConnection, ReadDatabaseFile("schema.sql"));
     }
 
     public async Task DisposeAsync()
@@ -35,9 +36,22 @@ public class RecipeSearchFilterMaterializerPostgresTests : IAsyncLifetime
         if (_admin is not null)
         {
             if (_admin.State == System.Data.ConnectionState.Open)
-                await new NpgsqlCommand($"DROP DATABASE IF EXISTS {_databaseName} WITH (FORCE)", _admin).ExecuteNonQueryAsync();
+                await PostgresScript.DropDatabaseAsync(_admin, _databaseName);
             await _admin.DisposeAsync();
         }
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        _db?.Dispose();
+        _admin?.Dispose();
     }
 
     [PostgresFact]

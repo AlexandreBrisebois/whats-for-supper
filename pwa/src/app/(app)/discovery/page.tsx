@@ -3,12 +3,12 @@
 import { SuccessCard } from '@/components/ui/SuccessCard';
 import { usePlannerStore } from '@/store/plannerStore';
 import { FamilyNudgeDialog } from '@/components/discovery/FamilyNudgeDialog';
-import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DiscoveryCard } from '@/components/discovery/DiscoveryCard';
 import { PassThePhone } from '@/components/discovery/PassThePhone';
 import { RefreshCcw, Loader2, Sparkles, Star } from 'lucide-react';
-import { getCategories, getDiscoveryStack, submitVote, DiscoveryRecipe } from '@/lib/api/discovery';
+import { getCategories, getDiscoveryStack, submitVote } from '@/lib/api/discovery';
 import {
   DEFAULT_QUICK_VOTES_SETTINGS,
   readQuickVotesSettings,
@@ -101,6 +101,7 @@ export default function DiscoveryPage() {
       let foundNonEmpty = false;
       for (let i = 0; i < resolvedCategories.length; i++) {
         const categoryToLoad = resolvedCategories[i];
+        if (!categoryToLoad) continue;
         const stack = await getDiscoveryStack(categoryToLoad);
         if (generation !== fetchGenerationRef.current) return;
         if (stack.length > 0) {
@@ -176,7 +177,8 @@ export default function DiscoveryPage() {
 
         // Nudge priority: read activeCategory from store at call-time (not from
         // the closure dep) so we don't re-trigger this effect when we set it below.
-        if (resolvedCategories.length === 0) {
+        const firstCategory = resolvedCategories[0];
+        if (!firstCategory) {
           if (!ignore) {
             setActiveCategory(null);
             categoryIndexRef.current = 0;
@@ -185,7 +187,7 @@ export default function DiscoveryPage() {
           }
         } else {
           const storedCategory = useDiscoveryStore.getState().activeCategory;
-          const targetCategory = storedCategory ?? resolvedCategories[0];
+          const targetCategory = storedCategory ?? firstCategory;
           const index = resolvedCategories.indexOf(targetCategory);
           const resolvedIndex = index !== -1 ? index : 0;
 
@@ -195,6 +197,7 @@ export default function DiscoveryPage() {
           for (let i = 0; i < resolvedCategories.length && !ignore; i++) {
             const tryIndex = (resolvedIndex + i) % resolvedCategories.length;
             const categoryToLoad = resolvedCategories[tryIndex];
+            if (!categoryToLoad) continue;
             const stack = await getDiscoveryStack(categoryToLoad);
             if (ignore || generation !== fetchGenerationRef.current) return;
             if (stack.length > 0) {
@@ -253,6 +256,7 @@ export default function DiscoveryPage() {
       for (let i = 1; i < cats.length; i++) {
         const nextIndex = (startIndex + i) % cats.length;
         const nextCategory = cats[nextIndex];
+        if (!nextCategory) continue;
         const stack = await getDiscoveryStack(nextCategory);
         if (generation !== fetchGenerationRef.current) return;
         if (stack.length > 0) {
@@ -296,9 +300,9 @@ export default function DiscoveryPage() {
       const generation = ++fetchGenerationRef.current;
       const cats = categoriesRef.current;
       const idx = categoryIndexRef.current;
-      if (cats.length === 0) return;
+      const currentCategory = cats[idx];
+      if (!currentCategory) return;
       try {
-        const currentCategory = cats[idx];
         const rawStack = await getDiscoveryStack(currentCategory);
         if (generation !== fetchGenerationRef.current) return;
         if (voteRevision !== voteRevisionRef.current) {
@@ -873,8 +877,11 @@ export default function DiscoveryPage() {
         <div className="mt-10 flex w-full max-w-sm shrink-0 items-center justify-between px-8 pb-4">
           <button
             type="button"
-            disabled={recipes.length === 0}
-            onClick={() => recipes.length > 0 && handleSwipeLeft(recipes[0].id)}
+            disabled={!recipes[0]}
+            onClick={() => {
+              const topRecipe = recipes[0];
+              if (topRecipe) handleSwipeLeft(topRecipe.id);
+            }}
             data-testid="dislike-button"
             aria-label="Dislike recipe"
             className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-hearth-ink shadow-card border border-hearth-line active:scale-90 transition-transform disabled:opacity-20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
@@ -900,8 +907,11 @@ export default function DiscoveryPage() {
 
           <button
             type="button"
-            disabled={recipes.length === 0}
-            onClick={() => recipes.length > 0 && handleSwipeRight(recipes[0].id)}
+            disabled={!recipes[0]}
+            onClick={() => {
+              const topRecipe = recipes[0];
+              if (topRecipe) handleSwipeRight(topRecipe.id);
+            }}
             data-testid="like-button"
             aria-label="Like recipe"
             className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-garden-ink shadow-card border border-garden-line active:scale-90 transition-transform disabled:opacity-20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"

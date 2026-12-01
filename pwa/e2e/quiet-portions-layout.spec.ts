@@ -79,7 +79,7 @@ for (const locale of ['en', 'fr'] as const) {
         [390, 844, 1],
         [834, 1112, 2],
         [844, 390, 2],
-      ]) {
+      ] as const) {
         await page.setViewportSize({ width, height });
         await page.evaluate((scale) => {
           document.documentElement.style.fontSize = `${scale * 16}px`;

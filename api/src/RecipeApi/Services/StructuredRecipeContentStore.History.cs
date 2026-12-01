@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RecipeApi.Dto;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 
 namespace RecipeApi.Services;
@@ -67,6 +66,7 @@ public sealed partial class StructuredRecipeContentStore
         RespectRequiredConstructorParameters = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record OriginalRequest(int Version, Guid RecipeId, Guid OperationId, string Kind,
         string ExpectedContentRevision, string ExpectedSourceRevision, string? Input, bool HasServings,
         RecipePublicationFields Baseline, string BaselineHash);

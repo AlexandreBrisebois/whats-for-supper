@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import { useCallback } from 'react';
 import { Check, CheckCircle2, Circle, Edit3, Tag, Trash2 } from 'lucide-react';
 import type { GroceryExtraDto } from '@/lib/api/generated/models';
 import { cn } from '@/lib/utils';

@@ -15,7 +15,7 @@ using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime
+public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime, IDisposable
 {
     private readonly string database = $"wfs_grocery_extra_{Guid.NewGuid():N}";
     private NpgsqlConnection admin = null!;
@@ -26,21 +26,35 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         settings.Database = database;
         connection = settings.ConnectionString;
         await using var sql = new NpgsqlConnection(connection);
         await sql.OpenAsync();
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-        await new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")), sql).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
     }
 
     public async Task DisposeAsync()
     {
         if (admin is null) return;
-        await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+        await PostgresScript.DropDatabaseAsync(admin, database);
         await admin.DisposeAsync();
+        admin = null!;
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    private void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        admin?.Dispose();
+        admin = null!;
     }
 
     private RecipeDbContext Context(DbCommandInterceptor? interceptor = null)
@@ -51,7 +65,7 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
     }
     private static readonly DateTimeOffset Now = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
     private static GroceryExtraService Service(RecipeDbContext db) =>
-        new(db, new FixedClock(), new DeploymentCalendar(new ConfigurationManager()), new AisleMapper());
+        new(db, new FixedClock(), new DeploymentCalendar(new ConfigurationBuilder().Build()), new AisleMapper());
 
     [PostgresFact]
     public async Task CreateReadSuggestionsAndVersionOwnershipUseAuthoritativeRows()
@@ -95,8 +109,8 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
 
         await using var firstDb = Context();
         await using var secondDb = Context();
-        var first = new GroceryExtraRolloverService(firstDb, new FixedClock(), new DeploymentCalendar(new ConfigurationManager()));
-        var second = new GroceryExtraRolloverService(secondDb, new FixedClock(), new DeploymentCalendar(new ConfigurationManager()));
+        var first = new GroceryExtraRolloverService(firstDb, new FixedClock(), new DeploymentCalendar(new ConfigurationBuilder().Build()));
+        var second = new GroceryExtraRolloverService(secondDb, new FixedClock(), new DeploymentCalendar(new ConfigurationBuilder().Build()));
         await Task.WhenAll(first.ReconcileCurrentAsync(), second.ReconcileCurrentAsync());
 
         await using var verify = Context();
@@ -121,14 +135,14 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
             "Coffee", "coffee", "Beverages", Now.AddDays(-7)));
         await db.SaveChangesAsync();
         var clock = new FixedClock();
-        var calendar = new DeploymentCalendar(new ConfigurationManager());
+        var calendar = new DeploymentCalendar(new ConfigurationBuilder().Build());
         var publisher = new Mock<IScheduleEventPublisher>().Object;
         var extras = Service(db);
         var rollover = new GroceryExtraRolloverService(db, clock, calendar, publisher);
         var recompute = new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance,
-            clock, calendar, RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(db), publisher);
+            clock, calendar, RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher);
         var schedule = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, recompute, clock,
-            calendar, TestHistoricalInterest.Create(db, clock, calendar), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(db), new SupperProjectionInvalidation(db,clock,calendar), extras, rollover);
+            calendar, TestHistoricalInterest.Create(db, clock, calendar), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), new SupperProjectionInvalidation(db,clock,calendar), extras, rollover);
 
         var first = await schedule.GetScheduleAsync(0);
         var second = await schedule.GetScheduleAsync(0);
@@ -254,7 +268,7 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
     {
         await using var db = Context();
         var clock = new SequenceClock();
-        var calendar = new DeploymentCalendar(new ConfigurationManager());
+        var calendar = new DeploymentCalendar(new ConfigurationBuilder().Build());
         var service = new GroceryExtraService(db, clock, calendar, new AisleMapper());
         var rollover = new GroceryExtraRolloverService(db, clock, calendar);
         var random = new Random(284);
@@ -312,16 +326,21 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
     {
         await using var sql = new NpgsqlConnection(connection);
         await sql.OpenAsync();
-        await new NpgsqlCommand("INSERT INTO ingredient_categories (normalized_key, grocery_section, source) VALUES ('coffee', 'Beverages', 'manual'); DROP TABLE grocery_extra_occurrences", sql).ExecuteNonQueryAsync();
+        await using (var setupCmd = new NpgsqlCommand("INSERT INTO ingredient_categories (normalized_key, grocery_section, source) VALUES ('coffee', 'Beverages', 'manual'); DROP TABLE grocery_extra_occurrences", sql))
+            await setupCmd.ExecuteNonQueryAsync();
         var compatibility = ReadDatabaseFile("compatibility.sql");
 
-        await new NpgsqlCommand(compatibility, sql).ExecuteNonQueryAsync();
-        await new NpgsqlCommand("INSERT INTO grocery_extra_occurrences (id, lineage_id, week_start_date, name, normalized_key, grocery_section) VALUES (gen_random_uuid(), gen_random_uuid(), '2026-10-19', 'Coffee', 'coffee', 'Beverages')", sql).ExecuteNonQueryAsync();
-        await new NpgsqlCommand("ALTER TABLE grocery_extra_occurrences DROP COLUMN creation_name", sql).ExecuteNonQueryAsync();
-        await new NpgsqlCommand(compatibility, sql).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(sql, compatibility);
+        await using (var insertCmd = new NpgsqlCommand("INSERT INTO grocery_extra_occurrences (id, lineage_id, week_start_date, name, normalized_key, grocery_section) VALUES (gen_random_uuid(), gen_random_uuid(), '2026-10-19', 'Coffee', 'coffee', 'Beverages')", sql))
+            await insertCmd.ExecuteNonQueryAsync();
+        await using (var alterCmd = new NpgsqlCommand("ALTER TABLE grocery_extra_occurrences DROP COLUMN creation_name", sql))
+            await alterCmd.ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(sql, compatibility);
 
-        Assert.Equal(1L, await new NpgsqlCommand("SELECT count(*) FROM grocery_extra_occurrences", sql).ExecuteScalarAsync());
-        Assert.Equal("Beverages", await new NpgsqlCommand("SELECT grocery_section FROM ingredient_categories WHERE normalized_key = 'coffee'", sql).ExecuteScalarAsync());
+        await using (var countCmd = new NpgsqlCommand("SELECT count(*) FROM grocery_extra_occurrences", sql))
+            Assert.Equal(1L, await countCmd.ExecuteScalarAsync());
+        await using (var sectionCmd = new NpgsqlCommand("SELECT grocery_section FROM ingredient_categories WHERE normalized_key = 'coffee'", sql))
+            Assert.Equal("Beverages", await sectionCmd.ExecuteScalarAsync());
     }
 
     private static string ReadDatabaseFile(string name)

@@ -9,7 +9,9 @@ namespace RecipeApi.Services;
 public static class CookingStepProjection
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record Span(int Start, int End, string ExpectedText);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record Binding(Guid Id, Guid IngredientLineId, Guid StepId, string ValidatedContentRevision,
         string ValidatedTextRevision, Span Span, string Role, JsonElement Payload, string Status);
 
@@ -168,6 +170,7 @@ public static class CookingStepProjection
         Valid(content, step, binding) && bindings.Count(x => x?.Id == binding!.Id) == 1 &&
         !bindings.Any(x => x?.Id != binding!.Id && Overlap(binding!, x));
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record AllocationGroup(Guid Id, bool Exhaustive, Guid[] BindingIds);
 
     private static AllocationGroup? Group(Binding? binding)

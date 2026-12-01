@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using RecipeApi.Data;
 using RecipeApi.Models;
-using RecipeApi.Services;
 using RecipeApi.Utils;
 using RecipeApi.Workflow;
 
@@ -343,6 +342,7 @@ public class CategorizeIngredientsProcessor(
 
     // ── Private DTOs ─────────────────────────────────────────────────────────
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record LlmCategoryResult(
         string NormalizedKey,
         string Section,

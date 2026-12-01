@@ -125,10 +125,16 @@ export function discoverFixedBindings(before: any, recipe: any) {
       step.bindings = preserved;
       continue;
     }
-    const match = parseExplicitFixedClause(step.text, row)!;
-    const amount = parseIngredientAmount(match.groups!.amount.trim())!;
-    const measurement = match.groups!.measurement;
-    const start = match.indices!.groups!.measurement[0];
+    const match = parseExplicitFixedClause(step.text, row);
+    const amountText = match?.groups?.amount?.trim();
+    const measurement = match?.groups?.measurement;
+    const measurementIndices = match?.indices?.groups?.measurement;
+    const amount = amountText ? parseIngredientAmount(amountText) : null;
+    if (!amount || !measurement || !measurementIndices) {
+      step.bindings = foreign;
+      continue;
+    }
+    const start = measurementIndices[0];
     const span = { start, end: start + measurement.length, expectedText: measurement };
     const oldRow = before.ingredientLines.find((old: any) => old.id === row.id);
     const oldStep = oldSteps.find(
@@ -189,7 +195,8 @@ export function parseExplicitFixedClause(text: string, row: any) {
       `^[ \\t]*Quel[ \\t]+que[ \\t]+soit[ \\t]+le[ \\t]+nombre[ \\t]+de[ \\t]+portions,[ \\t]+utilisez[ \\t]+exactement[ \\t]+${measure}[ \\t]+(?:de[ \\t]+|d['’])${noun}\\.?[ \\t]*$`,
       'idu'
     ).exec(text);
-  const amount = match && parseIngredientAmount(match.groups!.amount.trim());
+  const amountText = match?.groups?.amount?.trim();
+  const amount = amountText ? parseIngredientAmount(amountText) : null;
   const value = amount && 'value' in amount ? amount.value : null;
   return amount?.kind === 'scalar' && value?.n && BigInt(value.n) > 0n ? match : null;
 }
@@ -214,6 +221,7 @@ function independentPartial(text: string, selected: any, recipe: any, before: an
     const half = `(?:(?:Add|Use|Cook|Boil|Mix)[ \\t]+half[ \\t]+(?:of[ \\t]+)?the[ \\t]+${noun}|(?:Ajouter|Ajoutez|Utiliser|Utilisez|Cuire|Faire cuire|Faites cuire|Mélanger|Mélangez)[ \\t]+la[ \\t]+moitié[ \\t]+(?:de la[ \\t]+|du[ \\t]+|des[ \\t]+|de l['’])${noun})`;
     const measure = `(?<amount>[0-9¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞][0-9¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞/.,–\\- \\t]*)${row.unit ? `[ \\t]+${escape(row.unit.text)}` : ''}`;
     const match = new RegExp(`^[ \\t]*${half}[ \\t]+\\(${measure}\\)\\.?[ \\t]*$`, 'iu').exec(text);
-    return match != null && parseIngredientAmount(match.groups!.amount.trim()) != null;
+    const amountText = match?.groups?.amount?.trim();
+    return amountText != null && parseIngredientAmount(amountText) != null;
   });
 }

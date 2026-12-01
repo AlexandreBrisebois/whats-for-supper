@@ -59,6 +59,7 @@ export function DemoDialog({
         if (!controls?.length) return;
         const first = controls[0];
         const last = controls[controls.length - 1];
+        if (!first || !last) return;
         if (
           event.shiftKey &&
           (document.activeElement === first || document.activeElement === heading.current)

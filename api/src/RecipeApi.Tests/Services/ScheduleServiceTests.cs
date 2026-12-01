@@ -12,13 +12,14 @@ using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Tests.Services;
 
-public class ScheduleServiceTests : IAsyncLifetime
+public class ScheduleServiceTests : IAsyncLifetime, IDisposable
 {
     private TestWebApplicationFactory _factory = null!;
     private IServiceScope _scope = null!;
     private RecipeDbContext _db = null!;
     private ScheduleService _service = null!;
     private Mock<IScheduleEventPublisher> _publisherMock = null!;
+    private bool _disposed;
 
     public async Task InitializeAsync()
     {
@@ -28,13 +29,32 @@ public class ScheduleServiceTests : IAsyncLifetime
         var logger = _scope.ServiceProvider.GetRequiredService<ILogger<ScheduleService>>();
         _publisherMock = new Mock<IScheduleEventPublisher>();
         var groceryRecomputeService = _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>();
-        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db,_scope.ServiceProvider.GetRequiredService<IClock>(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
+        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db,_scope.ServiceProvider.GetRequiredService<IClock>(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())));
     }
 
     public async Task DisposeAsync()
     {
-        _scope.Dispose();
-        await _factory.DisposeAsync();
+        if (_disposed) return;
+        _disposed = true;
+        _scope?.Dispose();
+        if (_factory is not null) await _factory.DisposeAsync();
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (disposing)
+        {
+            _scope?.Dispose();
+            _db?.Dispose();
+        }
     }
 
     public static IEnumerable<object[]> CoverageCases() =>
@@ -443,10 +463,11 @@ public class ScheduleServiceTests : IAsyncLifetime
         using var groceryScopes = new ServiceCollection().AddScoped<RecipeDbContext>(_ =>
             Interlocked.Increment(ref freshReads) == 1 ? throw new IOException("Injected source grocery read failure") : new RecipeDbContext(options)).BuildServiceProvider();
         var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
-        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager());
+        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        using var checkCoordinator = new GroceryCheckCoordinator(groceryScopes.GetRequiredService<IServiceScopeFactory>());
         var grocery = new GroceryRecomputeService(_db, _scope.ServiceProvider.GetRequiredService<AisleMapper>(),
             _scope.ServiceProvider.GetRequiredService<ILogger<GroceryRecomputeService>>(), clock, calendar,
-            new GroceryCheckCoordinator(groceryScopes.GetRequiredService<IServiceScopeFactory>()));
+            checkCoordinator);
         var service = new ScheduleService(_db, _scope.ServiceProvider.GetRequiredService<ILogger<ScheduleService>>(),
             _publisherMock.Object, grocery, clock, calendar, TestHistoricalInterest.Create(_db, clock, calendar),
             _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db,clock,calendar));
@@ -782,7 +803,7 @@ public class ScheduleServiceTests : IAsyncLifetime
     {
         var logger = _scope.ServiceProvider.GetRequiredService<ILogger<ScheduleService>>();
         var groceryRecomputeService = _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>();
-        return new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db,clock,new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
+        return new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db,clock,new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())));
     }
 
     private sealed class FixedClock(DateTimeOffset now) : IClock

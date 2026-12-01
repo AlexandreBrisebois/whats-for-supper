@@ -8,22 +8,26 @@ export async function recordGotoContrast(control: Locator, path: string, focus =
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const context = canvas.getContext('2d')!;
-    const rgba = (color: string) => {
+    const rgba = (color: string): [number, number, number, number] => {
       context.clearRect(0, 0, 1, 1);
       context.fillStyle = color;
       context.fillRect(0, 0, 1, 1);
-      return Array.from(context.getImageData(0, 0, 1, 1).data);
+      const data = context.getImageData(0, 0, 1, 1).data;
+      return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0];
     };
-    const backgrounds: number[][] = [];
+    const backgrounds: [number, number, number, number][] = [];
     for (let current: Element | null = node; current; current = current.parentElement)
       backgrounds.unshift(rgba(getComputedStyle(current).backgroundColor));
-    let background = [255, 255, 255];
-    let adjacent = background;
+    let background: [number, number, number] = [255, 255, 255];
+    let adjacent: [number, number, number] = background;
     for (const [index, layer] of backgrounds.entries()) {
       if (index === backgrounds.length - 1) adjacent = [...background];
-      background = background.map(
-        (value, channel) => (layer[channel] * layer[3]) / 255 + value * (1 - layer[3] / 255)
-      );
+      const alpha = layer[3] / 255;
+      background = [
+        layer[0] * alpha + background[0] * (1 - alpha),
+        layer[1] * alpha + background[1] * (1 - alpha),
+        layer[2] * alpha + background[2] * (1 - alpha),
+      ];
     }
     const css = getComputedStyle(node);
     return {
@@ -41,6 +45,7 @@ export async function recordGotoContrast(control: Locator, path: string, focus =
       height: node.getBoundingClientRect().height,
     };
   });
+  const weights: readonly number[] = [0.2126, 0.7152, 0.0722];
   const luminance = (color: number[]) =>
     color
       .slice(0, 3)
@@ -48,14 +53,15 @@ export async function recordGotoContrast(control: Locator, path: string, focus =
         const scaled = value / 255;
         return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
       })
-      .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
-  const ratio = (foreground: number[], background: number[]) => {
+      .reduce((sum, value, index) => sum + value * (weights[index] ?? 0), 0);
+  const ratio = (
+    foreground: [number, number, number, number],
+    background: [number, number, number]
+  ) => {
+    const alpha = foreground[3] / 255;
     const composed = foreground
       .slice(0, 3)
-      .map(
-        (value, index) =>
-          (value * foreground[3]) / 255 + background[index] * (1 - foreground[3] / 255)
-      );
+      .map((value, index) => value * alpha + (background[index] ?? 0) * (1 - alpha));
     const a = luminance(composed),
       b = luminance(background);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);

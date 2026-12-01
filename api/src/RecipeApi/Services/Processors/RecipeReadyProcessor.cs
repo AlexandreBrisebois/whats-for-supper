@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
@@ -124,7 +123,7 @@ public class RecipeReadyProcessor : IWorkflowProcessor
 
     private static string MissingRecipeMessage(Guid recipeId) => $"Recipe {recipeId} not found — no-op";
 
-    internal static Guid ValidateOriginalHistory(string? payload, string? returned, RecipeFilePublication[] publications)
+    internal static Guid ValidateOriginalHistory(string? payload, string? returned)
     {
         static void Require(bool valid)
         {

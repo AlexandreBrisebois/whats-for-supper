@@ -12,19 +12,34 @@ namespace RecipeApi.Tests.Integration;
 
 public class PdfCaptureIntegrationTests
 {
-    private static MultipartFormDataContent Form(int size = 12, string type = "application/pdf", string name = "recipe.pdf", string? rating = "3", string? notes = "  less salt  ")
+    private static async Task<HttpResponseMessage> Send(
+        TestWebApplicationFactory factory,
+        int size = 12,
+        string type = "application/pdf",
+        string name = "recipe.pdf",
+        string? rating = "3",
+        string? notes = "  less salt  ",
+        bool emptyForm = false,
+        bool multipleFiles = false)
     {
-        var form = new MultipartFormDataContent();
-        var file = new ByteArrayContent(new byte[size]); // Deliberately corrupt: document parsing belongs to the workflow.
-        file.Headers.ContentType = new MediaTypeHeaderValue(type);
-        form.Add(file, "file", name);
-        if (rating is not null) form.Add(new StringContent(rating), "rating");
-        if (notes is not null) form.Add(new StringContent(notes), "notes");
-        return form;
-    }
+        using var form = new MultipartFormDataContent();
+        using var file = emptyForm ? null : new ByteArrayContent(new byte[size]); // Deliberately corrupt: document parsing belongs to the workflow.
+        if (file is not null)
+        {
+            file.Headers.ContentType = new MediaTypeHeaderValue(type);
+            form.Add(file, "file", name);
+        }
+        using var second = multipleFiles ? new ByteArrayContent([1]) : null;
+        if (second is not null)
+        {
+            second.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+            form.Add(second, "file", "second.pdf");
+        }
+        using var ratingContent = !emptyForm && rating is not null ? new StringContent(rating) : null;
+        if (ratingContent is not null) form.Add(ratingContent, "rating");
+        using var notesContent = !emptyForm && notes is not null ? new StringContent(notes) : null;
+        if (notesContent is not null) form.Add(notesContent, "notes");
 
-    private static async Task<HttpResponseMessage> Send(TestWebApplicationFactory factory, HttpContent form)
-    {
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/capture-pdf") { Content = form };
         request.Headers.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
@@ -44,7 +59,7 @@ public class PdfCaptureIntegrationTests
             Enabled = false
         });
         await db.SaveChangesAsync();
-        using var response = await Send(factory, Form());
+        using var response = await Send(factory);
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         Assert.Single(await db.Recipes.ToListAsync());
         Assert.Single(await db.WorkflowInstances.ToListAsync());
@@ -57,7 +72,7 @@ public class PdfCaptureIntegrationTests
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["Tests:LocalRecipeStore"] = "true" });
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        using var response = await Send(factory, Form());
+        using var response = await Send(factory);
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var id = json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
@@ -95,7 +110,7 @@ public class PdfCaptureIntegrationTests
     public async Task Transport_boundaries_have_no_rejected_import_side_effects(int size, string type, string name, string rating, int status)
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["Tests:LocalRecipeStore"] = "true" });
-        using var response = await Send(factory, Form(size, type, name, rating));
+        using var response = await Send(factory, size, type, name, rating);
         Assert.Equal(status, (int)response.StatusCode);
         if (status == 202) return;
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -112,13 +127,9 @@ public class PdfCaptureIntegrationTests
     public async Task Missing_or_multiple_files_rejected()
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["Tests:LocalRecipeStore"] = "true" });
-        using var empty = await Send(factory, new MultipartFormDataContent());
+        using var empty = await Send(factory, emptyForm: true);
         Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
-        using var form = Form();
-        var second = new ByteArrayContent([1]);
-        second.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-        form.Add(second, "file", "second.pdf");
-        using var multiple = await Send(factory, form);
+        using var multiple = await Send(factory, multipleFiles: true);
         Assert.Equal(HttpStatusCode.BadRequest, multiple.StatusCode);
     }
 
@@ -126,7 +137,7 @@ public class PdfCaptureIntegrationTests
     public async Task Omitted_rating_and_blank_notes_use_photo_defaults()
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["Tests:LocalRecipeStore"] = "true" });
-        using var response = await Send(factory, Form(rating: null, notes: "   "));
+        using var response = await Send(factory, rating: null, notes: "   ");
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         using var scope = factory.Services.CreateScope();
         var recipe = await scope.ServiceProvider.GetRequiredService<RecipeDbContext>().Recipes.SingleAsync();
@@ -138,7 +149,7 @@ public class PdfCaptureIntegrationTests
     public async Task Household_authentication_is_required()
     {
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync();
-        using var response = await Send(factory, Form());
+        using var response = await Send(factory);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
     [Fact]

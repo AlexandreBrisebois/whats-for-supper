@@ -40,15 +40,19 @@ public sealed class WorkflowLaunchIntentTests
         Assert.Null((await read.WorkflowLaunchIntents.SingleAsync()).AcceptedAt);
     }
 
-    private sealed class ReceiptLossContext(DbContextOptions<RecipeDbContext> options) : RecipeDbContext(options)
+    private sealed class ReceiptLossContext : RecipeDbContext
     {
+        private readonly DbContextOptions<RecipeDbContext> _options;
+
+        public ReceiptLossContext(DbContextOptions<RecipeDbContext> options) : base(options) => _options = options;
+
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             var launching = ChangeTracker.Entries<WorkflowInstance>().Any(x => x.State == EntityState.Added);
             var result = await base.SaveChangesAsync(cancellationToken);
             if (launching)
             {
-                await using var corrupt = new RecipeDbContext(options);
+                await using var corrupt = new RecipeDbContext(_options);
                 (await corrupt.WorkflowLaunchIntents.SingleAsync(cancellationToken)).AcceptedAt = null;
                 await corrupt.SaveChangesAsync(cancellationToken);
                 throw new IOException("Synthetic lost reply with inconsistent persisted receipt");

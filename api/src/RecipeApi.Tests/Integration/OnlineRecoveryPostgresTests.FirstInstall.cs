@@ -20,7 +20,8 @@ public partial class OnlineRecoveryPostgresTests
         Assert.False(gate.Enabled);
         await using var reader = new NpgsqlConnection(connection);
         await reader.OpenAsync();
-        await new NpgsqlCommand("SELECT pg_advisory_lock_shared(244001)", reader).ExecuteNonQueryAsync();
+        await using (var lockCmd = new NpgsqlCommand("SELECT pg_advisory_lock_shared(244001)", reader))
+            await lockCmd.ExecuteNonQueryAsync();
         await Assert.ThrowsAsync<RecoveryBusyException>(async () =>
         {
             await using var unexpected = await gate.EnterAsync(RecoveryAccess.Publish, CancellationToken.None);
@@ -36,7 +37,8 @@ public partial class OnlineRecoveryPostgresTests
         Assert.False(scope.ServiceProvider.GetRequiredService<RecoveryBoundary>().Enabled);
         await using var publisher = new NpgsqlConnection(connection);
         await publisher.OpenAsync();
-        await new NpgsqlCommand("SELECT pg_advisory_lock(244001)", publisher).ExecuteNonQueryAsync();
+        await using (var lockCmd = new NpgsqlCommand("SELECT pg_advisory_lock(244001)", publisher))
+            await lockCmd.ExecuteNonQueryAsync();
         using var client = app.CreateAuthenticatedClient();
         var response = await client.GetAsync("/api/family");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);

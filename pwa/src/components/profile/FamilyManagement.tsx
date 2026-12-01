@@ -8,7 +8,7 @@ import { FamilySelector } from '@/components/identity/FamilySelector';
 import { InviteLinkDialog } from '@/components/common/InviteLinkDialog';
 
 export function FamilyManagement() {
-  const { familyMembers, isLoading, loadFamily, hasLoaded } = useFamily();
+  const { isLoading, loadFamily, hasLoaded } = useFamily();
   const [inviteTarget, setInviteTarget] = useState<{ memberId: string; memberName: string } | null>(
     null
   );

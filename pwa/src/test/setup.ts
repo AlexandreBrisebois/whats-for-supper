@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { expect, afterEach } from 'vitest';
+import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
 // Runs a cleanup after each test case (e.g. clearing jsdom)
@@ -22,7 +22,7 @@ const localStorageMock = (() => {
       delete store[key];
     },
     length: 0,
-    key: (index: number) => null,
+    key: (_index: number) => null,
   };
 })();
 

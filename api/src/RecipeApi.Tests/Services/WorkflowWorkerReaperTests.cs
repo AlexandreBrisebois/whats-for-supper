@@ -28,11 +28,11 @@ public class WorkflowWorkerReaperTests
         services.AddDbContext<RecipeDbContext>(opts => opts.UseInMemoryDatabase(dbName));
         services.AddLogging();
 
-        var serviceProvider = services.BuildServiceProvider();
+        using var serviceProvider = services.BuildServiceProvider();
         var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
-        var testWorker = new WorkflowWorker(
+        using var testWorker = new WorkflowWorker(
             _clock, scopeFactory,
             new Mock<ILogger<WorkflowWorker>>().Object, 
             new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object),

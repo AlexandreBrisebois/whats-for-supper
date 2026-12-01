@@ -508,7 +508,7 @@ it('disables transport retries for the non-idempotent Tomorrow request', async (
     },
     'tomorrow'
   );
-  expect(mocks.movePost.mock.calls[0][1].options).toEqual(
+  expect(mocks.movePost.mock.calls[0]?.[1]?.options).toEqual(
     expect.arrayContaining([expect.objectContaining({ maxRetries: 0 })])
   );
 });
@@ -867,7 +867,7 @@ describe('moveTomorrow sourceNonCooking', () => {
         fulfill,
         fallback: vi.fn(),
       });
-      return fulfill.mock.calls[0][0];
+      return fulfill.mock.calls[0]?.[0];
     };
     const scheduleKey = [...handlers.keys()].find(
       (key) => typeof key === 'function' && key(new URL('http://localhost/api/schedule'))

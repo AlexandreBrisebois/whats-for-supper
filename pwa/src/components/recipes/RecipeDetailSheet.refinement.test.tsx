@@ -946,6 +946,13 @@ describe('canonical original ingredient editing', () => {
       target: { value: 'Stir and taste.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    const firstCanonicalLine = canonical.ingredientLines[0];
+    const firstOriginalSection = original.instructionSections[0];
+    const firstOriginalStep = firstOriginalSection?.steps[0];
+    expect(firstCanonicalLine).toBeDefined();
+    expect(firstOriginalSection).toBeDefined();
+    expect(firstOriginalStep).toBeDefined();
+    if (!firstCanonicalLine || !firstOriginalSection || !firstOriginalStep) return;
     await waitFor(() =>
       expect(mockUpdateRecipe).toHaveBeenCalledWith(
         id,
@@ -953,16 +960,16 @@ describe('canonical original ingredient editing', () => {
           expectedContentRevision: 'original-revision',
           ingredientLines: expect.arrayContaining([
             expect.objectContaining({
-              id: canonical.ingredientLines[0].id,
+              id: firstCanonicalLine.id,
               amount: null,
               unit: null,
             }),
           ]),
           instructionSections: [
             {
-              id: original.instructionSections[0].id,
+              id: firstOriginalSection.id,
               name: null,
-              steps: [{ id: original.instructionSections[0].steps[0].id, text: 'Stir and taste.' }],
+              steps: [{ id: firstOriginalStep.id, text: 'Stir and taste.' }],
             },
           ],
         })
@@ -988,6 +995,11 @@ describe('canonical original ingredient editing', () => {
     expect(screen.getByTestId('recipe-edit-ingredient-0')).toHaveValue('pasta');
     fireEvent.change(amount, { target: { value: '250' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    const firstLine = canonical.ingredientLines[0];
+    const secondLine = canonical.ingredientLines[1];
+    expect(firstLine).toBeDefined();
+    expect(secondLine).toBeDefined();
+    if (!firstLine || !secondLine) return;
     await waitFor(() =>
       expect(mockUpdateRecipe).toHaveBeenCalledWith(
         id,
@@ -995,16 +1007,16 @@ describe('canonical original ingredient editing', () => {
           expectedContentRevision: 'original-revision',
           ingredientLines: [
             expect.objectContaining({
-              id: canonical.ingredientLines[0].id,
+              id: firstLine.id,
               amountText: '250',
               amount: { kind: 'scalar', value: { n: '250', d: '1' } },
             }),
-            expect.objectContaining({ id: canonical.ingredientLines[1].id, amountText: '100' }),
+            expect.objectContaining({ id: secondLine.id, amountText: '100' }),
           ],
         })
       )
     );
-    expect(mockUpdateRecipe.mock.calls[0][1]).not.toHaveProperty('ingredients');
+    expect(mockUpdateRecipe.mock.calls[0]?.[1]).not.toHaveProperty('ingredients');
     await waitFor(() =>
       expect(screen.getByTestId('recipe-detail-name')).toHaveTextContent('Authoritative saved name')
     );
@@ -1099,12 +1111,18 @@ describe('canonical original ingredient editing', () => {
     fireEvent.change(screen.getByTestId('recipe-edit-ingredient-0'), {
       target: { value: 'Fresh pasta' },
     });
-    fireEvent.change(screen.getAllByRole('textbox', { name: 'Shopping name' })[0], {
+    const [shoppingNameInput] = screen.getAllByRole('textbox', { name: 'Shopping name' });
+    expect(shoppingNameInput).toBeDefined();
+    if (!shoppingNameInput) return;
+    fireEvent.change(shoppingNameInput, {
       target: { value: 'Family pasta' },
     });
-    fireEvent.click(
-      screen.getAllByRole('checkbox', { name: 'Keep amount fixed when portions change' })[0]
-    );
+    const [fixedAmountCheckbox] = screen.getAllByRole('checkbox', {
+      name: 'Keep amount fixed when portions change',
+    });
+    expect(fixedAmountCheckbox).toBeDefined();
+    if (!fixedAmountCheckbox) return;
+    fireEvent.click(fixedAmountCheckbox);
     fireEvent.click(screen.getByTestId('recipe-edit-meal-type-pill-lunch'));
     fireEvent.click(screen.getByTestId('recipe-remove-ingredient-1'));
     fireEvent.click(screen.getByRole('button', { name: 'Add ingredient' }));
@@ -1697,7 +1715,9 @@ describe('canonical original ingredient editing', () => {
     expect(removeStep).toHaveAccessibleName('Remove step 1');
 
     for (const labelText of ['Name', 'Cuisine', 'Meal types', 'Description', 'Section 1 header']) {
-      const labelEl = screen.getAllByText(labelText)[0];
+      const [labelEl] = screen.getAllByText(labelText);
+      expect(labelEl).toBeDefined();
+      if (!labelEl) continue;
       expect(labelEl.className).toContain('text-sm');
       expect(labelEl.className).toContain('font-semibold');
       expect(labelEl.className).not.toContain('text-[10px]');

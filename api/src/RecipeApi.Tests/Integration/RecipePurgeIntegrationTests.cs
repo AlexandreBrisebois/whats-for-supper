@@ -191,11 +191,11 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
         Assert.False(await db.CalendarEvents.AnyAsync(e => e.RecipeId == recipe.Id));
     }
 
-    private Task<HttpResponseMessage> SendPurgeAsync(Guid recipeId, string pin)
+    private async Task<HttpResponseMessage> SendPurgeAsync(Guid recipeId, string pin)
     {
-        var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/recipes/{recipeId}/purge");
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/recipes/{recipeId}/purge");
         request.Headers.Add("X-Elevated-Pin", pin);
-        return _client.SendAsync(request);
+        return await _client.SendAsync(request);
     }
 
     private async Task<Recipe> SeedRecipeAsync(string name = "Test Recipe")

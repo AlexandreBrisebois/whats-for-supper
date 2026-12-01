@@ -213,7 +213,7 @@ public sealed class CurrentRecipeExportTests
 
         var clock = new SystemClock();
         var publisher = new Mock<ISupperProjectionPublisher>();
-        var invalidation = new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()));
+        var invalidation = new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
         var processor = new SyncRecipeProcessor(clock, db, repository, invalidation,
             publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, repository.StorageProvider, clock));
         var task = new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id }) };
@@ -245,7 +245,7 @@ public sealed class CurrentRecipeExportTests
 
         var clock = new SystemClock();
         var publisher = new Mock<ISupperProjectionPublisher>();
-        var invalidation = new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()));
+        var invalidation = new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
         var processor = new SyncRecipeProcessor(clock, db, repository, invalidation,
             publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, repository.StorageProvider, clock));
         var task = new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id, mode = "current-format-replay" }) };
@@ -275,7 +275,7 @@ public sealed class CurrentRecipeExportTests
 
         var clock = new SystemClock();
         var publisher = new Mock<ISupperProjectionPublisher>();
-        var invalidation = new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()));
+        var invalidation = new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
         var processor = new SyncRecipeProcessor(clock, db, repository, invalidation,
             publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, repository.StorageProvider, clock));
         var task = new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId }) };

@@ -98,10 +98,13 @@ describe('SettingsPage', () => {
 
     const elements = expectedOrder.map((testId) => screen.getByTestId(testId));
     for (let i = 0; i < elements.length - 1; i++) {
+      const current = elements[i];
+      const next = elements[i + 1];
+      expect(current).toBeDefined();
+      expect(next).toBeDefined();
+      if (!current || !next) continue;
       expect(
-        Boolean(
-          elements[i].compareDocumentPosition(elements[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING
-        ),
+        Boolean(current.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING),
         `${expectedOrder[i]} should precede ${expectedOrder[i + 1]}`
       ).toBe(true);
     }

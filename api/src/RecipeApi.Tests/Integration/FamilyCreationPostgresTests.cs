@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Npgsql;
 using RecipeApi.Tests.Infrastructure;
@@ -18,7 +17,7 @@ public sealed class FamilyCreationPostgresTests
         var database = $"wfs_family_creation_{Guid.NewGuid():N}";
         await using var admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         try
         {
             settings.Database = database;
@@ -29,7 +28,7 @@ public sealed class FamilyCreationPostgresTests
                 while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "api", "database")))
                     root = root.Parent;
                 var sql = await File.ReadAllTextAsync(Path.Combine(root!.FullName, "api", "database", "schema.sql"));
-                await new NpgsqlCommand(sql, connection).ExecuteNonQueryAsync();
+                await PostgresScript.ExecuteAsync(connection, sql);
             }
             await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
             {
@@ -65,7 +64,7 @@ public sealed class FamilyCreationPostgresTests
         }
         finally
         {
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
         }
     }
 
@@ -77,7 +76,7 @@ public sealed class FamilyCreationPostgresTests
         var database = $"wfs_family_dupe_{Guid.NewGuid():N}";
         await using var admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         try
         {
             settings.Database = database;
@@ -88,7 +87,7 @@ public sealed class FamilyCreationPostgresTests
                 while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "api", "database")))
                     root = root.Parent;
                 var sql = await File.ReadAllTextAsync(Path.Combine(root!.FullName, "api", "database", "schema.sql"));
-                await new NpgsqlCommand(sql, connection).ExecuteNonQueryAsync();
+                await PostgresScript.ExecuteAsync(connection, sql);
             }
             await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
             {
@@ -132,7 +131,7 @@ public sealed class FamilyCreationPostgresTests
         }
         finally
         {
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
         }
     }
 

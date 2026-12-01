@@ -76,7 +76,7 @@ public sealed class PdfConversionProcessor(
         return true;
     }
 
-    internal static Guid ValidateOriginalHistory(string? payload, string? returned)
+    internal static Guid ValidateOriginalHistory(string? payload)
     {
         using var input = JsonDocument.Parse(payload ?? "null");
         if (input.RootElement.ValueKind != JsonValueKind.Object

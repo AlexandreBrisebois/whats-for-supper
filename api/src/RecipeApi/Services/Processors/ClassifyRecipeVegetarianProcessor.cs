@@ -94,7 +94,7 @@ public sealed class ClassifyRecipeVegetarianProcessor(
     private static IEnumerable<string> ReadIngredients(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) yield break;
-        JsonDocument? document = null;
+        JsonDocument document;
         try { document = JsonDocument.Parse(value); } catch (JsonException) { yield break; }
         using (document)
         {
@@ -107,5 +107,6 @@ public sealed class ClassifyRecipeVegetarianProcessor(
         }
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed class Result { public bool? IsVegetarian { get; set; } }
 }

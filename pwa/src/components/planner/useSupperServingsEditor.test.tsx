@@ -78,8 +78,8 @@ it('restores the same absolute week after rollover and saves its original refere
   expect(screen.getByTestId('portion-input-2026-10-14')).toHaveValue(6);
   fireEvent.click(screen.getByTestId('save-portions'));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  expect(save.mock.calls[0][0]).toMatchObject({ weekOffset: 1, expectedVersion: 'captured' });
-  expect(String(save.mock.calls[0][0].referenceWeekStartDate)).toBe(reference);
+  expect(save.mock.calls[0]?.[0]).toMatchObject({ weekOffset: 1, expectedVersion: 'captured' });
+  expect(String(save.mock.calls[0]?.[0]?.referenceWeekStartDate)).toBe(reference);
 });
 it('does not restore that draft into a different absolute week with the same offset', async () => {
   const first = render(<Editor />);
@@ -173,7 +173,7 @@ it('auto-saves a valid draft on departure without an intermediate confirmation g
   fireEvent.click(screen.getByText('Leave'));
   expect(screen.queryByTestId('portions-departure')).not.toBeInTheDocument();
   expect(save).toHaveBeenCalledTimes(1);
-  expect(save.mock.calls[0][0].days[0].servings).toBe(5);
+  expect(save.mock.calls[0]?.[0]?.days[0]?.servings).toBe(5);
   expect(departed).not.toHaveBeenCalled();
 
   await act(async () => {
@@ -216,7 +216,7 @@ it('pauses invalid departure in a Hearth recovery card, focuses the invalid inpu
   expect(within(card).getByTestId('portions-save-continue')).toBeEnabled();
   fireEvent.click(within(card).getByTestId('portions-save-continue'));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  expect(save.mock.calls[0][0].days[0].servings).toBe(5);
+  expect(save.mock.calls[0]?.[0]?.days[0]?.servings).toBe(5);
   await waitFor(() => expect(departed).toHaveBeenCalledTimes(1));
 });
 
@@ -292,9 +292,9 @@ it('never renders a default serving button while stepping inherited or overridde
 
   fireEvent.click(screen.getByTestId('save-portions'));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  expect(save.mock.calls[0][0].days).toHaveLength(1);
-  expect(String(save.mock.calls[0][0].days[0].date)).toBe('2026-10-16');
-  expect(save.mock.calls[0][0].days[0].servings).toBe(4);
+  expect(save.mock.calls[0]?.[0]?.days).toHaveLength(1);
+  expect(String(save.mock.calls[0]?.[0]?.days[0]?.date)).toBe('2026-10-16');
+  expect(save.mock.calls[0]?.[0]?.days[0]?.servings).toBe(4);
 });
 
 it('renders photo-only past rows, quiet plain-text upcoming prepared rows, and active steppers only on editable rows', async () => {

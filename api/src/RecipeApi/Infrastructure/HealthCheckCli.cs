@@ -21,15 +21,19 @@ public static class HealthCheckCli
         {
             var probeUri = ResolveProbeUri(args, getEnvironmentVariable);
             var effectiveTimeout = timeout ?? DefaultTimeout;
-            var ownsHandler = handler is null;
-            var effectiveHandler = handler ?? new SocketsHttpHandler
-            {
-                UseProxy = false,
-                ConnectTimeout = effectiveTimeout
-            };
-
+            SocketsHttpHandler? ownedHandler = null;
             try
             {
+                if (handler is null)
+                {
+                    ownedHandler = new SocketsHttpHandler
+                    {
+                        UseProxy = false,
+                        ConnectTimeout = effectiveTimeout
+                    };
+                }
+                var effectiveHandler = handler ?? ownedHandler!;
+
                 using var client = new HttpClient(effectiveHandler, disposeHandler: false)
                 {
                     Timeout = effectiveTimeout
@@ -43,10 +47,7 @@ public static class HealthCheckCli
             }
             finally
             {
-                if (ownsHandler)
-                {
-                    effectiveHandler.Dispose();
-                }
+                ownedHandler?.Dispose();
             }
         }
         catch

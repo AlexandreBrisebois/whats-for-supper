@@ -340,7 +340,7 @@ for (const locale of ['en', 'fr'] as const)
     for (const [width, scale] of [
       [390, 1],
       [320, 1],
-    ])
+    ] as const)
       test(`${width}px ${scale}x text keeps every date control and exit choice above navigation`, async ({
         page,
       }, info) => {

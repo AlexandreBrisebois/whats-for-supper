@@ -1,4 +1,3 @@
-using System.Text.Json;
 
 namespace RecipeApi.Services;
 
@@ -9,7 +8,7 @@ public sealed partial class FoodVocabularyStore
 {
     internal const string RetainedHistoryPath = ".household/food-vocabulary/history-observations.json";
 
-    private async Task RequireRetainedAbsenceAsync(CancellationToken ct)
+    private async Task RequireRetainedAbsenceAsync()
     {
         var retained = await storage.LoadAsync("recipes", RetainedHistoryPath);
         if (retained is not null)

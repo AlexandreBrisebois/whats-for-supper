@@ -10,5 +10,3 @@ export const ROUTES = {
   PROFILE: '/profile',
   PROFILE_SETTINGS: '/profile/settings',
 } as const;
-
-export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];

@@ -37,7 +37,9 @@ describe('generated grocery client requests', () => {
       clientMutationId: MOCK_IDS.GROCERY_ROW_02,
     };
     expect(await useSchedule().toggleGroceryItem(1, request, '2026-10-05')).toEqual(outcome);
-    const [body, config] = itemPatch.mock.calls[0];
+    const firstCall = itemPatch.mock.calls[0];
+    if (!firstCall) throw new Error('Expected itemPatch call');
+    const [body, config] = firstCall;
     expect(body).toBe(request);
     expect(String(config.queryParameters.referenceWeekStartDate)).toBe('2026-10-05');
     expect(config.options).toHaveLength(1);
@@ -50,7 +52,7 @@ describe('generated grocery client requests', () => {
       clientMutationId: MOCK_IDS.GROCERY_ROW_02,
     };
     expect(await useSchedule().updateGroceryState(1, request, '2026-10-05')).toEqual(outcome);
-    expect(bulkPatch.mock.calls[0][0]).toBe(request);
+    expect(bulkPatch.mock.calls[0]?.[0]).toBe(request);
   });
   it('does not silently accept a lost or missing outcome', async () => {
     itemPatch.mockResolvedValue(undefined);
@@ -92,8 +94,8 @@ describe('generated grocery acknowledgement quantities', () => {
         operation === 'item'
           ? await useSchedule().toggleGroceryItem(0, {})
           : await useSchedule().updateGroceryState(0, {});
-      expect(result.rows![0].quantity).toEqual(quantity);
-      expect(result.rows![0]).toMatchObject({
+      expect(result.rows?.[0]?.quantity).toEqual(quantity);
+      expect(result.rows?.[0]).toMatchObject({
         rowId: MOCK_IDS.GROCERY_ROW_01,
         rowVersion: '3',
         quantityComplete: false,

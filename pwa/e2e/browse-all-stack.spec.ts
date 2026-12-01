@@ -526,19 +526,20 @@ test.describe('Browse All Stack — Card Navigation', () => {
 
     await page.goto('/recipes');
     await expect(page.getByTestId('stack-card-front')).toBeVisible({ timeout: 10_000 });
-    await expect(
-      page.getByTestId(`stack-card-${LARGE_LIBRARY_RECIPES[0].id as string}`)
-    ).toBeVisible();
+    const firstLibraryId = LARGE_LIBRARY_RECIPES[0]?.id;
+    const lastLibraryId = LARGE_LIBRARY_RECIPES[179]?.id;
+    if (!firstLibraryId || !lastLibraryId) throw new Error('Expected large library recipes');
+    await expect(page.getByTestId(`stack-card-${firstLibraryId}`)).toBeVisible();
 
     await swipeRight(page);
-    await expect(
-      page.getByTestId(`stack-card-${LARGE_LIBRARY_RECIPES[179].id as string}`)
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId(`stack-card-${lastLibraryId}`)).toBeVisible({
+      timeout: 10_000,
+    });
 
     await swipeLeft(page);
-    await expect(
-      page.getByTestId(`stack-card-${LARGE_LIBRARY_RECIPES[0].id as string}`)
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId(`stack-card-${firstLibraryId}`)).toBeVisible({
+      timeout: 10_000,
+    });
 
     expect(requestedPages.every((pageNum) => pageNum >= 1 && pageNum <= 9)).toBeTruthy();
   });
@@ -828,7 +829,6 @@ test.describe('Browse All Stack — Recycle Bin', () => {
     page,
   }) => {
     const discovery = page.getByTestId('stack-toggle-discoverable');
-    const viewStack = page.getByTestId('browse-view-stack');
     // Get the container of the view toggle (the flex div with p-1)
     const viewContainer = page.locator('div:has(> [data-testid="browse-view-stack"])').first();
     const recycle = page.getByTestId('recycle-bin-entry');
@@ -893,7 +893,9 @@ for (const count of [40, 46]) {
     await setupBrowseAllStack(page, { recipes, total: count });
     await page.goto('/recipes');
     const check = async (index: number) => {
-      await expectFrontRecipe(page, recipes[index].id!);
+      const recipeId = recipes[index]?.id;
+      if (!recipeId) throw new Error(`Expected recipe at index ${index}`);
+      await expectFrontRecipe(page, recipeId);
       await expect(page.getByTestId('stack-depth-indicator')).toHaveText(`${index + 1} / ${count}`);
       await expect(page.getByTestId('stack-card-front')).toHaveCSS('opacity', '1');
       await page.getByTestId('stack-card-front').click({ trial: true });
@@ -913,10 +915,12 @@ for (const count of [40, 46]) {
     await check(lastPageStart);
 
     // The active card, rather than a visible back card, owns detail activation.
+    const lastPageFirstId = recipes[lastPageStart]?.id;
+    if (!lastPageFirstId) throw new Error(`Expected recipe at index ${lastPageStart}`);
     const detailRead = page.waitForRequest(
       (request) =>
         request.method() === 'GET' &&
-        new URL(request.url()).pathname === `/api/recipes/${recipes[lastPageStart].id}`
+        new URL(request.url()).pathname === `/api/recipes/${lastPageFirstId}`
     );
     await page.getByTestId('stack-card-front').click();
     await detailRead;
@@ -947,12 +951,15 @@ test('failed wrap keeps the current card and retries the requested page', async 
   await page.goto('/recipes');
   await swipeRight(page);
   await expect(page.getByTestId('stack-page-retry')).toBeVisible();
-  await expectFrontRecipe(page, LARGE_LIBRARY_RECIPES[0].id as string);
+  const firstLibraryId = LARGE_LIBRARY_RECIPES[0]?.id;
+  const lastLibraryId = LARGE_LIBRARY_RECIPES[179]?.id;
+  if (!firstLibraryId || !lastLibraryId) throw new Error('Expected large library recipes');
+  await expectFrontRecipe(page, firstLibraryId);
   await expect(page.getByTestId('stack-card-front')).toHaveCSS('opacity', '1');
   await expect(page.getByTestId('stack-depth-indicator')).toHaveText('1 / 180');
   fail = false;
   await page.getByTestId('stack-page-retry').click();
-  await expectFrontRecipe(page, LARGE_LIBRARY_RECIPES[179].id as string);
+  await expectFrontRecipe(page, lastLibraryId);
   await expect(page.getByTestId('stack-depth-indicator')).toHaveText('180 / 180');
 });
 
@@ -1096,26 +1103,29 @@ test('GOTO stack wraps, retries its failed filtered page and ignores a departed 
   await page.getByTestId('browse-filter-goto').click();
   await firstFilteredPage;
   await expect(page.getByTestId('browse-all-loader')).not.toBeVisible();
-  await expectFrontRecipe(page, recipes[0].id!);
+  const firstId = recipes[0]?.id;
+  const wrappedId = recipes[24]?.id;
+  if (!firstId || !wrappedId) throw new Error('Expected GOTO recipes');
+  await expectFrontRecipe(page, firstId);
   await swipeRight(page); // previous from page one's first card wraps to page two
   await expect(page.getByTestId('stack-page-retry')).toBeVisible();
-  await expectFrontRecipe(page, recipes[0].id!);
+  await expectFrontRecipe(page, firstId);
   await page.getByTestId('stack-page-retry').click();
-  await expectFrontRecipe(page, recipes[24].id!);
+  await expectFrontRecipe(page, wrappedId);
   await swipeLeft(page);
-  await expectFrontRecipe(page, recipes[0].id!);
+  await expectFrontRecipe(page, firstId);
   // Start a new filtered collection to clear cached last-page data.
   await page.getByTestId('stack-toggle-discoverable').click();
-  await expectFrontRecipe(page, recipes[0].id!);
+  await expectFrontRecipe(page, firstId);
   delayPage = true;
   // The explicit Previous control invokes the same wrap handler and lets this
   // request-race test hold the response without awaiting a gesture handoff.
   await swipeRight(page);
   await expect.poll(() => Boolean(release)).toBe(true);
   await page.getByTestId('browse-filter-goto').click();
-  await expectFrontRecipe(page, recipes[0].id!);
+  await expectFrontRecipe(page, firstId);
   release!();
-  await expectFrontRecipe(page, recipes[0].id!);
+  await expectFrontRecipe(page, firstId);
   expect(
     requests
       .filter((url) => url.searchParams.get('gotoOnly') === 'true')

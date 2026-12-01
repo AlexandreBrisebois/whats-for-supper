@@ -1077,7 +1077,7 @@ for (const locale of ['en', 'fr'] as const)
           [844, 390],
           [834, 1112],
           [1112, 834],
-        ])
+        ] as const)
           for (const scale of [1, 2]) {
             await page.setViewportSize({ width, height });
             await page.evaluate(
@@ -1393,7 +1393,7 @@ for (const locale of ['en', 'fr'] as const)
         [390, 844, 1],
         [320, 740, 2],
         [834, 1112, 1],
-      ]) {
+      ] as const) {
         await page.setViewportSize({ width, height });
         await page.evaluate(
           (scale) => (document.documentElement.style.fontSize = `${16 * scale}px`),
@@ -1740,7 +1740,9 @@ test('grocery quantities identify incomplete known subtotals without warning on 
     .evaluate((el) => {
       const channels = (color: string) => color.match(/[\d.]+/g)!.map(Number);
       const over = (front: number[], back: number[]) =>
-        front.slice(0, 3).map((v, i) => v * (front[3] ?? 1) + back[i] * (1 - (front[3] ?? 1)));
+        front
+          .slice(0, 3)
+          .map((v, i) => v * (front[3] ?? 1) + (back[i] ?? 0) * (1 - (front[3] ?? 1)));
       let background = [255, 255, 255];
       const chain: Element[] = [];
       for (let node: Element | null = el; node; node = node.parentElement) chain.unshift(node);
@@ -1753,7 +1755,7 @@ test('grocery quantities identify incomplete known subtotals without warning on 
             const c = v / 255;
             return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
           })
-          .reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+          .reduce((n, v, i) => n + v * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
       const a = lum(foreground),
         b = lum(background);
       return { foreground, background, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
@@ -1922,6 +1924,7 @@ test('dismissed grocery notices stay quiet across two absolute weeks and remount
       if (route.request().method() !== 'GET') return route.fallback();
       const offset = Number(new URL(route.request().url()).searchParams.get('weekOffset') ?? 0);
       const schedule = schedules[offset];
+      if (!schedule) throw new Error(`Expected schedule for weekOffset ${offset}`);
       requestedWeeks.push(schedule.weekStartDate);
       await route.fulfill({ json: { data: schedule } });
     }
@@ -1953,7 +1956,9 @@ test('dismissed grocery notices stay quiet across two absolute weeks and remount
   await page.reload();
   await open();
   await expect(summary).toHaveCount(0);
-  schedules[0].groceryRefresh.resetSummaryVersion = 'reset-0-new';
+  const firstSchedule = schedules[0];
+  if (!firstSchedule) throw new Error('Expected schedule 0');
+  firstSchedule.groceryRefresh.resetSummaryVersion = 'reset-0-new';
   await page.reload();
   await open();
   await dismiss();
@@ -2344,14 +2349,18 @@ for (const appLocale of ['en', 'fr'] as const) {
                 element,
                 ...element.querySelectorAll<HTMLElement>('*'),
               ] as HTMLElement[];
-              const values = nodes.map((node) => [
-                parseFloat(getComputedStyle(node).fontSize),
-                parseFloat(getComputedStyle(node).lineHeight),
-              ]);
+              const values = nodes.map(
+                (node) =>
+                  [
+                    parseFloat(getComputedStyle(node).fontSize),
+                    parseFloat(getComputedStyle(node).lineHeight),
+                  ] as const
+              );
               nodes.forEach((node, index) => {
-                node.style.fontSize = `${values[index][0] * 2}px`;
-                if (Number.isFinite(values[index][1]))
-                  node.style.lineHeight = `${values[index][1] * 2}px`;
+                const pair = values[index];
+                if (!pair) return;
+                node.style.fontSize = `${pair[0] * 2}px`;
+                if (Number.isFinite(pair[1])) node.style.lineHeight = `${pair[1] * 2}px`;
               });
             });
             // transition-all can interpolate the newly applied font sizes. Measure the final text.

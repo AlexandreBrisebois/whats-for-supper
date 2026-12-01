@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Google.GenAI;
 using Google.GenAI.Types;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
@@ -59,7 +58,7 @@ public class RecipeHeroAgent : IWorkflowProcessor
         && (value.ValueKind == JsonValueKind.True || value.ValueKind == JsonValueKind.String
             && string.Equals(value.GetString(), "true", StringComparison.OrdinalIgnoreCase));
 
-    internal static Guid ValidateOriginalHistory(string? payload, string? returned, RecipeFilePublication[] publications)
+    internal static Guid ValidateOriginalHistory(string? payload, string? returned)
     {
         static void Require(bool valid)
         {

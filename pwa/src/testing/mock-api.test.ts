@@ -35,7 +35,9 @@ describe('finite SSE fixture completion', () => {
     const connect = async () => {
       const fulfill = vi.fn();
       await stream({ fulfill } as unknown as Route);
-      return fulfill.mock.calls[0][0];
+      const response = fulfill.mock.calls[0]?.[0];
+      if (!response) throw new Error('Expected stream fulfill call');
+      return response;
     };
     return { connect, calendar };
   }
@@ -88,7 +90,8 @@ async function sharedImportRoutes() {
       fulfill,
       fallback: vi.fn(),
     } as unknown as Route);
-    const response = fulfill.mock.calls[0][0];
+    const response = fulfill.mock.calls[0]?.[0];
+    if (!response) throw new Error('Expected route fulfill call');
     return {
       status: response.status ?? 200,
       json: response.json ?? (typeof response.body === 'string' ? JSON.parse(response.body) : null),
@@ -209,7 +212,9 @@ it.each([4, null, 'omitted'] as const)(
       'GET',
       '/api/recipes/' + imported.id + '/original/0'
     );
-    expect(original.body).toEqual(Buffer.from(bundle.originals![0].base64!, 'base64'));
+    const originalBase64 = bundle.originals?.[0]?.base64;
+    if (!originalBase64) throw new Error('Expected original base64 in bundle');
+    expect(original.body).toEqual(Buffer.from(originalBase64, 'base64'));
   }
 );
 
@@ -307,7 +312,8 @@ it('workflow reset mock returns the existing recovery-busy contract and preserve
   expect(fallback).toHaveBeenCalledOnce();
   expect(fulfill).not.toHaveBeenCalled();
   await call('POST');
-  const response = fulfill.mock.calls[0][0];
+  const response = fulfill.mock.calls[0]?.[0];
+  if (!response) throw new Error('Expected route fulfill call');
   expect(response.status).toBe(503);
   expect(response.headers['Retry-After']).toBe('5');
   expect(JSON.parse(response.body)).toEqual({
@@ -335,7 +341,7 @@ it('share mock returns 200 bundle without retired pending-publication conflict',
     fulfill,
   } as unknown as Route;
   await handlers.get('**/api/recipes/*/share')!(request);
-  expect(fulfill.mock.calls[0][0].status).toBe(200);
+  expect(fulfill.mock.calls[0]?.[0]?.status).toBe(200);
 });
 
 it('share mock exports current saved text and scrubs household fields after editing', async () => {
@@ -376,7 +382,9 @@ it('share mock exports current saved text and scrubs household fields after edit
     request: () => ({ method: () => 'GET', url: () => `http://localhost/api/recipes/${id}/share` }),
     fulfill,
   } as unknown as Route);
-  const bundle = JSON.parse(fulfill.mock.calls[0][0].body).data;
+  const reply = fulfill.mock.calls[0]?.[0];
+  if (!reply) throw new Error('Expected share fulfill call');
+  const bundle = JSON.parse(reply.body).data;
   expect(bundle.recipe.name).toBe('Current saved name');
   expect(bundle.recipe.ingredients).toEqual(['⅓ cup flour', 'oil']);
   expect(bundle.recipe.instructions[0].itemListElement[0].text).toBe('Current corrected step');
@@ -425,7 +433,7 @@ it.each([
       }),
       fulfill,
     } as unknown as Route);
-    expect(fulfill.mock.calls[0][0].status).toBe(409);
+    expect(fulfill.mock.calls[0]?.[0]?.status).toBe(409);
   }
 );
 
@@ -477,7 +485,8 @@ it('projects the actual legacy-supply mock handler without zipping missing ingre
       }),
       fulfill,
     } as unknown as Route);
-    const body = fulfill.mock.calls[0][0].json;
+    const body = fulfill.mock.calls[0]?.[0]?.json;
+    if (!body) throw new Error('Expected ingredient-preview json payload');
     expect(body.status).toBe('partial');
     expect(body.lines.map((line: { quantity: number | null }) => line.quantity)).toEqual([
       (12 * count) / 4,
@@ -533,7 +542,7 @@ describe('stateful mock post-commit session notifications', () => {
         request: () => ({ method: () => 'GET' }),
         fulfill: read,
       } as unknown as Route);
-      expect(read.mock.calls[0][0].json.data.revision).toBe(1);
+      expect(read.mock.calls[0]?.[0]?.json.data.revision).toBe(1);
       const url = new URL('http://localhost/api/schedule?weekOffset=1');
       const scheduleHandler = [...handlers].find(
         ([pattern]) => typeof pattern === 'function' && pattern(url)
@@ -543,7 +552,9 @@ describe('stateful mock post-commit session notifications', () => {
         request: () => ({ method: () => 'GET', url: () => url.href }),
         fulfill: schedule,
       } as unknown as Route);
-      expect(schedule.mock.calls[0][0].json.data.days[2].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+      expect(schedule.mock.calls[0]?.[0]?.json.data.days[2].recipe.id).toBe(
+        MOCK_IDS.RECIPE_CHICKEN
+      );
     }
   );
 
@@ -564,7 +575,7 @@ describe('stateful mock post-commit session notifications', () => {
       request: () => ({ method: () => 'GET', url: () => url.href }),
       fulfill,
     } as unknown as Route);
-    expect(fulfill.mock.calls[0][0].json.data.days[2].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+    expect(fulfill.mock.calls[0]?.[0]?.json.data.days[2].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
   });
 
   it.each([false, true])(
@@ -601,7 +612,8 @@ async function recipeDetailHandler() {
     } as unknown as Route);
     expect(fallback).not.toHaveBeenCalled();
     expect(fulfill).toHaveBeenCalledTimes(1);
-    const response = fulfill.mock.calls[0][0];
+    const response = fulfill.mock.calls[0]?.[0];
+    if (!response) throw new Error('Expected route fulfill call');
     return { status: response.status ?? 200, json: response.json ?? JSON.parse(response.body) };
   };
 }
@@ -681,7 +693,8 @@ describe('usual portions and shared family mock state', () => {
         fallback: vi.fn(),
         continue: vi.fn(),
       } as unknown as Route);
-      const response = fulfill.mock.calls[0][0];
+      const response = fulfill.mock.calls[0]?.[0];
+      if (!response) throw new Error('Expected route fulfill call');
       return {
         status: response.status ?? 200,
         json: response.json ?? (response.body ? JSON.parse(response.body) : null),
@@ -783,7 +796,8 @@ it.each(['ingredientLines', 'instructionSections'])(
         request: () => ({ method: () => 'GET', url: () => `http://localhost/api/recipes/${id}` }),
         fulfill,
       } as unknown as Route);
-      const reply = fulfill.mock.calls[0][0];
+      const reply = fulfill.mock.calls[0]?.[0];
+      if (!reply) throw new Error('Expected recipe GET fulfill call');
       return reply.json ?? JSON.parse(reply.body);
     };
     const before = await read();
@@ -804,7 +818,8 @@ it.each(['ingredientLines', 'instructionSections'])(
       }),
       fulfill,
     } as unknown as Route);
-    const reply = fulfill.mock.calls[0][0];
+    const reply = fulfill.mock.calls[0]?.[0];
+    if (!reply) throw new Error('Expected recipe PATCH fulfill call');
     expect(reply.status).toBe(409);
     expect(reply.json.code).toBe('recipe_content_conflict');
     expect(reply.json.upgradeRequired).toBe(true);
@@ -852,7 +867,7 @@ it.each([
     }),
     fulfill,
   } as unknown as Route);
-  expect(fulfill.mock.calls[0][0].status).toBe(400);
+  expect(fulfill.mock.calls[0]?.[0]?.status).toBe(400);
 });
 
 it.each([false, true])(
@@ -878,7 +893,9 @@ it.each([false, true])(
         request: () => ({ method: () => 'GET', url: () => url }),
         fulfill,
       } as unknown as Route);
-      return JSON.parse(fulfill.mock.calls[0][0].body).recipe;
+      const reply = fulfill.mock.calls[0]?.[0];
+      if (!reply) throw new Error('Expected recipe GET fulfill call');
+      return JSON.parse(reply.body).recipe;
     };
     const before = await read();
     const fulfill = vi.fn().mockResolvedValue(undefined);
@@ -886,7 +903,8 @@ it.each([false, true])(
       request: () => ({ method: () => 'POST', url: () => `${url}/originals` }),
       fulfill,
     } as unknown as Route);
-    const response = fulfill.mock.calls[0][0];
+    const response = fulfill.mock.calls[0]?.[0];
+    if (!response) throw new Error('Expected route fulfill call');
     expect(response.status).toBe(201);
     const after = await read();
     expect(JSON.parse(response.body).data.id).toBe(before.imageCount ?? 0);
@@ -936,7 +954,8 @@ it('isolated canonical editor saves exact rows atomically and subsequent reads r
       }),
       fulfill,
     } as unknown as Route);
-    const reply = fulfill.mock.calls[0][0];
+    const reply = fulfill.mock.calls[0]?.[0];
+    if (!reply) throw new Error('Expected route fulfill call');
     return { status: reply.status ?? 200, body: reply.json ?? JSON.parse(reply.body) };
   };
   const saved = await call('PATCH', {
@@ -1028,12 +1047,13 @@ it('known-recipe recompute replaces its source rows once and preserves unrelated
     quantity: { kind: 'scalar', value: { n: '200', d: '1' } },
     recipeIds: [id],
   });
-  const rowId = snapshot.groceryItems[0].rowId;
+  const rowId = snapshot.groceryItems[0]?.rowId;
+  if (!rowId) throw new Error('Expected grocery row');
   await assign(MOCK_IDS.RECIPE_LASAGNA, 1);
   snapshot = control.groceryRows.snapshot('2026-05-04');
   const projected = snapshot.groceryItems.filter((row) => row.recipeIds?.includes(id));
   expect(projected).toHaveLength(1);
-  expect(projected[0].rowId).toBe(rowId);
+  expect(projected[0]?.rowId).toBe(rowId);
   const unrelated = snapshot.groceryItems.filter((row) => row.rowId !== rowId);
   expect(unrelated.length).toBeGreaterThan(0);
   for (const row of unrelated) expect(row.recipeIds).toEqual([MOCK_IDS.RECIPE_LASAGNA]);
@@ -1066,7 +1086,8 @@ it('reported-only search finds an incomplete flagged recipe without promoting it
       request: () => ({ method: () => 'POST', postDataJSON: () => ({ query: '', filters }) }),
       fulfill,
     } as unknown as Route);
-    const result = fulfill.mock.calls[0][0];
+    const result = fulfill.mock.calls[0]?.[0];
+    if (!result) throw new Error('Expected search fulfill call');
     return result.json ?? JSON.parse(result.body);
   };
   expect((await call({})).data.results.some((item: any) => item.id === recipe.id)).toBe(false);
@@ -1083,7 +1104,8 @@ it('reported-only search finds an incomplete flagged recipe without promoting it
     }),
     fulfill,
   } as unknown as Route);
-  const result = fulfill.mock.calls[0][0];
+  const result = fulfill.mock.calls[0]?.[0];
+  if (!result) throw new Error('Expected recipe detail fulfill call');
   expect(JSON.parse(result.body).recipe.importIssue).toEqual(recipe.importIssue);
 });
 
@@ -1102,7 +1124,7 @@ it('food category mock preserves checks and conflicts on stale revisions across 
   };
   const common = await setupCommonRoutes(page as unknown as Page);
   const foodId = '09000000-0000-4000-8000-000000000001';
-  const weeks = ['2026-11-09', '2026-11-16'];
+  const weeks = ['2026-11-09', '2026-11-16'] as const;
   const row = {
     foodId,
     displayName: 'onion',
@@ -1120,6 +1142,7 @@ it('food category mock preserves checks and conflicts on stale revisions across 
     common.groceryRows.decorate({ weekStartDate, groceryItems: [{ ...row }] });
   const initial = common.groceryRows.snapshot(weeks[0]);
   const item = initial.groceryItems[0];
+  if (!item) throw new Error('Expected initial grocery item');
   const checkedBody = {
     clientMutationId: '09000000-0000-4000-8000-000000000002',
     weekStartDate: weeks[0],
@@ -1142,7 +1165,8 @@ it('food category mock preserves checks and conflicts on stale revisions across 
       fulfill,
       fallback: vi.fn(),
     } as unknown as Route);
-    const response = fulfill.mock.calls[0][0];
+    const response = fulfill.mock.calls[0]?.[0];
+    if (!response) throw new Error('Expected route fulfill call');
     return { status: response.status ?? 200, json: response.json };
   };
   expect((await call({ grocerySection: 'Produce', expectedCategoryRevision: null })).status).toBe(
@@ -1150,17 +1174,24 @@ it('food category mock preserves checks and conflicts on stale revisions across 
   );
   const after = weeks.map((week) => common.groceryRows.snapshot(week));
   for (let i = 0; i < weeks.length; i++) {
-    expect(after[i].groceryListVersion).toBe(before[i].groceryListVersion);
-    expect(after[i].groceryState).toEqual(before[i].groceryState);
-    expect(after[i].groceryItems[0].rowVersion).toBe(before[i].groceryItems[0].rowVersion);
-    expect(BigInt(after[i].presentationVersion)).toBeGreaterThan(
-      BigInt(before[i].presentationVersion)
+    const beforeWeek = before[i];
+    const afterWeek = after[i];
+    const beforeItem = beforeWeek?.groceryItems[0];
+    const afterItem = afterWeek?.groceryItems[0];
+    if (!beforeWeek || !afterWeek || !beforeItem || !afterItem) {
+      throw new Error(`Expected snapshot and item at week index ${i}`);
+    }
+    expect(afterWeek.groceryListVersion).toBe(beforeWeek.groceryListVersion);
+    expect(afterWeek.groceryState).toEqual(beforeWeek.groceryState);
+    expect(afterItem.rowVersion).toBe(beforeItem.rowVersion);
+    expect(BigInt(afterWeek.presentationVersion)).toBeGreaterThan(
+      BigInt(beforeWeek.presentationVersion)
     );
-    expect(after[i].groceryItems[0]).toMatchObject({
+    expect(afterItem).toMatchObject({
       categoryStatus: 'resolved',
       categoryChoices: row.categoryChoices,
     });
-    expect(after[i].groceryItems[0].categoryRevision).toBeTruthy();
+    expect(afterItem.categoryRevision).toBeTruthy();
   }
   expect((await call({ grocerySection: 'Pantry', expectedCategoryRevision: null })).status).toBe(
     409
@@ -1172,22 +1203,22 @@ it('food category mock preserves checks and conflicts on stale revisions across 
     (
       await call({
         grocerySection: 'Pantry',
-        expectedCategoryRevision: after[0].groceryItems[0].categoryRevision,
+        expectedCategoryRevision: after[0]?.groceryItems[0]?.categoryRevision,
       })
     ).status
   ).toBe(204);
-  expect(common.groceryRows.snapshot(weeks[0]).groceryState).toEqual(before[0].groceryState);
+  expect(common.groceryRows.snapshot(weeks[0]).groceryState).toEqual(before[0]?.groceryState);
   expect(common.groceryRows.snapshot(weeks[0]).groceryListVersion).not.toBe(
-    after[0].groceryListVersion
+    after[0]?.groceryListVersion
   );
   common.groceryRows.decorate({ weekStartDate: weeks[0], groceryItems: [{ ...row }] });
-  expect(common.groceryRows.snapshot(weeks[0]).groceryItems[0].section).toBe('Pantry');
+  expect(common.groceryRows.snapshot(weeks[0]).groceryItems[0]?.section).toBe('Pantry');
   const replay = common.groceryRows.mutate(weeks[0], 'item', checkedBody);
   expect(replay.json).toMatchObject({
     rows: [
       {
         section: 'Pantry',
-        categoryRevision: common.groceryRows.snapshot(weeks[0]).groceryItems[0].categoryRevision,
+        categoryRevision: common.groceryRows.snapshot(weeks[0]).groceryItems[0]?.categoryRevision,
       },
     ],
   });
@@ -1313,6 +1344,7 @@ it.each(['item', 'bulk'] as const)(
     common.groceryRows.decorate(schedule);
     const initial = common.groceryRows.snapshot(schedule.weekStartDate);
     const row = initial.groceryItems[0];
+    if (!row) throw new Error('Expected initial grocery row');
     const body: Record<string, unknown> = {
       weekStartDate: initial.weekStartDate,
       clientMutationId: MOCK_IDS.RECIPE_TACOS,
@@ -1333,7 +1365,8 @@ it.each(['item', 'bulk'] as const)(
         fallback: vi.fn(),
         continue: vi.fn(),
       } as unknown as Route);
-      const response = fulfill.mock.calls[0][0];
+      const response = fulfill.mock.calls[0]?.[0];
+      if (!response) throw new Error('Expected route fulfill call');
       return { status: response.status ?? 200, json: response.json ?? JSON.parse(response.body) };
     };
     const pattern = `**/api/schedule/*/grocery${kind === 'item' ? '/item' : ''}**`;
@@ -1363,7 +1396,7 @@ it.each(['item', 'bulk'] as const)(
     const fresh = {
       ...body,
       clientMutationId: MOCK_IDS.RECIPE_LASAGNA,
-      expectedRowVersion: restored.groceryItems[0].rowVersion,
+      expectedRowVersion: restored.groceryItems[0]?.rowVersion,
       expectedListVersion: restored.groceryListVersion,
     };
     expect(await call(pattern, 'PATCH', path, fresh)).toMatchObject({

@@ -10,7 +10,6 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Agents;
-using RecipeApi.Workflow;
 using Xunit;
 
 namespace RecipeApi.Tests.Services.Agents;
@@ -36,15 +35,37 @@ public class WebAcquisitionAgentTests
             => Task.FromResult(_handler(request));
     }
 
+    private static FakeHttpMessageHandler CreateHandler(string htmlContent, string targetUrl)
+    {
+        return new FakeHttpMessageHandler(req =>
+        {
+            if (req.RequestUri?.ToString() == targetUrl)
+            {
+                var response = new HttpResponseMessage(HttpStatusCode.OK);
+                try
+                {
+                    response.Content = new StringContent(htmlContent, Encoding.UTF8, "text/html");
+                    return response;
+                }
+                catch
+                {
+                    response.Dispose();
+                    throw;
+                }
+            }
+            // Hero image requests or unknown URLs → 404 (no hero image downloaded)
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+    }
+
     private static (WebAcquisitionAgent agent, InMemoryStorageProvider storage, RecipeRepository repo) CreateSut(
+        RecipeApi.Data.RecipeDbContext db,
+        HttpClient httpClient,
         Guid recipeId,
-        string htmlContent,
-        string aiJsonResponse,
-        string targetUrl = "https://example.com/recipe")
+        string aiJsonResponse)
     {
         var storage = new InMemoryStorageProvider();
         var repo = new RecipeRepository(storage);
-        var db = RecipeApi.Tests.Infrastructure.TestDbContextFactory.Create();
         db.Recipes.Add(new Recipe { Id = recipeId });
         db.SaveChanges();
         repo.SaveInfoAsync(new RecipeInfo { Id = recipeId }, default).GetAwaiter().GetResult();
@@ -63,21 +84,6 @@ public class WebAcquisitionAgentTests
         promptRepoMock
             .Setup(p => p.GetPrompt(It.IsAny<PromptType>()))
             .Returns("Extract context from HTML.");
-
-        // Fake HttpClient: returns htmlContent for the page URL, 404 for anything else
-        var fakeHandler = new FakeHttpMessageHandler(req =>
-        {
-            if (req.RequestUri?.ToString() == targetUrl)
-            {
-                return new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent(htmlContent, Encoding.UTF8, "text/html")
-                };
-            }
-            // Hero image requests or unknown URLs → 404 (no hero image downloaded)
-            return new HttpResponseMessage(HttpStatusCode.NotFound);
-        });
-        var httpClient = new HttpClient(fakeHandler);
 
         var agent = new WebAcquisitionAgent(
             chatClientMock.Object,
@@ -105,7 +111,10 @@ public class WebAcquisitionAgentTests
         const string html = "<html><body><h1>Test Recipe</h1></body></html>";
         const string aiResponse = "{\"name\": \"Test Recipe\", \"heroImageUrl\": null}";
 
-        var (agent, storage, _) = CreateSut(recipeId, html, aiResponse, url);
+        await using var db = RecipeApi.Tests.Infrastructure.TestDbContextFactory.Create();
+        using var handler = CreateHandler(html, url);
+        using var httpClient = new HttpClient(handler, disposeHandler: false);
+        var (agent, storage, _) = CreateSut(db, httpClient, recipeId, aiResponse);
 
         // Act
         await agent.ExecuteAsync(MakeTask(recipeId, url), CancellationToken.None);
@@ -124,7 +133,10 @@ public class WebAcquisitionAgentTests
         const string html = "<html><body><h1>Test Recipe</h1></body></html>";
         const string aiResponse = "{\"name\": \"Test Recipe\", \"heroImageUrl\": null}";
 
-        var (agent, storage, _) = CreateSut(recipeId, html, aiResponse, url);
+        await using var db = RecipeApi.Tests.Infrastructure.TestDbContextFactory.Create();
+        using var handler = CreateHandler(html, url);
+        using var httpClient = new HttpClient(handler, disposeHandler: false);
+        var (agent, storage, _) = CreateSut(db, httpClient, recipeId, aiResponse);
 
         // Act
         await agent.ExecuteAsync(MakeTask(recipeId, url), CancellationToken.None);
@@ -144,7 +156,10 @@ public class WebAcquisitionAgentTests
         const string html = "<html><body><h1>Test Recipe</h1></body></html>";
         const string aiResponse = "{\"name\": \"Test Recipe\", \"heroImageUrl\": null}";
 
-        var (agent, storage, repo) = CreateSut(recipeId, html, aiResponse, url);
+        await using var db = RecipeApi.Tests.Infrastructure.TestDbContextFactory.Create();
+        using var handler = CreateHandler(html, url);
+        using var httpClient = new HttpClient(handler, disposeHandler: false);
+        var (agent, _, repo) = CreateSut(db, httpClient, recipeId, aiResponse);
 
         // Act
         await agent.ExecuteAsync(MakeTask(recipeId, url), CancellationToken.None);
@@ -181,7 +196,10 @@ public class WebAcquisitionAgentTests
                 Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
             });
 
-        var (agent, storage, _) = CreateSut(recipeId, htmlContent.Get, aiResponse, url);
+        using var db = RecipeApi.Tests.Infrastructure.TestDbContextFactory.Create();
+        using var handler = CreateHandler(htmlContent.Get, url);
+        using var httpClient = new HttpClient(handler, disposeHandler: false);
+        var (agent, storage, _) = CreateSut(db, httpClient, recipeId, aiResponse);
 
 
         // Run the agent

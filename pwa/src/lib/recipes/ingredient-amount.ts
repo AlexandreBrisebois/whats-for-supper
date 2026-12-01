@@ -32,15 +32,15 @@ const fractions: Record<string, string> = {
 };
 function scalar(source: string) {
   const value = source
-    .replace(/[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (glyph) => ' ' + fractions[glyph])
+    .replace(/[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (glyph) => ' ' + (fractions[glyph] ?? glyph))
     .replace(/\s+/g, ' ')
     .trim();
   const fraction = /^(?:([0-9]+) )?([0-9]+)\/([0-9]+)$/.exec(value);
-  if (fraction)
-    return normalized(
-      BigInt(fraction[1] ?? '0') * BigInt(fraction[3]) + BigInt(fraction[2]),
-      BigInt(fraction[3])
-    );
+  if (fraction) {
+    const [, whole, num, den] = fraction;
+    if (num === undefined || den === undefined) return null;
+    return normalized(BigInt(whole ?? '0') * BigInt(den) + BigInt(num), BigInt(den));
+  }
   if (!/^[0-9]+(?:[.,][0-9]+)?$/.test(value) || /^[1-9][0-9]*,[0-9]{3}$/.test(value)) return null;
   const parts = value.replace(',', '.').split('.');
   return normalized(BigInt(parts.join('')), 10n ** BigInt(parts[1]?.length ?? 0));
@@ -49,8 +49,10 @@ export function parseIngredientAmount(source: string): GroceryScalar | GroceryRa
   if (source.length > 256) return null;
   const range = /^(.+?)\s*[-–]\s*(.+)$/.exec(source.trim());
   if (range) {
-    const min = scalar(range[1]);
-    const max = scalar(range[2]);
+    const [, rawMin, rawMax] = range;
+    if (rawMin === undefined || rawMax === undefined) return null;
+    const min = scalar(rawMin);
+    const max = scalar(rawMax);
     return min && max && BigInt(min.n) * BigInt(max.d) <= BigInt(max.n) * BigInt(min.d)
       ? { kind: 'range', min, max }
       : null;

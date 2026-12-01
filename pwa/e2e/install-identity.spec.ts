@@ -125,13 +125,17 @@ test('advertised Find and Capture destinations retain household and member gates
   for (const destination of destinations) {
     const locked = await request.get(destination, { maxRedirects: 0 });
     expect(locked.status()).toBe(307);
-    expect(new URL(locked.headers().location, locked.url()).pathname).toBe('/welcome');
+    const lockedLocation = locked.headers().location;
+    if (!lockedLocation) throw new Error('Expected redirect location');
+    expect(new URL(lockedLocation, locked.url()).pathname).toBe('/welcome');
     const noMember = await request.get(destination, {
       maxRedirects: 0,
       headers: { Cookie: `h_access=${await generateSecretToken('Paris-Montreal')}` },
     });
     expect(noMember.status()).toBe(307);
-    expect(new URL(noMember.headers().location, noMember.url()).pathname).toBe('/onboarding');
+    const noMemberLocation = noMember.headers().location;
+    if (!noMemberLocation) throw new Error('Expected redirect location');
+    expect(new URL(noMemberLocation, noMember.url()).pathname).toBe('/onboarding');
     const member = await request.get(destination, {
       maxRedirects: 0,
       headers: {
@@ -270,8 +274,9 @@ for (const locale of ['en', 'fr'] as const) {
           ).length;
           hint.remove();
           const moved = controls.some((element, i) => {
-            const b = element.getBoundingClientRect(),
-              old = boxes[i];
+            const b = element.getBoundingClientRect();
+            const old = boxes[i];
+            if (!old) return true;
             return (
               b.x !== old.x || b.y !== old.y || b.width !== old.width || b.height !== old.height
             );

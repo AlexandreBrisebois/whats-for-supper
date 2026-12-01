@@ -130,16 +130,16 @@ public static partial class CookingStepRelationshipProducer
             var rows = content.IngredientLines.Where(row => row.Id == prior.IngredientLineId).ToArray();
             if (oldRows.Length != 1 || rows.Length != 1 || !PerItemNamedRow(content, rows[0]) ||
                 !PerItemSameRow(oldRows[0], rows[0]) || rows[0].Amount is null || !QuantityMath.IsCanonical(rows[0].Amount) ||
-                rows[0].Unit?.Text is not ("pieces" or "morceaux")) continue;
+                rows[0].Unit is not { Text: "pieces" or "morceaux" } unit) continue;
             var row = rows[0];
-            var prefix = row.Unit.Text == "pieces" ? @"For[ \t]+all" : @"Pour[ \t]+tous[ \t]+les";
-            var article = row.Unit.Text == "pieces" ? "of" : "de";
-            var action = row.Unit.Text == "pieces" ? @"use[ \t]+exactly" : @"utilisez[ \t]+exactement";
+            var prefix = unit.Text == "pieces" ? @"For[ \t]+all" : @"Pour[ \t]+tous[ \t]+les";
+            var article = unit.Text == "pieces" ? "of" : "de";
+            var action = unit.Text == "pieces" ? @"use[ \t]+exactly" : @"utilisez[ \t]+exactement";
             var pattern = @"\A[ \t]*" + prefix + @"[ \t]+(?<count>[0-9¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞/., \t]+[ \t]+" +
-                Regex.Escape(row.Unit.Text) + @")[ \t]+" + article + @"[ \t]+" + Regex.Escape(row.Description) + @",[ \t]+" + action + @"[ \t]+";
+                Regex.Escape(unit.Text) + @")[ \t]+" + article + @"[ \t]+" + Regex.Escape(row.Description) + @",[ \t]+" + action + @"[ \t]+";
             var measurement = Regex.Match(step.Text, pattern, Options, MatchTimeout).Groups["count"];
             if (!measurement.Success || prior.Span != new Span(measurement.Index, measurement.Index + measurement.Length, measurement.Value) ||
-                QuantityMath.Parse(measurement.Value[..^(row.Unit.Text.Length)].Trim()) != evidence.OriginalAmount) continue;
+                QuantityMath.Parse(measurement.Value[..^(unit.Text.Length)].Trim()) != evidence.OriginalAmount) continue;
             var mention = new Regex(@"(?<![\p{L}\p{N}])" + Regex.Escape(row.Description) + @"(?![\p{L}\p{N}])", Options, MatchTimeout);
             if (steps.Sum(other => mention.Matches(other.Text).Count) != 1) continue;
             var original = prior with { Payload = new(evidence) };

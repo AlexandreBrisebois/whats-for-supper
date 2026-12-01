@@ -56,15 +56,15 @@ describe('removing an ordered-in day', () => {
     useWeekStore.setState({ optimisticWriteAt: null });
     await useWeekStore.getState().sync();
 
-    expect(useWeekStore.getState().schedule[0].status).toBe(0);
-    expect(useWeekStore.getState().schedule[0].recipe).toBeUndefined();
+    expect(useWeekStore.getState().schedule[0]?.status).toBe(0);
+    expect(useWeekStore.getState().schedule[0]?.recipe).toBeUndefined();
   });
 
   it('restores the ordered-in day when removal fails', async () => {
     vi.mocked(removeRecipeFromDay).mockRejectedValueOnce(new Error('Removal failed'));
 
     useWeekStore.getState().removeRecipe(0, orderedInDay.date!);
-    expect(useWeekStore.getState().schedule[0].status).toBe(0);
+    expect(useWeekStore.getState().schedule[0]?.status).toBe(0);
 
     await vi.waitFor(() => {
       expect(useWeekStore.getState().schedule[0]).toEqual(orderedInDay);

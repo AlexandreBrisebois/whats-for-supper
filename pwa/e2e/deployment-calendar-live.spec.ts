@@ -364,7 +364,7 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
 }) => {
   const tokyo = await browser.newContext({ timezoneId: 'Asia/Tokyo', baseURL });
   const toronto = await browser.newContext({ timezoneId: 'America/Toronto', baseURL });
-  const pages = [await tokyo.newPage(), await toronto.newPage()];
+  const pages = [await tokyo.newPage(), await toronto.newPage()] as const;
   const api = process.env.CALENDAR_API_URL!;
   const headers = { 'X-Hearth-Secret': process.env.HEARTH_SECRET! };
   const control = (path: string, data: object) =>

@@ -30,9 +30,7 @@ const recipesApiMocks = vi.hoisted(() => {
   const previewGet = vi.fn();
   const byIdDelete = vi.fn();
   const byIdPatch = vi.fn();
-  const recipesGet = vi.fn();
   const captureUrlPost = vi.fn();
-  const recommendationsGet = vi.fn();
 
   return {
     searchPost,
@@ -41,9 +39,7 @@ const recipesApiMocks = vi.hoisted(() => {
     previewGet,
     byIdDelete,
     byIdPatch,
-    recipesGet,
     captureUrlPost,
-    recommendationsGet,
   };
 });
 
@@ -74,9 +70,7 @@ vi.mock('./api-client', () => ({
           delete: recipesApiMocks.byIdDelete,
           patch: recipesApiMocks.byIdPatch,
         }),
-        get: recipesApiMocks.recipesGet,
         captureUrl: { post: recipesApiMocks.captureUrlPost },
-        recommendations: { get: recipesApiMocks.recommendationsGet },
         search: { post: recipesApiMocks.searchPost },
       },
     },
@@ -121,12 +115,10 @@ describe('updateRecipe instruction serialization', () => {
     async ({ instructions }) => {
       recipesApiMocks.byIdPatch.mockClear();
       await updateRecipe('recipe-1', { recipeInstructions: instructions });
+      const patchArg = recipesApiMocks.byIdPatch.mock.calls[0]?.[0];
+      if (!patchArg) throw new Error('Expected byIdPatch call');
       const writer = new JsonSerializationWriter();
-      writer.writeObjectValue(
-        undefined,
-        recipesApiMocks.byIdPatch.mock.calls[0][0],
-        serializeUpdateRecipeDto
-      );
+      writer.writeObjectValue(undefined, patchArg, serializeUpdateRecipeDto);
       const wire = JSON.parse(new TextDecoder().decode(writer.getSerializedContent()));
       expect(wire).toEqual({ recipeInstructions: instructions });
     }
@@ -137,12 +129,10 @@ describe('servings update serialization', () => {
   it.each([3, 2, 2147483647, undefined])('serializes an optional count %s', async (servings) => {
     recipesApiMocks.byIdPatch.mockClear();
     await updateRecipe('recipe-1', servings === undefined ? { name: 'Keep' } : { servings });
+    const patchArg = recipesApiMocks.byIdPatch.mock.calls[0]?.[0];
+    if (!patchArg) throw new Error('Expected byIdPatch call');
     const writer = new JsonSerializationWriter();
-    writer.writeObjectValue(
-      undefined,
-      recipesApiMocks.byIdPatch.mock.calls[0][0],
-      serializeUpdateRecipeDto
-    );
+    writer.writeObjectValue(undefined, patchArg, serializeUpdateRecipeDto);
     const wire = JSON.parse(new TextDecoder().decode(writer.getSerializedContent()));
     expect(wire).toEqual(servings === undefined ? { name: 'Keep' } : { servings });
   });
@@ -455,7 +445,7 @@ describe('parseRecipeBundleFile', () => {
       '@type': 'HowToSection',
       name: 'Section 1',
     });
-    expect(result.recipe?.instructions?.[0].itemListElement?.[0]).toMatchObject({
+    expect(result.recipe?.instructions?.[0]?.itemListElement?.[0]).toMatchObject({
       '@type': 'HowToStep',
       text: 'Step 1',
     });
@@ -732,12 +722,10 @@ it('retains exact server fraction and range display through the generated previe
   }).getObjectValue(createIngredientPreviewFromDiscriminatorValue)!;
   recipesApiMocks.previewGet.mockResolvedValueOnce(parsed);
   const result = await getIngredientPreview(MOCK_PREVIEW_ID, 6);
-  expect(result.lines).toHaveLength(2);
-  expect(result.lines!.map(ingredientProjectionText)).toEqual([
-    '2/3 cup flour',
-    '4–6 cloves garlic',
-  ]);
-  expect(result.lines![0].originalText).toBe('⅓ cup saved flour wording');
+  const lines = result.lines ?? [];
+  expect(lines).toHaveLength(2);
+  expect(lines.map(ingredientProjectionText)).toEqual(['2/3 cup flour', '4–6 cloves garlic']);
+  expect(lines[0]?.originalText).toBe('⅓ cup saved flour wording');
 });
 
 it('normalizes Kiota nullable package objects before an original ingredient is edited', async () => {
@@ -761,8 +749,8 @@ it('normalizes Kiota nullable package objects before an original ingredient is e
   }).getObjectValue(createRecipeDtoFromDiscriminatorValue)!;
   recipesApiMocks.byIdGet.mockResolvedValueOnce({ recipe: parsed });
   const recipe = await getRecipe('550e8400-e29b-41d4-a716-446655440212');
-  expect(recipe.ingredientLines![0].packageEscaped).toBeNull();
-  expect(recipe.ingredientLines![0].unit).toBeNull();
+  expect(recipe.ingredientLines?.[0]?.packageEscaped).toBeNull();
+  expect(recipe.ingredientLines?.[0]?.unit).toBeNull();
 });
 
 describe('generated package quantity operands survive editor reopen and untouched Save', () => {
@@ -819,23 +807,23 @@ describe('generated package quantity operands survive editor reopen and untouche
       }).getObjectValue(createRecipeDtoFromDiscriminatorValue)!;
       recipesApiMocks.byIdGet.mockResolvedValueOnce({ recipe: parsed });
       const recipe = await getRecipe(id);
-      const draft = ingredientDraft(recipe.ingredientLines![0]);
+      const firstLine = recipe.ingredientLines?.[0];
+      if (!firstLine) throw new Error('Expected ingredient line');
+      const draft = ingredientDraft(firstLine);
       expect(draft.packageEnabled).toBe(pack !== null);
       expect(draft.packageCapacityAmount).toBe(text);
       const prepared = prepareIngredientDrafts([draft]);
       expect(prepared.invalid).toBe(false);
-      expect(prepared.lines[0].packageEscaped).toEqual(pack);
+      expect(prepared.lines[0]?.packageEscaped).toEqual(pack);
       recipesApiMocks.byIdPatch.mockResolvedValueOnce({ recipe: parsed });
       await updateRecipe(id, {
         expectedContentRevision: recipe.contentRevision!,
         ingredientLines: prepared.lines,
       });
+      const patchArg = recipesApiMocks.byIdPatch.mock.calls[0]?.[0];
+      if (!patchArg) throw new Error('Expected byIdPatch call');
       const writer = new JsonSerializationWriter();
-      writer.writeObjectValue(
-        undefined,
-        recipesApiMocks.byIdPatch.mock.calls[0][0],
-        serializeUpdateRecipeDto
-      );
+      writer.writeObjectValue(undefined, patchArg, serializeUpdateRecipeDto);
       const wire = JSON.parse(new TextDecoder().decode(writer.getSerializedContent()));
       expect(wire.expectedContentRevision).toBe('captured-package');
       expect(wire.ingredientLines[0].package).toEqual(pack);
@@ -869,9 +857,11 @@ describe('generated package quantity operands survive editor reopen and untouche
     }).getObjectValue(createRecipeDtoFromDiscriminatorValue)!;
     recipesApiMocks.byIdGet.mockResolvedValueOnce({ recipe: parsed });
     const recipe = await getRecipe(id);
-    expect(recipe.ingredientLines![0].amountText ?? null).toBeNull();
-    expect(recipe.ingredientLines![0].amount).toEqual(exact);
-    const draft = ingredientDraft(recipe.ingredientLines![0]);
+    const firstLine = recipe.ingredientLines?.[0];
+    if (!firstLine) throw new Error('Expected ingredient line');
+    expect(firstLine.amountText ?? null).toBeNull();
+    expect(firstLine.amount).toEqual(exact);
+    const draft = ingredientDraft(firstLine);
     expect(draft.amount).toBe('1/3');
     const prepared = prepareIngredientDrafts([draft]);
     expect(prepared.invalid).toBe(false);
@@ -880,12 +870,10 @@ describe('generated package quantity operands survive editor reopen and untouche
       expectedContentRevision: recipe.contentRevision!,
       ingredientLines: prepared.lines,
     });
+    const patchArg = recipesApiMocks.byIdPatch.mock.calls[0]?.[0];
+    if (!patchArg) throw new Error('Expected byIdPatch call');
     const writer = new JsonSerializationWriter();
-    writer.writeObjectValue(
-      undefined,
-      recipesApiMocks.byIdPatch.mock.calls[0][0],
-      serializeUpdateRecipeDto
-    );
+    writer.writeObjectValue(undefined, patchArg, serializeUpdateRecipeDto);
     const wire = JSON.parse(new TextDecoder().decode(writer.getSerializedContent()));
     expect(wire.ingredientLines[0].amount).toEqual(exact);
     expect(wire.ingredientLines[0].unit).toBeNull();

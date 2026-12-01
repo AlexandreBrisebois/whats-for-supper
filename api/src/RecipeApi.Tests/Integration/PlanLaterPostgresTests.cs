@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
@@ -15,7 +14,7 @@ using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests
 
 namespace RecipeApi.Tests.Integration;
 
-public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime
+public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime, IDisposable
 {
     private readonly string database = $"wfs_planlater_test_{Guid.NewGuid():N}";
     private NpgsqlConnection admin = null!;
@@ -27,7 +26,7 @@ public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         settings.Database = database;
         connection = settings.ConnectionString;
         db = new(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connection).Options);
@@ -35,7 +34,7 @@ public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
         await using var schemaConnection = new NpgsqlConnection(connection);
         await schemaConnection.OpenAsync();
-        await new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")), schemaConnection).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(schemaConnection, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
     }
 
     public async Task DisposeAsync()
@@ -43,8 +42,21 @@ public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper
         if (db is not null) await db.DisposeAsync();
         if (admin is null) return;
         if (admin.State == System.Data.ConnectionState.Open)
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
         await admin.DisposeAsync();
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        db?.Dispose();
+        admin?.Dispose();
     }
 
     [PostgresFact]
@@ -76,7 +88,7 @@ public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper
         var secondId = manager.AddConnection(secondContext.Response);
         try
         {
-            var response = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12",
+            using var response = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12",
                 new { weekOffset = 0, fromIndex = 0, targetWeekOffset = 1, intent = "defer", recipeId = source.Id });
             response.EnsureSuccessStatusCode();
             using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

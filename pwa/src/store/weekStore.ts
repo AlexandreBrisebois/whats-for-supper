@@ -676,23 +676,24 @@ export const useWeekStore = create<WeekState>((set, get) => {
         return;
       }
 
-      const next = [...prev];
+      const fromSlot = prev[from];
+      const toSlot = prev[to];
+      if (!fromSlot || !toSlot) return;
+
       // Swap the dragged recipe with the destination day instead of shifting the
       // intermediate stack. This matches the backend's default swap semantics.
-      [next[from], next[to]] = [next[to], next[from]];
-
       // Reconcile only the two affected slots so unaffected cards keep their
       // object identity during drag and do not all re-render on each midpoint.
       const reconciled = [...prev];
       reconciled[from] = {
-        ...next[from],
-        day: prev[from].day,
-        date: prev[from].date,
+        ...toSlot,
+        day: fromSlot.day,
+        date: fromSlot.date,
       };
       reconciled[to] = {
-        ...next[to],
-        day: prev[to].day,
-        date: prev[to].date,
+        ...fromSlot,
+        day: toSlot.day,
+        date: toSlot.date,
       };
 
       set({
@@ -707,7 +708,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
     commitMove(from, to, preDragSnapshot) {
       if (from === to || from < 0 || to < 0) return;
 
-      const recipeToMove = preDragSnapshot[from].recipe;
+      const recipeToMove = preDragSnapshot[from]?.recipe;
       if (!recipeToMove?.id) return;
 
       const { weekOffset, weekStartDate, calendar, schedule: ownedPreview } = get();
@@ -756,7 +757,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const prev = get().schedule;
       if (from === to || from < 0 || to < 0) return;
 
-      const recipeToMove = prev[from].recipe;
+      const recipeToMove = prev[from]?.recipe;
       if (!recipeToMove?.id) return;
 
       get().reorderLocally(from, to, prev);

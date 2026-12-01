@@ -146,6 +146,8 @@ test('two members read reviewed EN/FR grocery labels and keep one shared checked
   );
   const contexts = await Promise.all(
     ['en', 'fr'].map(async (locale, index) => {
+      const memberId = members[index];
+      if (!memberId) throw new Error(`Expected member at index ${index}`);
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       await context.addCookies([
         {
@@ -153,7 +155,7 @@ test('two members read reviewed EN/FR grocery labels and keep one shared checked
           value: await generateSecretToken(process.env.HEARTH_SECRET!),
           url: baseURL!,
         },
-        { name: 'x-family-member-id', value: members[index], url: baseURL! },
+        { name: 'x-family-member-id', value: memberId, url: baseURL! },
       ]);
       await context.addInitScript(
         ({ locale, member, family }) => {
@@ -171,7 +173,7 @@ test('two members read reviewed EN/FR grocery labels and keep one shared checked
             })
           );
         },
-        { locale, member: members[index], family }
+        { locale, member: memberId, family }
       );
       await context.route('**/*', (route) => {
         const url = new URL(route.request().url());
@@ -185,6 +187,8 @@ test('two members read reviewed EN/FR grocery labels and keep one shared checked
   );
   try {
     const pages = await Promise.all(contexts.map((context) => context.newPage()));
+    const [primaryPage] = pages;
+    if (!primaryPage) throw new Error('Expected primary page');
     const writes: string[] = [];
     for (const page of pages) {
       page.on('request', (sent) => {
@@ -207,13 +211,13 @@ test('two members read reviewed EN/FR grocery labels and keep one shared checked
     );
     expect(writes).toEqual([]);
     expect((await read()).groceryItems).toEqual(before.groceryItems);
-    const saved = pages[0].waitForResponse(
+    const saved = primaryPage.waitForResponse(
       (response) =>
         response.request().method() === 'PATCH' &&
         new URL(response.url()).pathname === '/api/schedule/0/grocery/item'
     );
-    await item(pages[0]).focus();
-    await item(pages[0]).press('Space');
+    await item(primaryPage).focus();
+    await item(primaryPage).press('Space');
     const reply = await saved;
     expect(reply.status(), await reply.text()).toBe(200);
     expect(reply.request().postDataJSON()).toMatchObject({
@@ -223,7 +227,7 @@ test('two members read reviewed EN/FR grocery labels and keep one shared checked
       expectedPresentationEpoch: before.presentationEpoch,
       checked: true,
     });
-    await expect(item(pages[0])).toHaveAttribute('aria-checked', 'true');
+    await expect(item(primaryPage)).toHaveAttribute('aria-checked', 'true');
     const checked = await read();
     expect(checked.groceryState[onion.rowId]).toBe(true);
     for (const row of before.groceryItems.filter((row: any) => row.rowId !== onion.rowId))

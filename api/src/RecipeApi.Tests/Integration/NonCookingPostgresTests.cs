@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using System.Data.Common;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Npgsql;
@@ -9,6 +10,7 @@ using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -25,7 +27,7 @@ public class NonCookingPostgresTests
         var database = $"wfs_noncooking_{Guid.NewGuid():N}";
         await using var admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         try
         {
             settings.Database = database;
@@ -34,28 +36,38 @@ public class NonCookingPostgresTests
             var schema = ReadSql("schema.sql");
             if (upgrade)
                 schema = string.Join('\n', schema.Split('\n').Where(line => !line.Contains("non_cooking_")));
-            await new NpgsqlCommand(schema, connection).ExecuteNonQueryAsync();
+            await PostgresScript.ExecuteAsync(connection, schema);
             var monday = new DateOnly(2026, 10, 12);
-            await new NpgsqlCommand("INSERT INTO calendar_events (date, status) VALUES ('2026-10-14', 3)", connection).ExecuteNonQueryAsync();
+            await using (var insertCmd = new NpgsqlCommand("INSERT INTO calendar_events (date, status) VALUES ('2026-10-14', 3)", connection))
+                await insertCmd.ExecuteNonQueryAsync();
             if (upgrade)
             {
-                await new NpgsqlCommand(ReadSql("compatibility.sql"), connection).ExecuteNonQueryAsync();
+                await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
                 // Simulate an existing installation with the previous constraint that prohibited preset notes.
                 const string oldConstraint = "CONSTRAINT calendar_events_non_cooking_check CHECK ((non_cooking_kind IS NULL AND non_cooking_label IS NULL) OR (non_cooking_kind IS NOT NULL AND status = 3 AND recipe_id IS NULL AND ((non_cooking_kind IN ('order_in', 'eating_out', 'mystery') AND non_cooking_label IS NULL) OR (non_cooking_kind = 'custom' AND non_cooking_label IS NOT NULL AND char_length(btrim(non_cooking_label)) >= 1 AND char_length(btrim(non_cooking_label)) <= 80))))";
-                await new NpgsqlCommand($"ALTER TABLE calendar_events DROP CONSTRAINT calendar_events_non_cooking_check; ALTER TABLE calendar_events ADD {oldConstraint}; COMMENT ON COLUMN calendar_events.non_cooking_label IS NULL", connection).ExecuteNonQueryAsync();
-                await new NpgsqlCommand(ReadSql("compatibility.sql"), connection).ExecuteNonQueryAsync();
+                const string downgradeSql = "ALTER TABLE calendar_events DROP CONSTRAINT calendar_events_non_cooking_check; ALTER TABLE calendar_events ADD " + oldConstraint + "; COMMENT ON COLUMN calendar_events.non_cooking_label IS NULL";
+                await using (var downgradeCmd = new NpgsqlCommand(downgradeSql, connection))
+                    await downgradeCmd.ExecuteNonQueryAsync();
+                await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
             }
             // Upgrade the previous marker without rebuilding an already-current constraint.
-            var markedConstraintOid = await new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection).ExecuteScalarAsync();
-            await new NpgsqlCommand("COMMENT ON COLUMN calendar_events.non_cooking_label IS NULL; COMMENT ON CONSTRAINT calendar_events_non_cooking_check ON calendar_events IS 'wfs-non-cooking-optional-notes-v1'", connection).ExecuteNonQueryAsync();
-            await new NpgsqlCommand(ReadSql("compatibility.sql"), connection).ExecuteNonQueryAsync();
-            Assert.Equal(markedConstraintOid, await new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection).ExecuteScalarAsync());
-            Assert.Equal(DBNull.Value, await new NpgsqlCommand("SELECT obj_description(oid, 'pg_constraint') FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection).ExecuteScalarAsync());
-            Assert.Equal("wfs-non-cooking-optional-notes-v1", await new NpgsqlCommand("SELECT col_description('calendar_events'::regclass, attnum) FROM pg_attribute WHERE attrelid = 'calendar_events'::regclass AND attname = 'non_cooking_label'", connection).ExecuteScalarAsync());
+            object? markedConstraintOid;
+            await using (var oidCmd = new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection))
+                markedConstraintOid = await oidCmd.ExecuteScalarAsync();
+            await using (var commentCmd = new NpgsqlCommand("COMMENT ON COLUMN calendar_events.non_cooking_label IS NULL; COMMENT ON CONSTRAINT calendar_events_non_cooking_check ON calendar_events IS 'wfs-non-cooking-optional-notes-v1'", connection))
+                await commentCmd.ExecuteNonQueryAsync();
+            await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
+            await using (var oidCheckCmd = new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection))
+                Assert.Equal(markedConstraintOid, await oidCheckCmd.ExecuteScalarAsync());
+            await using (var objDescCmd = new NpgsqlCommand("SELECT obj_description(oid, 'pg_constraint') FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection))
+                Assert.Equal(DBNull.Value, await objDescCmd.ExecuteScalarAsync());
+            await using (var colDescCmd = new NpgsqlCommand("SELECT col_description('calendar_events'::regclass, attnum) FROM pg_attribute WHERE attrelid = 'calendar_events'::regclass AND attname = 'non_cooking_label'", connection))
+                Assert.Equal("wfs-non-cooking-optional-notes-v1", await colDescCmd.ExecuteScalarAsync());
             await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(settings.ConnectionString).Options);
             var publisher = new Mock<IScheduleEventPublisher>().Object;
             var clock = new FixedClock();
-            var service = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(db), publisher), clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(db), new SupperProjectionInvalidation(db,clock,new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
+            var emptyConfig = new ConfigurationBuilder().Build();
+            var service = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(emptyConfig)), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), new SupperProjectionInvalidation(db,clock,new DeploymentCalendar(emptyConfig)));
             await service.ValidateDayAsync("2026-10-13", new ValidationDto(3, NonCooking: new NonCookingPlanDto("custom", "Supper at Grandma’s")));
             await service.OpenVotingAsync(0);
             await service.LockScheduleAsync(0);
@@ -79,7 +91,8 @@ public class NonCookingPostgresTests
             Assert.Equal("mystery", mystery.NonCookingKind);
             Assert.Null(mystery.NonCookingLabel);
             Assert.Null(mystery.RecipeId);
-            var failure = await Assert.ThrowsAsync<PostgresException>(() => new NpgsqlCommand("INSERT INTO calendar_events (date,status,non_cooking_kind,non_cooking_label) VALUES ('2026-10-15',3,'custom','')", connection).ExecuteNonQueryAsync());
+            await using var invalidCustomCmd = new NpgsqlCommand("INSERT INTO calendar_events (date,status,non_cooking_kind,non_cooking_label) VALUES ('2026-10-15',3,'custom','')", connection);
+            var failure = await Assert.ThrowsAsync<PostgresException>(() => invalidCustomCmd.ExecuteNonQueryAsync());
             Assert.Equal("23514", failure.SqlState);
 
             foreach (var kind in new[] { "order_in", "eating_out" })
@@ -90,14 +103,18 @@ public class NonCookingPostgresTests
                 Assert.Equal(kind, noted.NonCookingKind);
                 Assert.Equal("Luigi’s", noted.NonCookingLabel);
                 // Repeated compatibility application preserves saved notes and its installed constraint.
-                var oidBefore = await new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection).ExecuteScalarAsync();
-                await new NpgsqlCommand(ReadSql("compatibility.sql"), connection).ExecuteNonQueryAsync();
-                Assert.Equal(oidBefore, await new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection).ExecuteScalarAsync());
+                object? oidBefore;
+                await using (var oidBeforeCmd = new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection))
+                    oidBefore = await oidBeforeCmd.ExecuteScalarAsync();
+                await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
+                await using (var oidAfterCmd = new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection))
+                    Assert.Equal(oidBefore, await oidAfterCmd.ExecuteScalarAsync());
                 Assert.Equal("Luigi’s", (await service.GetScheduleAsync(0)).Days[5].NonCooking?.CustomLabel);
                 await service.ValidateDayAsync("2026-10-17", new ValidationDto(3, NonCooking: new NonCookingPlanDto(kind, "   ")));
                 db.ChangeTracker.Clear();
                 Assert.Null((await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(5))).NonCookingLabel);
-                var invalid = await Assert.ThrowsAsync<PostgresException>(() => new NpgsqlCommand($"UPDATE calendar_events SET non_cooking_label = repeat('x', 81) WHERE date = '2026-10-17'", connection).ExecuteNonQueryAsync());
+                await using var invalidLengthCmd = new NpgsqlCommand("UPDATE calendar_events SET non_cooking_label = repeat('x', 81) WHERE date = '2026-10-17'", connection);
+                var invalid = await Assert.ThrowsAsync<PostgresException>(() => invalidLengthCmd.ExecuteNonQueryAsync());
                 Assert.Equal("23514", invalid.SqlState);
             }
 
@@ -106,7 +123,7 @@ public class NonCookingPostgresTests
             {
                 await using var concurrentDb = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>()
                     .UseNpgsql(settings.ConnectionString).AddInterceptors(barrier).Options);
-                var concurrentService = new ScheduleService(concurrentDb, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(concurrentDb, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(concurrentDb), publisher), clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(concurrentDb, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(concurrentDb), new SupperProjectionInvalidation(concurrentDb,clock,new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
+                var concurrentService = new ScheduleService(concurrentDb, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(concurrentDb, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(concurrentDb), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(concurrentDb, clock, new DeploymentCalendar(emptyConfig)), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(concurrentDb), new SupperProjectionInvalidation(concurrentDb,clock,new DeploymentCalendar(emptyConfig)));
                 try
                 {
                     await concurrentService.ValidateDayAsync("2026-10-16", new ValidationDto(3, NonCooking: new NonCookingPlanDto("eating_out")));
@@ -123,7 +140,7 @@ public class NonCookingPostgresTests
         }
         finally
         {
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
         }
     }
 

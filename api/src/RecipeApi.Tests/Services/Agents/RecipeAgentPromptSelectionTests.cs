@@ -4,7 +4,6 @@ using System.Text.Json;
 using FsCheck;
 using FsCheck.Fluent;
 using FsCheck.Xunit;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -27,6 +26,7 @@ public class RecipeAgentPromptSelectionTests
 
     private static (RecipeAgent agent, InMemoryStorageProvider storage, RecipeRepository repo, Mock<IPromptRepository> promptRepoMock, Mock<IChatClient> chatClientMock, List<IEnumerable<ChatMessage>> capturedMessages)
         CreateSut(
+            RecipeDbContext db,
             string aiExtractionResponse,
             string aiDescriptionResponse = "A delicious recipe.",
             string? targetLanguage = null,
@@ -69,10 +69,6 @@ public class RecipeAgentPromptSelectionTests
         mockConfig.Setup(c => c.GetSection(It.IsAny<string>())).Returns(mockSection.Object);
         mockSection.Setup(s => s.GetSection(It.IsAny<string>())).Returns(mockSection.Object);
 
-        var dbOptions = new DbContextOptionsBuilder<RecipeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-        var db = new RecipeDbContext(dbOptions);
         if (recipeId is { } savedId)
         {
             db.Recipes.Add(new Recipe { Id = savedId, Name = "Pending" });
@@ -136,7 +132,8 @@ public class RecipeAgentPromptSelectionTests
     {
         // Arrange
         var recipeId = Guid.NewGuid();
-        var (agent, storage, repo, promptRepoMock, _, _) = CreateSut(ValidRecipeJson(), recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, repo, promptRepoMock, _, _) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
 
         await WriteRecipeInfo(storage, recipeId, imageCount: 0);
         await repo.SaveContentHtmlAsync(recipeId, "<html><body>Recipe</body></html>", CancellationToken.None);
@@ -154,7 +151,8 @@ public class RecipeAgentPromptSelectionTests
     {
         // Arrange
         var recipeId = Guid.NewGuid();
-        var (agent, storage, repo, promptRepoMock, _, _) = CreateSut(ValidRecipeJson(), recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, repo, promptRepoMock, _, _) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
 
         await WriteRecipeInfo(storage, recipeId, imageCount: 1);
         await WriteImage(storage, recipeId, 0);
@@ -181,7 +179,8 @@ public class RecipeAgentPromptSelectionTests
               ]
             }
             """;
-        var (agent, storage, _, _, _, capturedMessages) = CreateSut(flatSteps, recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, _, _, _, capturedMessages) = CreateSut(db, flatSteps, recipeId: recipeId);
         await WriteRecipeInfo(storage, recipeId, imageCount: 1);
         await WriteImage(storage, recipeId);
 
@@ -214,7 +213,9 @@ public class RecipeAgentPromptSelectionTests
               "recipeInstructions": [{ "@type": "HowToStep", "text": "Mix the flour." }]
             }
             """;
+        await using var db = TestDbContextFactory.Create();
         var (agent, storage, _, _, _, capturedMessages) = CreateSut(
+            db,
             unusableInstructions,
             aiRefinementResponse: refinedInstructions, recipeId: recipeId);
         await WriteRecipeInfo(storage, recipeId, imageCount: 1);
@@ -240,7 +241,9 @@ public class RecipeAgentPromptSelectionTests
               "recipeInstructions": [{ "@type": "HowToStep", "text": null }]
             }
             """;
+        await using var db = TestDbContextFactory.Create();
         var (agent, storage, _, _, _, _) = CreateSut(
+            db,
             unusableInstructions,
             aiRefinementResponse: unusableInstructions, recipeId: recipeId);
         await WriteRecipeInfo(storage, recipeId, imageCount: 1);
@@ -257,7 +260,8 @@ public class RecipeAgentPromptSelectionTests
     public async Task ImageExtraction_WithRepairSnapshot_AddsDelimitedUntrustedIngredientsFocus()
     {
         var recipeId = Guid.NewGuid();
-        var (agent, storage, _, _, _, capturedMessages) = CreateSut(ValidRecipeJson(), recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, _, _, _, capturedMessages) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
         await WriteRecipeInfo(storage, recipeId, imageCount: 1);
         await WriteImage(storage, recipeId);
 
@@ -285,7 +289,8 @@ public class RecipeAgentPromptSelectionTests
     public async Task UrlExtraction_WithRepairSnapshot_AddsDelimitedUntrustedStepsFocus()
     {
         var recipeId = Guid.NewGuid();
-        var (agent, storage, repo, _, _, capturedMessages) = CreateSut(ValidRecipeJson(), recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, repo, _, _, capturedMessages) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
         await WriteRecipeInfo(storage, recipeId);
         await repo.SaveContentHtmlAsync(recipeId, "<html><body>Recipe</body></html>", CancellationToken.None);
 
@@ -309,7 +314,8 @@ public class RecipeAgentPromptSelectionTests
     public async Task NormalExtraction_OmitsUserReportedFocus()
     {
         var recipeId = Guid.NewGuid();
-        var (agent, storage, _, _, _, capturedMessages) = CreateSut(ValidRecipeJson(), recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, _, _, _, capturedMessages) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
         await WriteRecipeInfo(storage, recipeId, imageCount: 1);
         await WriteImage(storage, recipeId);
 
@@ -326,7 +332,8 @@ public class RecipeAgentPromptSelectionTests
     {
         // Arrange
         var recipeId = Guid.NewGuid();
-        var (agent, storage, _, promptRepoMock, _, _) = CreateSut(ValidRecipeJson(), recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, _, promptRepoMock, _, _) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
 
         await WriteRecipeInfo(storage, recipeId, imageCount: 0);
         // No content.html, no images
@@ -345,7 +352,8 @@ public class RecipeAgentPromptSelectionTests
     {
         // Arrange
         var recipeId = Guid.NewGuid();
-        var (agent, storage, repo, _, _, _) = CreateSut(ValidRecipeJson(), recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, repo, _, _, _) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
 
         await WriteRecipeInfo(storage, recipeId, imageCount: 0);
         await repo.SaveContentHtmlAsync(recipeId, "<html><body>Recipe page</body></html>", CancellationToken.None);
@@ -368,7 +376,8 @@ public class RecipeAgentPromptSelectionTests
         // Arrange
         var recipeId = Guid.NewGuid();
         var targetLanguage = "French";
-        var (agent, storage, repo, _, chatClientMock, capturedMessages) = CreateSut(ValidRecipeJson(), targetLanguage: targetLanguage, recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, repo, _, chatClientMock, capturedMessages) = CreateSut(db, ValidRecipeJson(), targetLanguage: targetLanguage, recipeId: recipeId);
 
         await WriteRecipeInfo(storage, recipeId, imageCount: 1);
         await WriteImage(storage, recipeId, 0);
@@ -389,7 +398,8 @@ public class RecipeAgentPromptSelectionTests
         // Arrange
         var recipeId = Guid.NewGuid();
         var targetLanguage = "NONE";
-        var (agent, storage, repo, _, chatClientMock, capturedMessages) = CreateSut(ValidRecipeJson(), targetLanguage: targetLanguage, recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, repo, _, chatClientMock, capturedMessages) = CreateSut(db, ValidRecipeJson(), targetLanguage: targetLanguage, recipeId: recipeId);
 
         await WriteRecipeInfo(storage, recipeId, imageCount: 1);
         await WriteImage(storage, recipeId, 0);
@@ -409,7 +419,8 @@ public class RecipeAgentPromptSelectionTests
     {
         // Arrange
         var recipeId = Guid.NewGuid();
-        var (agent, storage, _, _, _, _) = CreateSut(ValidRecipeJson(), recipeId: recipeId);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, _, _, _, _) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
 
         await WriteRecipeInfo(storage, recipeId, imageCount: 1);
         await WriteImage(storage, recipeId, 0);
@@ -433,7 +444,8 @@ public class RecipeAgentPromptSelectionTests
     public async Task ImageExtraction_SendsEveryPageInOrder_WithItsActualMediaType(string extension, string mediaType, int count)
     {
         var id = Guid.NewGuid();
-        var (agent, storage, _, _, _, captured) = CreateSut(ValidRecipeJson(), recipeId: id);
+        await using var db = TestDbContextFactory.Create();
+        var (agent, storage, _, _, _, captured) = CreateSut(db, ValidRecipeJson(), recipeId: id);
         await WriteRecipeInfo(storage, id, count);
         for (var i = 0; i < count; i++)
         {
@@ -512,7 +524,8 @@ public class RecipeAgentPromptSelectionTests
                 rawHtml = "<html>should be stripped</html>"
             });
 
-            var (agent, storage, repo, _, _, _) = CreateSut(aiResponse, recipeId: recipeId);
+            using var db = TestDbContextFactory.Create();
+            var (agent, storage, repo, _, _, _) = CreateSut(db, aiResponse, recipeId: recipeId);
 
             // Set up: content.html path (web extraction)
             var info = new RecipeInfo { Id = recipeId, ImageCount = 0 };
@@ -555,7 +568,8 @@ public class RecipeAgentPromptSelectionTests
         var imageCount = rawImageCount.Get % 6; // 0..5
 
         var recipeId = Guid.NewGuid();
-        var (agent, storage, repo, promptRepoMock, _, _) = CreateSut(ValidRecipeJson(), recipeId: recipeId);
+        using var db = TestDbContextFactory.Create();
+        var (agent, storage, repo, promptRepoMock, _, _) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
 
         // Capture which PromptTypes were requested
         var capturedPromptTypes = new List<PromptType>();
@@ -656,7 +670,8 @@ public class RecipeAgentPromptSelectionTests
 
             // ── Web path (content.html present) ──────────────────────────────────
             var webRecipeId = Guid.NewGuid();
-            var (webAgent, webStorage, webRepo, _, _, _) = CreateSut(aiResponse, recipeId: webRecipeId);
+            using var webDb = TestDbContextFactory.Create();
+            var (webAgent, webStorage, webRepo, _, _, _) = CreateSut(webDb, aiResponse, recipeId: webRecipeId);
 
             var webInfo = new RecipeInfo { Id = webRecipeId, ImageCount = 0 };
             webStorage.SaveAsync("recipes", $"{webRecipeId}/recipe.info",
@@ -677,7 +692,8 @@ public class RecipeAgentPromptSelectionTests
 
             // ── Photo path (images only) ──────────────────────────────────────────
             var photoRecipeId = Guid.NewGuid();
-            var (photoAgent, photoStorage, _, _, _, _) = CreateSut(aiResponse, recipeId: photoRecipeId);
+            using var photoDb = TestDbContextFactory.Create();
+            var (photoAgent, photoStorage, _, _, _, _) = CreateSut(photoDb, aiResponse, recipeId: photoRecipeId);
 
             var photoInfo = new RecipeInfo { Id = photoRecipeId, ImageCount = 1 };
             photoStorage.SaveAsync("recipes", $"{photoRecipeId}/recipe.info",

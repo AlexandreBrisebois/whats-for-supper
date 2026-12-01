@@ -64,7 +64,9 @@ describe('original instruction editing', () => {
     'preserves %s structure and unaffected metadata while editing, adding and removing',
     (_name, input) => {
       const rows = instructionRows(input, false);
-      const edited = changeInstruction(input, false, rows[0].path, 'Simmer.');
+      const firstRow = rows[0];
+      if (!firstRow) throw new Error('Expected first instruction row');
+      const edited = changeInstruction(input, false, firstRow.path, 'Simmer.');
       expect(instructionRows(edited, false).map((row) => row.text)).toEqual(['Simmer.', 'Serve.']);
       const added = addInstruction(edited, false);
       expect(instructionRows(added, false).map((row) => row.text)).toEqual([
@@ -72,11 +74,12 @@ describe('original instruction editing', () => {
         'Serve.',
         '',
       ]);
+      const secondRow = instructionRows(added, false)[1];
+      if (!secondRow) throw new Error('Expected second instruction row');
       expect(
-        instructionRows(
-          changeInstruction(added, false, instructionRows(added, false)[1].path, null),
-          false
-        ).map((row) => row.text)
+        instructionRows(changeInstruction(added, false, secondRow.path, null), false).map(
+          (row) => row.text
+        )
       ).toEqual(['Simmer.', '']);
       expect(JSON.stringify(edited).includes('#boil')).toBe(_name !== 'strings');
     }
@@ -84,7 +87,7 @@ describe('original instruction editing', () => {
   it('allows filling initially missing instructions', () => {
     const added = addInstruction([], false);
     expect(
-      instructionRows(changeInstruction(added, false, [0], 'Taste and serve.'), false)[0].text
+      instructionRows(changeInstruction(added, false, [0], 'Taste and serve.'), false)[0]?.text
     ).toBe('Taste and serve.');
   });
 
@@ -127,7 +130,7 @@ describe('original instruction editing', () => {
     ]);
 
     const renamed = changeInstructionSectionName(original, true, 1, '  Plating  ');
-    expect(instructionSections(renamed, true)[1].name).toBe('  Plating  ');
+    expect(instructionSections(renamed, true)[1]?.name).toBe('  Plating  ');
     expect(structuredInstructionInput(renamed)).toEqual([
       {
         id: 'sec-1',
@@ -230,7 +233,7 @@ describe('original instruction editing', () => {
     ]);
 
     const addedToFirstLegacy = addInstruction(withSecondSection, false, 0);
-    expect(instructionSections(addedToFirstLegacy, false)[0].steps).toHaveLength(2);
+    expect(instructionSections(addedToFirstLegacy, false)[0]?.steps).toHaveLength(2);
     expect(removeInstructionSection(['Boil.'], false, 0)).toEqual([]);
     expect(removeInstructionSection(withSecondSection, false, 0)).toHaveLength(1);
     expect(legacyInstructionInput(changeInstructionSectionName(upgraded, false, 0, '   '))).toEqual(

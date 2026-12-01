@@ -35,7 +35,8 @@ describe('family creation contract and client', () => {
       resolve(dirname(fileURLToPath(import.meta.url)), '../../../../specs/openapi.yaml'),
       'utf8'
     );
-    const family = spec.split('  /api/family:\n')[1].split('\n  /api/family/me:')[0];
+    const family = spec.split('  /api/family:\n')[1]?.split('\n  /api/family/me:')[0];
+    if (!family) throw new Error('Expected /api/family block in openapi.yaml');
     const [get, post] = family.split('\n    post:\n');
     expect(get).toContain("'200':");
     expect(post).toContain("'201':");
@@ -72,7 +73,9 @@ describe('family creation contract and client', () => {
       contrastMode: null,
     });
     expect(fetchMock).toHaveBeenCalledOnce();
-    const [url, request] = fetchMock.mock.calls[0];
+    const firstCall = fetchMock.mock.calls[0];
+    if (!firstCall) throw new Error('Expected fetchMock call');
+    const [url, request] = firstCall;
     expect(String(url)).toBe('https://family.test/api/family');
     expect(request.method).toBe('POST');
     expect(JSON.parse(new TextDecoder().decode(request.body))).toEqual({ name: 'aLeX' });
@@ -191,7 +194,9 @@ describe('family creation contract and client', () => {
       contrastMode: 'high',
     });
 
-    const [url, request] = fetchMock.mock.calls[2];
+    const call2 = fetchMock.mock.calls[2];
+    if (!call2) throw new Error('Expected third fetchMock call');
+    const [url, request] = call2;
     expect(String(url)).toBe(`https://family.test/api/family/${MOCK_IDS.MEMBER_TEST}/preferences`);
     expect(request.method).toBe('PUT');
     expect(JSON.parse(new TextDecoder().decode(request.body))).toEqual({ contrastMode: 'high' });

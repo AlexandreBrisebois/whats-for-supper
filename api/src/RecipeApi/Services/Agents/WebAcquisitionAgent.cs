@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Agents.AI;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using RecipeApi.Data;
@@ -56,7 +55,7 @@ public class WebAcquisitionAgent(
     private static string ContextName(WebContext context, string url) =>
         string.IsNullOrWhiteSpace(context.Name) ? "Recipe from " + new Uri(url).Host : context.Name;
 
-    internal static Guid ValidateOriginalHistory(string? payload, string? returned)
+    internal static Guid ValidateOriginalHistory(string? payload)
     {
         using var input = JsonDocument.Parse(payload ?? "null");
         if (input.RootElement.ValueKind != JsonValueKind.Object)

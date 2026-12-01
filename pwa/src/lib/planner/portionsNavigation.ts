@@ -12,15 +12,6 @@ export function requestPortionsDeparture(continueNavigation: () => void): boolea
   return true;
 }
 
-export function portionsEditorUrl(
-  date: string,
-  weekOffset: number,
-  reference: string,
-  returnTo: string
-): string {
-  return `/planner?${new URLSearchParams({ planDate: date, weekOffset: String(weekOffset), referenceWeekStartDate: reference, portions: 'true', returnTo })}`;
-}
-
 export function portionsReturnPath(value: string | null): string | undefined {
   return value && /^\/(recipes|planner)\?/.test(value) ? value : undefined;
 }

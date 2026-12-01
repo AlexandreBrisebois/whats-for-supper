@@ -2,19 +2,19 @@ using System.Data.Common;
 using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using Npgsql;
 using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Tests.Infrastructure;
 using Xunit;
 using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
 // Each case owns one disposable database; durable state is read through a separate connection.
-public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime
+public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string _databaseName = $"wfs_report_persistence_{Guid.NewGuid():N}";
     private readonly SaveFaults _saveFaults = new();
@@ -31,14 +31,14 @@ public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime
         };
         _admin = new NpgsqlConnection(connection.ConnectionString);
         await _admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {_databaseName}", _admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(_admin, _databaseName);
         connection.Database = _databaseName;
         _connection = connection.ConnectionString;
         _db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>()
             .UseNpgsql(_connection).AddInterceptors(_saveFaults, _readFaults).Options);
         await using var schema = new NpgsqlConnection(_connection);
         await schema.OpenAsync();
-        await new NpgsqlCommand(ReadSchema(), schema).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(schema, ReadSchema());
     }
 
     public async Task DisposeAsync()
@@ -47,9 +47,22 @@ public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime
         if (_admin is not null)
         {
             if (_admin.State == System.Data.ConnectionState.Open)
-                await new NpgsqlCommand($"DROP DATABASE IF EXISTS {_databaseName} WITH (FORCE)", _admin).ExecuteNonQueryAsync();
+                await PostgresScript.DropDatabaseAsync(_admin, _databaseName);
             await _admin.DisposeAsync();
         }
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        _db?.Dispose();
+        _admin?.Dispose();
     }
 
     [PostgresFact]
@@ -219,7 +232,7 @@ public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime
     [PostgresFact]
     public async Task Resolution_CascadeRecipeDeletionRemovesReport()
     {
-        var (recipe, member) = await SeedReportAsync();
+        var (recipe, _) = await SeedReportAsync();
         _db.Recipes.Remove(recipe);
         await _db.SaveChangesAsync();
         Assert.Equal(0, await PersistedCountAsync());
@@ -323,7 +336,8 @@ public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime
     {
         await using var connection = new NpgsqlConnection(_connection);
         await connection.OpenAsync();
-        return Convert.ToInt32(await new NpgsqlCommand("SELECT COUNT(*) FROM recipe_import_reports", connection).ExecuteScalarAsync());
+        await using var command = new NpgsqlCommand("SELECT COUNT(*) FROM recipe_import_reports", connection);
+        return Convert.ToInt32(await command.ExecuteScalarAsync());
     }
 
     private static string ReadSchema()

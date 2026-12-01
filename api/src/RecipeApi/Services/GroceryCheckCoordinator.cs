@@ -5,9 +5,11 @@ using RecipeApi.Data;
 namespace RecipeApi.Services;
 
 /// <summary>Serializes normal grocery-map writes on this application instance.</summary>
-public sealed class GroceryCheckCoordinator(IServiceScopeFactory scopes)
+public sealed class GroceryCheckCoordinator(IServiceScopeFactory scopes) : IDisposable
 {
     private readonly SemaphoreSlim gate = new(1, 1);
+
+    public void Dispose() => gate.Dispose();
 
     internal Task<T> ProcessWeekAsync<T>(DateOnly monday, Func<RecipeDbContext, Task<T>> operation,
         CancellationToken ct, Func<T, Task>? afterCommit = null, Guid? mutationId = null) => ProcessAsync(async db =>

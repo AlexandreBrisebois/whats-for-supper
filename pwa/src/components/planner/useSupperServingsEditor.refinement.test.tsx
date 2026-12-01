@@ -104,11 +104,13 @@ it('edits five to four directly and Recipes saves only that date count', async (
   expect(save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId('save-portions'));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  const payload = save.mock.calls[0][0];
+  const payload = save.mock.calls[0]?.[0];
+  expect(payload).toBeDefined();
+  if (!payload) return;
   expect(payload).not.toHaveProperty('defaultServings');
   expect(payload.days).toHaveLength(1);
-  expect(String(payload.days[0].date)).toBe(sunday);
-  expect(payload.days[0].servings).toBe(4);
+  expect(String(payload.days[0]?.date)).toBe(sunday);
+  expect(payload.days[0]?.servings).toBe(4);
 });
 
 it('returns to recipes without saving when nothing changed', async () => {
@@ -125,7 +127,7 @@ it('saves a draft before returning to recipes', async () => {
   expect(screen.getByTestId(`portion-input-${sunday}`)).toHaveValue(4);
   fireEvent.click(screen.getByRole('button', { name: 'Recipes' }));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  expect(save.mock.calls[0][0].days[0].servings).toBe(4);
+  expect(save.mock.calls[0]?.[0]?.days[0]?.servings).toBe(4);
   await screen.findByTestId('at-the-table-mode');
 });
 
@@ -231,7 +233,7 @@ it('allows a server-editable cooked date to be corrected and saved', async () =>
   fireEvent.change(input, { target: { value: '6' } });
   fireEvent.click(screen.getByTestId('save-portions'));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  expect(save.mock.calls[0][0].days[0].servings).toBe(6);
+  expect(save.mock.calls[0]?.[0]?.days[0]?.servings).toBe(6);
 });
 
 it.each(['en', 'fr'])(
@@ -277,7 +279,9 @@ it('retains direct odd counts and sends one date-only batch', async () => {
   fireEvent.change(screen.getByTestId('portion-input-2026-10-17'), { target: { value: '7' } });
   fireEvent.click(screen.getByTestId('save-portions'));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  const payload = save.mock.calls[0][0];
+  const payload = save.mock.calls[0]?.[0];
+  expect(payload).toBeDefined();
+  if (!payload) return;
   expect(payload).not.toHaveProperty('defaultServings');
   expect(
     payload.days.map((day: { date: DateOnly; servings: number }) => [
@@ -322,9 +326,9 @@ it('retains legacy usual intent as review context and saves date edits only with
   const keepDates = within(review).getByTestId('portions-save-recovered');
   fireEvent.click(keepDates);
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  expect(save.mock.calls[0][0]).not.toHaveProperty('defaultServings');
-  expect(save.mock.calls[0][0].days).toHaveLength(1);
-  expect(save.mock.calls[0][0].days[0].servings).toBe(6);
+  expect(save.mock.calls[0]?.[0]).not.toHaveProperty('defaultServings');
+  expect(save.mock.calls[0]?.[0]?.days).toHaveLength(1);
+  expect(save.mock.calls[0]?.[0]?.days[0]?.servings).toBe(6);
 });
 
 it('does not silently dismiss a legacy combined uncertain intent when fresh values match', async () => {
@@ -382,7 +386,7 @@ it.each(['', '4', 'not a count'])(
     expect(screen.getByTestId(`portion-input-${sunday}`)).toHaveValue(6);
     fireEvent.click(within(rereview).getByTestId('portions-save-recovered'));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0][0]).not.toHaveProperty('defaultServings');
+    expect(save.mock.calls[0]?.[0]).not.toHaveProperty('defaultServings');
   }
 );
 
@@ -401,11 +405,11 @@ it('auto-reviews a changed baseline and saves date edit directly with the fresh 
   expect(screen.getByTestId('save-portions')).toBeDisabled();
   fireEvent.click(within(review).getByTestId('portions-save-recovered'));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
-  expect(save.mock.calls[1][0]).toMatchObject({
+  expect(save.mock.calls[1]?.[0]).toMatchObject({
     expectedVersion: 'fresh',
     days: [{ servings: 6 }],
   });
-  expect(save.mock.calls[1][0]).not.toHaveProperty('defaultServings');
+  expect(save.mock.calls[1]?.[0]).not.toHaveProperty('defaultServings');
 });
 
 it.each([null, 4])(
@@ -506,7 +510,7 @@ describe('frozen inherited portions correction', () => {
     });
     fireEvent.click(screen.getByTestId('save-portions'));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0][0].days[0].servings).toBe(count);
+    expect(save.mock.calls[0]?.[0]?.days[0]?.servings).toBe(count);
   });
 });
 

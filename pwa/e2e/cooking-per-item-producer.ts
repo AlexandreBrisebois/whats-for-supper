@@ -45,21 +45,30 @@ function parse(text: string, count: any, dose: any): Clause | null {
       ? `^[ \\t]*For[ \\t]+all[ \\t]+${countMeasurement}[ \\t]+of[ \\t]+${escape(count.description)},[ \\t]+use[ \\t]+exactly[ \\t]+${doseMeasurement}[ \\t]+of[ \\t]+${escape(dose.description)}[ \\t]+on[ \\t]+each[ \\t]+piece\\.?[ \\t]*$`
       : `^[ \\t]*Pour[ \\t]+tous[ \\t]+les[ \\t]+${countMeasurement}[ \\t]+de[ \\t]+${escape(count.description)},[ \\t]+utilisez[ \\t]+exactement[ \\t]+${doseMeasurement}[ \\t]+(?:de[ \\t]+|d['’])${escape(dose.description)}[ \\t]+sur[ \\t]+chaque[ \\t]+morceau\\.?[ \\t]*$`;
   const match = new RegExp(pattern, 'idu').exec(text);
-  if (!match) return null;
-  const countAmount = parseIngredientAmount(match.groups!.countAmount.trim());
-  const doseAmount = parseIngredientAmount(match.groups!.doseAmount.trim());
+  const countAmountText = match?.groups?.countAmount?.trim();
+  const doseAmountText = match?.groups?.doseAmount?.trim();
+  const literalUnit = match?.groups?.doseUnit;
+  if (!match || !countAmountText || !doseAmountText || !literalUnit) return null;
+  const countAmount = parseIngredientAmount(countAmountText);
+  const doseAmount = parseIngredientAmount(doseAmountText);
   if (countAmount?.kind !== 'scalar' || doseAmount?.kind !== 'scalar') return null;
-  const literalUnit = match.groups!.doseUnit;
   if (ambiguous.test(literalUnit)) return null;
   const unit =
     dose.unit?.text?.toLowerCase() === literalUnit.toLowerCase()
       ? dose.unit
       : { text: literalUnit, definitionId: null };
-  const span = (name: string) => ({
-    start: match.indices!.groups![name][0],
-    end: match.indices!.groups![name][1],
-    expectedText: match.groups![name],
-  });
+  const span = (name: string) => {
+    const indices = match.indices?.groups?.[name];
+    const expectedText = match.groups?.[name];
+    if (!indices || expectedText === undefined) {
+      throw new Error(`Missing regex match group "${name}"`);
+    }
+    return {
+      start: indices[0],
+      end: indices[1],
+      expectedText,
+    };
+  };
   return {
     count,
     dose,
@@ -219,11 +228,13 @@ function independentCount(before: any, recipe: any, step: any): any {
       french = row.unit.text === 'morceaux';
     const pattern = `^[ \\t]*${french ? 'Pour[ \\t]+tous[ \\t]+les' : 'For[ \\t]+all'}[ \\t]+(?<count>[0-9¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞/., \\t]+[ \\t]+${escape(row.unit.text)})[ \\t]+${french ? 'de' : 'of'}[ \\t]+${escape(row.description)},[ \\t]+${french ? 'utilisez[ \\t]+exactement' : 'use[ \\t]+exactly'}[ \\t]+`;
     const found = new RegExp(pattern, 'idu').exec(step.text);
-    if (!found) return [];
+    const countIndices = found?.indices?.groups?.count;
+    const countText = found?.groups?.count;
+    if (!countIndices || countText === undefined) return [];
     const span = {
-      start: found.indices!.groups!.count[0],
-      end: found.indices!.groups!.count[1],
-      expectedText: found.groups!.count,
+      start: countIndices[0],
+      end: countIndices[1],
+      expectedText: countText,
     };
     if (
       !same(span, prior.span) ||
@@ -286,6 +297,7 @@ export function discoverPerItemBindings(before: any, recipe: any) {
     }
     const clause = parsed[0];
     if (
+      !clause ||
       clause.count.package ||
       clause.dose.package ||
       !clause.count.amount ||
@@ -335,10 +347,12 @@ export function discoverPerItemBindings(before: any, recipe: any) {
 
 export function isIndependentPerItemStep(recipe: any, selected: any, text: string, before?: any) {
   const parsed = candidates(recipe, text);
+  const [firstParsed] = parsed;
   if (
     parsed.length === 1 &&
-    parsed[0].count.id !== selected.id &&
-    parsed[0].dose.id !== selected.id
+    firstParsed &&
+    firstParsed.count.id !== selected.id &&
+    firstParsed.dose.id !== selected.id
   )
     return true;
   const matches = stepsOf(recipe).filter((step) => step.text === text);

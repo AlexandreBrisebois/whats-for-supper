@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Infrastructure;
 using RecipeApi.Services;
+using RecipeApi.Tests.Infrastructure;
 using Xunit;
 using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
@@ -20,7 +21,7 @@ public partial class OnlineRecoveryPostgresTests
         await Assert.ThrowsAsync<RecoveryBusyException>(() => gate.EnterAsync(RecoveryAccess.Write, default));
         Assert.Equal(42, await gate.RunMaintenanceAsync(operation, candidate, hash, async token =>
         {
-            var assemblyHash = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(typeof(RecoveryBoundary).Assembly.Location)));
+            var assemblyHash = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(typeof(RecoveryBoundary).Assembly.Location, token)));
             gate.ValidateMaintenanceInvocation(operation, candidate, assemblyHash);
             Assert.Throws<RecoveryBusyException>(() => gate.ValidateMaintenanceInvocation(Guid.NewGuid(), candidate, assemblyHash));
             Assert.Throws<RecoveryBusyException>(() => gate.ValidateMaintenanceInvocation(operation, new string('b', 40), assemblyHash));
@@ -46,7 +47,7 @@ public partial class OnlineRecoveryPostgresTests
             var (operation, candidate, marker, hash) = await OperatorMarker(roots);
             await gate.RunMaintenanceAsync(operation, candidate, hash, async token =>
             {
-                if (remove) File.Delete(marker); else await File.AppendAllTextAsync(marker, " ");
+                if (remove) File.Delete(marker); else await File.AppendAllTextAsync(marker, " ", token);
                 await Assert.ThrowsAsync<RecoveryBusyException>(() => gate.EnterAsync(RecoveryAccess.Write, token));
                 await Assert.ThrowsAsync<RecoveryBusyException>(() => gate.EnterAsync(RecoveryAccess.Publish, token));
                 return 0;
@@ -70,7 +71,7 @@ public partial class OnlineRecoveryPostgresTests
             {
                 await release.Task;
                 await Assert.ThrowsAsync<RecoveryBusyException>(() => gate.EnterAsync(RecoveryAccess.Write, default));
-            });
+            }, CancellationToken.None);
             throw new IOException("Controlled operator interruption");
         }));
         release.SetResult(); await retired!;
@@ -132,11 +133,12 @@ public partial class OnlineRecoveryPostgresTests
         var foreignDatabase = "wfs_recovery_operator_canary_" + Guid.NewGuid().ToString("N");
         try
         {
-            await new Npgsql.NpgsqlCommand($"CREATE DATABASE {foreignDatabase}", admin).ExecuteNonQueryAsync();
+            await PostgresScript.CreateDatabaseAsync(admin, foreignDatabase);
             var settings = new Npgsql.NpgsqlConnectionStringBuilder(connection) { Database = foreignDatabase };
             await using var foreign = new Npgsql.NpgsqlConnection(settings.ConnectionString);
             await foreign.OpenAsync();
-            await new Npgsql.NpgsqlCommand("SELECT pg_advisory_lock(244005)", foreign).ExecuteNonQueryAsync();
+            await using (var lockCmd = new Npgsql.NpgsqlCommand("SELECT pg_advisory_lock(244005)", foreign))
+                await lockCmd.ExecuteNonQueryAsync();
             await gate.RunMaintenanceAsync(operation, candidate, hash, async token =>
             {
                 var db = scope.ServiceProvider.GetRequiredService<RecipeApi.Data.RecipeDbContext>();
@@ -152,13 +154,14 @@ public partial class OnlineRecoveryPostgresTests
                 var assemblyHash = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(typeof(RecoveryBoundary).Assembly.Location, token)));
                 Assert.Throws<RecoveryBusyException>(() => gate.ValidateMaintenanceInvocation(operation, candidate, assemblyHash));
                 await Assert.ThrowsAsync<RecoveryBusyException>(() => gate.EnterAsync(RecoveryAccess.Write, token));
-                Assert.Equal(1, (int)(await new Npgsql.NpgsqlCommand("SELECT 1", foreign).ExecuteScalarAsync(token))!);
+                await using var ping = new Npgsql.NpgsqlCommand("SELECT 1", foreign);
+                Assert.Equal(1, (int)(await ping.ExecuteScalarAsync(token))!);
                 return 0;
             });
         }
         finally
         {
-            await new Npgsql.NpgsqlCommand($"DROP DATABASE IF EXISTS {foreignDatabase} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, foreignDatabase);
             File.Delete(marker);
         }
     }

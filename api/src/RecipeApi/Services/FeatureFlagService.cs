@@ -28,25 +28,6 @@ public sealed class FeatureFlagRegistry
 
     public IEnumerable<FeatureFlagDefinition> All => _definitions.Values;
     public FeatureFlagDefinition? Get(string key) => _definitions.GetValueOrDefault(key);
-
-    private static FeatureFlagDefinition Create(
-        string key, string environmentVariable, string owner, string displayName, string description,
-        DateOnly introducedOn, string graduationCriterion, IConfiguration configuration,
-        ILogger<FeatureFlagRegistry> logger)
-    {
-        var raw = configuration[environmentVariable];
-        var normalized = raw?.Trim().ToLowerInvariant();
-        var mode = normalized switch
-        {
-            "opt-in" => FeatureFlagMode.OptIn,
-            "on" => FeatureFlagMode.On,
-            "off" or null or "" => FeatureFlagMode.Off,
-            _ => FeatureFlagMode.Off
-        };
-        if (normalized is not (null or "" or "off" or "opt-in" or "on"))
-            logger.LogWarning("Invalid deployment mode for feature flag {FeatureFlagKey}; using off.", key);
-        return new(key, environmentVariable, owner, displayName, description, introducedOn, graduationCriterion, mode);
-    }
 }
 
 public sealed class FeatureFlagService(IClock clock, RecipeDbContext db, FeatureFlagRegistry registry)

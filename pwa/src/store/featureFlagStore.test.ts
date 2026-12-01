@@ -41,10 +41,10 @@ describe('featureFlagStore mutations', () => {
     vi.mocked(updateFeatureFlag).mockReturnValueOnce(request.promise);
     const save = useFeatureFlagStore.getState().setEnabled(key, true);
     expect(useFeatureFlagStore.getState().pending[key]).toBe(true);
-    expect(useFeatureFlagStore.getState().flags[key].enabled).toBe(false);
+    expect(useFeatureFlagStore.getState().flags[key]?.enabled).toBe(false);
     request.resolve(flag(true));
     expect(await save).toBe(true);
-    expect(useFeatureFlagStore.getState().flags[key].enabled).toBe(true);
+    expect(useFeatureFlagStore.getState().flags[key]?.enabled).toBe(true);
     expect(useFeatureFlagStore.getState().pending[key]).toBe(false);
   });
 
@@ -60,11 +60,11 @@ describe('featureFlagStore mutations', () => {
     const newSave = useFeatureFlagStore.getState().setEnabled(key, true);
     oldRequest.resolve(flag(true));
     expect(await oldSave).toBe(false);
-    expect(useFeatureFlagStore.getState().flags[key].enabled).toBe(false);
+    expect(useFeatureFlagStore.getState().flags[key]?.enabled).toBe(false);
     expect(useFeatureFlagStore.getState().pending[key]).toBe(true);
     newRequest.resolve(flag(true));
     expect(await newSave).toBe(true);
-    expect(useFeatureFlagStore.getState().flags[key].enabled).toBe(true);
+    expect(useFeatureFlagStore.getState().flags[key]?.enabled).toBe(true);
   });
 
   it('discards an old response after switching away and back to the same member', async () => {
@@ -75,7 +75,7 @@ describe('featureFlagStore mutations', () => {
     await useFeatureFlagStore.getState().load(memberA);
     request.resolve(flag(true));
     expect(await save).toBe(false);
-    expect(useFeatureFlagStore.getState().flags[key].enabled).toBe(false);
+    expect(useFeatureFlagStore.getState().flags[key]?.enabled).toBe(false);
   });
 
   it.each([500, 409])('discards a previous member error with status %s', async (status) => {
@@ -97,7 +97,7 @@ describe('featureFlagStore mutations', () => {
     vi.mocked(getFeatureFlags).mockResolvedValueOnce([{ key, mode: 'off', enabled: false }]);
     expect(await useFeatureFlagStore.getState().setEnabled(key, true)).toBe(false);
     expect(useFeatureFlagStore.getState().pending[key]).toBe(false);
-    expect(useFeatureFlagStore.getState().flags[key].mode).toBe('off');
+    expect(useFeatureFlagStore.getState().flags[key]?.mode).toBe('off');
     await useFeatureFlagStore.getState().refresh();
     vi.mocked(updateFeatureFlag).mockResolvedValueOnce(flag(true));
     expect(await useFeatureFlagStore.getState().setEnabled(key, true)).toBe(true);

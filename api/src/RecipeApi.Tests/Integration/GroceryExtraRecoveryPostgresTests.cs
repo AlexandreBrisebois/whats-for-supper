@@ -15,7 +15,7 @@ using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime
+public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = $"wfs_grocery_extra_recovery_{Guid.NewGuid():N}";
     private readonly string backup = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
@@ -30,13 +30,13 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         settings.Database = database;
         await using var sql = new NpgsqlConnection(settings.ConnectionString);
         await sql.OpenAsync();
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-        await new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")), sql).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
         app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
         {
             ["Tests:PostgresConnectionString"] = settings.ConnectionString,
@@ -52,11 +52,25 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime
         if (app is not null) await app.DisposeAsync();
         if (admin is not null)
         {
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
             await admin.DisposeAsync();
+            admin = null!;
         }
         if (Directory.Exists(backup)) Directory.Delete(backup, true);
         if (Directory.Exists(liveRoot)) Directory.Delete(liveRoot, true);
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    private void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        admin?.Dispose();
+        admin = null!;
     }
 
     [LinuxPostgresFact]

@@ -4,17 +4,15 @@ using Moq;
 using Npgsql;
 using RecipeApi.Data;
 using RecipeApi.Dto;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Integration.Fixtures;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
 /// <summary>Isolated PostgreSQL coverage for Task 3 database lexical retrieval.</summary>
-public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
+public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposable
 {
     private const string ConnectionVariable = "WFS_TEST_POSTGRES_CONNECTION";
     private readonly string _databaseName = $"wfs_lexical_{Guid.NewGuid():N}";
@@ -27,13 +25,13 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
         _connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ConnectionVariable)) { Pooling = false };
         _admin = new NpgsqlConnection(_connection.ConnectionString);
         await _admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {_databaseName}", _admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(_admin, _databaseName);
         _connection.Database = _databaseName;
         _db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(_connection.ConnectionString).Options);
 
         await using var schemaConnection = new NpgsqlConnection(_connection.ConnectionString);
         await schemaConnection.OpenAsync();
-        await new NpgsqlCommand(ReadDatabaseFile("schema.sql"), schemaConnection).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(schemaConnection, ReadDatabaseFile("schema.sql"));
     }
 
     public async Task DisposeAsync()
@@ -42,9 +40,22 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
         if (_admin is not null)
         {
             if (_admin.State == System.Data.ConnectionState.Open)
-                await new NpgsqlCommand($"DROP DATABASE IF EXISTS {_databaseName} WITH (FORCE)", _admin).ExecuteNonQueryAsync();
+                await PostgresScript.DropDatabaseAsync(_admin, _databaseName);
             await _admin.DisposeAsync();
         }
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        _db?.Dispose();
+        _admin?.Dispose();
     }
 
     [PostgresTheory]
@@ -99,9 +110,10 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
         { ["Tests:PostgresConnectionString"] = _connection.ConnectionString });
         using var client = factory.CreateClient();
-        using var saved = await client.PutAsync("/api/goto", System.Net.Http.Json.JsonContent.Create(new GoToListDto { Items =
+        using var payload = System.Net.Http.Json.JsonContent.Create(new GoToListDto { Items =
         [ new() { RecipeId = member.Id }, new() { RecipeId = hidden.Id }, new() { RecipeId = pending.Id },
-          new() { RecipeId = deleted.Id }, new() { RecipeId = Guid.NewGuid() } ] }));
+          new() { RecipeId = deleted.Id }, new() { RecipeId = Guid.NewGuid() } ] });
+        using var saved = await client.PutAsync("/api/goto", payload);
         saved.EnsureSuccessStatusCode();
         foreach (var discovery in new[] { false, true })
         {
@@ -166,7 +178,7 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
     {
         await using var connection = new NpgsqlConnection(_connection.ConnectionString);
         await connection.OpenAsync();
-        await new NpgsqlCommand("""
+        await using var seedCommand = new NpgsqlCommand("""
             INSERT INTO recipes (id, rating, is_discoverable, is_vegetarian, is_ready, name)
             SELECT gen_random_uuid(), 0, TRUE, FALSE, TRUE, 'Candidate ' || series
             FROM generate_series(1, 100000) AS series;
@@ -178,7 +190,8 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
             FROM recipes;
             ANALYZE recipes;
             ANALYZE recipe_search_documents;
-            """, connection).ExecuteNonQueryAsync();
+            """, connection);
+        await seedCommand.ExecuteNonQueryAsync();
 
         await using var command = new NpgsqlCommand("""
             EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
@@ -207,9 +220,7 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
     public async Task SearchAsync_ReturnsDatabaseLexicalResults_WhenEmbeddingProviderFails()
     {
         var recipe = await SeedReadyDocumentAsync("Chicken soup", "[\"chicken\"]");
-        var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db));
-        var schedule = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, new Mock<IScheduleEventPublisher>().Object, grocery, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db), new SupperProjectionInvalidation(_db,new SystemClock(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
-        var service = new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), _db, schedule, new FailingEmbeddingProvider(), lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: SearchOptions());
+        var service = new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), _db, new FailingEmbeddingProvider(), lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: SearchOptions());
 
         var response = await service.SearchAsync(new RecipeSearchRequestDto { Query = "chicken" });
 
@@ -460,9 +471,7 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime
 
     private RecipeSearchService CreateService(IEmbeddingProvider provider, int candidateLimit = 50, bool semanticEnabled = true)
     {
-        var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db));
-        var schedule = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, new Mock<IScheduleEventPublisher>().Object, grocery, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db), new SupperProjectionInvalidation(_db,new SystemClock(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
-        return new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), _db, schedule, provider, lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: SearchOptions(candidateLimit, semanticEnabled), continuationStore: new RecipeSearchContinuationStore(new SystemClock()));
+        return new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), _db, provider, lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: SearchOptions(candidateLimit, semanticEnabled), continuationStore: new RecipeSearchContinuationStore(new SystemClock()));
     }
 
     private static RecipeSearchRolloutOptions SearchOptions(int candidateLimit = 50, bool semanticEnabled = true) => new()

@@ -1,12 +1,5 @@
 import { test, expect } from './fixtures';
-import {
-  MOCK_IDS,
-  builders,
-  setupCommonRoutes,
-  currentMonday,
-  toDateStr,
-  mockSseWithRecipeReady,
-} from './mock-api';
+import { MOCK_IDS, builders, setupCommonRoutes, mockSseWithRecipeReady } from './mock-api';
 
 test.describe('Home Command Center — Optimistic UI Race Fix', () => {
   test.beforeEach(async ({ page }) => {
@@ -113,7 +106,7 @@ test.describe('Home Command Center — Optimistic UI Race Fix', () => {
     let assignCalled = false;
     await page.route(
       (url) => url.pathname.includes('/api/schedule/assign'),
-      async (route) => {
+      async () => {
         assignCalled = true;
       }
     );
@@ -218,7 +211,11 @@ test('ready Go-To shows tonight’s recipe before assignment responds and retain
   let committed = false;
   const readSchedule = () => {
     const schedule = builders.scheduleDays(0, calendar);
-    if (committed) schedule.days[0].recipe = recipe;
+    if (committed) {
+      const firstDay = schedule.days[0];
+      if (!firstDay) throw new Error('Expected first schedule day');
+      firstDay.recipe = recipe;
+    }
     return schedule;
   };
   await page.route(

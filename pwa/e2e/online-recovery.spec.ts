@@ -153,7 +153,9 @@ test('a refused pre-restore grocery check refreshes the generation before a deli
   };
   initialRows.decorate(schedule);
   const week = schedule.weekStartDate;
+  if (!week) throw new Error('Expected schedule.weekStartDate');
   const row = initialRows.snapshot(week).groceryItems[0];
+  if (!row) throw new Error('Expected initial grocery row');
   const oldEpoch = initialRows.snapshot(week).presentationEpoch;
   for (let index = 0; index < 8; index++) {
     expect(

@@ -5,7 +5,8 @@ function arrayBufferToBase64Url(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   let binary = '';
   for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
+    const byte = bytes[i];
+    if (byte !== undefined) binary += String.fromCharCode(byte);
   }
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -30,21 +31,6 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
   );
 }
 
-export function cookieOptions(secure: boolean) {
-  const maxAge = 60 * 60 * 24 * 365;
-  const domain = process.env.NEXT_PUBLIC_COOKIE_DOMAIN;
-
-  return {
-    name: 'h_access',
-    maxAge,
-    httpOnly: true,
-    sameSite: 'lax' as const,
-    secure,
-    path: '/',
-    ...(domain ? { domain } : {}),
-  };
-}
-
 export async function generateSecretToken(secret: string): Promise<string> {
   const key = await hmacKey(secret);
   const timestamp = Date.now().toString();
@@ -61,6 +47,7 @@ export async function validateSecretToken(
   const parts = token.split('.');
   if (parts.length !== 2) return false;
   const [timestamp, b64] = parts;
+  if (timestamp === undefined || b64 === undefined) return false;
   try {
     const key = await hmacKey(secret);
     const sigBytes = base64UrlToUint8Array(b64);

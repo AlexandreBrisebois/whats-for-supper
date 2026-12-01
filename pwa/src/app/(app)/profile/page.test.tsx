@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: state.push }) }));
 vi.mock('@/locales', () => ({
   t: (_key: string, fallback: string) => fallback,
   tWithVars: (_key: string, fallback: string, vars: Record<string, string>) =>
-    fallback.replace('{{name}}', vars.name),
+    fallback.replace('{{name}}', vars.name ?? ''),
 }));
 vi.mock('@/hooks/useFamily', () => ({ useFamily: () => state }));
 vi.mock('@/store/onboardingStore', () => ({

@@ -10,7 +10,10 @@ import {
 
 const week = '2026-05-04';
 const rows = builders.groceryItems(['Water mass', 'Water volume']);
-const [a, b] = rows.map((row) => row.rowId!);
+const [firstRow, secondRow] = rows;
+if (!firstRow?.rowId || !secondRow?.rowId) throw new Error('Expected two grocery row fixtures');
+const a = firstRow.rowId;
+const b = secondRow.rowId;
 const snapshot = (version: string, checks: Record<string, boolean>) => ({
   weekStartDate: week,
   groceryListVersion: version,

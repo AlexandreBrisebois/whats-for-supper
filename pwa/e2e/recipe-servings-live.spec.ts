@@ -51,7 +51,7 @@ test('real extraction persistence reaches the generated detail client and biling
       [320, 2],
       [1024, 1],
       [1024, 2],
-    ]) {
+    ] as const) {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`/recipes?open=${id}&reviewAmounts=true`);
       await page.addStyleTag({ content: `html { font-size: ${16 * scale}px !important; }` });

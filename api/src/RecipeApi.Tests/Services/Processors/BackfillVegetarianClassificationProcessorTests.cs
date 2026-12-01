@@ -1,4 +1,3 @@
-using Microsoft.Extensions.AI;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Processors;

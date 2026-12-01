@@ -27,7 +27,8 @@ describe('generic settings vocabulary authority guard', () => {
         fulfill,
         fallback: vi.fn(),
       } as unknown as Route);
-      const response = fulfill.mock.calls[0][0];
+      const response = fulfill.mock.calls[0]?.[0];
+      if (!response) throw new Error('Expected route.fulfill to be called');
       return { status: response.status, body: response.json ?? JSON.parse(response.body) };
     };
     const key = 'food_vocabulary_publication';

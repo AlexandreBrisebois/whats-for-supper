@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -8,11 +7,8 @@ using OpenAI;
 using System.ClientModel;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
-using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Agents;
-using RecipeApi.Services.Processors;
-using RecipeApi.Workflow;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -29,7 +25,6 @@ namespace RecipeApi.Tests.Manual;
 public class ManualAgentTests : IDisposable
 {
     private readonly IServiceProvider _services;
-    private readonly RecipeDbContext _db;
     private readonly ITestOutputHelper _output;
 
     // Change this to a recipe ID that exists in your local data directory
@@ -98,7 +93,6 @@ public class ManualAgentTests : IDisposable
         services.AddScoped<RecipeHeroAgent>();
 
         _services = services.BuildServiceProvider();
-        _db = _services.GetRequiredService<RecipeDbContext>();
     }
 
     [Fact(Skip = "Manual test - requires real Gemini API Key and Local DB")]

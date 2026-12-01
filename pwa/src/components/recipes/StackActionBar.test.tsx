@@ -5,7 +5,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import React from 'react';
 import { StackActionBar } from './StackActionBar';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
 
@@ -14,8 +13,8 @@ vi.mock('@/lib/api/recipes', () => ({
 }));
 
 vi.mock('@/locales', () => ({
-  t: (key: string, defaultValue: string) => defaultValue,
-  tWithVars: (key: string, defaultValue: string, vars: any) => {
+  t: (_key: string, defaultValue: string) => defaultValue,
+  tWithVars: (_key: string, defaultValue: string, vars: any) => {
     let result = defaultValue;
     if (vars) {
       Object.entries(vars).forEach(([k, v]) => {

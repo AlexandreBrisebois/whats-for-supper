@@ -115,15 +115,20 @@ test('prepares only captured Friday with six portions and Tuesday actual date; p
   const after = await read(page);
   expect(after.days[1]).toEqual(before.days[1]);
   expect(after.days[2]).toEqual(before.days[2]);
-  expect(after.days[4].occurrenceId).toBe(before.days[4].occurrenceId);
-  expect(after.days[4].preparation).toMatchObject({
+  const beforeDay = before.days[4];
+  const afterDay = after.days[4];
+  if (!beforeDay || !afterDay) throw new Error('Expected day 4 in schedule');
+  expect(afterDay.occurrenceId).toBe(beforeDay.occurrenceId);
+  expect(afterDay.preparation).toMatchObject({
     preparedOn: '2026-05-05',
     servings: 6,
     portionContext: 'dated',
   });
   expect(writes).toHaveLength(1);
-  expect(writes[0].url).toContain('/day/2026-05-08/prepare');
-  expect(writes[0].body.expectedOccurrenceId).toBe(before.days[4].occurrenceId);
+  const firstWrite = writes[0];
+  if (!firstWrite) throw new Error('Expected recorded prepare write');
+  expect(firstWrite.url).toContain('/day/2026-05-08/prepare');
+  expect(firstWrite.body.expectedOccurrenceId).toBe(beforeDay.occurrenceId);
   await expect(page.getByTestId('cooks-mode-overlay')).toHaveCount(0);
   // One browser boundary owns physical dismissal and the interactive parent.
   await expect(page.getByTestId('recipe-detail-sheet')).not.toHaveAttribute('inert');
@@ -403,12 +408,13 @@ for (const appLocale of ['en', 'fr'] as const) {
               ] as HTMLElement[];
               const values = nodes.map((node) => {
                 const style = getComputedStyle(node);
-                return [parseFloat(style.fontSize), parseFloat(style.lineHeight)];
+                return [parseFloat(style.fontSize), parseFloat(style.lineHeight)] as const;
               });
               nodes.forEach((node, index) => {
-                node.style.fontSize = `${values[index][0] * 2}px`;
-                if (Number.isFinite(values[index][1]))
-                  node.style.lineHeight = `${values[index][1] * 2}px`;
+                const pair = values[index];
+                if (!pair) return;
+                node.style.fontSize = `${pair[0] * 2}px`;
+                if (Number.isFinite(pair[1])) node.style.lineHeight = `${pair[1] * 2}px`;
               });
             });
           if (surface === 'recovery')

@@ -1,4 +1,3 @@
-import path from 'path';
 import fs from 'fs';
 import { test, expect } from './fixtures';
 import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';

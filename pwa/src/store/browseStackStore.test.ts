@@ -56,7 +56,7 @@ describe('browseStackStore — setRecipes', () => {
     useBrowseStackStore.getState().setRecipes([makeRecipe('r3')]);
     const { recipes } = useBrowseStackStore.getState();
     expect(recipes).toHaveLength(1);
-    expect(recipes[0].id).toBe('r3');
+    expect(recipes[0]?.id).toBe('r3');
   });
 
   it('can replace with an empty array', () => {
@@ -72,20 +72,20 @@ describe('browseStackStore — appendRecipes', () => {
     useBrowseStackStore.getState().appendRecipes([makeRecipe('r3'), makeRecipe('r4')]);
     const { recipes } = useBrowseStackStore.getState();
     expect(recipes).toHaveLength(4);
-    expect(recipes[2].id).toBe('r3');
-    expect(recipes[3].id).toBe('r4');
+    expect(recipes[2]?.id).toBe('r3');
+    expect(recipes[3]?.id).toBe('r4');
   });
 
   it('appends to an empty array', () => {
     useBrowseStackStore.getState().appendRecipes([makeRecipe('r1')]);
     expect(useBrowseStackStore.getState().recipes).toHaveLength(1);
-    expect(useBrowseStackStore.getState().recipes[0].id).toBe('r1');
+    expect(useBrowseStackStore.getState().recipes[0]?.id).toBe('r1');
   });
 
   it('preserves existing recipes when appending', () => {
     useBrowseStackStore.getState().setRecipes([makeRecipe('r1')]);
     useBrowseStackStore.getState().appendRecipes([makeRecipe('r2')]);
-    expect(useBrowseStackStore.getState().recipes[0].id).toBe('r1');
+    expect(useBrowseStackStore.getState().recipes[0]?.id).toBe('r1');
   });
 
   it('deduplicates appended recipe ids', () => {

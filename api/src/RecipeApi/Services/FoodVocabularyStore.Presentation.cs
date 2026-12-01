@@ -43,6 +43,7 @@ public sealed partial class FoodVocabularyStore
 
     // Acquire after the recovery publication lease, before recipe/week locks.
     // A separate connection keeps the snapshot lock across ordinary read queries.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Ownership transfers to the returned PresentationLease; failure paths dispose asynchronously in finally.")]
     internal async Task<IAsyncDisposable> EnterPresentationLockAsync(bool write, CancellationToken ct)
     {
         if (!db.Database.IsNpgsql())
@@ -50,22 +51,28 @@ public sealed partial class FoodVocabularyStore
             await PresentationGate.WaitAsync(ct);
             return new MemoryPresentationLease();
         }
-        var connection = new NpgsqlConnection(db.Database.GetConnectionString());
+        NpgsqlConnection? connection = new NpgsqlConnection(db.Database.GetConnectionString());
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
         try
         {
             await connection.OpenAsync(deadline.Token);
-            await using var command = new NpgsqlCommand(write ? "SELECT pg_advisory_lock(244003)" : "SELECT pg_advisory_lock_shared(244003)", connection);
+            await using var command = write
+                ? new NpgsqlCommand("SELECT pg_advisory_lock(244003)", connection)
+                : new NpgsqlCommand("SELECT pg_advisory_lock_shared(244003)", connection);
             await command.ExecuteNonQueryAsync(deadline.Token);
-            return new PresentationLease(connection);
+            var lease = new PresentationLease(connection);
+            connection = null;
+            return lease;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            await connection.DisposeAsync();
             throw new RecoveryBusyException("Household presentation is coordinating a correction; retry after five seconds.");
         }
-        catch { await connection.DisposeAsync(); throw; }
+        finally
+        {
+            if (connection is not null) await connection.DisposeAsync();
+        }
     }
     private static readonly SemaphoreSlim PresentationGate = new(1, 1);
     private sealed class MemoryPresentationLease : IAsyncDisposable
@@ -76,7 +83,11 @@ public sealed partial class FoodVocabularyStore
     {
         public async ValueTask DisposeAsync()
         {
-            try { await new NpgsqlCommand("SELECT pg_advisory_unlock_all()", connection).ExecuteNonQueryAsync(); }
+            try
+            {
+                await using var command = new NpgsqlCommand("SELECT pg_advisory_unlock_all()", connection);
+                await command.ExecuteNonQueryAsync();
+            }
             finally { await connection.DisposeAsync(); }
         }
     }

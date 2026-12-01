@@ -327,9 +327,11 @@ for (const locale of ['en', 'fr'] as const) {
       await page.getByTestId('profile-dropdown-toggle').click();
       const list = page.getByTestId('profile-dropdown-menu');
       expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-      await page.getByTestId(`profile-dropdown-option-${household[0].id}`).focus();
-      for (let index = 0; index < household.length; index++) {
-        const choice = page.getByTestId(`profile-dropdown-option-${household[index].id}`);
+      const firstMember = household[0];
+      if (!firstMember) throw new Error('Expected household members');
+      await page.getByTestId(`profile-dropdown-option-${firstMember.id}`).focus();
+      for (const [index, member] of household.entries()) {
+        const choice = page.getByTestId(`profile-dropdown-option-${member.id}`);
         await expect(choice).toBeFocused();
         const visible = await choice.evaluate((el) => {
           const box = el.getBoundingClientRect();

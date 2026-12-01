@@ -59,7 +59,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
       const snapshot = useWeekStore.getState().schedule;
       const from = snapshot.findIndex((item) => item._uiId === day._uiId);
       const to = from + direction;
-      if (from < 0 || to < 0 || to >= snapshot.length || !snapshot[from].recipe?.id) return;
+      if (from < 0 || to < 0 || to >= snapshot.length || !snapshot[from]?.recipe?.id) return;
       const focusOwner = document.activeElement;
       useWeekStore.getState().reorderLocally(from, to, snapshot);
       useWeekStore.getState().commitMove(from, to, snapshot);

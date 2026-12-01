@@ -410,7 +410,10 @@ function mixedAmountText(amount: any, numerator: number, denominator: number) {
 // Exact terminating decimal for an existing annotation only; other role formatting stays unchanged.
 function annotationAmountText(text: string) {
   if (!/^\d+\/\d+$/.test(text)) return text;
-  const [n, d] = text.split('/').map(BigInt);
+  const [nText, dText] = text.split('/');
+  if (!nText || !dText) return text;
+  const n = BigInt(nText);
+  const d = BigInt(dText);
   let remainder = n % d,
     digits = '';
   while (remainder !== 0n && digits.length < 256) {
@@ -451,9 +454,10 @@ export function packageProjectedQuantity(row: any, target: number | null, basis:
       return { n, d };
     };
     const range = text.split('–');
-    return range.length === 1
+    const [minText, maxText] = range;
+    return range.length === 1 || minText === undefined || maxText === undefined
       ? { kind: 'scalar', value: rational(text) }
-      : { kind: 'range', min: rational(range[0]), max: rational(range[1]) };
+      : { kind: 'range', min: rational(minText), max: rational(maxText) };
   } catch {
     return null;
   }

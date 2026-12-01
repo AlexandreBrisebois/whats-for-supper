@@ -393,6 +393,13 @@ describe('CooksMode', () => {
           },
         ],
       };
+      const firstSection = recipe.instructionSections[0];
+      const firstStep = firstSection?.steps[0];
+      const secondStep = firstSection?.steps[1];
+      expect(firstSection).toBeDefined();
+      expect(firstStep).toBeDefined();
+      expect(secondStep).toBeDefined();
+      if (!firstSection || !firstStep || !secondStep) return;
       const newer = {
         ...recipe,
         contentRevision: 'newer',
@@ -405,17 +412,16 @@ describe('CooksMode', () => {
         ],
         instructionSections: [
           {
-            ...recipe.instructionSections[0],
-            steps: [
-              { ...recipe.instructionSections[0].steps[0], text: 'Authoritative saved wording.' },
-              recipe.instructionSections[0].steps[1],
-            ],
+            ...firstSection,
+            steps: [{ ...firstStep, text: 'Authoritative saved wording.' }, secondStep],
           },
         ],
       };
       getRecipeMock.mockResolvedValue(recipe);
       render(<CooksMode recipe={{ id: recipe.id, name: 'Pasta', image: '' }} onClose={vi.fn()} />);
       const salt = (await screen.findAllByTestId('ingredient-toggle'))[1];
+      expect(salt).toBeDefined();
+      if (!salt) return;
       fireEvent.click(salt);
       fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
       if (outcome === 'refreshed-conflict') {
@@ -560,7 +566,10 @@ describe('CooksMode', () => {
         />
       );
       const checks = await screen.findAllByTestId('ingredient-toggle');
-      fireEvent.click(checks[1]);
+      const secondCheck = checks[1];
+      expect(secondCheck).toBeDefined();
+      if (!secondCheck) return;
+      fireEvent.click(secondCheck);
       fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
       fireEvent.click(screen.getByTestId('cooks-mode-edit-step'));
       fireEvent.change(screen.getByRole('textbox'), { target: { value: draft } });
@@ -613,10 +622,14 @@ describe('CooksMode', () => {
         expect(screen.getByTestId('cooks-mode-instructions')).toHaveTextContent(draft);
         expect(screen.getByText('Step saved')).toHaveAttribute('aria-live', 'polite');
         expect(updateRecipeMock).toHaveBeenCalledTimes(outcome === 'unchanged' ? 2 : 1);
-        if (outcome === 'unchanged')
-          expect(getRecipeMock.mock.invocationCallOrder[1]).toBeLessThan(
-            updateRecipeMock.mock.invocationCallOrder[1]
-          );
+        if (outcome === 'unchanged') {
+          const readOrder = getRecipeMock.mock.invocationCallOrder[1];
+          const updateOrder = updateRecipeMock.mock.invocationCallOrder[1];
+          expect(readOrder).toBeDefined();
+          expect(updateOrder).toBeDefined();
+          if (readOrder === undefined || updateOrder === undefined) return;
+          expect(readOrder).toBeLessThan(updateOrder);
+        }
       }
       fireEvent.click(screen.getByTestId('cooks-mode-step-prev'));
       expect(screen.getAllByTestId('ingredient-toggle')[1]).toHaveAttribute('aria-checked', 'true');
@@ -975,7 +988,7 @@ describe('CooksMode', () => {
       expect(screen.getByTestId('cooks-mode-step-text')).toHaveTextContent('Serve.');
       fireEvent.click(screen.getByRole('button', { name: 'Mark recipe as cooked' }));
       await waitFor(() => expect(preparationMocks.prepareSupper).toHaveBeenCalledTimes(2));
-      expect(preparationMocks.prepareSupper.mock.calls[1][1]).toMatchObject({
+      expect(preparationMocks.prepareSupper.mock.calls[1]?.[1]).toMatchObject({
         expectedOccurrenceId: context.occurrenceId,
         expectedPlanToken: 'current-plan',
         expectedServingVersion: 'current-source',
@@ -1029,7 +1042,10 @@ describe('CooksMode', () => {
         onClose={vi.fn()}
       />
     );
-    fireEvent.click((await screen.findAllByTestId('ingredient-toggle'))[0]);
+    const [firstToggle] = await screen.findAllByTestId('ingredient-toggle');
+    expect(firstToggle).toBeDefined();
+    if (!firstToggle) return;
+    fireEvent.click(firstToggle);
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     fireEvent.click(screen.getByRole('button', { name: 'Mark recipe as cooked' }));
     await screen.findByRole('alert');
@@ -1342,7 +1358,10 @@ describe('CooksMode', () => {
           onClose={vi.fn()}
         />
       );
-      fireEvent.click((await screen.findAllByTestId('ingredient-toggle'))[0]);
+      const [firstToggle] = await screen.findAllByTestId('ingredient-toggle');
+      expect(firstToggle).toBeDefined();
+      if (!firstToggle) return;
+      fireEvent.click(firstToggle);
       fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
       expect(await screen.findByText('Add 400 g pasta.')).toBeVisible();
       fireEvent.click(screen.getByTestId('cooks-mode-report-steps'));
@@ -1435,7 +1454,10 @@ describe('CooksMode', () => {
       });
       resolveRecipeImportIssueMock.mockResolvedValue(updated);
       render(<CooksMode recipe={{ id: recipe.id, name: 'Pasta', image: '' }} onClose={vi.fn()} />);
-      fireEvent.click((await screen.findAllByTestId('ingredient-toggle'))[1]);
+      const secondToggle = (await screen.findAllByTestId('ingredient-toggle'))[1];
+      expect(secondToggle).toBeDefined();
+      if (!secondToggle) return;
+      fireEvent.click(secondToggle);
       fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
       expect(await screen.findByText('Add 200 g pasta.')).toBeVisible();
       fireEvent.click(screen.getByTestId('cooks-mode-report-steps'));
@@ -1580,7 +1602,10 @@ describe('CooksMode', () => {
       expect(screen.getByTestId('cooking-quantities-available')).toBeVisible();
       getIngredientProjectionMock.mockResolvedValue(projected('newest', 600));
       fireEvent.click(screen.getByRole('button', { name: 'Refresh quantities' }));
-      fireEvent.click((await screen.findAllByTestId('ingredient-toggle'))[0]);
+      const [firstToggle] = await screen.findAllByTestId('ingredient-toggle');
+      expect(firstToggle).toBeDefined();
+      if (!firstToggle) return;
+      fireEvent.click(firstToggle);
       expect(screen.getByText('600 g pasta')).toBeVisible();
       fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
       expect(await screen.findByText('Add 600 g pasta.')).toBeVisible();
@@ -1665,7 +1690,10 @@ describe('CooksMode', () => {
           onClose={vi.fn()}
         />
       );
-      fireEvent.click((await screen.findAllByTestId('ingredient-toggle'))[0]);
+      const [firstToggle] = await screen.findAllByTestId('ingredient-toggle');
+      expect(firstToggle).toBeDefined();
+      if (!firstToggle) return;
+      fireEvent.click(firstToggle);
       fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
       expect(await screen.findByText('Add 400 g pasta.')).toBeVisible();
       getIngredientProjectionMock.mockResolvedValue(projected('middle', 500));
@@ -1746,7 +1774,10 @@ describe('CooksMode', () => {
         onClose={vi.fn()}
       />
     );
-    fireEvent.click((await screen.findAllByTestId('ingredient-toggle'))[0]);
+    const [firstToggle] = await screen.findAllByTestId('ingredient-toggle');
+    expect(firstToggle).toBeDefined();
+    if (!firstToggle) return;
+    fireEvent.click(firstToggle);
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     fireEvent.click(screen.getByTestId('single-page-edit-step-1'));
     const edit = screen.getByRole('textbox');
@@ -1810,7 +1841,10 @@ describe('CooksMode', () => {
     });
     const onClose = vi.fn();
     render(<CooksMode recipe={{ id, name: 'Pasta', image: '/pasta.jpg' }} onClose={onClose} />);
-    fireEvent.click((await screen.findAllByTestId('ingredient-toggle'))[0]);
+    const [firstToggle] = await screen.findAllByTestId('ingredient-toggle');
+    expect(firstToggle).toBeDefined();
+    if (!firstToggle) return;
+    fireEvent.click(firstToggle);
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     act(() => usePlannerStore.getState().setCookProgress(id, 2));
     const surface = screen.getByTestId('cooks-mode-instructions');
@@ -2263,7 +2297,9 @@ describe('CooksMode', () => {
     render(
       <CooksMode recipe={{ id, name: 'Pasta', image: '' }} onClose={vi.fn()} onCooked={onCooked} />
     );
-    const ingredient = (await screen.findAllByTestId('ingredient-toggle'))[0];
+    const [ingredient] = await screen.findAllByTestId('ingredient-toggle');
+    expect(ingredient).toBeDefined();
+    if (!ingredient) return;
     fireEvent.click(ingredient);
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     const scroll = screen.getByTestId('cooks-mode-instructions');
@@ -2511,7 +2547,9 @@ describe('CooksMode', () => {
       />
     );
 
-    const firstIngredient = (await screen.findAllByTestId('ingredient-toggle'))[0];
+    const [firstIngredient] = await screen.findAllByTestId('ingredient-toggle');
+    expect(firstIngredient).toBeDefined();
+    if (!firstIngredient) return;
     fireEvent.click(firstIngredient);
 
     const reportAction = screen.getByRole('button', { name: 'Report issue with ingredients' });
@@ -2839,7 +2877,9 @@ describe('CooksMode', () => {
     );
 
     const toggles = await screen.findAllByTestId('ingredient-toggle');
-    const first = toggles[0];
+    const [first] = toggles;
+    expect(first).toBeDefined();
+    if (!first) return;
 
     expect(first).toHaveAttribute('aria-checked', 'false');
 

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -106,7 +105,7 @@ public sealed class UrlCaptureRecoveryPostgresTests
         var database = $"wfs_url_capture_{Guid.NewGuid():N}";
         await using var admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         try
         {
             settings.Database = database;
@@ -114,7 +113,7 @@ public sealed class UrlCaptureRecoveryPostgresTests
             await connection.OpenAsync();
             var root = new DirectoryInfo(AppContext.BaseDirectory);
             while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "api", "database"))) root = root.Parent;
-            await new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root!.FullName, "api", "database", "schema.sql")), connection).ExecuteNonQueryAsync();
+            await PostgresScript.ExecuteAsync(connection, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "api", "database", "schema.sql")));
             await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
             {
                 ["Tests:PostgresConnectionString"] = settings.ConnectionString,
@@ -137,18 +136,24 @@ public sealed class UrlCaptureRecoveryPostgresTests
             await UrlCaptureRecoveryTests.WriteWorkflowAsync(scope.ServiceProvider);
 
             // A genuine relational write rejection must roll back graph replacement, retaining recovery.
-            await new NpgsqlCommand("""
+            await using (var rejectCmd = new NpgsqlCommand("""
                 CREATE FUNCTION reject_url_task() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
                   IF NEW.task_name = 'acquire' THEN RAISE EXCEPTION 'injected task persistence failure'; END IF;
                   RETURN NEW; END $$;
                 CREATE TRIGGER reject_url_task BEFORE INSERT ON workflow_tasks FOR EACH ROW EXECUTE FUNCTION reject_url_task();
-                """, connection).ExecuteNonQueryAsync();
+                """, connection))
+            {
+                await rejectCmd.ExecuteNonQueryAsync();
+            }
             using var rejected = await client.PostAsync($"/api/captures/failures/{workflowId}/retry", null);
             Assert.Equal(HttpStatusCode.InternalServerError, rejected.StatusCode);
             Assert.Contains(recipeId.ToString(), await client.GetStringAsync("/api/captures/failures"));
             db.ChangeTracker.Clear();
             Assert.Single((await db.WorkflowInstances.Include(w => w.Tasks).SingleAsync()).Tasks);
-            await new NpgsqlCommand("DROP TRIGGER reject_url_task ON workflow_tasks; DROP FUNCTION reject_url_task();", connection).ExecuteNonQueryAsync();
+            await using (var dropTriggerCmd = new NpgsqlCommand("DROP TRIGGER reject_url_task ON workflow_tasks; DROP FUNCTION reject_url_task();", connection))
+            {
+                await dropTriggerCmd.ExecuteNonQueryAsync();
+            }
 
             // The server commits, then the caller loses the acknowledgement. Reread must prevent replay.
             var fault = new LostCommitAcknowledgement();
@@ -197,11 +202,14 @@ public sealed class UrlCaptureRecoveryPostgresTests
 
             // Initial database failure cannot commit only the recipe without its recovery workflow.
             var recipesBefore = await db.Recipes.IgnoreQueryFilters().CountAsync();
-            await new NpgsqlCommand("""
+            await using (var rejectWorkflowCmd = new NpgsqlCommand("""
                 CREATE FUNCTION reject_url_workflow() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
                   RAISE EXCEPTION 'injected initialization persistence failure'; END $$;
                 CREATE TRIGGER reject_url_workflow BEFORE INSERT ON workflow_instances FOR EACH ROW EXECUTE FUNCTION reject_url_workflow();
-                """, connection).ExecuteNonQueryAsync();
+                """, connection))
+            {
+                await rejectWorkflowCmd.ExecuteNonQueryAsync();
+            }
             using var notAccepted = await client.PostAsJsonAsync("/api/recipes/capture-url", new { url = "https://example.com/rejected" });
             Assert.Equal(HttpStatusCode.InternalServerError, notAccepted.StatusCode);
             Assert.Equal(recipesBefore, await db.Recipes.IgnoreQueryFilters().CountAsync());
@@ -209,7 +217,7 @@ public sealed class UrlCaptureRecoveryPostgresTests
         }
         finally
         {
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
         }
     }
 

@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { t } from '@/locales';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
 
 import { DiscoveryToggleCard } from './DiscoveryToggleCard';

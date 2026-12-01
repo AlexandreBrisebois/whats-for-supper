@@ -991,7 +991,12 @@ test.describe('Recipes Search Page', () => {
         const cards = results.map((recipe) =>
           page.getByTestId('browse-list-recipe-card').filter({ hasText: recipe.name })
         );
-        await expect(cards[0]).toBeVisible();
+        const [firstCard, secondCard] = cards;
+        const [firstName, secondName] = names;
+        if (!firstCard || !secondCard || !firstName || !secondName) {
+          throw new Error('Expected two recipe cards and names');
+        }
+        await expect(firstCard).toBeVisible();
         await expect(page.getByTestId('browse-list-recipe-card')).toHaveCount(hasTopPick ? 3 : 2);
         if (hasTopPick) {
           await expect(page.getByTestId('browse-list-recipe-card').first()).toContainText(
@@ -1000,9 +1005,9 @@ test.describe('Recipes Search Page', () => {
           await expect(page.getByText('Name matches your search')).toHaveCount(0);
           await expect(page.getByTestId('top-pick-feeling-lucky')).toHaveCount(0);
         }
-        await expect(cards[0].getByTestId('recipe-import-issue-status-reported')).toBeVisible();
+        await expect(firstCard.getByTestId('recipe-import-issue-status-reported')).toBeVisible();
         await expect(
-          cards[1].getByTestId('recipe-import-issue-status-readyToReview')
+          secondCard.getByTestId('recipe-import-issue-status-readyToReview')
         ).toBeVisible();
         const measure = (card: Locator) =>
           card.evaluate((element) => {
@@ -1064,7 +1069,7 @@ test.describe('Recipes Search Page', () => {
           for (const card of cards) await expect.poll(() => measure(card)).toEqual(expected);
         } finally {
           await testInfo.attach('search-card-geometry', {
-            body: JSON.stringify(await measure(cards[0])),
+            body: JSON.stringify(await measure(firstCard)),
             contentType: 'application/json',
           });
           await testInfo.attach('search-synthetic', {
@@ -1074,15 +1079,15 @@ test.describe('Recipes Search Page', () => {
         }
         const before = searchCount;
         const url = page.url();
-        await cards[0].click();
+        await firstCard.click();
         await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
         await page.getByTestId('action-close-sheet').click();
         await expect(page.getByTestId('recipe-detail-sheet')).not.toBeVisible();
         await expect(page).toHaveURL(url);
-        await expect.poll(() => measure(cards[0])).toEqual(expected);
+        await expect.poll(() => measure(firstCard)).toEqual(expected);
         expect(searchCount).toBe(before);
-        await expect(cards[0]).toContainText(names[0]);
-        await expect(cards[1]).toContainText(names[1]);
+        await expect(firstCard).toContainText(firstName);
+        await expect(secondCard).toContainText(secondName);
 
         // Compare the unchanged Browse list's actual geometry with the same long-name fixtures.
         const recipes = results.map((recipe) =>
@@ -1560,9 +1565,11 @@ for (const scenario of [
       await page.waitForTimeout(700);
       await startStackFrames(page);
       for (let advance = 0; advance < 4; advance++) {
+        const expectedName = names[advance];
+        if (!expectedName) throw new Error(`Expected recipe name at index ${advance}`);
         const front = page.getByTestId('stack-card-front');
         await expect(front).toHaveCount(1);
-        await expect(front.getByRole('heading')).toHaveText(names[advance]);
+        await expect(front.getByRole('heading')).toHaveText(expectedName);
         const existing = await page
           .locator('[data-recipe-id][data-testid^="stack-card-"]')
           .evaluateAll((els) => els.map((el) => el.getAttribute('data-recipe-id')));
@@ -1594,7 +1601,11 @@ for (const scenario of [
         await page.waitForTimeout(650);
         await page.screenshot({ path: testInfo.outputPath(`advance-${advance + 1}-settled.png`) });
       }
-      await expect(page.getByTestId('stack-card-front').getByRole('heading')).toHaveText(names[4]);
+      const settledName = names[4];
+      if (!settledName) throw new Error('Expected fifth recipe name');
+      await expect(page.getByTestId('stack-card-front').getByRole('heading')).toHaveText(
+        settledName
+      );
       expect(votes).toEqual([]);
       for (const backing of await page.getByTestId('stack-card-back').all())
         await expect(backing).toHaveAttribute('tabindex', '-1');
@@ -1690,7 +1701,7 @@ for (const scenario of [
         )
         .toBe(true);
       expect(await promoted.evaluate((el: HTMLElement) => el.offsetHeight)).toBe(settledHeight);
-      await expect(promoted.getByRole('heading')).toHaveText(names[4]);
+      await expect(promoted.getByRole('heading')).toHaveText(settledName);
       for (const key of ['Enter', 'Space']) {
         await promoted.focus();
         await page.keyboard.press(key);

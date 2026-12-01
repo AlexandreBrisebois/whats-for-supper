@@ -15,8 +15,8 @@ describe('demo request generation', () => {
     const session = new DemoRequestSession(send, '/api/health');
     await session.fetch('/api/recipes');
     await session.fetch('/api/recipes/one', { method: 'PATCH', body: '{}' });
-    expect(new Headers(send.mock.calls[1][1].headers).get('X-Demo-Generation')).toBe(old);
-    expect(send.mock.calls[2][0]).toBe('/api/health');
+    expect(new Headers(send.mock.calls[1]?.[1]?.headers).get('X-Demo-Generation')).toBe(old);
+    expect(send.mock.calls[2]?.[0]).toBe('/api/health');
   });
   it('rejects a late response after SSE observes reset and never moves back', async () => {
     let finish!: (value: Response) => void;

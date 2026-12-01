@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +9,6 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
-using RecipeApi.Workflow;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -51,7 +49,7 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         // The TestWebApplicationFactory mocks IWorkflowOrchestrator.
         // We verify the endpoint returns 200 (which means TriggerAsync was called
         // without throwing — the mock is set up to succeed for any workflow id).
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
         {
             Content = JsonContent.Create(new { name = "Our family spaghetti", description = "Homemade tomato sauce with meatballs" })
         };
@@ -103,7 +101,7 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
             UpdatedAt = DateTimeOffset.UtcNow
         };
 
-        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, task, new Mock<IScheduleEventPublisher>().Object);
+        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, new Mock<IScheduleEventPublisher>().Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
         // Assert: ImageCount is unchanged — processor never mutates it
@@ -141,7 +139,7 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
             UpdatedAt = DateTimeOffset.UtcNow
         };
 
-        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, task, new Mock<IScheduleEventPublisher>().Object);
+        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, new Mock<IScheduleEventPublisher>().Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
         // Assert: ImageCount stays 0 and IsSynthesized stays true
@@ -195,7 +193,7 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
             UpdatedAt = DateTimeOffset.UtcNow
         };
 
-        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, task, new Mock<IScheduleEventPublisher>().Object);
+        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, new Mock<IScheduleEventPublisher>().Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
         // Assert: family_goto setting remains UNCHANGED (it still has the "status" field we are migrating away from)
@@ -233,7 +231,7 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
             UpdatedAt = DateTimeOffset.UtcNow
         };
 
-        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, task, new Mock<IScheduleEventPublisher>().Object);
+        var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, new Mock<IScheduleEventPublisher>().Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
         // Recipe image_count must remain 5 and UpdatedAt must remain unchanged

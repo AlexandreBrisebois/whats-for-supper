@@ -34,7 +34,7 @@ it('keeps preparation with swapped content and clears Sunday replacement receipt
       fulfill,
       fallback: vi.fn(),
     } as unknown as Route);
-    return fulfill.mock.calls[0][0].json;
+    return fulfill.mock.calls[0]?.[0].json;
   }
   const scheduleKey = [...handlers.keys()].find(
     (key) => typeof key === 'function' && key(new URL('http://localhost/api/schedule'))
@@ -235,6 +235,6 @@ it('keeps preparation with swapped content and clears Sunday replacement receipt
       fulfill,
       fallback: vi.fn(),
     } as unknown as Route);
-    expect(fulfill.mock.calls[0][0].status).toBe(400);
+    expect(fulfill.mock.calls[0]?.[0].status).toBe(400);
   }
 });

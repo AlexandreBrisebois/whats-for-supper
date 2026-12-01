@@ -61,7 +61,7 @@ it('changes the legacy coherent projection key when the original serving basis c
       }),
       fulfill,
     } as any);
-    return fulfill.mock.calls[0][0].json;
+    return fulfill.mock.calls[0]?.[0].json;
   };
   const before = await read();
   current.servings = 3;
@@ -101,7 +101,9 @@ it.each([true, false])(
         ? ['Heat 2 tbsp oil.', 'Finish with 2 tbsp oil.']
         : ['Add 75 g pasta from a 400 g package; cook 20 minutes at 180 °C.']
     );
-    expect(structuredIngredientLines(saved, splitOil ? 8 : 6)[0].quantity).toBe(splitOil ? 4 : 375);
+    expect(structuredIngredientLines(saved, splitOil ? 8 : 6)[0]?.quantity).toBe(
+      splitOil ? 4 : 375
+    );
     expect(saved.instructionSections[0].steps.map((step: any) => step.text)).toEqual(
       original.instructionSections[0].steps.map((step: any) => step.text)
     );
@@ -161,7 +163,7 @@ it('preserves relative half and binding identity through corrected totals with m
     expect(result.sections[0].steps.slice(2).map((x: any) => x.text)).toEqual(
       before.instructionSections[0].steps.slice(2).map((x: any) => x.text)
     );
-    expect(structuredIngredientLines(after, target)[0].quantity).toBe(
+    expect(structuredIngredientLines(after, target)[0]?.quantity).toBe(
       target == null ? 250 : (250 * target) / 4
     );
   }

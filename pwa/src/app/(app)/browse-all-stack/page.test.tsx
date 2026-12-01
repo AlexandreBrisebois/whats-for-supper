@@ -200,7 +200,7 @@ const RECIPE_IDS = [
   'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
   'ffffffff-ffff-ffff-ffff-ffffffffffff',
   'gggggggg-gggg-gggg-gggg-gggggggggggg',
-];
+] as const;
 
 function makeRecipe(id: string, index: number) {
   return {
@@ -1135,10 +1135,12 @@ describe('stack page recovery', () => {
 
   it('ignores a delayed All wrap after switching to Discovery', async () => {
     const ids = makeRecipeIds(126);
+    const id3 = ids[3];
+    if (!id3) throw new Error('Expected id at index 3');
     let finish!: (value: unknown) => void;
     mocks.librarySummaryGet.mockResolvedValue(makeSummaryResponse(126));
     mocks.recipesGet.mockImplementation(async (request: any) => {
-      if (request.queryParameters.discoverableOnly) return makePageResponse([ids[3]], 1, 1);
+      if (request.queryParameters.discoverableOnly) return makePageResponse([id3], 1, 1);
       if (request.queryParameters.page === 7)
         return new Promise((resolve) => {
           finish = resolve;
@@ -1169,7 +1171,7 @@ describe('Browse GOTO filter drafts', () => {
     mocks.recipesGet.mockImplementation(async (request: any) =>
       request?.queryParameters?.gotoOnly
         ? makePageResponse([RECIPE_IDS[2]], 1, 1)
-        : makePageResponse(RECIPE_IDS, 45, 1)
+        : makePageResponse([...RECIPE_IDS], 45, 1)
     );
     render(<BrowseAllStackPage />);
     await screen.findByTestId('stack-card-front');

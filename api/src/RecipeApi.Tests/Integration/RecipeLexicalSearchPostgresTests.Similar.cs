@@ -1,11 +1,8 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Dto;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -172,9 +169,7 @@ public partial class RecipeLexicalSearchPostgresTests
         bool useSemanticRepository = true,
         RecipeSemanticSearchRepository? semanticRepository = null)
     {
-        var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db));
-        var schedule = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, new Mock<IScheduleEventPublisher>().Object, grocery, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.Create(_db), new SupperProjectionInvalidation(_db,new SystemClock(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())));
-        return new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())), _db, schedule, lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: semanticRepository ?? (useSemanticRepository ? new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()) : null), rolloutOptions: SearchOptions(candidateLimit), continuationStore: new RecipeSearchContinuationStore(new RecipeApi.Services.SystemClock()));
+        return new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), _db, lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: semanticRepository ?? (useSemanticRepository ? new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()) : null), rolloutOptions: SearchOptions(candidateLimit), continuationStore: new RecipeSearchContinuationStore(new RecipeApi.Services.SystemClock()));
     }
 
     private sealed class FailingSemanticRepository(RecipeDbContext db) : RecipeSemanticSearchRepository(db, new SystemClock())

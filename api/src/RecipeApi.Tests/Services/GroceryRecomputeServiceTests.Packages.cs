@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Dto;
-using RecipeApi.Models;
 using RecipeApi.Services;
 using Xunit;
 

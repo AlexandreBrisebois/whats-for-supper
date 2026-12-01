@@ -99,7 +99,7 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
             [412, 915],
             [820, 1180],
             [1180, 820],
-          ]) {
+          ] as const) {
             await page.setViewportSize({ width, height });
             await page.emulateMedia({ reducedMotion: 'reduce' });
             for (const id of ['discover-btn', 'order-in-btn']) {
@@ -141,7 +141,7 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
         [320, 568],
         [820, 1180],
         [1180, 820],
-      ]) {
+      ] as const) {
         test(`Mystery proposal and Make this tonight preserve the loaded photo at ${width}x${height}`, async ({
           page,
         }, testInfo) => {
@@ -404,7 +404,7 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
                 [412, 915],
                 [820, 1180],
                 [1180, 820],
-              ]) {
+              ] as const) {
                 await page.setViewportSize({ width, height });
                 for (const growth of [1, 2]) {
                   await card.evaluate(
@@ -531,15 +531,15 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
             await expect(page.getByTestId('goto-setup-helper')).toBeVisible({ timeout: 15_000 });
           const order =
             state === 'ready'
-              ? ['confirm-goto-btn', 'discover-btn', 'order-in-btn']
+              ? (['confirm-goto-btn', 'discover-btn', 'order-in-btn'] as const)
               : state === 'mystery'
-                ? ['discover-btn', 'order-in-btn']
-                : ['discover-btn', 'order-in-btn'];
+                ? (['discover-btn', 'order-in-btn'] as const)
+                : (['discover-btn', 'order-in-btn'] as const);
           await expect(card.locator('button, a')).toHaveCount(order.length);
-          for (let index = 0; index < order.length; index++) {
+          for (const [index, testId] of order.entries()) {
             await expect(card.locator('button, a').nth(index)).toHaveAttribute(
               'data-testid',
-              order[index]
+              testId
             );
           }
           await card.locator('button, a').first().focus();
@@ -555,7 +555,7 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
             [412, 915],
             [820, 1180],
             [1180, 820],
-          ];
+          ] as const;
           for (const [width, height] of sizes) {
             await page.setViewportSize({ width, height });
             for (const growth of [1, 2]) {

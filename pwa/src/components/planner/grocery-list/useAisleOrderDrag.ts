@@ -36,20 +36,24 @@ export function reorderAisleList(
   }
   const next = [...list];
   const [moved] = next.splice(fromIndex, 1);
+  if (moved === undefined) return [...list];
   next.splice(toIndex, 0, moved);
   return next;
 }
 
 function findTargetSlotIndex(adjustedY: number, slotBounds: readonly SlotBound[]): number {
-  if (slotBounds.length === 0) return 0;
-  if (adjustedY <= slotBounds[0].bottom) return 0;
+  const firstSlot = slotBounds[0];
   const lastIndex = slotBounds.length - 1;
-  if (adjustedY >= slotBounds[lastIndex].top) return lastIndex;
+  const lastSlot = slotBounds[lastIndex];
+  if (!firstSlot || !lastSlot) return 0;
+  if (adjustedY <= firstSlot.bottom) return 0;
+  if (adjustedY >= lastSlot.top) return lastIndex;
 
   let closestIndex = 0;
   let closestDistance = Number.POSITIVE_INFINITY;
   for (let index = 0; index < slotBounds.length; index += 1) {
     const slot = slotBounds[index];
+    if (!slot) continue;
     if (adjustedY >= slot.top && adjustedY <= slot.bottom) {
       return index;
     }

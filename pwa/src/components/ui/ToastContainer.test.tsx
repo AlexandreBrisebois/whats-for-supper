@@ -35,7 +35,10 @@ describe('ToastContainer', () => {
       message: 'Still here',
       persistent: true,
     });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Dismiss notification' })[0]);
+    const [dismissButton] = screen.getAllByRole('button', { name: 'Dismiss notification' });
+    expect(dismissButton).toBeDefined();
+    if (!dismissButton) return;
+    fireEvent.click(dismissButton);
     expect(useUiStore.getState().toasts).toEqual([
       expect.objectContaining({ id: unrelatedToastId, message: 'Still here' }),
     ]);

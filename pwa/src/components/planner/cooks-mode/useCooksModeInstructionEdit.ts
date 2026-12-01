@@ -67,8 +67,8 @@ export function useCooksModeInstructionEdit({
   const editingStep = editingStepIndex === null ? null : editSnapshot?.step;
 
   const startEdit = (index: number) => {
-    if (!recipeDetails) return;
     const step = steps[index];
+    if (!recipeDetails || !step) return;
     // A retained draft stays bound to its original content even across explicit refresh.
     setEditSnapshot({ details: recipeDetails, projection, step });
     setIsEditing(true);

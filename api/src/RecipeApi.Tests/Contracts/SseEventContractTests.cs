@@ -57,7 +57,7 @@ public class SseEventContractTests
     [Fact]
     public async Task AllScheduleEventPublisherMethods_EmitValidCamelCasePayloadsWithExpectedClientKeys()
     {
-        var calendar = new DeploymentCalendar(new ConfigurationManager())
+        var calendar = new DeploymentCalendar(new ConfigurationBuilder().Build())
             .Capture(DateTimeOffset.Parse("2026-10-12T12:00:00Z"));
         var weekStart = new DateOnly(2026, 10, 12);
         var recipeId = Guid.NewGuid();

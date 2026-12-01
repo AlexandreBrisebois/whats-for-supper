@@ -11,7 +11,6 @@ using Moq;
 using RecipeApi.Controllers;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
-using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Ai;
@@ -100,7 +99,8 @@ public sealed partial class WorkflowWorkerAuthorityTests
         };
         var throttles = (Dictionary<string, SemaphoreSlim>)typeof(WorkflowWorker)
             .GetField("_processorThrottles", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(fixture.Worker)!;
-        throttles.Add("AuthorityProbe", new SemaphoreSlim(1, 1));
+        using var throttle = new SemaphoreSlim(1, 1);
+        throttles.Add("AuthorityProbe", throttle);
         var processing = fixture.Worker.ProcessPendingTasksAsync(default);
         string before;
         try
@@ -163,7 +163,7 @@ public sealed partial class WorkflowWorkerAuthorityTests
         await db.SaveChangesAsync();
         Assert.Equal(0, await fixture.Worker.ProcessPendingTasksAsync(default));
         var controller = new WorkflowController(fixture.Clock, Mock.Of<IWorkflowOrchestrator>(), db,
-            new DemoModeOptions(new ConfigurationManager()));
+            new DemoModeOptions(new ConfigurationBuilder().Build()));
         Assert.IsType<OkObjectResult>(await controller.ResetTask(task.TaskId));
         await using var before = fixture.CreateDb();
         Assert.Equal(status, (await before.WorkflowInstances.SingleAsync(i => i.Id == task.InstanceId)).Status);

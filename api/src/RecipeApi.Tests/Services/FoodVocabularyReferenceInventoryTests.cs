@@ -80,7 +80,12 @@ public sealed class FoodVocabularyReferenceInventoryTests
         var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Unmapped current retirement" };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
-        var configuration = new ConfigurationManager { ["DataRoot"] = Path.Combine(Path.GetTempPath(), "wfs-inventory-null-" + Guid.NewGuid().ToString("N")) };
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["DataRoot"] = Path.Combine(Path.GetTempPath(), "wfs-inventory-null-" + Guid.NewGuid().ToString("N"))
+            })
+            .Build();
         var roots = new RecipesRootResolver(new DataRootResolver(configuration), configuration);
         await (Task)Method("RecipePhysicalLifecycle", "DeleteAsync").Invoke(null,
             [db, recipe.Id, "delete", clock, roots, (Func<Recipe, bool>)(_ => true),
@@ -181,7 +186,7 @@ public sealed class FoodVocabularyReferenceInventoryTests
                 break;
             case "physical":
                 var canonical = new StructuredRecipeContentStore(db, clock,
-                    new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new ConfigurationManager())), vocabulary);
+                    new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new ConfigurationBuilder().Build())), vocabulary);
                 var authority = await vocabulary.CaptureAuthorityAsync(null);
                 var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
                     recipe.Id, recipe.RawMetadata!, recipe.SourceUrl, authority, Guid.NewGuid(), "unknown");
@@ -190,7 +195,12 @@ public sealed class FoodVocabularyReferenceInventoryTests
                 await db.SaveChangesAsync();
                 await canonical.EditAsync(recipe.Id, content.SourceRevision, Guid.NewGuid(),
                     new RecipeApi.Dto.UpdateRecipeDto { ExpectedContentRevision = content.ContentRevision, Name = "Mapped before retirement" });
-                var configuration = new ConfigurationManager { ["DataRoot"] = Path.Combine(Path.GetTempPath(), "wfs-inventory-" + Guid.NewGuid().ToString("N")) };
+                var configuration = new ConfigurationBuilder()
+                    .AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["DataRoot"] = Path.Combine(Path.GetTempPath(), "wfs-inventory-" + Guid.NewGuid().ToString("N"))
+                    })
+                    .Build();
                 var roots = new RecipesRootResolver(new DataRootResolver(configuration), configuration);
                 await (Task)Method("RecipePhysicalLifecycle", "DeleteAsync").Invoke(null,
                     [db, recipe.Id, "delete", clock, roots, (Func<Recipe, bool>)(_ => true),

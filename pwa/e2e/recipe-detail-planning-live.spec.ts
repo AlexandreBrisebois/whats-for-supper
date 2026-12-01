@@ -264,8 +264,8 @@ test('real dated detail saves through generated client and a second client prese
       'following week was full'
     );
     const after = await counts();
-    expect(after.defer - (before.defer ?? 0)).toBe(1);
-    expect(after.assign - (before.assign ?? 0)).toBe(2);
+    expect((after.defer ?? 0) - (before.defer ?? 0)).toBe(1);
+    expect((after.assign ?? 0) - (before.assign ?? 0)).toBe(2);
     expect((await readWeek(1)).days[0].recipe.id).toBe(other);
     expect((await readWeek(3)).days[0].recipe.id).toBe(recipeId);
     expect(JSON.stringify((await readWeek(3)).groceryItems).toLowerCase()).toContain('potato');
@@ -332,7 +332,7 @@ test('real dated detail saves through generated client and a second client prese
         await proveObserver(date, other, 1, index);
       }
       const updated = await counts();
-      expect(updated[stage] - (baseline[stage] ?? 0)).toBe(1);
+      expect((updated[stage] ?? 0) - (baseline[stage] ?? 0)).toBe(1);
       expect(intercepted).toBe(1);
       console.log(
         `Real lost ${stage} reply counts=${JSON.stringify(updated)}; source groceries=${JSON.stringify((await readWeek(1)).groceryItems)}; retained grocery checks=${JSON.stringify((await readWeek(1)).groceryState)}`
@@ -372,7 +372,7 @@ test('real dated detail saves through generated client and a second client prese
     expect((await readWeek(disposition.scheduledWeekOffset)).days[destinationIndex].recipe.id).toBe(
       recipeId
     );
-    expect((await counts()).move - (beforeConflict.move ?? 0)).toBe(1);
+    expect(((await counts()).move ?? 0) - (beforeConflict.move ?? 0)).toBe(1);
     await proveObserver('2026-10-17', recipeId, 1, 5);
     await page.getByTestId('recovery-review-plan').click();
     await page.getByTestId('recovery-abandon').click();
@@ -416,7 +416,7 @@ test('real dated detail saves through generated client and a second client prese
     await page.getByTestId('action-add-to-day').click();
     await expect(page.getByTestId('toast')).toContainText(displayDate(proposed!.date));
     expect((await readWeek(proposed!.offset)).days[proposed!.index].recipe.id).toBe(other);
-    expect((await counts()).assign - beforeProposal.assign).toBe(1);
+    expect(((await counts()).assign ?? 0) - (beforeProposal.assign ?? 0)).toBe(1);
     console.log(`Real recommendation persisted date=${proposed!.date} recipe=${other}`);
 
     // Choose a different occurrence from dated detail and retain its source context.
@@ -492,7 +492,7 @@ test('real dated detail saves through generated client and a second client prese
     page.off('request', recordPlannedNavigationWrite);
     expect(plannedNavigationWrites).toEqual([]);
     expect(await counts()).toEqual(plannedNavigationCounts);
-    expect((await counts()).assign - beforeAlternate.assign).toBe(1);
+    expect(((await counts()).assign ?? 0) - (beforeAlternate.assign ?? 0)).toBe(1);
     console.log(
       `Real alternate persisted date=2026-11-11 recipe=${recipeId}; Planned from Planner and Recipes after reference rollover navigation writes=0`
     );
@@ -546,8 +546,8 @@ test('real dated detail saves through generated client and a second client prese
     const replacedNonCooking = (await readWeek(5)).days[3];
     expect(replacedNonCooking.recipe.id).toBe(recipeId);
     expect(replacedNonCooking.nonCooking ?? null).toBeNull();
-    expect((await counts()).remove - beforeConsent.remove).toBe(1);
-    expect((await counts()).assign - beforeConsent.assign).toBe(1);
+    expect(((await counts()).remove ?? 0) - (beforeConsent.remove ?? 0)).toBe(1);
+    expect(((await counts()).assign ?? 0) - (beforeConsent.assign ?? 0)).toBe(1);
     await observer.goto('/planner?weekOffset=5&referenceWeekStartDate=2026-10-05');
     await expect(observer.locator('#day-card-3')).toContainText('Chain Lasagna');
     console.log(

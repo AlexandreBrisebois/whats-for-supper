@@ -39,7 +39,7 @@ const recoverySlot: RecoverySlot = {
 };
 const replacement: AssignmentRecipe = { id: 'replacement', name: 'Replacement', image: '' };
 
-const states: Record<string, PlannerOverlay> = {
+const states = {
   none: closedOverlay,
   pivot: { kind: 'pivot', dayIndex: 2 },
   quickFind: { kind: 'quickFind', dayIndex: 4 },
@@ -49,7 +49,7 @@ const states: Record<string, PlannerOverlay> = {
   nudge: { kind: 'nudge' },
   detail: { kind: 'detail', recipeId: 'recipe-1', source: detailSource },
   replaceRecovery: { kind: 'replaceRecovery', slot: recoverySlot, recipe: replacement },
-};
+} satisfies Record<string, PlannerOverlay>;
 
 // Invariants 1 and 4: any open* replaces whatever is open with exactly that variant.
 const opens: Array<[PlannerOverlayAction, PlannerOverlay]> = [

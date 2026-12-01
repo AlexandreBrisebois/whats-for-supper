@@ -534,6 +534,8 @@ public class CaptureFailureIntegrationTests : IAsyncLifetime
         })!;
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private record RetryResponseBody(bool Queued);
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private record ClearResponseBody(bool Cleared, Guid CleanupCommandId);
 }

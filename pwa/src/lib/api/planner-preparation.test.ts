@@ -43,8 +43,8 @@ describe('generated schedule preparation decoding', () => {
       }).getObjectValue<ScheduleGetResponse>(createScheduleGetResponseFromDiscriminatorValue)!;
       get.mockResolvedValue(response);
       const schedule = await getSchedule(0, '2026-10-12');
-      expect(schedule!.groceryItems![0].quantity).toEqual(quantity);
-      expect(schedule!.groceryItems![0].quantityComplete).toBe(false);
+      expect(schedule?.groceryItems?.[0]?.quantity).toEqual(quantity);
+      expect(schedule?.groceryItems?.[0]?.quantityComplete).toBe(false);
     }
   );
   it('keeps unprepared and legacy dates unprepared when Kiota decodes nullable objects', async () => {
@@ -59,7 +59,7 @@ describe('generated schedule preparation decoding', () => {
       },
     }).getObjectValue<ScheduleGetResponse>(createScheduleGetResponseFromDiscriminatorValue)!;
     // Establish the actual generated-library representation instead of mocking it away.
-    expect(response.data!.days![0].preparation).toEqual({});
+    expect(response.data?.days?.[0]?.preparation).toEqual({});
     get.mockResolvedValue(response);
     const schedule = await getSchedule(0, '2026-10-12');
     expect(schedule!.days!.map((day) => day.preparation)).toEqual([null, null, null]);
@@ -85,7 +85,8 @@ describe('generated schedule preparation decoding', () => {
           data: { weekOffset: 0, days: [{ date: '2026-10-16', status: 2, preparation: receipt }] },
         }).getObjectValue<ScheduleGetResponse>(createScheduleGetResponseFromDiscriminatorValue)
       );
-      const prepared = (await getSchedule(0))!.days![0].preparation!;
+      const prepared = (await getSchedule(0))?.days?.[0]?.preparation;
+      if (!prepared) throw new Error('Expected prepared receipt');
       expect(prepared.preparedOn!.toString()).toBe(receipt.preparedOn);
       expect(prepared.preparedAtUtc!.toISOString()).toBe(
         receipt.preparedAtUtc.replace('Z', '.000Z')

@@ -414,10 +414,14 @@ describe('QuickFindModal — fillTheGapVersion wiring (BS-7)', () => {
     });
     await waitFor(() => expect(mockGetFillTheGap).toHaveBeenCalledTimes(3));
 
-    await act(async () => newestRefresh.resolve([{ ...suggestions(1)[0], name: 'Newest' }]));
+    const [baseSuggestion] = suggestions(1);
+    expect(baseSuggestion).toBeDefined();
+    if (!baseSuggestion) return;
+
+    await act(async () => newestRefresh.resolve([{ ...baseSuggestion, name: 'Newest' }]));
     expect(await screen.findByText('Newest')).toBeInTheDocument();
 
-    await act(async () => olderRefresh.resolve([{ ...suggestions(1)[0], name: 'Stale' }]));
+    await act(async () => olderRefresh.resolve([{ ...baseSuggestion, name: 'Stale' }]));
     await waitFor(() => expect(screen.queryByText('Stale')).not.toBeInTheDocument());
     expect(screen.getByText('Newest')).toBeInTheDocument();
   });

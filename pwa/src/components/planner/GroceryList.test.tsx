@@ -222,7 +222,10 @@ const WATER_EXTRA: GroceryExtraDto = {
 
 describe('independent grocery row contract (C26 / bounded C31)', () => {
   it('reads one checked water identity without sharing it with the other water buckets', () => {
-    seedChecks({ [WATER_ROWS[0].rowId]: true });
+    const firstWaterRow = WATER_ROWS[0];
+    expect(firstWaterRow).toBeDefined();
+    if (!firstWaterRow) return;
+    seedChecks({ [firstWaterRow.rowId]: true });
     render(<GroceryList weekOffset={0} items={WATER_ROWS} extras={[WATER_EXTRA]} />);
 
     const controls = screen.getAllByTestId('grocery-item-checkbox');
@@ -234,11 +237,17 @@ describe('independent grocery row contract (C26 / bounded C31)', () => {
   });
 
   it('writes the selected opaque identity instead of its shared display label', async () => {
+    const secondWaterRow = WATER_ROWS[1];
+    expect(secondWaterRow).toBeDefined();
+    if (!secondWaterRow) return;
     render(<GroceryList weekOffset={0} items={WATER_ROWS} />);
-    await act(async () => fireEvent.click(screen.getAllByTestId('grocery-item-checkbox')[1]));
+    const secondCheckbox = screen.getAllByTestId('grocery-item-checkbox')[1];
+    expect(secondCheckbox).toBeDefined();
+    if (!secondCheckbox) return;
+    await act(async () => fireEvent.click(secondCheckbox));
 
-    expect(mockSetGroceryItemToggle).toHaveBeenCalledWith(WATER_ROWS[1].rowId, true);
-    expect(mockGroceryState).toEqual({ [WATER_ROWS[1].rowId]: true });
+    expect(mockSetGroceryItemToggle).toHaveBeenCalledWith(secondWaterRow.rowId, true);
+    expect(mockGroceryState).toEqual({ [secondWaterRow.rowId]: true });
   });
 });
 
@@ -731,7 +740,7 @@ describe('GroceryList — everyday extras', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(mockCreateExtra).toHaveBeenCalledTimes(2));
-    expect(mockCreateExtra.mock.calls[1][2]).toBe(mockCreateExtra.mock.calls[0][2]);
+    expect(mockCreateExtra.mock.calls[1]?.[2]).toBe(mockCreateExtra.mock.calls[0]?.[2]);
   });
 
   it('offers a new explicit submission after authoritative absence of an earlier accepted create', async () => {
@@ -751,7 +760,7 @@ describe('GroceryList — everyday extras', () => {
     await waitFor(() => expect(sync).toHaveBeenCalledOnce());
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(mockCreateExtra).toHaveBeenCalledTimes(2));
-    expect(mockCreateExtra.mock.calls[1][2]).not.toBe(mockCreateExtra.mock.calls[0][2]);
+    expect(mockCreateExtra.mock.calls[1]?.[2]).not.toBe(mockCreateExtra.mock.calls[0]?.[2]);
   });
 
   it('rejects a create response with the wrong identity and rereads authoritatively', async () => {
@@ -858,7 +867,7 @@ describe('GroceryList — everyday extras', () => {
       }
       await act(async () => fail(new Error('response lost')));
       expect(screen.getByTestId('grocery-extra-row')).toBeInTheDocument();
-      expect(useWeekStore.getState().groceryExtras[0].checked).toBe(false);
+      expect(useWeekStore.getState().groceryExtras[0]?.checked).toBe(false);
       expect(sync).toHaveBeenCalledOnce();
       expect(screen.getByRole('alert')).toHaveTextContent('Could not save');
     }
@@ -876,7 +885,7 @@ describe('GroceryList — everyday extras', () => {
     fireEvent.change(input, { target: { value: 'Changed coffee' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(sync).toHaveBeenCalledOnce());
-    expect(useWeekStore.getState().groceryExtras[0].name).toBe('Coffee');
+    expect(useWeekStore.getState().groceryExtras[0]?.name).toBe('Coffee');
     expect(screen.getByRole('alert')).toHaveTextContent('Could not save');
   });
 
@@ -909,9 +918,9 @@ describe('GroceryList — everyday extras', () => {
     render(<GroceryList weekOffset={0} items={[]} extras={[extra]} />);
     fireEvent.click(screen.getByRole('button', { name: /Change section.*Coffee/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Produce' }));
-    expect(useWeekStore.getState().groceryExtras[0].grocerySection).toBe(extra.grocerySection);
+    expect(useWeekStore.getState().groceryExtras[0]?.grocerySection).toBe(extra.grocerySection);
     await act(async () => finish({ ...extra, grocerySection: 'Produce', version: 2 }));
-    expect(useWeekStore.getState().groceryExtras[0].grocerySection).toBe('Produce');
+    expect(useWeekStore.getState().groceryExtras[0]?.grocerySection).toBe('Produce');
   });
 
   it('clears the pending guard before an uncertain mutation rereads authoritative state', async () => {
@@ -1174,10 +1183,18 @@ describe('GroceryList — duplicate display names', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { rerender } = render(<GroceryList weekOffset={0} items={duplicateItems} />);
 
+    const [firstDuplicateItem] = duplicateItems;
+    expect(firstDuplicateItem).toBeDefined();
+    if (!firstDuplicateItem) return;
     const rows = () => screen.getAllByTestId('grocery-item-checkbox');
     const labels = () => screen.getAllByTestId('grocery-item-label');
-    const selected = () =>
-      rows().find((row) => row.getAttribute('data-row-id') === duplicateItems[0].rowId)!;
+    const selected = () => {
+      const match = rows().find(
+        (row) => row.getAttribute('data-row-id') === firstDuplicateItem.rowId
+      );
+      if (!match) throw new Error('Expected selected duplicate row');
+      return match;
+    };
 
     expect(rows()).toHaveLength(3);
     expect(labels()).toHaveLength(3);
@@ -1372,7 +1389,7 @@ describe('GroceryList — section completion UI', () => {
 });
 
 describe('GroceryList — collapsible sections', () => {
-  it('keeps a section open when its final ingredient is checked', () => {
+  it('collapses a section when its final ingredient is checked', () => {
     seedChecks({ tomato: true, lettuce: false });
     const { rerender } = renderList();
     const header = screen.getByRole('button', { name: /Produce/ });
@@ -1382,8 +1399,75 @@ describe('GroceryList — collapsible sections', () => {
     seedChecks({ tomato: true, lettuce: true });
     rerender(<GroceryList weekOffset={0} items={ITEMS} />);
 
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('lettuce')).not.toBeVisible();
+  });
+
+  it('re-expands a completed section when it becomes incomplete again', () => {
+    seedChecks({ tomato: true, lettuce: true });
+    const { rerender } = renderList();
+    const header = screen.getByRole('button', { name: /Produce/ });
+
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+
+    seedChecks({ tomato: true, lettuce: false });
+    rerender(<GroceryList weekOffset={0} items={ITEMS} />);
+
     expect(header).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('lettuce')).toBeVisible();
+  });
+
+  it('keeps a manually expanded completed section open when another aisle changes', () => {
+    const items = [
+      makeItem('tomato', 'Produce'),
+      makeItem('lettuce', 'Produce'),
+      makeItem('rice', 'Pantry'),
+    ];
+    seedChecks({ tomato: true, lettuce: true, rice: false });
+    const { rerender } = render(<GroceryList weekOffset={0} items={items} />);
+
+    const produceHeader = within(screen.getByTestId('aisle-section-Produce')).getByRole('button', {
+      name: /Produce/,
+    });
+    const pantryHeader = within(screen.getByTestId('aisle-section-Pantry')).getByRole('button', {
+      name: /Pantry/,
+    });
+
+    expect(produceHeader).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(produceHeader);
+    expect(produceHeader).toHaveAttribute('aria-expanded', 'true');
+
+    seedChecks({ tomato: true, lettuce: true, rice: true });
+    rerender(<GroceryList weekOffset={0} items={items} />);
+
+    expect(produceHeader).toHaveAttribute('aria-expanded', 'true');
+    expect(pantryHeader).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps a manually collapsed incomplete section closed when another aisle changes', () => {
+    const items = [
+      makeItem('tomato', 'Produce'),
+      makeItem('lettuce', 'Produce'),
+      makeItem('rice', 'Pantry'),
+    ];
+    seedChecks({ tomato: false, lettuce: false, rice: false });
+    const { rerender } = render(<GroceryList weekOffset={0} items={items} />);
+
+    const produceHeader = within(screen.getByTestId('aisle-section-Produce')).getByRole('button', {
+      name: /Produce/,
+    });
+    const pantryHeader = within(screen.getByTestId('aisle-section-Pantry')).getByRole('button', {
+      name: /Pantry/,
+    });
+
+    fireEvent.click(produceHeader);
+    expect(produceHeader).toHaveAttribute('aria-expanded', 'false');
+
+    seedChecks({ tomato: false, lettuce: false, rice: true });
+    rerender(<GroceryList weekOffset={0} items={items} />);
+
+    expect(produceHeader).toHaveAttribute('aria-expanded', 'false');
+    expect(pantryHeader).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('defaults completed sections to collapsed and re-collapses them when the app returns', () => {
@@ -1624,7 +1708,10 @@ describe('GroceryList — reclassify affordance', () => {
       }),
     ]);
 
-    fireEvent.click(screen.getAllByTestId('reclassify-btn')[0]);
+    const [firstReclassifyBtn] = screen.getAllByTestId('reclassify-btn');
+    expect(firstReclassifyBtn).toBeDefined();
+    if (!firstReclassifyBtn) return;
+    fireEvent.click(firstReclassifyBtn);
     await act(async () => fireEvent.click(screen.getByTestId('section-option-Pantry')));
 
     expect(useWeekStore.getState().groceryItems).toHaveLength(2);
@@ -1699,7 +1786,10 @@ describe('GroceryList — runtime aisle order', () => {
       ).map((el) => el.getAttribute('data-testid'));
       expect(renderedSections).toEqual(['aisle-section-Pantry', 'aisle-section-Produce']);
 
-      fireEvent.click(screen.getAllByTestId('reclassify-btn')[0]);
+      const [firstReclassifyBtn] = screen.getAllByTestId('reclassify-btn');
+      expect(firstReclassifyBtn).toBeDefined();
+      if (!firstReclassifyBtn) return;
+      fireEvent.click(firstReclassifyBtn);
       const pickerOptions = Array.from(
         screen.getByTestId('section-picker').querySelectorAll('button')
       ).map((btn) => btn.getAttribute('data-testid'));
@@ -2107,7 +2197,9 @@ it('persists an explicit food choice even when a conflict currently falls back t
   const decoded = new JsonParseNode(item).getObjectValue(
     createGroceryLineItemDtoFromDiscriminatorValue
   )!;
-  const normalized = normalizeGroceryItems([decoded])![0];
+  const normalized = normalizeGroceryItems([decoded])?.[0];
+  expect(normalized).toBeDefined();
+  if (!normalized) return;
   expect(normalized.categoryRevision).toBeNull();
   vi.mocked(reclassifyFoodCategory).mockClear().mockResolvedValue();
   const refresh = vi.spyOn(useWeekStore.getState(), 'refreshGroceries').mockResolvedValue();
@@ -2249,9 +2341,9 @@ it('sends a new-generation intent without waiting for an old in-flight reply or 
     });
     fireEvent.click(screen.getByTestId('grocery-item-checkbox'));
     await waitFor(() => expect(mockToggleGroceryItem).toHaveBeenCalledTimes(2));
-    expect(mockToggleGroceryItem.mock.calls[1][1].expectedRowVersion).toBe('1');
-    expect(mockToggleGroceryItem.mock.calls[0][1].expectedPresentationEpoch).toBe(oldEpoch);
-    expect(mockToggleGroceryItem.mock.calls[1][1].expectedPresentationEpoch).toBe(nextEpoch);
+    expect(mockToggleGroceryItem.mock.calls[1]?.[1]?.expectedRowVersion).toBe('1');
+    expect(mockToggleGroceryItem.mock.calls[0]?.[1]?.expectedPresentationEpoch).toBe(oldEpoch);
+    expect(mockToggleGroceryItem.mock.calls[1]?.[1]?.expectedPresentationEpoch).toBe(nextEpoch);
     const readsBeforeOldReply = mockReadSchedule.mock.calls.length;
     await act(async () => finish(oldReply));
     expect(useWeekStore.getState().groceryListVersion).toBe('2');

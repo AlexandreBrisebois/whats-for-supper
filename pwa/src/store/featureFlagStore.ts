@@ -85,7 +85,3 @@ export const useFeatureFlagStore = create<FeatureFlagState>((set, get) => ({
     }
   },
 }));
-
-export function useFeatureFlag(key: string): boolean {
-  return useFeatureFlagStore((state) => state.flags[key]?.enabled ?? false);
-}

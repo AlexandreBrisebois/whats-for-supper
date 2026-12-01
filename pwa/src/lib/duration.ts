@@ -10,12 +10,12 @@ export function parseRecipeTimeMinutes(duration: string | undefined | null): num
   if (duration.startsWith('PT')) {
     const hoursMatch = duration.match(/(\d+)H/);
     const minutesMatch = duration.match(/(\d+)M/);
-    const hours = hoursMatch ? parseInt(hoursMatch[1], 10) : 0;
-    const minutes = minutesMatch ? parseInt(minutesMatch[1], 10) : 0;
+    const hours = hoursMatch?.[1] ? parseInt(hoursMatch[1], 10) : 0;
+    const minutes = minutesMatch?.[1] ? parseInt(minutesMatch[1], 10) : 0;
     totalMinutes = hours * 60 + minutes;
   } else {
     const match = duration.match(/(\d+)/);
-    if (match) {
+    if (match?.[1]) {
       totalMinutes = parseInt(match[1], 10);
     }
   }

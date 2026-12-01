@@ -107,6 +107,7 @@ test.describe('Discovery Flow', () => {
     await setupCommonRoutes(otherPage);
 
     const weekStartDate = builders.scheduleDays(1).weekStartDate;
+    if (!weekStartDate) throw new Error('Expected weekStartDate');
     let session = {
       incarnationId: MOCK_IDS.MEMBER_TEST,
       revision: 1,
@@ -211,7 +212,8 @@ test.describe('Discovery Flow', () => {
       const celebration = page.getByTestId('discovery-converged');
       await celebration.evaluate((element) => element.setAttribute('data-stable-check', 'same'));
       await page.evaluate((snapshot) => {
-        const source = (window as unknown as Record<string, EventSource>).__sseSource;
+        const source = (window as unknown as Record<string, EventSource | undefined>).__sseSource;
+        if (!source) throw new Error('Existing household stream is not mounted');
         source.dispatchEvent(
           new MessageEvent('voting_session_updated', {
             data: JSON.stringify({
@@ -264,22 +266,24 @@ test.describe('Discovery Flow', () => {
               context.fillRect(0, 0, 1, 1);
               return [...context.getImageData(0, 0, 1, 1).data].map((value) => value / 255);
             };
-            const over = (foreground: number[], background: number[]) =>
-              foreground
+            const over = (foreground: number[], background: number[]) => {
+              const alpha = foreground[3] ?? 1;
+              return foreground
                 .slice(0, 3)
-                .map(
-                  (value, index) => value * foreground[3] + background[index] * (1 - foreground[3])
-                );
-            const luminance = (color: number[]) =>
-              color
+                .map((value, index) => value * alpha + (background[index] ?? 0) * (1 - alpha));
+            };
+            const luminance = (color: number[]) => {
+              const weights = [0.2126, 0.7152, 0.0722] as const;
+              return color
                 .slice(0, 3)
                 .reduce(
                   (sum, value, index) =>
                     sum +
                     (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4) *
-                      [0.2126, 0.7152, 0.0722][index],
+                      (weights[index] ?? 0),
                   0
                 );
+            };
             const ratio = (first: number[], second: number[]) => {
               const a = luminance(first);
               const b = luminance(second);
@@ -1043,7 +1047,7 @@ for (const locale of ['en', 'fr'] as const) {
       [390, 844],
       [768, 1024],
       [1440, 900],
-    ]) {
+    ] as const) {
       test(`readable passive badge at ${width}px`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -1076,13 +1080,13 @@ for (const locale of ['en', 'fr'] as const) {
         const contrast = await badge.evaluate((el) => {
           const style = getComputedStyle(el);
           const luminance = (value: string) => {
-            const c = value
+            const [r = 0, g = 0, b = 0] = value
               .match(/[\d.]+/g)!
               .slice(0, 3)
               .map(Number)
               .map((v) => v / 255)
               .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-            return c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+            return r * 0.2126 + g * 0.7152 + b * 0.0722;
           };
           const a = luminance(style.color),
             b = luminance(style.backgroundColor);
@@ -1164,6 +1168,7 @@ test.describe('Pass the phone discovery handoff', () => {
     const stackRequests: Array<{ memberId: string | undefined }> = [];
     const eventLog: string[] = [];
     const weekStartDate = builders.scheduleDays(1).weekStartDate;
+    if (!weekStartDate) throw new Error('Expected weekStartDate');
     let sessionPhase: 'collecting' | 'converged' = options.sessionPhase ?? 'collecting';
 
     const buildSession = () => ({
@@ -1601,6 +1606,7 @@ test.describe('Quick Votes discovery cadence', () => {
     };
 
     const weekStartDate = builders.scheduleDays(1).weekStartDate;
+    if (!weekStartDate) throw new Error('Expected weekStartDate');
     const session = {
       incarnationId: MOCK_IDS.MEMBER_TEST,
       revision: 1,

@@ -124,23 +124,6 @@ public class DiscoveryService(RecipeDbContext dbContext, IScheduleEventPublisher
         }
     }
 
-    private int ParseIso8601Duration(string? duration)
-    {
-        if (string.IsNullOrEmpty(duration)) return 0;
-
-        try
-        {
-            // Simple ISO 8601 duration parser for "PTxxM", "PTxxHxxM", etc.
-            // Example: PT30M -> 30, PT1H10M -> 70
-            var timeSpan = System.Xml.XmlConvert.ToTimeSpan(duration);
-            return (int)timeSpan.TotalMinutes;
-        }
-        catch
-        {
-            return 0;
-        }
-    }
-
     public async Task<bool> IsMatchAsync(Guid recipeId)
         => await _dbContext.RecipeMatches.AnyAsync(m => m.RecipeId == recipeId);
 }

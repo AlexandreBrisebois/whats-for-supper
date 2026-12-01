@@ -11,10 +11,9 @@ public class GeminiEmbeddingProviderTests
     [Fact]
     public async Task GenerateAsync_UsesNativeGeminiEmbedContentContract_WhenSharedEndpointIsOpenAiCompatible()
     {
-        var handler = new CapturingHandler(new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent("""{"embedding":{"values":[0.25,-0.5]}}""")
-        });
+        using var content = new StringContent("""{"embedding":{"values":[0.25,-0.5]}}""");
+        using var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+        using var handler = new CapturingHandler(response);
         var provider = CreateProvider(handler);
 
         var embedding = await provider.GenerateAsync("Chicken lemon skillet");
@@ -36,10 +35,10 @@ public class GeminiEmbeddingProviderTests
     [Fact]
     public async Task GenerateAsync_PropagatesNativeEmbeddingFailure_ForSearchFallbackHandling()
     {
-        var provider = CreateProvider(new CapturingHandler(new HttpResponseMessage(HttpStatusCode.NotFound)
-        {
-            Content = new StringContent("model not found")
-        }));
+        using var content = new StringContent("model not found");
+        using var response = new HttpResponseMessage(HttpStatusCode.NotFound) { Content = content };
+        using var handler = new CapturingHandler(response);
+        var provider = CreateProvider(handler);
 
         var exception = await Assert.ThrowsAsync<HttpRequestException>(() => provider.GenerateAsync("chicken"));
 

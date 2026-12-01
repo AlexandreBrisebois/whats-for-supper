@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using RecipeApi.Data;
 using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Tests.Services;

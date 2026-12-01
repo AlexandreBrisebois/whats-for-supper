@@ -10,7 +10,6 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
-using RecipeApi.Tests.Integration.Fixtures;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -18,7 +17,7 @@ namespace RecipeApi.Tests.Integration;
 /// <summary>Actual PostgreSQL/schema and disk storage; native rendering is qualified separately.
 /// The factory persists workflow tasks; this test drives the standard failed-task transition.</summary>
 [Collection("ElevatedActionsPin")]
-public sealed class PdfCapturePostgresTests : IAsyncLifetime
+public sealed class PdfCapturePostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = "wfs_pdf_" + Guid.NewGuid().ToString("N");
     private NpgsqlConnection admin = null!;
@@ -29,7 +28,7 @@ public sealed class PdfCapturePostgresTests : IAsyncLifetime
         var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
         admin = new NpgsqlConnection(connection.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         connection.Database = database;
         await using (var schema = new NpgsqlConnection(connection.ConnectionString))
         {
@@ -37,7 +36,7 @@ public sealed class PdfCapturePostgresTests : IAsyncLifetime
             var root = new DirectoryInfo(AppContext.BaseDirectory);
             while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "api", "database"))) root = root.Parent;
             var sql = await File.ReadAllTextAsync(Path.Combine(root!.FullName, "api", "database", "schema.sql"));
-            await new NpgsqlCommand(sql, schema).ExecuteNonQueryAsync();
+            await PostgresScript.ExecuteAsync(schema, sql);
         }
         factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
         {
@@ -52,9 +51,22 @@ public sealed class PdfCapturePostgresTests : IAsyncLifetime
         if (factory is not null) await factory.DisposeAsync();
         if (admin is not null)
         {
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            if (admin.State == System.Data.ConnectionState.Open)
+                await PostgresScript.DropDatabaseAsync(admin, database);
             await admin.DisposeAsync();
         }
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    private void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        admin?.Dispose();
     }
 
     [PostgresFact]
@@ -73,11 +85,13 @@ public sealed class PdfCapturePostgresTests : IAsyncLifetime
         client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
         var bytes = "%PDF-corrupt"u8.ToArray();
         using var form = new MultipartFormDataContent();
-        var file = new ByteArrayContent(bytes);
+        using var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
         form.Add(file, "file", "supper.pdf");
-        form.Add(new StringContent("2"), "rating");
-        form.Add(new StringContent("  less salt  "), "notes");
+        using var rating = new StringContent("2");
+        using var notes = new StringContent("  less salt  ");
+        form.Add(rating, "rating");
+        form.Add(notes, "notes");
         using var accepted = await client.PostAsync("/api/recipes/capture-pdf", form);
         Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
         using var json = JsonDocument.Parse(await accepted.Content.ReadAsStringAsync());
@@ -137,7 +151,7 @@ public sealed class PdfCapturePostgresTests : IAsyncLifetime
         client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
         var bytes = "%PDF-original-retained"u8.ToArray();
         using var form = new MultipartFormDataContent();
-        var file = new ByteArrayContent(bytes);
+        using var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
         form.Add(file, "file", "supper.pdf");
         using var accepted = await client.PostAsync("/api/recipes/capture-pdf", form);
@@ -204,7 +218,7 @@ public sealed class PdfCapturePostgresTests : IAsyncLifetime
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
         using var form = new MultipartFormDataContent();
-        var file = new ByteArrayContent("%PDF-pending"u8.ToArray());
+        using var file = new ByteArrayContent("%PDF-pending"u8.ToArray());
         file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
         form.Add(file, "file", "supper.pdf");
         using var accepted = await client.PostAsync("/api/recipes/capture-pdf", form);
@@ -231,7 +245,8 @@ public sealed class PdfCapturePostgresTests : IAsyncLifetime
         db.ChangeTracker.Clear();
         await management.RestoreAsync();
         Assert.False((await db.Recipes.SingleAsync(r => r.Id == id)).IsReady);
-        Assert.NotNull(await store.ReadSourcePdfAsync(id));
+        await using var source = await store.ReadSourcePdfAsync(id);
+        Assert.NotNull(source);
     }
 
     private static async Task AssertSourceAsync(IRecipeStore store, Guid id, byte[] expected)

@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 
 namespace RecipeApi.Services;
@@ -30,16 +29,13 @@ public sealed record FoodVocabularyReferenceOrigin(FoodVocabularyReference Refer
 // Each retained format is interpreted exclusively by its existing typed owner.
 public static partial class FoodVocabularyInventoryQualification
 {
-    public static IReadOnlyList<FoodVocabularyReferenceOrigin> RequiredReferences(FoodVocabularyInventoryFacts facts)
-        => RequiredReferences(facts, prospectiveDemoInvalidation: false);
-
     internal static IReadOnlyList<FoodVocabularyReferenceOrigin> ContextReferences(FoodVocabularyContextFacts context)
         => context.Context.Kind == "demo-destination" ? RequiredReferencesForDemoInvalidation(context.Facts) : RequiredReferences(context.Facts);
 
     internal static IReadOnlyList<FoodVocabularyReferenceOrigin> RequiredReferencesForDemoInvalidation(FoodVocabularyInventoryFacts facts)
-        => RequiredReferences(facts, prospectiveDemoInvalidation: true);
+        => RequiredReferences(facts);
 
-    private static IReadOnlyList<FoodVocabularyReferenceOrigin> RequiredReferences(FoodVocabularyInventoryFacts facts, bool prospectiveDemoInvalidation)
+    public static IReadOnlyList<FoodVocabularyReferenceOrigin> RequiredReferences(FoodVocabularyInventoryFacts facts)
     {
         FoodVocabularyDefinitions.Require(facts is not null && facts.Membership is not null && facts.Recipes is not null
             && facts.StructuredOperations is not null && facts.Publications is not null && facts.History is not null

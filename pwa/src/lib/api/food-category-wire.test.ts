@@ -32,6 +32,9 @@ it('normalizes an explicit generated null revision while preserving a missing au
     createGroceryLineItemDtoFromDiscriminatorValue
   )!;
   expect(Object.hasOwn(present, 'categoryRevision')).toBe(true);
-  expect(normalizeGroceryItems([present])![0].categoryRevision).toBeNull();
-  expect(Object.hasOwn(normalizeGroceryItems([absent])![0], 'categoryRevision')).toBe(false);
+  const presentItem = normalizeGroceryItems([present])?.[0];
+  const absentItem = normalizeGroceryItems([absent])?.[0];
+  if (!presentItem || !absentItem) throw new Error('Expected normalized grocery items');
+  expect(presentItem.categoryRevision).toBeNull();
+  expect(Object.hasOwn(absentItem, 'categoryRevision')).toBe(false);
 });

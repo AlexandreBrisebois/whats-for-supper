@@ -1,4 +1,4 @@
-import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
+import { scalarQuantity, fixtureGroceryId } from '@/testing/grocery-fixtures';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useScheduleStream } from './useScheduleStream';
@@ -312,7 +312,7 @@ describe('late completed grocery receipts', () => {
         },
       })
     );
-    expect(useWeekStore.getState().groceryItems[0].quantity).toEqual(scalarQuantity(800));
+    expect(useWeekStore.getState().groceryItems[0]?.quantity).toEqual(scalarQuantity(800));
     expect(useWeekStore.getState().groceryRefresh?.workflowId).toBe('latest-job');
     expect(usePlannerStore.getState().groceryState).toEqual({ [fixtureGroceryId('pasta')]: true });
     expect(useWeekStore.getState().status).toBe(1);

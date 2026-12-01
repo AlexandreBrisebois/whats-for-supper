@@ -214,6 +214,9 @@ function setupHook(baseUrl = 'http://localhost:5000') {
   process.env.NEXT_PUBLIC_API_BASE_URL = baseUrl;
   const result = renderHook(() => useScheduleStream());
   const source = MockEventSource.instances[0];
+  if (!source) {
+    throw new Error('Expected MockEventSource instance to be created');
+  }
   return { result, source };
 }
 
@@ -229,7 +232,7 @@ describe('URL resolution', () => {
     renderHook(() => useScheduleStream());
 
     expect(MockEventSource.instances).toHaveLength(1);
-    expect(MockEventSource.instances[0].url).toBe('/api/stream');
+    expect(MockEventSource.instances[0]?.url).toBe('/api/stream');
   });
 
   it('uses relative /api/stream when NEXT_PUBLIC_API_BASE_URL is empty string', () => {
@@ -238,7 +241,7 @@ describe('URL resolution', () => {
     renderHook(() => useScheduleStream());
 
     expect(MockEventSource.instances).toHaveLength(1);
-    expect(MockEventSource.instances[0].url).toBe('/api/stream');
+    expect(MockEventSource.instances[0]?.url).toBe('/api/stream');
   });
 
   it('creates EventSource with correct absolute URL when base URL is set', () => {

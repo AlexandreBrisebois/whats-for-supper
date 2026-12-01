@@ -109,7 +109,8 @@ function independentStep(text: string, selected: any, recipe: any, before: any) 
     )
       return false;
     const measured = measuredClause(text, row, true);
-    if (measured && parseIngredientAmount(measured.groups!.amount.trim())) return true;
+    const measuredAmount = measured?.groups?.amount?.trim();
+    if (measuredAmount && parseIngredientAmount(measuredAmount)) return true;
     if (finalClause(text, row) || parseExplicitFixedClause(text, row)) return true;
     const noun = escape(row.description);
     const annotation = `[0-9¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞][0-9¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞/.,–\\- \\t]*[ \\t]+${escape(row.unit?.text ?? '')}`;
@@ -162,7 +163,9 @@ export function discoverRemainderBindings(before: any, recipe: any) {
     const first = measuredClause(prior.text, row);
     const last = finalClause(final.text, row);
     if (!first || !last) continue;
-    const amount = parseIngredientAmount(first.groups!.amount.trim());
+    const firstAmountText = first.groups?.amount?.trim();
+    if (!firstAmountText) continue;
+    const amount = parseIngredientAmount(firstAmountText);
     const value = amount && 'value' in amount ? amount.value : null;
     if (
       amount?.kind !== 'scalar' ||
@@ -216,8 +219,9 @@ export function discoverRemainderBindings(before: any, recipe: any) {
       exhaustive: true,
       bindingIds: [priorId, finalId],
     };
-    const measurement = first.groups!.measurement;
-    const remainder = /remaining|reste/iu.exec(final.text)!;
+    const measurement = first.groups?.measurement;
+    const remainder = /remaining|reste/iu.exec(final.text);
+    if (!measurement || !remainder) continue;
     const bind = (
       step: any,
       id: string,

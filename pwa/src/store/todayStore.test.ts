@@ -578,8 +578,8 @@ it.each(['cooked', 'ordered_in'] as const)(
       if (action === 'cooked')
         await useTodayStore.getState().markCooked('660e8400-e29b-41d4-a716-446655440011');
       else useTodayStore.getState().markOrderedIn();
-      const date = vi.mocked(apiClient.api.schedule.day.byDate).mock.calls[0][0];
-      expect(date.toString()).toBe('2026-10-11');
+      const date = vi.mocked(apiClient.api.schedule.day.byDate).mock.calls[0]?.[0];
+      expect(date?.toString()).toBe('2026-10-11');
     } finally {
       browserToday.mockRestore();
     }

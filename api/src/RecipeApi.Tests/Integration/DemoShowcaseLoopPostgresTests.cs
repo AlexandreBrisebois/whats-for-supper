@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using RecipeApi.Services;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +23,7 @@ using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests
 
 namespace RecipeApi.Tests.Integration;
 
-public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime
+public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = "wfs_recovery_test_" + Guid.NewGuid().ToString("N");
     private readonly string backup = Path.Combine(Path.GetTempPath(), "wfs-recovery-backup-" + Guid.NewGuid().ToString("N"));
@@ -37,14 +36,14 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         settings.Database = database;
         connection = settings.ConnectionString;
         await using var sql = new NpgsqlConnection(connection);
         await sql.OpenAsync();
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-        await new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")), sql).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
         app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
         {
             ["Tests:PostgresConnectionString"] = connection,
@@ -59,10 +58,24 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime
         if (app is not null) await app.DisposeAsync();
         if (admin is not null)
         {
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
             await admin.DisposeAsync();
+            admin = null!;
         }
         if (Directory.Exists(backup)) Directory.Delete(backup, true);
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        admin?.Dispose();
+        admin = null!;
     }
 
     private string SelectedBaseline(IServiceScope scope)

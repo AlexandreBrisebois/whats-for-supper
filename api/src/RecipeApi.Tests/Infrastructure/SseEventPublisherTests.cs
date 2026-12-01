@@ -128,7 +128,7 @@ public class SseEventPublisherTests
         var occurrence = Guid.NewGuid(); var recipe = Guid.NewGuid();
         var preparation = new SupperPreparationDto { PreparedOn = new(2026, 10, 13), PreparedAtUtc = DateTimeOffset.Parse("2026-10-13T12:00:00Z"), Servings = 6, OriginalServings = 2, PortionContext = "dated", PlanToken = "v1." + new string('A', 43), ServingVersion = new string('A', 64) };
         var schedule = new ScheduleDays(0, false, 0, [new("Friday", "2026-10-16", new(recipe, "Pasta", ""), 2, OccurrenceId: occurrence, Preparation: preparation)],
-            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager()).Capture(DateTimeOffset.Parse("2026-10-13T12:00:00Z")), new(2026, 10, 12));
+            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()).Capture(DateTimeOffset.Parse("2026-10-13T12:00:00Z")), new(2026, 10, 12));
         await new SseEventPublisher(manager).PublishWeekUpdatedAsync(schedule);
         var (_, data) = ParseSseFrame(ReadBody(body)); var day = data.GetProperty("schedule").GetProperty("days")[0];
         Assert.Equal(occurrence, day.GetProperty("occurrenceId").GetGuid()); Assert.Equal(recipe, day.GetProperty("recipe").GetProperty("id").GetGuid());
@@ -145,7 +145,7 @@ public class SseEventPublisherTests
         var (manager, body) = MakeManager();
         var workflow = Guid.NewGuid();
         var schedule = new ScheduleDays(0, false, 0, [],
-            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())
+            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())
                 .Capture(DateTimeOffset.Parse("2026-10-12T12:00:00Z")), new DateOnly(2026, 10, 12)) {
             GroceryRefresh = new ServingGroceryRefreshDto(status, "pending-input", "old-applied", "old-reset", workflow),
         };
@@ -168,7 +168,7 @@ public class SseEventPublisherTests
         var publisher = new SseEventPublisher(manager);
 
         var schedule = new ScheduleDays(0, false, 0, [],
-            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())
+            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())
                 .Capture(DateTimeOffset.Parse("2026-10-12T01:30:00Z")), new DateOnly(2026, 10, 12));
 
         await publisher.PublishWeekUpdatedAsync(schedule);
@@ -186,7 +186,7 @@ public class SseEventPublisherTests
         var publisher = new SseEventPublisher(manager);
 
         var schedule = new ScheduleDays(0, false, 0, [],
-            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationManager())
+            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())
                 .Capture(DateTimeOffset.Parse("2026-10-12T01:30:00Z")), new DateOnly(2026, 10, 12));
 
         await publisher.PublishWeekUpdatedAsync(schedule, echoSeq: 5);

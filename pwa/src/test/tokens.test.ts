@@ -35,14 +35,18 @@ const SEMANTIC_COLOR_ROLES = [
 
 function parseCssThemeTokens(css: string): Record<string, string> {
   const themeMatch = css.match(/@theme\s*\{([\s\S]*?)\n\}/);
-  if (!themeMatch) {
+  const themeBody = themeMatch?.[1];
+  if (!themeBody) {
     throw new Error('Could not find @theme block in globals.css');
   }
 
   const tokens: Record<string, string> = {};
   const tokenRegex = /--color-([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g;
-  for (const match of themeMatch[1].matchAll(tokenRegex)) {
-    tokens[match[1]] = match[2].toUpperCase();
+  for (const match of themeBody.matchAll(tokenRegex)) {
+    const [, name, value] = match;
+    if (name && value) {
+      tokens[name] = value.toUpperCase();
+    }
   }
   return tokens;
 }
@@ -54,17 +58,28 @@ function parseCssCustomProperties(
   varPrefix: string
 ): Record<string, string> {
   const match = css.match(blockRegex);
-  if (!match) {
+  const blockBody = match?.[1];
+  if (!blockBody) {
     throw new Error(`Could not find ${blockName} block in globals.css`);
   }
 
   const tokens: Record<string, string> = {};
   const propRegex = new RegExp(`--${varPrefix}-([a-z0-9-]+)\\s*:\\s*([^;]+)\\s*;`, 'g');
-  for (const propMatch of match[1].matchAll(propRegex)) {
-    const rawValue = propMatch[2].trim();
-    tokens[propMatch[1]] = /^#[0-9a-fA-F]{6}$/.test(rawValue) ? rawValue.toUpperCase() : rawValue;
+  for (const propMatch of blockBody.matchAll(propRegex)) {
+    const [, name, value] = propMatch;
+    if (!name || !value) continue;
+    const rawValue = value.trim();
+    tokens[name] = /^#[0-9a-fA-F]{6}$/.test(rawValue) ? rawValue.toUpperCase() : rawValue;
   }
   return tokens;
+}
+
+function requireToken(tokens: Record<string, string>, key: string): string {
+  const value = tokens[key];
+  if (value === undefined) {
+    throw new Error(`Missing expected CSS token: ${key}`);
+  }
+  return value;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -80,7 +95,7 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 function relativeLuminance(hex: string): number {
-  const [r, g, b] = hexToRgb(hex).map((channel) => {
+  const [r = 0, g = 0, b = 0] = hexToRgb(hex).map((channel) => {
     const srgb = channel / 255;
     return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
   });
@@ -107,6 +122,9 @@ describe('Family Cookbook design tokens', () => {
       const cssHex = cssTokens[`charcoal-${stop}`];
 
       expect(cssHex, `globals.css missing --color-charcoal-${stop}`).toMatch(/^#[0-9A-F]{6}$/);
+      if (!cssHex) {
+        throw new Error(`globals.css missing --color-charcoal-${stop}`);
+      }
 
       const [r, g, b] = hexToRgb(cssHex);
       expect(
@@ -124,8 +142,12 @@ describe('Family Cookbook design tokens', () => {
     }
 
     expect(cssTokens.charcoal).toBe('#28231F');
-    expect(contrastRatio(cssTokens.charcoal, cssTokens.cream)).toBeGreaterThanOrEqual(14);
-    expect(contrastRatio(cssTokens['charcoal-600'], cssTokens.cream)).toBeGreaterThanOrEqual(7);
+    expect(
+      contrastRatio(requireToken(cssTokens, 'charcoal'), requireToken(cssTokens, 'cream'))
+    ).toBeGreaterThanOrEqual(14);
+    expect(
+      contrastRatio(requireToken(cssTokens, 'charcoal-600'), requireToken(cssTokens, 'cream'))
+    ).toBeGreaterThanOrEqual(7);
   });
 
   it('defines brand anchors in globals.css including #B85542 terracotta', () => {
@@ -138,35 +160,56 @@ describe('Family Cookbook design tokens', () => {
 
   it('satisfies role-locked WCAG 2.2 AA contrast floors across Hearth, Sunlight, Garden, and Error pairings', () => {
     // Hearth Primary
-    expect(contrastRatio(cssTokens['cream-100'], cssTokens.terracotta)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#FFFFFF', cssTokens.terracotta)).toBeGreaterThanOrEqual(4.5);
-
-    // Sunlight Voting & Highlight
-    expect(contrastRatio(cssTokens['ochre-800'], cssTokens['ochre-50'])).toBeGreaterThanOrEqual(
-      6.7
-    );
-    expect(contrastRatio(cssTokens['ochre-800'], cssTokens['ochre-100'])).toBeGreaterThanOrEqual(
-      6.7
-    );
-    expect(contrastRatio(cssTokens['ochre-800'], cssTokens['ochre-200'])).toBeGreaterThanOrEqual(
-      6.7
-    );
-    expect(contrastRatio(cssTokens['ochre-800'], '#FFFFFF')).toBeGreaterThanOrEqual(6.7);
-
-    // Garden Participation & Completion (Tonal Botanical + Option A Deep Herb Solid)
-    expect(contrastRatio(cssTokens['sage-700'], cssTokens['sage-50'])).toBeGreaterThanOrEqual(5.5);
-    expect(contrastRatio(cssTokens['sage-800'], cssTokens['sage-50'])).toBeGreaterThanOrEqual(5.5);
-    expect(contrastRatio(cssTokens['sage-700'], cssTokens['sage-100'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(cssTokens['sage-800'], cssTokens['sage-100'])).toBeGreaterThanOrEqual(7);
-    expect(contrastRatio('#FFFFFF', cssTokens['sage-600'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#FFFFFF', cssTokens['sage-700'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(cssTokens['cream-100'], cssTokens['sage-700'])).toBeGreaterThanOrEqual(
+    expect(
+      contrastRatio(requireToken(cssTokens, 'cream-100'), requireToken(cssTokens, 'terracotta'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FFFFFF', requireToken(cssTokens, 'terracotta'))).toBeGreaterThanOrEqual(
       4.5
     );
 
+    // Sunlight Voting & Highlight
+    expect(
+      contrastRatio(requireToken(cssTokens, 'ochre-800'), requireToken(cssTokens, 'ochre-50'))
+    ).toBeGreaterThanOrEqual(6.7);
+    expect(
+      contrastRatio(requireToken(cssTokens, 'ochre-800'), requireToken(cssTokens, 'ochre-100'))
+    ).toBeGreaterThanOrEqual(6.7);
+    expect(
+      contrastRatio(requireToken(cssTokens, 'ochre-800'), requireToken(cssTokens, 'ochre-200'))
+    ).toBeGreaterThanOrEqual(6.7);
+    expect(contrastRatio(requireToken(cssTokens, 'ochre-800'), '#FFFFFF')).toBeGreaterThanOrEqual(
+      6.7
+    );
+
+    // Garden Participation & Completion (Tonal Botanical + Option A Deep Herb Solid)
+    expect(
+      contrastRatio(requireToken(cssTokens, 'sage-700'), requireToken(cssTokens, 'sage-50'))
+    ).toBeGreaterThanOrEqual(5.5);
+    expect(
+      contrastRatio(requireToken(cssTokens, 'sage-800'), requireToken(cssTokens, 'sage-50'))
+    ).toBeGreaterThanOrEqual(5.5);
+    expect(
+      contrastRatio(requireToken(cssTokens, 'sage-700'), requireToken(cssTokens, 'sage-100'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(requireToken(cssTokens, 'sage-800'), requireToken(cssTokens, 'sage-100'))
+    ).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio('#FFFFFF', requireToken(cssTokens, 'sage-600'))).toBeGreaterThanOrEqual(
+      4.5
+    );
+    expect(contrastRatio('#FFFFFF', requireToken(cssTokens, 'sage-700'))).toBeGreaterThanOrEqual(
+      4.5
+    );
+    expect(
+      contrastRatio(requireToken(cssTokens, 'cream-100'), requireToken(cssTokens, 'sage-700'))
+    ).toBeGreaterThanOrEqual(4.5);
+
     // Error & Destructive
     expect(
-      contrastRatio(cssTokens['terracotta-700'], cssTokens['terracotta-50'])
+      contrastRatio(
+        requireToken(cssTokens, 'terracotta-700'),
+        requireToken(cssTokens, 'terracotta-50')
+      )
     ).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -213,9 +256,10 @@ describe('Family Cookbook design tokens', () => {
     const highGlassNavMatch = globalsCss.match(
       /:root\[data-contrast=['"]high['"]\]\s+\.glass-nav\s*\{([\s\S]*?)\}/
     );
-    expect(highGlassNavMatch, 'High contrast .glass-nav override missing').not.toBeNull();
-    expect(highGlassNavMatch![1]).toMatch(/backdrop-filter:\s*none/);
-    expect(highGlassNavMatch![1]).toContain('var(--role-nav-bg)');
+    const highGlassNavBody = highGlassNavMatch?.[1];
+    expect(highGlassNavBody, 'High contrast .glass-nav override missing').toBeDefined();
+    expect(highGlassNavBody).toMatch(/backdrop-filter:\s*none/);
+    expect(highGlassNavBody).toContain('var(--role-nav-bg)');
   });
 
   it('enforces cooled herb Garden colors and Standard AA (>= 4.5:1 text, >= 3.0:1 icons) vs High Contrast AAA (>= 7.0:1, ochre >= 6.76:1) floors', () => {
@@ -241,49 +285,97 @@ describe('Family Cookbook design tokens', () => {
     expect(high['garden-ink']).toBe('#324D36');
 
     // Standard AA floors
-    expect(contrastRatio(std['ink-body'], cssTokens.cream)).toBeGreaterThanOrEqual(14);
-    expect(contrastRatio(std['ink-muted'], cssTokens.cream)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(cssTokens['cream-100'], std['hearth-fill'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#FFFFFF', std['hearth-fill'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#FFFFFF', std['hearth-fill-hover'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#FFFFFF', std['hearth-fill-active'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(std['hearth-ink'], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(std['hearth-ink'], cssTokens['terracotta-50'])).toBeGreaterThanOrEqual(
+    expect(
+      contrastRatio(requireToken(std, 'ink-body'), requireToken(cssTokens, 'cream'))
+    ).toBeGreaterThanOrEqual(14);
+    expect(
+      contrastRatio(requireToken(std, 'ink-muted'), requireToken(cssTokens, 'cream'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(requireToken(cssTokens, 'cream-100'), requireToken(std, 'hearth-fill'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FFFFFF', requireToken(std, 'hearth-fill'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FFFFFF', requireToken(std, 'hearth-fill-hover'))).toBeGreaterThanOrEqual(
       4.5
     );
-    expect(contrastRatio('#FFFFFF', std['garden-fill'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#FFFFFF', std['garden-fill-deep'])).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(std['garden-ink'], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(std['garden-ink'], cssTokens['sage-50'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(std['garden-ink'], cssTokens['sage-100'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(std['sunlight-ink'], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(std['sunlight-ink'], cssTokens['ochre-100'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(std['sunlight-ink'], cssTokens['ochre-200'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(std['icon-affordance'], cssTokens.cream)).toBeGreaterThanOrEqual(3.0);
-    expect(contrastRatio(std['icon-affordance'], '#FFFFFF')).toBeGreaterThanOrEqual(3.0);
-
-    // High Contrast AAA floors
-    expect(contrastRatio(high['ink-body'], cssTokens.cream)).toBeGreaterThanOrEqual(17);
-    expect(contrastRatio(high['ink-muted'], cssTokens.cream)).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(cssTokens['cream-100'], high['hearth-fill'])).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio('#FFFFFF', high['hearth-fill'])).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio('#FFFFFF', high['hearth-fill-hover'])).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio('#FFFFFF', high['hearth-fill-active'])).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(high['hearth-ink'], '#FFFFFF')).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(high['hearth-ink'], cssTokens['terracotta-50'])).toBeGreaterThanOrEqual(
+    expect(
+      contrastRatio('#FFFFFF', requireToken(std, 'hearth-fill-active'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(requireToken(std, 'hearth-ink'), '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(requireToken(std, 'hearth-ink'), requireToken(cssTokens, 'terracotta-50'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FFFFFF', requireToken(std, 'garden-fill'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FFFFFF', requireToken(std, 'garden-fill-deep'))).toBeGreaterThanOrEqual(
       7.0
     );
-    expect(contrastRatio('#FFFFFF', high['garden-fill'])).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio('#FFFFFF', high['garden-fill-deep'])).toBeGreaterThanOrEqual(11.0);
-    expect(contrastRatio(high['garden-ink'], '#FFFFFF')).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(high['garden-ink'], cssTokens['sage-50'])).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(high['garden-ink'], cssTokens['sage-100'])).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(high['sunlight-ink'], '#FFFFFF')).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(high['sunlight-ink'], cssTokens['ochre-100'])).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(high['sunlight-ink'], cssTokens['ochre-200'])).toBeGreaterThanOrEqual(
-      6.75
+    expect(contrastRatio(requireToken(std, 'garden-ink'), '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(requireToken(std, 'garden-ink'), requireToken(cssTokens, 'sage-50'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(requireToken(std, 'garden-ink'), requireToken(cssTokens, 'sage-100'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(requireToken(std, 'sunlight-ink'), '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(requireToken(std, 'sunlight-ink'), requireToken(cssTokens, 'ochre-100'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(requireToken(std, 'sunlight-ink'), requireToken(cssTokens, 'ochre-200'))
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(requireToken(std, 'icon-affordance'), requireToken(cssTokens, 'cream'))
+    ).toBeGreaterThanOrEqual(3.0);
+    expect(contrastRatio(requireToken(std, 'icon-affordance'), '#FFFFFF')).toBeGreaterThanOrEqual(
+      3.0
     );
-    expect(contrastRatio(high['icon-affordance'], cssTokens.cream)).toBeGreaterThanOrEqual(7.0);
-    expect(contrastRatio(high['icon-affordance'], '#FFFFFF')).toBeGreaterThanOrEqual(7.0);
+
+    // High Contrast AAA floors
+    expect(
+      contrastRatio(requireToken(high, 'ink-body'), requireToken(cssTokens, 'cream'))
+    ).toBeGreaterThanOrEqual(17);
+    expect(
+      contrastRatio(requireToken(high, 'ink-muted'), requireToken(cssTokens, 'cream'))
+    ).toBeGreaterThanOrEqual(7.0);
+    expect(
+      contrastRatio(requireToken(cssTokens, 'cream-100'), requireToken(high, 'hearth-fill'))
+    ).toBeGreaterThanOrEqual(7.0);
+    expect(contrastRatio('#FFFFFF', requireToken(high, 'hearth-fill'))).toBeGreaterThanOrEqual(7.0);
+    expect(
+      contrastRatio('#FFFFFF', requireToken(high, 'hearth-fill-hover'))
+    ).toBeGreaterThanOrEqual(7.0);
+    expect(
+      contrastRatio('#FFFFFF', requireToken(high, 'hearth-fill-active'))
+    ).toBeGreaterThanOrEqual(7.0);
+    expect(contrastRatio(requireToken(high, 'hearth-ink'), '#FFFFFF')).toBeGreaterThanOrEqual(7.0);
+    expect(
+      contrastRatio(requireToken(high, 'hearth-ink'), requireToken(cssTokens, 'terracotta-50'))
+    ).toBeGreaterThanOrEqual(7.0);
+    expect(contrastRatio('#FFFFFF', requireToken(high, 'garden-fill'))).toBeGreaterThanOrEqual(7.0);
+    expect(contrastRatio('#FFFFFF', requireToken(high, 'garden-fill-deep'))).toBeGreaterThanOrEqual(
+      11.0
+    );
+    expect(contrastRatio(requireToken(high, 'garden-ink'), '#FFFFFF')).toBeGreaterThanOrEqual(7.0);
+    expect(
+      contrastRatio(requireToken(high, 'garden-ink'), requireToken(cssTokens, 'sage-50'))
+    ).toBeGreaterThanOrEqual(7.0);
+    expect(
+      contrastRatio(requireToken(high, 'garden-ink'), requireToken(cssTokens, 'sage-100'))
+    ).toBeGreaterThanOrEqual(7.0);
+    expect(contrastRatio(requireToken(high, 'sunlight-ink'), '#FFFFFF')).toBeGreaterThanOrEqual(
+      7.0
+    );
+    expect(
+      contrastRatio(requireToken(high, 'sunlight-ink'), requireToken(cssTokens, 'ochre-100'))
+    ).toBeGreaterThanOrEqual(7.0);
+    expect(
+      contrastRatio(requireToken(high, 'sunlight-ink'), requireToken(cssTokens, 'ochre-200'))
+    ).toBeGreaterThanOrEqual(6.75);
+    expect(
+      contrastRatio(requireToken(high, 'icon-affordance'), requireToken(cssTokens, 'cream'))
+    ).toBeGreaterThanOrEqual(7.0);
+    expect(contrastRatio(requireToken(high, 'icon-affordance'), '#FFFFFF')).toBeGreaterThanOrEqual(
+      7.0
+    );
   });
 });

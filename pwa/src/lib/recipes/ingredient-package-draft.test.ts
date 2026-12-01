@@ -37,7 +37,7 @@ describe('explicit package drafts', () => {
     };
     const result = prepareIngredientDrafts([draft]);
     expect(result.invalid).toBe(false);
-    expect(result.lines[0].packageEscaped).toEqual({
+    expect(result.lines[0]?.packageEscaped).toEqual({
       countUnit: { text: 'cans', definitionId: null },
       capacity: {
         amount: parseIngredientAmount('400'),
@@ -47,7 +47,7 @@ describe('explicit package drafts', () => {
     });
     expect(
       prepareIngredientDrafts([{ ...ingredientDraft(), description: 'Two 400 g cans' }]).lines[0]
-        .packageEscaped
+        ?.packageEscaped
     ).toBeNull();
   });
   it('reopens, edits and explicitly clears a saved package', () => {
@@ -61,19 +61,22 @@ describe('explicit package drafts', () => {
     const edited = prepareIngredientDrafts([
       { ...saved(), packageCapacityAmount: '1/3', packageBasis: 'drained' as const },
     ]);
-    expect(edited.lines[0].packageEscaped).toMatchObject({
+    expect(edited.lines[0]?.packageEscaped).toMatchObject({
       capacity: { amount: parseIngredientAmount('1/3') },
       basis: 'drained',
     });
     expect(
-      prepareIngredientDrafts([{ ...saved(), packageEnabled: false }]).lines[0].packageEscaped
+      prepareIngredientDrafts([{ ...saved(), packageEnabled: false }]).lines[0]?.packageEscaped
     ).toBeNull();
   });
   it('keeps the declared package label when the independently nullable ingredient unit is cleared', () => {
     const result = prepareIngredientDrafts([{ ...saved(), unit: '' }]);
     expect(result.invalid).toBe(false);
-    expect(result.lines[0].unit).toBeNull();
-    expect(result.lines[0].packageEscaped?.countUnit).toEqual({ text: 'cans', definitionId: null });
+    expect(result.lines[0]?.unit).toBeNull();
+    expect(result.lines[0]?.packageEscaped?.countUnit).toEqual({
+      text: 'cans',
+      definitionId: null,
+    });
   });
   it('keeps a package-only partial row invalid instead of silently dropping its declaration', () => {
     const result = prepareIngredientDrafts([
@@ -94,10 +97,10 @@ describe('explicit package drafts', () => {
     (packageCapacityAmount) => {
       const result = prepareIngredientDrafts([{ ...saved(), packageCapacityAmount }]);
       expect(result.invalid).toBe(false);
-      expect(result.lines[0].packageEscaped?.capacity?.amount).toEqual(
+      expect(result.lines[0]?.packageEscaped?.capacity?.amount).toEqual(
         parseIngredientAmount(packageCapacityAmount)
       );
-      expect(result.lines[0].amount).toEqual(parseIngredientAmount('2'));
+      expect(result.lines[0]?.amount).toEqual(parseIngredientAmount('2'));
     }
   );
   it.each([
@@ -111,12 +114,12 @@ describe('explicit package drafts', () => {
   it('retains same-path definitions and clears a definition when that literal label changes', () => {
     const row = saved();
     row.source.packageEscaped!.capacity!.unit = { text: 'g', definitionId: 'saved-mass-gram' };
-    expect(prepareIngredientDrafts([row]).lines[0].packageEscaped?.capacity?.unit).toEqual({
+    expect(prepareIngredientDrafts([row]).lines[0]?.packageEscaped?.capacity?.unit).toEqual({
       text: 'g',
       definitionId: 'saved-mass-gram',
     });
     expect(
-      prepareIngredientDrafts([{ ...row, packageCapacityUnit: 'ml' }]).lines[0].packageEscaped
+      prepareIngredientDrafts([{ ...row, packageCapacityUnit: 'ml' }]).lines[0]?.packageEscaped
         ?.capacity?.unit
     ).toEqual({ text: 'ml', definitionId: null });
   });

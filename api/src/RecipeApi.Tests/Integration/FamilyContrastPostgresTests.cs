@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RecipeApi.Data;
 using RecipeApi.Models;
+using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -18,7 +19,7 @@ public class FamilyContrastPostgresTests
         var database = $"wfs_contrast_{Guid.NewGuid():N}";
         await using var admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {database}", admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
         try
         {
             settings.Database = database;
@@ -30,51 +31,65 @@ public class FamilyContrastPostgresTests
             {
                 schema = string.Join('\n', schema.Split('\n').Where(line => !line.Contains("contrast_mode", StringComparison.OrdinalIgnoreCase)));
             }
-            await new NpgsqlCommand(schema, connection).ExecuteNonQueryAsync();
+            await PostgresScript.ExecuteAsync(connection, schema);
 
             var existingId = Guid.NewGuid();
-            await new NpgsqlCommand(
-                $"INSERT INTO family_members (id, name) VALUES ('{existingId}', 'PreExistingMember')",
-                connection).ExecuteNonQueryAsync();
+            await using (var insertCmd = new NpgsqlCommand("INSERT INTO family_members (id, name) VALUES (@id, 'PreExistingMember')", connection))
+            {
+                insertCmd.Parameters.AddWithValue("id", existingId);
+                await insertCmd.ExecuteNonQueryAsync();
+            }
 
             if (upgrade)
             {
                 var compatibility = ReadSql("compatibility.sql");
-                await new NpgsqlCommand(compatibility, connection).ExecuteNonQueryAsync();
+                await PostgresScript.ExecuteAsync(connection, compatibility);
                 // Idempotent second run must succeed cleanly without altering constraint.
-                await new NpgsqlCommand(compatibility, connection).ExecuteNonQueryAsync();
+                await PostgresScript.ExecuteAsync(connection, compatibility);
             }
 
-            var initialContrast = await new NpgsqlCommand(
-                $"SELECT contrast_mode FROM family_members WHERE id = '{existingId}'",
-                connection).ExecuteScalarAsync();
-            Assert.Equal(DBNull.Value, initialContrast);
+            await using (var initialCmd = new NpgsqlCommand("SELECT contrast_mode FROM family_members WHERE id = @id", connection))
+            {
+                initialCmd.Parameters.AddWithValue("id", existingId);
+                Assert.Equal(DBNull.Value, await initialCmd.ExecuteScalarAsync());
+            }
 
-            await new NpgsqlCommand(
-                $"UPDATE family_members SET contrast_mode = 'standard' WHERE id = '{existingId}'",
-                connection).ExecuteNonQueryAsync();
-            Assert.Equal("standard", await new NpgsqlCommand(
-                $"SELECT contrast_mode FROM family_members WHERE id = '{existingId}'",
-                connection).ExecuteScalarAsync());
+            await using (var updateStandardCmd = new NpgsqlCommand("UPDATE family_members SET contrast_mode = 'standard' WHERE id = @id", connection))
+            {
+                updateStandardCmd.Parameters.AddWithValue("id", existingId);
+                await updateStandardCmd.ExecuteNonQueryAsync();
+            }
+            await using (var selectStandardCmd = new NpgsqlCommand("SELECT contrast_mode FROM family_members WHERE id = @id", connection))
+            {
+                selectStandardCmd.Parameters.AddWithValue("id", existingId);
+                Assert.Equal("standard", await selectStandardCmd.ExecuteScalarAsync());
+            }
 
-            await new NpgsqlCommand(
-                $"UPDATE family_members SET contrast_mode = 'high' WHERE id = '{existingId}'",
-                connection).ExecuteNonQueryAsync();
-            Assert.Equal("high", await new NpgsqlCommand(
-                $"SELECT contrast_mode FROM family_members WHERE id = '{existingId}'",
-                connection).ExecuteScalarAsync());
+            await using (var updateHighCmd = new NpgsqlCommand("UPDATE family_members SET contrast_mode = 'high' WHERE id = @id", connection))
+            {
+                updateHighCmd.Parameters.AddWithValue("id", existingId);
+                await updateHighCmd.ExecuteNonQueryAsync();
+            }
+            await using (var selectHighCmd = new NpgsqlCommand("SELECT contrast_mode FROM family_members WHERE id = @id", connection))
+            {
+                selectHighCmd.Parameters.AddWithValue("id", existingId);
+                Assert.Equal("high", await selectHighCmd.ExecuteScalarAsync());
+            }
 
-            await new NpgsqlCommand(
-                $"UPDATE family_members SET contrast_mode = NULL WHERE id = '{existingId}'",
-                connection).ExecuteNonQueryAsync();
-            Assert.Equal(DBNull.Value, await new NpgsqlCommand(
-                $"SELECT contrast_mode FROM family_members WHERE id = '{existingId}'",
-                connection).ExecuteScalarAsync());
+            await using (var updateNullCmd = new NpgsqlCommand("UPDATE family_members SET contrast_mode = NULL WHERE id = @id", connection))
+            {
+                updateNullCmd.Parameters.AddWithValue("id", existingId);
+                await updateNullCmd.ExecuteNonQueryAsync();
+            }
+            await using (var selectNullCmd = new NpgsqlCommand("SELECT contrast_mode FROM family_members WHERE id = @id", connection))
+            {
+                selectNullCmd.Parameters.AddWithValue("id", existingId);
+                Assert.Equal(DBNull.Value, await selectNullCmd.ExecuteScalarAsync());
+            }
 
-            var failure = await Assert.ThrowsAsync<PostgresException>(() =>
-                new NpgsqlCommand(
-                    $"UPDATE family_members SET contrast_mode = 'ultra' WHERE id = '{existingId}'",
-                    connection).ExecuteNonQueryAsync());
+            await using var invalidCmd = new NpgsqlCommand("UPDATE family_members SET contrast_mode = 'ultra' WHERE id = @id", connection);
+            invalidCmd.Parameters.AddWithValue("id", existingId);
+            var failure = await Assert.ThrowsAsync<PostgresException>(() => invalidCmd.ExecuteNonQueryAsync());
             Assert.Equal("23514", failure.SqlState);
 
             await using var db = new RecipeDbContext(
@@ -107,7 +122,7 @@ public class FamilyContrastPostgresTests
         }
         finally
         {
-            await new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", admin).ExecuteNonQueryAsync();
+            await PostgresScript.DropDatabaseAsync(admin, database);
         }
     }
 

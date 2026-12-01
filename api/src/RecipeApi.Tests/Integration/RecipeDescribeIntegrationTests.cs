@@ -1,10 +1,8 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
-using RecipeApi.Models;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
@@ -42,7 +40,7 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Describe_ValidBody_Returns200WithRecipeId()
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
         {
             Content = JsonContent.Create(new { name = "Our family spaghetti", description = "Homemade tomato sauce with meatballs, slow-cooked for two hours" })
         };
@@ -75,7 +73,7 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
     public async Task Describe_MissingDescription_Returns200()
     {
         // Per spec, `description` is optional (nullable) — omitting it is valid.
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
         {
             Content = JsonContent.Create(new { name = "No description provided" })
         };
@@ -92,7 +90,7 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
     public async Task GetStatus_StubRecipe_ReturnsPending()
     {
         // First create a stub recipe
-        var createRequest = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
+        using var createRequest = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
         {
             Content = JsonContent.Create(new { name = "Pending GOTO recipe", description = "A recipe that has not been synthesised yet" })
         };
@@ -130,7 +128,7 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Describe_WithFamilyMemberHeader_PopulatesAddedByAndWritesRecipeInfo()
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
         {
             Content = JsonContent.Create(new { name = "Our family spaghetti", description = "Homemade tomato sauce with meatballs" })
         };

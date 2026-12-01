@@ -10,9 +10,9 @@ describe('captureStore — addPending', () => {
     useCaptureStore.getState().addPending({ recipeId: 'abc-123', name: 'Lasagna' });
     const pending = useCaptureStore.getState().pendingRecipes;
     expect(pending).toHaveLength(1);
-    expect(pending[0].recipeId).toBe('abc-123');
-    expect(pending[0].name).toBe('Lasagna');
-    expect(pending[0].submittedAt).toBeGreaterThan(0);
+    expect(pending[0]?.recipeId).toBe('abc-123');
+    expect(pending[0]?.name).toBe('Lasagna');
+    expect(pending[0]?.submittedAt).toBeGreaterThan(0);
   });
 
   it('adds multiple recipes independently', () => {
@@ -24,7 +24,8 @@ describe('captureStore — addPending', () => {
   it('works without a name (name is optional)', () => {
     useCaptureStore.getState().addPending({ recipeId: 'no-name' });
     const entry = useCaptureStore.getState().pendingRecipes[0];
-    expect(entry.name).toBeUndefined();
+    expect(entry).toBeDefined();
+    expect(entry?.name).toBeUndefined();
   });
 });
 
@@ -35,7 +36,7 @@ describe('captureStore — removePending', () => {
     useCaptureStore.getState().removePending('r1');
     const pending = useCaptureStore.getState().pendingRecipes;
     expect(pending).toHaveLength(1);
-    expect(pending[0].recipeId).toBe('r2');
+    expect(pending[0]?.recipeId).toBe('r2');
   });
 
   it('is a no-op when the recipeId is not in the queue', () => {

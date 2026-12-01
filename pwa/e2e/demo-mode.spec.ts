@@ -11,7 +11,7 @@ async function textContrast(surface: Locator) {
           const c = value / 255;
           return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
         })
-        .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+        .reduce((sum, value, index) => sum + value * ([0.2126, 0.7152, 0.0722][index] ?? 0), 0);
     const style = getComputedStyle(node);
     const a = luminance(rgb(style.color)),
       b = luminance(rgb(style.backgroundColor));

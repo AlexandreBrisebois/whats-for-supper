@@ -31,10 +31,10 @@ async function surfaceContrast(locator: import('@playwright/test').Locator) {
         paint.fillStyle = value;
         paint.fillRect(0, 0, 1, 1);
         const pixel = Array.from(paint.getImageData(0, 0, 1, 1).data);
-        return [pixel[0], pixel[1], pixel[2], pixel[3] / 255];
+        return [pixel[0] ?? 0, pixel[1] ?? 0, pixel[2] ?? 0, (pixel[3] ?? 0) / 255];
       };
       const blend = (top: number[], bottom: number[]) =>
-        top.slice(0, 3).map((c, i) => c * (top[3] ?? 1) + bottom[i] * (1 - (top[3] ?? 1)));
+        top.slice(0, 3).map((c, i) => c * (top[3] ?? 1) + (bottom[i] ?? 0) * (1 - (top[3] ?? 1)));
       let background = [255, 255, 255];
       for (const value of backgrounds) background = blend(rgba(value), background);
       const text = blend(rgba(foreground), background);
@@ -44,7 +44,7 @@ async function surfaceContrast(locator: import('@playwright/test').Locator) {
             const v = c / 255;
             return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
           })
-          .reduce((total, value, i) => total + value * [0.2126, 0.7152, 0.0722][i], 0);
+          .reduce((total, value, i) => total + value * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
       const a = luminance(text),
         b = luminance(background);
       return {
@@ -503,7 +503,7 @@ for (const locale of ['en', 'fr'] as const)
           [844, 390, 2],
           [834, 1112, 2],
           [1112, 834, 1],
-        ]) {
+        ] as const) {
           await page.setViewportSize({ width, height });
           await page.evaluate((scale) => {
             document.documentElement.style.fontSize = `${scale * 16}px`;
@@ -584,7 +584,7 @@ for (const locale of ['en', 'fr'] as const)
           [320, 740, 2],
           [844, 390, 2],
           [834, 1112, 1],
-        ]) {
+        ] as const) {
           await page.setViewportSize({ width, height });
           await page.getByTestId('cooks-mode-overlay').evaluate((root, scale) => {
             const elements = Array.from(root.querySelectorAll<HTMLElement>('*'));
@@ -594,11 +594,13 @@ for (const locale of ['en', 'fr'] as const)
             });
             const sizes = elements.map((el) => {
               const s = getComputedStyle(el);
-              return [parseFloat(s.fontSize), parseFloat(s.lineHeight)];
+              return [parseFloat(s.fontSize), parseFloat(s.lineHeight)] as const;
             });
             elements.forEach((el, i) => {
-              el.style.fontSize = `${sizes[i][0] * scale}px`;
-              if (Number.isFinite(sizes[i][1])) el.style.lineHeight = `${sizes[i][1] * scale}px`;
+              const pair = sizes[i];
+              if (!pair) return;
+              el.style.fontSize = `${pair[0] * scale}px`;
+              if (Number.isFinite(pair[1])) el.style.lineHeight = `${pair[1] * scale}px`;
             });
           }, scale);
           const reading = page.getByTestId('cooks-mode-instructions');

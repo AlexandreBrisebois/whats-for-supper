@@ -709,7 +709,7 @@ describe('RecipeDetailSheet', () => {
       reimportLaunchFailed: false,
       importId: null,
     });
-    const view = render(
+    render(
       <RecipeDetailSheet
         recipeId={initialRecipe.id}
         plannerDayLabel={null}

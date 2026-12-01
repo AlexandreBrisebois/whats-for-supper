@@ -30,7 +30,7 @@ public class TelemetryRetirementTests
         var directory = Path.Combine(Path.GetTempPath(), "wfs-retirement-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         using var endpoint = new HttpListener();
-        var port = new TcpListener(IPAddress.Loopback, 0);
+        using var port = new TcpListener(IPAddress.Loopback, 0);
         port.Start();
         var origin = $"http://127.0.0.1:{((IPEndPoint)port.LocalEndpoint).Port}/";
         port.Stop();
@@ -58,7 +58,8 @@ public class TelemetryRetirementTests
         {
             // Positive control: absence below cannot be explained by an unreachable sink.
             using (var probe = new HttpClient()) Assert.True((await probe.GetAsync(origin + "probe")).IsSuccessStatusCode);
-            await using (var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            await using var baseFactory = new WebApplicationFactory<Program>();
+            await using (var factory = baseFactory.WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
                 builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>

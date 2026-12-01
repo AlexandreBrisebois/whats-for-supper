@@ -5,8 +5,6 @@ using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
-using Microsoft.Extensions.Logging;
-using static RecipeApi.Dto.SmartDefaultsDto;
 
 namespace RecipeApi.Services;
 
@@ -248,11 +246,11 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         // Prefer the explicit source slot when the client knows it. This avoids moving the wrong
         // event when the same recipe appears multiple times in a week.
         var fromEvent = fromDate is { } explicitFromDate
-            ? await _dbContext.CalendarEvents.FirstOrDefaultAsync(e => e.Date == explicitFromDate)
+            ? await _dbContext.CalendarEvents.FirstOrDefaultAsync(e => e.Date == explicitFromDate, ct)
             : null;
 
         // Fallback to recipeId for older clients that do not send fromIndex.
-        fromEvent ??= await _dbContext.CalendarEvents.FirstOrDefaultAsync(e => e.RecipeId == dto.RecipeId);
+        fromEvent ??= await _dbContext.CalendarEvents.FirstOrDefaultAsync(e => e.RecipeId == dto.RecipeId, ct);
         if (fromEvent == null)
         {
             _logger.LogWarning("Move ignored: Recipe {RecipeId} not found in schedule.", dto.RecipeId);
@@ -274,7 +272,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             .Where(x => x.State != EntityState.Unchanged)
             .SelectMany(x => new[] { GetMonday(x.Entity.Date), GetMonday(x.OriginalValues.GetValue<DateOnly>(nameof(CalendarEvent.Date))) })
             .Append(monday).Distinct().ToArray();
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(ct);
         await EnlistSupperWeeksAsync(affected, ct);
         if (transaction is not null) { await transaction.CommitAsync(ct); await transaction.DisposeAsync(); }
         foreach (var week in affected)

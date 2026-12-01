@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
@@ -13,10 +12,11 @@ namespace RecipeApi.Tests.Services;
 /// Integration tests for RecipeService via the RecipeController HTTP layer.
 /// Focuses on areas with known fragility: ingredients JSON format resilience.
 /// </summary>
-public class RecipeServiceTests : IAsyncLifetime
+public class RecipeServiceTests : IAsyncLifetime, IDisposable
 {
     private TestWebApplicationFactory _factory = null!;
     private HttpClient _client = null!;
+    private bool _disposed;
 
     public async Task InitializeAsync()
     {
@@ -26,8 +26,26 @@ public class RecipeServiceTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        _client.Dispose();
-        await _factory.DisposeAsync();
+        if (_disposed) return;
+        _disposed = true;
+        _client?.Dispose();
+        if (_factory is not null) await _factory.DisposeAsync();
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (disposing)
+        {
+            _client?.Dispose();
+        }
     }
 
     // ── GET /api/recipes — ingredients deserialization resilience ─────────────
@@ -37,7 +55,7 @@ public class RecipeServiceTests : IAsyncLifetime
     {
         _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
         using var form = new MultipartFormDataContent();
-        var image = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2kAAAAASUVORK5CYII="));
+        using var image = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="));
         image.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
         form.Add(image, "files", "recipe.png");
         using var response = await _client.PostAsync("/api/recipes", form);
@@ -74,7 +92,7 @@ public class RecipeServiceTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        var response = await _client.GetAsync("/api/recipes?page=1&limit=10");
+        using var response = await _client.GetAsync("/api/recipes?page=1&limit=10");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = await response.Content.ReadAsStringAsync();
@@ -107,7 +125,7 @@ public class RecipeServiceTests : IAsyncLifetime
             await seedDb.SaveChangesAsync();
         }
 
-        var response = await _client.GetAsync("/api/recipes?page=1&limit=100");
+        using var response = await _client.GetAsync("/api/recipes?page=1&limit=100");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = await response.Content.ReadAsStringAsync();
@@ -143,7 +161,7 @@ public class RecipeServiceTests : IAsyncLifetime
         }
 
         // Previously threw 500 — must now return 200
-        var response = await _client.GetAsync("/api/recipes?page=1&limit=100");
+        using var response = await _client.GetAsync("/api/recipes?page=1&limit=100");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
@@ -180,7 +198,7 @@ public class RecipeServiceTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
+        using var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
         {
             name = "Weeknight Chicken Soup",
             description = "A calmer bowl for busy evenings.",
@@ -257,7 +275,7 @@ public class RecipeServiceTests : IAsyncLifetime
             await seedDb.SaveChangesAsync();
         }
 
-        var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
+        using var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
         {
             name = "Updated",
             description = "Updated description",
@@ -294,7 +312,7 @@ public class RecipeServiceTests : IAsyncLifetime
             await seedDb.SaveChangesAsync();
         }
 
-        var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
+        using var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
         {
             cuisineType = "Italian",
             mealTypes = new[] { "Supper", "Lunch" }
@@ -333,7 +351,7 @@ public class RecipeServiceTests : IAsyncLifetime
             await seedDb.SaveChangesAsync();
         }
 
-        var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
+        using var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
         {
             mealTypes = Array.Empty<string>()
         });
@@ -368,7 +386,7 @@ public class RecipeServiceTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        var response = await _client.GetAsync($"/api/recipes/{recipeId}");
+        using var response = await _client.GetAsync($"/api/recipes/{recipeId}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = await response.Content.ReadAsStringAsync();
@@ -399,14 +417,15 @@ public class RecipeServiceTests : IAsyncLifetime
             });
             // We need to write a fake hero image because recipeService.ExportRecipeShareBundle expects a hero image
             var store = _factory.Services.GetRequiredService<IRecipeStore>();
-            await store.SaveHeroImageAsync(recipeId, new MemoryStream([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]));
+            using var heroStream = new MemoryStream([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]);
+            await store.SaveHeroImageAsync(recipeId, heroStream);
 
             await db.SaveChangesAsync();
         }
 
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
         request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
-        var response = await _client.SendAsync(request);
+        using var response = await _client.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var json = await response.Content.ReadAsStringAsync();
@@ -447,13 +466,14 @@ public class RecipeServiceTests : IAsyncLifetime
             originals = new object[] { }
         };
 
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")
+        using var content = JsonContent.Create(bundle);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")
         {
-            Content = JsonContent.Create(bundle)
+            Content = content
         };
         request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
 
-        var response = await _client.SendAsync(request);
+        using var response = await _client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         using (var scope = _factory.Services.CreateScope())
@@ -511,13 +531,14 @@ public class RecipeServiceTests : IAsyncLifetime
             originals = new object[] { }
         };
 
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")
+        using var content = JsonContent.Create(bundle);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")
         {
-            Content = JsonContent.Create(bundle)
+            Content = content
         };
         request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
 
-        var response = await _client.SendAsync(request);
+        using var response = await _client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var json = await response.Content.ReadAsStringAsync();
@@ -586,13 +607,14 @@ public class RecipeServiceTests : IAsyncLifetime
             originals = new object[] { }
         };
 
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")
+        using var content = JsonContent.Create(bundle);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")
         {
-            Content = JsonContent.Create(bundle)
+            Content = content
         };
         request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
 
-        var response = await _client.SendAsync(request);
+        using var response = await _client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var json = await response.Content.ReadAsStringAsync();

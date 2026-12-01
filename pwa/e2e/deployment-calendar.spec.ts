@@ -334,9 +334,11 @@ for (const action of ['cooked', 'order_in'] as const) {
       (url) => url.pathname === '/api/schedule',
       async (route) => {
         const schedule = builders.scheduleDays(0, calendar);
+        const targetDay = schedule.days[6];
+        if (!targetDay) throw new Error('Expected 7th schedule day');
         if (action === 'cooked')
-          schedule.days[6].recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN });
-        schedule.days[6].status = status;
+          targetDay.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN });
+        targetDay.status = status;
         await route.fulfill({ json: { data: schedule } });
       }
     );

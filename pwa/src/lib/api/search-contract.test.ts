@@ -16,8 +16,9 @@ function extractInterface(source: string, interfaceName: string): string {
   );
 
   expect(match, `${interfaceName} should exist in generated models`).not.toBeNull();
-
-  return match![1];
+  if (match?.[1] === undefined)
+    throw new Error(`${interfaceName} should exist in generated models`);
+  return match[1];
 }
 
 describe('generated search contract', () => {

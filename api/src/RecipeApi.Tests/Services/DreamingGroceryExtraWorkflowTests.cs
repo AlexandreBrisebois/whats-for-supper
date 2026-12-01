@@ -28,10 +28,10 @@ public class DreamingGroceryExtraWorkflowTests
     [Fact]
     public async Task RolloverProcessor_ReturnsAReportableFailedOutcomeInsteadOfBlockingDreamingReport()
     {
-        var db = TestDbContextFactory.Create();
+        await using var db = TestDbContextFactory.Create();
         await db.DisposeAsync();
         var rollover = new GroceryExtraRolloverService(db, new SystemClock(),
-            new DeploymentCalendar(new ConfigurationManager()));
+            new DeploymentCalendar(new ConfigurationBuilder().Build()));
         var processor = new RolloverGroceryExtrasProcessor(rollover,
             NullLogger<RolloverGroceryExtrasProcessor>.Instance);
 

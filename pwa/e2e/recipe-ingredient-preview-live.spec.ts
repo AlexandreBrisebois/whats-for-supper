@@ -94,7 +94,7 @@ test('real preview preserves saved five, prepared seven, groceries and jobs acro
     for (const [index, savedCount] of [
       [2, 5],
       [4, 7],
-    ]) {
+    ] as const) {
       await page.getByTestId(`day-card-${index}`).getByTestId('edit-recipe-button').click();
       await expect(page.getByTestId('recipe-ingredient-projection')).toContainText(
         `${savedCount * 100} g pasta`

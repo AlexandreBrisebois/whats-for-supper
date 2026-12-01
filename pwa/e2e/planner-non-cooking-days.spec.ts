@@ -10,6 +10,12 @@ import {
 } from './mock-api';
 import type { ScheduleDays } from '../src/lib/api/generated/models';
 
+function dayAt(state: ScheduleDays, index: number) {
+  const day = state.days?.[index];
+  if (!day) throw new Error(`Expected schedule day ${index}`);
+  return day;
+}
+
 for (const appLocale of ['en', 'fr'] as const) {
   test.describe(`Saved Tonight cards ${appLocale}`, () => {
     test.use({ appLocale });
@@ -19,7 +25,7 @@ for (const appLocale of ['en', 'fr'] as const) {
       [412, 915],
       [820, 1180],
       [1180, 820],
-    ]) {
+    ] as const) {
       test(`full plan content and edit handoff at ${width}x${height}`, async ({
         page,
       }, testInfo) => {
@@ -27,7 +33,7 @@ for (const appLocale of ['en', 'fr'] as const) {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await setupCommonRoutes(page);
         const state = emptyWeek();
-        state.days![0].status = 3;
+        dayAt(state, 0).status = 3;
         await mockNonCookingSchedule(page, state);
         const mutations: string[] = [];
         page.on('request', (request) => {
@@ -42,7 +48,7 @@ for (const appLocale of ['en', 'fr'] as const) {
             kind === 'custom'
               ? 'Souper en famille\n' + 'A'.repeat(63)
               : 'Chez Luigi — réservation à 18 h\n' + 'B'.repeat(48);
-          state.days![0].nonCooking = { kind, customLabel: label };
+          dayAt(state, 0).nonCooking = { kind, customLabel: label };
           await page.goto('/home');
           const card = page.getByTestId('today-non-cooking-plan');
           await expect(card).toBeVisible();
@@ -115,9 +121,9 @@ for (const appLocale of ['en', 'fr'] as const) {
         await expect(page.getByTestId('pivot-sheet')).toBeVisible();
         expect(mutations).toEqual([]);
         await page.getByTestId('pivot-no-cooking').click();
-        await expect(page.getByTestId('non-cooking-custom-label')).toHaveValue(
-          state.days![0].nonCooking!.customLabel!
-        );
+        const savedLabel = dayAt(state, 0).nonCooking?.customLabel;
+        if (!savedLabel) throw new Error('Expected saved customLabel');
+        await expect(page.getByTestId('non-cooking-custom-label')).toHaveValue(savedLabel);
       });
     }
   });
@@ -167,8 +173,8 @@ for (const appLocale of ['en', 'fr'] as const) {
     }) => {
       await setupCommonRoutes(page);
       const state = emptyWeek();
-      state.days![0].status = 3;
-      state.days![0].nonCooking = { kind: 'mystery', customLabel: null };
+      dayAt(state, 0).status = 3;
+      dayAt(state, 0).nonCooking = { kind: 'mystery', customLabel: null };
       await mockNonCookingSchedule(page, state);
       let writes = 0;
       let release!: () => void;
@@ -195,7 +201,7 @@ for (const appLocale of ['en', 'fr'] as const) {
       await expect(page.getByTestId('today-non-cooking-label')).toHaveText(mystery);
       await page.getByTestId('order-in-btn').click();
       await expect(page.getByTestId('take-out-save-error')).toBeVisible();
-      expect(state.days![0].nonCooking).toEqual({ kind: 'mystery', customLabel: null });
+      expect(dayAt(state, 0).nonCooking).toEqual({ kind: 'mystery', customLabel: null });
       await page
         .getByTestId('take-out-save-error')
         .getByRole('button', { name: appLocale === 'fr' ? 'Réessayer' : 'Try again' })
@@ -207,7 +213,7 @@ for (const appLocale of ['en', 'fr'] as const) {
       release();
       await expect(page.getByTestId('today-non-cooking-plan')).toBeVisible();
       await expect(page.getByTestId('today-non-cooking-label')).toHaveText(takeOut);
-      expect(state.days![0].nonCooking).toEqual({ kind: 'order_in', customLabel: null });
+      expect(dayAt(state, 0).nonCooking).toEqual({ kind: 'order_in', customLabel: null });
       await page.reload();
       await expect(page.getByTestId('today-non-cooking-label')).toHaveText(takeOut);
       expect(writes).toBe(2);
@@ -251,7 +257,7 @@ for (const [choice, label, message] of [
     await expect(page.getByTestId('day-card-0').getByTestId('non-cooking-indicator')).toHaveText(
       label
     );
-    expect(state.days?.[0].status).toBe(3);
+    expect(dayAt(state, 0).status).toBe(3);
     await page.getByTestId('day-card-0').getByTestId('ordered-in-indicator').click();
     await page.getByTestId('pivot-no-cooking').click();
     await page.getByTestId('non-cooking-clear').click();
@@ -278,7 +284,7 @@ for (const [choice, kind, heading] of [
     await page.getByTestId('non-cooking-save').click();
     await expect(day.getByTestId('non-cooking-indicator')).toHaveText(heading);
     await expect(day.getByTestId('non-cooking-note')).toHaveText('Luigi’s');
-    expect(state.days?.[0].nonCooking).toEqual({ kind, customLabel: 'Luigi’s' });
+    expect(dayAt(state, 0).nonCooking).toEqual({ kind, customLabel: 'Luigi’s' });
     await page.reload();
     await expect(day.getByTestId('non-cooking-note')).toHaveText('Luigi’s');
     await page.goto('/home');
@@ -335,9 +341,9 @@ for (const [kind, label, customLabel] of [
     await page.clock.setSystemTime(new Date('2026-05-04T12:00:00Z'));
     await setupCommonRoutes(page);
     const state = emptyWeek();
-    state.days![0].recipe = builders.scheduleRecipe({ name: 'Pasta' });
-    state.days![1].status = 3;
-    state.days![1].nonCooking = { kind, customLabel };
+    dayAt(state, 0).recipe = builders.scheduleRecipe({ name: 'Pasta' });
+    dayAt(state, 1).status = 3;
+    dayAt(state, 1).nonCooking = { kind, customLabel };
     await mockNonCookingSchedule(page, state);
     await page.goto('/planner');
     const source = page.getByTestId('day-card-0');
@@ -365,7 +371,7 @@ for (const [kind, label, customLabel] of [
     await expect(page.getByTestId('day-card-0').getByTestId('non-cooking-indicator')).toHaveText(
       label
     );
-    expect(state.days![1].nonCooking).toBeNull();
+    expect(dayAt(state, 1).nonCooking).toBeNull();
   });
 }
 
@@ -440,7 +446,7 @@ test('PlanningPivotSheet and NonCookingDaySheet use opaque Era 3 shell, Back nav
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await setupCommonRoutes(page);
   const state = emptyWeek();
-  state.days![0].recipe = builders.scheduleRecipe({
+  dayAt(state, 0).recipe = builders.scheduleRecipe({
     id: MOCK_IDS.RECIPE_CHICKEN,
     name: 'Grilled Cilantro Lime Chicken with Mango Avocado Salsa',
   });
@@ -576,16 +582,16 @@ test.describe('Home local calendar day', () => {
         referenceWeekStartDate: '2026-05-04',
         nextDayAtUtc: '2026-05-11T04:00:00Z',
       }) as any;
-      previous.days![6].status = 3;
-      previous.days![6].nonCooking = { kind, customLabel };
+      dayAt(previous, 6).status = 3;
+      dayAt(previous, 6).nonCooking = { kind, customLabel };
       const current = emptyWeek();
-      current.days = current.days!.map((day) => {
+      current.days = (current.days ?? []).map((day) => {
         const date = new Date(`${day.date}T12:00:00Z`);
         date.setUTCDate(date.getUTCDate() + 7);
         return { ...day, date: toDateStr(date) };
       });
-      current.days[0].status = 3;
-      current.days[0].nonCooking = { kind: 'order_in', customLabel: null };
+      dayAt(current, 0).status = 3;
+      dayAt(current, 0).nonCooking = { kind: 'order_in', customLabel: null };
       await page.route(
         (url) => url.pathname === '/api/schedule',
         (route) => {
@@ -626,8 +632,8 @@ test('Home Take Out opens the change menu with recipe and removal paths', async 
   await page.setViewportSize({ width: 390, height: 844 });
   await setupCommonRoutes(page);
   const state = emptyWeek();
-  state.days![0].status = 3;
-  state.days![0].nonCooking = { kind: 'order_in', customLabel: null };
+  dayAt(state, 0).status = 3;
+  dayAt(state, 0).nonCooking = { kind: 'order_in', customLabel: null };
   await mockNonCookingSchedule(page, state);
   await page.goto('/home');
   await page.getByTestId('today-non-cooking-plan').getByRole('button').click();
@@ -641,7 +647,7 @@ test('Home Take Out opens the change menu with recipe and removal paths', async 
   await page.getByTestId('today-non-cooking-plan').getByRole('button').click();
   await page.getByTestId('pivot-remove-recipe').click();
   await expect(page.getByTestId('day-card-0').getByTestId('plan-meal-button')).toBeVisible();
-  expect(state.days![0].nonCooking).toBeNull();
+  expect(dayAt(state, 0).nonCooking).toBeNull();
 });
 
 for (const removalPath of ['menu', 'editor'] as const) {
@@ -650,8 +656,8 @@ for (const removalPath of ['menu', 'editor'] as const) {
   }) => {
     await setupCommonRoutes(page);
     const state = emptyWeek();
-    state.days![0].status = 3;
-    state.days![0].nonCooking = { kind: 'order_in', customLabel: null };
+    dayAt(state, 0).status = 3;
+    dayAt(state, 0).nonCooking = { kind: 'order_in', customLabel: null };
     await mockNonCookingSchedule(page, state);
     await page.goto('/home');
     await page.getByTestId('today-non-cooking-plan').getByRole('button').click();

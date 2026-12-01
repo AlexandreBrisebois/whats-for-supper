@@ -6,7 +6,6 @@ using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Workflow;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 

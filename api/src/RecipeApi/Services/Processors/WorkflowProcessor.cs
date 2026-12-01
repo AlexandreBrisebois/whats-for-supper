@@ -88,6 +88,7 @@ public class WorkflowProcessor(
         return payload;
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed class StartWorkflowPayload
     {
         public string WorkflowId { get; set; } = string.Empty;
@@ -95,6 +96,7 @@ public class WorkflowProcessor(
         public StartWorkflowSchedule? Schedule { get; set; }
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed class StartWorkflowSchedule
     {
         public string? Cron { get; set; }

@@ -1,6 +1,5 @@
 using RecipeApi.Dto;
 using RecipeApi.Services;
-using RecipeApi.Models;
 using System.Text.Json;
 using Xunit;
 

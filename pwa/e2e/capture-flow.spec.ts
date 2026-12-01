@@ -1,13 +1,7 @@
 import path from 'path';
 import { test, expect } from './fixtures';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
-import {
-  MOCK_IDS,
-  builders,
-  setupCommonRoutes,
-  mockSseWithRecipeReadyEnriched,
-  mockSseWithRecipeFailed,
-} from './mock-api';
+import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
 
 const FIXTURE_IMAGE = path.join(__dirname, 'fixtures', 'test-meal.jpg');
 

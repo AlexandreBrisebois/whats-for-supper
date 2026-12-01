@@ -5,6 +5,7 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Infrastructure;
 using RecipeApi.Dto;
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Xunit;
 
@@ -12,7 +13,7 @@ namespace RecipeApi.Tests.Integration;
 
 // Opt in with WFS_TEST_POSTGRES_CONNECTION when running task test:api.
 // Every test creates and drops its own database; never applies DDL to the supplied database.
-public class RecipeImportReportPostgresTests : IAsyncLifetime
+public class RecipeImportReportPostgresTests : IAsyncLifetime, IDisposable
 {
     private const string ConnectionVariable = "WFS_TEST_POSTGRES_CONNECTION";
     private readonly string _databaseName = $"wfs_report_test_{Guid.NewGuid():N}";
@@ -27,13 +28,13 @@ public class RecipeImportReportPostgresTests : IAsyncLifetime
         };
         _admin = new NpgsqlConnection(connection.ConnectionString);
         await _admin.OpenAsync();
-        await new NpgsqlCommand($"CREATE DATABASE {_databaseName}", _admin).ExecuteNonQueryAsync();
+        await PostgresScript.CreateDatabaseAsync(_admin, _databaseName);
         connection.Database = _databaseName;
         _db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>()
             .UseNpgsql(connection.ConnectionString).Options);
         await using var schemaConnection = new NpgsqlConnection(connection.ConnectionString);
         await schemaConnection.OpenAsync();
-        await new NpgsqlCommand(ReadDatabaseFile("schema.sql"), schemaConnection).ExecuteNonQueryAsync();
+        await PostgresScript.ExecuteAsync(schemaConnection, ReadDatabaseFile("schema.sql"));
     }
 
     public async Task DisposeAsync()
@@ -42,9 +43,22 @@ public class RecipeImportReportPostgresTests : IAsyncLifetime
         if (_admin is not null)
         {
             if (_admin.State == System.Data.ConnectionState.Open)
-                await new NpgsqlCommand($"DROP DATABASE IF EXISTS {_databaseName} WITH (FORCE)", _admin).ExecuteNonQueryAsync();
+                await PostgresScript.DropDatabaseAsync(_admin, _databaseName);
             await _admin.DisposeAsync();
         }
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+        _db?.Dispose();
+        _admin?.Dispose();
     }
 
     [PostgresFact]
@@ -68,7 +82,8 @@ public class RecipeImportReportPostgresTests : IAsyncLifetime
         Assert.Equal(RecipeImportReportStatus.Reimporting, report.Status);
         Assert.Equal(started.ImportId, report.LastWorkflowInstanceId);
         var workflow = await _db.WorkflowInstances.AsNoTracking().SingleAsync();
-        Assert.Equal(recipe.SourceUrl, JsonDocument.Parse(workflow.Parameters!).RootElement.GetProperty("url").GetString());
+        using var workflowParameters = JsonDocument.Parse(workflow.Parameters!);
+        Assert.Equal(recipe.SourceUrl, workflowParameters.RootElement.GetProperty("url").GetString());
         Assert.NotEmpty(await _db.WorkflowTasks.Where(t => t.InstanceId == workflow.Id).ToListAsync());
         Assert.Equal(started.ImportId, (await service.SubmitAsync(recipe.Id, member.Id, feedback)).ImportId);
         Assert.Equal(1, await _db.WorkflowInstances.CountAsync());

@@ -10,13 +10,11 @@ import type {
   ScheduleDays,
   ScheduleDayDto,
   ScheduleRecipeDto,
-  PreSelectedRecipeDto,
   SmartDefaultsDto,
 } from './generated/models';
 
 export type ScheduleDay = ScheduleDayDto;
 export type ScheduleResponse = ScheduleDays;
-export type PreSelectedRecipe = PreSelectedRecipeDto;
 export type SmartDefaultsResponse = SmartDefaultsDto;
 
 function readRecord(value: unknown): Record<string, unknown> | null {
@@ -43,11 +41,6 @@ export function normalizeScheduleRecipe(recipe: unknown): ScheduleRecipeDto | nu
   }
 
   return null;
-}
-
-/** Narrows the oneOf recipe union to the concrete ScheduleRecipeDto, filtering out the null member. */
-export function isScheduleRecipe(recipe: any | null | undefined): recipe is ScheduleRecipeDto {
-  return normalizeScheduleRecipe(recipe) !== null;
 }
 
 export function referenceRequest(referenceWeekStartDate?: string) {

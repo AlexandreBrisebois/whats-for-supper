@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Workflow;
 
@@ -31,8 +30,7 @@ public class SyncRecipeProcessor(
             && mode.GetString() == "current-format-replay");
     }
 
-    internal static Guid ValidateOriginalHistory(string? payload, string? returned, WorkflowInstance original,
-        Guid taskId, bool requireConfirmation)
+    internal static Guid ValidateOriginalHistory(string? payload, string? returned)
     {
         WorkflowProcessorHistory.ReadObservation<JsonElement>(payload ?? "null");
         var (recipeId, replay) = ReadInput(payload);

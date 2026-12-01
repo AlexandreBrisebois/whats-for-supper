@@ -1,14 +1,11 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Services.Agents;
 using RecipeApi.Workflow;
 using Xunit;
 
@@ -181,8 +178,8 @@ public partial class SupperServingsPostgresTests
             var storage=new RecipeApi.Infrastructure.InMemoryStorageProvider();var repository=new RecipeRepository(storage);
             await storage.SaveAsync("recipes",$"{recipe.Id}/recipe.info",JsonSerializer.Serialize(new RecipeInfo {Id=recipe.Id,Name=recipe.Name,ImageCount=0},RecipeApi.Infrastructure.JsonDefaults.CamelCase));
             await storage.SaveAsync("recipes",$"{recipe.Id}/recipe.json",StructuredRecipeContentStore.ToSchemaOrgJson(StructuredRecipeContentStore.Read(recipe)!,recipe.RawMetadata,recipe.Name,recipe.Description));
-            var sync=new RecipeApi.Services.Processors.SyncRecipeProcessor(scope.ServiceProvider.GetRequiredService<IClock>(),db,repository,scope.ServiceProvider.GetRequiredService<SupperProjectionInvalidation>(),scope.ServiceProvider.GetRequiredService<ISupperProjectionPublisher>(),Microsoft.Extensions.Logging.Abstractions.NullLogger<RecipeApi.Services.Processors.SyncRecipeProcessor>.Instance, RecipeApi.Tests.Infrastructure.TestPublicationStore.Vocabulary(db, storage, scope.ServiceProvider.GetRequiredService<IClock>(), scope.ServiceProvider));
-            var task=await RecipeApi.Tests.Services.RecipeServingsTests.ProducerTask(db,repository,recipe.Id);
+            var sync=new RecipeApi.Services.Processors.SyncRecipeProcessor(scope.ServiceProvider.GetRequiredService<IClock>(),db,repository,scope.ServiceProvider.GetRequiredService<SupperProjectionInvalidation>(),scope.ServiceProvider.GetRequiredService<ISupperProjectionPublisher>(),Microsoft.Extensions.Logging.Abstractions.NullLogger<RecipeApi.Services.Processors.SyncRecipeProcessor>.Instance, RecipeApi.Tests.Infrastructure.TestPublicationStore.Vocabulary(scope.ServiceProvider));
+            var task=await RecipeApi.Tests.Services.RecipeServingsTests.ProducerTask(db,recipe.Id);
             recipe.Servings=4;recipe.StructuredContent=BuildCanonicalContent([("pasta","200","g")],4,recipe.StructuredContent);await db.SaveChangesAsync();
             await sync.ExecuteAsync(task,default);
             db.ChangeTracker.Clear();Assert.Equal(4,(await db.Recipes.SingleAsync()).Servings);var plan=await db.WeeklyPlans.SingleAsync();Assert.Equal("updating",plan.ServingRefreshStatus);Assert.Contains("400",plan.GroceryItems);Assert.Single(await db.WorkflowTasks.Where(x=>x.ProcessorName=="RefreshSupperGroceries").ToListAsync());

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -214,7 +213,7 @@ public class RecipeImportReportIntegrationTests : IAsyncLifetime
         var changed = await SubmitAsync(recipeId, new { reasons = new[] { "steps" }, note = "Check the ending" });
         Assert.Equal(HttpStatusCode.Conflict, changed.StatusCode);
 
-        var resolve = new HttpRequestMessage(HttpMethod.Delete, $"/api/recipes/{recipeId}/import-report");
+        using var resolve = new HttpRequestMessage(HttpMethod.Delete, $"/api/recipes/{recipeId}/import-report");
         resolve.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
         Assert.Equal(HttpStatusCode.Conflict, (await _client.SendAsync(resolve)).StatusCode);
 
@@ -260,7 +259,7 @@ public class RecipeImportReportIntegrationTests : IAsyncLifetime
         using var submittedJson = JsonDocument.Parse(await submitted.Content.ReadAsStringAsync());
         var importId = submittedJson.RootElement.GetProperty("importId").GetGuid();
 
-        var permitted = new HttpRequestMessage(HttpMethod.Get, $"/api/recipe-imports/{importId}");
+        using var permitted = new HttpRequestMessage(HttpMethod.Get, $"/api/recipe-imports/{importId}");
         permitted.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
         Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(permitted)).StatusCode);
 
@@ -271,7 +270,7 @@ public class RecipeImportReportIntegrationTests : IAsyncLifetime
             db.FamilyMembers.Add(new FamilyMember { Id = stranger, Name = "Not the recipe parent" });
             await db.SaveChangesAsync();
         }
-        var forbidden = new HttpRequestMessage(HttpMethod.Get, $"/api/recipe-imports/{importId}");
+        using var forbidden = new HttpRequestMessage(HttpMethod.Get, $"/api/recipe-imports/{importId}");
         forbidden.Headers.Add("X-Family-Member-Id", stranger.ToString());
         Assert.Equal(HttpStatusCode.NotFound, (await _client.SendAsync(forbidden)).StatusCode);
     }
@@ -344,7 +343,7 @@ public class RecipeImportReportIntegrationTests : IAsyncLifetime
 
         foreach (var _ in Enumerable.Range(0, 2))
         {
-            var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/recipes/{recipeId}/import-report");
+            using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/recipes/{recipeId}/import-report");
             request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
             var response = await _client.SendAsync(request);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -409,7 +408,7 @@ public class RecipeImportReportIntegrationTests : IAsyncLifetime
 
     private async Task<HttpResponseMessage> SubmitAsync(Guid recipeId, object body, Guid? memberId = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/recipes/{recipeId}/import-report")
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/recipes/{recipeId}/import-report")
         {
             Content = JsonContent.Create(body)
         };

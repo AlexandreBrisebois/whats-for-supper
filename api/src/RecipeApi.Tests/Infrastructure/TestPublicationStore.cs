@@ -18,6 +18,6 @@ internal static class TestPublicationStore
         return new(db, storage, recipes, new RecoveryBoundary(db, config, recipes), clock);
     }
 
-    internal static FoodVocabularyStore Vocabulary(RecipeDbContext db, IStorageProvider storage, IClock clock, IServiceProvider services) =>
+    internal static FoodVocabularyStore Vocabulary(IServiceProvider services) =>
         services.GetRequiredService<FoodVocabularyStore>();
 }

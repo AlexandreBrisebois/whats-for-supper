@@ -4,7 +4,6 @@ using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Workflow;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
@@ -18,15 +17,12 @@ namespace RecipeApi.Tests.Services;
 public class SearchTelemetryTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
-    private RecipeDbContext _db = null!;
     private StubSearchTelemetry _telemetry = null!;
 
     public async Task InitializeAsync()
     {
         _telemetry = new StubSearchTelemetry();
         _factory = await TestWebApplicationFactory.CreateAsync(telemetry: _telemetry);
-        var scope = _factory.Services.GetRequiredService<IServiceScopeFactory>().CreateScope();
-        _db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
     }
 
     public async Task DisposeAsync()

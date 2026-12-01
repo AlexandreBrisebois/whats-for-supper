@@ -12,9 +12,11 @@ function gcd(a: bigint, b: bigint): bigint {
 function reduceScalarToken(token: string): string {
   const match = token.match(/^(?:(\d+) )?(\d+)\/(\d+)$/);
   if (!match) return token;
-  const whole = match[1] ? BigInt(match[1]) : 0n;
-  const numerator = BigInt(match[2]);
-  const denominator = BigInt(match[3]);
+  const [, wholeStr, numStr, denStr] = match;
+  if (numStr === undefined || denStr === undefined) return token;
+  const whole = wholeStr ? BigInt(wholeStr) : 0n;
+  const numerator = BigInt(numStr);
+  const denominator = BigInt(denStr);
   if (denominator === 0n) return token;
   let n = whole * denominator + numerator;
   let d = denominator;

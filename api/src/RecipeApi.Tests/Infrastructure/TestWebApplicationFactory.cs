@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -19,8 +18,6 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Middleware;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Services.Processors;
-using RecipeApi.Tests.Infrastructure;
 
 namespace RecipeApi.Tests.Infrastructure;
 
@@ -29,9 +26,9 @@ namespace RecipeApi.Tests.Infrastructure;
 /// wiring up the same services and middleware as Program.cs but using an
 /// in-memory EF Core database and in-memory storage implementations.
 ///
-/// Use <see cref="CreateAsync"/> to start the server, then <see cref="CreateClient"/>
+/// Use <see cref="CreateAsync(ISearchTelemetry?)"/> to start the server, then <see cref="CreateClient"/>
 /// to get an HttpClient wired to it.  Implements <see cref="IAsyncDisposable"/> —
-/// wrap in <c>await using</c> or use xUnit's <see cref="IAsyncLifetime"/> interface.
+/// wrap in <c>await using</c> or use xUnit's <c>IAsyncLifetime</c> interface.
 /// </summary>
 public sealed class TestWebApplicationFactory : IAsyncDisposable
 {
@@ -229,7 +226,10 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         builder.Services.AddSingleton<IEmbeddingProvider>(mockEmbedding.Object);
 
         // The default stub inspects prompts and returns shape-correct payloads for each test path.
-        builder.Services.AddSingleton<IChatClient>(_chatClient ?? new StubChatClient(null));
+        if (_chatClient is not null)
+            builder.Services.AddSingleton(_chatClient);
+        else
+            builder.Services.AddSingleton<IChatClient>(_ => new StubChatClient(null));
         builder.Services.AddScoped<RecipeImportService>();
         builder.Services.AddScoped<RecipeImportReportService>();
         builder.Services.AddScoped<RecipeImportBulkService>();

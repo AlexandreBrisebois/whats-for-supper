@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe, X } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { useLocale } from './LocaleProvider';
-import { DEFAULT_LOCALE, Locale } from '@/lib/i18n';
+import { Locale } from '@/lib/i18n';
 
 const PROPOSAL_STORAGE_KEY = 'wfs_lang_proposal_dismissed';
 
