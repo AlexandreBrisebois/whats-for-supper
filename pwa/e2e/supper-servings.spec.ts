@@ -2118,6 +2118,9 @@ test.describe('unknown prior amount without review in French', () => {
     expectReadable(uncheckedText);
     await checkbox.click();
     await expect(page.getByTestId('grocery-check-review')).toHaveCount(0);
+    await expect(header).toHaveAttribute('aria-expanded', 'false');
+    await header.click();
+    await expect(header).toHaveAttribute('aria-expanded', 'true');
     await checkbox.scrollIntoViewIfNeeded();
     await expect(checkbox).toHaveAttribute('aria-checked', 'true');
     await expect(checkbox).toBeInViewport({ ratio: 1 });

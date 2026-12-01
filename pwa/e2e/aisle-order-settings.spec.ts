@@ -57,10 +57,14 @@ test.describe('Grocery List — store aisle order', () => {
     await expect(grocerySections.nth(1)).toHaveAttribute('data-testid', 'aisle-section-Deli');
 
     // Check Tomato before reordering aisles so we prove checked state survives re-sort.
+    const produceHeader = page.getByTestId('aisle-section-Produce').getByRole('button').first();
     const tomatoRow = page
       .locator('[data-testid="aisle-section-Produce"]')
       .getByRole('checkbox', { name: /Tomato/i });
     await tomatoRow.click();
+    await expect(produceHeader).toHaveAttribute('aria-expanded', 'false');
+    await produceHeader.click();
+    await expect(produceHeader).toHaveAttribute('aria-expanded', 'true');
     await expect(tomatoRow).toHaveAttribute('aria-checked', 'true');
 
     // Verify icon-only Store aisle order trigger ("48x48", no visible text word).

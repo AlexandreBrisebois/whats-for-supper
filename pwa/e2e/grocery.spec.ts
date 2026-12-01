@@ -1345,6 +1345,10 @@ test.describe('Grocery List — everyday extras', () => {
     await composer.getByRole('button', { name: 'Add' }).click();
     const row = page.getByTestId('grocery-extra-row');
     await row.getByRole('checkbox').click();
+    const groceryHeader = page.getByTestId('aisle-section-Grocery').getByRole('button').first();
+    await expect(groceryHeader).toHaveAttribute('aria-expanded', 'false');
+    await groceryHeader.click();
+    await expect(groceryHeader).toHaveAttribute('aria-expanded', 'true');
     await expect(row.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
     await row.getByRole('button', { name: 'Edit Milk' }).click();
     const editor = row.getByRole('textbox', { name: 'Extra name' });
