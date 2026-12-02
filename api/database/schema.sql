@@ -169,7 +169,6 @@ CREATE TABLE schedule_revision_state (
     id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
     revision bigint NOT NULL DEFAULT 0
 );
-INSERT INTO schedule_revision_state (id, revision) VALUES (1, 0) ON CONFLICT DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS weekly_plans (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
