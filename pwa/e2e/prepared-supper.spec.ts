@@ -139,7 +139,7 @@ test('prepares only captured Friday with six portions and Tuesday actual date; p
   await page.getByTestId('day-card-4').getByTestId('edit-recipe-button').click();
   await expect(page.getByTestId('recipe-detail-sheet')).toContainText('Prepared');
   await page.getByTestId('action-cooks-mode').click();
-  await expect(page.getByTestId('cooks-mode-overlay')).toContainText('Already prepared');
+  await expect(page.getByTestId('cooks-mode-overlay')).toContainText('Prepared');
   await page.getByTestId('cooks-mode-step-next').click();
   await expect(page.getByRole('button', { name: 'Mark recipe as cooked' })).toHaveCount(0);
 });
@@ -334,7 +334,7 @@ test('planned-day Home, Planner, detail and table retain frozen prepared context
     nextDayAtUtc: '2026-05-09T00:00:00Z',
   });
   await page.goto('/home');
-  await expect(page.getByTestId('preparation-status')).toContainText('Already prepared');
+  await expect(page.getByTestId('preparation-status')).toContainText('Prepared');
   await expect(page.getByTestId('preparation-status')).toContainText('Tuesday');
   await page.getByTestId('preparation-status').click();
   await expect(page.getByTestId('cooking-portion-context')).toContainText('6 portions');
@@ -347,7 +347,7 @@ test('planned-day Home, Planner, detail and table retain frozen prepared context
   const preparedRow = page.getByTestId('portion-row-2026-05-08');
   await expect(preparedRow.getByTestId('portion-input-2026-05-08')).toHaveCount(0);
   await expect(preparedRow.getByTestId('portion-prepared-status-2026-05-08')).toContainText(
-    'Already prepared'
+    'Prepared'
   );
   await expect(preparedRow.getByTestId('portion-prepared-count-2026-05-08')).toHaveText(
     '6 portions'

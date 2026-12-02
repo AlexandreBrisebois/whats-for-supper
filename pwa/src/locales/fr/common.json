@@ -478,7 +478,6 @@
     "refreshingQuantities": "Actualisation des quantités…",
     "refreshQuantities": "Actualiser les quantités",
     "quantityRefreshFailed": "Impossible de confirmer les nouvelles quantités. Vos quantités actuelles et votre travail sont conservés.",
-    "alreadyPrepared": "Déjà préparé",
     "prepared": "Préparé",
     "preparedOn": "Préparé {{date}}",
     "reviewPreparation": "Vérifiez le souper et les quantités avant de le préparer.",

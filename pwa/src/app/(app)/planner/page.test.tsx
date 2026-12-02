@@ -3543,4 +3543,51 @@ describe('Planner compact prepared pill lifecycle', () => {
     expect(within(futureRow).getByTestId('preparation-status').textContent).toBe('Prepared');
     expect(within(futureRow).queryByTestId('vote-count')).not.toBeInTheDocument();
   });
+
+  it.each([
+    { locale: 'en', todayLabel: 'Cooked', aheadLabel: 'Prepared' },
+    { locale: 'fr', todayLabel: 'Cuisiné', aheadLabel: 'Préparé' },
+  ])(
+    'shows $todayLabel when prepared on the planned date and $aheadLabel when prepared ahead ($locale)',
+    ({ locale, todayLabel, aheadLabel }) => {
+      mocks.setLocale(locale as 'en' | 'fr');
+      try {
+        setCalendar('2026-05-13');
+        const view = renderPlanner(0, '2026-05-17');
+        const schedule = mocks.getWeekState().schedule;
+        schedule[2] = {
+          ...schedule[2],
+          status: 2,
+          recipe: {
+            id: '00000000-0000-0000-0000-000000000003',
+            name: 'Today Meal',
+            image: '',
+            voteCount: 1,
+          },
+          preparation: { preparedOn: '2026-05-13' as any, servings: 4 },
+        };
+        schedule[4] = {
+          ...schedule[4],
+          status: 2,
+          recipe: {
+            id: '00000000-0000-0000-0000-000000000005',
+            name: 'Future Meal',
+            image: '',
+            voteCount: 2,
+          },
+          preparation: { preparedOn: '2026-05-13' as any, servings: 4 },
+        };
+        view.rerender(<PlannerPage />);
+
+        const todayRow = screen.getByTestId('day-card-2');
+        expect(within(todayRow).getByTestId('preparation-status').textContent).toBe(todayLabel);
+        expect(within(todayRow).queryByTestId('vote-count')).not.toBeInTheDocument();
+
+        const futureRow = screen.getByTestId('day-card-4');
+        expect(within(futureRow).getByTestId('preparation-status').textContent).toBe(aheadLabel);
+      } finally {
+        mocks.setLocale('en');
+      }
+    }
+  );
 });

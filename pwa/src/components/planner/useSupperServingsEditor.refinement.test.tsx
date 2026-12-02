@@ -204,7 +204,10 @@ it('keeps frozen dates and non-cooking dates protected', async () => {
   expect(within(sundayRow).queryByTestId(`reset-portions-${sunday}`)).not.toBeInTheDocument();
   expect(within(sundayRow).queryAllByRole('button')).toHaveLength(0);
   expect(within(sundayRow).getByTestId(`portion-prepared-status-${sunday}`)).toHaveTextContent(
-    'Already prepared'
+    'Prepared'
+  );
+  expect(within(sundayRow).getByTestId(`portion-prepared-status-${sunday}`)).not.toHaveTextContent(
+    'Already'
   );
   expect(within(sundayRow).getByTestId(`portion-prepared-count-${sunday}`)).toHaveTextContent(
     '5 portions'
@@ -237,7 +240,7 @@ it('allows a server-editable cooked date to be corrected and saved', async () =>
 });
 
 it.each(['en', 'fr'])(
-  'shows quiet Already prepared text for upcoming prepared meals in %s and keeps past cooked meals photo-only',
+  'shows quiet Prepared text for upcoming prepared meals in %s and keeps past cooked meals photo-only',
   async (locale) => {
     localStorage.setItem('locale', locale);
     try {
@@ -253,8 +256,11 @@ it.each(['en', 'fr'])(
       const futureRow = screen.getByTestId(`portion-row-${sunday}`);
       expect(within(futureRow).queryByTestId(`portion-input-${sunday}`)).not.toBeInTheDocument();
       expect(within(futureRow).getByTestId(`portion-prepared-status-${sunday}`)).toHaveTextContent(
-        locale === 'fr' ? 'Déjà préparé' : 'Already prepared'
+        locale === 'fr' ? 'Préparé' : 'Prepared'
       );
+      expect(
+        within(futureRow).getByTestId(`portion-prepared-status-${sunday}`)
+      ).not.toHaveTextContent(/Already|Déjà/);
       expect(within(futureRow).getByTestId(`portion-prepared-count-${sunday}`)).toHaveTextContent(
         '5 portions'
       );
@@ -264,8 +270,45 @@ it.each(['en', 'fr'])(
       expect(
         within(pastRow).queryByTestId(`portion-prepared-status-${monday}`)
       ).not.toBeInTheDocument();
-      expect(pastRow).not.toHaveTextContent(
-        /Already prepared|Déjà préparé|Cooked|Cuisiné|\b5\b|\b4\b/
+      expect(pastRow).not.toHaveTextContent(/Prepared|Préparé|Cooked|Cuisiné|\b5\b|\b4\b/);
+    } finally {
+      localStorage.removeItem('locale');
+    }
+  }
+);
+
+it.each([
+  { locale: 'en', expected: 'Cooked' },
+  { locale: 'fr', expected: 'Cuisiné' },
+])(
+  'shows $expected instead of Prepared for today read-only cooked supper in %s',
+  async ({ locale, expected }) => {
+    localStorage.setItem('locale', locale);
+    try {
+      const today = '2026-10-14';
+      const state = snapshot();
+      state.days = state.days?.map((day) =>
+        String(day.date) === today ? { ...day, editable: false, servings: 4 } : day
+      );
+      read.mockResolvedValue(state);
+      await openEditor(
+        schedule.map((day) =>
+          day.date === today
+            ? {
+                ...day,
+                status: 2,
+                preparation: { preparedOn: today, servings: 4 } as any,
+              }
+            : day
+        ),
+        today
+      );
+      const todayRow = screen.getByTestId(`portion-row-${today}`);
+      const status = within(todayRow).getByTestId(`portion-prepared-status-${today}`);
+      expect(status).toHaveTextContent(expected);
+      expect(status).not.toHaveTextContent(/Prepared|Préparé|Already|Déjà/);
+      expect(within(todayRow).getByTestId(`portion-prepared-count-${today}`)).toHaveTextContent(
+        '4 portions'
       );
     } finally {
       localStorage.removeItem('locale');
@@ -577,7 +620,7 @@ describe('Planner Portions Meals-parity layout, photo-only past rows, and quiet 
       within(pastCookedRow).queryByTestId(`portion-cooked-badge-${monday}`)
     ).not.toBeInTheDocument();
     expect(within(pastCookedRow).queryByTestId(`portion-input-${monday}`)).not.toBeInTheDocument();
-    expect(pastCookedRow).not.toHaveTextContent(/Cooked|Already prepared|\b6\b/);
+    expect(pastCookedRow).not.toHaveTextContent(/Cooked|Prepared|\b6\b/);
     expect(within(pastCookedRow).queryAllByRole('button')).toHaveLength(0);
 
     const futurePreparedRow = screen.getByTestId('portion-row-2026-10-17');
@@ -588,7 +631,7 @@ describe('Planner Portions Meals-parity layout, photo-only past rows, and quiet 
     expect(within(futurePreparedRow).queryByRole('group')).toBeNull();
     expect(within(futurePreparedRow).queryAllByRole('button')).toHaveLength(0);
     const status = within(futurePreparedRow).getByTestId('portion-prepared-status-2026-10-17');
-    const label = within(status).getByText('Already prepared');
+    const label = within(status).getByText('Prepared');
     const count = within(futurePreparedRow).getByTestId('portion-prepared-count-2026-10-17');
     expect(label).toHaveClass('text-garden-ink');
     expect(count).toHaveTextContent('6 portions');

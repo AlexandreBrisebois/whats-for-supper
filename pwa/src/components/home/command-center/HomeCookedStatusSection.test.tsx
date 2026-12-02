@@ -70,7 +70,7 @@ describe('HomeCookedStatusSection', () => {
     expect(onCookMode).toHaveBeenCalledTimes(1);
   });
 
-  it('renders Already prepared card when prepared ahead on an earlier date', () => {
+  it('renders Prepared card when prepared ahead on an earlier date', () => {
     const onCookMode = vi.fn();
 
     render(
@@ -85,7 +85,8 @@ describe('HomeCookedStatusSection', () => {
     );
 
     const status = screen.getByTestId('preparation-status');
-    expect(status).toHaveTextContent('Already prepared');
+    expect(status).toHaveTextContent('Prepared');
+    expect(status).not.toHaveTextContent('Already');
     expect(status).toHaveTextContent('Prepared Tuesday, May 5');
     expect(screen.queryByTestId('cooked-success-card')).not.toBeInTheDocument();
     expect(screen.queryByTestId('cooked-compact-badge')).not.toBeInTheDocument();

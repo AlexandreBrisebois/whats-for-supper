@@ -1161,7 +1161,7 @@ describe('CooksMode', () => {
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     await screen.findByRole('alert');
     fireEvent.click(screen.getByRole('button', { name: 'Review current supper' }));
-    expect(await screen.findByText('Already prepared')).toBeVisible();
+    expect(await screen.findByText('Prepared')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Review current supper' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mark recipe as cooked' })).toBeNull();
     expect(preparationMocks.prepareSupper).toHaveBeenCalledTimes(1);
@@ -1207,7 +1207,7 @@ describe('CooksMode', () => {
         onClose={vi.fn()}
       />
     );
-    expect(await screen.findByText('Already prepared')).toBeVisible();
+    expect(await screen.findByText('Prepared')).toBeVisible();
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     expect(await screen.findByText('Serve.')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Mark recipe as cooked' })).toBeNull();

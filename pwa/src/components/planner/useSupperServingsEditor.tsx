@@ -796,6 +796,10 @@ export function useSupperServingsEditor(
           !day.editable &&
           meal?.status !== 3 &&
           (Boolean(meal?.preparation) || meal?.status === 2);
+        const preparedOn = meal?.preparation?.preparedOn?.toString() ?? '';
+        const isCookedOnDay = Boolean(
+          isUpcomingPrepared && ((preparedOn && preparedOn === key) || (!preparedOn && isToday))
+        );
         const change = (value: string) =>
           setDraft((previous) => {
             const next = { ...previous };
@@ -944,7 +948,9 @@ export function useSupperServingsEditor(
                       className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 pl-0.5"
                     >
                       <span className="text-sm font-semibold leading-tight text-garden-ink">
-                        {t('cook.alreadyPrepared', 'Already prepared')}
+                        {isCookedOnDay
+                          ? t('cook.cooked', 'Cooked')
+                          : t('cook.prepared', 'Prepared')}
                       </span>
                       {numericCount != null && Number.isFinite(numericCount) && (
                         <span

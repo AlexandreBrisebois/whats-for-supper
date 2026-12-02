@@ -251,9 +251,7 @@ for (const locale of ['en', 'fr'] as const)
       await expect(pastCookedRow.getByTestId('portion-cooked-badge-2026-05-04')).toHaveCount(0);
       await expect(pastCookedRow.getByTestId('portion-prepared-status-2026-05-04')).toHaveCount(0);
       await expect(pastCookedRow.locator('button')).toHaveCount(0);
-      await expect(pastCookedRow).not.toContainText(
-        /Cooked|Cuisiné|Already prepared|Déjà préparé|\b6\b/
-      );
+      await expect(pastCookedRow).not.toContainText(/Cooked|Cuisiné|Prepared|Préparé|\b6\b/);
 
       const pastEmptyRow = page.getByTestId('portion-row-2026-05-05');
       await expect(pastEmptyRow.getByTestId('portion-input-2026-05-05')).toHaveCount(0);
@@ -270,9 +268,7 @@ for (const locale of ['en', 'fr'] as const)
       const preparedStatus = preparedRow.getByTestId('portion-prepared-status-2026-05-09');
       const preparedCount = preparedRow.getByTestId('portion-prepared-count-2026-05-09');
       await expect(preparedStatus).toBeVisible();
-      await expect(preparedStatus).toContainText(
-        locale === 'fr' ? 'Déjà préparé' : 'Already prepared'
-      );
+      await expect(preparedStatus).toContainText(locale === 'fr' ? 'Préparé' : 'Prepared');
       await expect(preparedCount).toHaveText('6 portions');
       await expect(preparedRow.getByTestId('portion-input-2026-05-09')).toHaveCount(0);
       await expect(preparedRow.locator('button')).toHaveCount(0);

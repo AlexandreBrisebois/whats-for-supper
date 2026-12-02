@@ -1204,7 +1204,7 @@ test('past and Cooked portions retain their saved values while usual portions ch
   const cookedRow = page.getByTestId('portion-row-2026-05-10');
   await expect(cookedRow.getByTestId('portion-input-2026-05-10')).toHaveCount(0);
   await expect(cookedRow.getByTestId('portion-prepared-status-2026-05-10')).toContainText(
-    'Already prepared'
+    'Prepared'
   );
   await expect(cookedRow.getByTestId('portion-prepared-count-2026-05-10')).toHaveCount(0);
   await expect(cookedRow.locator('button')).toHaveCount(0);

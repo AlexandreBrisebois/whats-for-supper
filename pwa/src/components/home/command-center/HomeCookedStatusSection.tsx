@@ -36,7 +36,7 @@ export function HomeCookedStatusSection({
         onClick={onCookMode}
         className="w-full rounded-2xl border border-garden-line bg-sage/10 p-5 text-left"
       >
-        <PreparationStatus preparation={preparation} />
+        <PreparationStatus preparation={preparation} supperDate={today} />
       </button>
     );
   }

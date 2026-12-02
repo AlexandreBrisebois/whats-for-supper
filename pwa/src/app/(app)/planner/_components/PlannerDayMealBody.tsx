@@ -115,7 +115,11 @@ export function PlannerDayMealBody({
                 </h4>
                 {day.preparation && !isPast ? (
                   <div className="mt-0.5">
-                    <PreparationStatus preparation={day.preparation} variant="compact" />
+                    <PreparationStatus
+                      preparation={day.preparation}
+                      supperDate={day.date}
+                      variant="compact"
+                    />
                   </div>
                 ) : (
                   (() => {

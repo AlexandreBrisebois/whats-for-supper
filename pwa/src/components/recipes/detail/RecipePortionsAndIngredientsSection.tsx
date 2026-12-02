@@ -169,7 +169,10 @@ export function RecipePortionsAndIngredientsSection({
         <div className="mb-3 text-sm text-ink-muted">
           {projection?.preparation && (
             <>
-              <PreparationStatus preparation={projection.preparation} />
+              <PreparationStatus
+                preparation={projection.preparation}
+                supperDate={ingredientContext.supperDate}
+              />
               {projection.preparation.servings != null && (
                 <p data-testid="recipe-prepared-portions">
                   {tWithVars('recipes.preparedPortions', 'Prepared {{count}} portions', {

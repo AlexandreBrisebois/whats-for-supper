@@ -478,7 +478,6 @@
     "refreshingQuantities": "Refreshing quantities…",
     "refreshQuantities": "Refresh quantities",
     "quantityRefreshFailed": "Could not confirm updated quantities. Your current quantities and cooking work are kept.",
-    "alreadyPrepared": "Already prepared",
     "prepared": "Prepared",
     "preparedOn": "Prepared {{date}}",
     "reviewPreparation": "Review the current supper and quantities before preparing it.",

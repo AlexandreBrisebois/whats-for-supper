@@ -343,7 +343,7 @@ it('renders photo-only past rows, quiet plain-text upcoming prepared rows, and a
   expect(
     within(pastCookedRow).queryByTestId('portion-prepared-status-2026-10-12')
   ).not.toBeInTheDocument();
-  expect(pastCookedRow).not.toHaveTextContent(/Cooked|Already prepared|\b6\b/);
+  expect(pastCookedRow).not.toHaveTextContent(/Cooked|Prepared|\b6\b/);
   expect(within(pastCookedRow).queryAllByRole('button')).toHaveLength(0);
 
   const pastEmptyRow = screen.getByTestId('portion-row-2026-10-13');
@@ -368,7 +368,10 @@ it('renders photo-only past rows, quiet plain-text upcoming prepared rows, and a
   const futurePreparedRow = screen.getByTestId('portion-row-2026-10-16');
   expect(
     within(futurePreparedRow).getByTestId('portion-prepared-status-2026-10-16')
-  ).toHaveTextContent('Already prepared');
+  ).toHaveTextContent('Prepared');
+  expect(
+    within(futurePreparedRow).getByTestId('portion-prepared-status-2026-10-16')
+  ).not.toHaveTextContent('Already');
   expect(
     within(futurePreparedRow).getByTestId('portion-prepared-count-2026-10-16')
   ).toHaveTextContent('6 portions');
