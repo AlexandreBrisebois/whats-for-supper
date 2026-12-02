@@ -10,6 +10,7 @@ The PWA page gate (`pwa/src/proxy.ts`) SHALL permit requests to `/hosting/*` wit
 
 - **WHEN** a browser with no household cookies requests `/hosting/<valid-token>`
 - **THEN** the guest page renders without redirecting to `/welcome` or `/onboarding` and without setting `h_access`
+- **AND** the page does not mount app-shell bootstrap or issue requests to `GET /api/bootstrap` or `GET /api/stream`
 
 ### Requirement: Authenticate guest hosting API endpoints solely via scoped occasion tokens
 
@@ -17,5 +18,5 @@ Endpoints under `/api/hosting/guest/*` SHALL authenticate requests only by their
 
 #### Scenario: Household endpoints remain inaccessible to guest tokens
 
-- **WHEN** a client holding only a valid guest token requests `/api/recipes`, `/api/family`, `/api/schedule` or `/api/hosting` (household endpoints)
+- **WHEN** a client holding only a valid guest token requests `/api/bootstrap`, `/api/stream`, `/api/recipes`, `/api/family`, `/api/schedule` or `/api/hosting` (household endpoints)
 - **THEN** household authentication rejects the request with `401`

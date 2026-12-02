@@ -22,32 +22,32 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 
 **Panels:** host §1A, §2A, §2B, §3A (At the table, share gating), §4A; guest §1A, §1B, §1C.
 **Owners and boundaries:**
-- Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `specs/openapi/manifest.yaml`, `pwa/src/lib/api/generated/`
-- Mocks: `pwa/e2e/mock-api.ts`
-- API: `api/src/RecipeApi/Data/RecipeDbContext.cs` (+ migration), `api/src/RecipeApi/Controllers/HostingController.cs`, `api/src/RecipeApi/Services/HostingService.cs`
-- PWA seams: `pwa/src/proxy.ts`, `pwa/src/components/planner/PlanningPivotSheet.tsx` (`onHosting` seam), `pwa/src/app/(app)/planner/_components/PlannerOverlays.tsx`
+- Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `specs/openapi/schemas/sse-stream-events.yaml`, `specs/openapi/manifest.yaml`, `pwa/src/lib/api/generated/`
+- Mocks: `pwa/e2e/mock-api.ts` (and `fixtures.ts` override delegation; surface `hostingOccasion` in `GET /api/bootstrap` `currentWeek` without retired `family-storage`)
+- API: `api/database/schema.sql` (DDL-only for `psqldef`), `api/database/compatibility.sql`, `api/src/RecipeApi/Data/RecipeDbContext.cs`, `api/src/RecipeApi/Services/RecoverySnapshotService.cs`, `api/src/RecipeApi/Controllers/HostingController.cs`, `api/src/RecipeApi/Services/HostingService.cs`, `api/src/RecipeApi/Services/ScheduleRevisionClock.cs`
+- PWA seams: `pwa/src/proxy.ts`, `pwa/src/components/planner/PlanningPivotSheet.tsx` (`onHosting` seam), `pwa/src/app/(app)/planner/_components/PlannerOverlays.tsx`, `pwa/src/hooks/useScheduleStream.ts`
 - New PWA files: `pwa/src/components/hosting/{HostingSetupSheet,HostingShortlistPickerSheet,HostingOverviewSheet,HostingGuestInviteDialog,HostingGuestShell,HostingWelcomeCard,HostingBallotCard}.tsx`, `pwa/src/app/hosting/[token]/page.tsx`
 - Strings: `pwa/src/locales/{en,fr}/common.json`
 
 **Dependencies:** none.
 **Acceptance boundary:**
-- `task test:api` and `task test:database` against real EF/PostgreSQL migrations.
+- `task test:api`, `task test:database`, and `task test:smoke -- --isolated` against `psqldef` `schema.sql` / `compatibility.sql`.
 - `task gen:client:check`.
-- Unit tests for the pivot, `proxy.ts`, Setup, picker, invite dialog, guest shell (locale resolution) and ballot.
-- Playwright against stateful mocks for `POST /api/hosting`, `GET /api/hosting/{id}`, `GET /api/hosting/{id}/participants/{pid}/link`, `GET /api/hosting/guest/{token}` and `POST /api/hosting/guest/{token}/votes`.
+- Unit tests for the pivot, `proxy.ts`, Setup, picker, invite dialog, guest shell (locale resolution, zero `/api/bootstrap` or `/api/stream` requests) and ballot.
+- Playwright against stateful mocks for `GET /api/bootstrap` (`currentWeek`), `POST /api/hosting`, `GET /api/hosting/{id}`, `GET /api/hosting/{id}/participants/{pid}/link`, `GET /api/hosting/guest/{token}` and `POST /api/hosting/guest/{token}/votes`.
 
-- [ ] 1.1 Define the contract partials (create, overview with `canShare` and participant status, link, guest `GET` with `state` discriminator, guest votes; optional `hostingOccasion` on `ScheduleDayDto`), bundle `specs/openapi.yaml`, run `task gen:client`, and confirm `task openapi:check` and `task gen:client:check`.
+- [ ] 1.1 Define the contract partials (create, overview with `canShare` and participant status, link, guest `GET` with `state` discriminator, guest votes; optional `hostingOccasion` on `ScheduleDayDto` and `HostingUpdatedEvent` in `specs/openapi/schemas/sse-stream-events.yaml`), bundle `specs/openapi.yaml`, run `task gen:client`, and confirm `task check:contracts` and `task gen:client:check`.
 - [ ] 1.2 Add failing API tests:
-  - create on a future unplanned date, with `400` for blank or >80-scalar titles
+  - create on a future unplanned date, with `400` for blank or >80-scalar titles, calling `ScheduleRevisionClock.BumpAsync` as the final SQL statement before commit and asserting `GET /api/bootstrap` returns `currentWeek` with `hostingOccasion`
   - `canShare` false with <2 dishes and true with 2
   - `FirstOpenedAt` set on the first guest read
   - the guest read is scrubbed (no notes, rating, instructions or vote counts) and writes no `h_access`
   - votes upsert per (participant, dish)
-  - household endpoints return `401` to a guest token
+  - household endpoints (`/api/bootstrap`, `/api/stream`, `/api/hosting`) return `401` to a guest token
 
   Observe red with `task test:api`.
-- [ ] 1.3 Implement the entities, migration, `HostingService` and `HostingController` (household auth on `/api/hosting`, token auth on `/api/hosting/guest/*`) and the schedule projection. Run `task test:api` and `task test:database` until green.
-- [ ] 1.4 Implement stateful mock handlers and builders in `pwa/e2e/mock-api.ts` (`MOCK_IDS` GUIDs) for the slice's routes, including `400`, `401` and `404`, idempotent votes and `canShare`.
+- [ ] 1.3 Implement the entities, DDL-only `api/database/schema.sql` + `api/database/compatibility.sql`, `RecoverySnapshotService` registration, `HostingService` (with `ScheduleRevisionClock.BumpAsync` before commit and post-commit lock-free SSE), `HostingController` (household auth on `/api/hosting`, token auth on `/api/hosting/guest/*`), and `ScheduleDayDto` projection. Run `task test:api`, `task test:database`, and `task test:smoke -- --isolated` until green.
+- [ ] 1.4 Implement stateful mock handlers and builders in `pwa/e2e/mock-api.ts` (`MOCK_IDS` GUIDs) for the slice's routes (including `GET /api/bootstrap` `currentWeek` projection with per-test override delegation), `400`, `401` and `404`, idempotent votes and `canShare`.
 - [ ] 1.5 Add failing tests:
   - **Unit:**
     - the pivot shows `We're hosting` between `Search library` and `Other plans`, and not on past or planned dates
@@ -56,11 +56,11 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
     - Overview `Invite link` disabled with the `Add at least 2 dishes to share invites` hint
     - invite dialog `Generating`/`Ready`/`Copied`/`Try again`, with no LAN text and the share text format
     - `proxy.ts` allows `/hosting/*` without setting `h_access`
-    - guest shell locale (saved, then `fr*` browser, then `en`) and the `EN | FR` switch persisting
+    - guest shell locale (saved, then `fr*` browser, then `en`), `EN | FR` switch persisting, and zero `/api/bootstrap` or `/api/stream` mounts/requests on `/hosting/[token]`
     - the welcome card shows on first visit and is skipped after one vote
     - loading, error and empty states without a `/welcome` redirect
     - ballot Like/Pass, Ingredients peek, no counts, image fallback
-  - **Playwright:** the full slice journey.
+  - **Playwright:** the full slice journey (including asserting `0` requests to `/api/bootstrap` and `/api/stream` on `/hosting/[token]`).
 
   Observe red with `task test:unit`.
 - [ ] 1.6 Implement the slice UI to the cited panels. Run `task test:unit`, `task typecheck`, `task lint:pwa`, `task gen:client:check` and targeted Playwright until green.
@@ -112,9 +112,10 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
   - a manual edit sets `PortionsFollowsHeadcount=false`, and follow resyncs
   - plus-ones get `AddedByParticipantId` and their own token; the 13th within a minute returns `429`
   - past guests: newest first, cancelled included, current occasion excluded
+  - `ScheduleRevisionClock.BumpAsync` advances `revision` monotonically before commit on headcount, portions, and guest mutations
 
   Observe red.
-- [ ] 2.3 Implement guest management, past-guest recall, handoff, the plus-one endpoint with a sliding-window throttle, and portions sync and follow, with SSE `hosting_updated` and `week_updated` after commit. Run `task test:api` and `task test:database` until green.
+- [ ] 2.3 Implement guest management, past-guest recall, handoff, the plus-one endpoint with a sliding-window throttle, and portions sync and follow, calling `ScheduleRevisionClock.BumpAsync` as the final SQL statement before commit with lock-free post-commit SSE `hosting_updated` and `week_updated`. Run `task test:api` and `task test:database` until green.
 - [ ] 2.4 Add failing tests:
   - **Unit:**
     - Setup toggles and guest add/remove with inline errors
@@ -152,16 +153,16 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 
 **Panels:** host §1B, §1C, §1E, §3A, §3B, §3C, §3D, §4C; guest §4A, §4B, §4C.
 **Owners and boundaries:**
-- Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `pwa/src/lib/api/generated/`
+- Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `specs/openapi/schemas/sse-stream-events.yaml`, `pwa/src/lib/api/generated/`
 - Mocks: `pwa/e2e/mock-api.ts`
-- API: `HostingService.cs`, `ScheduleService.cs`
-- PWA seams: `pwa/src/app/(app)/planner/_components/PlannerDayCard.tsx`, `PlanningPivotSheet.tsx` (hosting-day options), `pwa/src/components/home/TonightMenuCard.tsx`, `HomeCommandCenter.tsx`
+- API: `HostingService.cs`, `ScheduleService.cs`, `ScheduleRevisionClock.cs`
+- PWA seams: `pwa/src/store/weekStore.ts` (`UILocalScheduleDay`, `pinnedCurrentWeek`, `selectTodayState`), `pwa/src/hooks/useScheduleStream.ts`, `pwa/src/app/(app)/planner/_components/PlannerDayCard.tsx`, `PlanningPivotSheet.tsx` (hosting-day options), `pwa/src/components/home/TonightMenuCard.tsx`, `HomeCommandCenter.tsx`
 - New PWA files: `pwa/src/components/hosting/{HostingFamilyVoteSheet,HostingChooseWinnerDialog,HostingCancelConfirmDialog,HostingMenuRevealCard,HostingExpiredCard}.tsx`, `pwa/src/app/hosting/[token]/page.tsx`
 
 **Dependencies:** slice 2 green.
 **Acceptance boundary:**
-- API tests: weekly isolation (`RecipeVote`, `VotingRoundState` and `WeeklyHouseholdInterest` unchanged); choose via `ScheduleService`; Chosen locks candidates (`409`); Menu Reveal reflects the current assignment; cancel keep/clear; derived expiry (`DeploymentCalendar.Today > SupperDate`) and its reasons.
-- Mocks for the transitions.
+- API tests: weekly isolation (`RecipeVote`, `VotingRoundState` and `WeeklyHouseholdInterest` unchanged); choose via `ScheduleService` with `ScheduleRevisionClock.BumpAsync` before commit and post-commit lock-free SSE `hosting_updated` + `week_updated`; Chosen locks candidates (`409`); Menu Reveal reflects the current assignment; cancel keep/clear; derived expiry (`DeploymentCalendar.Today > SupperDate`) and its reasons.
+- Mocks for the transitions (including `GET /api/bootstrap` `currentWeek`).
 - Unit and Playwright tests, plus `assertCookbookVisualA11y` AA and AAA and `visual-contract.test.ts`.
 
 - [ ] 3.1 Extend the contract:
@@ -171,10 +172,11 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
   - `POST /{id}/cancel` (`dishDisposition`)
   - the guest `menuReveal` and `expired` states with `expiredReason`
   - schedule `hostingOccasion.status`
+  - `HostingUpdatedEvent` (`hosting_updated`) in `specs/openapi/schemas/sse-stream-events.yaml`
 
   Then bundle, regenerate, and implement the mock transitions.
-- [ ] 3.2 Add failing API tests for the acceptance boundary above, plus guest votes after Chosen returning `409` and after expiry returning `410`. Observe red.
-- [ ] 3.3 Implement household voting, the tally projection (sorted by Likes, ties in shortlist order), choose, Chosen locking, cancel with keep/clear (keep returns portions to the household default) and derived expiry. Run `task test:api` and `task test:database` until green.
+- [ ] 3.2 Add failing API tests for the acceptance boundary above (including monotonic `revision` and zero `VotingBoundary` locks on `hosting_updated` broadcasts), plus guest votes after Chosen returning `409` and after expiry returning `410`. Observe red.
+- [ ] 3.3 Implement household voting, the tally projection (sorted by Likes, ties in shortlist order), choose, Chosen locking, cancel with keep/clear (keep returns portions to the household default), `ScheduleRevisionClock.BumpAsync` before commit, and derived expiry. Run `task test:api` and `task test:database` until green.
 - [ ] 3.4 Add failing tests:
   - **Unit:**
     - Overview waiting state, ties with names, and `Cast your vote`
@@ -184,7 +186,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
     - Overview Chosen is read-only with guests editable
     - Planner day card Open, `Menu's in` and past `no menu set`
     - hosting-day pivot options (no `Remove recipe`); `Change dish` keeps Chosen
-    - Home occasion pill and unchosen-tonight banner
+    - Home occasion pill and unchosen-tonight banner derived via `weekStore` (`selectTodayState`) from bootstrap/SSE without extra startup fetch
     - Menu Reveal copy (`Menu's in!`, `We're having …`)
     - mid-ballot `409` switches to the Menu Reveal
     - the three expired messages with no redirect
@@ -205,8 +207,8 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 **Owners and boundaries:**
 - Contract and client: `specs/openapi/paths/schedule.yaml` (move description), `specs/openapi/paths/hosting.yaml` (`POST /{id}/date`), `specs/openapi/schemas/hosting.yaml` (`issuedForSupperDate`), `pwa/src/lib/api/generated/`
 - Mocks: `pwa/e2e/mock-api.ts`
-- API: `ScheduleService.cs` (swap, tomorrow and defer), `HostingService.cs`
-- PWA seams: `pwa/src/components/planner/usePlannerDrag.ts` (drop onto an Open-occasion date), `pwa/src/components/home/SkipRecoveryDialog.tsx`, `TonightPivotCard.tsx`
+- API: `ScheduleService.cs` (swap, tomorrow and defer with `ScheduleRevisionClock.BumpAsync` before commit), `HostingService.cs`
+- PWA seams: `pwa/src/store/weekStore.ts` (`commitMove` via `pendingMutations` + monotonic `revision`, no `echoSeq`/`X-Move-Seq`), `pwa/src/components/planner/usePlannerDrag.ts` (drop onto an Open-occasion date), `pwa/src/components/home/SkipRecoveryDialog.tsx`, `TonightPivotCard.tsx`
 - New PWA file: `pwa/src/components/hosting/HostingChangeDateSheet.tsx`
 
 **Dependencies:** slice 3 green.
@@ -217,16 +219,16 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
   - defer moves a Chosen occasion and skips Open dates
   - cooked defer
   - a rejected move leaves the occasion unchanged
-- `Change date` validation (past or taken dates rejected).
+- `Change date` validation (past or taken dates rejected) and monotonic `revision` advancement.
 - Expiry and portions follow the new date.
 - Unit and Playwright tests for the drag drop, the Change date sheet, the date-changed note and the Home choice set.
 
 - [ ] 4.1 Update the move description and add `POST /{id}/date` and `issuedForSupperDate` to the contract, then bundle, regenerate and update the mocks.
 - [ ] 4.2 Add failing API tests for the acceptance boundary above. Observe red.
-- [ ] 4.3 Implement occasion carrying inside the existing movement transaction and `Change date`. Run `task test:api` and `task test:database` until green.
+- [ ] 4.3 Implement occasion carrying inside the existing movement transaction (`ScheduleRevisionClock.BumpAsync` before commit) and `Change date`. Run `task test:api` and `task test:database` until green.
 - [ ] 4.4 Add failing tests:
   - **Unit:**
-    - drag preview and commit when dropping onto an Open-occasion date
+    - drag preview and commit (`pendingMutations` + `revision`) when dropping onto an Open-occasion date
     - the Change date sheet only offers eligible dates
     - the guest `Date changed · now …` note on the welcome card, ballot header and Menu Reveal
     - Home recovery on a hosting day hides the two choices and keeps the rest
@@ -256,4 +258,4 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 - [ ] 6.1 Reconcile every scenario under `openspec/changes/hosting-occasion-voting/specs/` with test evidence and every cited panel with the implemented UI.
 - [ ] 6.2 Run `openspec validate hosting-occasion-voting --strict`.
 - [ ] 6.3 Confirm `git diff` stays within the authorized scope.
-- [ ] 6.4 Run `task check:contracts`, `task gen:client:check`, `task test:api`, `task test:database`, `task test:unit`, targeted Playwright and `task verify` on the reviewed changed-path set.
+- [ ] 6.4 Run `task agent:map`, `task check:contracts`, `task gen:client:check`, `task test:api`, `task test:database`, `task test:unit`, `task test:smoke -- --isolated`, targeted Playwright, and `task verify` on the reviewed changed-path set.

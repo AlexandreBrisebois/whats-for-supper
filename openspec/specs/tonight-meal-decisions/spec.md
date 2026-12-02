@@ -56,50 +56,36 @@ The accepted Tomorrow change from upstream commit `8357a8bd` (PR #242, merged at
 
 ### Requirement: Seed Home only for the matching deployment date
 
-Home SHALL use returned schedule content to seed Tonight only when its supplied authoritative deployment date matches deployment-local today. A different supplied date SHALL leave seeding to client reconciliation. Page reading SHALL consume meal-planning’s protected schedule read and date projection requirements.
+Home SHALL derive Tonight from the unified schedule store's current-week entry whose date matches authoritative deployment-local today (hydrated via shell bootstrap or schedule reads). A schedule entry whose date differs from deployment-local today SHALL NOT populate Tonight.
 
 #### Scenario: Matching date
 
-- **WHEN** Home receives an authoritative deployment date equal to deployment-local today
-- **THEN** the returned recipe, status and non-cooking context are offered for Tonight initialization
+- **WHEN** the unified current-week schedule contains an entry matching deployment-local today
+- **THEN** Home derives Tonight's recipe, status, preparation, and non-cooking context from that entry
 
 #### Scenario: Different date
 
-- **WHEN** the supplied authoritative deployment date differs from deployment-local today
-- **THEN** that initialization does not seed another date’s plan
+- **WHEN** a schedule entry's date differs from deployment-local today
+- **THEN** Tonight does not display that other date's plan
 
 ### Requirement: Reconcile Tonight on Home entry
 
-Home SHALL request a current-week schedule read on mount and show Aligning your day while Tonight synchronization is loading. If returned dates exclude deployment-local today, it SHALL try the adjacent relative week in that date’s direction. Failed reads SHALL end loading and retain prior Tonight content without dedicated Retry feedback.
+When shell bootstrap has hydrated the current week containing deployment-local today, Home SHALL render Tonight without issuing `GET /api/schedule?weekOffset=0` on mount. Home SHALL show Aligning your day only while initial shell schedule state is unresolved. If loaded current-week dates exclude today, the store SHALL request the adjacent relative week; failed reads SHALL end loading and retain prior Tonight content without dedicated Retry feedback.
+
+#### Scenario: Current week already hydrated by bootstrap
+
+- **WHEN** a person enters `/home` after app-shell bootstrap has populated the current deployment week
+- **THEN** Home renders Tonight immediately without issuing GET `/api/schedule?weekOffset=0`
 
 #### Scenario: Local date outside returned week
 
-- **WHEN** deployment-local today precedes the first returned date
-- **THEN** Tonight requests the preceding relative week before selecting its date
+- **WHEN** deployment-local today precedes the first loaded current-week date
+- **THEN** Tonight synchronization requests the preceding relative week before selecting its date
 
 #### Scenario: Read failure
 
-- **WHEN** Tonight synchronization rejects
+- **WHEN** initial shell or Tonight synchronization rejects
 - **THEN** loading ends with prior content retained and the error logged
-
-### Requirement: Retain recent Tonight assignment during ordinary synchronization
-
-For an ordinary day read, Tonight SHALL retain an assignment made less than twenty seconds ago when the returned recipe differs. A matching recipe SHALL refresh its details. A returned Cooked status SHALL update status; a returned Skipped day SHALL apply its returned recipe and non-cooking content. Live updates SHALL remain governed by household-live-updates.
-
-#### Scenario: Ordinary stale read
-
-- **WHEN** an ordinary read differs from an assignment made less than twenty seconds ago
-- **THEN** the recent recipe remains displayed
-
-#### Scenario: Matching details
-
-- **WHEN** an ordinary read returns the recently selected recipe identity
-- **THEN** its returned details can populate Tonight
-
-#### Scenario: Saved skipped plan
-
-- **WHEN** synchronization returns today as Skipped
-- **THEN** Tonight applies its returned recipe and non-cooking context
 
 ### Requirement: Present the active planned Tonight recipe
 
@@ -206,11 +192,16 @@ Active GOTO retrieval SHALL select a random configured recipe that exists, is no
 
 ### Requirement: Handle unavailable active GOTO without blocking Tonight choices
 
-Home SHALL load an active GOTO on mount. An active-read error, including the no-ready 404, SHALL leave no active GOTO. An unplanned pivot SHALL retain Search and Take Out without a setup link or false empty-list claim. Saved Mystery context SHALL retain its existing choices. A ready active choice SHALL offer Make this tonight through existing Tonight assignment behavior.
+Home SHALL use active Go-To state from shell bootstrap when Tonight offers supper choices, and SHALL call `GET /api/goto/active` only when entering an unplanned or Mystery choice state without a loaded check, never on mount when Tonight holds a planned, cooked, or non-Mystery skipped meal. Errors (including 404) SHALL leave no active Go-To while keeping Search and Take Out available; a ready choice SHALL offer Make this tonight via Tonight assignment.
+
+#### Scenario: Tonight already has a planned recipe
+
+- **WHEN** Home renders with a planned or cooked Tonight meal
+- **THEN** no GET `/api/goto/active` request is issued
 
 #### Scenario: No ready result
 
-- **WHEN** active retrieval returns 404 while unplanned Tonight offers supper choices
+- **WHEN** active Go-To is null or returns 404 while unplanned Tonight offers supper choices
 - **THEN** Home still offers Search and Take Out without a GOTO confirmation action or management link
 
 #### Scenario: Confirm ready choice

@@ -75,7 +75,8 @@ Hosting components visually mirror `DiscoveryCard.tsx`, `PassThePhone.tsx` and `
 
 ### Modified Capabilities
 
-- `household-identity`: exempt `/hosting/*` and `/api/hosting/guest/*` from household authentication without granting it.
+- `household-identity`: exempt `/hosting/*` and `/api/hosting/guest/*` from household authentication without granting it, and leave `<AppShellBootstrap>` / `/api/bootstrap` / `/api/stream` unmounted on guest routes.
+- `household-live-updates`: emit lock-free post-commit `hosting_updated` SSE events and advance monotonic schedule `revision` on schedule-visible hosting mutations.
 - `meal-planning`: `We're hosting` pivot peer, hosting-day pivot options, Planner day card states, Home Tonight occasion display.
 - `meal-rescheduling`: occasions move with their supper slot through swap, Tomorrow and defer.
 - `tonight-meal-decisions`: hosting-day limits on Home recovery choices.
@@ -85,17 +86,18 @@ Hosting components visually mirror `DiscoveryCard.tsx`, `PassThePhone.tsx` and `
 
 - **Contracts and generated client**:
   - New `specs/openapi/paths/hosting.yaml` and `specs/openapi/schemas/hosting.yaml` (registered in `specs/openapi/manifest.yaml`).
-  - Optional `hostingOccasion` on schedule and Home Today reads (`specs/openapi/schemas/schedule.yaml`).
+  - Optional `hostingOccasion` on `ScheduleDayDto` (`specs/openapi/schemas/schedule.yaml`), automatically surfaced on Planner (`GET /api/schedule`), Home Tonight (`GET /api/bootstrap` `currentWeek`), and SSE `connected` / `slot_updated` (there is no separate Home Today endpoint or `todayStore`).
+  - New `HostingUpdatedEvent` (`type: "hosting_updated"`) in `specs/openapi/schemas/sse-stream-events.yaml`.
   - Occasion-carrying rules in the `POST /api/schedule/move` description.
   - Regenerated client under `pwa/src/lib/api/generated/`.
 - **Backend (`api/src/RecipeApi/`)**:
-  - Four new tables plus a migration.
+  - Four new tables in `api/database/schema.sql` (DDL-only for `psqldef`) and `api/database/compatibility.sql` (additive upgrade DDL), plus `RecoverySnapshotService` table registration.
   - `HostingService` and `HostingController`.
-  - Changes to `ScheduleService` movement and assignment, and `SupperServingsService` sync.
-  - Plus-one throttle; SSE `hosting_updated`.
+  - Changes to `ScheduleService` movement and assignment, and `SupperServingsService` sync, calling `ScheduleRevisionClock.BumpAsync` as the final SQL statement before commit on schedule-visible mutations.
+  - Plus-one throttle; lock-free post-commit SSE `hosting_updated` / `week_updated`.
 - **Frontend (`pwa/src/`)**:
-  - The `/hosting` public path in `proxy.ts` and the guest route.
-  - Hosting components and the seams listed in `design.md`.
+  - The `/hosting` public path in `proxy.ts` and the guest route `/hosting/[token]` outside `(app)` (so `<AppShellBootstrap>` and `useScheduleStream()` never mount on guest pages).
+  - Hosting components, `pwa/src/store/weekStore.ts` (`UILocalScheduleDay`, `pinnedCurrentWeek`, `selectTodayState`), `pwa/src/hooks/useScheduleStream.ts` (`hosting_updated` dispatch), and the seams listed in `design.md`.
   - Hosting locale strings (EN/FR), reusing `discovery.menuIsIn` and `navigation.menuReady`.
 - **Mocks and tests**: stateful handlers in `pwa/e2e/mock-api.ts`, API integration tests, PWA unit tests, Playwright E2E, AA/AAA checks.
 - **Design**: the three hosting SVGs under `docs/design/visual-language/designs/` are updated to the panel map in `design.md`.
