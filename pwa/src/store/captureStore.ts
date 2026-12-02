@@ -46,7 +46,9 @@ interface CaptureState {
   removeActivityItem: (id: string) => void;
 }
 
+const HYDRATE_FRESHNESS_MS = 2_000;
 let inflightHydrate: Promise<void> | null = null;
+let lastHydratedAt = 0;
 
 export const useCaptureStore = create<CaptureState>((set, get) => ({
   pendingRecipes: [],
@@ -56,6 +58,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
   activityError: null,
 
   addPending({ recipeId, name }) {
+    lastHydratedAt = 0;
     set((s) => ({
       pendingRecipes: s.pendingRecipes.some((r) => r.recipeId === recipeId)
         ? s.pendingRecipes
@@ -64,6 +67,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
   },
 
   removePending(recipeId) {
+    lastHydratedAt = 0;
     set((s) => ({
       pendingRecipes: s.pendingRecipes.filter((r) => r.recipeId !== recipeId),
     }));
@@ -74,6 +78,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
   },
 
   applyActivityItems(items) {
+    lastHydratedAt = Date.now();
     set({ activityItems: items, activityLoaded: true, activityError: null });
   },
 
@@ -87,10 +92,18 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
 
   async hydrate() {
     if (inflightHydrate) return inflightHydrate;
+    if (
+      get().activityLoaded &&
+      lastHydratedAt > 0 &&
+      Date.now() - lastHydratedAt < HYDRATE_FRESHNESS_MS
+    ) {
+      return;
+    }
     set({ activityLoading: true, activityError: null });
     inflightHydrate = (async () => {
       try {
         const items = await getCaptureActivity();
+        lastHydratedAt = Date.now();
         set({ activityItems: items, activityLoaded: true, activityLoading: false });
       } catch (err) {
         set({

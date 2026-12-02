@@ -23,10 +23,14 @@ export default function ProfilePage() {
     }
   }, [hasLoaded, loadFamily]);
 
-  function handleFamilyMemberSelected(familyMemberId: string) {
-    selectFamilyMember(familyMemberId);
-    completeOnboarding();
-    router.push(ROUTES.HOME);
+  async function handleFamilyMemberSelected(familyMemberId: string) {
+    try {
+      await selectFamilyMember(familyMemberId);
+      completeOnboarding();
+      router.push(ROUTES.HOME);
+    } catch (error) {
+      console.error('Failed to select family member:', error);
+    }
   }
 
   return (

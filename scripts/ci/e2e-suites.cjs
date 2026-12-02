@@ -23,7 +23,7 @@ const suites = {
     'recipe-detail-layout', 'recipe-ingredient-preview', 'quiet-portions-layout',
   ],
   household: [
-    'aisle-order-settings', 'auth-flow', 'welcome-demo', 'bug-condition-exploration', 'capture-activity-recovery', 'capture-flow', 'demo-mode',
+    'aisle-order-settings', 'auth-flow', 'welcome-demo', 'capture-activity-recovery', 'capture-flow', 'demo-mode',
     'demo-management-access', 'demo-reset',
     'identity-persistence', 'install-identity', 'member-creation', 'onboarding',
     'online-recovery', 'pdf-capture', 'profile', 'recipe-import-reporting',

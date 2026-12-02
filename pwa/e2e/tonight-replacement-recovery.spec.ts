@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { setMemberCookie } from './helpers/auth';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import { builders, MOCK_IDS, setupCommonRoutes } from './mock-api';
 
@@ -19,17 +20,7 @@ for (const action of ['tomorrow', 'next-week', 'drop'] as const) {
   }) => {
     await page.clock.setFixedTime(new Date(calendar.capturedAtUtc));
     await setupCommonRoutes(page, calendar);
-    await page
-      .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
     await page.route('**/api/schedule/fill-the-gap**', (route) =>
       route.fulfill({
         json: {
@@ -124,17 +115,7 @@ test('unknown save offers Retry check, then only an explicit save; leaving retai
 }) => {
   await page.clock.setFixedTime(new Date(calendar.capturedAtUtc));
   await setupCommonRoutes(page, calendar);
-  await page
-    .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
   await page.route('**/api/schedule/fill-the-gap**', (route) =>
     route.fulfill({
       json: {
@@ -220,17 +201,7 @@ for (const appLocale of ['en', 'fr'] as const) {
           isDiscoverable: true,
         }),
       });
-      await page
-        .context()
-        .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-      await page.addInitScript(
-        (id) =>
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-          ),
-        MOCK_IDS.MEMBER_ALEX
-      );
+      await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
 
       // Seed the long multi-word recipe title on Sunday Oct 11 through the stateful mock API
       await page.goto('/onboarding');

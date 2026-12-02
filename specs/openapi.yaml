@@ -1065,7 +1065,7 @@ components:
     VotingSessionSnapshot:
       type: object
       description: Fresh projection of the single operational voting round. Convergence is latched only for this host lifetime and never saves meals or closes voting.
-      required: [incarnationId, revision, roundId, weekStartDate, phase, requiredSlots, coveredSlots, candidateCount, smartDefaults]
+      required: [incarnationId, revision, roundId, weekStartDate, phase, requiredSlots, coveredSlots, candidateCount, smartDefaults, pendingDiscoveryMemberIds]
       properties:
         incarnationId: { type: string, format: uuid, description: Opaque host lifetime identity; only an authoritative read establishes a changed incarnation. }
         revision: { type: integer, format: int64, minimum: 0, description: Monotonic across rounds within this incarnation. }
@@ -1079,6 +1079,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/SmartDefaultsDto'
             - type: 'null'
+        pendingDiscoveryMemberIds:
+          type: array
+          items: { type: string, format: uuid }
+          description: Household member IDs who have at least one eligible unvoted discovery recipe across available categories when phase is collecting; empty when unowned or converged.
 
     UpdateRecipeDto:
       type: object
@@ -2038,7 +2042,86 @@ components:
         cleared: { type: boolean }
         cleanupCommandId: { type: string, format: uuid }
 
+    # --- Bootstrap ---
+    FamilyMemberDto:
+      type: object
+      required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        browseViewMode:
+          type: string
+          enum: [stack, list]
+        cookingViewMode:
+          type: [string, 'null']
+          enum: [step-by-step, all-steps]
+        preferredLanguage:
+          type: [string, 'null']
+          enum: [en, fr]
+        contrastMode:
+          type: [string, 'null']
+          enum: [standard, high]
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    BootstrapDto:
+      type: object
+      description: Atomic authenticated app-shell bootstrap payload.
+      required: [currentMemberId, familyMembers, featureFlags, demoMode, currentWeek, votingSession, captureActivity, activeGoto]
+      properties:
+        currentMemberId:
+          type: [string, 'null']
+          format: uuid
+          description: Authenticated household member ID from header or cookie, or null when unbound.
+        familyMembers:
+          type: array
+          items: { $ref: '#/components/schemas/FamilyMemberDto' }
+        featureFlags:
+          type: array
+          items: { $ref: '#/components/schemas/FeatureFlagDto' }
+        demoMode:
+          type: boolean
+          description: True when the API is running in resettable demo mode.
+        currentWeek:
+          $ref: '#/components/schemas/ScheduleDays'
+        votingSession:
+          $ref: '#/components/schemas/VotingSessionSnapshot'
+        captureActivity:
+          type: array
+          items: { $ref: '#/components/schemas/CaptureActivityItemDto' }
+        activeGoto:
+          nullable: true
+          oneOf:
+            - $ref: '#/components/schemas/GoToItem'
+            - type: 'null'
+
 paths:
+  /api/bootstrap:
+    get:
+      summary: Get atomic authenticated app-shell bootstrap state
+      description: Returns family members, resolved current member identity, member-scoped feature flags, API demo mode status, week-zero schedule, voting session snapshot, capture activity, and conditional active Go-To item in one response.
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Demo-Generation:
+              $ref: '#/components/headers/DemoGeneration'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BootstrapDto' }
+        '401':
+          description: Household authorization required.
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
   /api/grocery-extras:
     post:
       operationId: createGroceryExtra

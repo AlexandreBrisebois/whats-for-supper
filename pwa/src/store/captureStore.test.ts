@@ -1,8 +1,28 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  getCaptureActivity: vi.fn(),
+}));
+
+vi.mock('@/lib/api/captures', () => ({
+  getCaptureActivity: (...args: unknown[]) => mocks.getCaptureActivity(...args),
+}));
+
 import { useCaptureStore } from './captureStore';
 
 beforeEach(() => {
-  useCaptureStore.setState({ pendingRecipes: [] });
+  vi.clearAllMocks();
+  useCaptureStore.setState({
+    pendingRecipes: [],
+    activityItems: [],
+    activityLoaded: false,
+    activityLoading: false,
+    activityError: null,
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('captureStore — addPending', () => {
@@ -69,5 +89,28 @@ describe('captureStore — getPending', () => {
     useCaptureStore.getState().addPending({ recipeId: 'r1' });
     useCaptureStore.getState().removePending('r1');
     expect(useCaptureStore.getState().getPending('r1')).toBeUndefined();
+  });
+});
+
+describe('captureStore — hydrate coalescing and freshness guard', () => {
+  it('coalesces concurrent hydrate calls and skips repeat calls within the short freshness window', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-07T12:00:00Z'));
+
+    const items = [{ id: 'act-1', workflowInstanceId: 'wf-1', status: 'running' }] as any[];
+    mocks.getCaptureActivity.mockResolvedValue(items);
+
+    await Promise.all([useCaptureStore.getState().hydrate(), useCaptureStore.getState().hydrate()]);
+    expect(mocks.getCaptureActivity).toHaveBeenCalledTimes(1);
+    expect(useCaptureStore.getState().activityItems).toEqual(items);
+
+    // Immediate sequential call within freshness window should be skipped
+    await useCaptureStore.getState().hydrate();
+    expect(mocks.getCaptureActivity).toHaveBeenCalledTimes(1);
+
+    // After freshness window expires, hydrate fetches again
+    vi.advanceTimersByTime(2500);
+    await useCaptureStore.getState().hydrate();
+    expect(mocks.getCaptureActivity).toHaveBeenCalledTimes(2);
   });
 });

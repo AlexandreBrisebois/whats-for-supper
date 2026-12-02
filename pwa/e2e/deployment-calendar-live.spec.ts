@@ -21,25 +21,13 @@ test('real Home assigns deployment Sunday and persists the correct groceries on 
   await page.clock.setFixedTime(new Date('2026-10-12T01:30:00Z'));
   await page.context().addCookies([
     { name: 'h_access', value: await generateSecretToken(secret), url: baseURL! },
-    { name: 'x-family-member-id', value: member.id, url: baseURL! },
+    { name: 'x-family-member-id', value: member.id, url: baseURL!, httpOnly: true },
     // An old SSR cookie must not override the API's Toronto calendar.
     { name: 'wfs-test-date', value: '2026-10-12T12:00:00Z', url: baseURL! },
   ]);
-  await page.addInitScript((member) => {
+  await page.addInitScript(() => {
     localStorage.setItem('locale', 'en');
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: member.id,
-          familyMembers: [member],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, member);
+  });
   page.on('pageerror', (error) => console.log('PAGE ERROR', error.message));
   page.on('requestfailed', (request) =>
     console.log('REQUEST FAILED', new URL(request.url()).pathname, request.failure()?.errorText)
@@ -132,23 +120,11 @@ async function signIn(
   await page.clock.setFixedTime(new Date('2026-10-12T01:30:00Z'));
   await page.context().addCookies([
     { name: 'h_access', value: await generateSecretToken(secret), url: baseURL },
-    { name: 'x-family-member-id', value: member.id, url: baseURL },
+    { name: 'x-family-member-id', value: member.id, url: baseURL, httpOnly: true },
   ]);
-  await page.addInitScript((member) => {
+  await page.addInitScript(() => {
     localStorage.setItem('locale', 'en');
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: member.id,
-          familyMembers: [member],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, member);
+  });
 }
 
 async function assertTarget(
@@ -373,22 +349,9 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
     await signIn(pages[0], request, baseURL!);
     // Authenticate the second device without resetting the shared household again.
     await toronto.addCookies(await tokyo.cookies());
-    const member = (await (await request.get(`${api}/api/family`, { headers })).json()).data[0];
-    await pages[1].addInitScript((member) => {
+    await pages[1].addInitScript(() => {
       localStorage.setItem('locale', 'en');
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: member.id,
-            familyMembers: [member],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, member);
+    });
     for (const [weekOffset, dayIndex] of [
       [0, 6],
       [1, 0],

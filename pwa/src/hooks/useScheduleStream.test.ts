@@ -7,8 +7,9 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
+import { useFamilyStore } from '@/store/familyStore';
 
 // ── Store mock factories ─────────────────────────────────────────────────────
 // Define the mock functions at module scope so they are accessible in tests.
@@ -25,6 +26,7 @@ const mockDiscoveryApplyVoteUpdate = vi.fn();
 const mockSetActiveCategory = vi.fn();
 const mockApplySession = vi.fn();
 const mockRefreshSession = vi.fn().mockResolvedValue(undefined);
+const mockSetConnected = vi.fn();
 const mockMarkReady = vi.fn();
 const mockSetGroceryState = vi.fn();
 const mockApplyGroceryExtrasUpdate = vi.fn();
@@ -99,6 +101,7 @@ vi.mock('@/store/discoveryStore', () => ({
       session: mockSession,
       applySession: mockApplySession,
       refreshSession: mockRefreshSession,
+      setConnected: mockSetConnected,
     }),
   },
 }));
@@ -200,6 +203,7 @@ beforeEach(() => {
     nextDayAtUtc: '2025-01-16T00:00:00Z',
   };
   vi.clearAllMocks();
+  useFamilyStore.setState({ selectedFamilyMemberId: 'member-1' });
   useSearchPromotionStore.getState().reset();
 });
 
@@ -730,11 +734,52 @@ describe('authoritative voting session', () => {
     source.emit('voting_session_updated', { session });
     expect(mockApplySession).toHaveBeenCalledWith(session);
   });
-  it('reconciles the session on reconnect and foreground return', () => {
+
+  it('ignores non-persisted pageshow and reconciles only on persisted bfcache restoration', () => {
+    setupHook();
+    const nonPersisted = new Event('pageshow');
+    Object.defineProperty(nonPersisted, 'persisted', { value: false });
+    window.dispatchEvent(nonPersisted);
+
+    expect(mockRefreshSession).not.toHaveBeenCalled();
+    expect(mockCaptureHydrate).not.toHaveBeenCalled();
+    expect(mockWeekSync).not.toHaveBeenCalled();
+
+    const persisted = new Event('pageshow');
+    Object.defineProperty(persisted, 'persisted', { value: true });
+    window.dispatchEvent(persisted);
+
+    expect(mockRefreshSession).toHaveBeenCalledTimes(1);
+    expect(mockCaptureHydrate).toHaveBeenCalledTimes(1);
+    expect(mockWeekSync).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not duplicate bootstrap reads on initial onopen, but reconciles on reconnect onopen', () => {
     const { source } = setupHook();
-    (source as unknown as { onopen: () => void }).onopen();
-    window.dispatchEvent(new Event('pageshow'));
-    expect(mockRefreshSession).toHaveBeenCalledTimes(2);
+    const onopen = (source as unknown as { onopen: () => void }).onopen;
+
+    onopen();
+    expect(mockSetConnected).toHaveBeenLastCalledWith(true);
+    expect(mockRefreshSession).not.toHaveBeenCalled();
+    expect(mockCaptureHydrate).not.toHaveBeenCalled();
+
+    onopen();
+    expect(mockRefreshSession).toHaveBeenCalledTimes(1);
+    expect(mockCaptureHydrate).toHaveBeenCalledTimes(1);
+  });
+
+  it('reconnects the EventSource when selectedFamilyMemberId changes', () => {
+    const { source: initialSource } = setupHook();
+    expect(MockEventSource.instances).toHaveLength(1);
+
+    act(() => {
+      useFamilyStore.setState({ selectedFamilyMemberId: 'member-2' });
+    });
+
+    expect(initialSource.close).toHaveBeenCalledOnce();
+    expect(MockEventSource.instances).toHaveLength(2);
+    expect(MockEventSource.instances[1]?.withCredentials).toBe(true);
+    expect(mockWeekSync).not.toHaveBeenCalled();
   });
 });
 

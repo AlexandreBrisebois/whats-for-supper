@@ -227,7 +227,10 @@ export default function DiscoveryPage() {
       }
     };
 
-    void refreshSession();
+    const { isConnected, session: hydratedSession, sessionStatus } = useDiscoveryStore.getState();
+    if (!isConnected || !hydratedSession || sessionStatus !== 'ready') {
+      void refreshSession();
+    }
     initialize();
     return () => {
       ignore = true;
@@ -408,7 +411,9 @@ export default function DiscoveryPage() {
       .then(() => {
         pendingVotesRef.current.delete(recipeId);
         ++voteRevisionRef.current;
-        void refreshSession();
+        if (!useDiscoveryStore.getState().isConnected) {
+          void refreshSession();
+        }
       })
       .catch((error) => {
         pendingVotesRef.current.delete(recipeId);
@@ -450,7 +455,9 @@ export default function DiscoveryPage() {
       .then(() => {
         pendingVotesRef.current.delete(recipeId);
         ++voteRevisionRef.current;
-        void refreshSession();
+        if (!useDiscoveryStore.getState().isConnected) {
+          void refreshSession();
+        }
       })
       .catch((error) => {
         pendingVotesRef.current.delete(recipeId);

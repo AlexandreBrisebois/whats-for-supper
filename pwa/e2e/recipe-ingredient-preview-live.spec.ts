@@ -24,19 +24,12 @@ test('real preview preserves saved five, prepared seven, groceries and jobs acro
       value: await generateSecretToken(process.env.HEARTH_SECRET!),
       url: baseURL!,
     },
-    { name: 'x-family-member-id', value: member.id, url: baseURL! },
+    { name: 'x-family-member-id', value: member.id, url: baseURL!, httpOnly: true },
   ];
   await page.context().addCookies(cookies);
-  await page.addInitScript((member) => {
+  await page.addInitScript(() => {
     localStorage.setItem('locale', 'en');
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: { selectedFamilyMemberId: member.id, familyMembers: [member], hasLoaded: true },
-        version: 0,
-      })
-    );
-  }, member);
+  });
   const other = await browser.newContext({ baseURL });
   await other.addCookies(cookies);
   try {

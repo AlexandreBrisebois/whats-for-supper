@@ -31,31 +31,15 @@ for (const locale of ['en', 'fr'] as const) {
     expect(initial.ingredients[0]).toBe(
       locale === 'fr' ? '25 g oignon émincé' : '25 g onion, diced'
     );
-    const family = (await (await request.get(`${baseURL}/api/family`, { headers })).json()).data;
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     try {
       await context.addCookies([
         { name: 'h_access', value: await generateSecretToken(secret), url: baseURL! },
-        { name: 'x-family-member-id', value: member, url: baseURL! },
+        { name: 'x-family-member-id', value: member, url: baseURL!, httpOnly: true },
       ]);
-      await context.addInitScript(
-        ({ locale, member, family }) => {
-          localStorage.setItem('locale', locale);
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({
-              state: {
-                selectedFamilyMemberId: member,
-                familyMembers: family,
-                _hasHydrated: true,
-                hasLoaded: true,
-              },
-              version: 0,
-            })
-          );
-        },
-        { locale, member, family }
-      );
+      await context.addInitScript((locale) => {
+        localStorage.setItem('locale', locale);
+      }, locale);
       await context.route('**/*', (route) => {
         const url = new URL(route.request().url());
         return ['127.0.0.1', 'localhost'].includes(url.hostname) ||
@@ -118,7 +102,6 @@ test('two members read reviewed EN/FR grocery labels and keep one shared checked
   const headers = { 'X-Hearth-Secret': process.env.HEARTH_SECRET! };
   const members: string[] = JSON.parse(process.env.BILINGUAL_MEMBER_IDS!);
   expect(members).toHaveLength(2);
-  const family = (await (await request.get(`${baseURL}/api/family`, { headers })).json()).data;
   const ids: Record<string, string> = JSON.parse(process.env.BILINGUAL_SOURCE_IDS!);
   // The fixture executes the real recompute owner after the preceding editor Saves.
   expect((await request.post(`${baseURL}/_test/bilingual/recompute`, { headers })).status()).toBe(
@@ -155,26 +138,11 @@ test('two members read reviewed EN/FR grocery labels and keep one shared checked
           value: await generateSecretToken(process.env.HEARTH_SECRET!),
           url: baseURL!,
         },
-        { name: 'x-family-member-id', value: memberId, url: baseURL! },
+        { name: 'x-family-member-id', value: memberId, url: baseURL!, httpOnly: true },
       ]);
-      await context.addInitScript(
-        ({ locale, member, family }) => {
-          localStorage.setItem('locale', locale);
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({
-              state: {
-                selectedFamilyMemberId: member,
-                familyMembers: family,
-                _hasHydrated: true,
-                hasLoaded: true,
-              },
-              version: 0,
-            })
-          );
-        },
-        { locale, member: memberId, family }
-      );
+      await context.addInitScript((locale) => {
+        localStorage.setItem('locale', locale);
+      }, locale);
       await context.route('**/*', (route) => {
         const url = new URL(route.request().url());
         return ['127.0.0.1', 'localhost'].includes(url.hostname) ||

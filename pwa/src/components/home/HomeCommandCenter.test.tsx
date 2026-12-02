@@ -763,7 +763,7 @@ describe('HomeCommandCenter', () => {
     expect(screen.queryByTestId('order-in-btn')).not.toBeInTheDocument();
     expect(screen.queryByTestId('today-non-cooking-plan')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('skip-btn'));
-    expect(screen.getByTestId('recovery-action-order-in')).toBeInTheDocument();
+    expect(await screen.findByTestId('recovery-action-order-in')).toBeInTheDocument();
   });
 
   it('re-fetches a pending GOTO when its recipe is already marked ready by SSE', async () => {
@@ -1565,13 +1565,14 @@ it('does not delete after the opening snapshot resolves for an unmounted Home re
 
 it.each(['saved-today', null])(
   'captures deployment date and saved identity=%s when Home enters cooking',
-  (occurrence) => {
+  async (occurrence) => {
     mocks.currentRecipe = { id: 'home-pasta', name: 'Pasta', image: '' };
     mocks.todayStatus = 0;
     mocks.occurrenceId = occurrence;
     render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
     fireEvent.click(screen.getByTestId('cook-mode-btn'));
-    expect(JSON.parse(screen.getByTestId('home-cooking-context').textContent!)).toEqual({
+    const contextNode = await screen.findByTestId('home-cooking-context');
+    expect(JSON.parse(contextNode.textContent!)).toEqual({
       context: 'assigned',
       supperDate: mocks.todayString,
       occurrenceId: occurrence ?? '',
@@ -1633,4 +1634,38 @@ it('handles pre-commit conflict without abandon gate, opens PlanningDayChooser, 
   expect(mocks.push).toHaveBeenCalledWith(
     '/recipes?open=replacement-recipe&addToDay=4&weekOffset=0&referenceWeekStartDate=2026-05-04'
   );
+});
+
+it('skips loadActiveGoTo when Tonight already has a planned, cooked, or non-Mystery skipped meal, and fetches only when transitioning to unplanned', async () => {
+  vi.clearAllMocks();
+  mocks.currentRecipe = { id: 'planned-recipe', name: 'Pasta', image: '' };
+  mocks.todayStatus = 0;
+  mocks.nonCooking = null;
+  mocks.loadActiveGoTo.mockResolvedValue(null);
+
+  const view = render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+  await Promise.resolve();
+  expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
+
+  // Cooked meal
+  view.unmount();
+  mocks.currentRecipe = null;
+  mocks.todayStatus = 2;
+  const cookedView = render(<HomeCommandCenter todaysRecipe={null} todayStatus={2} />);
+  await Promise.resolve();
+  expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
+  cookedView.unmount();
+
+  // Non-Mystery skipped meal
+  mocks.todayStatus = 3;
+  mocks.nonCooking = { kind: 'order_in', customLabel: null };
+  const skippedView = render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
+  await Promise.resolve();
+  expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
+
+  // Transition into unplanned state triggers active Go-To check once
+  mocks.todayStatus = 0;
+  mocks.nonCooking = null;
+  skippedView.rerender(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
+  await waitFor(() => expect(mocks.loadActiveGoTo).toHaveBeenCalledTimes(1));
 });

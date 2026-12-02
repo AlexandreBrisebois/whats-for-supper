@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiMocks = vi.hoisted(() => ({
   updateMemberPreferences: vi.fn(),
+  gotoGet: vi.fn(),
+  gotoPut: vi.fn(),
 }));
 
 vi.mock('@/lib/api/family', () => ({
@@ -13,8 +15,20 @@ vi.mock('@/lib/api/family', () => ({
   deleteFamilyMember: vi.fn(),
 }));
 
+vi.mock('@/lib/api/api-client', () => ({
+  apiClient: {
+    api: {
+      goto: {
+        get: (...args: unknown[]) => apiMocks.gotoGet(...args),
+        put: (...args: unknown[]) => apiMocks.gotoPut(...args),
+      },
+    },
+  },
+}));
+
 import { useFamilyStore } from './familyStore';
 import { getFamilyMembers } from '@/lib/api/family';
+import { demoSession } from '@/lib/api/demo-session';
 
 const alex = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -210,5 +224,69 @@ describe('familyStore contrastMode preferences', () => {
       contrastMode: null,
     });
     expect(useFamilyStore.getState().error).toBeNull();
+  });
+});
+
+describe('familyStore loadGoTo session cache', () => {
+  const initialDemoGeneration = demoSession.generation;
+  const initialResetRequired = demoSession.resetRequired;
+
+  beforeEach(() => {
+    apiMocks.gotoGet.mockReset();
+    apiMocks.gotoPut.mockReset();
+    demoSession.generation = null;
+    demoSession.resetRequired = false;
+    useFamilyStore.setState({
+      familySettings: {},
+      gotoMembershipVersion: 0,
+      gotoLoaded: false,
+    });
+  });
+
+  afterEach(() => {
+    demoSession.generation = initialDemoGeneration;
+    demoSession.resetRequired = initialResetRequired;
+  });
+
+  it('deduplicates concurrent calls and caches per session via gotoLoaded until saveGoTo or demo_reset', async () => {
+    let resolveGoto!: (value: {
+      data: { items: { recipeId: string; description: string }[] };
+    }) => void;
+    apiMocks.gotoGet.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveGoto = resolve;
+      })
+    );
+
+    const first = useFamilyStore.getState().loadGoTo();
+    const second = useFamilyStore.getState().loadGoTo();
+    expect(apiMocks.gotoGet).toHaveBeenCalledOnce();
+
+    const payload = { items: [{ recipeId: 'r-1', description: 'Tacos' }] };
+    resolveGoto({ data: payload });
+
+    await expect(first).resolves.toEqual(payload);
+    await expect(second).resolves.toEqual(payload);
+    expect(useFamilyStore.getState().gotoLoaded).toBe(true);
+
+    // Repeat call in the same session reuses cached state without hitting GET /api/goto
+    await expect(useFamilyStore.getState().loadGoTo()).resolves.toEqual(payload);
+    expect(apiMocks.gotoGet).toHaveBeenCalledOnce();
+
+    // saveGoTo invalidates gotoLoaded so a subsequent loadGoTo re-fetches
+    const updated = { items: [{ recipeId: 'r-2', description: 'Pasta' }] };
+    apiMocks.gotoPut.mockResolvedValueOnce({});
+    await useFamilyStore.getState().saveGoTo(updated);
+    expect(useFamilyStore.getState().gotoLoaded).toBe(false);
+
+    apiMocks.gotoGet.mockResolvedValueOnce({ data: updated });
+    await expect(useFamilyStore.getState().loadGoTo()).resolves.toEqual(updated);
+    expect(apiMocks.gotoGet).toHaveBeenCalledTimes(2);
+    expect(useFamilyStore.getState().gotoLoaded).toBe(true);
+
+    // demo_reset invalidates gotoLoaded
+    demoSession.observe('gen-1');
+    demoSession.observe('gen-2');
+    expect(useFamilyStore.getState().gotoLoaded).toBe(false);
   });
 });

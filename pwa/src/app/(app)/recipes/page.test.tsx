@@ -388,6 +388,26 @@ describe('RecipesPage', () => {
     vi.unstubAllEnvs();
   });
 
+  it('parallelizes library-summary and initial recipes requests at offset 0', async () => {
+    mocks.setSearchParams('');
+    let resolveSummary!: (value: { data: { total: number } }) => void;
+    mocks.librarySummaryGet.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSummary = resolve;
+        })
+    );
+
+    render(<UnifiedRecipesPage />);
+
+    await waitFor(() => expect(mocks.librarySummaryGet).toHaveBeenCalledTimes(1));
+    expect(mocks.recipesGet).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveSummary({ data: { total: 1 } });
+    });
+  });
+
   it('opens ordinary Recipes in collapsed Explore after its library summary', async () => {
     mocks.setSearchParams('');
     await act(async () => {

@@ -30,4 +30,7 @@ public sealed record VotingSessionSnapshot
 
     [JsonPropertyName("smartDefaults")]
     public required SmartDefaultsDto? SmartDefaults { get; init; }
+
+    [JsonPropertyName("pendingDiscoveryMemberIds")]
+    public required IReadOnlyList<Guid> PendingDiscoveryMemberIds { get; init; }
 }

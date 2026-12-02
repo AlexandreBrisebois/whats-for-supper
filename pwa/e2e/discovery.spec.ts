@@ -30,17 +30,9 @@ test.describe('Discovery Flow', () => {
 
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
 
     await setupCommonRoutes(page);
 
@@ -93,15 +85,11 @@ test.describe('Discovery Flow', () => {
     await otherContext.addCookies(await page.context().cookies());
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
     await otherContext.addCookies([
-      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_JORDAN, url: baseUrl },
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_JORDAN, url: baseUrl, httpOnly: true },
     ]);
-    await otherContext.addInitScript((memberId) => {
+    await otherContext.addInitScript(() => {
       localStorage.setItem('locale', 'en');
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: memberId }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_JORDAN);
+    });
     const otherPage = await otherContext.newPage();
     await otherPage.clock.setFixedTime(new Date('2026-05-04T12:00:00Z'));
     await setupCommonRoutes(otherPage);
@@ -912,19 +900,14 @@ for (const locale of ['en', 'fr'] as const) {
   test.describe(`Discovery image metadata ${locale}`, () => {
     test.use({ appLocale: locale });
     test.beforeEach(async ({ page }) => {
-      await page
-        .context()
-        .addCookies([
-          { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: 'http://127.0.0.1:3000' },
-        ]);
-      await page.addInitScript(
-        (id) =>
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-          ),
-        MOCK_IDS.MEMBER_ALEX
-      );
+      await page.context().addCookies([
+        {
+          name: 'x-family-member-id',
+          value: MOCK_IDS.MEMBER_ALEX,
+          url: 'http://127.0.0.1:3000',
+          httpOnly: true,
+        },
+      ]);
       await setupCommonRoutes(page);
       await page.route(
         (url) => url.pathname === '/api/discovery',

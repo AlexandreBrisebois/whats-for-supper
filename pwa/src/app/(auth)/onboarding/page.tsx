@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { setFamilyMemberCookie } from '@/lib/auth';
 import { FamilySelector } from '@/components/identity/FamilySelector';
 import { useFamily } from '@/hooks/useFamily';
 import { useOnboardingStore } from '@/store/onboardingStore';
@@ -21,11 +20,8 @@ export default function OnboardingPage() {
   }, [loadFamily]);
 
   async function handleFamilyMemberSelected(familyMemberId: string) {
-    // Set cookie via Server Action for middleware awareness
-    await setFamilyMemberCookie(familyMemberId);
-
-    // Update client-side store
-    selectFamilyMember(familyMemberId);
+    // Await single cookie write + store update before routing to Home
+    await selectFamilyMember(familyMemberId);
     completeOnboarding();
     router.replace(ROUTES.HOME);
   }

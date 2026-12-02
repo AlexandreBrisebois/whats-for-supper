@@ -318,4 +318,141 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         }
         finally { manager.RemoveConnection(connection); }
     }
+
+    [Fact]
+    public async Task CollectingSession_IncludesMembersWithUnvotedRecipesAcrossAllCategories_AndExcludesExhaustedMembers()
+    {
+        var alexId = _app.DefaultFamilyMemberId;
+        var maya = new FamilyMember { Id = Guid.NewGuid(), Name = "Maya" };
+        var currentWeekMonday = new DateOnly(2026, 10, 12);
+
+        var supperRecipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Supper Roast",
+            Category = "Supper",
+            SupperSuitable = true,
+            IsDiscoverable = true,
+            IsReady = true,
+        };
+        var lunchOnlyRecipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Lunch Wrap",
+            Category = "Lunch",
+            SupperSuitable = false,
+            IsDiscoverable = true,
+            IsReady = true,
+        };
+        var alreadyPlannedRecipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Planned Salad",
+            Category = "Lunch",
+            SupperSuitable = false,
+            IsDiscoverable = true,
+            IsReady = true,
+        };
+
+        _db.FamilyMembers.Add(maya);
+        _db.Recipes.AddRange(supperRecipe, lunchOnlyRecipe, alreadyPlannedRecipe);
+        _db.DiscoveryRecipes.AddRange(
+            new DiscoveryRecipe { Id = supperRecipe.Id, Category = "Supper", SupperSuitable = true },
+            new DiscoveryRecipe { Id = lunchOnlyRecipe.Id, Category = "Lunch", SupperSuitable = false },
+            new DiscoveryRecipe { Id = alreadyPlannedRecipe.Id, Category = "Lunch", SupperSuitable = false });
+        _db.CalendarEvents.Add(new CalendarEvent
+        {
+            Id = Guid.NewGuid(),
+            RecipeId = alreadyPlannedRecipe.Id,
+            Date = currentWeekMonday,
+            Status = CalendarEventStatus.Planned,
+        });
+
+        // Alex voted on both eligible recipes across Supper and Lunch; Maya voted ONLY on Supper.
+        _db.RecipeVotes.AddRange(
+            new RecipeVote { RecipeId = supperRecipe.Id, FamilyMemberId = alexId, Vote = VoteType.Like },
+            new RecipeVote { RecipeId = lunchOnlyRecipe.Id, FamilyMemberId = alexId, Vote = VoteType.Dislike },
+            new RecipeVote { RecipeId = supperRecipe.Id, FamilyMemberId = maya.Id, Vote = VoteType.Like });
+        await _db.SaveChangesAsync();
+
+        // Unowned phase must report empty pendingDiscoveryMemberIds even with unvoted recipes.
+        using var client = _app.CreateClient();
+        using (var unownedResp = await client.GetAsync("/api/discovery/session"))
+        {
+            unownedResp.EnsureSuccessStatusCode();
+            using var unownedDoc = JsonDocument.Parse(await unownedResp.Content.ReadAsStringAsync());
+            var pending = unownedDoc.RootElement.GetProperty("data").GetProperty("pendingDiscoveryMemberIds");
+            Assert.Empty(pending.EnumerateArray());
+        }
+
+        // Open voting with 0 consensus candidates -> phase is "collecting".
+        await _schedule.OpenVotingAsync(1);
+
+        using (var collectingResp = await client.GetAsync("/api/discovery/session"))
+        {
+            collectingResp.EnsureSuccessStatusCode();
+            using var collectingDoc = JsonDocument.Parse(await collectingResp.Content.ReadAsStringAsync());
+            var data = collectingDoc.RootElement.GetProperty("data");
+            Assert.Equal("collecting", data.GetProperty("phase").GetString());
+            var pendingIds = data.GetProperty("pendingDiscoveryMemberIds")
+                .EnumerateArray()
+                .Select(e => e.GetGuid())
+                .ToList();
+            Assert.Contains(maya.Id, pendingIds);
+            Assert.DoesNotContain(alexId, pendingIds);
+        }
+
+        // Maya votes on the non-Supper recipe -> all members exhausted eligible cards -> empty.
+        await _scope.ServiceProvider.GetRequiredService<DiscoveryService>()
+            .SubmitVoteAsync(lunchOnlyRecipe.Id, maya.Id, VoteType.Like);
+
+        using (var exhaustedResp = await client.GetAsync("/api/discovery/session"))
+        {
+            exhaustedResp.EnsureSuccessStatusCode();
+            using var exhaustedDoc = JsonDocument.Parse(await exhaustedResp.Content.ReadAsStringAsync());
+            var pending = exhaustedDoc.RootElement.GetProperty("data").GetProperty("pendingDiscoveryMemberIds");
+            Assert.Empty(pending.EnumerateArray());
+        }
+    }
+
+    [Fact]
+    public async Task ConvergedSession_ReportsEmptyPendingDiscoveryMemberIds()
+    {
+        var recipes = await SeedAsync(6, 1);
+        var otherMember = new FamilyMember { Id = Guid.NewGuid(), Name = "Other" };
+        var unvotedRecipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Unvoted Dessert",
+            Category = "Dessert",
+            SupperSuitable = false,
+            IsDiscoverable = true,
+            IsReady = true,
+        };
+        _db.FamilyMembers.Add(otherMember);
+        _db.Recipes.Add(unvotedRecipe);
+        _db.DiscoveryRecipes.Add(new DiscoveryRecipe
+        {
+            Id = unvotedRecipe.Id,
+            Category = "Dessert",
+            SupperSuitable = false,
+        });
+        _db.RecipeVotes.Add(new RecipeVote
+        {
+            RecipeId = recipes[0].Id,
+            FamilyMemberId = otherMember.Id,
+            Vote = VoteType.Like,
+        });
+        await _db.SaveChangesAsync();
+
+        await _schedule.OpenVotingAsync(1);
+
+        using var client = _app.CreateClient();
+        using var resp = await client.GetAsync("/api/discovery/session");
+        resp.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+        var data = doc.RootElement.GetProperty("data");
+        Assert.Equal("converged", data.GetProperty("phase").GetString());
+        Assert.Empty(data.GetProperty("pendingDiscoveryMemberIds").EnumerateArray());
+    }
 }

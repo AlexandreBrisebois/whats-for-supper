@@ -92,15 +92,8 @@ export function useRecipesBrowsePagination({
           setPrefetchFailed(false);
         }
 
-        if (!append) {
-          const summaryResult = await apiClient.api.recipes.librarySummary.get();
-          if (generation !== generationRef.current) return;
-          const total = summaryResult?.data?.total ?? 0;
-          summaryTotalForRequest = total;
-          allLibraryTotalRef.current = total;
-        }
-
-        const result = await apiClient.api.recipes.get({
+        const summaryPromise = !append ? apiClient.api.recipes.librarySummary.get() : null;
+        const recipesPromise = apiClient.api.recipes.get({
           queryParameters: {
             order: GetOrderQueryParameterTypeObject.Explore,
             page: page,
@@ -111,7 +104,14 @@ export function useRecipesBrowsePagination({
           },
         });
 
+        const [summaryResult, result] = await Promise.all([summaryPromise, recipesPromise]);
         if (generation !== generationRef.current) return;
+
+        if (summaryResult) {
+          const total = summaryResult?.data?.total ?? 0;
+          summaryTotalForRequest = total;
+          allLibraryTotalRef.current = total;
+        }
 
         const fetchedRecipes = (result?.recipes ?? []) as RecipeDto[];
         const paginationTotal = result?.pagination?.total ?? 0;

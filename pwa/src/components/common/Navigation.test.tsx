@@ -16,14 +16,17 @@ vi.mock('next/link', () => ({
   default: ({
     children,
     href,
+    prefetch,
     onNavigate,
     ...props
   }: React.PropsWithChildren<{
     href: string;
+    prefetch?: boolean;
     onNavigate?: (e: { preventDefault: () => void }) => void;
   }>) => (
     <a
       href={href}
+      data-prefetch={prefetch === undefined ? 'default' : String(prefetch)}
       onClick={(e) => {
         e.preventDefault();
         onNavigate?.({ preventDefault: () => {} });
@@ -118,7 +121,7 @@ describe('Navigation', () => {
   });
 
   it.each(['unowned', 'converged', null] as const)(
-    'does not pulse Discover button when session phase is %s even if categories exist',
+    'does not pulse Discover button or poll categories when session phase is %s',
     async (phase) => {
       mocks.pathname = '/';
       mocks.getCategories.mockResolvedValue(['Poultry']);
@@ -131,9 +134,9 @@ describe('Navigation', () => {
       render(<Navigation />);
 
       await waitFor(() => {
-        expect(mocks.getCategories).toHaveBeenCalledTimes(1);
         expect(mocks.getVotingSession).toHaveBeenCalledTimes(1);
       });
+      expect(mocks.getCategories).not.toHaveBeenCalled();
 
       const discoverCircle = screen.getByTestId('nav-item-discovery').querySelector('div');
       expect(discoverCircle).not.toHaveClass('animate-pulse-ochre');
@@ -161,10 +164,10 @@ describe('Navigation', () => {
 
     view.unmount();
     mocks.pathname = '/discovery';
-    mocks.getVotingSession.mockResolvedValue(sessionFor('collecting', 3));
+    useDiscoveryStore.setState({ session: sessionFor('collecting', 3), sessionStatus: 'ready' });
     render(<Navigation />);
 
-    await waitFor(() => expect(mocks.getCategories).toHaveBeenCalledTimes(2));
+    expect(mocks.getCategories).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('nav-item-discovery').querySelector('div')).not.toHaveClass(
       'animate-pulse-ochre'
     );
@@ -175,7 +178,7 @@ describe('Navigation', () => {
       screen.getByTestId('nav-item-discovery').querySelector('div') as HTMLElement;
 
     it.each(['unowned', 'absent', 'unavailable'] as const)(
-      'renders static ochre Compass Discovery for %s',
+      'renders static ochre Compass Discovery for %s without polling categories',
       async (state) => {
         mocks.pathname = '/home';
         mocks.getCategories.mockResolvedValue(['Poultry']);
@@ -187,7 +190,8 @@ describe('Navigation', () => {
             <Navigation />
           </LocaleProvider>
         );
-        await waitFor(() => expect(mocks.getCategories).toHaveBeenCalled());
+        await waitFor(() => expect(mocks.getVotingSession).toHaveBeenCalled());
+        expect(mocks.getCategories).not.toHaveBeenCalled();
         const link = screen.getByTestId('nav-item-discovery');
         expect(orbOf()).toHaveClass('bg-ochre-100', 'text-sunlight-ink', 'border-sunlight-line');
         expect(orbOf()).not.toHaveClass('animate-pulse-ochre');
@@ -221,7 +225,7 @@ describe('Navigation', () => {
       view.unmount();
       mocks.pathname = '/discovery';
       render(<Navigation />);
-      await waitFor(() => expect(mocks.getCategories).toHaveBeenCalledTimes(2));
+      expect(mocks.getCategories).toHaveBeenCalledTimes(1);
       expect(orbOf()).not.toHaveClass('animate-pulse-ochre');
       expect(
         screen.getByTestId('nav-item-discovery').querySelector('[data-testid="nav-discovery-pip"]')
@@ -556,5 +560,34 @@ describe('Navigation', () => {
     expect(
       (useDiscoveryStore.getState() as { handoffTurnCompleted?: boolean }).handoffTurnCompleted
     ).toBe(false);
+  });
+
+  it('sets prefetch={false} on all persistent navigation links', async () => {
+    mocks.pathname = '/home';
+    useDiscoveryStore.setState({ session: sessionFor('unowned'), sessionStatus: 'ready' });
+
+    await act(async () => {
+      render(<Navigation />);
+    });
+
+    for (const id of ['home', 'recipes', 'discovery', 'planner', 'profile']) {
+      expect(screen.getByTestId(`nav-item-${id}`)).toHaveAttribute('data-prefetch', 'false');
+    }
+  });
+
+  it('does not poll discovery session or categories across route transitions when session is not collecting', async () => {
+    mocks.pathname = '/home';
+    useDiscoveryStore.setState({ session: sessionFor('unowned'), sessionStatus: 'ready' });
+
+    const view = render(<Navigation />);
+    await Promise.resolve();
+    expect(mocks.getVotingSession).not.toHaveBeenCalled();
+    expect(mocks.getCategories).not.toHaveBeenCalled();
+
+    mocks.pathname = '/recipes';
+    view.rerender(<Navigation />);
+    await Promise.resolve();
+    expect(mocks.getVotingSession).not.toHaveBeenCalled();
+    expect(mocks.getCategories).not.toHaveBeenCalled();
   });
 });

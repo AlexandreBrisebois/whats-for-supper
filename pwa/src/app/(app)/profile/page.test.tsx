@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ProfilePage from './page';
 const state = vi.hoisted(() => ({
   push: vi.fn(),
@@ -62,12 +62,36 @@ describe('ProfilePage', () => {
     fireEvent.click(screen.getByTestId('settings-btn'));
     expect(state.push).toHaveBeenCalledExactlyOnceWith('/profile/settings');
   });
-  it('member choice retains selection, onboarding and Home consequences', () => {
+  it('member choice retains selection, onboarding and Home consequences', async () => {
     render(<ProfilePage />);
     fireEvent.click(screen.getByTestId('profile-dropdown-stub'));
     expect(state.selectFamilyMember).toHaveBeenCalledExactlyOnceWith('other-member');
-    expect(state.completeOnboarding).toHaveBeenCalledOnce();
-    expect(state.push).toHaveBeenCalledExactlyOnceWith('/home');
+    await waitFor(() => {
+      expect(state.completeOnboarding).toHaveBeenCalledOnce();
+      expect(state.push).toHaveBeenCalledExactlyOnceWith('/home');
+    });
+  });
+
+  it('awaits selectFamilyMember before completing onboarding and navigating to /home', async () => {
+    let resolveSelection!: () => void;
+    state.selectFamilyMember.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        resolveSelection = resolve;
+      })
+    );
+
+    render(<ProfilePage />);
+    fireEvent.click(screen.getByTestId('profile-dropdown-stub'));
+
+    expect(state.selectFamilyMember).toHaveBeenCalledExactlyOnceWith('other-member');
+    expect(state.completeOnboarding).not.toHaveBeenCalled();
+    expect(state.push).not.toHaveBeenCalled();
+
+    resolveSelection();
+    await waitFor(() => {
+      expect(state.completeOnboarding).toHaveBeenCalledOnce();
+      expect(state.push).toHaveBeenCalledExactlyOnceWith('/home');
+    });
   });
   it('no matching member hides Continue-as but retains both controls and Settings', () => {
     state.selectedMember = null;

@@ -1,0 +1,25 @@
+  /api/bootstrap:
+    get:
+      summary: Get atomic authenticated app-shell bootstrap state
+      description: Returns family members, resolved current member identity, member-scoped feature flags, API demo mode status, week-zero schedule, voting session snapshot, capture activity, and conditional active Go-To item in one response.
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Demo-Generation:
+              $ref: '#/components/headers/DemoGeneration'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BootstrapDto' }
+        '401':
+          description: Household authorization required.
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }

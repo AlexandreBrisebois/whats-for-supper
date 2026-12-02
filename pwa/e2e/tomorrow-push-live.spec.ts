@@ -21,25 +21,13 @@ test('real Home conserves a four-week chain and two clients receive all week sna
       value: await generateSecretToken(process.env.HEARTH_SECRET!),
       url: baseURL!,
     },
-    { name: 'x-family-member-id', value: member.id, url: baseURL! },
+    { name: 'x-family-member-id', value: member.id, url: baseURL!, httpOnly: true },
   ];
   await page.context().addCookies(cookies);
   await page.clock.setFixedTime(new Date('2026-10-12T01:30:00Z'));
-  await page.addInitScript((member) => {
+  await page.addInitScript(() => {
     localStorage.setItem('locale', 'en');
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: member.id,
-          familyMembers: [member],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, member);
+  });
   const observers = [];
   for (let i = 0; i < 2; i++) {
     const context = await browser.newContext({ baseURL });

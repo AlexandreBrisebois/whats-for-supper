@@ -60,6 +60,7 @@ export function useHomeTonightActions({
 
   // ── Family / GOTO settings ────────────────────────────────────────────────
   const { loadActiveGoTo } = useFamilyStore();
+  const { status: todayStatus, isLoading: todayLoading } = useTodayStore();
   const [activeGoto, setActiveGoto] = useState<GoToItem | null>(null);
   const [hasCheckedActive, setHasCheckedActive] = useState(false);
 
@@ -70,18 +71,28 @@ export function useHomeTonightActions({
   const gotoReady = useGotoStore((state) =>
     gotoRecipeId ? state.readyRecipeIds.has(gotoRecipeId) : false
   );
+  const needsActiveGoto =
+    !todayLoading && !currentRecipe && todayStatus !== 2 && (todayStatus !== 3 || isMysteryNight);
 
-  // ── Mount: load active GOTO and background sync ──────────────────────────
+  // ── Mount: background sync — non-blocking; reconciles stale SSR data ─────
   useEffect(() => {
-    loadActiveGoTo().then((item) => {
-      setActiveGoto(item);
-      setHasCheckedActive(true);
-    });
-
-    // Background sync — non-blocking; reconciles stale SSR data
     sync();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ── Active Go-To read: only when Tonight offers supper choices ───────────
+  useEffect(() => {
+    if (!needsActiveGoto || hasCheckedActive) return;
+    let active = true;
+    void loadActiveGoTo().then((item) => {
+      if (!active) return;
+      setActiveGoto(item);
+      setHasCheckedActive(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [needsActiveGoto, hasCheckedActive, loadActiveGoTo]);
 
   // ── SSE-driven transition: recipe_ready event ─────────────────────────────
   // Fires when synthesis completes after this page was already loaded.

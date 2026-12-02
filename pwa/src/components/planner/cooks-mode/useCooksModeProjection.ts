@@ -9,6 +9,7 @@ import {
   projectedCookingSteps,
   type CookingStep,
 } from '@/lib/cooking/stepParser';
+import type { IngredientProjection } from '@/lib/api/generated/models';
 import type {
   CookingIngredientItem,
   ProjectionReadState,
@@ -19,6 +20,8 @@ import type {
 export interface UseCooksModeProjectionOptions {
   recipeId: string;
   ingredientContext?: IngredientContext;
+  initialRecipe?: Recipe | null;
+  initialProjection?: IngredientProjection;
   gathered: Record<string, boolean>;
   rawStepProgress: number;
   isEditing: boolean;
@@ -29,22 +32,44 @@ export function useCooksModeProjection(
   {
     recipeId,
     ingredientContext,
+    initialRecipe,
+    initialProjection,
     gathered,
     rawStepProgress,
     isEditing,
   }: UseCooksModeProjectionOptions
 ) {
-  const [recipeDetails, setRecipeDetails] = useState<Recipe | null>(null);
-  const [parsedSteps, setParsedSteps] = useState<CookingStep[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const preloadedRecipe = initialRecipe?.id === recipeId ? initialRecipe : null;
+  const [recipeDetails, setRecipeDetails] = useState<Recipe | null>(preloadedRecipe);
+  const [parsedSteps, setParsedSteps] = useState<CookingStep[]>(() =>
+    preloadedRecipe ? parseRecipeSteps(preloadedRecipe.recipeInstructions) : []
+  );
+  const [isLoading, setIsLoading] = useState(() => !preloadedRecipe);
   const [contentError, setContentError] = useState(false);
   const [readAttempt, setReadAttempt] = useState(0);
-  const [reimportAcknowledgement, setReimportAcknowledgement] = useState(false);
+  const [reimportAcknowledgement, setReimportAcknowledgement] = useState(
+    () => preloadedRecipe?.importIssue?.isReimporting === true
+  );
+  const seededRecipeIdRef = useRef<string | null>(preloadedRecipe ? recipeId : null);
 
   const contextKey = ingredientContext ? JSON.stringify([recipeId, ingredientContext]) : null;
   const contentKey = contextKey ?? JSON.stringify([recipeId, 'original']);
 
-  const [projectionRead, setProjectionRead] = useState<ProjectionReadState | null>(null);
+  const preloadedProjection =
+    contextKey &&
+    initialProjection &&
+    (!initialProjection.recipeId || initialProjection.recipeId === recipeId) &&
+    (!initialProjection.supperDate ||
+      initialProjection.supperDate.toString() === ingredientContext?.supperDate)
+      ? initialProjection
+      : undefined;
+
+  const [projectionRead, setProjectionRead] = useState<ProjectionReadState | null>(() =>
+    contextKey && preloadedProjection ? { key: contextKey, data: preloadedProjection } : null
+  );
+  const seededProjectionKeyRef = useRef<string | null>(
+    contextKey && preloadedProjection ? contextKey : null
+  );
   const [projectionAttempt, setProjectionAttempt] = useState(0);
   const quantityRequest = useRef(0);
 
@@ -60,6 +85,10 @@ export function useCooksModeProjection(
 
   useEffect(() => {
     if (!contextKey) return;
+    if (projectionAttempt === 0 && seededProjectionKeyRef.current === contextKey) {
+      seededProjectionKeyRef.current = null;
+      return;
+    }
     let active = true;
     const generation = ++quantityRequest.current;
     const [id, context] = JSON.parse(contextKey) as [string, IngredientContext];
@@ -164,6 +193,10 @@ export function useCooksModeProjection(
   }, []);
 
   useEffect(() => {
+    if (readAttempt === 0 && seededRecipeIdRef.current === recipeId) {
+      seededRecipeIdRef.current = null;
+      return;
+    }
     let isActive = true;
     const fetchDetails = async () => {
       setIsLoading(true);

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { cookies } from 'next/headers';
 import { connection } from 'next/server';
 import baseManifest from '@/lib/baseManifest.json';
 import { resolveAppIdentity } from '@/lib/server/app-identity';
@@ -58,6 +59,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await connection();
   const identity = resolveAppIdentity();
+  const cookieStore = await cookies();
+  const initialMemberId = cookieStore.get('x-family-member-id')?.value || null;
   return (
     <html lang="en" className={`${outfit.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
@@ -137,7 +140,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ContrastProvider>
           <LocaleProvider>
             <InstallIdentityProvider identity={{ demo: identity.demo, channel: identity.channel }}>
-              <IdentityValidator>{children}</IdentityValidator>
+              <IdentityValidator initialMemberId={initialMemberId}>{children}</IdentityValidator>
             </InstallIdentityProvider>
           </LocaleProvider>
         </ContrastProvider>

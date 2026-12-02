@@ -1,0 +1,52 @@
+    # --- Bootstrap ---
+    FamilyMemberDto:
+      type: object
+      required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        browseViewMode:
+          type: string
+          enum: [stack, list]
+        cookingViewMode:
+          type: [string, 'null']
+          enum: [step-by-step, all-steps]
+        preferredLanguage:
+          type: [string, 'null']
+          enum: [en, fr]
+        contrastMode:
+          type: [string, 'null']
+          enum: [standard, high]
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    BootstrapDto:
+      type: object
+      description: Atomic authenticated app-shell bootstrap payload.
+      required: [currentMemberId, familyMembers, featureFlags, demoMode, currentWeek, votingSession, captureActivity, activeGoto]
+      properties:
+        currentMemberId:
+          type: [string, 'null']
+          format: uuid
+          description: Authenticated household member ID from header or cookie, or null when unbound.
+        familyMembers:
+          type: array
+          items: { $ref: '#/components/schemas/FamilyMemberDto' }
+        featureFlags:
+          type: array
+          items: { $ref: '#/components/schemas/FeatureFlagDto' }
+        demoMode:
+          type: boolean
+          description: True when the API is running in resettable demo mode.
+        currentWeek:
+          $ref: '#/components/schemas/ScheduleDays'
+        votingSession:
+          $ref: '#/components/schemas/VotingSessionSnapshot'
+        captureActivity:
+          type: array
+          items: { $ref: '#/components/schemas/CaptureActivityItemDto' }
+        activeGoto:
+          nullable: true
+          oneOf:
+            - $ref: '#/components/schemas/GoToItem'
+            - type: 'null'

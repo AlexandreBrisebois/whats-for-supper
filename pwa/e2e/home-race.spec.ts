@@ -1,14 +1,10 @@
 import { test, expect } from './fixtures';
+import { setMemberCookie } from './helpers/auth';
 import { MOCK_IDS, builders, setupCommonRoutes, mockSseWithRecipeReady } from './mock-api';
 
 test.describe('Home Command Center — Optimistic UI Race Fix', () => {
   test.beforeEach(async ({ page }) => {
-    const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
-
-    // x-family-member-id is needed for store persistence
-    await page
-      .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
 
     await setupCommonRoutes(page);
 
@@ -24,24 +20,6 @@ test.describe('Home Command Center — Optimistic UI Race Fix', () => {
               description: 'Mock Recipe',
               recipeId: MOCK_IDS.RECIPE_LASAGNA,
               status: 'ready',
-            },
-          }),
-        });
-      }
-    );
-
-    // Mock GOTO status API — kept for completeness but confirm-goto-btn is now
-    // driven by SSE recipe_ready, not by this polling endpoint.
-    await page.route(
-      (url) => url.pathname.includes('/api/recipes/') && url.pathname.endsWith('/status'),
-      async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            data: {
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              status: 'pending', // always pending — SSE drives the transition
             },
           }),
         });
@@ -77,23 +55,6 @@ test.describe('Home Command Center — Optimistic UI Race Fix', () => {
         }
       }
     );
-
-    // Visit a page to initialize the domain context for localStorage
-    await page.goto('/onboarding');
-    await page.evaluate((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
 
     await page.goto('/home');
 
@@ -151,25 +112,10 @@ test.describe('Home Command Center — Optimistic UI Race Fix', () => {
       }
     );
 
-    // Status endpoint always returns 'pending' — polling must NOT resolve this
-    await page.route(
-      (url) => url.pathname.includes('/api/recipes/') && url.pathname.endsWith('/status'),
-      async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            data: { id: MOCK_IDS.RECIPE_LASAGNA, status: 'pending' },
-          }),
-        });
-      }
-    );
-
     // Reload to pick up the new mock (beforeEach already set mockSseWithRecipeReady)
     await page.goto('/home');
 
     // confirm-goto-btn must appear driven by the SSE recipe_ready event
-    // (status endpoint always returns 'pending', so polling can never resolve this)
     const confirmBtn = page.getByTestId('confirm-goto-btn');
     await expect(confirmBtn).toBeVisible({ timeout: 20000 });
     await expect(confirmBtn).toBeEnabled();
@@ -182,24 +128,7 @@ test('ready Go-To shows tonight’s recipe before assignment responds and retain
 }) => {
   const calendar = builders.deploymentCalendar();
   const recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN });
-  const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
-  await page
-    .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: id,
-          familyMembers: [{ id, name: 'Alex' }],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
 
   // Keep this assignment fixture independent of GOTO and unrelated live events.
   await setupCommonRoutes(page, calendar);

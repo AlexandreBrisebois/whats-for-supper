@@ -6,11 +6,12 @@ import { absoluteMonday } from '@/lib/deployment-calendar';
 
 let sessionRead: Promise<void> | null = null;
 let sessionGeneration = 0;
-let sessionReadAgain = false;
 
 interface DiscoveryState {
   session: VotingSessionSnapshot | null;
   sessionStatus: 'unknown' | 'loading' | 'ready' | 'unavailable';
+  isConnected: boolean;
+  setConnected: (connected: boolean) => void;
   refreshSession: () => Promise<void>;
   applySession: (session: VotingSessionSnapshot, authoritative?: boolean) => void;
   hasPendingCards: boolean;
@@ -73,27 +74,22 @@ interface DiscoveryState {
 export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
   session: null,
   sessionStatus: 'unknown',
+  isConnected: false,
+  setConnected: (connected) => set({ isConnected: connected }),
   refreshSession() {
-    if (sessionRead) {
-      sessionReadAgain = true;
-      sessionGeneration++;
-      return sessionRead;
-    }
-    sessionRead = (async () => {
-      do {
-        sessionReadAgain = false;
-        const generation = sessionGeneration;
-        set({ sessionStatus: 'loading' });
-        try {
-          const session = await getVotingSession();
-          if (generation === sessionGeneration) get().applySession(session, true);
-        } catch {
-          if (generation === sessionGeneration) set({ sessionStatus: 'unavailable' });
-        }
-      } while (sessionReadAgain);
-    })().finally(() => {
-      sessionRead = null;
-    });
+    if (sessionRead) return sessionRead;
+    const generation = sessionGeneration;
+    set({ sessionStatus: 'loading' });
+    sessionRead = getVotingSession()
+      .then((session) => {
+        if (generation === sessionGeneration) get().applySession(session, true);
+      })
+      .catch(() => {
+        if (generation === sessionGeneration) set({ sessionStatus: 'unavailable' });
+      })
+      .finally(() => {
+        sessionRead = null;
+      });
     return sessionRead;
   },
   applySession(session, authoritative = false) {

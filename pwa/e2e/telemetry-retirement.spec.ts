@@ -165,16 +165,12 @@ test('legacy telemetry configuration cannot activate collection while navigation
         value: await generateSecretToken('retirement-fixture-secret'),
         url: origin,
       },
-      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: origin },
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: origin, httpOnly: true },
     ]);
     const page = await context.newPage();
-    await page.addInitScript((id) => {
+    await page.addInitScript(() => {
       localStorage.setItem('locale', 'en');
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+    });
     await page.route('**/api/**', (route) =>
       route.fulfill({ status: 403, contentType: 'application/json', body: '{}' })
     );

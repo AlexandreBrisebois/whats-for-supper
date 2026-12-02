@@ -1,31 +1,11 @@
 import { test, expect } from './fixtures';
+import { setMemberCookie } from './helpers/auth';
 import { MOCK_IDS, setupCommonRoutes } from './mock-api';
 
 test.describe('Identity Persistence', () => {
   test.beforeEach(async ({ page }) => {
     await setupCommonRoutes(page);
-
-    // Set identity cookie manually to simulate a logged-in state
-    // Use 127.0.0.1 to match the default in fixtures.ts
-    const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
-    await page.context().addCookies([
-      {
-        name: 'x-family-member-id',
-        value: MOCK_IDS.MEMBER_ALEX,
-        url: baseUrl,
-      },
-    ]);
-
-    // Seed the Zustand store in localStorage
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
   });
 
   test('family member selection persists when navigating Home -> Profile -> Settings', async ({

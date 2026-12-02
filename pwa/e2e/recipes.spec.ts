@@ -78,17 +78,9 @@ test.describe('Recipes Search Page', () => {
 
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
 
     commonRoutes = await setupCommonRoutes(page);
 
@@ -1513,19 +1505,14 @@ for (const scenario of [
             : 'Roasted vegetables with fragrant basmati rice and a generous helping of fresh garden herbs'
           : `Recipe ${i + 1}`
       );
-      await page
-        .context()
-        .addCookies([
-          { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: 'http://127.0.0.1:3000' },
-        ]);
-      await page.addInitScript(
-        (id) =>
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-          ),
-        MOCK_IDS.MEMBER_ALEX
-      );
+      await page.context().addCookies([
+        {
+          name: 'x-family-member-id',
+          value: MOCK_IDS.MEMBER_ALEX,
+          url: 'http://127.0.0.1:3000',
+          httpOnly: true,
+        },
+      ]);
       await setupCommonRoutes(page);
       await page.route('**/api/recipes/library-summary', (route) =>
         route.fulfill({

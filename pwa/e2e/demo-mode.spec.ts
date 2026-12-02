@@ -69,14 +69,8 @@ test.describe('Demo Mode', () => {
     // Simulate being logged in
     await page.context().addCookies([
       { name: 'x-hearth-secret', value: 'Swipe-Match-Cook', url: baseUrl },
-      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl },
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
     ]);
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
 
     await page.goto('/recipes');
     await page.getByTestId('recipes-search-disclosure').click();

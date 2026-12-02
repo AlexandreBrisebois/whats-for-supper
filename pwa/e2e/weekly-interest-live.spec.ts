@@ -18,23 +18,11 @@ test('real Quick Find ranks early live likes before history and closes the captu
   await page.clock.setFixedTime(new Date('2026-10-12T12:00:00Z'));
   await page.context().addCookies([
     { name: 'h_access', value: await generateSecretToken(secret), url: baseURL! },
-    { name: 'x-family-member-id', value: member.id, url: baseURL! },
+    { name: 'x-family-member-id', value: member.id, url: baseURL!, httpOnly: true },
   ]);
-  await page.addInitScript((member) => {
+  await page.addInitScript(() => {
     localStorage.setItem('locale', 'en');
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: member.id,
-          familyMembers: [member],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, member);
+  });
   await page.goto('/planner?weekOffset=0&referenceWeekStartDate=2026-10-12');
   await page.getByTestId('day-card-0').getByTestId('plan-meal-button').click();
   await page.getByTestId('pivot-quick-find').click();

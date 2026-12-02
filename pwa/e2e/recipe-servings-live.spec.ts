@@ -27,22 +27,8 @@ test('real extraction persistence reaches the generated detail client and biling
       value: await generateSecretToken(process.env.HEARTH_SECRET!),
       url: baseURL!,
     },
-    { name: 'x-family-member-id', value: member.id, url: baseURL! },
+    { name: 'x-family-member-id', value: member.id, url: baseURL!, httpOnly: true },
   ]);
-  await page.addInitScript((member) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: member.id,
-          familyMembers: [member],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, member);
   for (const locale of ['en', 'fr']) {
     await page.goto('/welcome');
     await page.evaluate((language) => localStorage.setItem('locale', language), locale);

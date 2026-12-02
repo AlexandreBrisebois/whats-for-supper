@@ -39,16 +39,6 @@ test.describe("Cook's Mode and Grocery Flows", () => {
       ]);
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    // Set localStorage before first navigation — no goto('/') needed
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
 
     const control = await setupCommonRoutes(page);
 

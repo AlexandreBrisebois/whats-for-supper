@@ -63,14 +63,9 @@ async function setupPage(page: import('@playwright/test').Page) {
 
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
 
   await setupCommonRoutes(page);
 
@@ -304,21 +299,9 @@ test.describe('Scenario 5 — failed capture → retry success lifecycle', () =>
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
     await setupCommonRoutes(page);
   });
 
@@ -564,21 +547,9 @@ test.describe('Scenario 10 — retry idempotency (409 ALREADY_RETRYING)', () => 
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
     await setupCommonRoutes(page);
   });
 
@@ -649,15 +620,9 @@ test('GOTO chooser uses configured membership and an empty list never falls back
   await setupCommonRoutes(page);
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
+    ]);
   await page.goto('/recipes?focus=search');
   await expect(page.getByTestId('recipe-loader')).not.toBeVisible();
   await page.evaluate(async (recipeId) => {
@@ -749,15 +714,9 @@ test('changed GOTO controls retain rendered text, indicator and focus contrast',
   await setupCommonRoutes(page);
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
+    ]);
   await page.setViewportSize({ width: 390, height: 667 });
   await page.goto(`/recipes?open=${MOCK_IDS.RECIPE_LASAGNA}`);
   let star = page.getByTestId('action-set-goto');
@@ -837,17 +796,14 @@ for (const appLocale of ['en', 'fr'] as const) {
     test('both labelled states remain reachable with enlarged text', async ({ page, baseURL }) => {
       test.setTimeout(90_000);
       await setupCommonRoutes(page);
-      await page
-        .context()
-        .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-      await page.addInitScript(
-        (id) =>
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-          ),
-        MOCK_IDS.MEMBER_ALEX
-      );
+      await page.context().addCookies([
+        {
+          name: 'x-family-member-id',
+          value: MOCK_IDS.MEMBER_ALEX,
+          url: baseURL!,
+          httpOnly: true,
+        },
+      ]);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.route(`**/api/recipes/${MOCK_IDS.RECIPE_LASAGNA}`, async (route) => {
         if (route.request().method() !== 'GET') return route.fallback();
@@ -934,19 +890,14 @@ for (const appLocale of ['en', 'fr'] as const) {
 for (const surface of ['browse', 'search'] as const) {
   test(`${surface} has membership filtering without separate management`, async ({ page }) => {
     await setupCommonRoutes(page);
-    await page
-      .context()
-      .addCookies([
-        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: 'http://127.0.0.1:3000' },
-      ]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
+    await page.context().addCookies([
+      {
+        name: 'x-family-member-id',
+        value: MOCK_IDS.MEMBER_ALEX,
+        url: 'http://127.0.0.1:3000',
+        httpOnly: true,
+      },
+    ]);
     await page.goto(
       surface === 'browse'
         ? '/browse-all-stack?gotoOnly=true&manageGoto=true'

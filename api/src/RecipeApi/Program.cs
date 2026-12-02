@@ -163,6 +163,7 @@ try
 
     builder.Services.AddSingleton<AiExceptionHandler>();
     builder.Services.AddScoped<FamilyService>();
+    builder.Services.AddScoped<BootstrapService>();
     builder.Services.AddScoped<IValidationService, ValidationService>();
     builder.Services.AddSingleton<IRecipeImageOptimizer, RecipeImageOptimizer>();
     builder.Services.AddScoped<ImageService>();

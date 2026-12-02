@@ -12,20 +12,6 @@ async function authenticateAlex(page: Parameters<typeof setupCommonRoutes>[0]) {
       httpOnly: true,
     },
   ]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: id,
-          familyMembers: [{ id, name: 'Alex' }],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
 }
 
 test.describe('Home Capture Activity & Unified Recovery', () => {

@@ -16,6 +16,7 @@ import {
 } from '@/lib/identity/cookie';
 import { setFamilyMemberCookie, clearFamilyMemberCookie } from '@/lib/auth';
 import { apiClient } from '@/lib/api/api-client';
+import { demoSession } from '@/lib/api/demo-session';
 import { getAisleOrderSetting, saveAisleOrderSetting } from '@/lib/api/aisle-order';
 import type { GoToListDto, GoToItem } from '@/lib/api/generated/models/index';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
@@ -31,6 +32,7 @@ interface FamilyState {
   hasLoaded: boolean;
   familySettings: Record<string, unknown>;
   gotoMembershipVersion: number;
+  gotoLoaded: boolean;
   aisleOrder: GrocerySection[];
   aisleOrderLoaded: boolean;
 
@@ -61,6 +63,7 @@ interface FamilyState {
 
 const preferenceSaveGeneration = new Map<string, number>();
 let aisleOrderGeneration = 0;
+let gotoInFlight: Promise<GoToListDto | null> | null = null;
 
 export const useFamilyStore = create<FamilyState>((set, get) => ({
   familyMembers: [],
@@ -73,6 +76,7 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
   hasLoaded: false,
   familySettings: {},
   gotoMembershipVersion: 0,
+  gotoLoaded: false,
   aisleOrder: [...DEFAULT_AISLE_ORDER],
   aisleOrderLoaded: false,
 
@@ -255,27 +259,52 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
   },
 
   loadGoTo: async () => {
-    const version = get().gotoMembershipVersion;
-    try {
-      const response = await apiClient.api.goto.get();
-      if (version !== get().gotoMembershipVersion)
-        return (get().familySettings.family_goto as GoToListDto) ?? { items: [] };
-      const value = response?.data ?? { items: [] };
-      set((state) => ({
-        familySettings: { ...state.familySettings, family_goto: value },
-      }));
-      return value;
-    } catch (err) {
-      console.error('Failed to load GOTO list:', err);
-      return null;
+    const state = get();
+    if (state.gotoLoaded && state.familySettings.family_goto !== undefined) {
+      return (state.familySettings.family_goto as GoToListDto) ?? { items: [] };
     }
+    if (gotoInFlight) {
+      return gotoInFlight;
+    }
+
+    const version = state.gotoMembershipVersion;
+    const generation = demoSession.generation;
+    let pending!: Promise<GoToListDto | null>;
+    pending = (async () => {
+      try {
+        const response = await apiClient.api.goto.get();
+        if (demoSession.resetRequired || (generation && demoSession.generation !== generation)) {
+          return null;
+        }
+        if (version !== get().gotoMembershipVersion) {
+          return (get().familySettings.family_goto as GoToListDto) ?? { items: [] };
+        }
+        const value = response?.data ?? { items: [] };
+        set((current) => ({
+          familySettings: { ...current.familySettings, family_goto: value },
+          gotoLoaded: true,
+        }));
+        return value;
+      } catch (err) {
+        console.error('Failed to load GOTO list:', err);
+        return null;
+      } finally {
+        if (gotoInFlight === pending) {
+          gotoInFlight = null;
+        }
+      }
+    })();
+    gotoInFlight = pending;
+    return pending;
   },
 
   saveGoTo: async (dto: GoToListDto) => {
     await apiClient.api.goto.put(dto);
+    gotoInFlight = null;
     set((state) => ({
       familySettings: { ...state.familySettings, family_goto: dto },
       gotoMembershipVersion: state.gotoMembershipVersion + 1,
+      gotoLoaded: false,
     }));
   },
 
@@ -335,3 +364,10 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
     }
   },
 }));
+
+demoSession.subscribe(() => {
+  if (demoSession.resetRequired) {
+    gotoInFlight = null;
+    useFamilyStore.setState({ gotoLoaded: false });
+  }
+});

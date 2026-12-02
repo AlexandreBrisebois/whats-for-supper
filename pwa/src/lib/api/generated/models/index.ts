@@ -33,6 +33,43 @@ export interface AssignScheduleDto extends AdditionalDataHolder, Parsable {
    */
   weekOffset?: number | null;
 }
+/**
+ * Atomic authenticated app-shell bootstrap payload.
+ */
+export interface BootstrapDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The activeGoto property
+   */
+  activeGoto?: GoToItem | null;
+  /**
+   * The captureActivity property
+   */
+  captureActivity?: CaptureActivityItemDto[] | null;
+  /**
+   * Authenticated household member ID from header or cookie, or null when unbound.
+   */
+  currentMemberId?: Guid | null;
+  /**
+   * The currentWeek property
+   */
+  currentWeek?: ScheduleDays | null;
+  /**
+   * True when the API is running in resettable demo mode.
+   */
+  demoMode?: boolean | null;
+  /**
+   * The familyMembers property
+   */
+  familyMembers?: FamilyMemberDto[] | null;
+  /**
+   * The featureFlags property
+   */
+  featureFlags?: FeatureFlagDto[] | null;
+  /**
+   * Fresh projection of the single operational voting round. Convergence is latched only for this host lifetime and never saves meals or closes voting.
+   */
+  votingSession?: VotingSessionSnapshot | null;
+}
 export interface BulkImportTriggerResponseDto extends AdditionalDataHolder, Parsable {
   /**
    * The instanceIds property
@@ -275,6 +312,17 @@ export function createAssignScheduleDtoFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {BootstrapDto}
+ */
+// @ts-ignore
+export function createBootstrapDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoBootstrapDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {BulkImportTriggerResponseDto}
  */
 // @ts-ignore
@@ -447,6 +495,17 @@ export function createDisplacedRecipeDtoFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoDisplacedRecipeDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {FamilyMemberDto}
+ */
+// @ts-ignore
+export function createFamilyMemberDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoFamilyMemberDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2108,6 +2167,52 @@ export function deserializeIntoAssignScheduleDto(
 }
 /**
  * The deserialization information for the current model
+ * @param BootstrapDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoBootstrapDto(
+  bootstrapDto: Partial<BootstrapDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    activeGoto: (n) => {
+      bootstrapDto.activeGoto = n.getObjectValue<GoToItem>(createGoToItemFromDiscriminatorValue);
+    },
+    captureActivity: (n) => {
+      bootstrapDto.captureActivity = n.getCollectionOfObjectValues<CaptureActivityItemDto>(
+        createCaptureActivityItemDtoFromDiscriminatorValue
+      );
+    },
+    currentMemberId: (n) => {
+      bootstrapDto.currentMemberId = n.getGuidValue();
+    },
+    currentWeek: (n) => {
+      bootstrapDto.currentWeek = n.getObjectValue<ScheduleDays>(
+        createScheduleDaysFromDiscriminatorValue
+      );
+    },
+    demoMode: (n) => {
+      bootstrapDto.demoMode = n.getBooleanValue();
+    },
+    familyMembers: (n) => {
+      bootstrapDto.familyMembers = n.getCollectionOfObjectValues<FamilyMemberDto>(
+        createFamilyMemberDtoFromDiscriminatorValue
+      );
+    },
+    featureFlags: (n) => {
+      bootstrapDto.featureFlags = n.getCollectionOfObjectValues<FeatureFlagDto>(
+        createFeatureFlagDtoFromDiscriminatorValue
+      );
+    },
+    votingSession: (n) => {
+      bootstrapDto.votingSession = n.getObjectValue<VotingSessionSnapshot>(
+        createVotingSessionSnapshotFromDiscriminatorValue
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param BulkImportTriggerResponseDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -2540,6 +2645,50 @@ export function deserializeIntoDisplacedRecipeDto(
     },
     name: (n) => {
       displacedRecipeDto.name = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param FamilyMemberDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoFamilyMemberDto(
+  familyMemberDto: Partial<FamilyMemberDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    browseViewMode: (n) => {
+      familyMemberDto.browseViewMode = n.getEnumValue<FamilyMemberDto_browseViewMode>(
+        FamilyMemberDto_browseViewModeObject
+      );
+    },
+    contrastMode: (n) => {
+      familyMemberDto.contrastMode = n.getEnumValue<FamilyMemberDto_contrastMode>(
+        FamilyMemberDto_contrastModeObject
+      );
+    },
+    cookingViewMode: (n) => {
+      familyMemberDto.cookingViewMode = n.getEnumValue<FamilyMemberDto_cookingViewMode>(
+        FamilyMemberDto_cookingViewModeObject
+      );
+    },
+    createdAt: (n) => {
+      familyMemberDto.createdAt = n.getDateValue();
+    },
+    id: (n) => {
+      familyMemberDto.id = n.getGuidValue();
+    },
+    name: (n) => {
+      familyMemberDto.name = n.getStringValue();
+    },
+    preferredLanguage: (n) => {
+      familyMemberDto.preferredLanguage = n.getEnumValue<FamilyMemberDto_preferredLanguage>(
+        FamilyMemberDto_preferredLanguageObject
+      );
+    },
+    updatedAt: (n) => {
+      familyMemberDto.updatedAt = n.getDateValue();
     },
   };
 }
@@ -6089,6 +6238,10 @@ export function deserializeIntoVotingSessionSnapshot(
     incarnationId: (n) => {
       votingSessionSnapshot.incarnationId = n.getGuidValue();
     },
+    pendingDiscoveryMemberIds: (n) => {
+      votingSessionSnapshot.pendingDiscoveryMemberIds =
+        n.getCollectionOfPrimitiveValues<Guid>('string');
+    },
     phase: (n) => {
       votingSessionSnapshot.phase = n.getEnumValue<VotingSessionSnapshot_phase>(
         VotingSessionSnapshot_phaseObject
@@ -6345,6 +6498,48 @@ export interface DisplacedRecipeDto extends AdditionalDataHolder, Parsable {
    */
   name?: string | null;
 }
+export interface FamilyMemberDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The browseViewMode property
+   */
+  browseViewMode?: FamilyMemberDto_browseViewMode | null;
+  /**
+   * The contrastMode property
+   */
+  contrastMode?: FamilyMemberDto_contrastMode | null;
+  /**
+   * The cookingViewMode property
+   */
+  cookingViewMode?: FamilyMemberDto_cookingViewMode | null;
+  /**
+   * The createdAt property
+   */
+  createdAt?: Date | null;
+  /**
+   * The id property
+   */
+  id?: Guid | null;
+  /**
+   * The name property
+   */
+  name?: string | null;
+  /**
+   * The preferredLanguage property
+   */
+  preferredLanguage?: FamilyMemberDto_preferredLanguage | null;
+  /**
+   * The updatedAt property
+   */
+  updatedAt?: Date | null;
+}
+export type FamilyMemberDto_browseViewMode =
+  (typeof FamilyMemberDto_browseViewModeObject)[keyof typeof FamilyMemberDto_browseViewModeObject];
+export type FamilyMemberDto_contrastMode =
+  (typeof FamilyMemberDto_contrastModeObject)[keyof typeof FamilyMemberDto_contrastModeObject];
+export type FamilyMemberDto_cookingViewMode =
+  (typeof FamilyMemberDto_cookingViewModeObject)[keyof typeof FamilyMemberDto_cookingViewModeObject];
+export type FamilyMemberDto_preferredLanguage =
+  (typeof FamilyMemberDto_preferredLanguageObject)[keyof typeof FamilyMemberDto_preferredLanguageObject];
 export interface FeatureFlagDto extends AdditionalDataHolder, Parsable {
   /**
    * The description property
@@ -8613,6 +8808,51 @@ export function serializeAssignScheduleDto(
 }
 /**
  * Serializes information the current object
+ * @param BootstrapDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeBootstrapDto(
+  writer: SerializationWriter,
+  bootstrapDto: Partial<BootstrapDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!bootstrapDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeObjectValue<GoToItem>('activeGoto', bootstrapDto.activeGoto, serializeGoToItem);
+  writer.writeCollectionOfObjectValues<CaptureActivityItemDto>(
+    'captureActivity',
+    bootstrapDto.captureActivity,
+    serializeCaptureActivityItemDto
+  );
+  writer.writeGuidValue('currentMemberId', bootstrapDto.currentMemberId);
+  writer.writeObjectValue<ScheduleDays>(
+    'currentWeek',
+    bootstrapDto.currentWeek,
+    serializeScheduleDays
+  );
+  writer.writeBooleanValue('demoMode', bootstrapDto.demoMode);
+  writer.writeCollectionOfObjectValues<FamilyMemberDto>(
+    'familyMembers',
+    bootstrapDto.familyMembers,
+    serializeFamilyMemberDto
+  );
+  writer.writeCollectionOfObjectValues<FeatureFlagDto>(
+    'featureFlags',
+    bootstrapDto.featureFlags,
+    serializeFeatureFlagDto
+  );
+  writer.writeObjectValue<VotingSessionSnapshot>(
+    'votingSession',
+    bootstrapDto.votingSession,
+    serializeVotingSessionSnapshot
+  );
+  writer.writeAdditionalData(bootstrapDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param BulkImportTriggerResponseDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -8976,6 +9216,40 @@ export function serializeDisplacedRecipeDto(
   writer.writeNumberValue('movedToWeekOffset', displacedRecipeDto.movedToWeekOffset);
   writer.writeStringValue('name', displacedRecipeDto.name);
   writer.writeAdditionalData(displacedRecipeDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param FamilyMemberDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeFamilyMemberDto(
+  writer: SerializationWriter,
+  familyMemberDto: Partial<FamilyMemberDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!familyMemberDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<FamilyMemberDto_browseViewMode>(
+    'browseViewMode',
+    familyMemberDto.browseViewMode
+  );
+  writer.writeEnumValue<FamilyMemberDto_contrastMode>('contrastMode', familyMemberDto.contrastMode);
+  writer.writeEnumValue<FamilyMemberDto_cookingViewMode>(
+    'cookingViewMode',
+    familyMemberDto.cookingViewMode
+  );
+  writer.writeDateValue('createdAt', familyMemberDto.createdAt);
+  writer.writeGuidValue('id', familyMemberDto.id);
+  writer.writeStringValue('name', familyMemberDto.name);
+  writer.writeEnumValue<FamilyMemberDto_preferredLanguage>(
+    'preferredLanguage',
+    familyMemberDto.preferredLanguage
+  );
+  writer.writeDateValue('updatedAt', familyMemberDto.updatedAt);
+  writer.writeAdditionalData(familyMemberDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -12230,6 +12504,10 @@ export function serializeVotingSessionSnapshot(
   writer.writeNumberValue('candidateCount', votingSessionSnapshot.candidateCount);
   writer.writeNumberValue('coveredSlots', votingSessionSnapshot.coveredSlots);
   writer.writeGuidValue('incarnationId', votingSessionSnapshot.incarnationId);
+  writer.writeCollectionOfPrimitiveValues<Guid>(
+    'pendingDiscoveryMemberIds',
+    votingSessionSnapshot.pendingDiscoveryMemberIds
+  );
   writer.writeEnumValue<VotingSessionSnapshot_phase>('phase', votingSessionSnapshot.phase);
   writer.writeNumberValue('requiredSlots', votingSessionSnapshot.requiredSlots);
   writer.writeNumberValue('revision', votingSessionSnapshot.revision);
@@ -12806,6 +13084,10 @@ export interface VotingSessionSnapshot extends AdditionalDataHolder, Parsable {
    */
   incarnationId?: Guid | null;
   /**
+   * Household member IDs who have at least one eligible unvoted discovery recipe across available categories when phase is collecting; empty when unowned or converged.
+   */
+  pendingDiscoveryMemberIds?: Guid[] | null;
+  /**
    * The phase property
    */
   phase?: VotingSessionSnapshot_phase | null;
@@ -13032,6 +13314,22 @@ export const DemoManagementUnavailableError_codeObject = {
 } as const;
 export const DemoResetRequiredError_codeObject = {
   DEMO_RESET_REQUIRED: 'DEMO_RESET_REQUIRED',
+} as const;
+export const FamilyMemberDto_browseViewModeObject = {
+  Stack: 'stack',
+  List: 'list',
+} as const;
+export const FamilyMemberDto_contrastModeObject = {
+  Standard: 'standard',
+  High: 'high',
+} as const;
+export const FamilyMemberDto_cookingViewModeObject = {
+  StepByStep: 'step-by-step',
+  AllSteps: 'all-steps',
+} as const;
+export const FamilyMemberDto_preferredLanguageObject = {
+  En: 'en',
+  Fr: 'fr',
 } as const;
 export const FeatureFlagModeObject = {
   Off: 'off',

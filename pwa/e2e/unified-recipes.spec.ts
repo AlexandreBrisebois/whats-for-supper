@@ -11,22 +11,9 @@ async function prepareNavigationMember(
   const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex', browseViewMode: 'stack' }],
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
   await setupCommonRoutes(page, calendar);
 }
 
@@ -1732,23 +1719,9 @@ for (const mode of ['stack', 'list'] as const) {
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-    await page.addInitScript(
-      ({ id, mode }) => {
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({
-            state: {
-              selectedFamilyMemberId: id,
-              familyMembers: [{ id, name: 'Alex', browseViewMode: mode }],
-              hasLoaded: true,
-            },
-            version: 0,
-          })
-        );
-      },
-      { id: MOCK_IDS.MEMBER_ALEX, mode }
-    );
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
     await setupCommonRoutes(page);
     await page.route('**/api/family', async (route) => {
       if (route.request().method() !== 'GET') return route.fallback();
@@ -1858,22 +1831,9 @@ for (const mode of ['stack', 'list'] as const) {
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-    await page.addInitScript(
-      ({ id, mode }) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({
-            state: {
-              selectedFamilyMemberId: id,
-              familyMembers: [{ id, name: 'Alex', browseViewMode: mode }],
-              hasLoaded: true,
-            },
-            version: 0,
-          })
-        ),
-      { id: MOCK_IDS.MEMBER_ALEX, mode }
-    );
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
     await setupCommonRoutes(page);
     await page.route('**/api/family', (route) =>
       route.fulfill({
@@ -2015,18 +1975,9 @@ test('saves member list presentation through the existing preferences endpoint w
   const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
   await setupCommonRoutes(page);
   await page.goto('/recipes');
   await expect(page.getByTestId('stack-card-front')).toBeVisible();
@@ -2057,22 +2008,9 @@ test('hiding Search preserves a scrolled list and its loaded results', async ({ 
   const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex', browseViewMode: 'list' }],
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
   await setupCommonRoutes(page);
   await page.route('**/api/family', (route) =>
     route.fulfill({
@@ -2136,18 +2074,9 @@ test('confirmed Go-To change retries only its failed Explore read', async ({ pag
   const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
   await setupCommonRoutes(page);
   await page.goto('/recipes');
   await page.evaluate(async (recipeId) => {
@@ -2198,18 +2127,9 @@ test('planner entry resolves an occupied target before assigning the selected re
   const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
   await setupCommonRoutes(page);
   await page.goto('/recipes');
   await page.evaluate(async (recipeId) => {

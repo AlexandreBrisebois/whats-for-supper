@@ -869,3 +869,75 @@ describe('DiscoveryPage Quick Votes', () => {
     ).toBe(false);
   });
 });
+
+describe('DiscoveryPage SSE session hydration hygiene', () => {
+  const collectingSession = {
+    incarnationId: MOCK_IDS.MEMBER_TEST,
+    revision: 1,
+    roundId: MOCK_IDS.VOTING_ROUND,
+    weekStartDate: '2026-05-04',
+    phase: 'collecting',
+    requiredSlots: 3,
+    coveredSlots: 1,
+    candidateCount: 2,
+    smartDefaults: { weekStartDate: '2026-05-04', preSelectedRecipes: [] },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.familyState.selectedFamilyMemberId = MOCK_IDS.MEMBER_ALEX;
+    mocks.familyState._hasHydrated = true;
+    mocks.getCategories.mockResolvedValue(['Supper']);
+    mocks.getDiscoveryStack.mockResolvedValue(ORDERED_RECIPES);
+    mocks.submitVote.mockResolvedValue(undefined);
+    mocks.readQuickVotesSettings.mockResolvedValue({ enabled: false, targetLikes: 16 });
+    mocks.getVotingSession.mockResolvedValue(collectingSession);
+  });
+
+  it('preserves getCategories while skipping mount and post-vote refreshSession when SSE isConnected is true and session is hydrated', async () => {
+    useDiscoveryStore.setState({
+      session: collectingSession as any,
+      sessionStatus: 'ready',
+      isConnected: true,
+    } as any);
+
+    render(<DiscoveryPage />);
+    await screen.findByText('Oldest ranked recipe');
+
+    expect(mocks.getCategories).toHaveBeenCalledTimes(1);
+    expect(mocks.getVotingSession).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('like-button'));
+    await waitFor(() => expect(mocks.submitVote).toHaveBeenCalledTimes(1));
+    expect(mocks.getVotingSession).not.toHaveBeenCalled();
+  });
+
+  it('falls back to refreshSession on disconnected stream or failed vote even when session is hydrated', async () => {
+    useDiscoveryStore.setState({
+      session: collectingSession as any,
+      sessionStatus: 'ready',
+      isConnected: false,
+    } as any);
+
+    const view = render(<DiscoveryPage />);
+    await screen.findByText('Oldest ranked recipe');
+    await waitFor(() => expect(mocks.getVotingSession).toHaveBeenCalledTimes(1));
+
+    // Reconnect stream, then fail a vote — failed vote must still fall back to getVotingSession
+    view.unmount();
+    mocks.getVotingSession.mockClear();
+    mocks.submitVote.mockRejectedValueOnce(new Error('vote failed'));
+    useDiscoveryStore.setState({
+      session: collectingSession as any,
+      sessionStatus: 'ready',
+      isConnected: true,
+    } as any);
+
+    render(<DiscoveryPage />);
+    await screen.findByText('Oldest ranked recipe');
+    expect(mocks.getVotingSession).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('like-button'));
+    await waitFor(() => expect(mocks.getVotingSession).toHaveBeenCalledTimes(1));
+  });
+});

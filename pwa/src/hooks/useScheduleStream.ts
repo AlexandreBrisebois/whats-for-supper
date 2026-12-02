@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { useTodayStore } from '@/store/todayStore';
 import { useWeekStore } from '@/store/weekStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
+import { useFamilyStore } from '@/store/familyStore';
 import { useGotoStore } from '@/store/gotoStore';
 import { useCaptureStore } from '@/store/captureStore';
 import { usePlannerStore } from '@/store/plannerStore';
@@ -36,6 +37,8 @@ import {
  * handling is needed in `onerror`.
  */
 export function useScheduleStream() {
+  const selectedFamilyMemberId = useFamilyStore((s) => s.selectedFamilyMemberId);
+
   useEffect(() => {
     console.log('[SSE] Hook effect mounting');
     const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -54,12 +57,21 @@ export function useScheduleStream() {
       return;
     }
 
+    let hasOpened = false;
     source.onopen = () => {
       console.log('[SSE] Connection opened successfully');
+      useDiscoveryStore.getState().setConnected?.(true);
+      if (!hasOpened) {
+        hasOpened = true;
+        return;
+      }
       void useDiscoveryStore.getState().refreshSession();
       void useCaptureStore.getState().hydrate();
     };
-    source.onerror = (e) => console.error('[SSE] Connection error:', e);
+    source.onerror = (e) => {
+      useDiscoveryStore.getState().setConnected?.(false);
+      console.error('[SSE] Connection error:', e);
+    };
     // Expose for E2E tests that need to trigger a reconnect after swapping the route mock.
     if (typeof window !== 'undefined') (window as any).__sseSource = source;
 
@@ -100,10 +112,13 @@ export function useScheduleStream() {
       void useTodayStore.getState().sync();
       void useWeekStore.getState().sync();
     };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) onResume();
+    };
     const onVisibility = () => {
       if (document.visibilityState === 'visible') onResume();
     };
-    window.addEventListener('pageshow', onResume);
+    window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibility);
 
     source.addEventListener('demo_reset', (e: MessageEvent) => {
@@ -117,6 +132,7 @@ export function useScheduleStream() {
     // UI jitter during network flickers.
     source.addEventListener('connected', (e: MessageEvent) => {
       console.log('[SSE] Received "connected" event');
+      useDiscoveryStore.getState().setConnected?.(true);
       const { schedule, connectionId, demoGeneration } = JSON.parse(e.data);
       demoSession.observe(demoGeneration);
       if (demoSession.resetRequired) return;
@@ -313,9 +329,10 @@ export function useScheduleStream() {
     // ── cleanup ────────────────────────────────────────────────────────────
     return () => {
       console.log('[SSE] Hook effect cleanup (closing connection)');
-      window.removeEventListener('pageshow', onResume);
+      useDiscoveryStore.getState().setConnected?.(false);
+      window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibility);
       source.close();
     };
-  }, []);
+  }, [selectedFamilyMemberId]);
 }

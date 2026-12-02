@@ -18,27 +18,12 @@ test.describe('Settings — family and app preferences', () => {
     for (const origin of origins) {
       await page
         .context()
-        .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: origin }]);
+        .addCookies([
+          { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: origin, httpOnly: true },
+        ]);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await setupCommonRoutes(page);
-
-    // Hydrate store
-    await page.goto('/onboarding');
-    await page.evaluate((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
   });
 
   // GOTO ready/pending rendering is covered by FamilyGOTOSettings.test.tsx.
@@ -357,15 +342,9 @@ test('GOTO management and star rendered review', async ({ page, baseURL }) => {
   await setupCommonRoutes(page);
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
+    ]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/profile/settings');
   await expect(page.getByRole('button', { name: 'Manage GOTOs', exact: true })).not.toBeVisible();

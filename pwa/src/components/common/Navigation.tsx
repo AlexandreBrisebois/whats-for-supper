@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { requestPortionsDeparture } from '@/lib/planner/portionsNavigation';
@@ -42,11 +42,13 @@ export function Navigation({ className = '' }: NavigationProps) {
     hasPendingCards,
     discoveryStack,
     session,
+    sessionStatus,
     setHasPendingCards,
     refreshSession,
     handoffTurnCompleted,
   } = useDiscoveryStore();
-  const { familyMembers, selectedMember, selectFamilyMember } = useFamily();
+  const { familyMembers, selectedMember, selectedFamilyMemberId, selectFamilyMember } = useFamily();
+  const checkedCategoriesKeyRef = useRef<string | null>(null);
   const handoffLock = useHandoffLock();
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [isReturning, setIsReturning] = useState(false);
@@ -98,25 +100,42 @@ export function Navigation({ className = '' }: NavigationProps) {
     },
   ];
 
-  // Background check for pending cards and authoritative session phase on app load
+  // Initial voting-session hydration when shell has not yet loaded session state
   useEffect(() => {
+    if (!session && sessionStatus === 'unknown') {
+      void refreshSession();
+    }
+  }, [session, sessionStatus, refreshSession]);
+
+  // Background check for pending discovery cards gated to active collecting rounds off /discovery
+  useEffect(() => {
+    if (pathname === ROUTES.DISCOVERY || session?.phase !== 'collecting') {
+      checkedCategoriesKeyRef.current = null;
+      return;
+    }
+
+    const checkKey = `${session.roundId ?? ''}:${selectedFamilyMemberId ?? ''}`;
+    if (checkedCategoriesKeyRef.current === checkKey) return;
+    checkedCategoriesKeyRef.current = checkKey;
+
     let active = true;
     const checkDiscovery = async () => {
-      const [categoriesResult] = await Promise.allSettled([getCategories(), refreshSession()]);
-      if (!active) return;
-      if (categoriesResult.status === 'fulfilled') {
-        if (pathname !== ROUTES.DISCOVERY) {
-          setHasPendingCards(categoriesResult.value.length > 0);
+      try {
+        const categories = await getCategories();
+        if (!active) return;
+        setHasPendingCards(categories.length > 0);
+      } catch {
+        if (active) {
+          checkedCategoriesKeyRef.current = null;
+          console.warn('Failed to background check discovery status');
         }
-      } else {
-        console.warn('Failed to background check discovery status');
       }
     };
     void checkDiscovery();
     return () => {
       active = false;
     };
-  }, [setHasPendingCards, refreshSession, pathname]);
+  }, [pathname, session?.phase, session?.roundId, selectedFamilyMemberId, setHasPendingCards]);
 
   if (handoffLock) {
     const originMember = familyMembers.find(
@@ -328,6 +347,7 @@ export function Navigation({ className = '' }: NavigationProps) {
             <Link
               key={item.href}
               href={target}
+              prefetch={false}
               onNavigate={(event) => {
                 if (converged && convergedMonday) {
                   event.preventDefault();
@@ -379,6 +399,7 @@ export function Navigation({ className = '' }: NavigationProps) {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={false}
             onNavigate={(event) => {
               if (requestPortionsDeparture(() => router.push(item.href))) event.preventDefault();
             }}

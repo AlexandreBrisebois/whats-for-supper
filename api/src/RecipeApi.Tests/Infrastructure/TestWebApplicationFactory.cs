@@ -193,6 +193,7 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         builder.Services.AddSingleton<HistoricalInterestOptions>();
         builder.Services.AddScoped<HistoricalInterestService>();
         builder.Services.AddScoped<FamilyService>();
+        builder.Services.AddScoped<BootstrapService>();
         builder.Services.AddScoped<GoToService>();
         builder.Services.AddScoped<IValidationService, ValidationService>();
         builder.Services.AddScoped<ImageService>();

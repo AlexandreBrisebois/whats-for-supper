@@ -1,4 +1,13 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  getVotingSession: vi.fn(),
+}));
+
+vi.mock('@/lib/api/discovery', () => ({
+  getVotingSession: (...args: unknown[]) => mocks.getVotingSession(...args),
+}));
+
 import { useDiscoveryStore } from './discoveryStore';
 import type { DiscoveryRecipe } from '@/lib/api/discovery';
 
@@ -31,6 +40,7 @@ const makeSession = (phase: 'unowned' | 'collecting' | 'converged', revision = 1
   }) as any;
 
 beforeEach(() => {
+  vi.clearAllMocks();
   useDiscoveryStore.setState({
     session: null,
     sessionStatus: 'unknown',
@@ -223,5 +233,30 @@ describe('discoveryStore — activeCategory', () => {
     useDiscoveryStore.getState().setActiveCategory('ProteinFoods');
     useDiscoveryStore.getState().setActiveCategory(null);
     expect(useDiscoveryStore.getState().activeCategory).toBe(null);
+  });
+});
+
+describe('discoveryStore — refreshSession coalescing', () => {
+  it('coalesces concurrent refreshSession calls into a single request without a double-read loop', async () => {
+    let resolveSession!: (value: any) => void;
+    mocks.getVotingSession.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveSession = resolve;
+      })
+    );
+
+    const first = useDiscoveryStore.getState().refreshSession();
+    const second = useDiscoveryStore.getState().refreshSession();
+
+    expect(first).toBe(second);
+    expect(mocks.getVotingSession).toHaveBeenCalledTimes(1);
+
+    const snapshot = makeSession('collecting', 2);
+    resolveSession(snapshot);
+    await Promise.all([first, second]);
+
+    expect(mocks.getVotingSession).toHaveBeenCalledTimes(1);
+    expect(useDiscoveryStore.getState().session).toEqual(snapshot);
+    expect(useDiscoveryStore.getState().sessionStatus).toBe('ready');
   });
 });

@@ -23,20 +23,13 @@ test('real source reads preserve checks and follow an independent grocery-only r
       value: await generateSecretToken(process.env.HEARTH_SECRET!),
       url: baseURL!,
     },
-    { name: 'x-family-member-id', value: member.id, url: baseURL! },
+    { name: 'x-family-member-id', value: member.id, url: baseURL!, httpOnly: true },
   ];
   await page.context().addCookies(cookies);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript((member) => {
+  await page.addInitScript(() => {
     localStorage.setItem('locale', 'en');
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: { selectedFamilyMemberId: member.id, familyMembers: [member], hasLoaded: true },
-        version: 0,
-      })
-    );
-  }, member);
+  });
   const other = await browser.newContext({ baseURL });
   await other.addCookies(cookies);
   const schedulePath = '/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-12';

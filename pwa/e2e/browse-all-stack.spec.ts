@@ -180,24 +180,9 @@ async function setupBrowseAllStack(
 
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-  await page.addInitScript(
-    ({ id, mode }) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex', browseViewMode: mode }],
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    },
-    { id: MOCK_IDS.MEMBER_ALEX, mode: browseViewMode }
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
 
   await setupCommonRoutes(page);
 

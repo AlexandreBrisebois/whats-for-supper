@@ -104,7 +104,7 @@ describe('family creation contract and client', () => {
       /contrastMode:\s*\n\s*type:\s*\[string,\s*'null'\]\s*\n\s*enum:\s*\[standard,\s*high\]/g
     );
     expect(matches).not.toBeNull();
-    expect(matches!.length).toBe(6);
+    expect(matches!.length).toBe(7);
   });
 
   it('maps contrastMode across family list, current member, and preferences update', async () => {
