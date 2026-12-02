@@ -599,10 +599,9 @@ test.describe('Home local calendar day', () => {
           body: `event: connected\ndata: ${JSON.stringify({ schedule: previous, connectionId: 'local-calendar-test' })}\n\n`,
         })
       );
-      const deploymentWeek = page.waitForRequest(
-        (request) =>
-          new URL(request.url()).pathname === '/api/schedule' &&
-          new URL(request.url()).searchParams.get('weekOffset') === '0'
+      const deploymentWeek = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/bootstrap' && response.status() === 200
       );
       await page.goto('/home');
       await deploymentWeek;

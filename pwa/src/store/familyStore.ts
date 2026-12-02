@@ -46,7 +46,7 @@ interface FamilyState {
     activeGoto: GoToItem | null;
     activeGotoChecked: boolean;
   }) => void;
-  endBootstrapError: () => void;
+  endBootstrapError: (error?: string) => void;
   selectFamilyMember: (id: string | null) => Promise<void>;
   addMember: (name: string) => Promise<FamilyMember | null>;
   updateMember: (id: string, name: string) => Promise<void>;
@@ -113,7 +113,8 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
         : {}),
     })),
 
-  endBootstrapError: () => set({ isLoading: false }),
+  endBootstrapError: (error) =>
+    set({ isLoading: false, error: error ?? 'Failed to load family members' }),
 
   selectFamilyMember: async (id) => {
     if (id) {

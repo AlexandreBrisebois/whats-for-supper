@@ -127,14 +127,25 @@ async function setupViewportRecipes(page: Page) {
 
 async function expectLastRecipeReachable(page: Page, name: string, fittingRow = true) {
   const list = page.getByTestId('browse-list-scroll-container');
-  await list.evaluate((el) => {
-    const rows = el.querySelectorAll('[data-testid="browse-list-recipe-card"]');
-    const lastRow = rows[rows.length - 1];
-    if (!lastRow) throw new Error('Expected last recipe row');
-    el.scrollTop += lastRow.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom + 4;
-  });
+  const alignLastRow = () =>
+    list.evaluate(async (el) => {
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const rows = el.querySelectorAll('[data-testid="browse-list-recipe-card"]');
+        const lastRow = rows[rows.length - 1];
+        if (!lastRow) throw new Error('Expected last recipe row');
+        const delta =
+          lastRow.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom + 4;
+        if (delta <= 0) break;
+        el.scrollTop += delta;
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        );
+      }
+    });
+  await alignLastRow();
   const last = page.getByTestId('browse-list-recipe-card').last();
   const geometry = await settledListGeometry(page);
+  await alignLastRow();
   const row = (await last.boundingBox())!;
   if (fittingRow) {
     expect(row.height).toBeLessThan(geometry.listHeight);

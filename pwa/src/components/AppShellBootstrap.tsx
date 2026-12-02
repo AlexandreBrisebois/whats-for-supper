@@ -197,12 +197,13 @@ export function runShellBootstrap(): Promise<void> {
         error: null,
       });
     } catch (err) {
-      useFamilyStore.getState().endBootstrapError();
+      const message = err instanceof Error ? err.message : 'Bootstrap failed';
+      useFamilyStore.getState().endBootstrapError(message);
       useWeekStore.setState({ isLoading: false });
       useShellBootstrapStore.setState({
         status: 'error',
         settled: true,
-        error: err instanceof Error ? err.message : 'Bootstrap failed',
+        error: message,
       });
     } finally {
       if (inflightBootstrap === pending) {

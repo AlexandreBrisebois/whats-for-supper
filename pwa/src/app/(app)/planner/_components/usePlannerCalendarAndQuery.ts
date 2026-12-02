@@ -185,6 +185,7 @@ export function usePlannerCalendarAndQuery({
       planningResult.referenceWeekStartDate === referenceWeekStartDate
     );
     const successChanged =
+      Boolean(reviewSuccessParam) &&
       hasInitializedWeekRef.current &&
       lastSuccessParamRef.current !== reviewSuccessParam &&
       !confirmationOwnsRead;

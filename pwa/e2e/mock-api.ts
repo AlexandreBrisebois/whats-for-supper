@@ -3534,9 +3534,7 @@ export async function setupCommonRoutes(
       let resolvedMembers: any[] = familyMembers;
       let resolvedFlags: any[] = [];
       let resolvedDemoMode = Boolean(recoveryOptions.demoMode);
-      const defaultWeek0 = makeSchedule(0, scheduleCalendar.referenceWeekStartDate);
-      servingMock.decorateSchedule(defaultWeek0);
-      let resolvedWeek0: any = defaultWeek0;
+      let resolvedWeek0: any = null;
       let resolvedSession: any = readSession();
       let resolvedCaptureActivity: any[] = [];
       let resolvedActiveGoto: any = null;
@@ -3582,6 +3580,15 @@ export async function setupCommonRoutes(
             tryOverride(`${origin}/api/captures/activity`),
           ]);
 
+        if (familyRes && familyRes.kind === 'fulfilled' && (familyRes.status ?? 200) >= 500) {
+          return fulfill(route, {
+            status: familyRes.status ?? 503,
+            headers: familyRes.headers,
+            contentType: 'application/json',
+            body: familyRes.body ?? JSON.stringify({ message: 'Roster unavailable' }),
+          });
+        }
+
         const familyJson = parseJson(familyRes);
         if (Array.isArray(familyJson?.data)) {
           resolvedMembers = familyJson.data;
@@ -3600,9 +3607,13 @@ export async function setupCommonRoutes(
         const scheduleJson = parseJson(scheduleRes);
         if (scheduleJson?.data) {
           resolvedWeek0 = {
-            ...defaultWeek0,
+            weekOffset: 0,
+            revision: 0,
             ...scheduleJson.data,
-            calendar: scheduleJson.data.calendar ?? defaultWeek0.calendar,
+            calendar: scheduleJson.data.calendar ?? {
+              ...scheduleCalendar,
+              referenceWeekStartDate: scheduleCalendar.referenceWeekStartDate,
+            },
           };
         }
 
@@ -3617,6 +3628,12 @@ export async function setupCommonRoutes(
         const activityJson = parseJson(activityRes);
         if (Array.isArray(activityJson?.data?.items)) {
           resolvedCaptureActivity = activityJson.data.items;
+        }
+
+        if (!resolvedWeek0) {
+          const fallbackWeek0 = makeSchedule(0, scheduleCalendar.referenceWeekStartDate);
+          servingMock.decorateSchedule(fallbackWeek0);
+          resolvedWeek0 = fallbackWeek0;
         }
 
         const currentMemberIdPreview = requestedMemberId
@@ -3635,6 +3652,9 @@ export async function setupCommonRoutes(
           }
         }
       } else {
+        const fallbackWeek0 = makeSchedule(0, scheduleCalendar.referenceWeekStartDate);
+        servingMock.decorateSchedule(fallbackWeek0);
+        resolvedWeek0 = fallbackWeek0;
         const currentMemberIdPreview = requestedMemberId
           ? (resolvedMembers.find(
               (m) => String(m?.id ?? '').toLowerCase() === requestedMemberId.toLowerCase()

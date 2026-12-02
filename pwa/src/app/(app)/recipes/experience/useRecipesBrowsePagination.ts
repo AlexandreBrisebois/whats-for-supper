@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiClient } from '@/lib/api/api-client';
 import { GetOrderQueryParameterTypeObject } from '@/lib/api/generated/api/recipes/index';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
+import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useBrowseStackStore } from '@/store/browseStackStore';
 import {
   isHistoryExpired,
@@ -63,6 +64,7 @@ export function useRecipesBrowsePagination({
     null
   );
 
+  const bootstrapStatus = useShellBootstrapStore((s) => s.status);
   const allLibraryTotalRef = useRef<number | null>(null);
   const prefetchInFlightRef = useRef(false);
   const generationRef = useRef(0);
@@ -242,7 +244,7 @@ export function useRecipesBrowsePagination({
   );
 
   useEffect(() => {
-    if (searchActive) return;
+    if (bootstrapStatus === 'loading' || searchActive) return;
     const generation = ++generationRef.current;
     historyGenerationRef.current = undefined;
     stackPagesRef.current.clear();
@@ -261,6 +263,7 @@ export function useRecipesBrowsePagination({
       generationRef.current = generation + 1;
     };
   }, [
+    bootstrapStatus,
     isDiscoverableOnly,
     browseViewMode,
     fetchLibraryData,

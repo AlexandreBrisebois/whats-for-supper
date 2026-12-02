@@ -869,6 +869,17 @@ export const useWeekStore = create<WeekState>((set, get) => {
 
       const monday = absoluteMonday(week.weekStartDate);
       if (monday && get().weekOffset === 0) {
+        if (Array.isArray(week.groceryExtras)) {
+          set({
+            groceryExtras: reconcileExtras(
+              get().groceryExtras,
+              week.groceryExtras,
+              get().pendingGroceryExtraIds,
+              monday,
+              context?.currentWeekStartDate ?? monday
+            ),
+          });
+        }
         get().applySnapshot(week);
       }
       set({ isLoading: false });

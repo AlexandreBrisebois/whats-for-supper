@@ -3,12 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { updateRecipe, type RecipeSearchResponse } from '@/lib/api/recipes';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
+import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useBrowseStackStore } from '@/store/browseStackStore';
 import { useFamilyStore } from '@/store/familyStore';
 import { STACK_PAGE_SIZE, type BrowseViewMode } from './recipesSearchHelpers';
 import { useRecipesBrowsePagination } from './useRecipesBrowsePagination';
 
 export function useBrowseViewModeState() {
+  const bootstrapStatus = useShellBootstrapStore((state) => state.status);
   const { familyMembers, selectedFamilyMemberId, loadFamilyMembers, updateMemberPreferences } =
     useFamilyStore();
   const gotoMembershipVersion = useFamilyStore((state) => state.gotoMembershipVersion);
@@ -25,10 +27,11 @@ export function useBrowseViewModeState() {
       : savedBrowseViewMode;
 
   useEffect(() => {
+    if (bootstrapStatus === 'loading') return;
     if (selectedFamilyMemberId && familyMembers.length === 0) {
       void loadFamilyMembers();
     }
-  }, [familyMembers.length, loadFamilyMembers, selectedFamilyMemberId]);
+  }, [bootstrapStatus, familyMembers.length, loadFamilyMembers, selectedFamilyMemberId]);
 
   return {
     browseViewMode,
