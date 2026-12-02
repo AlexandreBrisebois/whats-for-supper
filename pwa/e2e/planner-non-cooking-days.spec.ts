@@ -137,12 +137,6 @@ test.beforeEach(async ({ page, baseURL }) => {
       url: baseURL || 'http://127.0.0.1:3000',
     },
   ]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
 });
 
 function emptyWeek(): ScheduleDays {

@@ -217,14 +217,6 @@ test.describe('Supper Planner', () => {
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
 
-    // Set localStorage before first navigation
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
-
     let currentStatus = 0;
     let isLockedState = false;
     const assignments = new Map<number, ReturnType<typeof builders.scheduleRecipe>>();
@@ -2193,14 +2185,6 @@ test.describe('Quick Replace relative next week', () => {
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
     await page.goto('/onboarding');
     await page.evaluate(async (id) => {
       await fetch('/api/schedule/assign?referenceWeekStartDate=2026-10-12', {
@@ -2376,14 +2360,6 @@ for (const locale of ['fr', 'en'] as const) {
       await page
         .context()
         .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-      await page.addInitScript(
-        (id) =>
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-          ),
-        MOCK_IDS.MEMBER_ALEX
-      );
       const schedule = builders.scheduleDays() as unknown as ScheduleDays;
       schedule.days = schedule.days!.map((day, index) => ({
         ...day,
@@ -2463,14 +2439,6 @@ for (const locale of ['fr', 'en'] as const) {
         await page
           .context()
           .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-        await page.addInitScript(
-          (id) =>
-            localStorage.setItem(
-              'family-storage',
-              JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-            ),
-          MOCK_IDS.MEMBER_ALEX
-        );
         const schedule = builders.scheduleDays() as unknown as ScheduleDays;
         schedule.days = schedule.days!.map((day, index) => ({
           ...day,
@@ -2631,14 +2599,6 @@ test.describe('Cooked meal Save for Next Week disposition', () => {
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL }]);
-    await page.addInitScript(
-      (id: string) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
     await page.goto('/onboarding');
     await page.evaluate(async (recipeId: string) => {
       await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
@@ -2787,14 +2747,6 @@ test.describe('Cooked meal Save for Next Week disposition', () => {
         await page
           .context()
           .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-        await page.addInitScript(
-          (id: string) =>
-            localStorage.setItem(
-              'family-storage',
-              JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-            ),
-          MOCK_IDS.MEMBER_ALEX
-        );
         await page.goto('/onboarding');
         await page.evaluate(async (recipeId: string) => {
           await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {

@@ -76,13 +76,6 @@ async function setupPlanner(page: Page, locked = false, capturedCooking = false)
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: origin }]);
   }
 
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
-
   await setupCommonRoutes(page);
 
   if (capturedCooking) {
@@ -289,12 +282,6 @@ test.describe('Planner — Ordered-In State', () => {
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
 
     await setupCommonRoutes(page);
 
@@ -484,13 +471,6 @@ test.describe('Planner — SSE Live Updates', () => {
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
 
     await setupCommonRoutes(page);
 

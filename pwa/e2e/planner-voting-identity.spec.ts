@@ -20,13 +20,9 @@ for (const demoMode of [false, true]) {
       await page
         .context()
         .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-      await page.addInitScript((id) => {
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        );
+      await page.addInitScript(() => {
         localStorage.setItem('wfs:mode-info:demo:dismissed', 'true');
-      }, MOCK_IDS.MEMBER_ALEX);
+      });
       await page.goto('/planner?weekOffset=1');
       await expect(page.getByTestId('day-card-0')).toContainText('11');
       await expect(page.getByTestId('ask-family-cta')).toHaveCount(1);

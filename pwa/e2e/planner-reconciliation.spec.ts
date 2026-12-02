@@ -30,15 +30,6 @@ test('remote move sequence applies through the schedule stream without a local m
       url: baseURL || 'http://127.0.0.1:3000',
     },
   ]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: { selectedFamilyMemberId: id },
-        version: 0,
-      })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
   const moves: string[] = [];
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/api/schedule/move') moves.push(request.url());
@@ -102,15 +93,6 @@ for (const event of ['week_updated', 'connected'] as const) {
         url: baseURL || 'http://127.0.0.1:3000',
       },
     ]);
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
     await page.goto('/planner');
     const monday = page.getByTestId('day-card-0');
     await expect(monday).toContainText('Last saved supper');
@@ -175,14 +157,6 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
     // The desktop grocery panel performs its own initial authoritative read.
     // Settle it before counting reads caused by the held movement requests.
     const initialGroceries = page.waitForResponse((response) => {
@@ -350,16 +324,11 @@ for (const refreshFails of [false, true]) {
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      ({ id, french }) => {
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        );
-        if (french) localStorage.setItem('locale', 'fr');
-      },
-      { id: MOCK_IDS.MEMBER_ALEX, french: refreshFails }
-    );
+    if (refreshFails) {
+      await page.addInitScript(() => {
+        localStorage.setItem('locale', 'fr');
+      });
+    }
     // This case owns HTTP settlement/recovery ordering. A finite SSE response
     // reconnects and replays server state while the authoritative read is held.
     // Remote/reconnect behavior is exercised separately above.
