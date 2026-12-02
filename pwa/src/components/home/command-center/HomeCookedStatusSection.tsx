@@ -8,6 +8,7 @@ import type { SupperPreparation } from '@/lib/api/generated/models/index';
 interface HomeCookedStatusSectionProps {
   isCooked: boolean;
   preparation: SupperPreparation | null | undefined;
+  today?: string | null;
   cookedDismissed: boolean;
   onCookMode: () => void;
   onDismissCelebration: () => void;
@@ -16,13 +17,19 @@ interface HomeCookedStatusSectionProps {
 export function HomeCookedStatusSection({
   isCooked,
   preparation,
+  today,
   cookedDismissed,
   onCookMode,
   onDismissCelebration,
 }: HomeCookedStatusSectionProps) {
   if (!isCooked) return null;
 
-  if (preparation) {
+  const preparedOn = preparation?.preparedOn?.toString() ?? '';
+  const isPreparedOnAnotherDay = Boolean(
+    preparation && preparedOn && today && preparedOn !== today
+  );
+
+  if (isPreparedOnAnotherDay && preparation) {
     return (
       <button
         type="button"

@@ -174,8 +174,8 @@ test('shared demo matches require explicit saving, then groceries and cooking cl
   );
   await next.click();
   await expect(page.getByTestId('cooks-mode-overlay')).toHaveCount(0);
-  await expect(page.getByTestId('preparation-status')).toContainText('Already prepared');
-  await expect(page.getByTestId('preparation-status')).toContainText('Prepared Monday, May 4');
+  await expect(page.getByTestId('cooked-success-card')).toBeVisible();
+  await expect(page.getByTestId('preparation-status')).toHaveCount(0);
   const prepared = await page.evaluate(async () =>
     (await (await fetch('/api/schedule?weekOffset=0')).json()).data.days.find(
       (day: { date: string }) => day.date === '2026-05-04'
@@ -190,6 +190,7 @@ test('shared demo matches require explicit saving, then groceries and cooking cl
   await setupCommonRoutes(page, undefined, { demoMode: true, demoGeneration: () => generation });
   await expect(page.getByTestId('demo-reset-notice')).toBeVisible({ timeout: 15000 });
   await page.getByTestId('demo-reset-continue').click();
+  await expect(page.getByTestId('cooked-success-card')).toHaveCount(0);
   await expect(page.getByTestId('preparation-status')).toHaveCount(0);
   const reset = await page.evaluate(
     async () => (await (await fetch('/api/schedule?weekOffset=0')).json()).data

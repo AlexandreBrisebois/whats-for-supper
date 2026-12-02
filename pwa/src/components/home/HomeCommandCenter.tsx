@@ -136,6 +136,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
           <HomeCookedStatusSection
             isCooked={isCooked}
             preparation={preparation}
+            today={calendar?.today}
             cookedDismissed={tonightActions.cookedDismissed}
             onCookMode={tonightActions.handleCookMode}
             onDismissCelebration={tonightActions.dismissCookedCelebration}
