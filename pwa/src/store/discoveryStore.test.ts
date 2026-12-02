@@ -9,6 +9,7 @@ vi.mock('@/lib/api/discovery', () => ({
 }));
 
 import { useDiscoveryStore } from './discoveryStore';
+import { useFamilyStore } from './familyStore';
 import type { DiscoveryRecipe } from '@/lib/api/discovery';
 
 const makeRecipe = (id: string, hasFamilyInterest = false): DiscoveryRecipe => ({
@@ -41,6 +42,7 @@ const makeSession = (phase: 'unowned' | 'collecting' | 'converged', revision = 1
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useFamilyStore.setState({ familyMembers: [] });
   useDiscoveryStore.setState({
     session: null,
     sessionStatus: 'unknown',
@@ -258,5 +260,86 @@ describe('discoveryStore — refreshSession coalescing', () => {
     expect(mocks.getVotingSession).toHaveBeenCalledTimes(1);
     expect(useDiscoveryStore.getState().session).toEqual(snapshot);
     expect(useDiscoveryStore.getState().sessionStatus).toBe('ready');
+  });
+});
+
+describe('discoveryStore — local recipe_ready pendingDiscoveryMemberIds update', () => {
+  it('adds loaded familyMembers IDs to pendingDiscoveryMemberIds during collecting phase without calling getVotingSession', () => {
+    useFamilyStore.setState({
+      familyMembers: [
+        { id: 'member-1', name: 'Alex', browseViewMode: 'stack', preferredLanguage: 'en' },
+        { id: 'member-2', name: 'Sam', browseViewMode: 'stack', preferredLanguage: 'en' },
+      ],
+    });
+    useDiscoveryStore.getState().applySession(
+      {
+        ...makeSession('collecting', 1),
+        pendingDiscoveryMemberIds: ['member-1'],
+      },
+      true
+    );
+
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([
+      'member-1',
+      'member-2',
+    ]);
+    expect(mocks.getVotingSession).not.toHaveBeenCalled();
+  });
+
+  it('skips store update when all loaded familyMembers IDs are already present (case-insensitive)', () => {
+    useFamilyStore.setState({
+      familyMembers: [
+        { id: 'member-1', name: 'Alex', browseViewMode: 'stack', preferredLanguage: 'en' },
+      ],
+    });
+    useDiscoveryStore.getState().applySession(
+      {
+        ...makeSession('collecting', 1),
+        pendingDiscoveryMemberIds: ['MEMBER-1'],
+      },
+      true
+    );
+
+    const listener = vi.fn();
+    const unsubscribe = useDiscoveryStore.subscribe(listener);
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+    unsubscribe();
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual(['MEMBER-1']);
+  });
+
+  it('leaves pendingDiscoveryMemberIds unchanged outside collecting phase', () => {
+    useFamilyStore.setState({
+      familyMembers: [
+        { id: 'member-1', name: 'Alex', browseViewMode: 'stack', preferredLanguage: 'en' },
+      ],
+    });
+
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+    expect(useDiscoveryStore.getState().session).toBeNull();
+
+    useDiscoveryStore.getState().applySession(
+      {
+        ...makeSession('unowned', 1),
+        pendingDiscoveryMemberIds: [],
+      },
+      true
+    );
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([]);
+
+    useDiscoveryStore.getState().applySession(
+      {
+        ...makeSession('converged', 2),
+        pendingDiscoveryMemberIds: [],
+      },
+      true
+    );
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([]);
+    expect(mocks.getVotingSession).not.toHaveBeenCalled();
   });
 });

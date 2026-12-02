@@ -59,7 +59,7 @@ export function useScheduleStream() {
         return;
       }
       void useDiscoveryStore.getState().refreshSession();
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     };
     source.onerror = (e) => {
       useDiscoveryStore.getState().setConnected?.(false);
@@ -70,7 +70,7 @@ export function useScheduleStream() {
 
     const onResume = () => {
       void useDiscoveryStore.getState().refreshSession();
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
       const weekState = useWeekStore.getState();
       weekState.invalidateCalendar();
       void weekState.sync();
@@ -212,7 +212,8 @@ export function useScheduleStream() {
 
     // ── recipe_ready ───────────────────────────────────────────────────────
     // Recipe preparation finished; refresh household capture activity quietly
-    // on Home and mark the recipe ready for GOTO without floating popups.
+    // on Home, mark the recipe ready for GOTO, and update collecting-round
+    // discovery cues locally without a voting-session HTTP read.
     source.addEventListener('recipe_ready', (e: MessageEvent) => {
       console.log('[SSE] Received "recipe_ready" event');
       const { recipeId } = JSON.parse(e.data);
@@ -221,24 +222,29 @@ export function useScheduleStream() {
         captureStore.removePending(recipeId);
       }
       useGotoStore.getState().markReady(recipeId);
-      void captureStore.hydrate();
+      useDiscoveryStore
+        .getState()
+        .markPendingDiscoveryMembers(
+          useFamilyStore.getState().familyMembers.map((member) => member.id)
+        );
+      void captureStore.hydrate({ silent: true });
     });
 
     // ── search-stage & capture step progress ───────────────────────────────
     source.addEventListener('recipe_searchable', () => {
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     });
 
     source.addEventListener('recipe_enriched', () => {
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     });
 
     source.addEventListener('recipe_enrichment_failed', () => {
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     });
 
     source.addEventListener('capture_step_updated', () => {
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     });
 
     // ── recipe_failed ──────────────────────────────────────────────────────
@@ -251,7 +257,7 @@ export function useScheduleStream() {
       if (captureStore.getPending(recipeId)) {
         captureStore.removePending(recipeId);
       }
-      void captureStore.hydrate();
+      void captureStore.hydrate({ silent: true });
     });
 
     // ── grocery_updated ────────────────────────────────────────────────────

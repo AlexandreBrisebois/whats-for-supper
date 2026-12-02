@@ -25,7 +25,10 @@ const mockSetActiveCategory = vi.fn();
 const mockApplySession = vi.fn();
 const mockRefreshSession = vi.fn().mockResolvedValue(undefined);
 const mockSetConnected = vi.fn();
+const mockMarkPendingDiscoveryMembers = vi.fn();
 const mockMarkReady = vi.fn();
+const mockGetCaptureActivity = vi.fn();
+const mockGetVotingSession = vi.fn();
 const mockSetGroceryState = vi.fn();
 const mockApplyGroceryExtrasUpdate = vi.fn();
 const mockApplyGrocerySnapshot = vi.fn();
@@ -92,8 +95,17 @@ vi.mock('@/store/discoveryStore', () => ({
       applySession: mockApplySession,
       refreshSession: mockRefreshSession,
       setConnected: mockSetConnected,
+      markPendingDiscoveryMembers: mockMarkPendingDiscoveryMembers,
     }),
   },
+}));
+
+vi.mock('@/lib/api/captures', () => ({
+  getCaptureActivity: (...args: unknown[]) => mockGetCaptureActivity(...args),
+}));
+
+vi.mock('@/lib/api/discovery', () => ({
+  getVotingSession: (...args: unknown[]) => mockGetVotingSession(...args),
 }));
 
 vi.mock('@/store/gotoStore', () => ({
@@ -198,6 +210,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   global.EventSource = originalEventSource;
   delete process.env.NEXT_PUBLIC_API_BASE_URL;
 });
@@ -729,4 +742,152 @@ it('carries persisted occurrence identity through slot and week events', () => {
   };
   source.emit('week_updated', { schedule: weekSchedule });
   expect(mockApplySnapshot).toHaveBeenLastCalledWith(weekSchedule);
+});
+
+describe('capture burst coalescing and local recipe_ready discovery cue', () => {
+  it('triggers silent captureStore.hydrate on all capture lifecycle SSE events', () => {
+    const { source } = setupHook();
+
+    source.emit('recipe_ready', { recipeId: 'recipe-1' });
+    source.emit('recipe_searchable', { recipeId: 'recipe-1' });
+    source.emit('recipe_enriched', { recipeId: 'recipe-1' });
+    source.emit('recipe_enrichment_failed', { recipeId: 'recipe-1' });
+    source.emit('capture_step_updated', { recipeId: 'recipe-1', stepName: 'extract_recipe' });
+    source.emit('recipe_failed', { recipeId: 'recipe-2' });
+
+    expect(mockCaptureHydrate).toHaveBeenCalledTimes(6);
+    for (const call of mockCaptureHydrate.mock.calls) {
+      expect(call[0]).toEqual({ silent: true });
+    }
+  });
+
+  it('coalesces a burst of 10 rapid capture SSE events within 100ms after initial hydration into at most 1 in-flight + 1 trailing GET /api/captures/activity call without loading flicker', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-07T12:00:00Z'));
+
+    const { useCaptureStore } =
+      await vi.importActual<typeof import('@/store/captureStore')>('@/store/captureStore');
+    useCaptureStore.setState({
+      pendingRecipes: [],
+      activityItems: [],
+      activityLoaded: false,
+      activityLoading: false,
+      activityError: null,
+    });
+    mockCaptureHydrate.mockImplementation((opts?: { silent?: boolean }) =>
+      useCaptureStore.getState().hydrate(opts)
+    );
+
+    const initialItems = [
+      {
+        id: 'act-1',
+        workflowInstanceId: 'wf-1',
+        recipeId: 'r-1',
+        stage: 'preparing' as const,
+        title: 'Chili',
+        retryCount: 0,
+        isReady: false,
+        isSuspectedDuplicate: false,
+        updatedAt: '2026-05-07T12:00:00Z',
+      },
+    ];
+    const updatedItems = [
+      {
+        ...initialItems[0],
+        stage: 'enriching' as const,
+        isReady: true,
+        updatedAt: '2026-05-07T12:00:01Z',
+      },
+    ];
+
+    mockGetCaptureActivity.mockResolvedValueOnce(initialItems);
+    await useCaptureStore.getState().hydrate();
+    mockGetCaptureActivity.mockClear();
+    mockGetCaptureActivity.mockResolvedValue(updatedItems);
+
+    const loadingValues: boolean[] = [];
+    const unsubscribe = useCaptureStore.subscribe((state) => {
+      loadingValues.push(state.activityLoading);
+    });
+
+    const { source } = setupHook();
+
+    for (let i = 0; i < 10; i++) {
+      if (i % 2 === 0) {
+        source.emit('capture_step_updated', { recipeId: 'r-1', stepName: 'synthesize_recipe' });
+      } else {
+        source.emit('recipe_ready', { recipeId: `r-${i}` });
+      }
+      await vi.advanceTimersByTimeAsync(10);
+    }
+
+    await vi.advanceTimersByTimeAsync(500);
+    unsubscribe();
+
+    expect(mockGetCaptureActivity.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(mockGetCaptureActivity.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(loadingValues.every((v) => v === false)).toBe(true);
+    expect(useCaptureStore.getState().activityLoading).toBe(false);
+    expect(useCaptureStore.getState().activityItems).toEqual(updatedItems);
+  });
+
+  it('updates pendingDiscoveryMemberIds locally on recipe_ready during collecting phase without a voting-session HTTP read', async () => {
+    const { useDiscoveryStore } =
+      await vi.importActual<typeof import('@/store/discoveryStore')>('@/store/discoveryStore');
+    useFamilyStore.setState({
+      selectedFamilyMemberId: 'member-1',
+      familyMembers: [
+        { id: 'member-1', name: 'Alex', browseViewMode: 'stack', preferredLanguage: 'en' },
+        { id: 'member-2', name: 'Sam', browseViewMode: 'stack', preferredLanguage: 'en' },
+      ],
+    });
+    useDiscoveryStore.setState({
+      session: {
+        incarnationId: 'inc-1',
+        revision: 1,
+        phase: 'collecting',
+        roundId: 'round-1',
+        weekStartDate: '2025-01-13',
+        requiredSlots: 5,
+        coveredSlots: 2,
+        candidateCount: 10,
+        smartDefaults: { slots: [] },
+        pendingDiscoveryMemberIds: ['member-1'],
+      } as any,
+      sessionStatus: 'ready',
+    });
+    mockMarkPendingDiscoveryMembers.mockImplementation((memberIds?: readonly string[]) =>
+      useDiscoveryStore.getState().markPendingDiscoveryMembers(memberIds)
+    );
+
+    const { source } = setupHook();
+    source.emit('recipe_ready', { recipeId: 'recipe-new' });
+
+    expect(mockMarkPendingDiscoveryMembers).toHaveBeenCalledTimes(1);
+    expect(mockGetVotingSession).not.toHaveBeenCalled();
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([
+      'member-1',
+      'member-2',
+    ]);
+
+    // Outside collecting phase, pendingDiscoveryMemberIds stays unchanged
+    useDiscoveryStore.setState({
+      session: {
+        incarnationId: 'inc-1',
+        revision: 2,
+        phase: 'converged',
+        roundId: 'round-1',
+        weekStartDate: '2025-01-13',
+        requiredSlots: 5,
+        coveredSlots: 5,
+        candidateCount: 10,
+        smartDefaults: { slots: [] },
+        pendingDiscoveryMemberIds: [],
+      } as any,
+    });
+    source.emit('recipe_ready', { recipeId: 'recipe-new-2' });
+
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([]);
+    expect(mockGetVotingSession).not.toHaveBeenCalled();
+  });
 });

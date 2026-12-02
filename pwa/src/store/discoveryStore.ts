@@ -2,7 +2,10 @@ import { create } from 'zustand';
 import { getVotingSession, type DiscoveryRecipe } from '@/lib/api/discovery';
 import type { VotingSessionSnapshot } from '@/lib/api/generated/models';
 import { useWeekStore } from './weekStore';
+import { useFamilyStore } from './familyStore';
 import { absoluteMonday } from '@/lib/deployment-calendar';
+
+type PendingMemberId = NonNullable<VotingSessionSnapshot['pendingDiscoveryMemberIds']>[number];
 
 let sessionRead: Promise<void> | null = null;
 let sessionGeneration = 0;
@@ -14,6 +17,7 @@ interface DiscoveryState {
   setConnected: (connected: boolean) => void;
   refreshSession: () => Promise<void>;
   applySession: (session: VotingSessionSnapshot, authoritative?: boolean) => void;
+  markPendingDiscoveryMembers: (memberIds?: readonly string[]) => void;
   hasPendingCards: boolean;
   pendingCardsAvailable: boolean;
   setHasPendingCards: (hasCards: boolean) => void;
@@ -140,6 +144,33 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
       absoluteMonday(session.weekStartDate) === week.weekStartDate
     )
       week.applySmartDefaultsUpdate(session.smartDefaults);
+  },
+  markPendingDiscoveryMembers(memberIds) {
+    const current = get().session;
+    if (!current || current.phase !== 'collecting') return;
+
+    const sourceIds =
+      memberIds ?? useFamilyStore.getState().familyMembers.map((member) => member.id);
+    const existing = current.pendingDiscoveryMemberIds ?? [];
+    const seen = new Set(existing.map((id) => id.toLowerCase()));
+    const additions: PendingMemberId[] = [];
+
+    for (const id of sourceIds) {
+      if (!id) continue;
+      const normalized = id.toLowerCase();
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+      additions.push(id as PendingMemberId);
+    }
+
+    if (additions.length === 0) return;
+
+    set({
+      session: {
+        ...current,
+        pendingDiscoveryMemberIds: [...existing, ...additions],
+      },
+    });
   },
   hasPendingCards: false,
   pendingCardsAvailable: false,
