@@ -17,18 +17,16 @@ When diagnosing "Element Not Found" or "Timeout" errors in E2E tests, always ver
 
 Use `MOCK_IDS` and schema-compliant builders. Preserve method-sensitive route dispatch, stateful writes and route precedence; never allow unhandled API calls through `route.continue()`. Mocked E2E success is not live API/database evidence.
 
-## Server fetches are a separate boundary
+## Shell bootstrap & browser boundaries
 
-`page.route()` intercepts browser requests, not Next.js server-side `fetch` calls.
-Trace Server Component reads through `pwa/src/lib/api/server-client.ts`, current
-`pwa/playwright.config.ts` and environment configuration before designing a fixture.
-SSR-seeded state can appear before client synchronization; browser mocks alone do
-not establish the initial server data. Use the suite's isolated server fixture or
-an observed UI transition as appropriate; never require a production backend.
-
-Seed `localStorage` with `page.addInitScript()` before the first navigation. Do not
-`goto('/')` in `beforeEach` just to reach a browser context: that SSR render runs
-without a backend and can crash before any route mock applies.
+The authenticated app shell bootstraps client-side through `GET /api/bootstrap`
+([`AppShellBootstrap.tsx`](../../../pwa/src/components/AppShellBootstrap.tsx)), which
+`page.route()` intercepts cleanly in `pwa/e2e/mock-api.ts`. Member identity is
+cookie-backed (`x-family-member-id`, not `family-storage` `localStorage`). Keep in mind
+that any Next.js server-side fetch runs outside `page.route()`: avoid `goto('/')` in
+`beforeEach` just to reach a browser context, and verify `pwa/playwright.config.ts` and
+environment configuration before designing a fixture. Use the suite's isolated server
+fixture when live backend integration is under test; never require a production backend.
 
 For Home SSR/Playwright work only, load the [Home E2E reference](../../../.kiro/steering/home-e2e.md).
 Verify its historical backend/URL assumptions against current config: managed-server

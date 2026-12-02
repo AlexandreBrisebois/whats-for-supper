@@ -13,12 +13,12 @@ requests behind Traefik retain `/api`; do not expose Docker service names to bro
 Do not require a literal `/` base: callers concatenate paths, and a leading `/` base
 can produce `//api/...`. Inspect each affected URL builder when changing the base.
 
-[serverFetch](../../pwa/src/lib/api/server-client.ts) concatenates `API_INTERNAL_URL`
-and the endpoint without normalization. Its default and the production override use
-`http://api:9001`, the configured absolute container-network URL. It explicitly forwards
-`h_access` in the Cookie header and identity as `X-Family-Member-Id`. This internal
-request does not change the browser origin. The retired claim that both bases must
-be `/`, or that internal absolute URLs inherently break SSR cookies, was incorrect.
+The PWA shell initializes client-side through same-origin `GET /api/bootstrap`
+([AppShellBootstrap](../../pwa/src/components/AppShellBootstrap.tsx)) using browser cookies
+(`h_access`, `x-family-member-id`). `API_INTERNAL_URL` (default `http://api:9001` in
+container networks) remains available for server-side container calls when needed and
+does not change the browser origin. The retired claim that internal bases must be `/`
+was incorrect.
 
 ## Configuration owners
 

@@ -1,105 +1,46 @@
-# Data Flow: todayStore Seeding — SSR + SSE Race
+# Data Flow: App Shell Bootstrap & Schedule Seeding
 
-**Related docs:** [`week-lifecycle.md`](./week-lifecycle.md), [`../user-flows/cooks-mode-redesign.md`](../user-flows/cooks-mode-redesign.md), [`../../pwa/src/store/todayStore.ts`](../../pwa/src/store/todayStore.ts), [`../../pwa/src/hooks/useScheduleStream.ts`](../../pwa/src/hooks/useScheduleStream.ts)
+> **Supersedes:** Earlier `todayStore` SSR/SSE race notes. The legacy SSR schedule fetch and separate layout initializers have been replaced by `AppShellBootstrap` (`GET /api/bootstrap`), unified `weekStore`, and server-persisted monotonic `scheduleRevision`.
 
----
-
-## Problem
-
-The home page (`/home`) is a **Next.js Server Component** that fetches the real backend server-side. That SSR fetch cannot be intercepted by Playwright's `page.route()` (which only intercepts browser-side requests). When the backend returns no recipe for today (or is unreachable), the SSR-provided `currentRecipe` is `null`.
-
-`TodayStoreInitializer` is a client component that calls `useTodayStore.init(ssrRecipe, status)` in a `useEffect` on mount. If SSR returned null, it calls `init(null, 0)`.
-
-The SSE hook (`useScheduleStream`) connects to `/api/stream` — which IS interceptable by `page.route()` — and receives a `connected` event containing the full week snapshot. This is where the real recipe data arrives in tests.
-
-**The race:** `init(null)` and the SSE `connected` handler both run asynchronously after first render. Their order is non-deterministic. If `init(null)` runs after `applyServerUpdate(spaghetti)`, it overwrites the recipe with null and the home page shows no card.
+**Related docs:** [`week-lifecycle.md`](./week-lifecycle.md), [`../client-domain-model.md`](../client-domain-model.md), [`../../pwa/src/components/AppShellBootstrap.tsx`](../../pwa/src/components/AppShellBootstrap.tsx), [`../../pwa/src/store/weekStore.ts`](../../pwa/src/store/weekStore.ts), [`../../pwa/src/hooks/useScheduleStream.ts`](../../pwa/src/hooks/useScheduleStream.ts)
 
 ---
 
-## Solution (two-part, both required)
+## Architecture
 
-### 1. `connected` event seeds todayStore (`useScheduleStream.ts`)
+Instead of split Next.js Server Component fetches racing against client store initializers and SSE `connected` events, the authenticated PWA shell loads household state in a single client request:
 
-The `connected` handler already calls `weekStore.applySnapshot(schedule)`. It now also extracts today's slot and calls `todayStore.applyServerUpdate({ recipe, status })`.
-
-This means the SSE `connected` event — not a separate `slot_updated` event — is sufficient to seed `todayStore`. The `slot_updated` path still works as before for subsequent mutations.
-
-```
-SSE connected → weekStore.applySnapshot(schedule)
-             → todayStore.applyServerUpdate(todaySlot)  ← added
-```
-
-### 2. `init(null)` preserves existing recipe (`todayStore.ts`)
-
-`init` is the SSR initialiser. When SSR returns null, it means "unknown" — not "definitely no recipe". The guard:
-
-```ts
-} else if (recipe === null && existingRecipe !== null) {
-  // SSR null must not overwrite a recipe already set by SSE.
-  set({ status, optimisticWriteAt: null });
-}
-```
-
-This makes `init(null)` a no-op for `currentRecipe` when the store already has data.
+1. **Shell mount (`AppShellBootstrap`)**: Calls `GET /api/bootstrap` once inside `useLayoutEffect`.
+2. **Store hydration**:
+   - `familyStore.hydrateFromBootstrap(...)` sets `familyMembers`, `currentMemberId`, `activeGoto`, and `activeGotoChecked`.
+   - `featureFlagStore.hydrate(...)`, `discoveryStore.applySession(...)`, and `captureStore.applyActivityItems(...)` seed flags, active voting session, and Home capture activity.
+   - `weekStore.hydrateFromBootstrap(currentWeek, started, received)` anchors the deployment calendar (`CalendarContext`) and calls `applySnapshot(currentWeek)` to seed both `schedule` (when `weekOffset === 0`) and `pinnedCurrentWeek`.
+3. **Live SSE updates (`useScheduleStream`)**:
+   - `connected`, `week_updated`, and `slot_updated` carry a server-persisted monotonic `revision` (`ScheduleRevisionClock` backed by `schedule_revision_state` in PostgreSQL).
+   - `weekStore` compares each incoming revision against `acceptedRevision` via `isStaleRevision(revision, acceptedRevision)`: out-of-order or older frames are ignored regardless of whether bootstrap or SSE arrives first.
+4. **Optimistic protection & resume sync**:
+   - In-flight optimistic writes are tracked in `pendingMutations` (`hasPendingMutationsForWeek`) so concurrent SSE/bootstrap snapshots defer into `deferredWeekSnapshot` instead of overwriting optimistic UI state.
+   - Browser resume (`pageshow` from bfcache or `visibilitychange === 'visible'`) calls `weekStore.sync()` (and `syncToday()` when browsing non-zero weeks), `discoveryStore.refreshSession()`, and `captureStore.hydrate({ silent: true })`.
+   - `demo_reset` calls `weekStore.resetRevisionBaseline(generation)` before applying events from the new demo generation.
 
 ---
 
-## Ordering matrix
+## Ordering Matrix (Bootstrap vs SSE)
 
-| SSE fires first                                  | init fires first                           | Result                 |
-| ------------------------------------------------ | ------------------------------------------ | ---------------------- |
-| `applyServerUpdate(recipe)` → `init(null)`       | `init(null)` → `applyServerUpdate(recipe)` | Both correct after fix |
-| Before fix: `init(null)` silently cleared recipe | Before fix: SSE won, card showed           | Flaky                  |
+| Arrival order | Mechanism | Outcome |
+| --- | --- | --- |
+| `GET /api/bootstrap` arrives before SSE `connected` | `hydrateFromBootstrap` sets `acceptedRevision = R`; equal/older SSE `connected` is harmless/ignored, newer `R+1` updates cleanly | Consistent state, no double render flicker |
+| SSE `connected` arrives before `GET /api/bootstrap` | `connected` sets `acceptedRevision = R`; stale bootstrap (`rev < R`) still anchors calendar context and drops stale week state via `isStaleRevision` | Newer SSE state is preserved |
+| Optimistic mutation in flight when snapshot arrives | `hasPendingMutationsForWeek` or `plannerStore.isDragActive` defers incoming snapshot into `deferredWeekSnapshot` | Zero optimistic revert/jank |
 
 ---
 
-## Clock pinning in E2E tests
+## Clock Pinning & Playwright E2E Pattern
 
-Tests pin `page.clock.setFixedTime('2026-05-04T12:00:00Z')` and provide the deployment calendar (`calendar.today` from `DeploymentCalendar`), which `todayStore` uses as its authoritative civil date. `init(...)` also accepts optional `nonCooking`, `calendar`, `occurrenceId`, and `preparation` fields.
+Because `/api/bootstrap` and `/api/stream` are browser-originated requests, Playwright `page.route()` intercepts both cleanly via `pwa/e2e/mock-api.ts` (unlike legacy Server Component fetches).
+
+Tests pin `page.clock.setFixedTime('2026-05-04T12:00:00Z')` and provide the deployment calendar (`calendar.today` from `CalendarContext`), which `weekStore` uses as its authoritative civil date.
 
 **Never use `new Date()` in test files.** Use `currentMonday()` / `toDateStr()` from `mock-api.ts`, which derive from the pinned date.
 
----
-
-## Why the SSR fetch cannot be intercepted
-
-Next.js Server Components execute on the Node.js server process — not in the browser. Playwright's `page.route()` intercepts browser-level `fetch`/`XMLHttpRequest` calls only. The SSR fetch happens before the HTML is sent to the browser, so it is invisible to Playwright.
-
-**Implication:** any data that home page SSR provides must be treated as potentially null in tests. Always register an SSE mock (`/api/stream`) that delivers the expected schedule in the `connected` event payload. Never rely on SSR to seed `todayStore` in E2E tests.
-
----
-
-## Test pattern (cook-mode tests through /home)
-
-```ts
-// In beforeEach — registered AFTER setupCommonRoutes so LIFO gives priority
-await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
-  const connected = `event: connected\ndata: ${JSON.stringify({
-    type: 'connected',
-    schedule: buildSpaghettiSchedule().data,
-  })}\n\n`;
-  await route.fulfill({
-    status: 200,
-    contentType: 'text/event-stream',
-    body: connected, // connected event alone is sufficient — seeds both weekStore and todayStore
-  });
-});
-
-// Then in the test:
-await page.goto('/home');
-await expect(page.getByTestId('tonight-menu-card')).toBeVisible({ timeout: 10_000 });
-```
-
-The `slot_updated` event in the SSE body is now redundant (but harmless). The `connected` snapshot is sufficient.
-
----
-
-## Stores involved
-
-| Store        | Seeded by                      | Source                                           |
-| ------------ | ------------------------------ | ------------------------------------------------ |
-| `weekStore`  | `applySnapshot(schedule)`      | SSE `connected` event                            |
-| `todayStore` | `applyServerUpdate(todaySlot)` | SSE `connected` event (via `useScheduleStream`)  |
-| `todayStore` | `init(ssrRecipe, status)`      | `TodayStoreInitializer` (SSR props, may be null) |
-
-`todayStore.init(null)` yields to `applyServerUpdate` — it will not overwrite a non-null recipe already in the store.
+When providing custom week schedules in `pwa/e2e` tests, ensure mocked `GET /api/bootstrap` (or `GET /api/schedule` / `connected` SSE payloads) carry the expected `revision` and `calendar` metadata so `isStaleRevision` accepts updates in the intended order.

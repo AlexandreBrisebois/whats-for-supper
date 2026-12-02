@@ -1,7 +1,7 @@
 # Take Out Flow
 
 **What's for Supper — PWA**
-Documents the two paths a user can take to log a "Take Out" night, plus how that state persists across a page reload via SSR.
+Documents the two paths a user can take to log a "Take Out" night, plus how that state persists across a page reload via `GET /api/bootstrap` and unified `weekStore`.
 
 ---
 
@@ -45,7 +45,7 @@ sequenceDiagram
     HCC->>API: POST /api/schedule/day/{date}/validate { status: 3, nonCookingKind: 'order_in' }
     API-->>HCC: 200 OK
 
-    Note over HCC: todayStore updates status=3 + nonCooking.<br/>TonightMenuCard renders the saved Take Out plan.
+    Note over HCC: weekStore updates status=3 + nonCooking in pinnedCurrentWeek.<br/>TonightMenuCard renders the saved Take Out plan.
 
     Note over HCC: On page reload — see Scenario C
 ```
@@ -75,7 +75,7 @@ sequenceDiagram
     HCC->>API: POST /api/schedule/day/{date}/validate { status: 3, nonCookingKind: 'order_in' }
     API-->>HCC: 200 OK
 
-    Note over HCC: todayStore updates status=3 + nonCooking.<br/>Saved Take Out state renders on TonightMenuCard.
+    Note over HCC: weekStore.markOrderedIn() updates status=3 + nonCooking.<br/>Saved Take Out state renders on TonightMenuCard.
 
     Note over HCC: On page reload — see Scenario C
 ```
@@ -84,40 +84,33 @@ sequenceDiagram
 
 ---
 
-## Scenario C — State Persistence via SSR
+## Scenario C — State Persistence via Bootstrap & Reload
 
-Shows how `home/page.tsx` reads today's schedule status on the server and how `HomeCommandCenter` initialises its local state from that on mount.
+Shows how `AppShellBootstrap` hydrates today's schedule status via `GET /api/bootstrap` on reload and how `weekStore.hydrateFromBootstrap` + `selectTodayState` project it for `HomeCommandCenter`.
 
 ```mermaid
 sequenceDiagram
     participant Browser
-    participant NextSSR as home/page.tsx (Server Component)
-    participant ScheduleAPI as GET /api/schedule?weekOffset=0
-    participant HCC as HomeCommandCenter (Client)
+    participant Boot as AppShellBootstrap
+    participant BootstrapAPI as GET /api/bootstrap
+    participant Store as weekStore
+    participant HCC as HomeCommandCenter
 
-    Browser->>NextSSR: GET /home (page reload)
-    NextSSR->>ScheduleAPI: serverFetch('/api/schedule?weekOffset=0')
-    ScheduleAPI-->>NextSSR: ScheduleDays { days: [...] }
+    Browser->>Boot: Load / reload /home
+    Boot->>BootstrapAPI: GET /api/bootstrap
+    BootstrapAPI-->>Boot: BootstrapDto { currentWeek: { revision, calendar, days[] } }
 
-    NextSSR->>NextSSR: todaysEntry = days.find(d => d.date === todayStr)
-    NextSSR->>NextSSR: isDone = (status === 2 || status === 3)
-    NextSSR->>NextSSR: todaysRecipe = isDone ? null : todaysEntry.recipe
-
-    NextSSR->>HCC: <HomeCommandCenter todaysRecipe={todaysRecipe} />
-
-    Note over HCC: Mount — useEffect fires
-
-    HCC->>ScheduleAPI: getSchedule(0)  [client-side reconcile]
-    ScheduleAPI-->>HCC: ScheduleDays
+    Boot->>Store: hydrateFromBootstrap(currentWeek)
+    Note over Store: Seeds pinnedCurrentWeek, schedule & acceptedRevision
 
     alt todaysEntry.status === 2 (Cooked)
-        HCC->>Store: init(..., status=2)
+        Store-->>HCC: selectTodayState → status=2 (CookedSuccessCard)
     else todaysEntry.status === 3 (Non-cooking / Take Out)
-        HCC->>Store: init(..., status=3, nonCooking)
+        Store-->>HCC: selectTodayState → status=3, nonCooking
     else todaysEntry has a recipe
-        HCC->>Store: init(recipe, status=0)
+        Store-->>HCC: selectTodayState → recipe, status=0
     else no recipe
-        HCC->>Store: init(null, status=0)
+        Store-->>HCC: selectTodayState → null, status=0
     end
 
     Note over HCC: Render decision — see state table below
@@ -127,7 +120,7 @@ sequenceDiagram
 
 ## State Decision Table
 
-What `HomeCommandCenter` renders for each `todayStatus` value via `todayStore`:
+What `HomeCommandCenter` renders for each `status` value via `weekStore` (`useTodayPlan()` / `selectTodayState`):
 
 | `todaysEntry.status`          | `nonCooking`      | Card shown                                                          |
 | ----------------------------- | ----------------- | ------------------------------------------------------------------- |

@@ -2,15 +2,16 @@
 
 # Flow: No Planned Meal + GOTO Configured → Home State
 
-> ✅ **Updated for `home-command-center-hardening`.**
+> ✅ **Updated for unified `AppShellBootstrap` & `weekStore`.**
 >
-> This document reflects the corrected implementation after the hardening spec:
+> This document reflects the current implementation:
 >
-> - `todayStore` is the single source of truth for today's recipe and status.
+> - Unified `weekStore` ([`pwa/src/store/weekStore.ts`](../../../pwa/src/store/weekStore.ts)) is the single source of truth for both the Planner and Home (`pinnedCurrentWeek` / `selectTodayState` / `useTodayPlan`).
+> - `AppShellBootstrap` seeds `weekStore`, `familyStore` (including `activeGoto`), `featureFlagStore`, `captureStore`, and `discoveryStore` in one client request (`GET /api/bootstrap`).
 > - The primary action button is labelled **"Make This Tonight"** (prop name `onConfirmGoto` is unchanged).
 > - Empty state explains Go-To recipes and links to Search; the legacy Go-To settings card and ochre CTA pill are retired.
 > - `router.refresh()` is no longer called from any action handler.
-> - Background sync uses a 20-second optimistic write protection window.
+> - Optimistic writes are protected by `pendingMutations` + persisted monotonic `scheduleRevision` (`acceptedRevision`).
 >
 > Historical context (Phase 13 stale-cache model) is preserved in the [Historical Model](#historical-model--phase-13-stale-cache) section below.
 
@@ -18,19 +19,26 @@ Historical ADR 033 (`033-recipe-readiness-as-recipe-domain-concern.md`, in Git h
 
 ---
 
-## Current Model — todayStore as State Owner
+## Current Model — Unified `weekStore` as State Owner
 
-`todayStore` (`pwa/src/store/todayStore.ts`) is the Zustand store that owns all today-scoped recipe and status state. `HomeCommandCenter` reads from it exclusively; it holds no local state for `currentRecipe`, `isCooked`, `isSkipped`, `sessionDone`, or `isLoading`.
+Unified `weekStore` (`pwa/src/store/weekStore.ts`) owns all week and today-scoped supper state (`pinnedCurrentWeek` and `schedule`). `HomeCommandCenter` reads today's derived slice via `useTodayPlan()` / `selectTodayState(state)`; it holds no local state for `currentRecipe`, `isCooked`, `isSkipped`, `sessionDone`, or `isLoading`.
 
-### State shape
+### Derived `TodayProjection` shape (`selectTodayState`)
 
 ```ts
-interface TodayState {
-  currentRecipe: { id: string; name: string; image: string } | null;
-  status: 0 | 2 | 3; // 0 = none, 2 = cooked, 3 = ordered-in / skipped
+interface TodayProjection {
+  currentRecipe: ScheduleRecipeDto | null;
+  occurrenceId: string | null;
+  preparation: SupperPreparation | null;
+  nonCooking: NonCookingPlanDto | null;
+  status: 0 | 2 | 3; // 0 = none/draft, 2 = cooked, 3 = ordered-in / skipped / non-cooking
+  skipCookedCelebration: boolean;
+  calendar: CalendarContext | null;
+  calendarAnchor: CalendarAnchor | null;
+  calendarVersion: number;
+  calendarError: string | null;
+  pendingCalendarAction: PendingCalendarAction;
   isLoading: boolean;
-  lastSyncedAt: number | null;
-  optimisticWriteAt: number | null;
 }
 ```
 
@@ -42,37 +50,36 @@ const isSkipped = status === 3;
 const sessionDone = status === 2 || status === 3;
 ```
 
-### Mount sequence
+### Bootstrap & Home sequence
 
 ```mermaid
 sequenceDiagram
     autonumber
 
     actor User
-    participant SSR as SSR (home/page.tsx)
+    participant Boot as AppShellBootstrap
     participant HCC as HomeCommandCenter
-    participant Store as todayStore
+    participant Store as weekStore
+    participant Family as familyStore
     participant PivotCard as TonightPivotCard
     participant Backend as Backend API
 
     rect rgb(220, 235, 255)
-        note over SSR,Backend: SSR — Node.js server
-        SSR->>Backend: GET /api/schedule?weekOffset=0
-        Backend-->>SSR: ScheduleDays
-        SSR->>HCC: render(todaysRecipe, todayStatus)
+        note over Boot,Backend: Single-request client shell bootstrap
+        Boot->>Backend: GET /api/bootstrap
+        Backend-->>Boot: BootstrapDto (members, activeGoto, currentWeek with revision)
+        Boot->>Family: hydrateFromBootstrap(activeGoto, familyMembers, currentMemberId)
+        Boot->>Store: hydrateFromBootstrap(currentWeek)
+        note over Store: seeds pinnedCurrentWeek, schedule, calendar & acceptedRevision
     end
 
     rect rgb(220, 255, 220)
-        note over HCC: useEffect on mount
-        HCC->>Store: init(todaysRecipe, todayStatus)
-        note over Store: sets currentRecipe + status; clears optimisticWriteAt
-        HCC->>Backend: GET /api/goto/active
-        Backend-->>HCC: { recipeId, description, ... }
-        HCC->>Store: sync()  ← background, non-blocking
+        note over HCC,Store: Home subscribes via useTodayPlan() / selectTodayState
+        Store->>HCC: TodayProjection (currentRecipe = null, status = 0)
+        HCC->>Store: syncToday() on resume / mount reconciliation
         Store->>Backend: GET /api/schedule?weekOffset=0
-        Backend-->>Store: ScheduleDays
-        note over Store: reconciles — skips if optimisticWriteAt within 20 s
-        Store->>HCC: (Zustand subscription) currentRecipe, status updated
+        Backend-->>Store: ScheduleDays { revision, ... }
+        note over Store: drops stale revisions (revision < acceptedRevision)<br/>and defers while pendingMutations is non-empty
     end
 
     HCC->>PivotCard: render — empty state (currentRecipe = null, status = 0)
@@ -103,7 +110,7 @@ Do not revert this condition. The previous `!currentRecipe || isSkipped || sessi
 
 Notes:
 
-- `cookedDismissed` is UI-only local state in `HomeCommandCenter`. Dismissing `CookedSuccessCard` collapses it to the compact badge; `todayStore.status` remains `2`.
+- `cookedDismissed` is UI-only local state in `HomeCommandCenter`. Dismissing `CookedSuccessCard` collapses it to the compact badge; `weekStore` (`selectTodayState().status`) remains `2`.
 - Condition 4 requires both `id` and `name` to be non-null. A recipe with `name = null` (broken import state) falls through to `TonightPivotCard`. This is the Phase 14 D3 guard.
 - The compact cooked badge (2b) taps into `CooksMode` so the user can recover from an accidental "Done" tap.
 
@@ -139,19 +146,19 @@ sequenceDiagram
     actor User
     participant PivotCard as TonightPivotCard
     participant HCC as HomeCommandCenter
-    participant Store as todayStore
+    participant Store as weekStore
     participant MenuCard as TonightMenuCard
     participant Backend as Backend API
 
     User->>PivotCard: taps "Make This Tonight"
     PivotCard->>HCC: onConfirmGoto()
-    HCC->>Store: assignRecipe({ id, name, image })
-    note over Store: sets currentRecipe + optimisticWriteAt = Date.now() synchronously
-    Store->>HCC: (subscription) currentRecipe populated
+    HCC->>Store: assignTonightRecipe({ id, name, image })
+    note over Store: registers pendingMutations entry + updates pinnedCurrentWeek & schedule synchronously
+    Store->>HCC: (subscription) selectTodayState().currentRecipe populated
     HCC->>MenuCard: TonightMenuCard renders immediately ✅
     Store->>Backend: POST /api/schedule/assign  ← background, non-blocking
-    Backend-->>Store: 200 OK
-    note over Store: optimisticWriteAt remains set for 20-second protection window
+    Backend-->>Store: 200 OK (ScheduleDays with next revision)
+    note over Store: settles pendingMutations + advances acceptedRevision
 ```
 
 No `router.refresh()` is called. The menu card appears immediately via the Zustand subscription.
@@ -174,19 +181,19 @@ When `gotoRecipeStatus === 'pending'`:
 
 ---
 
-## Background Sync — Optimistic Write Protection
+## Background Sync — Optimistic Write & Revision Protection
 
-`todayStore.sync()` is called on mount (non-blocking) and can be called at any time to reconcile with the server schedule.
+`weekStore.syncToday()` reconciles `pinnedCurrentWeek` (and displayed week 0 if active) on Home/resume without shifting Planner's `weekOffset`.
 
 Reconciliation rules:
 
-| `optimisticWriteAt` | Elapsed since write | Sync behaviour                             |
-| ------------------- | ------------------- | ------------------------------------------ |
-| `null`              | —                   | Always update `currentRecipe` from server  |
-| set                 | < 20 000 ms         | Skip update — protect the optimistic write |
-| set                 | ≥ 20 000 ms         | Update `currentRecipe` from server         |
+| State condition | Sync / SSE behaviour |
+| --- | --- |
+| `isStaleRevision(revision, acceptedRevision)` | Silently ignore stale snapshot/event |
+| `hasPendingMutationsForWeek(...)` or `isDragActive` | Defer incoming `applySnapshot` into `deferredWeekSnapshot`; keep optimistic state until HTTP settles |
+| Clean & `revision >= acceptedRevision` | Advance `acceptedRevision` and update `pinnedCurrentWeek` / `schedule` from server |
 
-This prevents a background sync from clobbering an optimistic recipe assignment that hasn't yet been confirmed by the server.
+This prevents background syncs or out-of-order SSE frames from clobbering optimistic recipe assignments or confirmed states.
 
 ---
 
@@ -222,9 +229,9 @@ The `family_goto` setting stores `{ description, recipeId }` in all cases. Readi
 
 > **Note:** `home-recovery.spec.ts` was deleted in `952d879` and split into `home-goto.spec.ts` and `home-recipe.spec.ts`. `home-race.spec.ts` covers polling and optimistic scenarios.
 
-### SSR constraint (unchanged)
+### Shell bootstrap boundary
 
-SSR fetches go to `API_INTERNAL_URL` from the Node.js process — `page.route()` cannot intercept them. The "no recipe tonight" state is reached via the client-side `sync()` call returning `days: []`, not by mocking SSR. See historical ADR 032 (in Git history) and [Home E2E reference](../../../.kiro/steering/home-e2e.md).
+Because `GET /api/bootstrap` and `/api/schedule` run in the browser rather than Next.js Server Components, Playwright `page.route()` intercepts both cleanly in E2E suites. The "no recipe tonight" state is tested by mocking `GET /api/bootstrap` (or `GET /api/schedule` / `connected` SSE) rather than SSR props. See also [mocking-strategy.md](../../../.agents/skills/nextjs-qa/mocking-strategy.md).
 
 ---
 

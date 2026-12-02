@@ -130,9 +130,12 @@ The `week_updated` SSE payload must include `echoSeq` when the event was trigger
 
 ---
 
-## `optimisticWriteAt` is kept for non-move operations
+## Monotonic `scheduleRevision` & `pendingMutations` Replace Wall-Clock Guards
 
-`assignRecipe`, `removeRecipe`, and `sync()` still use `optimisticWriteAt`. For those operations, even if the SSE echo applies, it sets the same recipe data that the optimistic update already set. The failure mode is a harmless identity update, not a positional displacement. The added complexity of per-operation sequence counters is not justified.
+In the current unified `weekStore`, wall-clock `optimisticWriteAt` guards have been removed for all schedule operations (`move`, `assign`, `remove`, and Today actions):
+
+- **In-flight mutation guard (`pendingMutations`)**: `assignRecipe`, `removeRecipe`, `commitMove`, and Tonight mutations register a `PendingScheduleMutation` while the HTTP request is open. While `hasPendingMutationsForWeek` or `plannerStore.isDragActive` is true, `applySnapshot()` defers remote `week_updated` / `connected` snapshots into `deferredWeekSnapshot` (keeping only the highest revision) and reconciles once local mutations and drags settle.
+- **Server-persisted monotonic `scheduleRevision`**: Every API schedule read and SSE `connected` / `week_updated` / `slot_updated` event carries the database-persisted `scheduleRevision` from `ScheduleRevisionClock` (`schedule_revision_state`). `weekStore` drops any snapshot or slot update whose revision is behind `acceptedRevision` (`isStaleRevision`), preventing out-of-order HTTP reads or reconnected SSE frames from rolling back newer settled moves.
 
 ---
 

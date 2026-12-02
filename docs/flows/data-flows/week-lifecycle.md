@@ -1,7 +1,7 @@
 # Data Flow: Week Lifecycle — SSE-Aware
 
 **Supersedes:** [`docs/flows/user-flows/planner-week-lifecycle.md`](../user-flows/planner-week-lifecycle.md) (pre-SSE version, preserved for historical context)
-**Related docs:** [`grocery-sse-sync.md`](./grocery-sse-sync.md), [`planner-drag-sse.md`](./planner-drag-sse.md), [`client-domain-model.md`](../client-domain-model.md)
+**Related docs:** [`grocery-sse-sync.md`](./grocery-sse-sync.md), [`planner-drag-sse.md`](./planner-drag-sse.md), [`today-store-seeding.md`](./today-store-seeding.md), [`../client-domain-model.md`](../client-domain-model.md)
 
 ---
 
@@ -126,8 +126,7 @@ POST /api/schedule/day/{date}/validate { status: 2 }
 
 **Stores updated:**
 
-- `weekStore.applySlotUpdate({ date, recipe, status: 2 })` — day card shows cooked state
-- `todayStore.applyServerUpdate({ recipe, status: 2 })` — if date matches today → `CookedSuccessCard` on all home screens
+- `weekStore.applySlotUpdate({ date, recipe, status: 2, revision })` — updates the displayed week day card and `pinnedCurrentWeek` (`selectTodayState` updates `CookedSuccessCard` on all Home screens when the date matches `calendar.today`)
 
 ---
 
@@ -139,18 +138,21 @@ sequenceDiagram
 
     actor Mom
     actor Family as Family Members
-    participant Planner as Planner (weekStore)
-    participant Home as Home (todayStore)
+    participant Planner as Planner (weekStore.schedule)
+    participant Home as Home (weekStore.pinnedCurrentWeek)
     participant Discovery as Discovery (discoveryStore)
     participant API as .NET API
     participant SSE as SSE Stream
 
-    %% ─── CONNECTED EVENT ─────────────────────────────────────────────────────
+    %% ─── BOOTSTRAP & CONNECTED EVENT ────────────────────────────────────────
     rect rgb(220, 235, 255)
-        note over Planner,SSE: App load — SSE connection established
-        SSE-->>Planner: connected { schedule: ScheduleDays (weekOffset=0) }
-        Planner->>Planner: weekStore.applySnapshot(schedule)
-        note over Planner: schedule seeded; optimisticWriteAt cleared
+        note over Planner,SSE: App load — AppShellBootstrap + SSE connected
+        Planner->>API: GET /api/bootstrap
+        API-->>Planner: currentWeek { weekOffset=0, revision, ... }
+        Planner->>Planner: weekStore.hydrateFromBootstrap(currentWeek)
+        SSE-->>Planner: connected { schedule: ScheduleDays (weekOffset=0, revision) }
+        Planner->>Planner: weekStore.applySnapshot(schedule) [dropped if revision < acceptedRevision]
+        note over Planner,Home: Both schedule and pinnedCurrentWeek seeded cleanly
     end
 
     %% ─── DRAFT: ASSIGN RECIPES ───────────────────────────────────────────────
@@ -158,9 +160,9 @@ sequenceDiagram
         note over Planner: Status: 0 (Draft)
         Mom->>Planner: Assigns recipe to Monday
         Planner->>API: POST /api/schedule/assign
-        API->>SSE: slot_updated { date: Monday, recipe, status: 0 }
-        API->>SSE: fill_the_gap_invalidated { weekOffset: 0 }
-        SSE-->>Planner: weekStore.applySlotUpdate → Monday card updates
+        API->>SSE: slot_updated { date: Monday, recipe, status: 0, revision }
+        API->>SSE: fill_the_gap_invalidated { weekStartDate }
+        SSE-->>Planner: weekStore.applySlotUpdate → Monday card & pinnedCurrentWeek update
         SSE-->>Discovery: discoveryStore.invalidateFillTheGap → silent refetch
     end
 
@@ -169,7 +171,7 @@ sequenceDiagram
         note over Planner: Mom taps "Ask the Family"
         Mom->>Planner: Taps "Ask the Family"
         Planner->>API: POST /api/schedule/voting/open
-        API->>SSE: week_updated { schedule (status: 1) }
+        API->>SSE: week_updated { schedule (status: 1, revision) }
         SSE-->>Planner: weekStore.applySnapshot → "Voting live" badge
         SSE-->>Family: All connected clients see status=1
     end
@@ -178,11 +180,11 @@ sequenceDiagram
     rect rgb(240, 240, 255)
         Family->>Discovery: Votes on Recipe X
         Discovery->>API: POST /api/discovery/{id}/vote
-        API->>SSE: vote_updated { recipeId, voteCount: 2 }
+        API->>SSE: vote_updated { recipeId, voteCount }
         SSE-->>Planner: weekStore.applyVoteUpdate → vote badge on day card
         SSE-->>Discovery: discoveryStore.applyVoteUpdate → hasFamilyInterest=true, re-rank
         note over API: If voteCount crosses threshold:
-        API->>SSE: smart_defaults_updated { weekOffset: 0, defaults }
+        API->>SSE: smart_defaults_updated { weekStartDate, defaults }
         SSE-->>Planner: weekStore.applySmartDefaultsUpdate → pending slots seeded
     end
 
@@ -190,7 +192,7 @@ sequenceDiagram
     rect rgb(255, 230, 230)
         Mom->>Planner: Taps "Plan next week" (≥4 recipes)
         Planner->>API: POST /api/schedule/lock
-        API->>SSE: week_updated { schedule (status: 2) }
+        API->>SSE: week_updated { schedule (status: 2, revision) }
         SSE-->>Planner: weekStore.applySnapshot → "Menu's In!" shown
         SSE-->>Family: All clients see locked state
     end
@@ -199,84 +201,90 @@ sequenceDiagram
     rect rgb(220, 255, 220)
         Mom->>Home: Completes Cook's Mode for Monday
         Home->>API: POST /api/schedule/day/{monday}/validate { status: 2 }
-        API->>SSE: slot_updated { date: Monday, recipe, status: 2 }
-        SSE-->>Home: todayStore.applyServerUpdate → CookedSuccessCard (all members)
+        API->>SSE: slot_updated { date: Monday, recipe, status: 2, revision }
+        SSE-->>Home: weekStore.applySlotUpdate → CookedSuccessCard (all members)
         SSE-->>Planner: weekStore.applySlotUpdate → Monday shows cooked state
     end
 ```
 
 ---
 
-## `connected` Event — Store Seeding
+## `connected` Event — Revision-Ordered Store Seeding
 
-When the SSE connection is established (or re-established after a disconnect), the server sends a `connected` event with the current week 0 snapshot.
+When the SSE connection is established (or re-established after a disconnect), the server sends a `connected` event with the current week 0 snapshot stamped with the server's persisted `revision`.
 
 ```
 event: connected
-data: { "type": "connected", "schedule": { "weekOffset": 0, "locked": false, "status": 0, "days": [...] } }
+data: { "type": "connected", "schedule": { "weekOffset": 0, "revision": 12, "locked": false, "status": 0, "days": [...] }, "demoGeneration": "..." }
 ```
 
 **Handler in `useScheduleStream`:**
 
 ```typescript
-source.addEventListener('connected', (e) => {
-  const { schedule } = JSON.parse(e.data);
-  useWeekStore.getState().applySnapshot(schedule);
-  useTodayStore.getState().offerToday(schedule);
+source.addEventListener('connected', (e: MessageEvent) => {
+  const { schedule, demoGeneration } = JSON.parse(e.data);
+  // demoSession generation checks omitted for brevity
+  const weekState = useWeekStore.getState();
+  const connectedWeek = absoluteMonday(schedule?.weekStartDate);
+  const selectedWeek = absoluteMonday(weekState.weekStartDate);
+  weekState.applySnapshot(schedule);
+  if (connectedWeek && selectedWeek && connectedWeek !== selectedWeek) {
+    void weekState.sync();
+  }
 });
 ```
 
-**Why `offerToday` instead of clearing guards:** We no longer clear optimistic guards on every reconnect so brief reconnects do not cause UI jitter; `offerToday` applies authoritative server state when no active optimistic write guard blocks it.
+**Why `applySnapshot` updates `pinnedCurrentWeek` without clobbering optimistic work:** `applySnapshot` rejects older frames via `isStaleRevision(schedule.revision, acceptedRevision)` and defers updates while `hasPendingMutationsForWeek` or `plannerStore.isDragActive` is true, updating both `pinnedCurrentWeek` (for Home/Today) and `schedule` (when `weekStartDate` matches) cleanly.
 
-**Limitation:** The `connected` snapshot covers `weekOffset=0` only. If the user is viewing week 1 on the planner, the `connected` event does not update their view. The planner's `init(weekOffset)` REST fetch is the source of truth for non-zero weeks. SSE `slot_updated` events keep week 1 current after that initial fetch.
+**Limitation:** The `connected` snapshot covers `weekOffset=0` only. If the user is viewing week 1 on the planner, `applySnapshot` updates `pinnedCurrentWeek` for week 0 without replacing the displayed week 1 `schedule`, and triggers `weekState.sync()` so week 1 stays fresh on reconnect.
 
 ---
 
 ## `applySnapshot` — Smart Defaults Preservation (BS-9)
 
-When `applySnapshot` is called (on `connected` or `week_updated`), it must not clobber pending smart-default slots:
+When `applySnapshot` is called (on `bootstrap`, `connected`, or `week_updated`), it validates `schedule.revision`, updates `acceptedRevision` and `pinnedCurrentWeek`, defers during active drags or `pendingMutations`, and preserves pending smart-default slots:
 
 ```typescript
-applySnapshot(schedule: ScheduleDays) {
-  const prev = get().schedule;
-  const next = buildScheduleDays(schedule);
+const mergedDays = buildScheduleDays(schedule, undefined, get().schedule);
+const prev = get().schedule;
 
-  // Preserve _isPending metadata for slots where:
-  // - the current store has _isPending=true
-  // - the reconnect snapshot has no recipe for that date
-  for (const day of next) {
-    const prevDay = prev.find(d => d.date === day.date);
-    if (prevDay?._isPending && !day.recipe) {
-      day._isPending = prevDay._isPending;
-      day._voteCount = prevDay._voteCount;
-      day._unanimousVote = prevDay._unanimousVote;
-    }
+const preserved = mergedDays.map((day) => {
+  if (day.recipe || day.status === 3) return day;
+  const prevDay = prev.find((p) => p.date === day.date);
+  if (
+    prevDay?._isPending &&
+    nextStatus !== 2 &&
+    previousRound === (schedule.votingRoundId ?? null)
+  ) {
+    return {
+      ...day,
+      recipe: prevDay.recipe,
+      _isPending: prevDay._isPending,
+      _voteCount: prevDay._voteCount,
+      _unanimousVote: prevDay._unanimousVote,
+    };
   }
-
-  set({ schedule: next, optimisticWriteAt: null });
-  usePlannerStore.getState().setGroceryState(schedule.groceryState ?? {});
-}
+  return day;
+});
 ```
 
-This prevents the pending-slot flicker that would otherwise occur every time a `week_updated` event arrives while smart defaults are displayed.
+This prevents pending-slot flicker whenever a `week_updated` event arrives while smart defaults are displayed.
 
 ---
 
-## `applySlotUpdate` — Pre-Init Guard (BS-2)
+## `applySlotUpdate` — Revision & Target Week Guards
 
-If `applySlotUpdate` is called before `weekStore.init()` has run (i.e. `schedule` is `[]`), the event is silently dropped:
+`applySlotUpdate` first ignores events where `isStaleRevision(revision, acceptedRevision)` is true, advances `acceptedRevision`, updates `pinnedCurrentWeek` when the date belongs to the current week (or matches `calendar.today`), and updates `schedule` only if `date` exists in the currently displayed week:
 
 ```typescript
-applySlotUpdate({ date, recipe, status }) {
-  const { schedule } = get();
-  if (schedule.length === 0) return; // pre-init guard — connected event will seed correctly
-  const inCurrentWeek = schedule.some(d => d.date === date);
-  if (!inCurrentWeek) return;
-  // ... apply update
+applySlotUpdate({ date, recipe, status, nonCooking, occurrenceId, preparation, revision }) {
+  if (isStaleRevision(revision, get().acceptedRevision)) return;
+  // Advance acceptedRevision, update pinnedCurrentWeek if inPinnedWeek || isToday,
+  // and update displayed schedule if date matches a slot in state.schedule.
 }
 ```
 
-The `WeekStoreInitializer` component (mounted at layout level) calls `init(0)` on app load to ensure `schedule` is never `[]` when the first SSE events arrive.
+`AppShellBootstrap` mounts at the layout level and seeds `weekStore` immediately via `GET /api/bootstrap`, while `applySlotUpdate` updates `pinnedCurrentWeek` for today even before the Planner page is visited.
 
 ---
 
@@ -284,41 +292,41 @@ The `WeekStoreInitializer` component (mounted at layout level) calls `init(0)` o
 
 The planner lets users navigate between weeks. SSE must work correctly for any week the user is viewing.
 
-| User is viewing | SSE event arrives for | `applySlotUpdate` result                          |
-| --------------- | --------------------- | ------------------------------------------------- |
-| Week 0          | Week 0 date           | ✅ Applied — date is in loaded schedule           |
-| Week 0          | Week 1 date           | ✅ Silently ignored — date not in loaded schedule |
-| Week 1          | Week 1 date           | ✅ Applied — `init(1)` loaded week 1 dates        |
-| Week 1          | Week 0 date           | ✅ Silently ignored — date not in loaded schedule |
+| User is viewing | SSE event arrives for | `applySlotUpdate` result                                                   |
+| --------------- | --------------------- | -------------------------------------------------------------------------- |
+| Week 0          | Week 0 date           | ✅ Applied — `schedule` and `pinnedCurrentWeek` update                     |
+| Week 0          | Week 1 date           | ✅ Ignored on `schedule` (and does not alter `pinnedCurrentWeek`)          |
+| Week 1          | Week 1 date           | ✅ Applied to `schedule` (`init(1)` loaded week 1 dates)                   |
+| Week 1          | Week 0 date           | ✅ Ignored on displayed `schedule`; `pinnedCurrentWeek` (Today) stays live |
 
-**No special handling needed in `useScheduleStream`.** All `slot_updated` events are passed to `weekStore.applySlotUpdate` unconditionally. The `inCurrentWeek` guard in the store is the correct filter.
+**No special handling needed in `useScheduleStream`.** All `slot_updated` events are passed to `weekStore.applySlotUpdate` unconditionally.
 
-**`week_updated` events** always carry a full snapshot. `applySnapshot` replaces the entire schedule — this is correct for lock and voting-open events, which affect the whole week regardless of which week the user is viewing. If the user is on week 1 and a week 0 `week_updated` fires, the snapshot will contain week 0 dates, and `applySlotUpdate`'s guard will correctly ignore subsequent week 0 events.
+**`week_updated` events** always carry a full snapshot. `applySnapshot` updates `pinnedCurrentWeek` if the snapshot matches `calendar.currentWeekStartDate` and only replaces `schedule` when `monday === get().weekStartDate`. If the user is viewing week 1 when a week 0 `week_updated` arrives, week 1 stays visible on the Planner while `pinnedCurrentWeek` updates in the background for Home.
 
-> **Documented gap:** `week_updated` events are currently scoped to `weekOffset=0`. A lock or voting-open on week 1 does not push a `week_updated` for week 1. The planner's `init(1)` REST fetch is the source of truth for week 1 status changes. This is acceptable for the current single-family use case and is documented here as the intended behaviour.
+> **Documented gap:** `week_updated` events are currently scoped to `weekOffset=0`. A lock or voting-open on week 1 does not push a `week_updated` for week 1. The planner's `init(1)` / `sync()` REST fetch is the source of truth for week 1 status changes. This is acceptable for the current single-family use case and is documented here as the intended behaviour.
 
 ---
 
 ## Store Update Summary
 
-| SSE event                  | `weekStore`                | `todayStore`                   | `discoveryStore`       | Other stores                                            |
-| -------------------------- | -------------------------- | ------------------------------ | ---------------------- | ------------------------------------------------------- |
-| `connected`                | `applySnapshot`            | `offerToday`                   | —                      | —                                                       |
-| `slot_updated`             | `applySlotUpdate`          | `applyServerUpdate` (if today) | —                      | —                                                       |
-| `week_updated`             | `applySnapshot`            | `offerToday` (week 0)          | —                      | —                                                       |
-| `vote_updated`             | `applyVoteUpdate`          | —                              | `applyVoteUpdate`      | —                                                       |
-| `voting_session_updated`   | —                          | —                              | updates session state  | —                                                       |
-| `smart_defaults_updated`   | `applySmartDefaultsUpdate` | —                              | —                      | —                                                       |
-| `fill_the_gap_invalidated` | —                          | —                              | `invalidateFillTheGap` | —                                                       |
-| `grocery_updated`          | `applyGrocerySnapshot`     | —                              | —                      | `refreshGroceries()`                                    |
-| `grocery_extras_updated`   | —                          | —                              | —                      | refreshes week grocery extras                           |
-| `capture_step_updated`     | —                          | —                              | —                      | `captureStore.hydrate()`                                |
-| `recipe_ready`             | —                          | —                              | —                      | `gotoStore.markReady`, `captureStore.hydrate()`         |
-| `recipe_failed`            | —                          | —                              | —                      | `captureStore.hydrate()`                                |
-| `recipe_searchable`        | —                          | —                              | —                      | `captureStore.hydrate()`, refreshes library search      |
-| `recipe_enriched`          | —                          | —                              | —                      | `captureStore.hydrate()`                                |
-| `recipe_enrichment_failed` | —                          | —                              | —                      | `captureStore.hydrate()`                                |
-| `demo_reset`               | resets / reloads           | resets / reloads               | resets / reloads       | resets volatile client state to new `X-Demo-Generation` |
+| SSE event                  | `weekStore` (Planner + Tonight)               | `discoveryStore`       | Other stores                                                                 |
+| -------------------------- | --------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------- |
+| `connected`                | `applySnapshot` (+ `sync()` if `offset !== 0`) | `setConnected(true)`   | `demoSession.observe`                                                        |
+| `slot_updated`             | `applySlotUpdate` (both `schedule` & pinned)  | —                      | `searchPromotionStore.invalidate()`                                          |
+| `week_updated`             | `applySnapshot`                               | —                      | `searchPromotionStore.invalidate()`, `ingredientProjectionUpdate`          |
+| `vote_updated`             | `applyVoteUpdate`                             | `applyVoteUpdate`      | —                                                                            |
+| `voting_session_updated`   | —                                             | `applySession`         | —                                                                            |
+| `smart_defaults_updated`   | `applySmartDefaultsUpdate` (when no session)  | `refreshSession`       | —                                                                            |
+| `fill_the_gap_invalidated` | —                                             | `invalidateFillTheGap` / `invalidateAllSuggestions` | `searchPromotionStore.invalidate()` |
+| `grocery_updated`          | `applyGrocerySnapshot`                        | —                      | `refreshGroceries()`                                                         |
+| `grocery_extras_updated`   | `applyGroceryExtrasUpdate` / `refreshGroceries` | —                    | —                                                                            |
+| `capture_step_updated`     | —                                             | —                      | `captureStore.hydrate({ silent: true })` (coalesced)                         |
+| `recipe_ready`             | —                                             | `markPendingDiscoveryMembers` | `gotoStore.markReady`, `captureStore.hydrate({ silent: true })`       |
+| `recipe_failed`            | —                                             | —                      | `captureStore.removePending`, `captureStore.hydrate({ silent: true })`       |
+| `recipe_searchable`        | —                                             | —                      | `captureStore.hydrate({ silent: true })`, refreshes library search           |
+| `recipe_enriched`          | —                                             | —                      | `captureStore.hydrate({ silent: true })`                                     |
+| `recipe_enrichment_failed` | —                                             | —                      | `captureStore.hydrate({ silent: true })`                                     |
+| `demo_reset`               | `resetRevisionBaseline`                       | resets / reloads       | resets volatile client state to new `X-Demo-Generation`                      |
 
 ---
 

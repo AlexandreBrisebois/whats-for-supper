@@ -1,13 +1,13 @@
 # Flow: Recipe Selection → Home Page (Tonight's Supper)
 
-> ✅ **Updated for `home-command-center-hardening`.**
+> ✅ **Updated for unified `AppShellBootstrap` & `weekStore`.**
 >
-> This document reflects the corrected implementation:
+> This document reflects the current implementation:
 >
-> - `todayStore` owns all today-scoped recipe and status state — `HomeCommandCenter` holds no local state for these.
-> - Optimistic writes go through `todayStore.assignRecipe()`, which sets `currentRecipe` and `optimisticWriteAt` synchronously before firing the network call.
-> - `router.refresh()` is **not** called from any action handler. Re-hydration happens via background `sync()` with a 20-second optimistic write protection window.
-> - The "Race path" (grey card flash) is historical — it was resolved in `863451d` and is now fully superseded by the todayStore architecture.
+> - Unified `weekStore` ([`pwa/src/store/weekStore.ts`](../../../pwa/src/store/weekStore.ts)) owns all schedule and today-scoped supper state (`pinnedCurrentWeek` + `selectTodayState`).
+> - Optimistic writes go through `weekStore.assignTonightRecipe()` (on Home) or `weekStore.assignRecipe()` (on Planner), registering a `pendingMutations` guard and updating `pinnedCurrentWeek` and `schedule` synchronously before firing the network call.
+> - `router.refresh()` is **not** called from any action handler. Re-hydration happens through `GET /api/bootstrap` (`AppShellBootstrap`), SSE updates, and background `sync()` / `syncToday()` ordered by persisted `scheduleRevision`.
+> - The "Race path" (grey card flash) is historical — resolved in `863451d` and superseded by `weekStore` + `scheduleRevision`.
 >
 > Historical context (pre-fix race condition) is preserved in the [Historical Race Path](#historical-race-path) section below.
 
@@ -17,7 +17,7 @@ Historical ADR 033 (`033-recipe-readiness-as-recipe-domain-concern.md`, in Git h
 
 ## Sequence Diagram — Current Implementation
 
-Two selection paths are shown: Quick Find (from pivot card) and "Make This Tonight" (GOTO confirm).
+Two selection paths are shown: Quick Find (from pivot card) and "Make This Tonight" (GOTO confirm), plus Planner assignment for today.
 
 ```mermaid
 sequenceDiagram
@@ -26,20 +26,19 @@ sequenceDiagram
     actor User
     participant PivotCard as TonightPivotCard
     participant HCC as HomeCommandCenter
-    participant Store as todayStore
+    participant Store as weekStore
     participant QFM as QuickFindModal
     participant Planner as planner/page.tsx
     participant MenuCard as TonightMenuCard
     participant Backend as Backend API
 
-    %% ─── HOME PAGE LOAD ───────────────────────────────────────────────────────
+    %% ─── SHELL BOOTSTRAP ──────────────────────────────────────────────────────
     rect rgb(230, 240, 255)
-        note over HCC,Backend: SSR — home/page.tsx executes on server
-        HCC->>Backend: GET /api/schedule?weekOffset=0
-        Backend-->>HCC: ScheduleDays
-        HCC->>Store: init(todaysRecipe, todayStatus)
-        note over Store: sets currentRecipe + status; clears optimisticWriteAt
-        HCC->>Store: sync()  ← background, non-blocking
+        note over Store,Backend: Client shell bootstrap (AppShellBootstrap)
+        Store->>Backend: GET /api/bootstrap
+        Backend-->>Store: BootstrapDto (currentWeek with revision)
+        Store->>Store: hydrateFromBootstrap(currentWeek)
+        note over Store: sets pinnedCurrentWeek, schedule & acceptedRevision
     end
 
     HCC->>PivotCard: render — no recipe tonight
@@ -55,12 +54,13 @@ sequenceDiagram
         QFM->>User: show recipe carousel
         User->>QFM: taps "Select" on a recipe
         QFM->>HCC: onSelect(recipe)
-        HCC->>Store: assignRecipe({ id, name, image })
-        note over Store: currentRecipe set + optimisticWriteAt = Date.now() synchronously
-        Store->>HCC: (subscription) currentRecipe populated
+        HCC->>Store: assignTonightRecipe({ id, name, image })
+        note over Store: pendingMutations guard + optimistic pinnedCurrentWeek update
+        Store->>HCC: (subscription) selectTodayState().currentRecipe populated
         HCC->>MenuCard: TonightMenuCard renders immediately ✅
         Store->>Backend: POST /api/schedule/assign  ← background
-        Backend-->>Store: 200 OK
+        Backend-->>Store: 200 OK (ScheduleDays with next revision)
+        note over Store: pendingMutations settled + acceptedRevision advanced
     end
 
     %% ─── PATH B: MAKE THIS TONIGHT (GOTO) ─────────────────────────────────────
@@ -68,24 +68,23 @@ sequenceDiagram
         note over User,PivotCard: Path B — "Make This Tonight" from pivot card
         User->>PivotCard: taps "Make This Tonight"
         PivotCard->>HCC: onConfirmGoto()
-        HCC->>Store: assignRecipe({ id: gotoRecipeId, name: gotoDescription, image: gotoImageUrl })
-        note over Store: currentRecipe set + optimisticWriteAt = Date.now() synchronously
-        Store->>HCC: (subscription) currentRecipe populated
+        HCC->>Store: assignTonightRecipe({ id: gotoRecipeId, name: gotoDescription, image: gotoImageUrl })
+        note over Store: pendingMutations guard + optimistic pinnedCurrentWeek update
+        Store->>HCC: (subscription) selectTodayState().currentRecipe populated
         HCC->>MenuCard: TonightMenuCard renders immediately ✅
         Store->>Backend: POST /api/schedule/assign  ← background
-        Backend-->>Store: 200 OK
+        Backend-->>Store: 200 OK (ScheduleDays with next revision)
     end
 
     %% ─── PATH C: PLANNER ASSIGNMENT FOR TODAY ─────────────────────────────────
     rect rgb(240, 230, 255)
         note over Planner,Store: Path C — recipe assigned from planner for today's slot
         User->>Planner: selects recipe for today in planner
-        Planner->>Planner: optimistic local state update
-        Planner->>Store: useTodayStore.getState().assignRecipe({ id, name, image })
-        note over Store: currentRecipe set + optimisticWriteAt = Date.now() synchronously
-        Store->>HCC: (subscription) currentRecipe populated — no navigation needed ✅
-        Planner->>Backend: POST /api/schedule/assign  ← background
-        Backend-->>Planner: 200 OK
+        Planner->>Store: useWeekStore.getState().assignRecipe(dayIndex, { id, name, image })
+        note over Store: pendingMutations guard + both schedule & pinnedCurrentWeek updated synchronously
+        Store->>HCC: (subscription) selectTodayState().currentRecipe populated — no navigation needed ✅
+        Store->>Backend: POST /api/schedule/assign  ← background
+        Backend-->>Store: 200 OK (ScheduleDays with next revision)
     end
 ```
 
@@ -93,27 +92,27 @@ sequenceDiagram
 
 ## Optimistic Write Summary
 
-| Step                                  | Actor              | State after                                                                           |
-| ------------------------------------- | ------------------ | ------------------------------------------------------------------------------------- |
-| User selects recipe                   | User               | —                                                                                     |
-| `todayStore.assignRecipe(recipe)`     | HCC / Planner      | `currentRecipe` populated, `optimisticWriteAt` set — Menu Card shown immediately ✅   |
-| `POST /api/schedule/assign` fires     | Store (background) | Request in flight                                                                     |
-| `POST /api/schedule/assign` completes | Store              | `optimisticWriteAt` remains set for 20-second protection window                       |
-| `sync()` runs (background)            | Store              | Skips `currentRecipe` update if within 20-second window; updates after window expires |
+| Step                                  | Actor                | State after                                                                                      |
+| ------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| User selects recipe                   | User                 | —                                                                                                |
+| `assignTonightRecipe` / `assignRecipe` | `weekStore`          | `pinnedCurrentWeek` & `schedule` updated, `pendingMutations` active — Menu Card shown immediately ✅ |
+| `POST /api/schedule/assign` fires     | `weekStore` (bg)     | Concurrent SSE/sync snapshots defer into `deferredWeekSnapshot`                                  |
+| `POST /api/schedule/assign` completes | `weekStore`          | `pendingMutations` settles, `acceptedRevision` advances, deferred snapshots reconcile cleanly    |
+| `sync()` / `syncToday()` runs         | `weekStore` (bg)     | Ignores stale revisions (`revision < acceptedRevision`) and defers while mutations are active    |
 
 ---
 
-## Background Sync — Optimistic Write Protection
+## Background Sync — Optimistic Write & Revision Protection
 
-`todayStore.sync()` reconciles local state with the server schedule. It is called on mount (non-blocking) and does not block the UI.
+`weekStore.sync()` / `syncToday()` reconcile local state with the server schedule without blocking the UI:
 
-| `optimisticWriteAt` | Elapsed since write | Sync behaviour                             |
-| ------------------- | ------------------- | ------------------------------------------ |
-| `null`              | —                   | Always update `currentRecipe` from server  |
-| set                 | < 20 000 ms         | Skip update — protect the optimistic write |
-| set                 | ≥ 20 000 ms         | Update `currentRecipe` from server         |
+| Condition | Sync / SSE behaviour |
+| --- | --- |
+| `isStaleRevision(revision, acceptedRevision)` | Silently ignore stale snapshot/event |
+| `hasPendingMutationsForWeek(...)` or `isDragActive` | Defer incoming `applySnapshot` into `deferredWeekSnapshot`; keep optimistic state until HTTP settles |
+| Clean & `revision >= acceptedRevision` | Advance `acceptedRevision` and update `pinnedCurrentWeek` / `schedule` from server |
 
-This replaces the old `router.refresh()` + `pendingConfirmRef` pattern. There is no longer a gap between the optimistic write and the server confirmation during which a background fetch could clobber the recipe.
+This replaces both the legacy `router.refresh()` + `pendingConfirmRef` pattern and wall-clock `optimisticWriteAt` windows.
 
 ---
 
