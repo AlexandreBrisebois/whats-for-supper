@@ -1731,12 +1731,14 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
       expectedOccurrenceId: captured.occurrenceId,
       recipeId: MOCK_IDS.RECIPE_LASAGNA,
     });
-    const prepared = page.getByRole('button', { name: /Already prepared/ });
-    await expect(prepared).toContainText('Prepared Monday, May 4');
+    const cookedCard = page.getByTestId('cooked-success-card');
+    await expect(cookedCard).toBeVisible();
+    await expect(page.getByTestId('preparation-status')).toHaveCount(0);
     await expect.poll(() => cookedReconnects, { timeout: 10_000 }).toBeGreaterThan(0);
-    await expect(prepared).toBeVisible();
+    await expect(cookedCard).toBeVisible();
     await page.reload();
-    await expect(prepared).toContainText('Prepared Monday, May 4');
+    await expect(cookedCard).toBeVisible();
+    await expect(page.getByTestId('preparation-status')).toHaveCount(0);
     const persisted = await page.evaluate(
       async () => (await (await fetch('/api/schedule?weekOffset=0')).json()).data.days[0]
     );
@@ -1744,13 +1746,16 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
     expect(persisted.occurrenceId).toBe(captured.occurrenceId);
     expect(persisted.recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
     expect(persisted.preparation.preparedOn).toBe(today);
-    await prepared.click();
+    await page.getByTestId('cooked-success-dismiss').click();
+    const compactBadge = page.getByTestId('cooked-compact-badge');
+    await expect(compactBadge).toBeVisible();
+    await compactBadge.click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Mark recipe as cooked', exact: true })
     ).toHaveCount(0);
     await page.getByTestId('close-cooks-mode').click();
-    await expect(prepared).toBeVisible();
+    await expect(compactBadge).toBeVisible();
     expect(preparations).toHaveLength(1);
     await expect(page).toHaveURL(/\/home$/);
   });
