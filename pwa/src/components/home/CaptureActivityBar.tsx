@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertCircle, ChevronRight, Sparkles } from 'lucide-react';
 import { CaptureActivitySheet } from './CaptureActivitySheet';
 import { useCaptureStore } from '@/store/captureStore';
@@ -12,12 +12,7 @@ export function CaptureActivityBar() {
   const { locale } = useLocale();
   const activityItems = useCaptureStore((s) => s.activityItems);
   const pendingRecipes = useCaptureStore((s) => s.pendingRecipes);
-  const hydrate = useCaptureStore((s) => s.hydrate);
   const [sheetOpen, setSheetOpen] = useState(false);
-
-  useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
 
   const items = useMemo<CaptureActivityItem[]>(() => {
     const serverRecipeIds = new Set(

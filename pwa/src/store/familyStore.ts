@@ -33,10 +33,20 @@ interface FamilyState {
   familySettings: Record<string, unknown>;
   gotoMembershipVersion: number;
   gotoLoaded: boolean;
+  activeGoto: GoToItem | null;
+  activeGotoChecked: boolean;
   aisleOrder: GrocerySection[];
   aisleOrderLoaded: boolean;
 
   setFamilyMembers: (members: FamilyMember[]) => void;
+  beginBootstrap: () => void;
+  hydrateFromBootstrap: (payload: {
+    currentMemberId: string | null;
+    familyMembers: FamilyMember[];
+    activeGoto: GoToItem | null;
+    activeGotoChecked: boolean;
+  }) => void;
+  endBootstrapError: () => void;
   selectFamilyMember: (id: string | null) => Promise<void>;
   addMember: (name: string) => Promise<FamilyMember | null>;
   updateMember: (id: string, name: string) => Promise<void>;
@@ -77,10 +87,33 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
   familySettings: {},
   gotoMembershipVersion: 0,
   gotoLoaded: false,
+  activeGoto: null,
+  activeGotoChecked: false,
   aisleOrder: [...DEFAULT_AISLE_ORDER],
   aisleOrderLoaded: false,
 
   setFamilyMembers: (members) => set({ familyMembers: members }),
+
+  beginBootstrap: () => {
+    if (!get().hasLoaded) {
+      set({ isLoading: true, error: null });
+    }
+  },
+
+  hydrateFromBootstrap: ({ currentMemberId, familyMembers, activeGoto, activeGotoChecked }) =>
+    set((state) => ({
+      familyMembers,
+      hasLoaded: true,
+      isLoading: false,
+      error: null,
+      activeGoto,
+      activeGotoChecked,
+      ...(currentMemberId && !state.selectedFamilyMemberId
+        ? { selectedFamilyMemberId: currentMemberId }
+        : {}),
+    })),
+
+  endBootstrapError: () => set({ isLoading: false }),
 
   selectFamilyMember: async (id) => {
     if (id) {
@@ -368,6 +401,6 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
 demoSession.subscribe(() => {
   if (demoSession.resetRequired) {
     gotoInFlight = null;
-    useFamilyStore.setState({ gotoLoaded: false });
+    useFamilyStore.setState({ gotoLoaded: false, activeGoto: null, activeGotoChecked: false });
   }
 });

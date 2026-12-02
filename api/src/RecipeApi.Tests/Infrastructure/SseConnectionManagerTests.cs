@@ -94,6 +94,61 @@ public class SseConnectionManagerTests
         Assert.Equal(expected, ReadBody(healthyBody));
     }
 
+    [Fact]
+    public async Task BroadcastAsync_DeliversToHealthyPeer_WithoutWaitingForStalledConnection()
+    {
+        var manager = new SseConnectionManager();
+        var firstEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var writeOrder = 0;
+
+        var streamA = new CoordinatedWriteStream(() => Interlocked.Increment(ref writeOrder), firstEntered, releaseFirst, secondCompleted);
+        var streamB = new CoordinatedWriteStream(() => Interlocked.Increment(ref writeOrder), firstEntered, releaseFirst, secondCompleted);
+
+        var ctxA = new DefaultHttpContext();
+        ctxA.Response.Body = streamA;
+        var ctxB = new DefaultHttpContext();
+        ctxB.Response.Body = streamB;
+
+        manager.AddConnection(ctxA.Response);
+        manager.AddConnection(ctxB.Response);
+
+        var payload = new { recipeId = Guid.NewGuid(), name = "Quick Chili" };
+        var broadcastTask = manager.BroadcastAsync("recipe_ready", payload);
+
+        await Task.WhenAll(firstEntered.Task, secondCompleted.Task).WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.False(broadcastTask.IsCompleted);
+
+        var expected = $"event: recipe_ready\ndata: {JsonSerializer.Serialize(payload)}\n\n";
+        var fastBody = streamA.CapturedText.Length > 0 ? streamA.CapturedText : streamB.CapturedText;
+        Assert.Equal(expected, fastBody);
+
+        releaseFirst.TrySetResult();
+        await broadcastTask.WaitAsync(TimeSpan.FromSeconds(3));
+
+        Assert.Equal(expected, streamA.CapturedText);
+        Assert.Equal(expected, streamB.CapturedText);
+    }
+
+    [Fact]
+    public async Task BroadcastAsync_SerializesConcurrentWritesPerConnection()
+    {
+        var manager = new SseConnectionManager();
+        var stream = new OverlapDetectingStream();
+        var ctx = new DefaultHttpContext();
+        ctx.Response.Body = stream;
+        manager.AddConnection(ctx.Response);
+
+        await Task.WhenAll(
+            manager.BroadcastAsync("recipe_ready", new { n = 1 }),
+            manager.BroadcastAsync("recipe_searchable", new { n = 2 }));
+
+        Assert.Equal(1, stream.MaxConcurrentWriters);
+        Assert.Contains("event: recipe_ready", stream.CapturedText);
+        Assert.Contains("event: recipe_searchable", stream.CapturedText);
+    }
+
     // ---------------------------------------------------------------------------
     // Helper: a stream that throws on every write (simulates disposed response)
     // ---------------------------------------------------------------------------
@@ -123,5 +178,123 @@ public class SseConnectionManagerTests
 
         public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
             => throw new ObjectDisposedException(nameof(ThrowingStream));
+    }
+
+    private sealed class CoordinatedWriteStream(
+        Func<int> claimOrder,
+        TaskCompletionSource firstEntered,
+        TaskCompletionSource releaseFirst,
+        TaskCompletionSource secondCompleted) : Stream
+    {
+        private readonly MemoryStream _buffer = new();
+
+        public string CapturedText
+        {
+            get
+            {
+                lock (_buffer)
+                {
+                    return Encoding.UTF8.GetString(_buffer.ToArray());
+                }
+            }
+        }
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override Task FlushAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var order = claimOrder();
+            if (order == 1)
+            {
+                firstEntered.TrySetResult();
+                await releaseFirst.Task.WaitAsync(cancellationToken);
+            }
+
+            lock (_buffer)
+            {
+                _buffer.Write(buffer.Span);
+            }
+
+            if (order == 2)
+            {
+                secondCompleted.TrySetResult();
+            }
+        }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            => WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+    }
+
+    private sealed class OverlapDetectingStream : Stream
+    {
+        private readonly MemoryStream _buffer = new();
+        private int _activeWriters;
+        private int _maxConcurrentWriters;
+
+        public int MaxConcurrentWriters => Volatile.Read(ref _maxConcurrentWriters);
+
+        public string CapturedText
+        {
+            get
+            {
+                lock (_buffer)
+                {
+                    return Encoding.UTF8.GetString(_buffer.ToArray());
+                }
+            }
+        }
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override Task FlushAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var concurrent = Interlocked.Increment(ref _activeWriters);
+            UpdateMax(concurrent);
+            try
+            {
+                await Task.Delay(25, cancellationToken);
+                lock (_buffer)
+                {
+                    _buffer.Write(buffer.Span);
+                }
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _activeWriters);
+            }
+        }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            => WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        private void UpdateMax(int candidate)
+        {
+            int current;
+            while (candidate > (current = Volatile.Read(ref _maxConcurrentWriters)))
+            {
+                if (Interlocked.CompareExchange(ref _maxConcurrentWriters, candidate, current) == current)
+                    break;
+            }
+        }
     }
 }

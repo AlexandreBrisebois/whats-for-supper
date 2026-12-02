@@ -27,28 +27,40 @@ public class SseConnectionManager
             entry.Lock.Dispose();
     }
 
-    public async Task BroadcastAsync(string eventType, object payload, string? excludeConnectionId = null)
+    public Task BroadcastAsync(string eventType, object payload, string? excludeConnectionId = null)
     {
         var data = JsonSerializer.Serialize(payload);
         var message = $"event: {eventType}\ndata: {data}\n\n";
         var bytes = Encoding.UTF8.GetBytes(message);
 
+        var deliveries = new List<Task>();
         foreach (var (id, entry) in _connections)
         {
             if (id == excludeConnectionId) continue;
+            deliveries.Add(SendToConnectionAsync(id, entry, bytes));
+        }
 
+        return Task.WhenAll(deliveries);
+    }
+
+    private async Task SendToConnectionAsync(string id, (HttpResponse Response, SemaphoreSlim Lock) entry, byte[] bytes)
+    {
+        var acquired = false;
+        try
+        {
             await entry.Lock.WaitAsync();
-            try
-            {
-                await entry.Response.Body.WriteAsync(bytes);
-                await entry.Response.Body.FlushAsync();
-            }
-            catch
-            {
-                // Client disconnected or response disposed — remove immediately (do not defer) (BS-6)
-                RemoveConnection(id);
-            }
-            finally
+            acquired = true;
+            await entry.Response.Body.WriteAsync(bytes);
+            await entry.Response.Body.FlushAsync();
+        }
+        catch
+        {
+            // Client disconnected or response disposed — remove immediately (do not defer) (BS-6)
+            RemoveConnection(id);
+        }
+        finally
+        {
+            if (acquired)
             {
                 // Guard: semaphore may already be disposed if RemoveConnection was called above
                 try { entry.Lock.Release(); } catch (ObjectDisposedException) { }

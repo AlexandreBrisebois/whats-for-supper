@@ -28,9 +28,11 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
           test.setTimeout(60_000);
           const schedule = builders.scheduleDays();
           const today = schedule.days.find((day) => day.date === toDateStr(currentMonday()))!;
-          today.recipe = null;
-          today.status = 3;
-          Object.assign(today, { nonCooking: { kind: 'mystery', customLabel: null } });
+          today.recipe = builders.scheduleRecipe({
+            id: MOCK_IDS.RECIPE_LASAGNA,
+            name: 'Planned Supper',
+          });
+          today.status = 0;
           await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
           await page.route(
             (url) => url.pathname === '/api/schedule',
@@ -54,6 +56,25 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
           });
           await page.setViewportSize({ width: 320, height: 568 });
           await page.goto('/home');
+          await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
+          // Transition Today from planned to Mystery without a loaded active Go-To check
+          today.recipe = null;
+          today.status = 3;
+          Object.assign(today, { nonCooking: { kind: 'mystery', customLabel: null } });
+          await page.evaluate((date) => {
+            const source = (window as unknown as { __sseSource?: EventSource }).__sseSource;
+            source?.dispatchEvent(
+              new MessageEvent('slot_updated', {
+                data: JSON.stringify({
+                  type: 'slot_updated',
+                  date,
+                  recipe: null,
+                  status: 3,
+                  nonCooking: { kind: 'mystery', customLabel: null },
+                }),
+              })
+            );
+          }, today.date);
           await expect(page.getByTestId('mystery-availability')).toHaveText(
             appLocale === 'fr' ? 'Vérification de votre GOTO…' : 'Checking your GOTO…'
           );

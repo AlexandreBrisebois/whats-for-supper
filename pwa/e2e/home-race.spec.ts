@@ -221,3 +221,68 @@ test('ready Go-To shows tonight’s recipe before assignment responds and retain
     await page.unrouteAll({ behavior: 'wait' });
   }
 });
+
+test.describe('Shell bootstrap network budget', () => {
+  test('/home load issues 1 GET /api/bootstrap + 1 /api/stream with 0 redundant startup calls, and /planner reuses week 0', async ({
+    page,
+  }) => {
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
+    await setupCommonRoutes(page, undefined, { sseMode: 'connected-once' });
+
+    const apiPaths: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith('/api/')) {
+        apiPaths.push(`${request.method()} ${url.pathname}`);
+      }
+    });
+
+    await page.goto('/home');
+    await expect(page.getByTestId('tonight-pivot-card')).toBeVisible({ timeout: 10000 });
+    await expect.poll(() => apiPaths.filter((entry) => entry === 'GET /api/stream').length).toBe(1);
+
+    expect(apiPaths.filter((entry) => entry === 'GET /api/bootstrap')).toHaveLength(1);
+    expect(apiPaths.filter((entry) => entry === 'GET /api/stream')).toHaveLength(1);
+
+    const forbiddenStartup = [
+      'GET /api/health',
+      'GET /api/family',
+      'GET /api/family/me',
+      'GET /api/feature-flags',
+      'GET /api/captures/activity',
+      'GET /api/discovery/session',
+      'GET /api/discovery/categories',
+      'GET /api/goto/active',
+      'GET /api/schedule',
+    ];
+    for (const forbidden of forbiddenStartup) {
+      expect(apiPaths).not.toContain(forbidden);
+    }
+
+    // Navigating to /planner at offset 0 renders loaded week-zero bootstrap state immediately
+    // without waiting on weekStore.init(0) / ensureCalendar().
+    let releaseSchedule!: () => void;
+    const scheduleGate = new Promise<void>((resolve) => {
+      releaseSchedule = resolve;
+    });
+    const initScheduleRequests: string[] = [];
+    await page.route(
+      (url) => url.pathname === '/api/schedule',
+      async (route) => {
+        const url = new URL(route.request().url());
+        if (!url.searchParams.has('referenceWeekStartDate')) {
+          initScheduleRequests.push(route.request().url());
+        }
+        await scheduleGate;
+        await route.fallback();
+      }
+    );
+    try {
+      await page.getByTestId('nav-item-planner').first().click();
+      await expect(page.getByTestId('day-card-0')).toBeVisible({ timeout: 10000 });
+      expect(initScheduleRequests).toEqual([]);
+    } finally {
+      releaseSchedule();
+    }
+  });
+});

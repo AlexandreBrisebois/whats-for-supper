@@ -36,9 +36,13 @@ vi.mock('@/hooks/useScheduleStream', () => ({
   useScheduleStream: () => undefined,
 }));
 
-vi.mock('@/components/WeekStoreInitializer', () => ({
-  WeekStoreInitializer: () => null,
-}));
+vi.mock('@/components/AppShellBootstrap', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/AppShellBootstrap')>();
+  return {
+    ...actual,
+    AppShellBootstrap: () => null,
+  };
+});
 
 vi.mock('@/store/libraryStore', () => ({
   useLibraryStore: {},

@@ -39,6 +39,8 @@ const mocks = vi.hoisted(() => ({
   removeDelete: vi.fn().mockResolvedValue(undefined),
   validatePost: vi.fn().mockResolvedValue(undefined),
   loadActiveGoTo: vi.fn().mockResolvedValue(null),
+  activeGoto: null as any,
+  activeGotoChecked: false,
   currentRecipe: null as any,
   occurrenceId: 'saved-today' as string | null,
   todayStatus: 0 as 0 | 2 | 3,
@@ -325,6 +327,8 @@ vi.mock('@/store/familyStore', () => ({
       selectedFamilyMemberId: 'member-1',
       loadSetting: mocks.loadSetting,
       loadActiveGoTo: mocks.loadActiveGoTo,
+      activeGoto: mocks.activeGoto,
+      activeGotoChecked: mocks.activeGotoChecked,
       loadGoTo: vi.fn().mockResolvedValue({ items: [] }),
       saveGoTo: vi.fn().mockResolvedValue(undefined),
       familySettings: {},
@@ -463,6 +467,8 @@ describe('HomeCommandCenter', () => {
     mocks.calendarFailure = false;
     mocks.calendarWait = null;
     mocks.loadActiveGoTo.mockResolvedValue(null);
+    mocks.activeGoto = null;
+    mocks.activeGotoChecked = false;
     mocks.saveRecoveryRecipe.mockReset().mockResolvedValue(undefined);
     mocks.readSchedule.mockReset().mockImplementation(async () => ({
       days: [{ date: mocks.todayString, status: 0, recipe: { id: 'replacement-recipe' } }],
@@ -1668,4 +1674,25 @@ it('skips loadActiveGoTo when Tonight already has a planned, cooked, or non-Myst
   mocks.nonCooking = null;
   skippedView.rerender(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
   await waitFor(() => expect(mocks.loadActiveGoTo).toHaveBeenCalledTimes(1));
+});
+
+it('does not call sync or loadActiveGoTo on mount when bootstrap already hydrated Tonight and active Go-To', async () => {
+  vi.clearAllMocks();
+  mocks.currentRecipe = null;
+  mocks.todayStatus = 0;
+  mocks.nonCooking = null;
+  mocks.activeGoto = {
+    recipeId: 'goto-recipe',
+    description: 'Bootstrap GOTO',
+    status: 'ready',
+  };
+  mocks.activeGotoChecked = true;
+  mocks.sync.mockClear();
+  mocks.loadActiveGoTo.mockClear();
+
+  render(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
+  await Promise.resolve();
+
+  expect(mocks.sync).not.toHaveBeenCalled();
+  expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
 });

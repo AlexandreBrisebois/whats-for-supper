@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { requestPortionsDeparture } from '@/lib/planner/portionsNavigation';
@@ -9,7 +9,6 @@ import type { Route } from 'next';
 
 import { ROUTES } from '@/lib/constants/routes';
 import { useDiscoveryStore } from '@/store/discoveryStore';
-import { getCategories } from '@/lib/api/discovery';
 import { absoluteMonday } from '@/lib/deployment-calendar';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useFamily } from '@/hooks/useFamily';
@@ -38,17 +37,8 @@ export function Navigation({ className = '' }: NavigationProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { locale } = useLocale();
-  const {
-    hasPendingCards,
-    discoveryStack,
-    session,
-    sessionStatus,
-    setHasPendingCards,
-    refreshSession,
-    handoffTurnCompleted,
-  } = useDiscoveryStore();
+  const { hasPendingCards, discoveryStack, session, handoffTurnCompleted } = useDiscoveryStore();
   const { familyMembers, selectedMember, selectedFamilyMemberId, selectFamilyMember } = useFamily();
-  const checkedCategoriesKeyRef = useRef<string | null>(null);
   const handoffLock = useHandoffLock();
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [isReturning, setIsReturning] = useState(false);
@@ -56,8 +46,14 @@ export function Navigation({ className = '' }: NavigationProps) {
 
   const converged = session?.phase === 'converged' && Boolean(session.roundId);
   const convergedMonday = converged ? absoluteMonday(session?.weekStartDate) : null;
-  const collecting =
-    hasPendingCards && session?.phase === 'collecting' && pathname !== ROUTES.DISCOVERY;
+  const memberHasPendingDiscovery = Boolean(
+    selectedFamilyMemberId &&
+    session?.phase === 'collecting' &&
+    session.pendingDiscoveryMemberIds?.some(
+      (id) => id.toLowerCase() === selectedFamilyMemberId.toLowerCase()
+    )
+  );
+  const collecting = memberHasPendingDiscovery && pathname !== ROUTES.DISCOVERY;
   const convergedHref = convergedMonday
     ? (`/planner?${new URLSearchParams({ weekOffset: '0', referenceWeekStartDate: convergedMonday })}` as Route)
     : (ROUTES.DISCOVERY as Route);
@@ -100,43 +96,6 @@ export function Navigation({ className = '' }: NavigationProps) {
     },
   ];
 
-  // Initial voting-session hydration when shell has not yet loaded session state
-  useEffect(() => {
-    if (!session && sessionStatus === 'unknown') {
-      void refreshSession();
-    }
-  }, [session, sessionStatus, refreshSession]);
-
-  // Background check for pending discovery cards gated to active collecting rounds off /discovery
-  useEffect(() => {
-    if (pathname === ROUTES.DISCOVERY || session?.phase !== 'collecting') {
-      checkedCategoriesKeyRef.current = null;
-      return;
-    }
-
-    const checkKey = `${session.roundId ?? ''}:${selectedFamilyMemberId ?? ''}`;
-    if (checkedCategoriesKeyRef.current === checkKey) return;
-    checkedCategoriesKeyRef.current = checkKey;
-
-    let active = true;
-    const checkDiscovery = async () => {
-      try {
-        const categories = await getCategories();
-        if (!active) return;
-        setHasPendingCards(categories.length > 0);
-      } catch {
-        if (active) {
-          checkedCategoriesKeyRef.current = null;
-          console.warn('Failed to background check discovery status');
-        }
-      }
-    };
-    void checkDiscovery();
-    return () => {
-      active = false;
-    };
-  }, [pathname, session?.phase, session?.roundId, selectedFamilyMemberId, setHasPendingCards]);
-
   if (handoffLock) {
     const originMember = familyMembers.find(
       (m) => m.id.toLowerCase() === handoffLock.originMemberId.toLowerCase()
@@ -144,7 +103,8 @@ export function Navigation({ className = '' }: NavigationProps) {
     const originName = originMember?.name ?? '';
     const activeName = handoffLock.participantName || selectedMember?.name || '';
     const hasRemainingCards =
-      (discoveryStack.length > 0 || hasPendingCards) && !handoffTurnCompleted;
+      (discoveryStack.length > 0 || hasPendingCards || memberHasPendingDiscovery) &&
+      !handoffTurnCompleted;
 
     const executeReturn = async () => {
       if (isReturning) return;

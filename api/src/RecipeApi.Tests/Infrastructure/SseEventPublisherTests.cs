@@ -1,8 +1,11 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
+using RecipeApi.Services;
 using Xunit;
 
 namespace RecipeApi.Tests.Infrastructure;
@@ -314,5 +317,80 @@ public class SseEventPublisherTests
 
         Assert.Equal("recipe_ready", eventType);
         Assert.True(data.TryGetProperty("isSuspectedDuplicate", out var flag) && flag.GetBoolean());
+    }
+
+    // -------------------------------------------------------------------------
+    // Capture isolation from VotingSession recalculation / broadcasts
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task CaptureLifecycleBroadcasts_DoNotInvokeVotingSessionOrEmitVotingUpdates()
+    {
+        await using var factory = await TestWebApplicationFactory.CreateAsync();
+        using (var seedScope = factory.Services.CreateScope())
+        {
+            var db = seedScope.ServiceProvider.GetRequiredService<RecipeApi.Data.RecipeDbContext>();
+            var recipe = new RecipeApi.Models.Recipe
+            {
+                Id = Guid.NewGuid(),
+                Name = "Active Round Candidate",
+                Category = "Supper",
+                IsReady = true,
+                IsDiscoverable = true,
+            };
+            db.Recipes.Add(recipe);
+            await db.SaveChangesAsync();
+
+            var schedule = seedScope.ServiceProvider.GetRequiredService<ScheduleService>();
+            await schedule.OpenVotingAsync(1);
+        }
+
+        var manager = factory.Services.GetRequiredService<SseConnectionManager>();
+        var ctx = new DefaultHttpContext();
+        var body = new MemoryStream();
+        ctx.Response.Body = body;
+        manager.AddConnection(ctx.Response);
+
+        var innerScopeFactory = factory.Services.GetRequiredService<IServiceScopeFactory>();
+        var spyScopeFactory = new CountingScopeFactory(innerScopeFactory);
+        using var session = new VotingSession(spyScopeFactory, NullLogger<VotingSession>.Instance);
+        var publisher = new SseEventPublisher(manager, session);
+
+        var recipeId = Guid.NewGuid();
+        var workflowId = Guid.NewGuid();
+
+        await publisher.PublishRecipeReadyAsync(recipeId, "Tomato Soup", "/img/soup.jpg");
+        await publisher.PublishRecipeSearchableAsync(recipeId, "Tomato Soup");
+        await publisher.PublishRecipeFailedAsync(recipeId, workflowId, "Extraction failed", "extract_recipe", null);
+
+        Assert.Equal(0, spyScopeFactory.ScopeCount);
+
+        var frames = ParseAllSseFrames(ReadBody(body));
+        Assert.Equal(
+            ["recipe_ready", "recipe_searchable", "recipe_failed"],
+            frames.Select(f => f.EventType).ToArray());
+        Assert.DoesNotContain(frames, f => f.EventType is "voting_session_updated" or "smart_defaults_updated");
+    }
+
+    private static List<(string EventType, JsonElement Data)> ParseAllSseFrames(string raw)
+    {
+        var frames = new List<(string EventType, JsonElement Data)>();
+        foreach (var block in raw.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+        {
+            frames.Add(ParseSseFrame(block + "\n\n"));
+        }
+        return frames;
+    }
+
+    private sealed class CountingScopeFactory(IServiceScopeFactory inner) : IServiceScopeFactory
+    {
+        private int _scopeCount;
+        public int ScopeCount => Volatile.Read(ref _scopeCount);
+
+        public IServiceScope CreateScope()
+        {
+            Interlocked.Increment(ref _scopeCount);
+            return inner.CreateScope();
+        }
     }
 }

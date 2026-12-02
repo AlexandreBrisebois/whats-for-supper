@@ -74,9 +74,9 @@ describe('CaptureActivityBar', () => {
     };
   });
 
-  it('hydrates activity on mount and renders nothing when no captures exist', () => {
+  it('renders nothing when no captures exist without fetching on mount', () => {
     const { container } = render(<CaptureActivityBar />);
-    expect(mockHydrate).toHaveBeenCalledTimes(1);
+    expect(mockHydrate).not.toHaveBeenCalled();
     expect(container.firstChild).toBeNull();
   });
 

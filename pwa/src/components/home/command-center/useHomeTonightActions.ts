@@ -4,6 +4,7 @@ import { saveNonCookingDay } from '@/lib/api/planner';
 import type { IngredientContext } from '@/lib/api/recipes';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import { ROUTES } from '@/lib/constants/routes';
+import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useFamilyStore } from '@/store/familyStore';
 import { useGotoStore } from '@/store/gotoStore';
 import { useTodayStore, type TodayState } from '@/store/todayStore';
@@ -59,10 +60,18 @@ export function useHomeTonightActions({
   }
 
   // ── Family / GOTO settings ────────────────────────────────────────────────
-  const { loadActiveGoTo } = useFamilyStore();
+  const bootstrapStatus = useShellBootstrapStore((s) => s.status);
+  const {
+    loadActiveGoTo,
+    activeGoto: bootstrapActiveGoto,
+    activeGotoChecked: bootstrapActiveGotoChecked,
+  } = useFamilyStore();
   const { status: todayStatus, isLoading: todayLoading } = useTodayStore();
-  const [activeGoto, setActiveGoto] = useState<GoToItem | null>(null);
-  const [hasCheckedActive, setHasCheckedActive] = useState(false);
+  const [localActiveGoto, setLocalActiveGoto] = useState<GoToItem | null>(null);
+  const [localCheckedActive, setLocalCheckedActive] = useState(false);
+
+  const activeGoto = localCheckedActive ? localActiveGoto : (bootstrapActiveGoto ?? null);
+  const hasCheckedActive = localCheckedActive || Boolean(bootstrapActiveGotoChecked);
 
   const gotoDescription = activeGoto?.description ?? null;
   const gotoRecipeId = activeGoto?.recipeId ?? null;
@@ -74,33 +83,47 @@ export function useHomeTonightActions({
   const needsActiveGoto =
     !todayLoading && !currentRecipe && todayStatus !== 2 && (todayStatus !== 3 || isMysteryNight);
 
-  // ── Mount: background sync — non-blocking; reconciles stale SSR data ─────
+  // ── Mount/bootstrap: reconcile only if shell bootstrap did not populate today ─
   useEffect(() => {
-    sync();
+    const liveBootstrapStatus = useShellBootstrapStore.getState().status;
+    if (bootstrapStatus === 'loading' || liveBootstrapStatus === 'loading') return;
+    const hasCalendar = Boolean(calendar ?? useTodayStore.getState?.()?.calendar);
+    if (bootstrapStatus === 'error' || liveBootstrapStatus === 'error' || !hasCalendar) {
+      sync();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [bootstrapStatus]);
 
-  // ── Active Go-To read: only when Tonight offers supper choices ───────────
+  // ── Active Go-To read: only when Tonight offers supper choices without a loaded check ─
   useEffect(() => {
+    const liveBootstrapStatus = useShellBootstrapStore.getState().status;
+    if (bootstrapStatus === 'loading' || liveBootstrapStatus === 'loading') return;
     if (!needsActiveGoto || hasCheckedActive) return;
     let active = true;
     void loadActiveGoTo().then((item) => {
       if (!active) return;
-      setActiveGoto(item);
-      setHasCheckedActive(true);
+      setLocalActiveGoto(item);
+      setLocalCheckedActive(true);
     });
     return () => {
       active = false;
     };
-  }, [needsActiveGoto, hasCheckedActive, loadActiveGoTo]);
+  }, [bootstrapStatus, needsActiveGoto, hasCheckedActive, loadActiveGoTo]);
 
   // ── SSE-driven transition: recipe_ready event ─────────────────────────────
   // Fires when synthesis completes after this page was already loaded.
   // Re-fetches the active GOTO to transition from pending → ready.
   useEffect(() => {
     if (!gotoReady || activeGoto?.status !== 'pending') return;
-
-    void loadActiveGoTo().then(setActiveGoto);
+    let active = true;
+    void loadActiveGoTo().then((item) => {
+      if (!active) return;
+      setLocalActiveGoto(item);
+      setLocalCheckedActive(true);
+    });
+    return () => {
+      active = false;
+    };
   }, [activeGoto?.status, gotoRecipeId, gotoReady, loadActiveGoTo]);
 
   const handleCookMode = () => {
