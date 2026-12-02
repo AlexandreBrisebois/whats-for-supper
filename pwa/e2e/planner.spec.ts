@@ -62,21 +62,14 @@ async function heldMouse(page: import('@playwright/test').Page, index = 0) {
   };
 }
 
-async function liveWeek(
-  page: import('@playwright/test').Page,
-  schedule: unknown,
-  echoSeq?: number
-) {
-  await page.evaluate(
-    ({ schedule, echoSeq }) => {
-      (window as any).__sseSource.dispatchEvent(
-        new MessageEvent('week_updated', {
-          data: JSON.stringify({ schedule, ...(echoSeq === undefined ? {} : { echoSeq }) }),
-        })
-      );
-    },
-    { schedule, echoSeq }
-  );
+async function liveWeek(page: import('@playwright/test').Page, schedule: unknown) {
+  await page.evaluate((schedule) => {
+    (window as any).__sseSource.dispatchEvent(
+      new MessageEvent('week_updated', {
+        data: JSON.stringify({ schedule }),
+      })
+    );
+  }, schedule);
 }
 
 // Compute current week's Monday at noon UTC — avoids timezone rollback
@@ -1859,7 +1852,7 @@ test.describe('Supper Planner', () => {
     await page.mouse.up();
     await expect.poll(() => moves.length).toBe(1);
     await expect(page.getByTestId('day-card-1')).toContainText('Monday Lasagna');
-    // While HTTP is pending, protect the optimistic move from older snapshots.
+    // While HTTP is pending, protect the optimistic move from incoming snapshots.
     const confirmed = structuredClone(schedule);
     const confirmedDay3 = confirmed.days?.[3];
     if (!confirmedDay3) throw new Error('Expected confirmed day 3');

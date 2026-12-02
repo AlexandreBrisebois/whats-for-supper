@@ -527,3 +527,9 @@ CREATE TABLE IF NOT EXISTS household_food_overrides (
 CREATE UNIQUE INDEX IF NOT EXISTS household_food_overrides_food_idx ON household_food_overrides(food_id) WHERE food_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS household_food_overrides_fallback_idx ON household_food_overrides(fallback_key) WHERE fallback_key IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS household_food_overrides_sequence_idx ON household_food_overrides(presentation_sequence);
+
+CREATE TABLE IF NOT EXISTS schedule_revision_state (
+    id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    revision bigint NOT NULL DEFAULT 0
+);
+INSERT INTO schedule_revision_state (id, revision) VALUES (1, 0) ON CONFLICT DO NOTHING;

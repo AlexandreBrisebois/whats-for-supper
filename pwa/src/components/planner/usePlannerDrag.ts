@@ -41,7 +41,7 @@ export function usePlannerDrag(weekOffset: number, activeTab: string) {
     let target: number | null = from;
     let ended = false;
     const planner = usePlannerStore.getState();
-    planner.setDeferredWeekSnapshot(null);
+    useWeekStore.setState({ deferredWeekSnapshot: null });
     planner.setIsDragActive(true);
     const paint = () =>
       setPreview({
@@ -121,13 +121,7 @@ export function usePlannerDrag(weekOffset: number, activeTab: string) {
         }
       }
       usePlannerStore.getState().setIsDragActive(false);
-      const current = usePlannerStore.getState();
-      if (!validWeek) current.setDeferredWeekSnapshot(null);
-      else if (current.deferredWeekSnapshot && current.localMoveSeq === current.confirmedMoveSeq) {
-        const deferred = current.deferredWeekSnapshot;
-        current.setDeferredWeekSnapshot(null);
-        useWeekStore.getState().applySnapshot(deferred);
-      }
+      useWeekStore.getState().releaseDeferredSnapshotIfSettled(validWeek);
     };
     retire.current = cancel;
     window.addEventListener('pointermove', move);

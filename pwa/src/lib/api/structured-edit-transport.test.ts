@@ -7,11 +7,6 @@ vi.mock('@/store/familyStore', () => ({
     getState: () => ({ selectedFamilyMemberId: '09000000-0000-4000-8000-000000000001' }),
   },
 }));
-vi.mock('@/store/plannerStore', () => ({
-  usePlannerStore: {
-    getState: () => ({ localMoveSeq: 0, confirmedMoveSeq: 0, sseConnectionId: null }),
-  },
-}));
 import { updateRecipe } from './recipes';
 import type { RecipeIngredientLineInput } from './generated/models';
 

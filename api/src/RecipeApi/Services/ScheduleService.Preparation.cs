@@ -72,6 +72,7 @@ public partial class ScheduleService
             entry.PreparationServingVersion = body.ExpectedServingVersion;
             entry.Status = CalendarEventStatus.Cooked;
             await SaveChangesAndRecalculateLastCookedDatesAsync([recipe.Id], ct);
+            await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
             if (transaction is not null) await transaction.CommitAsync(ct);
             result = new(entry.Id, recipe.Id, date, Preparation(entry)!);
         }

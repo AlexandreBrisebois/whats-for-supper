@@ -8,7 +8,7 @@ namespace RecipeApi.Services;
 public partial class ScheduleService
 {
     private async Task<MoveScheduleResultDto> MoveTomorrowAsync(
-        MoveScheduleDto dto, DeploymentCalendarContext context, string? excludeConnectionId, int? echoSeq, CancellationToken ct)
+        MoveScheduleDto dto, DeploymentCalendarContext context, string? excludeConnectionId, CancellationToken ct)
     {
         if (dto.FromIndex is not (>= 0 and <= 6) || dto.ToIndex is not (>= 0 and <= 6))
             throw new ArgumentException("Tomorrow requires an exact supper source.");
@@ -81,6 +81,7 @@ public partial class ScheduleService
             else source.Date = destination;
             await _dbContext.SaveChangesAsync(ct);
             await EnlistSupperWeeksAsync(affected, ct);
+            await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
             if (transaction is not null) await transaction.CommitAsync(ct);
         }
         catch (Exception ex) when (IsTomorrowConcurrencyConflict(ex))
@@ -95,7 +96,7 @@ public partial class ScheduleService
         foreach (var monday in affected)
         {
             var offset = GetWeekOffset(monday, context);
-            complete &= await RefreshCommittedWeekAsync(monday, context, excludeConnectionId, echoSeq);
+            complete &= await RefreshCommittedWeekAsync(monday, context, excludeConnectionId);
             try { await _publisher.PublishFillTheGapInvalidatedAsync(offset, monday, excludeConnectionId); }
             catch (Exception ex) { complete = false; _logger.LogWarning(ex, "Tomorrow committed; suggestion publication failed for {Week}", monday); }
         }

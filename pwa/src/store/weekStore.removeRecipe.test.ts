@@ -24,7 +24,7 @@ describe('removing an ordered-in day', () => {
       schedule: [orderedInDay],
       groceryItems: [],
       status: 0,
-      optimisticWriteAt: null,
+      pendingMutations: {},
     });
   });
 
@@ -53,7 +53,6 @@ describe('removing an ordered-in day', () => {
       status: 0,
       days: [{ day: orderedInDay.day, date: orderedInDay.date, recipe: null, status: 0 }],
     });
-    useWeekStore.setState({ optimisticWriteAt: null });
     await useWeekStore.getState().sync();
 
     expect(useWeekStore.getState().schedule[0]?.status).toBe(0);

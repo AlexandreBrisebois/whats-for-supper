@@ -14,8 +14,6 @@ import { useFamilyStore } from '@/store/familyStore';
 // ── Store mock factories ─────────────────────────────────────────────────────
 // Define the mock functions at module scope so they are accessible in tests.
 
-const mockClearOptimisticGuard = vi.fn();
-const mockApplyServerUpdate = vi.fn();
 const mockApplySnapshot = vi.fn();
 const mockApplySlotUpdate = vi.fn();
 const mockApplyVoteUpdate = vi.fn();
@@ -32,6 +30,7 @@ const mockSetGroceryState = vi.fn();
 const mockApplyGroceryExtrasUpdate = vi.fn();
 const mockApplyGrocerySnapshot = vi.fn();
 const mockRefreshGroceries = vi.fn().mockResolvedValue(undefined);
+const mockResetRevisionBaseline = vi.fn();
 
 // weekStore weekOffset — default to 0; tests can override via mockWeekOffset
 let mockSession: { phase: string; weekStartDate: string | null } | null = null;
@@ -58,20 +57,6 @@ const mockCaptureHydrate = vi.fn().mockResolvedValue(undefined);
 // libraryStore mock
 const mockPushNotification = vi.fn();
 
-vi.mock('@/store/todayStore', () => ({
-  useTodayStore: {
-    getState: () => ({
-      sync: mockWeekSync,
-      calendar: mockCalendar,
-      calendarIsFresh: () => true,
-      ensureCalendar: async () => mockCalendar,
-      invalidateCalendar: mockInvalidateCalendar,
-      clearOptimisticGuard: mockClearOptimisticGuard,
-      applyServerUpdate: mockApplyServerUpdate,
-    }),
-  },
-}));
-
 vi.mock('@/store/weekStore', () => ({
   useWeekStore: {
     setState: vi.fn(),
@@ -79,7 +64,12 @@ vi.mock('@/store/weekStore', () => ({
       weekOffset: mockWeekOffset,
       weekStartDate: mockWeekStartDate,
       calendar: mockCalendar,
+      acceptedRevision: 0,
+      demoGeneration: null,
       sync: mockWeekSync,
+      syncToday: mockWeekSync,
+      invalidateCalendar: mockInvalidateCalendar,
+      resetRevisionBaseline: mockResetRevisionBaseline,
       applySnapshot: mockApplySnapshot,
       applySlotUpdate: mockApplySlotUpdate,
       applyVoteUpdate: mockApplyVoteUpdate,
@@ -265,14 +255,6 @@ describe('URL resolution', () => {
 // ── connected event ──────────────────────────────────────────────────────────
 
 describe('connected event', () => {
-  it('does NOT call clearOptimisticGuard on todayStore (reconnect suppression)', () => {
-    const { source } = setupHook();
-
-    source.emit('connected', { schedule: { days: [] } });
-
-    expect(mockClearOptimisticGuard).not.toHaveBeenCalled();
-  });
-
   it('calls applySnapshot on weekStore with the schedule', () => {
     const { source } = setupHook();
 
@@ -288,10 +270,11 @@ describe('connected event', () => {
 
     document.dispatchEvent(new Event('visibilitychange'));
 
+    expect(mockInvalidateCalendar).toHaveBeenCalled();
     expect(mockWeekSync).toHaveBeenCalled();
   });
 
-  it('refreshes the selected next-week view when reconnect only supplies current week', () => {
+  it('updates pinned current week and refreshes the selected next-week view when reconnect supplies current week', () => {
     mockWeekOffset = 1;
     mockWeekStartDate = '2025-01-20';
     const { source } = setupHook();
@@ -299,8 +282,14 @@ describe('connected event', () => {
 
     source.emit('connected', { schedule });
 
+    expect(mockApplySnapshot).toHaveBeenCalledWith(schedule);
     expect(mockWeekSync).toHaveBeenCalled();
-    expect(mockApplySnapshot).not.toHaveBeenCalled();
+  });
+
+  it('resets acceptedRevision baseline on demo_reset', () => {
+    const { source } = setupHook();
+    source.emit('demo_reset', { generation: 'gen-reset-2' });
+    expect(mockResetRevisionBaseline).toHaveBeenCalledWith('gen-reset-2');
   });
 });
 
@@ -314,33 +303,18 @@ describe('slot_updated event', () => {
 
     expect(useSearchPromotionStore.getState().version).toBe(1);
   });
-  it('calls applyServerUpdate on todayStore when date matches today', () => {
+
+  it('always calls applySlotUpdate on weekStore with revision when present', () => {
     const { source } = setupHook();
 
     const recipe = { id: 'r1', name: 'Pasta', image: '' };
-    source.emit('slot_updated', { date: '2025-01-15', recipe, status: 0 });
-
-    expect(mockApplyServerUpdate).toHaveBeenCalledWith({ date: '2025-01-15', recipe, status: 0 });
-  });
-
-  it('does NOT call applyServerUpdate on todayStore when date does not match today', () => {
-    const { source } = setupHook();
-
-    source.emit('slot_updated', { date: '2025-01-20', recipe: null, status: 0 });
-
-    expect(mockApplyServerUpdate).not.toHaveBeenCalled();
-  });
-
-  it('always calls applySlotUpdate on weekStore', () => {
-    const { source } = setupHook();
-
-    const recipe = { id: 'r1', name: 'Pasta', image: '' };
-    source.emit('slot_updated', { date: '2025-01-15', recipe, status: 0 });
+    source.emit('slot_updated', { date: '2025-01-15', recipe, status: 0, revision: 9 });
 
     expect(mockApplySlotUpdate).toHaveBeenCalledWith({
       date: '2025-01-15',
       recipe,
       status: 0,
+      revision: 9,
     });
   });
 
@@ -360,47 +334,13 @@ describe('slot_updated event', () => {
 // ── week_updated event ───────────────────────────────────────────────────────
 
 describe('week_updated event', () => {
-  it('calls applySnapshot on weekStore with schedule and no echoSeq for another member move', () => {
+  it('calls applySnapshot on weekStore with the revisioned schedule', () => {
     const { source } = setupHook();
 
-    const schedule = { days: [], status: 2 };
+    const schedule = { days: [], status: 2, revision: 12 };
     source.emit('week_updated', { schedule });
 
-    expect(mockApplySnapshot).toHaveBeenCalledWith(schedule, undefined);
-  });
-
-  it('passes optional remote sequence metadata to applySnapshot', () => {
-    const { source } = setupHook();
-
-    const schedule = { days: [], status: 0 };
-    source.emit('week_updated', { schedule, echoSeq: 42 });
-
-    expect(mockApplySnapshot).toHaveBeenCalledWith(schedule, 42);
-  });
-
-  it('updates todayStore when week_updated contains today’s date', () => {
-    const { source } = setupHook();
-
-    const recipe = { id: 'r-today', name: 'Today’s Pasta', image: '' };
-    const schedule = {
-      weekStartDate: '2025-01-13',
-      days: [
-        { date: '2025-01-15', recipe, status: 1 }, // today
-        { date: '2025-01-16', recipe: null, status: 0 },
-      ],
-      status: 0,
-    };
-
-    source.emit('week_updated', { schedule });
-
-    expect(mockApplyServerUpdate).toHaveBeenCalledWith({
-      date: '2025-01-15',
-      recipe,
-      status: 1,
-      nonCooking: null,
-      occurrenceId: null,
-      preparation: null,
-    });
+    expect(mockApplySnapshot).toHaveBeenCalledWith(schedule);
   });
 });
 
@@ -645,17 +585,10 @@ describe('cleanup', () => {
   });
 });
 
-it('passes custom non-cooking metadata through slot updates to planner and today', () => {
+it('passes custom non-cooking metadata through slot updates to unified weekStore', () => {
   const { source } = setupHook();
   const plan = { kind: 'custom', customLabel: 'Birthday supper' };
   source.emit('slot_updated', {
-    date: '2025-01-15',
-    recipe: null,
-    status: 3,
-    nonCooking: plan,
-    occurrenceId: null,
-  });
-  expect(mockApplyServerUpdate).toHaveBeenCalledWith({
     date: '2025-01-15',
     recipe: null,
     status: 3,
@@ -683,26 +616,10 @@ it.each(['connected', 'week_updated'])(
     };
     source.emit(event, { schedule });
     expect(mockApplySnapshot.mock.calls.at(-1)?.[0]).toEqual(schedule);
-    expect(mockApplyServerUpdate).toHaveBeenCalledWith({
-      date: '2025-01-15',
-      recipe: null,
-      status: 3,
-      nonCooking: plan,
-      occurrenceId: null,
-      preparation: null,
-    });
   }
 );
 
-it('selects Today from deployment context when the browser date differs', async () => {
-  mockCalendar = {
-    timeZone: 'America/Toronto',
-    capturedAtUtc: '2026-10-12T01:30:00Z',
-    today: '2026-10-11',
-    currentWeekStartDate: '2026-10-05',
-    referenceWeekStartDate: '2026-10-05',
-    nextDayAtUtc: '2026-10-12T04:00:00Z',
-  };
+it('routes slot_updated by deployment date regardless of browser device date', async () => {
   renderHook(() => useScheduleStream());
   MockEventSource.instances.at(-1)!.emit('slot_updated', {
     date: '2026-10-11',
@@ -710,7 +627,12 @@ it('selects Today from deployment context when the browser date differs', async 
     status: 0,
   });
   await Promise.resolve();
-  expect(mockApplyServerUpdate).toHaveBeenCalled();
+  expect(mockApplySlotUpdate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      date: '2026-10-11',
+      status: 0,
+    })
+  );
 });
 
 it('does not apply grocery checks from a different absolute Monday with the same offset', () => {
@@ -751,7 +673,7 @@ describe('authoritative voting session', () => {
 
     expect(mockRefreshSession).toHaveBeenCalledTimes(1);
     expect(mockCaptureHydrate).toHaveBeenCalledTimes(1);
-    expect(mockWeekSync).toHaveBeenCalledTimes(2);
+    expect(mockWeekSync).toHaveBeenCalledTimes(1);
   });
 
   it('does not duplicate bootstrap reads on initial onopen, but reconciles on reconnect onopen', () => {
@@ -800,13 +722,11 @@ it('carries persisted occurrence identity through slot and week events', () => {
   const { source } = setupHook();
   const occurrenceId = '990e8400-e29b-41d4-a716-446655440070';
   source.emit('slot_updated', { date: '2025-01-15', recipe: null, status: 0, occurrenceId });
-  expect(mockApplyServerUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ occurrenceId }));
   expect(mockApplySlotUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ occurrenceId }));
-  source.emit('week_updated', {
-    schedule: {
-      weekStartDate: '2025-01-13',
-      days: [{ date: '2025-01-15', recipe: null, status: 0, occurrenceId }],
-    },
-  });
-  expect(mockApplyServerUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ occurrenceId }));
+  const weekSchedule = {
+    weekStartDate: '2025-01-13',
+    days: [{ date: '2025-01-15', recipe: null, status: 0, occurrenceId }],
+  };
+  source.emit('week_updated', { schedule: weekSchedule });
+  expect(mockApplySnapshot).toHaveBeenLastCalledWith(weekSchedule);
 });

@@ -78,12 +78,17 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         var roundId = plan?.VotingRoundId ?? plan?.LastClosedRoundId ??
             (round?.WeekStartDate is null || round.WeekStartDate == monday ? round?.RoundId : null);
         var extras = _groceryExtras is null ? [] : await _groceryExtras.ReadForViewAsync(monday, context.CurrentWeekStartDate);
+        var revision = await ScheduleRevisionClock.ReadAsync(_dbContext);
         if (transaction is not null) await transaction.CommitAsync();
         var presentation = groceryPresentation is null ? null : await groceryPresentation.DecorateAsync(
             new(_clock.UtcNow, monday, plan?.GroceryListVersion ?? "1", groceryState ?? [], groceryItems ?? []));
         return new ScheduleDays(weekOffset, isLocked, status, days, context, monday, groceryState, presentation?.Rows ?? groceryItems,
             roundId, extras, SupperServingsService.Freshness(plan, "legacy"), plan?.GroceryListVersion)
-        { PresentationVersion = presentation?.PresentationVersion ?? "0", PresentationEpoch = presentation?.PresentationEpoch ?? Guid.Empty };
+        {
+            PresentationVersion = presentation?.PresentationVersion ?? "0",
+            PresentationEpoch = presentation?.PresentationEpoch ?? Guid.Empty,
+            Revision = revision,
+        };
     }
 
     public async Task OpenVotingAsync(int weekOffset, string? excludeConnectionId = null, DateOnly? referenceWeekStartDate = null)
@@ -124,6 +129,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             state.WeekStartDate = monday;
             state.HistoryGeneration = Guid.NewGuid();
             await _dbContext.SaveChangesAsync();
+            await ScheduleRevisionClock.BumpAsync(_dbContext);
             if (transaction is not null) await transaction.CommitAsync();
         }
         await _publisher.PublishWeekUpdatedAsync(await ReadScheduleAsync(weekOffset, context), excludeConnectionId);
@@ -205,6 +211,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                 state.HistoryGeneration = Guid.NewGuid();
                 _dbContext.RecipeVotes.RemoveRange(votes);
                 await _dbContext.SaveChangesAsync();
+                await ScheduleRevisionClock.BumpAsync(_dbContext);
             }
             if (transaction is not null) await transaction.CommitAsync();
         }
@@ -213,7 +220,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         await _publisher.PublishAllSuggestionsInvalidatedAsync();
     }
 
-    public async Task<MoveScheduleResultDto?> MoveScheduleEventAsync(MoveScheduleDto dto, string? excludeConnectionId = null, int? echoSeq = null, DateOnly? referenceWeekStartDate = null, CancellationToken ct = default)
+    public async Task<MoveScheduleResultDto?> MoveScheduleEventAsync(MoveScheduleDto dto, string? excludeConnectionId = null, DateOnly? referenceWeekStartDate = null, CancellationToken ct = default)
     {
         var context = _calendar.Capture(_clock.UtcNow, referenceWeekStartDate);
         var intent = dto.Intent ?? "swap";
@@ -226,9 +233,9 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         if (dto.CookedDisposition != null && intent != "defer")
             throw new ArgumentException("cookedDisposition is only supported for defer.");
         if (intent == "tomorrow")
-            return await MoveTomorrowAsync(dto, context, excludeConnectionId, echoSeq, ct);
+            return await MoveTomorrowAsync(dto, context, excludeConnectionId, ct);
         if (intent == "defer")
-            return await MoveDeferAsync(dto, context, excludeConnectionId, echoSeq, ct);
+            return await MoveDeferAsync(dto, context, excludeConnectionId, ct);
 
         if (dto.TargetWeekOffset is { } targetWeekOffset && targetWeekOffset != dto.WeekOffset)
             throw new ArgumentException("Cross-week movement requires intent 'defer' or 'tomorrow'.");
@@ -274,10 +281,11 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             .Append(monday).Distinct().ToArray();
         await _dbContext.SaveChangesAsync(ct);
         await EnlistSupperWeeksAsync(affected, ct);
+        await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
         if (transaction is not null) { await transaction.CommitAsync(ct); await transaction.DisposeAsync(); }
         foreach (var week in affected)
         {
-            await RefreshCommittedWeekAsync(week, context, excludeConnectionId, echoSeq);
+            await RefreshCommittedWeekAsync(week, context, excludeConnectionId);
         }
         return null;
     }
@@ -334,7 +342,11 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             await RecalculateLastCookedDateAsync(recipeId, ct);
 
         await _dbContext.SaveChangesAsync(ct);
-        if (transaction is not null) await transaction.CommitAsync(ct);
+        if (transaction is not null)
+        {
+            await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
+            await transaction.CommitAsync(ct);
+        }
     }
 
     private async Task SwapInternalAsync(DateOnly fromDate, DateOnly toDate)
@@ -451,6 +463,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
 
         var affected = displaced is null ? new[] { monday } : new[] { monday, context.WeekStart(dto.WeekOffset + 1) };
         await EnlistSupperWeeksAsync(affected, CancellationToken.None);
+        await ScheduleRevisionClock.BumpAsync(_dbContext);
         if (transaction is not null) { await transaction.CommitAsync(); await transaction.DisposeAsync(); }
         foreach (var week in affected)
             await RefreshCommittedWeekAsync(week, context, excludeConnectionId);
@@ -557,6 +570,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                     await _dbContext.SaveChangesAsync();
             }
             await EnlistSupperWeeksAsync([monday], CancellationToken.None);
+            await ScheduleRevisionClock.BumpAsync(_dbContext);
             if (transaction is not null) { await transaction.CommitAsync(); await transaction.DisposeAsync(); }
             _logger.LogInformation("Removed recipe from date {Date}", date);
 
@@ -644,9 +658,11 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                     NonCookingLabel = plan?.CustomLabel,
                 };
                 _dbContext.CalendarEvents.Add(newEvent);
+                long createdRevision;
                 try
                 {
                     await _dbContext.SaveChangesAsync();
+                    createdRevision = await ScheduleRevisionClock.BumpAsync(_dbContext);
                     await CommitPrimaryAsync();
                 }
                 catch (DbUpdateException ex) when (plan != null && ex.InnerException is Npgsql.PostgresException { SqlState: "23505" or "40001" })
@@ -656,7 +672,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                 }
                 _logger.LogInformation("Created ordered-in CalendarEvent for date {Date} with no recipe", date);
 
-                await _publisher.PublishSlotUpdatedAsync(date, null, dto.Status, excludeConnectionId, GetNonCookingPlan(newEvent), newEvent.Id);
+                await _publisher.PublishSlotUpdatedAsync(date, null, dto.Status, excludeConnectionId, GetNonCookingPlan(newEvent), newEvent.Id, createdRevision);
                 return false;
             }
             throw new Exception("No meal planned for this date");
@@ -704,9 +720,11 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             _logger.LogInformation("Updated LastCookedDate for recipe {RecipeId}", @event.RecipeId);
         }
 
+        long updatedRevision;
         try
         {
             await _dbContext.SaveChangesAsync();
+            updatedRevision = await ScheduleRevisionClock.BumpAsync(_dbContext);
             await CommitPrimaryAsync();
         }
         catch (DbUpdateException ex) when (plan != null && ex.InnerException is Npgsql.PostgresException { SqlState: "40001" })
@@ -728,7 +746,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                 @event.Recipe.TotalTime);
         }
 
-        await _publisher.PublishSlotUpdatedAsync(date, recipeDto, dto.Status, excludeConnectionId, GetNonCookingPlan(@event), @event.Id);
+        await _publisher.PublishSlotUpdatedAsync(date, recipeDto, dto.Status, excludeConnectionId, GetNonCookingPlan(@event), @event.Id, updatedRevision);
         if (replacedRecipe)
         {
             var monday = GetMonday(date);
@@ -782,12 +800,16 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         var monday = _calendar.Capture(_clock.UtcNow, referenceWeekStartDate).WeekStart(weekOffset);
         return groceryChecks.ProcessAsync(async db =>
         {
+            await using var transaction = db.Database.IsRelational() && db.Database.CurrentTransaction is null
+                ? await db.Database.BeginTransactionAsync(ct) : null;
             var plan = await db.WeeklyPlans.FirstOrDefaultAsync(p => p.WeekStartDate == monday, ct)
                 ?? throw new KeyNotFoundException($"Weekly plan for week starting {monday} not found.");
             var current = JsonSerializer.Deserialize<Dictionary<string, bool>>(plan.GroceryState ?? "{}") ?? [];
             var result = update(current);
             plan.GroceryState = JsonSerializer.Serialize(result);
             await db.SaveChangesAsync(ct);
+            await ScheduleRevisionClock.BumpAsync(db, ct);
+            if (transaction is not null) await transaction.CommitAsync(ct);
             GroceryCheckCoordinator.SynchronizeTrackedPlan(_dbContext, monday, plan.GroceryState, plan.GroceryItems);
             await _publisher.PublishGroceryUpdatedAsync(weekOffset, result, monday, excludeConnectionId);
             return result;

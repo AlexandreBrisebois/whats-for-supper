@@ -10,8 +10,8 @@ import {
   readCalendar,
 } from '@/lib/deployment-calendar';
 import { useDiscoveryStore } from '@/store/discoveryStore';
+import { readPlanningResult } from '@/lib/planner/planningResult';
 import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
-import { useTodayStore } from '@/store/todayStore';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 
 interface UsePlannerCalendarAndQueryParams {
@@ -54,10 +54,10 @@ export function usePlannerCalendarAndQuery({
   requestPortionsDeparture,
 }: UsePlannerCalendarAndQueryParams) {
   const bootstrapStatus = useShellBootstrapStore((s) => s.status);
-  const calendar = useTodayStore((s) => s.calendar);
-  const calendarAnchor = useTodayStore((s) => s.calendarAnchor);
-  const calendarVersion = useTodayStore((s) => s.calendarVersion);
-  const ensureCalendar = useTodayStore((s) => s.ensureCalendar);
+  const calendar = useWeekStore((s) => s.calendar);
+  const calendarAnchor = useWeekStore((s) => s.calendarAnchor);
+  const calendarVersion = useWeekStore((s) => s.calendarVersion);
+  const ensureCalendar = useWeekStore((s) => s.ensureCalendar);
   const [, expireCalendar] = useState(0);
   const authoritativeToday = calendarAnchorIsFresh(calendarAnchor)
     ? (readCalendar(calendar)?.today ?? null)
@@ -161,6 +161,7 @@ export function usePlannerCalendarAndQuery({
 
   const openedPlanDate = useRef<string | null>(null);
   const [prevOffset, setPrevOffset] = useState(currentWeekOffset);
+  const reviewDayParam = searchParams.get('dayIndex');
   const reviewSuccessParam = searchParams.get('success');
   const lastSuccessParamRef = useRef<string | null>(reviewSuccessParam);
   const hasInitializedWeekRef = useRef(false);
@@ -175,8 +176,18 @@ export function usePlannerCalendarAndQuery({
   }, [searchParams, currentWeekOffset, setWeekOffset]);
 
   useEffect(() => {
+    const planningResult = readPlanningResult();
+    const confirmationOwnsRead = Boolean(
+      reviewSuccessParam &&
+      planningResult &&
+      planningResult.weekOffset === currentWeekOffset &&
+      String(planningResult.dayIndex) === reviewDayParam &&
+      planningResult.referenceWeekStartDate === referenceWeekStartDate
+    );
     const successChanged =
-      hasInitializedWeekRef.current && lastSuccessParamRef.current !== reviewSuccessParam;
+      hasInitializedWeekRef.current &&
+      lastSuccessParamRef.current !== reviewSuccessParam &&
+      !confirmationOwnsRead;
     lastSuccessParamRef.current = reviewSuccessParam;
     hasInitializedWeekRef.current = true;
 
@@ -197,7 +208,13 @@ export function usePlannerCalendarAndQuery({
     }
 
     useWeekStore.getState().init(currentWeekOffset, referenceWeekStartDate);
-  }, [bootstrapStatus, currentWeekOffset, referenceWeekStartDate, reviewSuccessParam]);
+  }, [
+    bootstrapStatus,
+    currentWeekOffset,
+    referenceWeekStartDate,
+    reviewSuccessParam,
+    reviewDayParam,
+  ]);
 
   useEffect(() => {
     if (!planDate) {
@@ -224,7 +241,6 @@ export function usePlannerCalendarAndQuery({
   const clearConsumedReviewTarget = useCallback(() => {
     consumedReviewTarget.current = null;
   }, []);
-  const reviewDayParam = searchParams.get('dayIndex');
   const reviewContext = `${currentWeekOffset}/${referenceWeekStartDate ?? ''}/${reviewDayParam ?? ''}/${reviewSuccessParam ?? ''}`;
   const [previousReviewContext, setPreviousReviewContext] = useState(reviewContext);
   if (previousReviewContext !== reviewContext) {
@@ -304,7 +320,7 @@ export function usePlannerCalendarAndQuery({
   const weekIsPast = useMemo(() => {
     const lastDay = schedule.length >= 7 ? schedule[6] : undefined;
     if (!lastDay) return false;
-    return (lastDay.date ?? '') < (useTodayStore.getState().calendar?.today ?? '');
+    return (lastDay.date ?? '') < (useWeekStore.getState().calendar?.today ?? '');
   }, [schedule]);
   const canOpenVoting = !weekIsPast && (status === 0 || status === 2);
 

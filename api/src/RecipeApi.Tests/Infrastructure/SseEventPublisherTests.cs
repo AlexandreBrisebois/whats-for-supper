@@ -103,6 +103,7 @@ public class SseEventPublisherTests
         Assert.Equal(recipe.Id.ToString(), data.GetProperty("recipe").GetProperty("id").GetString());
         Assert.Equal(status, data.GetProperty("status").GetInt32());
         Assert.Equal(occurrence, data.GetProperty("occurrenceId").GetGuid());
+        Assert.True(data.TryGetProperty("revision", out _));
     }
 
     [Fact]
@@ -172,7 +173,10 @@ public class SseEventPublisherTests
 
         var schedule = new ScheduleDays(0, false, 0, [],
             new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())
-                .Capture(DateTimeOffset.Parse("2026-10-12T01:30:00Z")), new DateOnly(2026, 10, 12));
+                .Capture(DateTimeOffset.Parse("2026-10-12T01:30:00Z")), new DateOnly(2026, 10, 12))
+        {
+            Revision = 12,
+        };
 
         await publisher.PublishWeekUpdatedAsync(schedule);
 
@@ -180,24 +184,7 @@ public class SseEventPublisherTests
 
         Assert.Equal("week_updated", eventType);
         Assert.Equal(0, data.GetProperty("schedule").GetProperty("weekOffset").GetInt32());
-    }
-
-    [Fact]
-    public async Task PublishWeekUpdatedAsync_WithEchoSeq_SerializesEchoSeq()
-    {
-        var (manager, body) = MakeManager();
-        var publisher = new SseEventPublisher(manager);
-
-        var schedule = new ScheduleDays(0, false, 0, [],
-            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())
-                .Capture(DateTimeOffset.Parse("2026-10-12T01:30:00Z")), new DateOnly(2026, 10, 12));
-
-        await publisher.PublishWeekUpdatedAsync(schedule, echoSeq: 5);
-
-        var (eventType, data) = ParseSseFrame(ReadBody(body));
-
-        Assert.Equal("week_updated", eventType);
-        Assert.Equal(5, data.GetProperty("echoSeq").GetInt32());
+        Assert.Equal(12, data.GetProperty("schedule").GetProperty("revision").GetInt64());
     }
 
     // -------------------------------------------------------------------------

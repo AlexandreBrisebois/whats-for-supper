@@ -18,7 +18,7 @@ Because all household, schedule, and active Go-To fetches originate in the brows
 
 ### Mocking `/home` state
 
-- Initial Home state (`tonight-pivot-card`, `tonight-menu-card`, `cooked-success-card`) can be mocked directly via `page.route()` on the schedule/bootstrap endpoints or reached through UI interactions.
+- Initial Home state (`tonight-pivot-card`, `tonight-menu-card`, `cooked-success-card`) can be mocked directly via `page.route()` on the schedule/bootstrap endpoints (derived from unified `useWeekStore` + `selectTodayState`) or reached through UI interactions.
 - When testing state transitions through the UI:
   - To reach `TonightPivotCard` from a planned meal: skip via the recovery dialog (`skip-tonight-btn` -> `recovery-action-order-in` -> `recovery-action-tomorrow`).
   - To reach `CookedSuccessCard`: open Cook's Mode (`cook-mode-btn`), step through all steps (`cooks-mode-step-next`), and click "Done" on the last step (`cooked-btn` was removed in Phase 14).

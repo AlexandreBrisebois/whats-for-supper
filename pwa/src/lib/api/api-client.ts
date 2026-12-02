@@ -7,34 +7,18 @@ import { FetchRequestAdapter, HttpClient } from '@microsoft/kiota-http-fetchlibr
 import { demoFetch } from './demo-session';
 import { createApiClient, type ApiClient } from './generated/apiClient';
 import { useFamilyStore } from '@/store/familyStore';
-import { usePlannerStore } from '@/store/plannerStore';
 import { getFamilyMemberIdCookie } from '@/lib/identity/cookie';
 
 /**
- * Custom AuthenticationProvider to inject necessary headers for identity
- * and SSE echo suppression.
+ * Custom AuthenticationProvider to inject identity headers.
  */
 class HearthAuthProvider implements AuthenticationProvider {
   public authenticateRequest(request: RequestInformation): Promise<void> {
-    // 1. Inject Family Member ID for identity gating
+    // Inject Family Member ID for identity gating
     const familyMemberId =
       useFamilyStore.getState().selectedFamilyMemberId || getFamilyMemberIdCookie();
     if (familyMemberId) {
       request.headers.add('X-Family-Member-Id', familyMemberId);
-    }
-
-    // 2. Inject SSE Connection ID for echo suppression (BS-11)
-    // This tells the server not to broadcast the resulting event back to this client.
-    const sseConnectionId = usePlannerStore.getState().sseConnectionId;
-    if (sseConnectionId) {
-      request.headers.add('X-SSE-Connection-ID', sseConnectionId);
-    }
-
-    // 3. Preserve move sequence metadata on the wire. Receiving connections cannot
-    // use that number to acknowledge their own requests; HTTP completion owns that.
-    const { localMoveSeq, confirmedMoveSeq } = usePlannerStore.getState();
-    if (localMoveSeq > confirmedMoveSeq) {
-      request.headers.add('X-Move-Seq', String(localMoveSeq));
     }
 
     return Promise.resolve();

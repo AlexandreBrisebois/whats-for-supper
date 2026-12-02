@@ -900,8 +900,9 @@ components:
 
     ScheduleDays:
       type: object
-      required: [weekOffset, locked, days, status, calendar, weekStartDate, groceryListVersion, presentationVersion, presentationEpoch]
+      required: [weekOffset, locked, days, status, calendar, weekStartDate, groceryListVersion, presentationVersion, presentationEpoch, revision]
       properties:
+        revision: { type: integer, format: int64, minimum: 0, description: Persisted monotonic household schedule revision read inside the schedule snapshot. }
         presentationVersion: { $ref: '#/components/schemas/GroceryPresentationVersion' }
         presentationEpoch: { type: string, format: uuid }
         weekOffset: { type: integer }
@@ -1378,7 +1379,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/ScheduleStreamEvent'
         - type: object
-          required: [date, status]
+          required: [date, status, revision]
           properties:
             date: { type: string, format: date }
             occurrenceId: { type: [string, 'null'], format: uuid, description: Persisted supper identity; null for an empty date. }
@@ -1390,6 +1391,7 @@ components:
             nonCooking:
               nullable: true
               allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
+            revision: { type: integer, format: int64, minimum: 0, description: Persisted monotonic household schedule revision committed by this slot mutation. }
 
     WeekUpdatedEvent:
       allOf:
@@ -1398,9 +1400,6 @@ components:
           required: [schedule]
           properties:
             schedule: { $ref: '#/components/schemas/ScheduleDays' }
-            echoSeq:
-              type: integer
-              description: Optional move sequence echoed back for optimistic drag reconciliation.
 
     VoteUpdatedEvent:
       allOf:
@@ -2262,13 +2261,13 @@ paths:
               examples:
                 connected:
                   summary: Initial connection event with schedule snapshot
-                  value: "event: connected\ndata: {\"type\":\"connected\",\"schedule\":{\"weekOffset\":0,\"locked\":false,\"status\":0,\"days\":[]}}\n\n"
+                  value: "event: connected\ndata: {\"type\":\"connected\",\"schedule\":{\"weekOffset\":0,\"locked\":false,\"status\":0,\"revision\":1,\"days\":[]}}\n\n"
                 slot_updated:
                   summary: A single slot was mutated
-                  value: "event: slot_updated\ndata: {\"type\":\"slot_updated\",\"date\":\"2026-05-05\",\"recipe\":null,\"status\":3}\n\n"
+                  value: "event: slot_updated\ndata: {\"type\":\"slot_updated\",\"date\":\"2026-05-05\",\"recipe\":null,\"status\":3,\"revision\":2}\n\n"
                 week_updated:
                   summary: A week-level mutation (lock, voting open, move)
-                  value: "event: week_updated\ndata: {\"type\":\"week_updated\",\"schedule\":{\"weekOffset\":0,\"locked\":true,\"status\":2,\"days\":[]},\"echoSeq\":5}\n\n"
+                  value: "event: week_updated\ndata: {\"type\":\"week_updated\",\"schedule\":{\"weekOffset\":0,\"locked\":true,\"status\":2,\"revision\":3,\"days\":[]}}\n\n"
                 heartbeat:
                   summary: Heartbeat comment to keep the connection alive
                   value: ": ping\n\n"

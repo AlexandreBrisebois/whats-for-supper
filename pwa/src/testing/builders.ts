@@ -67,11 +67,12 @@ export const builders = {
   }),
 
   deploymentCalendar,
-  scheduleDays: (weekOffset = 0, calendar = deploymentCalendar()) => {
+  scheduleDays: (weekOffset = 0, calendar = deploymentCalendar(), revision = 0) => {
     const monday = new Date(`${calendar.referenceWeekStartDate}T00:00:00Z`);
     monday.setUTCDate(monday.getUTCDate() + 7 * weekOffset);
     return {
       weekOffset,
+      revision,
       calendar,
       weekStartDate: toDateStr(monday),
       locked: false,

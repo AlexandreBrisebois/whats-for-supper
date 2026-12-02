@@ -7,8 +7,7 @@ import { ROUTES } from '@/lib/constants/routes';
 import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useFamilyStore } from '@/store/familyStore';
 import { useGotoStore } from '@/store/gotoStore';
-import { useTodayStore, type TodayState } from '@/store/todayStore';
-import { useWeekStore } from '@/store/weekStore';
+import { selectTodayState, useTodayPlan, useWeekStore, type WeekState } from '@/store/weekStore';
 import type {
   GoToItem,
   NonCookingPlanDto,
@@ -22,9 +21,9 @@ interface UseHomeTonightActionsParams {
   currentRecipe: ScheduleRecipeDto | null;
   nonCooking: NonCookingPlanDto | null | undefined;
   isMysteryNight: boolean;
-  assignRecipe: TodayState['assignRecipe'];
-  markOrderedIn: TodayState['markOrderedIn'];
-  sync: TodayState['sync'];
+  assignRecipe: WeekState['assignTonightRecipe'];
+  markOrderedIn: WeekState['markOrderedIn'];
+  sync: WeekState['syncToday'];
   startAction: (kind: 'step1' | 'quick_find') => Promise<void>;
   setRetryStart: Dispatch<SetStateAction<(() => void) | null>>;
 }
@@ -66,7 +65,7 @@ export function useHomeTonightActions({
     activeGoto: bootstrapActiveGoto,
     activeGotoChecked: bootstrapActiveGotoChecked,
   } = useFamilyStore();
-  const { status: todayStatus, isLoading: todayLoading } = useTodayStore();
+  const { status: todayStatus, isLoading: todayLoading } = useTodayPlan();
   const [localActiveGoto, setLocalActiveGoto] = useState<GoToItem | null>(null);
   const [localCheckedActive, setLocalCheckedActive] = useState(false);
 
@@ -87,9 +86,9 @@ export function useHomeTonightActions({
   useEffect(() => {
     const liveBootstrapStatus = useShellBootstrapStore.getState().status;
     if (bootstrapStatus === 'loading' || liveBootstrapStatus === 'loading') return;
-    const hasCalendar = Boolean(calendar ?? useTodayStore.getState?.()?.calendar);
+    const hasCalendar = Boolean(calendar ?? useWeekStore.getState?.()?.calendar);
     if (bootstrapStatus === 'error' || liveBootstrapStatus === 'error' || !hasCalendar) {
-      sync();
+      void sync();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootstrapStatus]);
@@ -127,7 +126,7 @@ export function useHomeTonightActions({
   }, [activeGoto?.status, gotoRecipeId, gotoReady, loadActiveGoTo]);
 
   const handleCookMode = () => {
-    const saved = useTodayStore.getState();
+    const saved = selectTodayState(useWeekStore.getState());
     setCookingContext(
       saved.calendar
         ? {
@@ -143,7 +142,7 @@ export function useHomeTonightActions({
 
   const openTodaySearch = async () => {
     try {
-      const context = await useTodayStore.getState().ensureCalendar();
+      const context = await useWeekStore.getState().ensureCalendar();
       const params = new URLSearchParams({
         focus: 'search',
         addToDay: String(calendarDayIndex(context)),
@@ -160,12 +159,12 @@ export function useHomeTonightActions({
 
   const replaceMysteryWithTakeOut = async () => {
     if (takeOutSubmission.current) return;
-    const source = useTodayStore.getState();
+    const source = selectTodayState(useWeekStore.getState());
     const sourceDate = source.calendar?.today;
     if (source.currentRecipe || source.status !== 3 || source.nonCooking?.kind !== 'mystery')
       return;
     const sameSource = () => {
-      const current = useTodayStore.getState();
+      const current = selectTodayState(useWeekStore.getState());
       return (
         current.calendar?.today === sourceDate &&
         !current.currentRecipe &&
@@ -177,15 +176,15 @@ export function useHomeTonightActions({
     setTakeOutPending(true);
     setTakeOutError(null);
     try {
-      const context = await source.ensureCalendar();
+      const context = await useWeekStore.getState().ensureCalendar();
       if (context.today !== sourceDate || !sameSource()) return;
       const plan = { kind: 'order_in' as const, customLabel: null };
       await saveNonCookingDay(context.today, plan);
       // The captured date is committed. Do not replace a newer local plan or recipe.
       if (!sameSource()) return;
-      const update = { date: context.today, recipe: null, status: 3, nonCooking: plan };
-      useTodayStore.getState().applyServerUpdate(update);
-      useWeekStore.getState().applySlotUpdate(update);
+      useWeekStore
+        .getState()
+        .applySlotUpdate({ date: context.today, recipe: null, status: 3, nonCooking: plan });
     } catch {
       if (sameSource()) {
         // A save may have committed before a later publication failure. Reread
@@ -232,13 +231,12 @@ export function useHomeTonightActions({
     if (!currentRecipe) {
       // B5: No recipe — write status:3 unconditionally via store
       try {
-        const state = useTodayStore.getState();
+        const state = useWeekStore.getState();
         const context = state.calendarIsFresh() ? state.calendar! : await state.ensureCalendar();
         markOrderedIn(context);
-        useWeekStore.getState().applySlotUpdate({ date: context.today, recipe: null, status: 3 });
       } catch {
         /* The calendar notice retains the action for retry. */
-        useTodayStore.getState().markOrderedIn();
+        useWeekStore.getState().markOrderedIn();
       }
     } else {
       // B6: Recipe exists — open recovery dialog first

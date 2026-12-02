@@ -7,7 +7,7 @@ import { CaptureActivityBar } from './CaptureActivityBar';
 import { TonightMenuCard } from './TonightMenuCard';
 import { TonightPivotCard } from './TonightPivotCard';
 import { SolarLoader } from '../ui/SolarLoader';
-import { useTodayStore } from '@/store/todayStore';
+import { useTodayPlan, useWeekStore } from '@/store/weekStore';
 import { t } from '@/locales';
 import { nonCookingLabel } from '@/lib/planner/nonCooking';
 import { HomeCommandOverlays } from './command-center/HomeCommandOverlays';
@@ -24,8 +24,8 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
   const router = useRouter();
   const [retryStart, setRetryStart] = useState<(() => void) | null>(null);
 
-  // ── Domain state from todayStore ──────────────────────────────────────────
-  // NOTE: init() is intentionally excluded here — TodayStoreInitializer is the sole initialiser.
+  // ── Domain state from unified weekStore ───────────────────────────────────
+  // NOTE: init() is intentionally excluded here — AppShellBootstrap is the sole initialiser.
   const {
     calendar,
     calendarError,
@@ -35,11 +35,11 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
     status,
     nonCooking,
     isLoading,
-    assignRecipe,
-    saveRecoveryRecipe,
-    markOrderedIn,
-    sync,
-  } = useTodayStore();
+  } = useTodayPlan();
+  const assignRecipe = useWeekStore((s) => s.assignTonightRecipe);
+  const saveRecoveryRecipe = useWeekStore((s) => s.saveRecoveryRecipe);
+  const markOrderedIn = useWeekStore((s) => s.markOrderedIn);
+  const sync = useWeekStore((s) => s.syncToday);
 
   const isCooked = status === 2;
   const isSkipped = status === 3;
@@ -96,7 +96,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
           <button
             className="mt-2 min-h-11 font-bold text-hearth-ink focus-visible:outline-2 focus-visible:outline-ink-body"
             onClick={() =>
-              retryStart ? retryStart() : useTodayStore.getState().retryCalendarAction()
+              retryStart ? retryStart() : void useWeekStore.getState().retryCalendarAction()
             }
           >
             Try again

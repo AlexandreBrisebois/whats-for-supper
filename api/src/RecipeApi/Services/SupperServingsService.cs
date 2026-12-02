@@ -200,6 +200,7 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         await projectionInvalidation.EnlistWeeksAsync(affected, ct);
         // Read the final acknowledgement while its transaction is still usable, before commit/disposal.
         var after = await ReadSnapshotAsync(request.WeekOffset, request.ReferenceWeekStartDate, ct);
+        await ScheduleRevisionClock.BumpAsync(db, ct);
         if (transaction is not null) await transaction.CommitAsync(ct);
         return after with { AffectedWeekStartDates = affected.Order().ToArray() };
     }

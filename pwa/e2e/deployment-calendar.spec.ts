@@ -327,7 +327,7 @@ for (const action of ['cooked', 'order_in'] as const) {
     if (action === 'cooked') {
       await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
       await page.evaluate(
-        (id) => (window as any).__todayStore.getState().markCooked(id),
+        (id) => (window as any).__weekStore.getState().markCooked(id),
         MOCK_IDS.RECIPE_CHICKEN
       );
     } else {
@@ -438,16 +438,18 @@ test('a resumed new action refreshes deployment Monday before assignment', async
     referenceWeekStartDate: '2026-10-12',
     nextDayAtUtc: '2026-10-13T04:00:00Z',
   };
-  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  );
   const assignment = page.waitForRequest(
     (request) =>
       request.method() === 'POST' && new URL(request.url()).pathname === '/api/schedule/assign'
   );
   await page.evaluate(
     (id) =>
-      (window as any).__todayStore
+      (window as any).__weekStore
         .getState()
-        .assignRecipe({ id, name: 'Resumed choice', image: '' }),
+        .assignTonightRecipe({ id, name: 'Resumed choice', image: '' }),
     MOCK_IDS.RECIPE_CHICKEN
   );
   const request = await assignment;

@@ -88,8 +88,9 @@
 
     ScheduleDays:
       type: object
-      required: [weekOffset, locked, days, status, calendar, weekStartDate, groceryListVersion, presentationVersion, presentationEpoch]
+      required: [weekOffset, locked, days, status, calendar, weekStartDate, groceryListVersion, presentationVersion, presentationEpoch, revision]
       properties:
+        revision: { type: integer, format: int64, minimum: 0, description: Persisted monotonic household schedule revision read inside the schedule snapshot. }
         presentationVersion: { $ref: '#/components/schemas/GroceryPresentationVersion' }
         presentationEpoch: { type: string, format: uuid }
         weekOffset: { type: integer }

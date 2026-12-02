@@ -7,8 +7,7 @@ import { useCaptureStore } from '@/store/captureStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { useFamilyStore } from '@/store/familyStore';
 import { useFeatureFlagStore } from '@/store/featureFlagStore';
-import { useTodayStore } from '@/store/todayStore';
-import { useWeekStore } from '@/store/weekStore';
+import { selectTodayState, useWeekStore } from '@/store/weekStore';
 import {
   AppShellBootstrap,
   resetShellBootstrapForTests,
@@ -59,15 +58,11 @@ describe('AppShellBootstrap', () => {
       activityLoaded: false,
       activityLoading: false,
     });
-    useTodayStore.setState({
-      calendar: null,
-      calendarAnchor: null,
-      currentRecipe: null,
-      status: 0,
-      isLoading: false,
-    });
     useWeekStore.setState({
       calendar: null,
+      calendarAnchor: null,
+      pinnedCurrentWeek: null,
+      acceptedRevision: 0,
       weekStartDate: null,
       weekOffset: 0,
       schedule: [],
@@ -143,8 +138,8 @@ describe('AppShellBootstrap', () => {
       MOCK_IDS.MEMBER_ALEX,
     ]);
     expect(useCaptureStore.getState().activityItems).toHaveLength(1);
-    expect(useTodayStore.getState().calendar?.today).toBe('2026-05-04');
-    expect(useTodayStore.getState().calendarIsFresh()).toBe(true);
+    expect(selectTodayState(useWeekStore.getState()).calendar?.today).toBe('2026-05-04');
+    expect(useWeekStore.getState().calendarIsFresh()).toBe(true);
     expect(useWeekStore.getState().weekOffset).toBe(0);
     expect(useWeekStore.getState().schedule).toHaveLength(7);
   });
@@ -168,7 +163,7 @@ describe('AppShellBootstrap', () => {
 
     expect(useWeekStore.getState().weekOffset).toBe(2);
     expect(useWeekStore.getState().weekStartDate).toBe('2026-05-18');
-    expect(useTodayStore.getState().calendar?.today).toBe('2026-05-04');
+    expect(selectTodayState(useWeekStore.getState()).calendar?.today).toBe('2026-05-04');
   });
 
   it('recovers cleanly on 503 or transient bootstrap failure', async () => {
@@ -179,7 +174,6 @@ describe('AppShellBootstrap', () => {
     expect(useShellBootstrapStore.getState().status).toBe('error');
     expect(useShellBootstrapStore.getState().settled).toBe(true);
     expect(useFamilyStore.getState().isLoading).toBe(false);
-    expect(useTodayStore.getState().isLoading).toBe(false);
     expect(useWeekStore.getState().isLoading).toBe(false);
   });
 

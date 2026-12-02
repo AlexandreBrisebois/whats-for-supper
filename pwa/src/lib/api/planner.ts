@@ -3,7 +3,6 @@ import { DateOnly } from '@microsoft/kiota-abstractions';
 import { normalizeGroceryItems } from './grocery-quantities';
 import { normalizeSupperPreparation } from './supper-servings';
 import { apiClient } from './api-client';
-import { usePlannerStore } from '@/store/plannerStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import type {
   NonCookingPlanDto,
@@ -101,19 +100,12 @@ export const moveRecipe = async (
   fromIndex: number,
   referenceWeekStartDate?: string
 ) => {
-  // This client is excluded from its own SSE broadcast. Settle the captured
-  // request on HTTP completion, including rejection, so later writes can sync.
-  const seq = usePlannerStore.getState().nextMoveSeq();
-  try {
-    const result = await apiClient.api.schedule.move.post(
-      { weekOffset, recipeId, toIndex, fromIndex },
-      referenceRequest(referenceWeekStartDate)
-    );
-    void useDiscoveryStore.getState().refreshSession();
-    return result;
-  } finally {
-    usePlannerStore.getState().confirmMoveSeq(seq);
-  }
+  const result = await apiClient.api.schedule.move.post(
+    { weekOffset, recipeId, toIndex, fromIndex },
+    referenceRequest(referenceWeekStartDate)
+  );
+  void useDiscoveryStore.getState().refreshSession();
+  return result;
 };
 
 export const getFillTheGap = async (weekOffset = 0, referenceWeekStartDate?: string) => {

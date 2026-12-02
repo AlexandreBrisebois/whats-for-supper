@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { calendarTime } from '@/lib/deployment-calendar';
-import { useTodayStore } from '@/store/todayStore';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
 import { useWeekStore } from '@/store/weekStore';
 
@@ -1715,7 +1714,7 @@ describe('RecipesPage', () => {
 
   it('uses its authoritative calendar read even when an unrelated store refresh was retired', async () => {
     const retired = vi
-      .spyOn(useTodayStore.getState(), 'ensureCalendar')
+      .spyOn(useWeekStore.getState(), 'ensureCalendar')
       .mockRejectedValue(new Error('Global calendar read retired'));
     try {
       mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
@@ -1770,7 +1769,7 @@ describe('RecipesPage', () => {
 
   it('does not retain a global-store Retry banner after its dated context was authoritatively read', async () => {
     const retired = vi
-      .spyOn(useTodayStore.getState(), 'ensureCalendar')
+      .spyOn(useWeekStore.getState(), 'ensureCalendar')
       .mockRejectedValue(new Error('Global read retired'));
     try {
       mocks.setSearchParams(

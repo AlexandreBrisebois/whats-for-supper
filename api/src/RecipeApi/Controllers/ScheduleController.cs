@@ -36,7 +36,7 @@ public class ScheduleController(ScheduleService scheduleService) : ControllerBas
             return BadRequest(new { message = "referenceWeekStartDate must be a yyyy-MM-dd Monday." });
         try
         {
-            var result = await _scheduleService.MoveScheduleEventAsync(dto, GetConnectionId(), GetMoveSeq(), reference, HttpContext.RequestAborted);
+            var result = await _scheduleService.MoveScheduleEventAsync(dto, GetConnectionId(), reference, HttpContext.RequestAborted);
             return result is null ? Ok(new { message = "Recipe moved" }) : Ok(result);
         }
         catch (TomorrowMoveConflictException ex) { return Conflict(new { message = ex.Message }); }
@@ -179,10 +179,4 @@ public class ScheduleController(ScheduleService scheduleService) : ControllerBas
     }
 
     private string? GetConnectionId() => Request.Headers["X-SSE-Connection-ID"].FirstOrDefault();
-
-    private int? GetMoveSeq()
-    {
-        var headerValue = Request.Headers["X-Move-Seq"].FirstOrDefault();
-        return int.TryParse(headerValue, out var seq) ? seq : null;
-    }
 }

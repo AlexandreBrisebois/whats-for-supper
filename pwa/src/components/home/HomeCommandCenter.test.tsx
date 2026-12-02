@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const mocks = vi.hoisted(() => ({
   markOrderedIn: vi.fn(),
-  applyServerUpdate: vi.fn(),
   applySlotUpdate: vi.fn(),
   weekInit: vi.fn().mockResolvedValue(undefined),
   loadSetting: vi.fn(),
@@ -273,49 +272,44 @@ const fixtureCalendar = () => ({
   nextDayAtUtc: '2026-05-08T00:00:00Z',
 });
 
-vi.mock('@/store/todayStore', () => ({
-  useTodayStore: Object.assign(
-    () => ({
-      calendar: fixtureCalendar(),
-      calendarError: mocks.calendarFailure ? 'Calendar unavailable' : null,
-      currentRecipe: mocks.currentRecipe,
-      occurrenceId: mocks.occurrenceId,
-      status: mocks.todayStatus,
-      nonCooking: mocks.nonCooking,
-      isLoading: false,
-      assignRecipe: mocks.assignRecipe,
-      saveRecoveryRecipe: mocks.saveRecoveryRecipe,
-      markCooked: vi.fn(),
-      markOrderedIn: mocks.markOrderedIn,
-      sync: mocks.sync,
-    }),
-    {
-      getState: () => ({
-        calendar: fixtureCalendar(),
-        calendarIsFresh: () => true,
-        ensureCalendar: async () => {
-          await mocks.calendarWait;
-          if (mocks.calendarFailure) throw new Error('Calendar unavailable');
-          return fixtureCalendar();
-        },
-        currentRecipe: mocks.currentRecipe,
-        occurrenceId: mocks.occurrenceId,
-        status: mocks.todayStatus,
-        nonCooking: mocks.nonCooking,
-        applyServerUpdate: mocks.applyServerUpdate,
-      }),
-    }
-  ),
-}));
-
-vi.mock('@/store/weekStore', () => ({
-  useWeekStore: {
-    getState: () => ({
-      applySlotUpdate: mocks.applySlotUpdate,
-      init: mocks.weekInit,
-    }),
-  },
-}));
+vi.mock('@/store/weekStore', () => {
+  const getToday = () => ({
+    calendar: fixtureCalendar(),
+    calendarError: mocks.calendarFailure ? 'Calendar unavailable' : null,
+    currentRecipe: mocks.currentRecipe,
+    occurrenceId: mocks.occurrenceId,
+    status: mocks.todayStatus,
+    nonCooking: mocks.nonCooking,
+    isLoading: false,
+  });
+  const getState = () => ({
+    ...getToday(),
+    calendarIsFresh: () => true,
+    ensureCalendar: async () => {
+      await mocks.calendarWait;
+      if (mocks.calendarFailure) throw new Error('Calendar unavailable');
+      return fixtureCalendar();
+    },
+    assignTonightRecipe: mocks.assignRecipe,
+    saveRecoveryRecipe: mocks.saveRecoveryRecipe,
+    markCooked: vi.fn(),
+    markOrderedIn: mocks.markOrderedIn,
+    syncToday: mocks.sync,
+    applySlotUpdate: mocks.applySlotUpdate,
+    init: mocks.weekInit,
+  });
+  return {
+    useTodayPlan: () => getToday(),
+    selectTodayState: (s: any) => s,
+    useWeekStore: Object.assign(
+      (selector?: (s: any) => any) => {
+        const s = getState();
+        return selector ? selector(s) : s;
+      },
+      { getState }
+    ),
+  };
+});
 
 vi.mock('@/store/uiStore', () => ({
   useUiStore: Object.assign(() => ({}), { getState: () => ({ addToast: mocks.addToast }) }),
@@ -645,14 +639,8 @@ describe('HomeCommandCenter', () => {
     expect(screen.getByTestId('order-in-btn')).toBeDisabled();
     fireEvent.click(screen.getByTestId('order-in-btn'));
     expect(mocks.validatePost).toHaveBeenCalledOnce();
-    expect(mocks.applyServerUpdate).not.toHaveBeenCalled();
+    expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
     await act(async () => finish());
-    expect(mocks.applyServerUpdate).toHaveBeenCalledWith({
-      date: '2026-05-07',
-      recipe: null,
-      status: 3,
-      nonCooking: { kind: 'order_in', customLabel: null },
-    });
     expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
       date: '2026-05-07',
       recipe: null,
@@ -671,10 +659,10 @@ describe('HomeCommandCenter', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not save this plan. Try again.'
     );
-    expect(mocks.applyServerUpdate).not.toHaveBeenCalled();
+    expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
     expect(mocks.markOrderedIn).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(mocks.applyServerUpdate).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.applySlotUpdate).toHaveBeenCalled());
   });
 
   it('dismisses obsolete save feedback when another plan replaces Mystery', async () => {
@@ -701,7 +689,7 @@ describe('HomeCommandCenter', () => {
     mocks.nonCooking = { kind: 'custom', customLabel: 'New plan' };
     await act(async () => finish());
     expect(mocks.validatePost).not.toHaveBeenCalled();
-    expect(mocks.applyServerUpdate).not.toHaveBeenCalled();
+    expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
   });
 
   it.each(['recipe', 'date', 'plan'])(
@@ -723,7 +711,6 @@ describe('HomeCommandCenter', () => {
       if (change === 'date') mocks.todayString = '2026-05-08';
       if (change === 'plan') mocks.nonCooking = { kind: 'custom', customLabel: 'New plan' };
       await act(async () => finish());
-      expect(mocks.applyServerUpdate).not.toHaveBeenCalled();
       expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
     }
   );
@@ -792,17 +779,12 @@ describe('HomeCommandCenter', () => {
     await waitFor(() => expect(mocks.loadActiveGoTo).toHaveBeenCalledTimes(2));
   });
 
-  it('marks today as ordered in in weekStore when ordering in from an empty home slot', () => {
+  it('marks today as ordered in when ordering in from an empty home slot', () => {
     render(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
 
     fireEvent.click(screen.getByTestId('order-in-btn'));
 
     expect(mocks.markOrderedIn).toHaveBeenCalledTimes(1);
-    expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
-      date: '2026-05-07',
-      recipe: null,
-      status: 3,
-    });
   });
 
   it('preserves ordered in locally and refreshes week state after moving skipped tonight recipe to tomorrow', async () => {
@@ -824,12 +806,6 @@ describe('HomeCommandCenter', () => {
       fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
     });
 
-    expect(mocks.applyServerUpdate).toHaveBeenCalledWith({
-      date: mocks.todayString,
-      recipe: null,
-      status: 3,
-      nonCooking: { kind: 'order_in', customLabel: null },
-    });
     expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
       date: '2026-05-07',
       recipe: null,
@@ -1094,7 +1070,7 @@ describe('atomic Tomorrow disposition', () => {
       fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
     });
     expect(mocks.validatePost).not.toHaveBeenCalled();
-    expect(mocks.applyServerUpdate).not.toHaveBeenCalled();
+    expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
     expect(mocks.movePost).toHaveBeenCalledWith(
       expect.objectContaining({
         intent: 'tomorrow',
@@ -1126,7 +1102,7 @@ describe('atomic Tomorrow disposition', () => {
         expect.objectContaining({ intent: 'tomorrow', sourceNonCooking: expectedPlan }),
         expect.anything()
       );
-      expect(mocks.applyServerUpdate).toHaveBeenCalledWith({
+      expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
         date: mocks.todayString,
         recipe: null,
         status: 3,
@@ -1153,7 +1129,7 @@ describe('atomic Tomorrow disposition', () => {
         }),
         expect.anything()
       );
-      expect(mocks.applyServerUpdate).toHaveBeenCalledWith({
+      expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
         date: mocks.todayString,
         recipe: null,
         status: 3,
@@ -1177,7 +1153,7 @@ describe('atomic Tomorrow disposition', () => {
         nonCooking: expectedPlan,
         replaceRecipe: true,
       });
-      expect(mocks.applyServerUpdate).toHaveBeenCalledWith({
+      expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
         date: mocks.todayString,
         recipe: null,
         status: 3,
@@ -1381,7 +1357,7 @@ describe('Home acknowledged replacement recovery', () => {
       fireEvent.click(screen.getByTestId('retry-replacement'));
     });
     expect(mocks.saveRecoveryRecipe).toHaveBeenCalledTimes(1);
-    expect(mocks.applyServerUpdate).toHaveBeenLastCalledWith(
+    expect(mocks.applySlotUpdate).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: 3, nonCooking: { kind: 'order_in' } })
     );
   });
@@ -1449,13 +1425,13 @@ it('ignores a late replacement reconciliation after Home unmounts', async () => 
     fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
   });
   view.unmount();
-  mocks.applyServerUpdate.mockClear();
+  mocks.applySlotUpdate.mockClear();
   await act(async () =>
     release({
       days: [{ date: mocks.todayString, status: 0, recipe: { id: 'replacement-recipe' } }],
     })
   );
-  expect(mocks.applyServerUpdate).not.toHaveBeenCalled();
+  expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
   expect(mocks.push).not.toHaveBeenCalled();
 });
 

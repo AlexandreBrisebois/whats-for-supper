@@ -30,8 +30,9 @@ vi.mock('@/lib/api/supper-servings', () => preparationMocks);
 const routerMocks = vi.hoisted(() => ({ push: vi.fn() }));
 const cookingMocks = vi.hoisted(() => ({ markCooked: vi.fn(), confirmPreparation: vi.fn() }));
 
-vi.mock('@/store/todayStore', () => ({
-  useTodayStore: { getState: () => cookingMocks, subscribe: () => () => {} },
+vi.mock('@/store/weekStore', () => ({
+  useWeekStore: { getState: () => cookingMocks, subscribe: () => () => {} },
+  selectTodayState: (s: any) => s,
 }));
 
 vi.mock('next/navigation', () => ({

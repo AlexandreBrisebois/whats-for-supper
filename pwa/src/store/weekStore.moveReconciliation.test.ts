@@ -66,11 +66,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   planner.setState({
     currentWeekOffset: 0,
-    localMoveSeq: 0,
-    confirmedMoveSeq: 0,
-    pendingMoveSeqs: [],
     isDragActive: false,
-    deferredWeekSnapshot: null,
   });
   week.setState({
     weekOffset: 0,
@@ -79,6 +75,8 @@ beforeEach(() => {
     schedule: days(),
     status: 0,
     votingRoundId: null,
+    pendingMutations: {},
+    deferredWeekSnapshot: null,
   });
   vi.mocked(api.getSchedule).mockResolvedValue(undefined);
   vi.mocked(api.moveRecipe).mockResolvedValue(undefined);
@@ -199,9 +197,7 @@ describe('settled movement reconciliation', () => {
     expect(week.getState().schedule).toBe(preview);
     week.getState().reorderLocally(2, 2, snapshot);
     planner.getState().setIsDragActive(false);
-    // Mirror the hook's ordinary deferred-event release on cancellation.
-    const pending = planner.getState().deferredWeekSnapshot;
-    if (pending) week.getState().applySnapshot(pending);
+    week.getState().releaseDeferredSnapshotIfSettled(true);
     await flush();
     expect(api.getSchedule).toHaveBeenCalledTimes(2);
     expect(week.getState().schedule.map((d) => d.recipe?.id)).toEqual(
@@ -224,7 +220,7 @@ describe('settled movement reconciliation', () => {
     vi.mocked(api.getSchedule).mockResolvedValueOnce(response(final));
     week.getState().reorderLocally(2, 2, final);
     planner.getState().setIsDragActive(false);
-    expect(planner.getState().deferredWeekSnapshot).toBeNull();
+    expect(week.getState().deferredWeekSnapshot).toBeNull();
     await flush();
     expect(api.getSchedule).toHaveBeenCalledTimes(1);
     expect(week.getState().schedule.map((d) => d.recipe?.id)).toEqual(

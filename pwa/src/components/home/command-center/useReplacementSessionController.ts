@@ -16,7 +16,6 @@ import {
   type ReplacementSession,
 } from '@/lib/planner/replacementSession';
 import { rememberPlanningResult } from '@/lib/planner/planningResult';
-import { useTodayStore } from '@/store/todayStore';
 import { useWeekStore } from '@/store/weekStore';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
@@ -93,14 +92,12 @@ export function useReplacementSessionController({
       return day;
     };
     const observed = (day: Awaited<ReturnType<typeof read>>) => {
-      const update = {
+      useWeekStore.getState().applySlotUpdate({
         date: slot.date,
         recipe: normalizeScheduleRecipe(day.recipe),
         status: day.status ?? 0,
         nonCooking: day.nonCooking,
-      };
-      useTodayStore.getState().applyServerUpdate(update);
-      useWeekStore.getState().applySlotUpdate(update);
+      });
     };
     try {
       const ready = await continueReplacementSession(session, {

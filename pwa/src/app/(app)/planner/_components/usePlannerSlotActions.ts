@@ -8,7 +8,6 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
-import { useTodayStore } from '@/store/todayStore';
 import { useUiStore } from '@/store/uiStore';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 
@@ -96,14 +95,6 @@ export function usePlannerSlotActions({
         image: nextRecipe.image,
       });
 
-      // Propagate to todayStore if this is today's slot
-      const assignedDate = schedule[selectedDayIndex]?.date;
-      if (currentWeekOffset === 0 && assignedDate === useTodayStore.getState().calendar?.today) {
-        useTodayStore
-          .getState()
-          .applyServerUpdate({ date: assignedDate, recipe: nextRecipe, status: 0 });
-      }
-
       closeQuickFind();
     } catch {
       await useWeekStore.getState().init(currentWeekOffset, referenceWeekStartDate);
@@ -164,8 +155,8 @@ export function usePlannerSlotActions({
     let viewRefreshFailed = false;
     try {
       await useWeekStore.getState().init(slot.weekOffset, referenceWeekStartDate);
-      if (slot.weekOffset === 0 && slot.date === useTodayStore.getState().calendar?.today) {
-        await useTodayStore.getState().sync();
+      if (slot.weekOffset !== 0 && slot.date === useWeekStore.getState().calendar?.today) {
+        await useWeekStore.getState().syncToday();
       }
     } catch {
       viewRefreshFailed = true;

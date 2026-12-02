@@ -16,7 +16,7 @@ import type {
 } from '@/lib/api/recipes';
 import type { IngredientProjection, PrepareSupperRequest } from '@/lib/api/generated/models';
 import { t } from '@/locales';
-import { useTodayStore } from '@/store/todayStore';
+import { useWeekStore } from '@/store/weekStore';
 import type {
   PreparationReviewState,
   ProjectionReadState,
@@ -99,7 +99,7 @@ export function useCooksModeCompletionAndIssues({
         uncertainPreparation.current = null;
         setCheckingPreparation(false);
         setPreparationReview(null);
-        useTodayStore.getState().confirmPreparation({
+        useWeekStore.getState().confirmPreparation({
           occurrenceId: current.occurrenceId,
           recipeId: current.recipeId,
           supperDate: current.supperDate,
@@ -199,8 +199,8 @@ export function useCooksModeCompletionAndIssues({
         }
         uncertainPreparation.current = null;
         setCheckingPreparation(false);
-        useTodayStore.getState().confirmPreparation(outcome);
-      } else await useTodayStore.getState().markCooked(recipeId);
+        useWeekStore.getState().confirmPreparation(outcome);
+      } else await useWeekStore.getState().markCooked(recipeId);
       setShowCelebration(true);
       setTimeout(() => {
         onCooked?.();

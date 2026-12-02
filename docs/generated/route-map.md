@@ -15,7 +15,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `/home`             | `pwa/src/app/(app)/home/page.tsx`             | `HomeCommandCenter`                                                                              |
 | `/invite`           | `pwa/src/app/(auth)/invite/page.tsx`          | `onboardingStore`                                                                                |
 | `/onboarding`       | `pwa/src/app/(auth)/onboarding/page.tsx`      | `onboardingStore`, `FamilySelector`                                                              |
-| `/planner`          | `pwa/src/app/(app)/planner/page.tsx`          | `plannerStore`, `todayStore`, `weekStore`, `usePlannerDrag`                                      |
+| `/planner`          | `pwa/src/app/(app)/planner/page.tsx`          | `plannerStore`, `weekStore`, `usePlannerDrag`                                                    |
 | `/profile`          | `pwa/src/app/(app)/profile/page.tsx`          | `onboardingStore`, `ContrastSelection`                                                           |
 | `/profile/settings` | `pwa/src/app/(app)/profile/settings/page.tsx` | —                                                                                                |
 | `/recipes`          | `pwa/src/app/(app)/recipes/page.tsx`          | —                                                                                                |
@@ -38,9 +38,8 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `plannerStore.ts`         | `usePlannerStore`         | client-local                                                      |
 | `recipeNotesStore.ts`     | `useRecipeNotesStore`     | `recipes.ts`                                                      |
 | `searchPromotionStore.ts` | `useSearchPromotionStore` | client-local                                                      |
-| `todayStore.ts`           | `useTodayStore`           | `api-client.ts`, `planner.ts`                                     |
 | `uiStore.ts`              | `useUiStore`              | client-local                                                      |
-| `weekStore.ts`            | `useWeekStore`            | `planner.ts`                                                      |
+| `weekStore.ts`            | `useWeekStore`            | `api-client.ts`, `planner.ts`                                     |
 
 ## 3. PWA API Client Wrappers (`pwa/src/lib/api/*.ts`)
 
@@ -94,7 +93,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 | Directory                               | Units | Representative Types                                                                                                                                                                          |
 | --------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/src/RecipeApi/Services`            | 120   | `AisleMapper`, `BootstrapService`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection` (+115 more)                                                                 |
+| `api/src/RecipeApi/Services`            | 121   | `AisleMapper`, `BootstrapService`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection` (+116 more)                                                                 |
 | `api/src/RecipeApi/Services/Agents`     | 3     | `RecipeAgent`, `RecipeHeroAgent`, `WebAcquisitionAgent`                                                                                                                                       |
 | `api/src/RecipeApi/Services/Ai`         | 2     | `AiExceptionHandler`, `GeminiOptions`                                                                                                                                                         |
 | `api/src/RecipeApi/Services/Management` | 10    | `DemoManagementService`, `ManagementArtifactRestoreService`, `ManagementBackupService`, `ManagementDreamingReportService`, `ManagementMaintenanceService` (+5 more)                           |
@@ -149,6 +148,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `recipe_votes`                          | table | `family_members`, `recipes` |
 | `recipes`                               | table | `family_members`            |
 | `recovery_publication`                  | table | root                        |
+| `schedule_revision_state`               | table | root                        |
 | `supper_servings`                       | table | root                        |
 | `voting_round_state`                    | table | root                        |
 | `weekly_household_interest`             | table | `recipes`                   |

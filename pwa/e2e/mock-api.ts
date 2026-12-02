@@ -404,12 +404,17 @@ export async function setupCommonRoutes(
     }
     const addDays = (date: string, days: number) =>
       toDateStr(new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000));
+    let scheduleRevision = 0;
     const makeSchedule = (weekOffset: number, reference: string) => {
       const schedule: ReturnType<typeof builders.scheduleDays> &
-        Pick<ScheduleDays, 'groceryRefresh' | 'groceryItems'> = builders.scheduleDays(weekOffset, {
-        ...scheduleCalendar,
-        referenceWeekStartDate: reference,
-      });
+        Pick<ScheduleDays, 'groceryRefresh' | 'groceryItems'> = builders.scheduleDays(
+        weekOffset,
+        {
+          ...scheduleCalendar,
+          referenceWeekStartDate: reference,
+        },
+        scheduleRevision
+      );
       schedule.groceryState = { ...(groceryChecks.get(schedule.weekStartDate) ?? {}) };
       schedule.status = weekStatuses.get(schedule.weekStartDate) ?? 0;
       schedule.locked = schedule.status === 2;
@@ -880,6 +885,7 @@ export async function setupCommonRoutes(
     const readFamilyCount = () => familyMembers.length;
     const servingMock = await mockSupperServings(page, makeSchedule, {
       rowState: groceryRows,
+      bumpRevision: () => ++scheduleRevision,
       ...recoveryOptions.supperServings,
       get delayed() {
         return recoveryOptions.supperServings?.delayed;
@@ -1825,6 +1831,7 @@ export async function setupCommonRoutes(
       };
       if (existing && entryIds.has(existing)) entryIds.set(replacement, entryIds.get(existing)!);
       scheduleEntries.set(day.date, replacement);
+      scheduleRevision++;
       servingMock.calendarChanged(
         [day.date, ...(displacedRecipe ? [addDays(day.date, 1)] : [])],
         reference
@@ -1895,6 +1902,7 @@ export async function setupCommonRoutes(
           MOCK_IDS.VOTING_ROUND.slice(0, -12) + String(++roundSequence).padStart(12, '0');
       }
       historyGeneration++;
+      scheduleRevision++;
       weekStatuses.set(schedule.weekStartDate, status);
       if (status === 2)
         for (const day of schedule.days) {
@@ -2010,6 +2018,7 @@ export async function setupCommonRoutes(
           ),
         ].sort((a, b) => a - b);
         const refreshComplete = servingMock.calendarChanged(changedDates, reference);
+        scheduleRevision++;
         if (recoveryOptions.schedulePostCommitFailure?.('move')) await route.abort('failed');
         else
           await fulfill(route, {
@@ -2115,6 +2124,7 @@ export async function setupCommonRoutes(
           if (entryIds.has(source)) entryIds.set(destinationEntry, entryIds.get(source)!);
         }
         scheduleEntries.set(destination, destinationEntry);
+        scheduleRevision++;
         const refreshComplete = servingMock.calendarChanged(
           [deferSourceDate, destination],
           reference
@@ -2210,6 +2220,7 @@ export async function setupCommonRoutes(
         changedDates.push(sourceDate, destination);
         servingMock.calendarChanged(changedDates, reference);
       }
+      scheduleRevision++;
       await fulfill(route, { json: { data: { message: 'Recipe moved' } } });
       await emitSchedule(body.weekOffset, reference);
     });
@@ -2278,13 +2289,15 @@ export async function setupCommonRoutes(
           });
       }
       const removed = scheduleEntries.delete(date);
-      if (removed)
+      if (removed) {
+        scheduleRevision++;
         servingMock.calendarChanged(
           [date],
           scheduleCalendar.referenceWeekStartDate,
           true,
           recoveryOptions.schedulePostCommitFailure?.('remove')
         );
+      }
       if (removed && recoveryOptions.scheduleRemovalReplyLost?.()) await route.abort('failed');
       else await fulfill(route, { status: 204 });
       if (removed)
@@ -2352,6 +2365,7 @@ export async function setupCommonRoutes(
           servingVersion: body.expectedServingVersion,
         };
         entry.status = 2;
+        scheduleRevision++;
       }
       const lostReply = recoveryOptions.schedulePreparationReplyLost?.() ?? false;
       await fulfill(route, {
@@ -2441,6 +2455,7 @@ export async function setupCommonRoutes(
           };
           if (previous && entryIds.has(previous)) entryIds.set(entry, entryIds.get(previous)!);
           scheduleEntries.set(date, entry);
+          scheduleRevision++;
           servingMock.calendarChanged([date], scheduleCalendar.referenceWeekStartDate);
         }
         await fulfill(route, {
@@ -2466,6 +2481,7 @@ export async function setupCommonRoutes(
                   addDays(date, -((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7))
                 ).days.find((day) => day.date === date)?.occurrenceId ?? null,
               preparation: entry?.preparation ?? null,
+              revision: scheduleRevision,
             }
           );
         await emitSession();
@@ -2530,6 +2546,7 @@ export async function setupCommonRoutes(
           const week = groceryWeek(route);
           const result = groceryRows.mutate(week, kind, body);
           const committed = result.status === 200 && !groceryRows.replayed;
+          if (committed) scheduleRevision++;
           await fulfill(route, result);
           if (committed) await emitGroceryChecks(route);
         });
@@ -2639,6 +2656,7 @@ export async function setupCommonRoutes(
         if (typeof body.checked === 'boolean') updated.checked = body.checked;
         if (typeof body.grocerySection === 'string') updated.grocerySection = body.grocerySection;
         groceryExtras.set(id, updated);
+        scheduleRevision++;
         await emitExtras();
         return fulfill(route, { status: 200, json: updated });
       }
@@ -2661,6 +2679,7 @@ export async function setupCommonRoutes(
         if (expected !== current.version)
           return fulfill(route, { status: 409, json: { message: 'Changed elsewhere.', current } });
         groceryExtras.set(id, { ...current, removed: true, version: current.version + 1 });
+        scheduleRevision++;
         await emitExtras();
         return fulfill(route, { status: 204 });
       }
@@ -2715,6 +2734,7 @@ export async function setupCommonRoutes(
         version: 1,
       };
       groceryExtras.set(id, extra);
+      scheduleRevision++;
       if (body.clientId)
         extraSubmissions.set(body.clientId, { id, name, week: body.weekStartDate });
       extraHistory.unshift(name);
@@ -3682,7 +3702,7 @@ export async function setupCommonRoutes(
  */
 export async function mockSseWithSlotUpdate(
   page: Page,
-  slotUpdate: { date: string; recipe: ScheduleRecipeDto | null; status: number }
+  slotUpdate: { date: string; recipe: ScheduleRecipeDto | null; status: number; revision?: number }
 ): Promise<void> {
   await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
     await route.fulfill({
@@ -3695,7 +3715,11 @@ export async function mockSseWithSlotUpdate(
       },
       body: buildSseBody([
         buildConnectedEvent(),
-        buildSseFrame('slot_updated', { type: 'slot_updated', ...slotUpdate }),
+        buildSseFrame('slot_updated', {
+          type: 'slot_updated',
+          revision: slotUpdate.revision ?? 1,
+          ...slotUpdate,
+        }),
       ]),
     });
   });
@@ -3733,6 +3757,10 @@ export async function mockSseWithWeekUpdate(
   });
 
   const triggerWeekUpdated = async () => {
+    const payloadSchedule = {
+      ...schedule,
+      revision: schedule.revision ?? 1,
+    };
     await page.evaluate(
       (sched) => {
         const source = (window as unknown as Record<string, EventSource>).__sseSource;
@@ -3742,7 +3770,7 @@ export async function mockSseWithWeekUpdate(
         });
         source.dispatchEvent(event);
       },
-      schedule as unknown as Record<string, unknown>
+      payloadSchedule as unknown as Record<string, unknown>
     );
   };
 
@@ -3900,6 +3928,8 @@ export async function mockNonCookingSchedule(
 ) {
   const occurrences = new Map<string, number>();
   let occurrenceSequence = 0;
+  let nonCookingRevision = schedule.revision ?? 0;
+  schedule.revision = nonCookingRevision;
   const refreshTokens = () => {
     for (const day of schedule.days ?? []) {
       if (!day.date) continue;
@@ -3965,6 +3995,7 @@ export async function mockNonCookingSchedule(
       day.status = body.status;
       day.nonCooking = body.nonCooking ?? day.nonCooking ?? { kind: 'order_in', customLabel: null };
       day.recipe = null;
+      schedule.revision = ++nonCookingRevision;
       await route.fulfill({
         json: { data: { message: 'Day validated', mealMarkedCooked: false } },
       });
@@ -3985,12 +4016,14 @@ export async function mockNonCookingSchedule(
       day.status = 0;
       day.recipe = null;
       day.nonCooking = null;
+      schedule.revision = ++nonCookingRevision;
       await route.fulfill({ status: 204 });
       return;
     }
     if (url.pathname.endsWith('/voting/open') && method === 'POST') {
       schedule.status = 1;
       schedule.locked = false;
+      schedule.revision = ++nonCookingRevision;
       await route.fulfill({ json: { data: { message: 'Voting opened' } } });
       return;
     }
@@ -3998,6 +4031,7 @@ export async function mockNonCookingSchedule(
       schedule.status = 2;
       schedule.locked = true;
       for (const item of days) if (item.status !== 3) item.status = 1;
+      schedule.revision = ++nonCookingRevision;
       await route.fulfill({ json: { data: { message: 'Schedule locked' } } });
       return;
     }
@@ -4011,6 +4045,7 @@ export async function mockNonCookingSchedule(
           (source as any)[field] = target[field];
           (target as any)[field] = value;
         }
+        schedule.revision = ++nonCookingRevision;
       }
       await route.fulfill({ json: { data: { message: 'Recipe moved' } } });
       return;
@@ -4022,6 +4057,7 @@ export async function mockNonCookingSchedule(
         target.recipe = builders.scheduleRecipe({ id: body.recipeId });
         target.status = 0;
         target.nonCooking = null;
+        schedule.revision = ++nonCookingRevision;
       }
       await route.fulfill({
         json: { data: { message: 'Recipe assigned', displacedRecipe: null } },
@@ -4065,6 +4101,7 @@ export async function mockSupperServings(
     };
     readFamilyCount: () => number;
     readRecipe?: (id: string) => RecipeDto;
+    bumpRevision?: () => number;
     rowState?: ReturnType<typeof createGroceryRowState>;
     checkState?: {
       read: (week: string) => Record<string, boolean>;
@@ -4393,16 +4430,20 @@ export async function mockSupperServings(
   const membershipChanged = async () => {
     if (savedUsual !== null) return;
     sequence++;
-    for (const schedule of [...schedules.values()]) {
+    const nextRev = options.bumpRevision?.();
+    for (const schedule of schedules.values()) {
       const reference = dateString(schedule.calendar.referenceWeekStartDate);
       calendarChanged([dateString(schedule.weekStartDate)], reference, false);
       const current = scheduleFor(schedule.weekOffset, reference);
+      if (nextRev !== undefined) current.revision = nextRev;
       decorateGrocery(current);
       await page
         .evaluate(
           (snapshot) =>
             (window as any).__sseSource?.dispatchEvent(
-              new MessageEvent('week_updated', { data: JSON.stringify({ schedule: snapshot }) })
+              new MessageEvent('week_updated', {
+                data: JSON.stringify({ type: 'week_updated', schedule: snapshot }),
+              })
             ),
           current
         )
@@ -4472,6 +4513,7 @@ export async function mockSupperServings(
       inherited.set(day.date, usual());
     }
     sequence++;
+    const nextRev = options.bumpRevision?.();
     for (const schedule of schedules.values())
       materialize(scheduleFor(schedule.weekOffset, schedule.calendar.referenceWeekStartDate));
     const result = read(offset, reference);
@@ -4506,11 +4548,14 @@ export async function mockSupperServings(
         (Date.parse(changedWeek) - Date.parse(referenceDefault)) / 604800000
       );
       const schedule = scheduleFor(changedOffset, referenceDefault);
+      if (nextRev !== undefined) schedule.revision = nextRev;
       await page
         .evaluate(
           (schedule) =>
             (window as any).__sseSource?.dispatchEvent(
-              new MessageEvent('week_updated', { data: JSON.stringify({ schedule }) })
+              new MessageEvent('week_updated', {
+                data: JSON.stringify({ type: 'week_updated', schedule }),
+              })
             ),
           schedule
         )
@@ -4538,6 +4583,8 @@ export async function mockSupperServings(
       const reference = previous.calendar.referenceWeekStartDate;
       calendarChanged([String(previous.weekStartDate)], reference);
       const schedule = scheduleFor(previous.weekOffset, reference);
+      const nextRev = options.bumpRevision?.();
+      if (nextRev !== undefined) schedule.revision = nextRev;
       const state = saved.get(String(previous.weekStartDate));
       if (state) schedule.groceryRefresh = state.groceryRefresh;
       const projection = projected.get(String(previous.weekStartDate));
@@ -4546,7 +4593,9 @@ export async function mockSupperServings(
         .evaluate(
           (snapshot) =>
             (window as any).__sseSource?.dispatchEvent(
-              new MessageEvent('week_updated', { data: JSON.stringify({ schedule: snapshot }) })
+              new MessageEvent('week_updated', {
+                data: JSON.stringify({ type: 'week_updated', schedule: snapshot }),
+              })
             ),
           schedule
         )
@@ -4741,6 +4790,7 @@ export async function mockSupperServings(
           body
         );
         if (result.status === 200) {
+          options.bumpRevision?.();
           options.checkState?.write(
             String(schedule.weekStartDate),
             groceryRows.snapshot(String(schedule.weekStartDate)).groceryState

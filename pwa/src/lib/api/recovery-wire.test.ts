@@ -7,11 +7,6 @@ vi.mock('./demo-session', () => ({
 vi.mock('@/store/familyStore', () => ({
   useFamilyStore: { getState: () => ({ selectedFamilyMemberId: null }) },
 }));
-vi.mock('@/store/plannerStore', () => ({
-  usePlannerStore: {
-    getState: () => ({ localMoveSeq: 0, confirmedMoveSeq: 0, sseConnectionId: null }),
-  },
-}));
 import { apiClient } from './api-client';
 import { useSchedule } from './schedule';
 afterEach(() => vi.unstubAllGlobals());

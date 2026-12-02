@@ -5690,6 +5690,9 @@ export function deserializeIntoScheduleDays(
     presentationVersion: (n) => {
       scheduleDays.presentationVersion = n.getStringValue();
     },
+    revision: (n) => {
+      scheduleDays.revision = n.getNumberValue();
+    },
     status: (n) => {
       scheduleDays.status = n.getNumberValue();
     },
@@ -8737,6 +8740,10 @@ export interface ScheduleDays extends AdditionalDataHolder, Parsable {
    * Exact independent presentation counter. Compare only within the same opaque presentationEpoch; establish a changed epoch through a fresh authoritative read. Locale selection never advances this counter or grocery versions. Legacy absence with no retained migration plan uses version zero and the nil UUID epoch. A retained fenced migration plan changes the opaque epoch independently of row demand; its epoch remains stable through receipt pruning and resume.
    */
   presentationVersion?: string | null;
+  /**
+   * Persisted monotonic household schedule revision read inside the schedule snapshot.
+   */
+  revision?: number | null;
   /**
    * 0: Draft, 1: VotingOpen, 2: Locked
    */
@@ -12008,6 +12015,7 @@ export function serializeScheduleDays(
   writer.writeBooleanValue('locked', scheduleDays.locked);
   writer.writeGuidValue('presentationEpoch', scheduleDays.presentationEpoch);
   writer.writeStringValue('presentationVersion', scheduleDays.presentationVersion);
+  writer.writeNumberValue('revision', scheduleDays.revision);
   writer.writeNumberValue('status', scheduleDays.status);
   writer.writeGuidValue('votingRoundId', scheduleDays.votingRoundId);
   writer.writeNumberValue('weekOffset', scheduleDays.weekOffset);

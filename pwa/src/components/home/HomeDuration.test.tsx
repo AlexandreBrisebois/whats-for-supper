@@ -27,13 +27,21 @@ vi.mock('@/components/home/TonightPivotCard', () => ({ TonightPivotCard: () => n
 vi.mock('@/components/home/SkipRecoveryDialog', () => ({ SkipRecoveryDialog: () => null }));
 vi.mock('@/components/planner/QuickFindModal', () => ({ QuickFindModal: () => null }));
 vi.mock('@/components/planner/CooksMode', () => ({ CooksMode: () => null }));
-vi.mock('@/store/todayStore', () => ({
-  useTodayStore: () => ({
+vi.mock('@/store/weekStore', () => ({
+  useTodayPlan: () => ({
     currentRecipe: fixture.recipe,
     status: 0,
     isLoading: false,
-    sync: fixture.sync,
   }),
+  useWeekStore: (selector?: (s: any) => any) => {
+    const state = {
+      assignTonightRecipe: vi.fn(),
+      saveRecoveryRecipe: vi.fn(),
+      markOrderedIn: vi.fn(),
+      syncToday: fixture.sync,
+    };
+    return selector ? selector(state) : state;
+  },
 }));
 vi.mock('@/store/familyStore', () => ({
   useFamilyStore: () => ({ loadActiveGoTo: fixture.loadActiveGoTo }),

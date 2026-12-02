@@ -37,4 +37,5 @@ public record ScheduleDays(
 {
     [JsonPropertyName("presentationVersion")] public string PresentationVersion { get; init; } = "0";
     [JsonPropertyName("presentationEpoch")] public Guid PresentationEpoch { get; init; }
+    [JsonPropertyName("revision")] public long Revision { get; init; }
 }

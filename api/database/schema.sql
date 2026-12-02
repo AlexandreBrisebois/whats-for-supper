@@ -165,6 +165,12 @@ CREATE TABLE supper_servings (
     CONSTRAINT supper_servings_inherited_positive CHECK (inherited_servings IS NULL OR inherited_servings > 0)
 );
 
+CREATE TABLE schedule_revision_state (
+    id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    revision bigint NOT NULL DEFAULT 0
+);
+INSERT INTO schedule_revision_state (id, revision) VALUES (1, 0) ON CONFLICT DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS weekly_plans (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     week_start_date date UNIQUE NOT NULL,

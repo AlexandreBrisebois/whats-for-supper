@@ -37,6 +37,7 @@ public partial class RecoverySnapshotService
         ["grocery_extra_occurrences"] = "clear",
         ["grocery_mutation_outcomes"] = "clear",
         ["supper_servings"] = "clear",
+        ["schedule_revision_state"] = "clear",
         ["recipe_votes"] = "clear",
         ["weekly_household_interest"] = "clear",
         ["voting_round_state"] = "fresh-current-round",
@@ -50,7 +51,7 @@ public partial class RecoverySnapshotService
     private static readonly IReadOnlyDictionary<string, string> CurrentDemoDispositions =
         new SortedDictionary<string, string>(DemoDispositions.ToDictionary(x => x.Key, x => x.Value), StringComparer.Ordinal)
         { ["household_food_overrides"] = "restore" };
-    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes"];
+    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state"];
     internal string DemoBaselineRoot
     {
         get

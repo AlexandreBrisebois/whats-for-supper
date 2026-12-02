@@ -54,16 +54,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/store/weekStore', () => ({
-  useWeekStore: Object.assign(() => mocks.weekState, {
-    getState: () => mocks.weekState,
-  }),
-}));
-
-vi.mock('@/store/todayStore', () => ({
-  useTodayStore: Object.assign(
-    (selector?: (s: typeof mocks.todayState) => unknown) =>
-      selector ? selector(mocks.todayState) : mocks.todayState,
-    { getState: () => mocks.todayState }
+  useWeekStore: Object.assign(
+    (selector?: (s: any) => unknown) => {
+      const state = { ...mocks.weekState, ...mocks.todayState };
+      return selector ? selector(state) : state;
+    },
+    {
+      getState: () => ({ ...mocks.weekState, ...mocks.todayState }),
+    }
   ),
 }));
 

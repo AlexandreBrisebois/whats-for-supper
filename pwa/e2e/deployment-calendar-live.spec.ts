@@ -265,7 +265,7 @@ test('real cooking retains the viewed recipe through failed refresh and retry', 
   await request.post(`${api}/_test/calendar/availability`, { headers, data: { available: false } });
   const rejected = await page.evaluate(async (id) => {
     try {
-      await (window as any).__todayStore.getState().markCooked(id);
+      await (window as any).__weekStore.getState().markCooked(id);
       return false;
     } catch {
       return true;
@@ -276,7 +276,7 @@ test('real cooking retains the viewed recipe through failed refresh and retry', 
   await expect(page.getByText('Sunday Chicken').first()).toBeVisible();
   await request.post(`${api}/_test/calendar/availability`, { headers, data: { available: true } });
   await page.evaluate(
-    (id) => (window as any).__todayStore.getState().markCooked(id),
+    (id) => (window as any).__weekStore.getState().markCooked(id),
     MOCK_IDS.RECIPE_LASAGNA
   );
   const afterOther = (
@@ -288,7 +288,7 @@ test('real cooking retains the viewed recipe through failed refresh and retry', 
     recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
   });
   await page.evaluate(
-    (id) => (window as any).__todayStore.getState().markCooked(id),
+    (id) => (window as any).__weekStore.getState().markCooked(id),
     MOCK_IDS.RECIPE_CHICKEN
   );
   const matching = (
@@ -378,9 +378,9 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
             (window as any).__calendarFrames.push({ type, data: JSON.parse(event.data) })
           );
       });
-      expect(
-        await page.evaluate(() => (window as any).__todayStore.getState().calendar.today)
-      ).toBe('2026-10-11');
+      expect(await page.evaluate(() => (window as any).__weekStore.getState().calendar.today)).toBe(
+        '2026-10-11'
+      );
     }
     const planners = await Promise.all([tokyo.newPage(), toronto.newPage()]);
     for (const planner of planners) {
@@ -393,7 +393,7 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
     }
     await control('completion-gate', { hold: true });
     await pages[0].evaluate((id) => {
-      (window as any).__completion = (window as any).__todayStore.getState().markCooked(id);
+      (window as any).__completion = (window as any).__weekStore.getState().markCooked(id);
     }, MOCK_IDS.RECIPE_CHICKEN);
     await expect
       .poll(
@@ -404,11 +404,15 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
       .toBe(true);
     await control('instant', { instant: '2026-10-12T04:30:00Z' });
     for (const page of pages) {
-      await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+      await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+      );
       await expect
         .poll(() =>
           page.evaluate(() => {
-            const state = (window as any).__todayStore.getState();
+            const state = (window as any).__selectTodayState(
+              (window as any).__weekStore.getState()
+            );
             return {
               date: state.calendar?.today,
               id: state.currentRecipe?.id,
@@ -421,7 +425,11 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
     await control('completion-gate', { hold: false });
     await pages[0].evaluate(() => (window as any).__completion);
     for (const page of pages)
-      expect(await page.evaluate(() => (window as any).__todayStore.getState().status)).toBe(0);
+      expect(
+        await page.evaluate(
+          () => (window as any).__selectTodayState((window as any).__weekStore.getState()).status
+        )
+      ).toBe(0);
     const assigned = pages[0].waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
@@ -429,9 +437,9 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
     );
     await pages[0].evaluate(
       (id) =>
-        (window as any).__todayStore
+        (window as any).__weekStore
           .getState()
-          .assignRecipe({ id, name: 'Sunday Chicken', image: '' }),
+          .assignTonightRecipe({ id, name: 'Sunday Chicken', image: '' }),
       MOCK_IDS.RECIPE_CHICKEN
     );
     const response = await assigned;
@@ -477,7 +485,7 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
         .toBe(true);
       expect(
         await page.evaluate(() => {
-          const state = (window as any).__todayStore.getState();
+          const state = (window as any).__selectTodayState((window as any).__weekStore.getState());
           return { date: state.calendar.today, id: state.currentRecipe.id, status: state.status };
         })
       ).toEqual({ date: '2026-10-12', id: MOCK_IDS.RECIPE_CHICKEN, status: 0 });

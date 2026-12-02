@@ -10,7 +10,6 @@ public partial class ScheduleService
         MoveScheduleDto dto,
         DeploymentCalendarContext context,
         string? excludeConnectionId,
-        int? echoSeq,
         CancellationToken ct)
     {
         if (dto.CookedDisposition is not (null or "reset" or "preserve"))
@@ -112,13 +111,14 @@ public partial class ScheduleService
 
             mondays = new[] { sourceMonday, destinationMonday }.Distinct().ToArray();
             await EnlistSupperWeeksAsync(mondays, ct);
+            await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
             if (transaction is not null) await transaction.CommitAsync(ct);
         }
 
         // Follow-ups cannot undo a committed deferral. Run them independently after transaction disposal.
         var complete = true;
         foreach (var monday in mondays)
-            complete &= await RefreshCommittedWeekAsync(monday, context, excludeConnectionId, echoSeq);
+            complete &= await RefreshCommittedWeekAsync(monday, context, excludeConnectionId);
 
         var offsetFromCurrent = GetWeekOffset(destinationMonday, context);
         var spillPrefix = destinationMonday > nextWeekStart ? "Next week is full. " : string.Empty;

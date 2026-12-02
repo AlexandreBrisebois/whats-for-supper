@@ -38,22 +38,29 @@ public sealed class GroceryExtraService(RecipeDbContext db, IClock clock, Deploy
             ? storedSection
             : GrocerySections.ToDisplayName(aisleMapper.MapToSection(normalized));
         var row = GroceryExtraOccurrence.Create(request.ClientId, request.ClientId, current, name, normalized, section, clock.UtcNow);
-        db.GroceryExtraOccurrences.Add(row);
-        try
+        await using (var transaction = db.Database.IsRelational() && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(ct) : null)
         {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException)
-        {
-            db.Entry(row).State = EntityState.Detached;
-            existing = await db.GroceryExtraOccurrences.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Id == request.ClientId, ct);
-            if (existing is null) throw;
-            if (existing.WeekStartDate != request.WeekStartDate || (existing.CreationName ?? existing.Name) != name)
-                throw new GroceryExtraConflictException(
-                    "That client identity is already bound to another extra.", ToDto(existing, false));
-            if (existing.RemovedAt is not null) throw new GroceryExtraConflictException("The extra was removed.");
-            return new(ToDto(existing, false), false);
+            db.GroceryExtraOccurrences.Add(row);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                await ScheduleRevisionClock.BumpAsync(db, ct);
+                if (transaction is not null) await transaction.CommitAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                if (transaction is not null) await transaction.RollbackAsync(CancellationToken.None);
+                db.Entry(row).State = EntityState.Detached;
+                existing = await db.GroceryExtraOccurrences.AsNoTracking()
+                    .SingleOrDefaultAsync(x => x.Id == request.ClientId, ct);
+                if (existing is null) throw;
+                if (existing.WeekStartDate != request.WeekStartDate || (existing.CreationName ?? existing.Name) != name)
+                    throw new GroceryExtraConflictException(
+                        "That client identity is already bound to another extra.", ToDto(existing, false));
+                if (existing.RemovedAt is not null) throw new GroceryExtraConflictException("The extra was removed.");
+                return new(ToDto(existing, false), false);
+            }
         }
         await PublishAsync(current, excludeConnectionId, ct);
         return new(ToDto(row, false), true);
@@ -111,13 +118,23 @@ public sealed class GroceryExtraService(RecipeDbContext db, IClock clock, Deploy
             row.GrocerySection = canonicalSection;
         }
         row.Version++; row.UpdatedAt = clock.UtcNow;
-        try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateConcurrencyException)
+        await using (var transaction = db.Database.IsRelational() && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(ct) : null)
         {
-            db.Entry(row).State = EntityState.Detached;
-            var current = await db.GroceryExtraOccurrences.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-            throw new GroceryExtraConflictException("The extra changed. Refresh before retrying.",
-                current?.RemovedAt is null ? current is null ? null : ToDto(current, false) : null);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                await ScheduleRevisionClock.BumpAsync(db, ct);
+                if (transaction is not null) await transaction.CommitAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (transaction is not null) await transaction.RollbackAsync(CancellationToken.None);
+                db.Entry(row).State = EntityState.Detached;
+                var current = await db.GroceryExtraOccurrences.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+                throw new GroceryExtraConflictException("The extra changed. Refresh before retrying.",
+                    current?.RemovedAt is null ? current is null ? null : ToDto(current, false) : null);
+            }
         }
         await PublishAsync(row.WeekStartDate, excludeConnectionId, ct);
         return ToDto(row, false);
@@ -128,13 +145,23 @@ public sealed class GroceryExtraService(RecipeDbContext db, IClock clock, Deploy
         var row = await db.GroceryExtraOccurrences.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw new GroceryExtraNotFoundException();
         EnsureMutable(row, week, expectedVersion);
         row.RemovedAt = clock.UtcNow; row.Version++; row.UpdatedAt = clock.UtcNow;
-        try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateConcurrencyException)
+        await using (var transaction = db.Database.IsRelational() && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(ct) : null)
         {
-            db.Entry(row).State = EntityState.Detached;
-            var current = await db.GroceryExtraOccurrences.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-            throw new GroceryExtraConflictException("The extra changed. Refresh before retrying.",
-                current?.RemovedAt is null ? current is null ? null : ToDto(current, false) : null);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                await ScheduleRevisionClock.BumpAsync(db, ct);
+                if (transaction is not null) await transaction.CommitAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (transaction is not null) await transaction.RollbackAsync(CancellationToken.None);
+                db.Entry(row).State = EntityState.Detached;
+                var current = await db.GroceryExtraOccurrences.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+                throw new GroceryExtraConflictException("The extra changed. Refresh before retrying.",
+                    current?.RemovedAt is null ? current is null ? null : ToDto(current, false) : null);
+            }
         }
         await PublishAsync(row.WeekStartDate, excludeConnectionId, ct);
     }

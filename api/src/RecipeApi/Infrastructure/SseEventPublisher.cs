@@ -21,20 +21,21 @@ public class SseEventPublisher : IScheduleEventPublisher
         _presentation = presentation;
     }
 
-    public Task PublishSlotUpdatedAsync(DateOnly date, ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null)
+    public Task PublishSlotUpdatedAsync(DateOnly date, ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null, long revision = 0)
         => PublishAndRefreshAsync("slot_updated", new
         {
             date = date.ToString("yyyy-MM-dd"),
             recipe,
             status,
             nonCooking,
-            occurrenceId
+            occurrenceId,
+            revision
         }, excludeConnectionId, DeploymentCalendar.Monday(date));
 
-    public Task PublishWeekUpdatedAsync(ScheduleDays schedule, string? excludeConnectionId = null, int? echoSeq = null)
+    public Task PublishWeekUpdatedAsync(ScheduleDays schedule, string? excludeConnectionId = null)
         => PublishAndRefreshAsync(
             "week_updated",
-            echoSeq.HasValue ? new { schedule, echoSeq } : new { schedule },
+            new { schedule },
             excludeConnectionId, schedule.WeekStartDate);
 
     public Task PublishVotingSessionUpdatedAsync(VotingSessionSnapshot session)

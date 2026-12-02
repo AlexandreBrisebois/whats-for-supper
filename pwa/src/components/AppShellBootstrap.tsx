@@ -14,17 +14,11 @@ import type {
   FeatureFlagDto,
   ScheduleDays,
 } from '@/lib/api/generated/models';
-import {
-  anchorCalendar,
-  calendarTime,
-  readCalendar,
-  type CalendarContext,
-} from '@/lib/deployment-calendar';
+import { calendarTime, readCalendar, type CalendarContext } from '@/lib/deployment-calendar';
 import { useCaptureStore } from '@/store/captureStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { useFamilyStore } from '@/store/familyStore';
 import { useFeatureFlagStore } from '@/store/featureFlagStore';
-import { useTodayStore } from '@/store/todayStore';
 import { useWeekStore } from '@/store/weekStore';
 import type { FamilyMember } from '@/types/domain';
 
@@ -132,10 +126,10 @@ export function runShellBootstrap(): Promise<void> {
 
   useShellBootstrapStore.setState({ status: 'loading', error: null });
   useFamilyStore.getState().beginBootstrap();
-  if (!useTodayStore.getState().calendar) {
-    useTodayStore.setState({ isLoading: true });
-  }
-  if (useWeekStore.getState().weekOffset === 0 && !useWeekStore.getState().weekStartDate) {
+  if (
+    !useWeekStore.getState().calendar ||
+    (useWeekStore.getState().weekOffset === 0 && !useWeekStore.getState().weekStartDate)
+  ) {
     useWeekStore.setState({ isLoading: true });
   }
 
@@ -190,35 +184,11 @@ export function runShellBootstrap(): Promise<void> {
 
       useCaptureStore.getState().applyActivityItems(activity);
 
-      if (context && normalizedWeek) {
-        const todayEntry = normalizedWeek.days?.find((day) => String(day.date) === context.today);
-        if (!normalizedWeek.days || normalizedWeek.days.length === 0 || todayEntry !== undefined) {
-          const recipe = normalizeScheduleRecipe(todayEntry?.recipe);
-          const todayStatus: 0 | 2 | 3 =
-            todayEntry?.status === 2 ? 2 : todayEntry?.status === 3 ? 3 : 0;
-          const nonCooking = todayStatus === 3 ? (todayEntry?.nonCooking ?? null) : null;
-          const occurrenceId = (todayEntry?.occurrenceId as string | null | undefined) ?? null;
-          const preparation = todayEntry?.preparation ?? null;
-
-          useTodayStore
-            .getState()
-            .init(recipe, todayStatus, nonCooking, context, occurrenceId, preparation);
-          useTodayStore.setState({
-            calendarAnchor: anchorCalendar(context, started, received),
-            lastSyncedAt: calendarTime.instant(),
-            isLoading: false,
-          });
-        } else {
-          useTodayStore.setState({ isLoading: false });
-        }
+      if (normalizedWeek) {
+        useWeekStore.getState().hydrateFromBootstrap(normalizedWeek, started, received);
       } else {
-        useTodayStore.setState({ isLoading: false });
+        useWeekStore.setState({ isLoading: false });
       }
-
-      if (normalizedWeek && useWeekStore.getState().weekOffset === 0) {
-        useWeekStore.getState().applySnapshot(normalizedWeek);
-      }
-      useWeekStore.setState({ isLoading: false });
 
       useShellBootstrapStore.setState({
         status: 'ready',
@@ -228,7 +198,6 @@ export function runShellBootstrap(): Promise<void> {
       });
     } catch (err) {
       useFamilyStore.getState().endBootstrapError();
-      useTodayStore.setState({ isLoading: false });
       useWeekStore.setState({ isLoading: false });
       useShellBootstrapStore.setState({
         status: 'error',
