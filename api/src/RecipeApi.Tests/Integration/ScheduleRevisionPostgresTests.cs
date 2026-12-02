@@ -263,7 +263,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 await using (var conn = new NpgsqlConnection(settings.ConnectionString))
                 {
                     await conn.OpenAsync();
-                    await using var cmd = new NpgsqlCommand("UPDATE schedule_revision_state SET revision = 15 WHERE id = 1", conn);
+                    await using var cmd = new NpgsqlCommand("INSERT INTO schedule_revision_state (id, revision) VALUES (1, 15) ON CONFLICT (id) DO UPDATE SET revision = EXCLUDED.revision", conn);
                     await cmd.ExecuteNonQueryAsync();
                 }
 
@@ -275,7 +275,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 await using (var conn = new NpgsqlConnection(settings.ConnectionString))
                 {
                     await conn.OpenAsync();
-                    await using var cmd = new NpgsqlCommand("UPDATE schedule_revision_state SET revision = 5 WHERE id = 1", conn);
+                    await using var cmd = new NpgsqlCommand("INSERT INTO schedule_revision_state (id, revision) VALUES (1, 5) ON CONFLICT (id) DO UPDATE SET revision = EXCLUDED.revision", conn);
                     await cmd.ExecuteNonQueryAsync();
                 }
 
@@ -287,7 +287,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 await using (var conn = new NpgsqlConnection(settings.ConnectionString))
                 {
                     await conn.OpenAsync();
-                    await using var cmd = new NpgsqlCommand("UPDATE schedule_revision_state SET revision = 25 WHERE id = 1", conn);
+                    await using var cmd = new NpgsqlCommand("INSERT INTO schedule_revision_state (id, revision) VALUES (1, 25) ON CONFLICT (id) DO UPDATE SET revision = EXCLUDED.revision", conn);
                     await cmd.ExecuteNonQueryAsync();
                 }
 
