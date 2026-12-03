@@ -501,4 +501,19 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         Assert.Equal("converged", data.GetProperty("phase").GetString());
         Assert.Empty(data.GetProperty("pendingDiscoveryMemberIds").EnumerateArray());
     }
+
+    [Fact]
+    public async Task ExpiredPastWeekVotingOpen_ProjectsAsUnowned()
+    {
+        await SeedAsync();
+        await _schedule.OpenVotingAsync(-1);
+
+        var snapshot = await _session.ReadAsync();
+
+        Assert.Equal("unowned", snapshot.Phase);
+        Assert.Null(snapshot.WeekStartDate);
+        Assert.Null(snapshot.RoundId);
+        Assert.Null(snapshot.SmartDefaults);
+        Assert.Empty(snapshot.PendingDiscoveryMemberIds);
+    }
 }

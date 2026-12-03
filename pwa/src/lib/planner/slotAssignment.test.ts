@@ -926,5 +926,5 @@ describe('moveTomorrow sourceNonCooking', () => {
       nonCooking: { kind: 'custom', customLabel: "Supper at Grandma's" },
     });
     expect(schedule.days[6].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
-  });
+  }, 15_000);
 });

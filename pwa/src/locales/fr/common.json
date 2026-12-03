@@ -324,6 +324,8 @@
     "nextWeek": "Semaine prochaine",
     "weekX": "Semaine {{count}}",
     "askFamily": "Demander à la famille",
+    "votingAlreadyOpenOtherWeek": "Une autre semaine est déjà ouverte au vote. Fermez-la d’abord pour demander à la famille pour cette semaine.",
+    "openVotingFailed": "Impossible d’ouvrir le vote pour le moment. Veuillez réessayer.",
     "nudge": "Relancer",
     "nudgeFamily": "Relancer la famille",
     "curatingWeek": "Préparation de votre semaine...",

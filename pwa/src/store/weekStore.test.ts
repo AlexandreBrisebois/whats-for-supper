@@ -1085,6 +1085,40 @@ describe('weekStore — closeVoting', () => {
     expect(useWeekStore.getState().status).toBe(2);
     expect(at(useWeekStore.getState().schedule, 0)._isPending).toBe(false);
   });
+
+  it('skips promoting pending suggestions for dates earlier than today when closing voting', async () => {
+    const mockedAssign = vi.mocked(assignRecipeToDay);
+    const mockedLock = vi.mocked(lockSchedule);
+
+    mockedAssign.mockResolvedValue({ success: true } as any);
+    mockedLock.mockResolvedValue({ success: true } as any);
+
+    const pastPending = { id: 'p-past', name: 'Past Pasta', image: '/img/past', voteCount: 2 };
+    const todayPending = { id: 'p-today', name: 'Today Curry', image: '/img/today', voteCount: 2 };
+
+    useWeekStore.setState({
+      weekOffset: 0,
+      weekStartDate: '2025-01-06' as any,
+      status: 1,
+      schedule: [
+        makeDay({ date: '2025-01-05', recipe: pastPending as any, _isPending: true }),
+        makeDay({ date: '2025-01-06', recipe: todayPending as any, _isPending: true }),
+      ],
+    });
+
+    await useWeekStore.getState().closeVoting();
+
+    expect(mockedAssign).toHaveBeenCalledTimes(1);
+    expect(mockedAssign).toHaveBeenCalledWith(
+      0,
+      1,
+      expect.objectContaining({ id: 'p-today' }),
+      '2025-01-06',
+      true
+    );
+    expect(mockedLock).toHaveBeenCalledTimes(1);
+    expect(useWeekStore.getState().status).toBe(2);
+  });
 });
 
 describe('weekStore — active voting week smart-defaults regression (red)', () => {
@@ -1160,6 +1194,20 @@ describe('weekStore — active voting week smart-defaults regression (red)', () 
     expect(mockedGetSmartDefaults).toHaveBeenCalledWith(1, '2025-01-06');
     expect(mockedGetSchedule).not.toHaveBeenCalledWith(0, expect.anything());
     expect(mockedGetSmartDefaults).not.toHaveBeenCalledWith(0, expect.anything());
+  });
+
+  it('openVoting() preserves responseStatusCode when the API rejects', async () => {
+    const mockedOpenVoting = vi.mocked(openVoting);
+    mockedOpenVoting.mockRejectedValueOnce(
+      Object.assign(new Error('Conflict'), { responseStatusCode: 409 })
+    );
+
+    useWeekStore.setState({ weekOffset: 0, status: 0, schedule: [makeDay()] });
+
+    await expect(useWeekStore.getState().openVoting()).rejects.toMatchObject({
+      message: 'Failed to open voting',
+      responseStatusCode: 409,
+    });
   });
 
   it('sync() at weekOffset=1 with status=1 requests getSmartDefaults(1), not getSmartDefaults(0)', async () => {

@@ -155,9 +155,9 @@ public class HealthCheckCliTests
 
         var serverTask = Task.Run(async () =>
         {
-            using var client = await listener.AcceptTcpClientAsync(releaseServer.Token);
             try
             {
+                using var client = await listener.AcceptTcpClientAsync(releaseServer.Token);
                 await Task.Delay(TimeSpan.FromSeconds(5), releaseServer.Token);
             }
             catch (OperationCanceledException)

@@ -49,7 +49,11 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
                 var owner = state?.WeekStartDate is { } owningWeek
                     ? plans.SingleOrDefault(p => p.WeekStartDate == owningWeek)
                     : state is null && plans.Count == 1 ? plans[0] : null;
-                var round = state?.RoundId ?? owner?.VotingRoundId;
+                if (owner is not null && owner.WeekStartDate < context.CurrentWeekStartDate)
+                {
+                    owner = null;
+                }
+                var round = owner is null ? null : (state?.RoundId ?? owner.VotingRoundId);
                 SmartDefaultsDto? defaults = null;
                 if (owner is not null && round is not null)
                 {

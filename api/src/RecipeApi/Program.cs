@@ -250,6 +250,7 @@ try
     builder.Services.AddScoped<IWorkflowProcessor, VegetarianClassificationStatusProcessor>();
     builder.Services.AddScoped<IWorkflowProcessor, RecipeReadyProcessor>();
     builder.Services.AddScoped<IWorkflowProcessor, FinalizeOverdueMealsProcessor>();
+    builder.Services.AddScoped<IWorkflowProcessor, CloseExpiredVotingProcessor>();
     builder.Services.AddSingleton<RecipeRotationOptions>();
     builder.Services.AddSingleton<HistoricalInterestOptions>();
     builder.Services.AddScoped<HistoricalInterestService>();

@@ -97,8 +97,13 @@ export function usePlannerCalendarAndQuery({
     votingSession?.phase === 'converged' &&
     Boolean(votingRoundId && votingSession.roundId === votingRoundId) &&
     absoluteMonday(votingSession.weekStartDate) === weekStartDate;
+  const promotionCutoffToday = authoritativeToday ?? calendar?.today ?? null;
   const hasPendingSuggestions = schedule.some(
-    (day) => day.status !== 3 && day._isPending && Boolean(day.recipe?.id)
+    (day) =>
+      day.status !== 3 &&
+      day._isPending &&
+      Boolean(day.recipe?.id) &&
+      (!promotionCutoffToday || !day.date || day.date >= promotionCutoffToday)
   );
 
   const portionEntry = searchParams.get('portions') === 'true' ? searchParams.toString() : null;

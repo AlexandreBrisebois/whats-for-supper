@@ -27,6 +27,10 @@ tasks:
     processor: FinalizeOverdueMeals
     payload: {}
 
+  - name: close-expired-voting
+    processor: CloseExpiredVoting
+    payload: {}
+
   - name: rollover-grocery-extras
     processor: RolloverGroceryExtras
     payload: {}
@@ -56,6 +60,7 @@ tasks:
       - maintenance
       - prune-maintenance-commands
       - finalize-overdue-meals
+      - close-expired-voting
       - rollover-grocery-extras
       - reconcile-search
       - reconcile-recipe-rotation

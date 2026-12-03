@@ -95,6 +95,8 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
     {
         var context = _calendar.Capture(_clock.UtcNow, referenceWeekStartDate);
         var monday = context.WeekStart(weekOffset);
+        var currentMonday = context.CurrentWeekStartDate;
+        List<DateOnly> closedMondays = [];
         await using (var transaction = await VotingBoundary.BeginAsync(_dbContext))
         {
             var state = await VotingBoundary.StateAsync(_dbContext);
@@ -110,6 +112,18 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                     legacy.RequiresRoundIdentity = true;
                 }
                 await _dbContext.SaveChangesAsync();
+            }
+            var expiredPlans = await _dbContext.WeeklyPlans
+                .Where(p => p.Status == WeeklyPlanStatus.VotingOpen && p.WeekStartDate < currentMonday && p.WeekStartDate != monday)
+                .OrderBy(p => p.WeekStartDate)
+                .ToListAsync();
+            if (expiredPlans.Count > 0 || (state.WeekStartDate is { } expiredOwner && expiredOwner < currentMonday && expiredOwner != monday))
+            {
+                (closedMondays, _) = await CloseExpiredPlansInTransactionAsync(
+                    expiredPlans,
+                    state,
+                    currentMonday,
+                    excludeMonday: monday);
             }
             if ((state.WeekStartDate is { } owner && owner != monday) ||
                 await _dbContext.WeeklyPlans.AnyAsync(p => p.Status == WeeklyPlanStatus.VotingOpen && p.WeekStartDate != monday))
@@ -132,6 +146,12 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             await ScheduleRevisionClock.BumpAsync(_dbContext);
             if (transaction is not null) await transaction.CommitAsync();
         }
+        foreach (var closedMonday in closedMondays)
+        {
+            var closedOffset = GetWeekOffset(closedMonday, context);
+            await _publisher.PublishWeekUpdatedAsync(await ReadScheduleAsync(closedOffset, context), excludeConnectionId);
+            await _publisher.PublishFillTheGapInvalidatedAsync(closedOffset, closedMonday, excludeConnectionId);
+        }
         await _publisher.PublishWeekUpdatedAsync(await ReadScheduleAsync(weekOffset, context), excludeConnectionId);
         await _publisher.PublishAllSuggestionsInvalidatedAsync();
     }
@@ -141,7 +161,6 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
     {
         var context = _calendar.Capture(_clock.UtcNow, referenceWeekStartDate);
         var monday = context.WeekStart(weekOffset);
-        var sunday = monday.AddDays(6);
         await using (var transaction = await VotingBoundary.BeginAsync(_dbContext))
         {
             var state = await VotingBoundary.StateAsync(_dbContext);
@@ -161,63 +180,116 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                     plan = new WeeklyPlan { WeekStartDate = monday, CreatedAt = _clock.UtcNow };
                     _dbContext.WeeklyPlans.Add(plan);
                 }
-                var events = await _dbContext.CalendarEvents.Where(e => e.Date >= monday && e.Date <= sunday).ToListAsync();
-                var votes = await _dbContext.RecipeVotes.ToListAsync();
-                var selected = events.Where(e => e.RecipeId != null &&
-                    e.Status is CalendarEventStatus.Planned or CalendarEventStatus.Locked or CalendarEventStatus.Cooked)
-                    .Select(e => e.RecipeId!.Value).ToHashSet();
-                var history = await _dbContext.WeeklyHouseholdInterests.Where(x => x.WeekStartDate == monday).ToDictionaryAsync(x => x.RecipeId);
-                foreach (var group in votes.GroupBy(v => v.RecipeId))
-                {
-                    var likes = group.Count(v => v.Vote == VoteType.Like);
-                    history.TryGetValue(group.Key, out var row);
-                    if (likes == 0)
-                    {
-                        if (row is not null) _dbContext.WeeklyHouseholdInterests.Remove(row);
-                        continue;
-                    }
-                    if (row is null)
-                    {
-                        row = new WeeklyHouseholdInterest { WeekStartDate = monday, RecipeId = group.Key };
-                        _dbContext.WeeklyHouseholdInterests.Add(row);
-                    }
-                    row.PositiveCount = likes;
-                    row.Selected = selected.Contains(group.Key);
-                    row.CapturedAt = _clock.UtcNow;
-                    row.CloseId = state.RoundId;
-                }
-                var counts = votes.Where(v => v.Vote == VoteType.Like).GroupBy(v => v.RecipeId).ToDictionary(g => g.Key, g => g.Count());
-                // Retire the materialized live contribution with the round. Preserve cooked
-                // affinity; legacy facts lack a decomposition, so rebuild that component.
-                var facts = await _dbContext.RecipeSearchAffinityFacts.ToListAsync();
-                var cookedCounts = await _dbContext.CalendarEvents.Where(e => e.RecipeId != null && e.Status == CalendarEventStatus.Cooked)
-                    .GroupBy(e => e.RecipeId!.Value).Select(g => new { Id = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Id, x => x.Count);
-                foreach (var fact in facts)
-                {
-                    fact.Affinity = fact.LiveVoteContribution is { } live ? fact.Affinity - live : cookedCounts.GetValueOrDefault(fact.RecipeId);
-                    fact.LiveVoteContribution = 0;
-                }
-                foreach (var entry in events)
-                {
-                    if (entry.Status is not (CalendarEventStatus.Cooked or CalendarEventStatus.Skipped))
-                        entry.Status = CalendarEventStatus.Locked;
-                    if (entry.RecipeId is { } id && counts.TryGetValue(id, out var count)) entry.VoteCount = count;
-                }
-                plan.Status = WeeklyPlanStatus.Locked;
-                plan.LastClosedRoundId = state.RoundId;
-                plan.VotingRoundId = null;
-                state.RoundId = Guid.NewGuid();
-                state.WeekStartDate = null;
-                state.HistoryGeneration = Guid.NewGuid();
-                _dbContext.RecipeVotes.RemoveRange(votes);
-                await _dbContext.SaveChangesAsync();
-                await ScheduleRevisionClock.BumpAsync(_dbContext);
+                await CloseRoundInTransactionAsync(plan, state, monday);
             }
             if (transaction is not null) await transaction.CommitAsync();
         }
         await _publisher.PublishWeekUpdatedAsync(await ReadScheduleAsync(weekOffset, context), excludeConnectionId);
         await _publisher.PublishFillTheGapInvalidatedAsync(weekOffset, monday, excludeConnectionId);
         await _publisher.PublishAllSuggestionsInvalidatedAsync();
+    }
+
+    private async Task CloseRoundInTransactionAsync(WeeklyPlan plan, VotingRoundState state, DateOnly monday, CancellationToken ct = default)
+    {
+        var sunday = monday.AddDays(6);
+        var events = await _dbContext.CalendarEvents.Where(e => e.Date >= monday && e.Date <= sunday).ToListAsync(ct);
+        var votes = await _dbContext.RecipeVotes.ToListAsync(ct);
+        var selected = events.Where(e => e.RecipeId != null &&
+            e.Status is CalendarEventStatus.Planned or CalendarEventStatus.Locked or CalendarEventStatus.Cooked)
+            .Select(e => e.RecipeId!.Value).ToHashSet();
+        var history = await _dbContext.WeeklyHouseholdInterests.Where(x => x.WeekStartDate == monday).ToDictionaryAsync(x => x.RecipeId, ct);
+        foreach (var group in votes.GroupBy(v => v.RecipeId))
+        {
+            var likes = group.Count(v => v.Vote == VoteType.Like);
+            history.TryGetValue(group.Key, out var row);
+            if (likes == 0)
+            {
+                if (row is not null) _dbContext.WeeklyHouseholdInterests.Remove(row);
+                continue;
+            }
+            if (row is null)
+            {
+                row = new WeeklyHouseholdInterest { WeekStartDate = monday, RecipeId = group.Key };
+                _dbContext.WeeklyHouseholdInterests.Add(row);
+            }
+            row.PositiveCount = likes;
+            row.Selected = selected.Contains(group.Key);
+            row.CapturedAt = _clock.UtcNow;
+            row.CloseId = state.RoundId;
+        }
+        var counts = votes.Where(v => v.Vote == VoteType.Like).GroupBy(v => v.RecipeId).ToDictionary(g => g.Key, g => g.Count());
+        // Retire the materialized live contribution with the round. Preserve cooked
+        // affinity; legacy facts lack a decomposition, so rebuild that component.
+        var facts = await _dbContext.RecipeSearchAffinityFacts.ToListAsync(ct);
+        var cookedCounts = await _dbContext.CalendarEvents.Where(e => e.RecipeId != null && e.Status == CalendarEventStatus.Cooked)
+            .GroupBy(e => e.RecipeId!.Value).Select(g => new { Id = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Id, x => x.Count, ct);
+        foreach (var fact in facts)
+        {
+            fact.Affinity = fact.LiveVoteContribution is { } live ? fact.Affinity - live : cookedCounts.GetValueOrDefault(fact.RecipeId);
+            fact.LiveVoteContribution = 0;
+        }
+        foreach (var entry in events)
+        {
+            if (entry.Status is not (CalendarEventStatus.Cooked or CalendarEventStatus.Skipped))
+                entry.Status = CalendarEventStatus.Locked;
+            if (entry.RecipeId is { } id && counts.TryGetValue(id, out var count)) entry.VoteCount = count;
+        }
+        plan.Status = WeeklyPlanStatus.Locked;
+        plan.LastClosedRoundId = state.RoundId;
+        plan.VotingRoundId = null;
+        state.RoundId = Guid.NewGuid();
+        state.WeekStartDate = null;
+        state.HistoryGeneration = Guid.NewGuid();
+        _dbContext.RecipeVotes.RemoveRange(votes);
+        await _dbContext.SaveChangesAsync(ct);
+        await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
+    }
+
+    private async Task<(List<DateOnly> ClosedMondays, bool Changed)> CloseExpiredPlansInTransactionAsync(
+        List<WeeklyPlan> expiredPlans,
+        VotingRoundState state,
+        DateOnly currentMonday,
+        DateOnly? excludeMonday = null,
+        CancellationToken ct = default)
+    {
+        List<DateOnly> closedMondays = [];
+        var changed = false;
+        if (expiredPlans.Count > 0)
+        {
+            var owningExpired = expiredPlans.FirstOrDefault(p => p.WeekStartDate == state.WeekStartDate)
+                ?? (state.WeekStartDate is null ? expiredPlans[0] : null);
+            if (owningExpired is not null)
+            {
+                await CloseRoundInTransactionAsync(owningExpired, state, owningExpired.WeekStartDate, ct);
+                closedMondays.Add(owningExpired.WeekStartDate);
+                changed = true;
+            }
+            var extraUpdated = false;
+            foreach (var extra in expiredPlans)
+            {
+                if (extra == owningExpired) continue;
+                extra.Status = WeeklyPlanStatus.Locked;
+                extra.VotingRoundId = null;
+                closedMondays.Add(extra.WeekStartDate);
+                extraUpdated = true;
+                changed = true;
+            }
+            if (extraUpdated)
+            {
+                await _dbContext.SaveChangesAsync(ct);
+                await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
+            }
+        }
+        if (state.WeekStartDate is { } staleOwner && staleOwner < currentMonday && staleOwner != excludeMonday)
+        {
+            state.WeekStartDate = null;
+            state.RoundId = Guid.NewGuid();
+            state.HistoryGeneration = Guid.NewGuid();
+            await _dbContext.SaveChangesAsync(ct);
+            await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
+            changed = true;
+        }
+        return (closedMondays, changed);
     }
 
     public async Task<MoveScheduleResultDto?> MoveScheduleEventAsync(MoveScheduleDto dto, string? excludeConnectionId = null, DateOnly? referenceWeekStartDate = null, CancellationToken ct = default)
@@ -288,6 +360,41 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             await RefreshCommittedWeekAsync(week, context, excludeConnectionId);
         }
         return null;
+    }
+
+    public async Task CloseExpiredVotingRoundsAsync(CancellationToken ct = default)
+    {
+        var context = _calendar.Capture(_clock.UtcNow);
+        var currentMonday = context.CurrentWeekStartDate;
+        List<DateOnly> closedMondays;
+        bool changed;
+        await using (var transaction = await VotingBoundary.BeginAsync(_dbContext, ct))
+        {
+            var expiredPlans = await _dbContext.WeeklyPlans
+                .Where(p => p.Status == WeeklyPlanStatus.VotingOpen && p.WeekStartDate < currentMonday)
+                .OrderBy(p => p.WeekStartDate)
+                .ToListAsync(ct);
+            var existingState = await _dbContext.VotingRoundStates.AsNoTracking().SingleOrDefaultAsync(ct);
+            if (expiredPlans.Count == 0 && (existingState?.WeekStartDate is not { } owner || owner >= currentMonday))
+                return;
+
+            var state = await VotingBoundary.StateAsync(_dbContext, ct);
+            (closedMondays, changed) = await CloseExpiredPlansInTransactionAsync(
+                expiredPlans,
+                state,
+                currentMonday,
+                ct: ct);
+            if (transaction is not null) await transaction.CommitAsync(ct);
+        }
+
+        if (!changed) return;
+        foreach (var closedMonday in closedMondays)
+        {
+            var offset = GetWeekOffset(closedMonday, context);
+            await _publisher.PublishWeekUpdatedAsync(await ReadScheduleAsync(offset, context));
+            await _publisher.PublishFillTheGapInvalidatedAsync(offset, closedMonday);
+        }
+        await _publisher.PublishAllSuggestionsInvalidatedAsync();
     }
 
     public async Task FinalizeOverdueMealsAsync(CancellationToken ct = default)

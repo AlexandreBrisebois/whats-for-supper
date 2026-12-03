@@ -332,7 +332,7 @@ public partial class RecoverySnapshotService
             foreach (var task in instance.Tasks)
             {
                 if (task.ProcessorName is "PruneWorkflows" or "ProcessMaintenanceCommands" or "PruneMaintenanceCommands"
-                    or "FinalizeOverdueMeals" or "RolloverGroceryExtras" or "ReconcileRecipeRotation"
+                    or "FinalizeOverdueMeals" or "CloseExpiredVoting" or "RolloverGroceryExtras" or "ReconcileRecipeRotation"
                     or "MaterializeRecipeSearchFilters" or "GenerateDreamingReport") continue;
                 if (task.ProcessorName != "StartWorkflow") return false;
                 using var payload = JsonDocument.Parse(task.Payload ?? "{}");

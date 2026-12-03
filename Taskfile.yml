@@ -672,6 +672,26 @@ tasks:
         fi
       - npm exec --prefix pwa -- playwright install chromium
 
+  # ============================================================================
+  # DEPENDENCY UPDATES (.agents/core/dependency-upgrades.md)
+  # ============================================================================
+
+  deps:check:
+    desc: "📦 Report available updates for api, api-tests, pwa, python, tools (no writes). Usage: task deps:check -- [--major] [--only pwa,api]"
+    preconditions:
+      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+        msg: "Python venv not found. Run: task init:python"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/deps_update.py check {{.CLI_ARGS}}'
+
+  deps:update:
+    desc: "⬆️  Update dependencies in every project, then validate. Usage: task deps:update -- [--major] [--only pwa,api] [--no-validate] [--allow-dirty]"
+    preconditions:
+      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+        msg: "Python venv not found. Run: task init:python"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/deps_update.py update {{.CLI_ARGS}}'
+
   init:python:
     desc: "Create the repository Python environment and install pinned tooling dependencies"
     internal: true

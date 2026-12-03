@@ -1237,4 +1237,106 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         Assert.Equal(monday, _db.CalendarEvents.Single().Date);
         Assert.Empty(_db.WeeklyPlans);
     }
+
+    [Fact]
+    public async Task CloseExpiredVotingRounds_ClosesPastVotingOpenWeekWithoutCreatingSuggestions()
+    {
+        var pastMonday = new DateOnly(2026, 10, 5);
+        var liked = new Recipe { Id = Guid.NewGuid(), Name = "Liked" };
+        var cooked = new Recipe { Id = Guid.NewGuid(), Name = "Cooked" };
+        var planned = new Recipe { Id = Guid.NewGuid(), Name = "Planned" };
+        _db.Recipes.AddRange(liked, cooked, planned);
+        _db.RecipeVotes.Add(new RecipeVote
+        {
+            RecipeId = liked.Id, FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like
+        });
+        _db.CalendarEvents.AddRange(
+            new CalendarEvent { Id = Guid.NewGuid(), Date = pastMonday, RecipeId = cooked.Id, Status = CalendarEventStatus.Cooked },
+            new CalendarEvent { Id = Guid.NewGuid(), Date = pastMonday.AddDays(1), Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" },
+            new CalendarEvent { Id = Guid.NewGuid(), Date = pastMonday.AddDays(2), RecipeId = planned.Id, Status = CalendarEventStatus.Planned });
+        await _db.SaveChangesAsync();
+
+        await _service.OpenVotingAsync(-1);
+        var roundId = (await _service.GetScheduleAsync(-1)).VotingRoundId;
+        Assert.NotNull(roundId);
+        _publisherMock.Invocations.Clear();
+
+        await _service.CloseExpiredVotingRoundsAsync();
+
+        var plan = await _db.WeeklyPlans.SingleAsync(p => p.WeekStartDate == pastMonday);
+        Assert.Equal(WeeklyPlanStatus.Locked, plan.Status);
+        Assert.Equal(roundId, plan.LastClosedRoundId);
+        Assert.Null(plan.VotingRoundId);
+        Assert.Empty(_db.RecipeVotes);
+        var state = await _db.VotingRoundStates.SingleAsync();
+        Assert.Null(state.WeekStartDate);
+        Assert.NotEqual(roundId, state.RoundId);
+        var history = await _db.WeeklyHouseholdInterests.SingleAsync(x => x.WeekStartDate == pastMonday);
+        Assert.Equal(liked.Id, history.RecipeId);
+        Assert.Equal(1, history.PositiveCount);
+        Assert.False(history.Selected);
+        Assert.Equal(3, await _db.CalendarEvents.CountAsync());
+        Assert.Equal(CalendarEventStatus.Cooked, (await _db.CalendarEvents.SingleAsync(e => e.Date == pastMonday)).Status);
+        Assert.Equal(CalendarEventStatus.Skipped, (await _db.CalendarEvents.SingleAsync(e => e.Date == pastMonday.AddDays(1))).Status);
+        Assert.Equal(CalendarEventStatus.Locked, (await _db.CalendarEvents.SingleAsync(e => e.Date == pastMonday.AddDays(2))).Status);
+        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.Is<ScheduleDays>(s => s.WeekOffset == -1 && s.Locked), null), Times.Once);
+        _publisherMock.Verify(p => p.PublishFillTheGapInvalidatedAsync(-1, pastMonday, null), Times.Once);
+        _publisherMock.Verify(p => p.PublishAllSuggestionsInvalidatedAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CloseExpiredVotingRounds_LeavesCurrentAndFutureVotingOpenWeeksUntouched()
+    {
+        await _service.CloseExpiredVotingRoundsAsync();
+        _publisherMock.VerifyNoOtherCalls();
+
+        await _service.OpenVotingAsync(0);
+        _publisherMock.Invocations.Clear();
+        await _service.CloseExpiredVotingRoundsAsync();
+        Assert.Equal(WeeklyPlanStatus.VotingOpen, (await _db.WeeklyPlans.SingleAsync()).Status);
+        Assert.Equal(new DateOnly(2026, 10, 12), (await _db.VotingRoundStates.SingleAsync()).WeekStartDate);
+        _publisherMock.VerifyNoOtherCalls();
+
+        await _service.LockScheduleAsync(0);
+        await _service.OpenVotingAsync(1);
+        _publisherMock.Invocations.Clear();
+        await _service.CloseExpiredVotingRoundsAsync();
+        Assert.Equal(WeeklyPlanStatus.VotingOpen, (await _db.WeeklyPlans.SingleAsync(p => p.WeekStartDate == new DateOnly(2026, 10, 19))).Status);
+        Assert.Equal(new DateOnly(2026, 10, 19), (await _db.VotingRoundStates.SingleAsync()).WeekStartDate);
+        _publisherMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task OpenVoting_AutoClosesExpiredPastWeekButStillConflictsWithFutureWeek()
+    {
+        var pastMonday = new DateOnly(2026, 10, 5);
+        var currentMonday = new DateOnly(2026, 10, 12);
+        var liked = new Recipe { Id = Guid.NewGuid(), Name = "Past liked" };
+        _db.Recipes.Add(liked);
+        _db.RecipeVotes.Add(new RecipeVote
+        {
+            RecipeId = liked.Id, FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like
+        });
+        await _db.SaveChangesAsync();
+
+        await _service.OpenVotingAsync(-1);
+        var pastRoundId = (await _service.GetScheduleAsync(-1)).VotingRoundId;
+
+        await _service.OpenVotingAsync(0);
+
+        var pastPlan = await _db.WeeklyPlans.SingleAsync(p => p.WeekStartDate == pastMonday);
+        Assert.Equal(WeeklyPlanStatus.Locked, pastPlan.Status);
+        Assert.Equal(pastRoundId, pastPlan.LastClosedRoundId);
+        Assert.Null(pastPlan.VotingRoundId);
+        var currentPlan = await _db.WeeklyPlans.SingleAsync(p => p.WeekStartDate == currentMonday);
+        Assert.Equal(WeeklyPlanStatus.VotingOpen, currentPlan.Status);
+        Assert.NotEqual(pastRoundId, currentPlan.VotingRoundId);
+        Assert.Equal(currentMonday, (await _db.VotingRoundStates.SingleAsync()).WeekStartDate);
+        Assert.Empty(_db.RecipeVotes);
+        Assert.Single(_db.WeeklyHouseholdInterests, x => x.WeekStartDate == pastMonday && x.RecipeId == liked.Id);
+
+        await _service.LockScheduleAsync(0);
+        await _service.OpenVotingAsync(1);
+        await Assert.ThrowsAsync<VotingConflictException>(() => _service.OpenVotingAsync(0));
+    }
 }

@@ -8,6 +8,7 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
+import { t } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 
@@ -117,7 +118,18 @@ export function usePlannerSlotActions({
       await useWeekStore.getState().openVoting();
       closeIfCurrent((current) => current.kind === 'pivot');
     } catch (error: unknown) {
-      console.warn('Failed to open voting:', error instanceof Error ? error.message : error);
+      const status = (error as { responseStatusCode?: number } | null | undefined)
+        ?.responseStatusCode;
+      useUiStore.getState().addToast({
+        type: 'error',
+        message:
+          status === 409
+            ? t(
+                'planner.votingAlreadyOpenOtherWeek',
+                'Another week is already open for voting. Close it first to ask the family for this week.'
+              )
+            : t('planner.openVotingFailed', 'Could not open voting right now. Please try again.'),
+      });
     }
   };
 

@@ -1602,6 +1602,34 @@ describe('PlannerPage voting action row', () => {
     expect(screen.queryByTestId('nudge-family-cta')).not.toBeInTheDocument();
   });
 
+  it('shows an explanatory error toast when Ask the Family fails with 409 or generic error', async () => {
+    renderPlanner(0);
+
+    mocks.openVoting.mockRejectedValueOnce(
+      Object.assign(new Error('Failed to open voting'), { responseStatusCode: 409 })
+    );
+    fireEvent.click(screen.getByTestId('ask-family-cta'));
+
+    await waitFor(() =>
+      expect(mocks.addToast).toHaveBeenCalledWith({
+        type: 'error',
+        message:
+          'Another week is already open for voting. Close it first to ask the family for this week.',
+      })
+    );
+
+    mocks.addToast.mockClear();
+    mocks.openVoting.mockRejectedValueOnce(new Error('Failed to open voting'));
+    fireEvent.click(screen.getByTestId('ask-family-cta'));
+
+    await waitFor(() =>
+      expect(mocks.addToast).toHaveBeenCalledWith({
+        type: 'error',
+        message: 'Could not open voting right now. Please try again.',
+      })
+    );
+  });
+
   it('keeps fixed dates outside recipe surfaces and gives empty/non-cooking slots no handle', () => {
     const view = renderPlanner(0);
     const state = mocks.getWeekState();
@@ -1883,6 +1911,25 @@ describe('PlannerPage voting action row', () => {
       expect(close).toHaveClass('bg-garden-fill');
       expect(close).toHaveTextContent('Close Voting');
       expect(close.querySelector('.lucide-check')).toBeInTheDocument();
+    });
+
+    it('labels the converged button Close Voting when only past dates have pending suggestions', () => {
+      const view = renderVoting(convergedSession({ weekStartDate: '2026-05-04' }), {
+        pending: false,
+      });
+      const pastOnlyPendingSchedule = makeSchedule('2026-05-10').map((day, index) =>
+        index === 0 ? { ...day, _isPending: true } : day
+      );
+      mocks.setWeekState({
+        ...mocks.getWeekState(),
+        weekStartDate: '2026-05-04',
+        schedule: pastOnlyPendingSchedule,
+      });
+      view.rerender(<PlannerPage />);
+
+      const close = screen.getByTestId('close-voting-btn');
+      expect(close).toHaveTextContent('Close Voting');
+      expect(close).not.toHaveTextContent('Save menu & close voting');
     });
 
     it('confirms persisted closure with Menu saved!', async () => {

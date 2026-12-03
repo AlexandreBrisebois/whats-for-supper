@@ -1274,9 +1274,13 @@ export const useWeekStore = create<WeekState>((set, get) => {
             schedule: buildScheduleDays(scheduleData, defaults, get().schedule),
           });
         }
-      } catch {
+      } catch (error: unknown) {
         void useDiscoveryStore.getState().refreshSession();
-        throw new Error('Failed to open voting');
+        const status = (error as { responseStatusCode?: number } | null | undefined)
+          ?.responseStatusCode;
+        throw Object.assign(new Error('Failed to open voting'), {
+          ...(status !== undefined ? { responseStatusCode: status } : {}),
+        });
       }
     },
 
@@ -1290,7 +1294,13 @@ export const useWeekStore = create<WeekState>((set, get) => {
 
       const pendingSlots = schedule
         .map((slot, index) => ({ slot, index }))
-        .filter(({ slot }) => slot.status !== 3 && slot._isPending && slot.recipe?.id);
+        .filter(
+          ({ slot }) =>
+            slot.status !== 3 &&
+            slot._isPending &&
+            slot.recipe?.id &&
+            (!calendar.today || !slot.date || slot.date >= calendar.today)
+        );
 
       set({ status: 2 });
 
