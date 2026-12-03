@@ -11,6 +11,8 @@ This change adds hosting occasions without changing weekly discovery voting or r
 - **Locale**: `pwa/src/locales/index.ts` reads the `locale` key from `localStorage` and falls back to `DEFAULT_LOCALE`. Strings live in `pwa/src/locales/{en,fr}/common.json`.
 - **Dated portions**: `SupperServingsController.cs` and `SupperServingsService.cs` own per-date portions and grocery invalidation. `pwa/src/components/planner/useSupperServingsEditor.tsx` owns the Planner Portions editor.
 - **Weekly voting isolation**: `RecipeVote`, `VotingRoundState` and `WeeklyHouseholdInterest` in `api/src/RecipeApi/Data/RecipeDbContext.cs` are never read or written by hosting.
+- **Shell bootstrap and unified schedule state**: `pwa/src/app/(app)/layout.tsx` mounts `<AppShellBootstrap>` (`GET /api/bootstrap`) and `useScheduleStream()` (single SSE connection keyed on `selectedFamilyMemberId`); `pwa/src/store/weekStore.ts` owns both the displayed Planner week and `pinnedCurrentWeek` (Home Tonight via `useTodayPlan()` / `selectTodayState()`), guarded by persisted monotonic `revision` and request-scoped `pendingMutations` (no `todayStore`, `StoreInitializer`, `echoSeq`, or `X-Move-Seq`). `/hosting/[token]` sits outside `(app)`, so `<AppShellBootstrap>` and `useScheduleStream()` never mount or call `/api/bootstrap` or `/api/stream` on guest routes.
+- **Database schema**: declarative `psqldef` `api/database/schema.sql` (DDL-only; never DML) plus `api/database/compatibility.sql` (additive upgrade DDL), with `RecoverySnapshotService` (`Tables` / `DemoClearTables`) handling backup/restore and demo reset.
 - **Tagline**: `Menu's in!` / `Le menu est prêt !` (`discovery.menuIsIn`) is the Discovery convergence moment, and `Menu's in` / `Menu prêt` (`navigation.menuReady`) is the nav medallion label. This change reuses the same phrase, with the existing strings, for a Chosen occasion. Profile keeps `Table's Set!` / `À table !`.
 
 ## Design References
@@ -74,24 +76,24 @@ The SVGs are the visual contract for layout, copy and states. Where an SVG and a
 
 15. **Decoupled hosting UI.** Hosting components under `pwa/src/components/hosting/` visually mirror but do not import or modify `DiscoveryCard.tsx`, `PassThePhone.tsx`, `InviteLinkDialog.tsx`, `QuickFindModal.tsx` or `NonCookingDaySheet.tsx`. They share only tokens, `pwa/src/components/ui/button.tsx` and `pwa/src/components/ui/PivotSheetShell.tsx`.
 
-    | Component | Panels |
-    |---|---|
-    | `HostingSetupSheet.tsx` | host §2A |
-    | `HostingShortlistPickerSheet.tsx` | host §2B |
-    | `HostingPastGuestsSheet.tsx` | host §2C |
-    | `HostingOverviewSheet.tsx` | host §3A, §3D |
-    | `HostingFamilyVoteSheet.tsx` | host §3B |
-    | `HostingChooseWinnerDialog.tsx` (confirm + Menu's in card) | host §3C |
-    | `HostingGuestInviteDialog.tsx` | host §4A |
-    | `HostingChangeDateSheet.tsx` | host §4B |
-    | `HostingCancelConfirmDialog.tsx` | host §4C |
+    | Component                                                    | Panels         |
+    | ------------------------------------------------------------ | -------------- |
+    | `HostingSetupSheet.tsx`                                      | host §2A       |
+    | `HostingShortlistPickerSheet.tsx`                            | host §2B       |
+    | `HostingPastGuestsSheet.tsx`                                 | host §2C       |
+    | `HostingOverviewSheet.tsx`                                   | host §3A, §3D  |
+    | `HostingFamilyVoteSheet.tsx`                                 | host §3B       |
+    | `HostingChooseWinnerDialog.tsx` (confirm + Menu's in card)   | host §3C       |
+    | `HostingGuestInviteDialog.tsx`                               | host §4A       |
+    | `HostingChangeDateSheet.tsx`                                 | host §4B       |
+    | `HostingCancelConfirmDialog.tsx`                             | host §4C       |
     | `HostingGuestShell.tsx` (frame, EN\|FR, loading/error/empty) | guest §1A, §1B |
-    | `HostingWelcomeCard.tsx` | guest §1A |
-    | `HostingBallotCard.tsx` (also used by FamilyVoteSheet) | guest §1C |
-    | `HostingBallotReview.tsx` (wrap-up, review, new dishes) | guest §2A, §2B |
-    | `HostingPassThePhone.tsx` (chooser, plus-one, curtain, dock) | guest §3A–§3C |
-    | `HostingMenuRevealCard.tsx` | guest §4A |
-    | `HostingExpiredCard.tsx` | guest §4B |
+    | `HostingWelcomeCard.tsx`                                     | guest §1A      |
+    | `HostingBallotCard.tsx` (also used by FamilyVoteSheet)       | guest §1C      |
+    | `HostingBallotReview.tsx` (wrap-up, review, new dishes)      | guest §2A, §2B |
+    | `HostingPassThePhone.tsx` (chooser, plus-one, curtain, dock) | guest §3A–§3C  |
+    | `HostingMenuRevealCard.tsx`                                  | guest §4A      |
+    | `HostingExpiredCard.tsx`                                     | guest §4B      |
 
     Edits to existing files are limited to these seams:
     - `PlanningPivotSheet.tsx`: `onHosting` peer row, plus the hosting-day option set.
@@ -100,6 +102,8 @@ The SVGs are the visual contract for layout, copy and states. Where an SVG and a
     - `TonightMenuCard.tsx` and `HomeCommandCenter.tsx`: the occasion pill and the unchosen-tonight banner.
     - `SkipRecoveryDialog.tsx` and `TonightPivotCard.tsx`: hide two choices on a hosting day.
     - `usePlannerDrag.ts`: allow dropping onto an Open-occasion date.
+    - `pwa/src/store/weekStore.ts`: carry `hostingOccasion` through `UILocalScheduleDay`, `pinnedCurrentWeek`, and `selectTodayState` (using monotonic `revision` and `pendingMutations`).
+    - `pwa/src/hooks/useScheduleStream.ts`: handle `hosting_updated` on the single mounted shell SSE connection.
     - `proxy.ts`: the `/hosting` public path.
 
 ## Contract Outline
@@ -123,18 +127,21 @@ New partial `specs/openapi/paths/hosting.yaml` + `specs/openapi/schemas/hosting.
   - `POST /votes`: `409` when Chosen, `410` when expired
   - `POST /handoff` (`participantId`) returns that guest's ballot token for in-memory use, rejecting Voted guests with `409`
   - `POST /plus-ones` (`name`): `400` invalid, `409` duplicate, `429` throttled
-- Schedule: optional `hostingOccasion` (`id`, `title`, `status`, `votedCount`, `voterCount`, `headcount`, `portionsFollowsHeadcount`) on `ScheduleDayDto` and Home Today. `MoveScheduleDto` behavior descriptions gain occasion-carrying rules; no new intents.
+- Schedule (`specs/openapi/schemas/schedule.yaml`): optional `hostingOccasion` (`id`, `title`, `status`, `votedCount`, `voterCount`, `headcount`, `portionsFollowsHeadcount`) on `ScheduleDayDto`, automatically surfaced in `GET /api/bootstrap` (`currentWeek`), `GET /api/schedule`, and SSE `connected` / `slot_updated` (no separate Home Today endpoint). `MoveScheduleDto` behavior descriptions gain occasion-carrying rules; no new intents.
+- SSE (`specs/openapi/schemas/sse-stream-events.yaml`): `HostingUpdatedEvent` (`type: "hosting_updated"`, `occasionId`, `supperDate`, `weekStart`, `revision`).
 
 ## First Observable Slice
 
-Create an occasion with 2 dishes and one guest, copy the guest's link from the Overview, and cast one blind vote on `/hosting/[token]` without `h_access`. This touches the contract, generated client, EF migration, `HostingService`/`HostingController`, mocks, the pivot seam, Setup, Overview (At the table + Invite), the guest shell, and the ballot card.
+Create an occasion with 2 dishes and one guest, copy the guest's link from the Overview, and cast one blind vote on `/hosting/[token]` without `h_access`. This touches the contract, generated client, `schema.sql` / `compatibility.sql` migration, `HostingService`/`HostingController`, mocks, the pivot seam, Setup, Overview (At the table + Invite), the guest shell, and the ballot card.
 
 ## State, Concurrency and Recovery
 
 - Votes upsert on `(OccasionId, ParticipantId, RecipeId)`, so double-taps never double count.
 - Guest writes after Chosen return `409`; the client refetches and renders the Menu Reveal. Writes after expiry or revocation return `410`; the client renders the expired card.
-- Host mutations, plus-one creation, portions sync, choose (via `ScheduleService` assignment), date change and movement run in one transaction. SSE (`week_updated` when schedule or portions change, `hosting_updated` otherwise) publishes after commit; publish failure logs a warning and keeps the commit.
-- Concurrent edits: the Overview applies the latest SSE snapshot; `PUT /{id}/candidates` after Chosen returns `409` and the sheet refreshes to read-only.
+- Host mutations, plus-one creation, portions sync, choose (via `ScheduleService` assignment), date change and movement run in one transaction. Every mutation that changes schedule-visible state (`POST /api/hosting`, title/guest/toggle/plus-one headcount or portions changes, `choose`, `date`, `cancel`, `portions/follow`, and votes that update `votedCount`/`voterCount` on `ScheduleDayDto`) calls `ScheduleRevisionClock.BumpAsync(db, ct)` as its **final SQL statement immediately before `CommitAsync()`**, preventing AB-BA lock-order deadlocks and ensuring `weekStore` (`acceptedRevision`) accepts the resulting SSE snapshots and `slot_updated` events.
+- SSE broadcasts (`hosting_updated`, plus `week_updated` whenever schedule or portions change) publish post-commit via the lock-free `SseEventPublisher` / concurrent `SseConnectionManager.BroadcastAsync` path without acquiring `VotingBoundary` table locks; publish failure logs a warning and keeps the commit.
+- `RecoverySnapshotService` (`Tables` / `DemoClearTables`) includes the four hosting tables so backup/restore (with monotonic `GREATEST` schedule revision) and demo reset stay consistent.
+- Concurrent edits: the Overview refreshes from the latest SSE `hosting_updated` event on the single mounted stream; `PUT /{id}/candidates` after Chosen returns `409` and the sheet refreshes to read-only.
 
 ## Compatibility, Rollout and Reversal
 

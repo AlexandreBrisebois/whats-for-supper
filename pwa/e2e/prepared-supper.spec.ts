@@ -794,19 +794,9 @@ for (const configured of [true, false]) {
         name: 'x-family-member-id',
         value: preparedFixture.member.id,
         url: process.env.BASE_URL || 'http://127.0.0.1:3000',
+        httpOnly: true,
       },
     ]);
-    await page.evaluate(
-      (member) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({
-            state: { selectedFamilyMemberId: member.id, familyMembers: [member], hasLoaded: true },
-            version: 0,
-          })
-        ),
-      preparedFixture.member
-    );
     await page.reload();
     await qualifyPreparedCorrection(page, content.id, '2026-05-04', '2026-05-08', configured, info);
   });

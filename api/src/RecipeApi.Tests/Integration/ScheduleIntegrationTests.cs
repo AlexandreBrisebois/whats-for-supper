@@ -1024,7 +1024,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             p => p.PublishSlotUpdatedAsync(
                 today,
                 It.IsAny<ScheduleRecipeDto?>(),
-                2, null, null, It.Is<Guid?>(id => id != null)),
+                2, null, null, It.Is<Guid?>(id => id != null), It.Is<long>(r => r > 0)),
             Times.Once);
     }
 

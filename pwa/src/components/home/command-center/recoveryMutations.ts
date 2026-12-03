@@ -5,8 +5,7 @@ import { apiClient } from '@/lib/api/api-client';
 import { saveNonCookingDay } from '@/lib/api/planner';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import { moveTomorrow, deferToFollowingWeek, type PlannerSlot } from '@/lib/planner/slotAssignment';
-import { useTodayStore, type TodayState } from '@/store/todayStore';
-import { useWeekStore } from '@/store/weekStore';
+import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
 import { ROUTES } from '@/lib/constants/routes';
@@ -18,14 +17,14 @@ export async function runPlannedSearchNavigation(params: {
   actionRecipe: ScheduleRecipeDto;
   currentRecipe: ScheduleRecipeDto | null;
   router: ReturnType<typeof useRouter>;
-  sync: TodayState['sync'];
+  sync: WeekState['syncToday'];
   onStaleTarget: () => void;
   onSuccess: () => void;
 }): Promise<void> {
   const { actionContext, actionRecipe, currentRecipe, router, sync, onStaleTarget, onSuccess } =
     params;
-  const fresh = await useTodayStore.getState().ensureCalendar();
-  const displayed = useTodayStore.getState().currentRecipe;
+  const fresh = await useWeekStore.getState().ensureCalendar();
+  const displayed = selectTodayState(useWeekStore.getState()).currentRecipe;
   if (
     fresh.today !== actionContext.today ||
     fresh.referenceWeekStartDate !== actionContext.referenceWeekStartDate ||
@@ -64,7 +63,7 @@ export async function executeRecoveryDisposition(params: {
   actionRecipe: ScheduleRecipeDto | null;
   recoveryFlow: RecoveryFlowState;
   tomorrowSourceRef: MutableRefObject<PlannerSlot | null>;
-  sync: TodayState['sync'];
+  sync: WeekState['syncToday'];
   router: ReturnType<typeof useRouter>;
   setRecoveryFlow: (next: RecoveryFlowState) => void;
 }): Promise<void> {
@@ -86,9 +85,12 @@ export async function executeRecoveryDisposition(params: {
       : undefined;
 
   const applyConfirmedNonCooking = (plan: NonCookingPlanDto) => {
-    const update = { date: todayStr, recipe: null, status: 3, nonCooking: plan };
-    useTodayStore.getState().applyServerUpdate(update);
-    useWeekStore.getState().applySlotUpdate(update);
+    useWeekStore.getState().applySlotUpdate({
+      date: todayStr,
+      recipe: null,
+      status: 3,
+      nonCooking: plan,
+    });
   };
 
   const refreshCurrentWeekAndSync = async (confirmedPlan?: NonCookingPlanDto) => {
@@ -153,7 +155,7 @@ export async function executeRecoveryDisposition(params: {
     } else {
       await apiClient.api.schedule.day.byDate(todayDate).remove.delete();
       // Reset today's slot so the user can re-plan after dropping
-      useTodayStore.getState().applyServerUpdate({ date: todayStr, recipe: null, status: 0 });
+      useWeekStore.getState().applySlotUpdate({ date: todayStr, recipe: null, status: 0 });
     }
     setRecoveryFlow({ kind: 'closed' });
     await refreshCurrentWeekAndSync(activeNonCooking);

@@ -24,7 +24,9 @@ flowchart LR
 
 ## Shared state and access
 
-Planning, grocery, voting, capture/recipe-ready, search-index, and demo updates are shared through Server-Sent Events, so household devices receive updates without manual refreshes. A household uses a shared `HEARTH_SECRET` (with `ELEVATED_ACTIONS_PIN` gating destructive recovery/purge operations); the app also records the active family member in cookies for requests and the event stream.
+The authenticated PWA shell initializes core household state in a single client request (`GET /api/bootstrap` via `AppShellBootstrap`), hydrating family members, active Go-To status, feature flags, capture activity, active voting session, and the current week schedule into Zustand stores.
+
+Planning, grocery, voting, capture/recipe-ready, search-index, and demo updates are shared through Server-Sent Events (`/api/stream`), ordered by a persisted monotonic `scheduleRevision` (`schedule_revision_state`) so household devices reconcile without manual refreshes or stale overwrites. A household uses a shared `HEARTH_SECRET` (with `ELEVATED_ACTIONS_PIN` gating destructive recovery/purge operations); the app also records the active family member in cookies (`x-family-member-id`) for requests and the event stream.
 
 The documented public stack runs one API and one PWA on a single Docker host. SSE connections and broadcasts are held in the API process; they are not a durable or cross-replica event bus. Keep this single-instance topology rather than treating shared PostgreSQL alone as support for replicated API deployment.
 

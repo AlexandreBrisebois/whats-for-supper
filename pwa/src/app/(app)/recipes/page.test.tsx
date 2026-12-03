@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { calendarTime } from '@/lib/deployment-calendar';
-import { useTodayStore } from '@/store/todayStore';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
 import { useWeekStore } from '@/store/weekStore';
 
@@ -386,6 +385,26 @@ describe('RecipesPage', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('parallelizes library-summary and initial recipes requests at offset 0', async () => {
+    mocks.setSearchParams('');
+    let resolveSummary!: (value: { data: { total: number } }) => void;
+    mocks.librarySummaryGet.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSummary = resolve;
+        })
+    );
+
+    render(<UnifiedRecipesPage />);
+
+    await waitFor(() => expect(mocks.librarySummaryGet).toHaveBeenCalledTimes(1));
+    expect(mocks.recipesGet).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveSummary({ data: { total: 1 } });
+    });
   });
 
   it('opens ordinary Recipes in collapsed Explore after its library summary', async () => {
@@ -1695,7 +1714,7 @@ describe('RecipesPage', () => {
 
   it('uses its authoritative calendar read even when an unrelated store refresh was retired', async () => {
     const retired = vi
-      .spyOn(useTodayStore.getState(), 'ensureCalendar')
+      .spyOn(useWeekStore.getState(), 'ensureCalendar')
       .mockRejectedValue(new Error('Global calendar read retired'));
     try {
       mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
@@ -1750,7 +1769,7 @@ describe('RecipesPage', () => {
 
   it('does not retain a global-store Retry banner after its dated context was authoritatively read', async () => {
     const retired = vi
-      .spyOn(useTodayStore.getState(), 'ensureCalendar')
+      .spyOn(useWeekStore.getState(), 'ensureCalendar')
       .mockRejectedValue(new Error('Global read retired'));
     try {
       mocks.setSearchParams(

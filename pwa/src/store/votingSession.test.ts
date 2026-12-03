@@ -117,7 +117,7 @@ describe('voting session reconciliation', () => {
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });
-  it('a refresh requested during a read reconciles again after that read', async () => {
+  it('coalesces a refresh requested during an in-flight read into a single request', async () => {
     let resolve!: (value: VotingSessionSnapshot) => void;
     vi.mocked(getVotingSession)
       .mockReturnValueOnce(
@@ -130,7 +130,7 @@ describe('voting session reconciliation', () => {
     const afterMutation = state().refreshSession();
     resolve(snapshot(1, { phase: 'collecting' }));
     await Promise.all([initial, afterMutation]);
-    expect(getVotingSession).toHaveBeenCalledTimes(2);
-    expect(state().session?.revision).toBe(3);
+    expect(getVotingSession).toHaveBeenCalledTimes(1);
+    expect(state().session?.revision).toBe(1);
   });
 });

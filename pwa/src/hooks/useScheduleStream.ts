@@ -2,19 +2,13 @@
 
 import { demoSession } from '@/lib/api/demo-session';
 import { useEffect } from 'react';
-import { useTodayStore } from '@/store/todayStore';
 import { useWeekStore } from '@/store/weekStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
+import { useFamilyStore } from '@/store/familyStore';
 import { useGotoStore } from '@/store/gotoStore';
 import { useCaptureStore } from '@/store/captureStore';
-import { usePlannerStore } from '@/store/plannerStore';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
-import {
-  absoluteMonday,
-  civilDate,
-  weekOffsetFor,
-  type CalendarContext,
-} from '@/lib/deployment-calendar';
+import { absoluteMonday, civilDate, weekOffsetFor } from '@/lib/deployment-calendar';
 
 /**
  * Singleton SSE hook — mount once at the app layout level.
@@ -36,6 +30,8 @@ import {
  * handling is needed in `onerror`.
  */
 export function useScheduleStream() {
+  const selectedFamilyMemberId = useFamilyStore((s) => s.selectedFamilyMemberId);
+
   useEffect(() => {
     console.log('[SSE] Hook effect mounting');
     const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -54,126 +50,108 @@ export function useScheduleStream() {
       return;
     }
 
+    let hasOpened = false;
     source.onopen = () => {
       console.log('[SSE] Connection opened successfully');
+      useDiscoveryStore.getState().setConnected?.(true);
+      if (!hasOpened) {
+        hasOpened = true;
+        return;
+      }
       void useDiscoveryStore.getState().refreshSession();
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     };
-    source.onerror = (e) => console.error('[SSE] Connection error:', e);
+    source.onerror = (e) => {
+      useDiscoveryStore.getState().setConnected?.(false);
+      console.error('[SSE] Connection error:', e);
+    };
     // Expose for E2E tests that need to trigger a reconnect after swapping the route mock.
     if (typeof window !== 'undefined') (window as any).__sseSource = source;
 
-    const withCalendar = (apply: (calendar: CalendarContext | null) => void) => {
-      const state = useTodayStore.getState();
-      if (state.calendarIsFresh()) {
-        apply(state.calendar);
-        return;
-      }
-      void state
-        .ensureCalendar()
-        .then(apply)
-        .catch(() => apply(null));
-    };
-    const offerToday = (schedule: any) => {
-      if (!absoluteMonday(schedule?.weekStartDate)) {
-        void useTodayStore.getState().sync();
-        return;
-      }
-      withCalendar((calendar) => {
-        if (!calendar) return;
-        const entry = schedule?.days?.find((day: { date: string }) => day.date === calendar.today);
-        if (entry !== undefined)
-          useTodayStore.getState().applyServerUpdate({
-            date: entry.date,
-            occurrenceId: entry.occurrenceId ?? null,
-            preparation: entry.preparation ?? null,
-            recipe: entry.recipe ?? null,
-            status: entry.status ?? 0,
-            nonCooking: entry.nonCooking ?? null,
-          });
-      });
-    };
     const onResume = () => {
       void useDiscoveryStore.getState().refreshSession();
-      void useCaptureStore.getState().hydrate();
-      useTodayStore.getState().invalidateCalendar();
-      void useTodayStore.getState().sync();
-      void useWeekStore.getState().sync();
+      void useCaptureStore.getState().hydrate({ silent: true });
+      const weekState = useWeekStore.getState();
+      weekState.invalidateCalendar();
+      void weekState.sync();
+      if (weekState.weekOffset !== 0) {
+        void weekState.syncToday();
+      }
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) onResume();
     };
     const onVisibility = () => {
       if (document.visibilityState === 'visible') onResume();
     };
-    window.addEventListener('pageshow', onResume);
+    window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibility);
 
     source.addEventListener('demo_reset', (e: MessageEvent) => {
-      demoSession.observe(JSON.parse(e.data).generation);
+      const { generation } = JSON.parse(e.data);
+      demoSession.observe(generation);
+      useWeekStore.getState().resetRevisionBaseline(generation);
     });
 
     // ── connected ──────────────────────────────────────────────────────────
     // Server sends the current week-0 schedule snapshot on every connect or
-    // reconnect. We capture the connectionId for echo suppression (BS-11).
-    // Note: We no longer clear optimistic guards on every reconnect to prevent
-    // UI jitter during network flickers.
+    // reconnect, stamped with persisted monotonic schedule revision.
     source.addEventListener('connected', (e: MessageEvent) => {
       console.log('[SSE] Received "connected" event');
-      const { schedule, connectionId, demoGeneration } = JSON.parse(e.data);
+      useDiscoveryStore.getState().setConnected?.(true);
+      const { schedule, demoGeneration } = JSON.parse(e.data);
       demoSession.observe(demoGeneration);
       if (demoSession.resetRequired) return;
-      if (connectionId) {
-        usePlannerStore.getState().setSseConnectionId(connectionId);
-      }
       const weekState = useWeekStore.getState();
+      if (
+        demoGeneration &&
+        weekState.demoGeneration &&
+        weekState.demoGeneration !== demoGeneration
+      ) {
+        weekState.resetRevisionBaseline(demoGeneration);
+      } else if (demoGeneration && !weekState.demoGeneration) {
+        useWeekStore.setState({ demoGeneration });
+      }
       const connectedWeek = absoluteMonday(schedule?.weekStartDate);
       const selectedWeek = absoluteMonday(weekState.weekStartDate);
-      if (connectedWeek && selectedWeek && connectedWeek !== selectedWeek) void weekState.sync();
-      else weekState.applySnapshot(schedule);
-
-      offerToday(schedule);
+      weekState.applySnapshot(schedule);
+      if (connectedWeek && selectedWeek && connectedWeek !== selectedWeek) {
+        void weekState.sync();
+      }
     });
 
     // ── slot_updated ───────────────────────────────────────────────────────
     // A single day's slot changed (assign, validate, remove).
-    // Update todayStore if the date is today; always pass to weekStore
-    // (applySlotUpdate's inCurrentWeek guard handles the filtering).
+    // applySlotUpdate reconciles both pinnedCurrentWeek and displayed schedule.
     source.addEventListener('slot_updated', (e: MessageEvent) => {
       console.log('[SSE] Received "slot_updated" event');
-      const { date, recipe, status, nonCooking, occurrenceId, preparation } = JSON.parse(e.data);
-      const finish = (calendar: CalendarContext | null) => {
-        if (calendar && date === calendar.today)
-          useTodayStore
-            .getState()
-            .applyServerUpdate({ date, recipe, status, nonCooking, occurrenceId, preparation });
-        useWeekStore
-          .getState()
-          .applySlotUpdate({ date, recipe, status, nonCooking, occurrenceId, preparation });
-        useSearchPromotionStore.getState().invalidate();
-      };
+      const { date, recipe, status, nonCooking, occurrenceId, preparation, revision } = JSON.parse(
+        e.data
+      );
       if (!civilDate(date)) {
-        void useTodayStore.getState().sync();
+        void useWeekStore.getState().syncToday();
         return;
       }
-      withCalendar(finish);
+      useWeekStore
+        .getState()
+        .applySlotUpdate({ date, recipe, status, nonCooking, occurrenceId, preparation, revision });
+      useSearchPromotionStore.getState().invalidate();
     });
 
     // ── week_updated ───────────────────────────────────────────────────────
     // The whole week changed (lock, voting open, move).
-    // Optional sequence metadata may belong to another connection. The store
-    // applies ordinary snapshot guards; HTTP completion acknowledges local moves.
     source.addEventListener('week_updated', (e: MessageEvent) => {
       console.log('[SSE] Received "week_updated" event');
-      const { schedule, echoSeq } = JSON.parse(e.data);
-      const weekStartDate = absoluteMonday(schedule.weekStartDate);
+      const { schedule } = JSON.parse(e.data);
+      const weekStartDate = absoluteMonday(schedule?.weekStartDate);
       if (weekStartDate) {
         const previous = useWeekStore.getState().ingredientProjectionUpdate;
         useWeekStore.setState({
           ingredientProjectionUpdate: { weekStartDate, sequence: (previous?.sequence ?? 0) + 1 },
         });
       }
-      useWeekStore.getState().applySnapshot(schedule, echoSeq);
+      useWeekStore.getState().applySnapshot(schedule);
       useSearchPromotionStore.getState().invalidate();
-
-      offerToday(schedule);
     });
 
     // ── vote_updated ───────────────────────────────────────────────────────
@@ -224,18 +202,18 @@ export function useScheduleStream() {
         void useWeekStore.getState().sync();
         return;
       }
-      const offsets = new Set([
-        weekOffsetFor(weekStartDate, useWeekStore.getState().calendar?.referenceWeekStartDate),
-        weekOffsetFor(weekStartDate, useTodayStore.getState().calendar?.referenceWeekStartDate),
-      ]);
-      for (const offset of offsets)
-        if (offset !== null) useDiscoveryStore.getState().invalidateFillTheGap(offset);
+      const offset = weekOffsetFor(
+        weekStartDate,
+        useWeekStore.getState().calendar?.referenceWeekStartDate
+      );
+      if (offset !== null) useDiscoveryStore.getState().invalidateFillTheGap(offset);
       useSearchPromotionStore.getState().invalidate();
     });
 
     // ── recipe_ready ───────────────────────────────────────────────────────
     // Recipe preparation finished; refresh household capture activity quietly
-    // on Home and mark the recipe ready for GOTO without floating popups.
+    // on Home, mark the recipe ready for GOTO, and update collecting-round
+    // discovery cues locally without a voting-session HTTP read.
     source.addEventListener('recipe_ready', (e: MessageEvent) => {
       console.log('[SSE] Received "recipe_ready" event');
       const { recipeId } = JSON.parse(e.data);
@@ -244,24 +222,29 @@ export function useScheduleStream() {
         captureStore.removePending(recipeId);
       }
       useGotoStore.getState().markReady(recipeId);
-      void captureStore.hydrate();
+      useDiscoveryStore
+        .getState()
+        .markPendingDiscoveryMembers(
+          useFamilyStore.getState().familyMembers.map((member) => member.id)
+        );
+      void captureStore.hydrate({ silent: true });
     });
 
     // ── search-stage & capture step progress ───────────────────────────────
     source.addEventListener('recipe_searchable', () => {
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     });
 
     source.addEventListener('recipe_enriched', () => {
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     });
 
     source.addEventListener('recipe_enrichment_failed', () => {
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     });
 
     source.addEventListener('capture_step_updated', () => {
-      void useCaptureStore.getState().hydrate();
+      void useCaptureStore.getState().hydrate({ silent: true });
     });
 
     // ── recipe_failed ──────────────────────────────────────────────────────
@@ -274,7 +257,7 @@ export function useScheduleStream() {
       if (captureStore.getPending(recipeId)) {
         captureStore.removePending(recipeId);
       }
-      void captureStore.hydrate();
+      void captureStore.hydrate({ silent: true });
     });
 
     // ── grocery_updated ────────────────────────────────────────────────────
@@ -313,9 +296,10 @@ export function useScheduleStream() {
     // ── cleanup ────────────────────────────────────────────────────────────
     return () => {
       console.log('[SSE] Hook effect cleanup (closing connection)');
-      window.removeEventListener('pageshow', onResume);
+      useDiscoveryStore.getState().setConnected?.(false);
+      window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibility);
       source.close();
     };
-  }, []);
+  }, [selectedFamilyMemberId]);
 }

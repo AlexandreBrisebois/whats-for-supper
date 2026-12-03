@@ -55,7 +55,7 @@
       allOf:
         - $ref: '#/components/schemas/ScheduleStreamEvent'
         - type: object
-          required: [date, status]
+          required: [date, status, revision]
           properties:
             date: { type: string, format: date }
             occurrenceId: { type: [string, 'null'], format: uuid, description: Persisted supper identity; null for an empty date. }
@@ -67,6 +67,7 @@
             nonCooking:
               nullable: true
               allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
+            revision: { type: integer, format: int64, minimum: 0, description: Persisted monotonic household schedule revision committed by this slot mutation. }
 
     WeekUpdatedEvent:
       allOf:
@@ -75,9 +76,6 @@
           required: [schedule]
           properties:
             schedule: { $ref: '#/components/schemas/ScheduleDays' }
-            echoSeq:
-              type: integer
-              description: Optional move sequence echoed back for optimistic drag reconciliation.
 
     VoteUpdatedEvent:
       allOf:

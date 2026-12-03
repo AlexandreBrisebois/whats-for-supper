@@ -47,7 +47,7 @@ public class DiscoveryServiceTests
     [InlineData(CalendarEventStatus.AwaitingConsensus, 0, true)]
     [InlineData(CalendarEventStatus.Skipped, 0, true)]
     [InlineData(CalendarEventStatus.Planned, 7, true)]
-    public async Task CurrentCommittedPlan_ExcludesDiscoveryAndCategories(CalendarEventStatus status, int days, bool visible)
+    public async Task CurrentCommittedPlan_ExcludesDiscovery(CalendarEventStatus status, int days, bool visible)
     {
         await using var ctx = TestDbContextFactory.Create();
         var id = Guid.NewGuid();
@@ -58,7 +58,6 @@ public class DiscoveryServiceTests
         await ctx.SaveChangesAsync();
         var service = MakeService(ctx);
         Assert.Equal(visible ? 1 : 0, (await service.GetRecipesForDiscoveryAsync(member)).Count);
-        Assert.Equal(visible ? 1 : 0, (await service.GetAvailableCategoriesAsync(member)).Count);
     }
 
     private static DiscoveryService MakeService(RecipeDbContext ctx)
@@ -177,35 +176,15 @@ public class DiscoveryServiceTests
 
 
     [Fact]
-    public async Task GetAvailableCategoriesAsync_Returns_Categories_With_Unvoted_Recipes()
+    public void DiscoveryController_DoesNotExposeCategoriesEndpoint()
     {
-        // Arrange
-        await using var ctx = TestDbContextFactory.Create();
-        var service = MakeService(ctx);
-        var memberId = Guid.NewGuid();
-
-        var recipe1 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, Category = "Italian" };
-        var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, Category = "French" };
-        var recipe3 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, Category = "Mexican" };
-        
-        ctx.DiscoveryRecipes.AddRange(
-            new DiscoveryRecipe { Id = recipe1.Id, Category = "Italian" },
-            new DiscoveryRecipe { Id = recipe2.Id, Category = "French" },
-            new DiscoveryRecipe { Id = recipe3.Id, Category = "Mexican" }
-        );
-
-        // Member voted on Italian
-        ctx.RecipeVotes.Add(new RecipeVote { RecipeId = recipe1.Id, FamilyMemberId = memberId, Vote = VoteType.Like });
-        await ctx.SaveChangesAsync();
-
-        // Act
-        var categories = await service.GetAvailableCategoriesAsync(memberId);
-
-        // Assert
-        Assert.Equal(2, categories.Count);
-        Assert.Contains("French", categories);
-        Assert.Contains("Mexican", categories);
-        Assert.DoesNotContain("Italian", categories);
+        var controllerType = typeof(RecipeApi.Controllers.DiscoveryController);
+        Assert.Null(controllerType.GetMethod("GetCategories"));
+        Assert.DoesNotContain(
+            controllerType.GetMethods(),
+            m => m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute), false)
+                .Cast<Microsoft.AspNetCore.Mvc.HttpGetAttribute>()
+                .Any(a => string.Equals(a.Template, "categories", StringComparison.OrdinalIgnoreCase)));
     }
 
     [Fact]

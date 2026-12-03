@@ -342,8 +342,8 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         public List<Guid> EnrichedRecipeIds { get; } = [];
         public List<Guid> EnrichmentFailedRecipeIds { get; } = [];
 
-        public Task PublishSlotUpdatedAsync(DateOnly date, ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null) => Task.CompletedTask;
-        public Task PublishWeekUpdatedAsync(ScheduleDays schedule, string? excludeConnectionId = null, int? echoSeq = null) => Task.CompletedTask;
+        public Task PublishSlotUpdatedAsync(DateOnly date, ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null, long revision = 0) => Task.CompletedTask;
+        public Task PublishWeekUpdatedAsync(ScheduleDays schedule, string? excludeConnectionId = null) => Task.CompletedTask;
         public Task PublishVoteUpdatedAsync(Guid recipeId, int voteCount, string? excludeConnectionId = null) => Task.CompletedTask;
         public Task PublishSmartDefaultsUpdatedAsync(int weekOffset, SmartDefaultsDto defaults, string? excludeConnectionId = null) => Task.CompletedTask;
         public Task PublishFillTheGapInvalidatedAsync(int weekOffset, DateOnly weekStartDate, string? excludeConnectionId = null) => Task.CompletedTask;

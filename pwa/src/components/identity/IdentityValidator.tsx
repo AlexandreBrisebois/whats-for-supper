@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useFamily } from '@/hooks/useFamily';
 import { useFamilyStore } from '@/store/familyStore';
@@ -9,6 +9,7 @@ import { getFamilyMemberIdCookie } from '@/lib/identity/cookie';
 
 interface IdentityValidatorProps {
   children: React.ReactNode;
+  initialMemberId?: string | null;
 }
 
 /**
@@ -17,30 +18,52 @@ interface IdentityValidatorProps {
  * public redirects (e.g. landing page logic).
  * It also checks if the selected member actually exists in the database.
  */
-export function IdentityValidator({ children }: IdentityValidatorProps) {
+export function IdentityValidator({ children, initialMemberId = null }: IdentityValidatorProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { familyMembers, selectedFamilyMemberId, _hasHydrated, hasLoaded, isLoading, loadFamily } =
+  const { familyMembers, selectedFamilyMemberId, _hasHydrated, hasLoaded, loadFamily } =
     useFamily();
   const [isReady, setIsReady] = useState(false);
+  const [evictedInitialId, setEvictedInitialId] = useState<string | null>(null);
+  const seededInitialRef = useRef<string | null>(null);
+
+  const activeInitialId =
+    initialMemberId && initialMemberId !== evictedInitialId ? initialMemberId : null;
+
+  useLayoutEffect(() => {
+    if (!activeInitialId) return;
+    if (seededInitialRef.current === activeInitialId) return;
+    seededInitialRef.current = activeInitialId;
+    if (!useFamilyStore.getState().selectedFamilyMemberId) {
+      useFamilyStore.setState({ selectedFamilyMemberId: activeInitialId });
+    }
+  }, [activeInitialId]);
+
+  const isLanding = pathname === ROUTES.LANDING;
+  const isOnboarding = pathname === ROUTES.ONBOARDING;
+  const isPublic = pathname === ROUTES.WELCOME || pathname === ROUTES.INVITE;
+  const effectiveMemberId = selectedFamilyMemberId || activeInitialId || null;
+  const canRenderImmediately =
+    isOnboarding || isPublic || (!isLanding && Boolean(effectiveMemberId));
 
   useEffect(() => {
+    let cancelled = false;
+
     async function verifyIdentity() {
       try {
         if (!_hasHydrated) {
           return;
         }
 
-        const isLanding = pathname === ROUTES.LANDING;
-        const isOnboarding = pathname === ROUTES.ONBOARDING;
-        const isPublic = pathname === ROUTES.WELCOME || pathname === ROUTES.INVITE;
+        const currentMemberId =
+          useFamilyStore.getState().selectedFamilyMemberId || activeInitialId || null;
 
         // 1. Landing page: Instant redirect based on identity
         if (isLanding) {
-          const target = selectedFamilyMemberId ? ROUTES.HOME : ROUTES.ONBOARDING;
+          const target = currentMemberId ? ROUTES.HOME : ROUTES.ONBOARDING;
           if (process.env.NEXT_PUBLIC_ENVIRONMENT === 'test') {
             console.log(
-              `[IdentityValidator] Landing redirect: ${target} (memberId: ${selectedFamilyMemberId})`
+              `[IdentityValidator] Landing redirect: ${target} (memberId: ${currentMemberId})`
             );
           }
           router.replace(target);
@@ -53,69 +76,87 @@ export function IdentityValidator({ children }: IdentityValidatorProps) {
           return;
         }
 
-        if (!selectedFamilyMemberId) {
-          // Attempt recovery from cookie (legacy/non-HttpOnly) or server (HttpOnly)
-          const cookieId = getFamilyMemberIdCookie();
-          if (cookieId) {
-            useFamilyStore.getState().selectFamilyMember(cookieId);
-            return;
-          }
+        if (!useFamilyStore.getState().selectedFamilyMemberId) {
+          if (activeInitialId) {
+            useFamilyStore.setState({ selectedFamilyMemberId: activeInitialId });
+          } else {
+            // Attempt recovery from client cookie or server (HttpOnly)
+            const cookieId = getFamilyMemberIdCookie();
+            if (cookieId) {
+              await useFamilyStore.getState().selectFamilyMember(cookieId);
+              return;
+            }
 
-          await useFamilyStore.getState().loadCurrentIdentity();
+            await useFamilyStore.getState().loadCurrentIdentity();
+            if (cancelled) return;
 
-          if (useFamilyStore.getState().selectedFamilyMemberId) {
-            return; // useEffect will re-run
-          }
-
-          // If we are in test environment, give it one more tick to hydrate before bailing
-          const isTest = process.env.NEXT_PUBLIC_ENVIRONMENT === 'test';
-          if (isTest) {
-            await new Promise((r) => setTimeout(r, 100));
-            if (useFamilyStore.getState().selectedFamilyMemberId) return;
+            if (useFamilyStore.getState().selectedFamilyMemberId) {
+              return; // useEffect will re-run
+            }
 
             if (process.env.NEXT_PUBLIC_ENVIRONMENT === 'test') {
               console.log(
                 `[IdentityValidator] Identity missing at ${pathname}, redirecting to /onboarding`
               );
             }
-          }
 
-          router.replace(ROUTES.ONBOARDING);
-          return;
+            router.replace(ROUTES.ONBOARDING);
+            return;
+          }
         }
 
         // 4. Validate if the stored ID actually exists in the family
         // Only load if not already loaded AND not currently loading
-        if (!hasLoaded && !isLoading) {
+        if (!useFamilyStore.getState().hasLoaded && !useFamilyStore.getState().isLoading) {
           await loadFamily();
         }
+        if (cancelled) return;
 
-        const latestMembers = useFamilyStore.getState().familyMembers ?? [];
-        const exists = latestMembers.some(
-          (m) => String(m.id).toLowerCase() === String(selectedFamilyMemberId).toLowerCase()
-        );
+        const latestState = useFamilyStore.getState();
+        const latestMembers = latestState.familyMembers ?? [];
+        const activeId = latestState.selectedFamilyMemberId;
+        const exists = activeId
+          ? latestMembers.some((m) => String(m.id).toLowerCase() === String(activeId).toLowerCase())
+          : false;
 
         // Only clear and redirect if we HAVE members but the ID is missing (e.g. deleted on another device)
         // We only do this after a successful load to avoid race conditions during onboarding
-        if (hasLoaded && !exists && latestMembers.length > 0) {
+        if (latestState.hasLoaded && !exists && latestMembers.length > 0) {
           console.warn('[IdentityValidator] Selected member no longer exists. Clearing identity.');
-          useFamilyStore.getState().selectFamilyMember(null);
-          router.replace(ROUTES.ONBOARDING);
+          if (initialMemberId) {
+            setEvictedInitialId(initialMemberId);
+          }
+          await useFamilyStore.getState().selectFamilyMember(null);
+          if (!cancelled) {
+            router.replace(ROUTES.ONBOARDING);
+          }
           return;
         }
 
         setIsReady(true);
       } catch (error) {
         console.error('[IdentityValidator] Error during verification:', error);
-        router.replace(ROUTES.ONBOARDING);
+        if (!cancelled) {
+          router.replace(ROUTES.ONBOARDING);
+        }
       }
     }
 
     void verifyIdentity();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, selectedFamilyMemberId, _hasHydrated, hasLoaded, familyMembers?.length]);
+  }, [
+    pathname,
+    selectedFamilyMemberId,
+    activeInitialId,
+    _hasHydrated,
+    hasLoaded,
+    familyMembers?.length,
+  ]);
 
-  if (!isReady) {
+  if (!isReady && !canRenderImmediately) {
     return null; // Prevent flicker while checking identity or performing client-side redirects
   }
 

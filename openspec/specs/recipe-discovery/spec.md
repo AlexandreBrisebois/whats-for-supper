@@ -23,7 +23,7 @@ Acceptance covers the mapped requirements and their explicit exclusions. It does
 
 ### Requirement: Wait for selected member context
 
-Discovery initialization SHALL wait for hydrated member state and a selected member identity before requesting its categories and queue. Member transport and protected access remain owned by household-identity.
+Discovery initialization SHALL wait for hydrated member state and a selected member identity before requesting its Supper queue. Member transport and protected access remain owned by household-identity.
 
 #### Scenario: Member context not ready
 
@@ -33,16 +33,21 @@ Discovery initialization SHALL wait for hydrated member state and a selected mem
 #### Scenario: Member selected
 
 - **WHEN** hydrated state supplies a selected identity
-- **THEN** initialization requests categories followed by the Supper queue
+- **THEN** initialization requests the Supper queue directly without requesting categories
 
 ### Requirement: Present the Supper queue in server order
 
-The household Discovery page SHALL request category Supper, preserve returned queue order on replacement, present its first recipe as the front card and render at most the first four cards.
+The household Discovery page SHALL request category Supper directly, preserve returned queue order on replacement, present its first recipe as the front card and render at most the first four cards.
 
 #### Scenario: Broader categories returned
 
-- **WHEN** the category response lists categories other than Supper
-- **THEN** the page still requests Supper
+- **WHEN** the catalog contains recipes with categories other than Supper
+- **THEN** the page still requests GET `/api/discovery?category=Supper` directly without requesting `/api/discovery/categories`
+
+#### Scenario: Direct Supper queue request
+
+- **WHEN** Discovery loads or refreshes its queue
+- **THEN** the page requests GET `/api/discovery?category=Supper` without requesting `/api/discovery/categories`
 
 #### Scenario: More than four recipes
 
@@ -135,7 +140,7 @@ Outside a locked handoff turn, an exhausted queue without confirmed convergence 
 #### Scenario: Refresh exhausted feed
 
 - **WHEN** the person activates a refresh control outside a locked turn
-- **THEN** the page requests categories and the Supper queue again without resetting stored votes
+- **THEN** the page requests the Supper queue again directly without requesting categories or resetting stored votes
 
 #### Scenario: Queue ends before household convergence
 
@@ -274,20 +279,6 @@ GET /api/discovery SHALL accept optional category and cuisine filters. A categor
 
 - **WHEN** neither filter is supplied
 - **THEN** the API returns the broader eligible unvoted queue without a Supper-only restriction
-
-### Requirement: List categories with remaining member candidates
-
-GET /api/discovery/categories SHALL return distinct non-null categories from the requesting member eligible unvoted discovery rows under data. This category inventory SHALL NOT guarantee a Supper card or a particular category order.
-
-#### Scenario: Exhaust a category
-
-- **WHEN** all eligible rows of one category have votes from this member
-- **THEN** that category is absent unless another eligible unvoted row remains
-
-#### Scenario: No categories
-
-- **WHEN** no eligible unvoted row has a non-null category
-- **THEN** data contains an empty category array
 
 ### Requirement: Calculate consensus from all stored members
 

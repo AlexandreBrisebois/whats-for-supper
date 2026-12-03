@@ -4,10 +4,12 @@ import { CooksMode } from '../../planner/CooksMode';
 import { OriginalPhotosViewer } from '../OriginalPhotosViewer';
 import { RecipeImportIssueSheet } from '../RecipeImportIssueSheet';
 import { PairedDuplicateReviewSheet } from '../PairedDuplicateReviewSheet';
+import type { IngredientProjection } from '@/lib/api/generated/models';
 import type { IngredientContext, Recipe, RecipeImportIssueDraft } from '@/lib/api/recipes';
 
 export interface RecipeDetailOverlaysProps {
   recipe: Recipe | null;
+  projection?: IngredientProjection;
   ingredientContext?: IngredientContext;
   originalButtonRef: React.RefObject<HTMLButtonElement | null>;
   showOriginals: boolean;
@@ -28,6 +30,7 @@ export interface RecipeDetailOverlaysProps {
 
 export function RecipeDetailOverlays({
   recipe,
+  projection,
   ingredientContext,
   originalButtonRef,
   showOriginals,
@@ -63,6 +66,8 @@ export function RecipeDetailOverlays({
         {showCooksMode && (
           <CooksMode
             ingredientContext={ingredientContext}
+            initialRecipe={recipe}
+            initialProjection={projection}
             recipe={{
               id: recipe.id,
               name: recipe.name,

@@ -11,12 +11,6 @@ test.describe('Planner smart defaults on active non-zero voting week', () => {
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
 
     const buildWeekDays = (weekOffset: number) => {
       const monday = currentMonday();

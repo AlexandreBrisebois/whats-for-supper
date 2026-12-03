@@ -14,7 +14,7 @@ public partial class ScheduleService
 
     // Existing movement responses retain their immediate best-effort follow-ups.
     // The enlisted job and stale metadata survive failure without replaying movement.
-    private async Task<bool> RefreshCommittedWeekAsync(DateOnly monday, DeploymentCalendarContext context, string? excludeConnectionId, int? echoSeq = null)
+    private async Task<bool> RefreshCommittedWeekAsync(DateOnly monday, DeploymentCalendarContext context, string? excludeConnectionId)
     {
         var complete = true;
         var workflowId = _dbContext.WeeklyPlans.Local.SingleOrDefault(x => x.WeekStartDate == monday)?.ServingRefreshWorkflowId;
@@ -29,7 +29,7 @@ public partial class ScheduleService
             catch (Exception statusEx) { _logger.LogWarning(statusEx, "Plan committed; refresh failure status could not be persisted for {Week}", monday); }
             _logger.LogWarning(ex, "Plan committed; grocery refresh failed for {Week}", monday);
         }
-        try { await _publisher.PublishWeekUpdatedAsync(await ReadScheduleAsync(GetWeekOffset(monday, context), context), excludeConnectionId, echoSeq); }
+        try { await _publisher.PublishWeekUpdatedAsync(await ReadScheduleAsync(GetWeekOffset(monday, context), context), excludeConnectionId); }
         catch (Exception ex) { complete = false; _logger.LogWarning(ex, "Plan committed; schedule publication failed for {Week}", monday); }
         return complete;
     }

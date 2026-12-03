@@ -2220,8 +2220,8 @@ public class CapturingEventPublisher(
     List<(Guid RecipeId, string ErrorMessage, string FailedStep, object? PartialData)> captured)
     : IScheduleEventPublisher
 {
-    public Task PublishSlotUpdatedAsync(DateOnly date, RecipeApi.Dto.ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, RecipeApi.Dto.NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null) => Task.CompletedTask;
-    public Task PublishWeekUpdatedAsync(RecipeApi.Dto.ScheduleDays schedule, string? excludeConnectionId = null, int? echoSeq = null) => Task.CompletedTask;
+    public Task PublishSlotUpdatedAsync(DateOnly date, RecipeApi.Dto.ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, RecipeApi.Dto.NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null, long revision = 0) => Task.CompletedTask;
+    public Task PublishWeekUpdatedAsync(RecipeApi.Dto.ScheduleDays schedule, string? excludeConnectionId = null) => Task.CompletedTask;
     public Task PublishVoteUpdatedAsync(Guid recipeId, int voteCount, string? excludeConnectionId = null) => Task.CompletedTask;
     public Task PublishSmartDefaultsUpdatedAsync(int weekOffset, RecipeApi.Dto.SmartDefaultsDto defaults, string? excludeConnectionId = null) => Task.CompletedTask;
     public Task PublishFillTheGapInvalidatedAsync(int weekOffset, DateOnly weekStartDate, string? excludeConnectionId = null) => Task.CompletedTask;

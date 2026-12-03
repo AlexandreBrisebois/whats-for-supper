@@ -9,7 +9,6 @@ import { usePlannerOverlay } from '@/lib/planner/plannerOverlay';
 import { portionsReturnPath } from '@/lib/planner/portionsNavigation';
 import { usePlanningConfirmation } from '@/lib/planner/usePlanningConfirmation';
 import { usePlannerStore } from '@/store/plannerStore';
-import { useTodayStore } from '@/store/todayStore';
 import { useWeekStore } from '@/store/weekStore';
 import { PlannerConfirmationBanner, PlannerHeader } from './_components/PlannerHeader';
 import { PlannerOverlays } from './_components/PlannerOverlays';
@@ -33,8 +32,8 @@ export default function PlannerPage() {
   const groceryItems = useWeekStore((s) => s.groceryItems);
   const groceryExtras = useWeekStore((s) => s.groceryExtras);
 
-  const calendar = useTodayStore((s) => s.calendar);
-  const calendarAnchor = useTodayStore((s) => s.calendarAnchor);
+  const calendar = useWeekStore((s) => s.calendar);
+  const calendarAnchor = useWeekStore((s) => s.calendarAnchor);
   const snapshotToday = calendarAnchorIsFresh(calendarAnchor)
     ? (readCalendar(calendar)?.today ?? null)
     : null;

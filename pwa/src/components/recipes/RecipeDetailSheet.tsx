@@ -359,6 +359,7 @@ export function RecipeDetailSheet({
 
       <RecipeDetailOverlays
         recipe={recipe}
+        projection={portions.projection}
         ingredientContext={ingredientContext}
         originalButtonRef={originalButtonRef}
         showOriginals={actions.showOriginals}

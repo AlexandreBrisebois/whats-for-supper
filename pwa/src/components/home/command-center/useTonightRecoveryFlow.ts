@@ -3,8 +3,7 @@ import type { useRouter } from 'next/navigation';
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
-import { useTodayStore, type TodayState } from '@/store/todayStore';
-import { useWeekStore } from '@/store/weekStore';
+import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
 import type { NonCookingPlanDto, ScheduleRecipeDto } from '@/lib/api/generated/models/index';
@@ -16,10 +15,10 @@ import { useReplacementSessionController } from './useReplacementSessionControll
 interface UseTonightRecoveryFlowParams {
   router: ReturnType<typeof useRouter>;
   currentRecipe: ScheduleRecipeDto | null;
-  assignRecipe: TodayState['assignRecipe'];
-  saveRecoveryRecipe: TodayState['saveRecoveryRecipe'];
-  markOrderedIn: TodayState['markOrderedIn'];
-  sync: TodayState['sync'];
+  assignRecipe: WeekState['assignTonightRecipe'];
+  saveRecoveryRecipe: WeekState['saveRecoveryRecipe'];
+  markOrderedIn: WeekState['markOrderedIn'];
+  sync: WeekState['syncToday'];
   setRetryStart: Dispatch<SetStateAction<(() => void) | null>>;
 }
 
@@ -55,14 +54,15 @@ export function useTonightRecoveryFlow({
   const startAction = useCallback(
     async (kind: 'step1' | 'quick_find') => {
       try {
-        const state = useTodayStore.getState();
+        const state = useWeekStore.getState();
         const context = state.calendarIsFresh() ? state.calendar! : await state.ensureCalendar();
         tomorrowSourceRef.current = null;
-        const capturedRecipe = useTodayStore.getState().currentRecipe;
+        const today = selectTodayState(useWeekStore.getState());
+        const capturedRecipe = today.currentRecipe;
         replacement.resetForOpening(kind, context, capturedRecipe);
         setActionContext(context);
         setActionRecipe(capturedRecipe);
-        actionStatus.current = useTodayStore.getState().status;
+        actionStatus.current = today.status;
         setRetryStart(null);
         setSearchError(null);
         setRecoveryFlow(kind === 'step1' ? { kind } : { kind, intent: null });

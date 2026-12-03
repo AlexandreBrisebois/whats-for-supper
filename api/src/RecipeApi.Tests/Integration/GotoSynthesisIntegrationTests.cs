@@ -241,14 +241,14 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("Garlic Bread Side", "Perfect accompaniment for pasta", true)]
-    [InlineData("Homemade Pesto", "Fresh basil condiment", true)]
-    [InlineData("Pestology research notes", "This is not a main course", false)]
-    [InlineData("Chicken with Pesto", "Grilled chicken breast with pesto sauce", false)]
-    [InlineData("Salmon and Salsa", "Fresh salmon filet served with mango salsa", false)]
-    [InlineData("Pork with apple gravy", "Juicy pork chop with apple gravy", false)]
-    [InlineData("Beef steak dip", "Steak with cheese dip", false)]
-    public async Task CategorizeRecipe_SidesHeuristic_WorksAsExpected(string name, string description, bool expectedSides)
+    [InlineData("Garlic Bread Side", "Perfect accompaniment for pasta", "Appetizer", true)]
+    [InlineData("Homemade Pesto", "Fresh basil condiment", null, true)]
+    [InlineData("Pestology research notes", "This is not a main course", "Dinner", false)]
+    [InlineData("Chicken with Pesto", "Grilled chicken breast with pesto sauce", "Dinner", false)]
+    [InlineData("Salmon and Salsa", "Fresh salmon filet served with mango salsa", "Dinner", false)]
+    [InlineData("Pork with apple gravy", "Juicy pork chop with apple gravy", "Dinner", false)]
+    [InlineData("Beef steak dip", "Steak with cheese dip", "Dinner", false)]
+    public async Task CategorizeRecipe_SidesHeuristic_WorksAsExpected(string name, string description, string? llmPrimaryMealType, bool expectedSides)
     {
         // Arrange
         var recipeId = Guid.NewGuid();
@@ -264,11 +264,13 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         var chatClientMock = new Mock<IChatClient>();
-        var chatResponseText = """
+        var mealTypesJson = llmPrimaryMealType is null ? "[]" : $"[\"{llmPrimaryMealType}\"]";
+        var primaryJson = llmPrimaryMealType is null ? "null" : $"\"{llmPrimaryMealType}\"";
+        var chatResponseText = $$"""
         {
           "cuisineType": "Canadian",
-          "mealTypes": ["Dinner"],
-          "primaryMealType": "Dinner"
+          "mealTypes": {{mealTypesJson}},
+          "primaryMealType": {{primaryJson}}
         }
         """;
         chatClientMock

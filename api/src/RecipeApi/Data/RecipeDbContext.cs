@@ -29,6 +29,7 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
     public DbSet<DiscoveryRecipe> DiscoveryRecipes => Set<DiscoveryRecipe>();
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<SupperServing> SupperServings => Set<SupperServing>();
+    public DbSet<ScheduleRevisionState> ScheduleRevisionStates => Set<ScheduleRevisionState>();
     public DbSet<WeeklyPlan> WeeklyPlans => Set<WeeklyPlan>();
     public DbSet<FamilySetting> FamilySettings => Set<FamilySetting>();
     public DbSet<IngredientCategory> IngredientCategories => Set<IngredientCategory>();
@@ -97,6 +98,14 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
             t.HasCheckConstraint("supper_servings_inherited_positive", "inherited_servings IS NULL OR inherited_servings > 0");
         });
         modelBuilder.Entity<SupperServing>().Property(x => x.Version).IsConcurrencyToken();
+        modelBuilder.Entity<ScheduleRevisionState>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id").HasDefaultValue((short)1);
+            entity.Property(e => e.Revision).HasColumnName("revision").HasDefaultValue(0L);
+            entity.ToTable("schedule_revision_state", t =>
+                t.HasCheckConstraint("schedule_revision_state_id_check", "id = 1"));
+        });
         modelBuilder.Entity<FamilyMember>(entity =>
         {
             entity.HasKey(e => e.Id);

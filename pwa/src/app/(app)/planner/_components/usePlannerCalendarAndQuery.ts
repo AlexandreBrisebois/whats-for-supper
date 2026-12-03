@@ -10,7 +10,8 @@ import {
   readCalendar,
 } from '@/lib/deployment-calendar';
 import { useDiscoveryStore } from '@/store/discoveryStore';
-import { useTodayStore } from '@/store/todayStore';
+import { readPlanningResult } from '@/lib/planner/planningResult';
+import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 
 interface UsePlannerCalendarAndQueryParams {
@@ -52,16 +53,20 @@ export function usePlannerCalendarAndQuery({
   openPortions,
   requestPortionsDeparture,
 }: UsePlannerCalendarAndQueryParams) {
-  const calendar = useTodayStore((s) => s.calendar);
-  const calendarAnchor = useTodayStore((s) => s.calendarAnchor);
-  const calendarVersion = useTodayStore((s) => s.calendarVersion);
-  const ensureCalendar = useTodayStore((s) => s.ensureCalendar);
+  const bootstrapStatus = useShellBootstrapStore((s) => s.status);
+  const calendar = useWeekStore((s) => s.calendar);
+  const calendarAnchor = useWeekStore((s) => s.calendarAnchor);
+  const calendarVersion = useWeekStore((s) => s.calendarVersion);
+  const ensureCalendar = useWeekStore((s) => s.ensureCalendar);
   const [, expireCalendar] = useState(0);
   const authoritativeToday = calendarAnchorIsFresh(calendarAnchor)
     ? (readCalendar(calendar)?.today ?? null)
     : null;
 
   useEffect(() => {
+    if (bootstrapStatus === 'loading' || useShellBootstrapStore.getState().status === 'loading') {
+      return;
+    }
     const refresh = () => {
       void ensureCalendar().catch(() => {});
     };
@@ -81,9 +86,9 @@ export function usePlannerCalendarAndQuery({
       Math.max(0, Math.ceil(remaining))
     );
     return () => window.clearTimeout(timer);
-  }, [calendar, calendarAnchor, calendarVersion, ensureCalendar]);
+  }, [bootstrapStatus, calendar, calendarAnchor, calendarVersion, ensureCalendar]);
 
-  const { setHasPendingCards, session: votingSession } = useDiscoveryStore();
+  const { session: votingSession } = useDiscoveryStore();
   const isVotingOpen = status === 1;
   // Only confirmed household convergence for the loaded round and week; never inferred
   // from this member having no cards left.
@@ -156,10 +161,10 @@ export function usePlannerCalendarAndQuery({
 
   const openedPlanDate = useRef<string | null>(null);
   const [prevOffset, setPrevOffset] = useState(currentWeekOffset);
-
-  useEffect(() => {
-    setHasPendingCards(isVotingOpen);
-  }, [isVotingOpen, setHasPendingCards]);
+  const reviewDayParam = searchParams.get('dayIndex');
+  const reviewSuccessParam = searchParams.get('success');
+  const lastSuccessParamRef = useRef<string | null>(reviewSuccessParam);
+  const hasInitializedWeekRef = useRef(false);
 
   useEffect(() => {
     const weekOffsetParam = searchParams.get('weekOffset');
@@ -171,8 +176,46 @@ export function usePlannerCalendarAndQuery({
   }, [searchParams, currentWeekOffset, setWeekOffset]);
 
   useEffect(() => {
+    const planningResult = readPlanningResult();
+    const confirmationOwnsRead = Boolean(
+      reviewSuccessParam &&
+      planningResult &&
+      planningResult.weekOffset === currentWeekOffset &&
+      String(planningResult.dayIndex) === reviewDayParam &&
+      planningResult.referenceWeekStartDate === referenceWeekStartDate
+    );
+    const successChanged =
+      Boolean(reviewSuccessParam) &&
+      hasInitializedWeekRef.current &&
+      lastSuccessParamRef.current !== reviewSuccessParam &&
+      !confirmationOwnsRead;
+    lastSuccessParamRef.current = reviewSuccessParam;
+    hasInitializedWeekRef.current = true;
+
+    if (currentWeekOffset === 0 && !successChanged) {
+      if (bootstrapStatus === 'loading' || useShellBootstrapStore.getState().status === 'loading') {
+        return;
+      }
+      const weekState = useWeekStore.getState();
+      const hasFreshWeekZero =
+        weekState.weekOffset === 0 &&
+        typeof weekState.lastSyncedAt === 'number' &&
+        weekState.schedule.length > 0 &&
+        (!referenceWeekStartDate ||
+          weekState.calendar?.referenceWeekStartDate === referenceWeekStartDate);
+      if (hasFreshWeekZero) {
+        return;
+      }
+    }
+
     useWeekStore.getState().init(currentWeekOffset, referenceWeekStartDate);
-  }, [currentWeekOffset, referenceWeekStartDate]);
+  }, [
+    bootstrapStatus,
+    currentWeekOffset,
+    referenceWeekStartDate,
+    reviewSuccessParam,
+    reviewDayParam,
+  ]);
 
   useEffect(() => {
     if (!planDate) {
@@ -199,8 +242,6 @@ export function usePlannerCalendarAndQuery({
   const clearConsumedReviewTarget = useCallback(() => {
     consumedReviewTarget.current = null;
   }, []);
-  const reviewDayParam = searchParams.get('dayIndex');
-  const reviewSuccessParam = searchParams.get('success');
   const reviewContext = `${currentWeekOffset}/${referenceWeekStartDate ?? ''}/${reviewDayParam ?? ''}/${reviewSuccessParam ?? ''}`;
   const [previousReviewContext, setPreviousReviewContext] = useState(reviewContext);
   if (previousReviewContext !== reviewContext) {
@@ -280,7 +321,7 @@ export function usePlannerCalendarAndQuery({
   const weekIsPast = useMemo(() => {
     const lastDay = schedule.length >= 7 ? schedule[6] : undefined;
     if (!lastDay) return false;
-    return (lastDay.date ?? '') < (useTodayStore.getState().calendar?.today ?? '');
+    return (lastDay.date ?? '') < (useWeekStore.getState().calendar?.today ?? '');
   }, [schedule]);
   const canOpenVoting = !weekIsPast && (status === 0 || status === 2);
 

@@ -1,14 +1,10 @@
 import { test, expect } from './fixtures';
+import { setMemberCookie } from './helpers/auth';
 import { MOCK_IDS, builders, setupCommonRoutes, mockSseWithRecipeReady } from './mock-api';
 
 test.describe('Home Command Center — Optimistic UI Race Fix', () => {
   test.beforeEach(async ({ page }) => {
-    const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
-
-    // x-family-member-id is needed for store persistence
-    await page
-      .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
 
     await setupCommonRoutes(page);
 
@@ -24,24 +20,6 @@ test.describe('Home Command Center — Optimistic UI Race Fix', () => {
               description: 'Mock Recipe',
               recipeId: MOCK_IDS.RECIPE_LASAGNA,
               status: 'ready',
-            },
-          }),
-        });
-      }
-    );
-
-    // Mock GOTO status API — kept for completeness but confirm-goto-btn is now
-    // driven by SSE recipe_ready, not by this polling endpoint.
-    await page.route(
-      (url) => url.pathname.includes('/api/recipes/') && url.pathname.endsWith('/status'),
-      async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            data: {
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              status: 'pending', // always pending — SSE drives the transition
             },
           }),
         });
@@ -77,23 +55,6 @@ test.describe('Home Command Center — Optimistic UI Race Fix', () => {
         }
       }
     );
-
-    // Visit a page to initialize the domain context for localStorage
-    await page.goto('/onboarding');
-    await page.evaluate((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
 
     await page.goto('/home');
 
@@ -151,25 +112,10 @@ test.describe('Home Command Center — Optimistic UI Race Fix', () => {
       }
     );
 
-    // Status endpoint always returns 'pending' — polling must NOT resolve this
-    await page.route(
-      (url) => url.pathname.includes('/api/recipes/') && url.pathname.endsWith('/status'),
-      async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            data: { id: MOCK_IDS.RECIPE_LASAGNA, status: 'pending' },
-          }),
-        });
-      }
-    );
-
     // Reload to pick up the new mock (beforeEach already set mockSseWithRecipeReady)
     await page.goto('/home');
 
     // confirm-goto-btn must appear driven by the SSE recipe_ready event
-    // (status endpoint always returns 'pending', so polling can never resolve this)
     const confirmBtn = page.getByTestId('confirm-goto-btn');
     await expect(confirmBtn).toBeVisible({ timeout: 20000 });
     await expect(confirmBtn).toBeEnabled();
@@ -182,24 +128,7 @@ test('ready Go-To shows tonight’s recipe before assignment responds and retain
 }) => {
   const calendar = builders.deploymentCalendar();
   const recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN });
-  const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
-  await page
-    .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: id,
-          familyMembers: [{ id, name: 'Alex' }],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
 
   // Keep this assignment fixture independent of GOTO and unrelated live events.
   await setupCommonRoutes(page, calendar);
@@ -291,4 +220,68 @@ test('ready Go-To shows tonight’s recipe before assignment responds and retain
     releaseAssignment();
     await page.unrouteAll({ behavior: 'wait' });
   }
+});
+
+test.describe('Shell bootstrap network budget', () => {
+  test('/home load issues 1 GET /api/bootstrap + 1 /api/stream with 0 redundant startup calls, and /planner reuses week 0', async ({
+    page,
+  }) => {
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
+    await setupCommonRoutes(page, undefined, { sseMode: 'connected-once' });
+
+    const apiPaths: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith('/api/')) {
+        apiPaths.push(`${request.method()} ${url.pathname}`);
+      }
+    });
+
+    await page.goto('/home');
+    await expect(page.getByTestId('tonight-pivot-card')).toBeVisible({ timeout: 10000 });
+    await expect.poll(() => apiPaths.filter((entry) => entry === 'GET /api/stream').length).toBe(1);
+
+    expect(apiPaths.filter((entry) => entry === 'GET /api/bootstrap')).toHaveLength(1);
+    expect(apiPaths.filter((entry) => entry === 'GET /api/stream')).toHaveLength(1);
+
+    const forbiddenStartup = [
+      'GET /api/health',
+      'GET /api/family',
+      'GET /api/family/me',
+      'GET /api/feature-flags',
+      'GET /api/captures/activity',
+      'GET /api/discovery/session',
+      'GET /api/goto/active',
+      'GET /api/schedule',
+    ];
+    for (const forbidden of forbiddenStartup) {
+      expect(apiPaths).not.toContain(forbidden);
+    }
+
+    // Navigating to /planner at offset 0 renders loaded week-zero bootstrap state immediately
+    // without waiting on weekStore.init(0) / ensureCalendar().
+    let releaseSchedule!: () => void;
+    const scheduleGate = new Promise<void>((resolve) => {
+      releaseSchedule = resolve;
+    });
+    const initScheduleRequests: string[] = [];
+    await page.route(
+      (url) => url.pathname === '/api/schedule',
+      async (route) => {
+        const url = new URL(route.request().url());
+        if (!url.searchParams.has('referenceWeekStartDate')) {
+          initScheduleRequests.push(route.request().url());
+        }
+        await scheduleGate;
+        await route.fallback();
+      }
+    );
+    try {
+      await page.getByTestId('nav-item-planner').first().click();
+      await expect(page.getByTestId('day-card-0')).toBeVisible({ timeout: 10000 });
+      expect(initScheduleRequests).toEqual([]);
+    } finally {
+      releaseSchedule();
+    }
+  });
 });

@@ -13,7 +13,9 @@ public sealed class RecipeShareBundleService(
     RecipeDbContext db,
     ImageService images,
     IRecipeStore recipeStore,
-    FoodVocabularyStore? vocabulary = null)
+    FoodVocabularyStore? vocabulary = null,
+    IWorkflowOrchestrator? orchestrator = null,
+    ILogger? logger = null)
 {
     private const string RecipeShareBundleVersion = "1.0";
 
@@ -161,6 +163,22 @@ public sealed class RecipeShareBundleService(
         db.Recipes.Add(entity);
         db.RecipeSearchDocuments.Add(new RecipeSearchDocument { RecipeId = recipeId });
         await db.SaveChangesAsync();
+
+        if (orchestrator is not null &&
+            (string.IsNullOrWhiteSpace(entity.Category) || entity.MealTypes is null || entity.MealTypes.Length == 0))
+        {
+            try
+            {
+                await orchestrator.TriggerAsync("categorize-recipe", new Dictionary<string, string>
+                {
+                    ["recipeId"] = recipeId.ToString()
+                });
+            }
+            catch (Exception ex)
+            {
+                logger?.LogWarning(ex, "Failed to enqueue categorize-recipe for imported share bundle {RecipeId}", recipeId);
+            }
+        }
 
         var reports = new RecipeImportReportService(clock, db);
         await reports.FlagSuspectedDuplicateIfNoneAsync(recipeId);

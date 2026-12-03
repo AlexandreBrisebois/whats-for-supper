@@ -163,6 +163,7 @@ try
 
     builder.Services.AddSingleton<AiExceptionHandler>();
     builder.Services.AddScoped<FamilyService>();
+    builder.Services.AddScoped<BootstrapService>();
     builder.Services.AddScoped<IValidationService, ValidationService>();
     builder.Services.AddSingleton<IRecipeImageOptimizer, RecipeImageOptimizer>();
     builder.Services.AddScoped<ImageService>();
@@ -244,6 +245,7 @@ try
     builder.Services.AddScoped<IWorkflowProcessor, CategorizeRecipeProcessor>();
     builder.Services.AddScoped<IWorkflowProcessor, ClassifyRecipeVegetarianProcessor>();
     builder.Services.AddScoped<IWorkflowProcessor, BackfillVegetarianClassificationProcessor>();
+    builder.Services.AddScoped<IWorkflowProcessor, BackfillRecipeCategorizationProcessor>();
     builder.Services.AddScoped<IWorkflowProcessor, BackfillRecipeServingsProcessor>();
     builder.Services.AddScoped<IWorkflowProcessor, VegetarianClassificationStatusProcessor>();
     builder.Services.AddScoped<IWorkflowProcessor, RecipeReadyProcessor>();

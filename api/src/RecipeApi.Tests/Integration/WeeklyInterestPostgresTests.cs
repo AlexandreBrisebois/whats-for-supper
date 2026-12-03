@@ -549,7 +549,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
         await Voting(db).SubmitVoteAsync(recipe, member, VoteType.Like);
         var round = (await Schedule(db).GetScheduleAsync(0)).VotingRoundId;
         var publisher = new Mock<IScheduleEventPublisher>();
-        publisher.Setup(x => x.PublishWeekUpdatedAsync(It.IsAny<RecipeApi.Dto.ScheduleDays>(), It.IsAny<string?>(), It.IsAny<int?>()))
+        publisher.Setup(x => x.PublishWeekUpdatedAsync(It.IsAny<RecipeApi.Dto.ScheduleDays>(), It.IsAny<string?>()))
             .ThrowsAsync(new IOException("injected SSE failure"));
         await Assert.ThrowsAsync<IOException>(() => Schedule(db, publisher.Object).LockScheduleAsync(0, votingRoundId: round));
         await using var first = Context();

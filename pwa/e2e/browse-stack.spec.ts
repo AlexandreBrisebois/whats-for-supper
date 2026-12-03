@@ -9,14 +9,9 @@ test.describe('Recipe Stack Browse', () => {
 
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
 
     // Navigate to home
     await page.goto('/');
@@ -68,15 +63,9 @@ test('Browse filter dismissal restores focus and submits no mutations', async ({
   await setupCommonRoutes(page);
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
+    ]);
   const mutations: string[] = [];
   page.on('request', (request) => {
     if (

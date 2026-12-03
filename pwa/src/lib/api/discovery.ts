@@ -30,11 +30,6 @@ function mapToDiscoveryRecipe(dto: RecipeDto): DiscoveryRecipe {
   };
 }
 
-export async function getCategories(): Promise<string[]> {
-  const result = await apiClient.api.discovery.categories.get();
-  return result?.data || [];
-}
-
 export async function getDiscoveryStack(category: string): Promise<DiscoveryRecipe[]> {
   const result = await apiClient.api.discovery.get({
     queryParameters: { category },

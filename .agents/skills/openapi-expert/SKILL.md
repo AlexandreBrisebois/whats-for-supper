@@ -105,7 +105,7 @@ Existing centralized client setup is `pwa/src/lib/api/api-client.ts`; affected
 wrappers such as `recipes.ts` and `schedule.ts` isolate SDK calls. Prefer targeted
 route/model inspection over loading the entire generated SDK.
 When changing auth, headers or errors, follow the affected browser/server path
-through `api-client.ts`, `server-client.ts` and `demo-session.ts` as applicable.
+through `api-client.ts` and `demo-session.ts` as applicable.
 `demo-session.test.ts` asserts that a demo-generation 412 requires refresh without
 replaying the old mutation; preserve the approved protocol rather than adding
 generic retries. Backend lifetime guidance remains with

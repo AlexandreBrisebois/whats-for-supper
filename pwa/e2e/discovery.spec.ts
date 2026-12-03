@@ -8,8 +8,6 @@ import {
   mockSseWithVoteUpdated,
 } from './mock-api';
 
-const MOCK_CATEGORIES = ['Italian', 'Asian', 'Mexican'];
-
 const MOCK_STACK = [
   builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Mock Gourmet Discovery' }),
   builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, name: 'Mock Comfort Classic' }),
@@ -30,30 +28,11 @@ test.describe('Discovery Flow', () => {
 
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
 
     await setupCommonRoutes(page);
-
-    await page.route(
-      (url) => url.pathname.includes('/api/discovery/categories'),
-      async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ data: MOCK_CATEGORIES }),
-        });
-      }
-    );
 
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery'),
@@ -93,15 +72,11 @@ test.describe('Discovery Flow', () => {
     await otherContext.addCookies(await page.context().cookies());
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
     await otherContext.addCookies([
-      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_JORDAN, url: baseUrl },
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_JORDAN, url: baseUrl, httpOnly: true },
     ]);
-    await otherContext.addInitScript((memberId) => {
+    await otherContext.addInitScript(() => {
       localStorage.setItem('locale', 'en');
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: memberId }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_JORDAN);
+    });
     const otherPage = await otherContext.newPage();
     await otherPage.clock.setFixedTime(new Date('2026-05-04T12:00:00Z'));
     await setupCommonRoutes(otherPage);
@@ -136,10 +111,6 @@ test.describe('Discovery Flow', () => {
     };
     let submittedVotes = 0;
     for (const memberPage of [page, otherPage]) {
-      await memberPage.route(
-        (url) => url.pathname === '/api/discovery/categories',
-        (route) => route.fulfill({ json: { data: ['Supper'] } })
-      );
       await memberPage.route(
         (url) => url.pathname === '/api/discovery',
         (route) => route.fulfill({ json: { data: ORDERED_SIX_RECIPE_STACK } })
@@ -912,19 +883,14 @@ for (const locale of ['en', 'fr'] as const) {
   test.describe(`Discovery image metadata ${locale}`, () => {
     test.use({ appLocale: locale });
     test.beforeEach(async ({ page }) => {
-      await page
-        .context()
-        .addCookies([
-          { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: 'http://127.0.0.1:3000' },
-        ]);
-      await page.addInitScript(
-        (id) =>
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-          ),
-        MOCK_IDS.MEMBER_ALEX
-      );
+      await page.context().addCookies([
+        {
+          name: 'x-family-member-id',
+          value: MOCK_IDS.MEMBER_ALEX,
+          url: 'http://127.0.0.1:3000',
+          httpOnly: true,
+        },
+      ]);
       await setupCommonRoutes(page);
       await page.route(
         (url) => url.pathname === '/api/discovery',
@@ -1204,11 +1170,6 @@ test.describe('Pass the phone discovery handoff', () => {
         members.find((m) => m.id?.toLowerCase() === memberId.toLowerCase()) ?? members[0];
       await route.fulfill({ json: { data: member } });
     });
-
-    await page.route(
-      (url) => url.pathname === '/api/discovery/categories',
-      (route) => route.fulfill({ json: { data: ['Supper'] } })
-    );
 
     await page.route(
       (url) => url.pathname === '/api/discovery',
@@ -1640,11 +1601,6 @@ test.describe('Quick Votes discovery cadence', () => {
         members.find((m) => m.id?.toLowerCase() === memberId.toLowerCase()) ?? members[0];
       await route.fulfill({ json: { data: member } });
     });
-
-    await page.route(
-      (url) => url.pathname === '/api/discovery/categories',
-      (route) => route.fulfill({ json: { data: ['Supper'] } })
-    );
 
     await page.route(
       (url) => url.pathname === '/api/discovery',

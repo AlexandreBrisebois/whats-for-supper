@@ -12,6 +12,7 @@ export function QuickCaptureTrigger() {
   return (
     <Link
       href={ROUTES.CAPTURE}
+      prefetch={false}
       data-testid="quick-capture-trigger"
       className="group relative flex items-center justify-between w-full bg-white text-ink-body p-4 sm:p-6 rounded-[2.5rem] border-2 border-chrome-line transition-all active:scale-[0.98] hover:border-hearth-line focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hearth-ink"
     >

@@ -22,17 +22,14 @@ for (const locale of ['en', 'fr'] as const) {
       await page.route('**/api/recipes/*/hero', (route) =>
         route.fulfill({ path: 'e2e/fixtures/cookbook-light.jpg', contentType: 'image/jpeg' })
       );
-      await page
-        .context()
-        .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-      await page.addInitScript(
-        (id) =>
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-          ),
-        MOCK_IDS.MEMBER_ALEX
-      );
+      await page.context().addCookies([
+        {
+          name: 'x-family-member-id',
+          value: MOCK_IDS.MEMBER_ALEX,
+          url: baseURL!,
+          httpOnly: true,
+        },
+      ]);
       await page.goto('/recipes');
       const card = page.getByTestId('stack-card-front');
       await expect(card).toBeVisible();
@@ -87,17 +84,14 @@ for (const locale of ['en', 'fr'] as const) {
       await page.route('**/api/recipes/*/hero', (route) =>
         route.fulfill({ path: 'e2e/fixtures/cookbook-light.jpg', contentType: 'image/jpeg' })
       );
-      await page
-        .context()
-        .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-      await page.addInitScript(
-        (id) =>
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-          ),
-        MOCK_IDS.MEMBER_ALEX
-      );
+      await page.context().addCookies([
+        {
+          name: 'x-family-member-id',
+          value: MOCK_IDS.MEMBER_ALEX,
+          url: baseURL!,
+          httpOnly: true,
+        },
+      ]);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       for (const [width, height] of [
         [320, 568],
@@ -234,15 +228,9 @@ for (const surface of ['browse', 'search'] as const) {
     await setupCommonRoutes(page);
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
+      ]);
     await page.goto(`/recipes?open=${MOCK_IDS.RECIPE_LASAGNA}`);
     await page.getByTestId('action-set-goto').click();
     await expect(page.getByTestId('action-current-goto')).toHaveAttribute('aria-pressed', 'true');
@@ -334,15 +322,9 @@ test('Home Search selects today through planner and cancellation submits no meal
   });
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
+    ]);
   const assignments: unknown[] = [];
   page.on('request', (req) => {
     if (new URL(req.url()).pathname === '/api/schedule/assign' && req.method() === 'POST')
@@ -375,15 +357,9 @@ test.describe('visual-a11y-contract', () => {
     await setupCommonRoutes(page);
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
+      ]);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/home');
@@ -410,15 +386,9 @@ test.describe('visual-a11y-contract', () => {
     await setupCommonRoutes(page);
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
+      ]);
 
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto('/home');

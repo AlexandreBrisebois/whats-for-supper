@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiClient } from '@/lib/api/api-client';
 import { GetOrderQueryParameterTypeObject } from '@/lib/api/generated/api/recipes/index';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
+import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useBrowseStackStore } from '@/store/browseStackStore';
 import {
   isHistoryExpired,
@@ -63,6 +64,7 @@ export function useRecipesBrowsePagination({
     null
   );
 
+  const bootstrapStatus = useShellBootstrapStore((s) => s.status);
   const allLibraryTotalRef = useRef<number | null>(null);
   const prefetchInFlightRef = useRef(false);
   const generationRef = useRef(0);
@@ -92,15 +94,8 @@ export function useRecipesBrowsePagination({
           setPrefetchFailed(false);
         }
 
-        if (!append) {
-          const summaryResult = await apiClient.api.recipes.librarySummary.get();
-          if (generation !== generationRef.current) return;
-          const total = summaryResult?.data?.total ?? 0;
-          summaryTotalForRequest = total;
-          allLibraryTotalRef.current = total;
-        }
-
-        const result = await apiClient.api.recipes.get({
+        const summaryPromise = !append ? apiClient.api.recipes.librarySummary.get() : null;
+        const recipesPromise = apiClient.api.recipes.get({
           queryParameters: {
             order: GetOrderQueryParameterTypeObject.Explore,
             page: page,
@@ -111,7 +106,14 @@ export function useRecipesBrowsePagination({
           },
         });
 
+        const [summaryResult, result] = await Promise.all([summaryPromise, recipesPromise]);
         if (generation !== generationRef.current) return;
+
+        if (summaryResult) {
+          const total = summaryResult?.data?.total ?? 0;
+          summaryTotalForRequest = total;
+          allLibraryTotalRef.current = total;
+        }
 
         const fetchedRecipes = (result?.recipes ?? []) as RecipeDto[];
         const paginationTotal = result?.pagination?.total ?? 0;
@@ -242,7 +244,7 @@ export function useRecipesBrowsePagination({
   );
 
   useEffect(() => {
-    if (searchActive) return;
+    if (bootstrapStatus === 'loading' || searchActive) return;
     const generation = ++generationRef.current;
     historyGenerationRef.current = undefined;
     stackPagesRef.current.clear();
@@ -261,6 +263,7 @@ export function useRecipesBrowsePagination({
       generationRef.current = generation + 1;
     };
   }, [
+    bootstrapStatus,
     isDiscoverableOnly,
     browseViewMode,
     fetchLibraryData,

@@ -43,16 +43,9 @@ async function openStack(page: Page, baseURL: string, title?: string) {
   );
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL }]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: { selectedFamilyMemberId: id },
-        version: 0,
-      })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL, httpOnly: true },
+    ]);
   await page.goto('/recipes');
   await expect(page.getByTestId('stack-card-front')).toHaveCount(1);
   await page.getByTestId('stack-card-front').click({ trial: true });

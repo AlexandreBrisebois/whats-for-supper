@@ -7,14 +7,9 @@ async function setup(page: Page) {
       name: 'x-family-member-id',
       value: MOCK_IDS.MEMBER_ALEX,
       url: process.env.BASE_URL || 'http://127.0.0.1:3000',
+      httpOnly: true,
     },
   ]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
   await setupCommonRoutes(page);
   return mockSseWithWeekUpdate(
     page,

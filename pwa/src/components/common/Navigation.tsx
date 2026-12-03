@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { requestPortionsDeparture } from '@/lib/planner/portionsNavigation';
@@ -9,7 +9,6 @@ import type { Route } from 'next';
 
 import { ROUTES } from '@/lib/constants/routes';
 import { useDiscoveryStore } from '@/store/discoveryStore';
-import { getCategories } from '@/lib/api/discovery';
 import { absoluteMonday } from '@/lib/deployment-calendar';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useFamily } from '@/hooks/useFamily';
@@ -38,15 +37,8 @@ export function Navigation({ className = '' }: NavigationProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { locale } = useLocale();
-  const {
-    hasPendingCards,
-    discoveryStack,
-    session,
-    setHasPendingCards,
-    refreshSession,
-    handoffTurnCompleted,
-  } = useDiscoveryStore();
-  const { familyMembers, selectedMember, selectFamilyMember } = useFamily();
+  const { hasPendingCards, discoveryStack, session, handoffTurnCompleted } = useDiscoveryStore();
+  const { familyMembers, selectedMember, selectedFamilyMemberId, selectFamilyMember } = useFamily();
   const handoffLock = useHandoffLock();
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [isReturning, setIsReturning] = useState(false);
@@ -54,8 +46,14 @@ export function Navigation({ className = '' }: NavigationProps) {
 
   const converged = session?.phase === 'converged' && Boolean(session.roundId);
   const convergedMonday = converged ? absoluteMonday(session?.weekStartDate) : null;
-  const collecting =
-    hasPendingCards && session?.phase === 'collecting' && pathname !== ROUTES.DISCOVERY;
+  const memberHasPendingDiscovery = Boolean(
+    selectedFamilyMemberId &&
+    session?.phase === 'collecting' &&
+    session.pendingDiscoveryMemberIds?.some(
+      (id) => id.toLowerCase() === selectedFamilyMemberId.toLowerCase()
+    )
+  );
+  const collecting = memberHasPendingDiscovery && pathname !== ROUTES.DISCOVERY;
   const convergedHref = convergedMonday
     ? (`/planner?${new URLSearchParams({ weekOffset: '0', referenceWeekStartDate: convergedMonday })}` as Route)
     : (ROUTES.DISCOVERY as Route);
@@ -98,26 +96,6 @@ export function Navigation({ className = '' }: NavigationProps) {
     },
   ];
 
-  // Background check for pending cards and authoritative session phase on app load
-  useEffect(() => {
-    let active = true;
-    const checkDiscovery = async () => {
-      const [categoriesResult] = await Promise.allSettled([getCategories(), refreshSession()]);
-      if (!active) return;
-      if (categoriesResult.status === 'fulfilled') {
-        if (pathname !== ROUTES.DISCOVERY) {
-          setHasPendingCards(categoriesResult.value.length > 0);
-        }
-      } else {
-        console.warn('Failed to background check discovery status');
-      }
-    };
-    void checkDiscovery();
-    return () => {
-      active = false;
-    };
-  }, [setHasPendingCards, refreshSession, pathname]);
-
   if (handoffLock) {
     const originMember = familyMembers.find(
       (m) => m.id.toLowerCase() === handoffLock.originMemberId.toLowerCase()
@@ -125,7 +103,8 @@ export function Navigation({ className = '' }: NavigationProps) {
     const originName = originMember?.name ?? '';
     const activeName = handoffLock.participantName || selectedMember?.name || '';
     const hasRemainingCards =
-      (discoveryStack.length > 0 || hasPendingCards) && !handoffTurnCompleted;
+      (discoveryStack.length > 0 || hasPendingCards || memberHasPendingDiscovery) &&
+      !handoffTurnCompleted;
 
     const executeReturn = async () => {
       if (isReturning) return;
@@ -328,6 +307,7 @@ export function Navigation({ className = '' }: NavigationProps) {
             <Link
               key={item.href}
               href={target}
+              prefetch={false}
               onNavigate={(event) => {
                 if (converged && convergedMonday) {
                   event.preventDefault();
@@ -379,6 +359,7 @@ export function Navigation({ className = '' }: NavigationProps) {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={false}
             onNavigate={(event) => {
               if (requestPortionsDeparture(() => router.push(item.href))) event.preventDefault();
             }}

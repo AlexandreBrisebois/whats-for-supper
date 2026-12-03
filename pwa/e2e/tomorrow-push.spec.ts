@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { setMemberCookie } from './helpers/auth';
 import { builders, MOCK_IDS, setupCommonRoutes } from './mock-api';
 
 test.use({ timezoneId: 'Asia/Tokyo' });
@@ -17,17 +18,7 @@ test('Home Take Out plus Tomorrow commits a full following week without prior va
 }) => {
   await page.clock.setFixedTime(new Date(calendar.capturedAtUtc));
   await setupCommonRoutes(page, calendar);
-  await page
-    .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
   await page.goto('/onboarding');
   await page.evaluate(
     async ({ selected, other }) => {
@@ -135,17 +126,7 @@ for (const entry of ['Home', 'Planner', 'Search', 'Browse'] as const) {
         },
       })
     );
-    await page
-      .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
     await page.goto('/onboarding');
     await page.evaluate(async (id) => {
       await fetch('/api/schedule/assign?referenceWeekStartDate=2026-10-05', {
@@ -247,17 +228,7 @@ test('Plan B Eating out and inline Made plans resolve through Step 2 to the Cook
 }) => {
   await page.clock.setFixedTime(new Date(calendar.capturedAtUtc));
   await setupCommonRoutes(page, calendar);
-  await page
-    .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
   await page.goto('/onboarding');
   await page.evaluate(async (recipeId) => {
     await fetch('/api/schedule/assign?referenceWeekStartDate=2026-10-05', {

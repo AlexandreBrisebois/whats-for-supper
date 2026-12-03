@@ -6,7 +6,7 @@ import { ROUTES } from '@/lib/constants/routes';
 import { t } from '@/locales';
 import { useLocale } from '@/components/common/LocaleProvider';
 import { useScheduleStream } from '@/hooks/useScheduleStream';
-import { WeekStoreInitializer } from '@/components/WeekStoreInitializer';
+import { AppShellBootstrap, useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useEffect } from 'react';
 import { useVisualViewportOffset } from '@/hooks/useVisualViewportOffset';
 import { useLibraryStore } from '@/store/libraryStore';
@@ -19,6 +19,11 @@ import { DemoModeProvider } from '@/components/demo/DemoModeProvider';
 import { useFamily } from '@/hooks/useFamily';
 import { clearHandoffLock, useHandoffLock } from '@/lib/discovery/passThePhone';
 
+function ScheduleStreamMount() {
+  useScheduleStream();
+  return null;
+}
+
 export default function AppRouteLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -26,9 +31,7 @@ export default function AppRouteLayout({ children }: { children: React.ReactNode
   const visualViewportOffset = useVisualViewportOffset();
   const handoffLock = useHandoffLock();
   const { familyMembers, hasLoaded } = useFamily();
-
-  // Mount SSE stream once at layout level — survives page navigation within the app shell
-  useScheduleStream();
+  const bootstrapSettled = useShellBootstrapStore((s) => s.settled);
 
   // Enforce locked Pass the phone Discovery navigation & self-heal missing origin
   useEffect(() => {
@@ -96,10 +99,10 @@ export default function AppRouteLayout({ children }: { children: React.ReactNode
 
   return (
     <DemoResetBoundary>
+      <AppShellBootstrap />
+      {bootstrapSettled && <ScheduleStreamMount />}
       <FeatureFlagProvider>
         <DemoModeProvider>
-          {/* Pre-seed weekStore for weekOffset=0 on app load (BS-2 fix) */}
-          <WeekStoreInitializer />
           {/* Notification layer — fixed at the top, stackable flex column */}
           <div
             data-testid="notification-zone"

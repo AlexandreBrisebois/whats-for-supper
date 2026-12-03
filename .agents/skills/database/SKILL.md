@@ -12,7 +12,9 @@ rows one-to-one. Verify conversions, constraints, nullability and EF mappings in
 `api/src/RecipeApi/Data/RecipeDbContext.cs` and the affected Models/Dto files.
 Do not copy an API schema into storage or guess vector dimensions from examples.
 
-`api/database/schema.sql` owns clean-install declarative DDL;
+`api/database/schema.sql` owns clean-install declarative DDL (it must remain DDL-only
+for `psqldef`; singleton seed DML such as `schedule_revision_state` belongs in
+`api/database/compatibility.sql`);
 `api/database/compatibility.sql` handles existing-database transitions;
 `api/database/migrate.sh` runs the migration sequence. Update all affected SQL,
 EF mappings and tests, including backup/restore dependencies when applicable.

@@ -98,10 +98,23 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
     {
         var instances = await db.WorkflowInstances
             .AsNoTracking()
-            .Include(i => i.Tasks)
             .Where(i => CaptureWorkflowIds.Contains(i.WorkflowId)
                         && i.Status != WorkflowStatus.Completed)
             .OrderByDescending(i => i.UpdatedAt)
+            .Select(i => new ActivityInstanceProjection(
+                i.Id,
+                i.WorkflowId,
+                i.Status,
+                i.Parameters,
+                i.UpdatedAt,
+                i.Tasks.Select(t => new ActivityTaskProjection(
+                    t.TaskName,
+                    t.ProcessorName,
+                    t.Status,
+                    t.RetryCount,
+                    t.ErrorMessage,
+                    t.CreatedAt,
+                    t.UpdatedAt)).ToList()))
             .ToListAsync(ct);
 
         var workflowRecipeIds = instances
@@ -406,9 +419,15 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
     }
 
     private static bool IsFailedCapture(WorkflowInstance instance) =>
-        (instance.Status == WorkflowStatus.Paused || instance.Status == WorkflowStatus.Failed)
-        && CaptureWorkflowIds.Contains(instance.WorkflowId)
-        && instance.Tasks.Any(t => t.Status == Models.TaskStatus.Failed);
+        IsFailedCapture(instance.WorkflowId, instance.Status, instance.Tasks.Any(t => t.Status == Models.TaskStatus.Failed));
+
+    private static bool IsFailedCapture(ActivityInstanceProjection instance) =>
+        IsFailedCapture(instance.WorkflowId, instance.Status, instance.Tasks.Any(t => t.Status == Models.TaskStatus.Failed));
+
+    private static bool IsFailedCapture(string workflowId, WorkflowStatus status, bool hasFailedTask) =>
+        (status == WorkflowStatus.Paused || status == WorkflowStatus.Failed)
+        && CaptureWorkflowIds.Contains(workflowId)
+        && hasFailedTask;
 
     private static WorkflowTask? GetFailedTask(WorkflowInstance instance) =>
         instance.Tasks
@@ -416,7 +435,13 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
             .OrderByDescending(t => t.UpdatedAt)
             .FirstOrDefault();
 
-    private static WorkflowTask? GetActiveTask(WorkflowInstance instance) =>
+    private static ActivityTaskProjection? GetFailedTask(ActivityInstanceProjection instance) =>
+        instance.Tasks
+            .Where(t => t.Status == Models.TaskStatus.Failed)
+            .OrderByDescending(t => t.UpdatedAt)
+            .FirstOrDefault();
+
+    private static ActivityTaskProjection? GetActiveTask(ActivityInstanceProjection instance) =>
         instance.Tasks
             .Where(t => t.Status == Models.TaskStatus.Processing)
             .OrderByDescending(t => t.UpdatedAt)
@@ -425,6 +450,17 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
             .Where(t => t.Status == Models.TaskStatus.Pending)
             .OrderBy(t => t.CreatedAt)
             .FirstOrDefault();
+
+    private static bool IsPendingInitialization(ActivityInstanceProjection instance) =>
+        instance.Status == WorkflowStatus.Paused
+        && instance.Tasks.Count == 1
+        && instance.Tasks[0] is var task
+        && task.Status == Models.TaskStatus.Failed
+        && ((instance.WorkflowId == "url-import"
+             && task.TaskName == UrlCaptureInitialization.TaskName
+             && task.ProcessorName == UrlCaptureInitialization.ProcessorName)
+            || (task.TaskName == RecipeFollowupInitialization.TaskName
+                && task.ProcessorName == RecipeFollowupInitialization.ProcessorName));
 
     private static string ResolveSourceType(string workflowId) =>
         workflowId.Equals("url-import", StringComparison.OrdinalIgnoreCase)
@@ -472,12 +508,30 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
             : CaptureFailureReasonMapper.InferFailureCode(failedTask?.ErrorMessage);
 
     private static string ResolveFriendlyReason(WorkflowInstance instance, WorkflowTask? failedTask) =>
-        (UrlCaptureInitialization.IsPending(instance) || RecipeFollowupInitialization.IsPending(instance))
+        ResolveFriendlyReason(
+            UrlCaptureInitialization.IsPending(instance) || RecipeFollowupInitialization.IsPending(instance),
+            instance.WorkflowId,
+            failedTask?.TaskName,
+            failedTask?.ErrorMessage);
+
+    private static string ResolveFriendlyReason(ActivityInstanceProjection instance, ActivityTaskProjection? failedTask) =>
+        ResolveFriendlyReason(
+            IsPendingInitialization(instance),
+            instance.WorkflowId,
+            failedTask?.TaskName,
+            failedTask?.ErrorMessage);
+
+    private static string ResolveFriendlyReason(
+        bool isPendingInitialization,
+        string workflowId,
+        string? failedTaskName,
+        string? failedErrorMessage) =>
+        isPendingInitialization
             ? "Your recipe was saved, but its import has not started. Retry to start importing it."
             : CaptureFailureReasonMapper.ToFriendlyReason(
-                ResolveFailureCode(instance, failedTask),
-                failedTask?.TaskName,
-                instance.WorkflowId);
+                CaptureFailureReasonMapper.InferFailureCode(failedErrorMessage),
+                failedTaskName,
+                workflowId);
 
     private static string ResolveActiveStage(bool isReady, ActivitySearchDocProjection? doc)
     {
@@ -502,6 +556,23 @@ public class CaptureFailureService(RecipeDbContext db, IClock clock, IWorkflowOr
 
         return null;
     }
+
+    private sealed record ActivityInstanceProjection(
+        Guid Id,
+        string WorkflowId,
+        WorkflowStatus Status,
+        string? Parameters,
+        DateTimeOffset UpdatedAt,
+        List<ActivityTaskProjection> Tasks);
+
+    private sealed record ActivityTaskProjection(
+        string TaskName,
+        string ProcessorName,
+        Models.TaskStatus Status,
+        int RetryCount,
+        string? ErrorMessage,
+        DateTimeOffset CreatedAt,
+        DateTimeOffset UpdatedAt);
 
     private sealed record ActivitySearchDocProjection(
         Guid RecipeId,

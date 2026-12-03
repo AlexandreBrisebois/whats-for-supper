@@ -27,7 +27,6 @@ vi.mock('@/lib/api/discovery', () => ({
 vi.mock('@/components/recipes/RecipeDetailSheet', () => ({ RecipeDetailSheet: () => null }));
 import { CooksMode } from './CooksMode';
 import { useScheduleStream } from '@/hooks/useScheduleStream';
-import { useTodayStore } from '@/store/todayStore';
 import { useWeekStore } from '@/store/weekStore';
 import { usePlannerStore } from '@/store/plannerStore';
 import { builders } from '@/testing/builders';
@@ -103,19 +102,29 @@ beforeEach(() => {
   });
   api.projection.mockReset();
   api.update.mockReset();
-  useTodayStore.setState({
-    calendar: builders.deploymentCalendar(),
-    calendarAnchor: { receivedAtElapsed: calendarTime.elapsed(), expiresAfterMs: 43200000 },
-    currentRecipe: recipe,
-    occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE,
-    status: 0,
-    optimisticWriteAt: null,
-  });
   useWeekStore.setState({
     weekStartDate: '2026-05-11',
     weekOffset: 1,
     schedule: [],
     calendar: builders.deploymentCalendar(),
+    calendarAnchor: { receivedAtElapsed: calendarTime.elapsed(), expiresAfterMs: 43200000 },
+    pinnedCurrentWeek: {
+      weekStartDate: '2026-05-04',
+      status: 0,
+      locked: false,
+      votingRoundId: null,
+      revision: 0,
+      days: [
+        {
+          date: '2026-05-04',
+          day: 'Mon',
+          recipe,
+          occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE,
+          status: 0,
+          _uiId: 'today-mon',
+        } as any,
+      ],
+    },
   });
   usePlannerStore.setState({ currentWeekOffset: 1, cookProgress: {} });
 });
@@ -267,7 +276,7 @@ it('auto-applies a future proposed supper update pre-progress without replacing 
   expect(screen.getByTestId('cooking-portion-context')).toHaveTextContent('6 portions');
   expect(screen.queryByTestId('cooking-quantities-available')).not.toBeInTheDocument();
   expect(useWeekStore.getState().weekStartDate).toBe('2026-05-11');
-  expect(useTodayStore.getState().calendar?.today).toBe('2026-05-04');
+  expect(useWeekStore.getState().calendar?.today).toBe('2026-05-04');
 });
 
 it('probes a future proposed date and auto-applies pre-progress changes without false unrelated notices', async () => {

@@ -1,41 +1,55 @@
+import { DateOnly, type Guid } from '@microsoft/kiota-abstractions';
+import { useShallow } from 'zustand/react/shallow';
+import { create } from 'zustand';
+import { apiClient } from '@/lib/api/api-client';
+import {
+  CALENDAR_ERROR,
+  CalendarUnavailableError,
+  absoluteMonday,
+  anchorCalendar,
+  calendarAnchorIsFresh,
+  calendarDayIndex,
+  calendarIdentity,
+  calendarTime,
+  loadCalendarSnapshot,
+  readCalendar,
+  weekOffsetFor,
+  type CalendarAnchor,
+  type CalendarContext,
+} from '@/lib/deployment-calendar';
 import { groceryPresentation, retainGroceryPresentation } from '@/lib/grocery/presentation';
 import {
   groceryVersion,
   overlayGroceryIntents,
   retireGroceryIntents,
 } from '@/lib/grocery/rowState';
-import { create } from 'zustand';
 import {
-  readCalendar,
-  absoluteMonday,
-  weekOffsetFor,
-  calendarTime,
-  type CalendarContext,
-} from '@/lib/deployment-calendar';
-import {
-  getSchedule,
   assignRecipeToDay,
-  removeRecipeFromDay,
-  moveRecipe as moveRecipeApi,
-  openVoting as openVotingApi,
-  lockSchedule,
-  normalizeScheduleRecipe,
+  getSchedule,
   getSmartDefaults,
+  lockSchedule,
+  moveRecipe as moveRecipeApi,
+  normalizeScheduleRecipe,
+  openVoting as openVotingApi,
+  removeRecipeFromDay,
+  type ScheduleDay,
 } from '@/lib/api/planner';
-import { usePlannerStore } from '@/store/plannerStore';
-import { useUiStore } from '@/store/uiStore';
+import type {
+  GroceryExtraDto,
+  GroceryLineItemDto,
+  NonCookingPlanDto,
+  PrepareSupperResult,
+  ScheduleDays,
+  ScheduleRecipeDto,
+  ServingGroceryRefresh,
+  SmartDefaultsDto,
+  SupperPreparation,
+} from '@/lib/api/generated/models';
+import type { GrocerySection } from '@/lib/grocery/aisleMapper';
 import { t } from '@/locales';
 import { useDiscoveryStore } from '@/store/discoveryStore';
-import type {
-  GroceryLineItemDto,
-  GroceryExtraDto,
-  ScheduleRecipeDto,
-  SmartDefaultsDto,
-  NonCookingPlanDto,
-} from '@/lib/api/generated/models';
-import type { ScheduleDay } from '@/lib/api/planner';
-import type { ScheduleDays } from '@/lib/api/generated/models';
-import type { GrocerySection } from '@/lib/grocery/aisleMapper';
+import { usePlannerStore } from '@/store/plannerStore';
+import { useUiStore } from '@/store/uiStore';
 
 // Re-export the type so the planner page can import it from here
 export type UILocalScheduleDay = Omit<ScheduleDay, 'recipe'> & {
@@ -48,14 +62,61 @@ export type UILocalScheduleDay = Omit<ScheduleDay, 'recipe'> & {
   status?: number;
 };
 
+export interface PinnedCurrentWeek {
+  weekStartDate: string;
+  status: 0 | 1 | 2;
+  locked: boolean;
+  votingRoundId: string | null;
+  days: UILocalScheduleDay[];
+  revision: number;
+}
+
+export type PendingCalendarAction =
+  | { kind: 'assign'; recipe: { id: string; name: string | null; image: string } }
+  | { kind: 'order_in' }
+  | null;
+
+export interface PendingScheduleMutation {
+  id: string;
+  kind: 'move' | 'assign' | 'remove' | 'today_assign' | 'today_status' | 'preparation';
+  weekStartDate: string | null;
+  startedAt: number;
+}
+
+export interface TodayProjection {
+  currentRecipe: ScheduleRecipeDto | null;
+  occurrenceId: string | null;
+  preparation: SupperPreparation | null;
+  nonCooking: NonCookingPlanDto | null;
+  status: 0 | 2 | 3;
+  skipCookedCelebration: boolean;
+  calendar: CalendarContext | null;
+  calendarAnchor: CalendarAnchor | null;
+  calendarVersion: number;
+  calendarError: string | null;
+  pendingCalendarAction: PendingCalendarAction;
+  isLoading: boolean;
+}
+
 export interface WeekState {
   /** Latest valid week hint, including a week not currently displayed by Planner. */
   ingredientProjectionUpdate?: { weekStartDate: string; sequence: number };
   calendar: CalendarContext | null;
+  calendarAnchor: CalendarAnchor | null;
+  calendarVersion: number;
+  calendarError: string | null;
+  pendingCalendarAction: PendingCalendarAction;
   weekStartDate: string | null;
   votingRoundId: string | null;
   weekOffset: number;
   schedule: UILocalScheduleDay[];
+  pinnedCurrentWeek: PinnedCurrentWeek | null;
+  acceptedRevision: number;
+  demoGeneration: string | null;
+  skipCookedCelebration: boolean;
+  pendingMutations: Record<string, PendingScheduleMutation>;
+  deferredWeekSnapshot: ScheduleDays | null;
+
   /** Pre-computed grocery items from the API, grouped by section for display */
   groceryItems: GroceryLineItemDto[];
   groceryListVersion: string | null;
@@ -71,11 +132,11 @@ export interface WeekState {
       groceryListVersion?: string | null;
       groceryItems?: GroceryLineItemDto[] | null;
       groceryState?: unknown;
-      groceryRefresh?: import('@/lib/api/generated/models').ServingGroceryRefresh | null;
+      groceryRefresh?: ServingGroceryRefresh | null;
     },
     authority?: { expectedPresentationEpoch: string | null }
   ) => boolean;
-  groceryRefresh?: import('@/lib/api/generated/models').ServingGroceryRefresh | null;
+  groceryRefresh?: ServingGroceryRefresh | null;
   /** Identity-bearing household-entered rows, kept separate from recipe groceries. */
   groceryExtras: GroceryExtraDto[];
   pendingGroceryExtraIds: Set<string>;
@@ -83,18 +144,22 @@ export interface WeekState {
   status: 0 | 1 | 2;
   isLoading: boolean;
   lastSyncedAt: number | null;
-  /**
-   * Timestamp (ms) of the most recent optimistic write.
-   * sync() will not overwrite schedule while this is within the 10-second window.
-   */
-  optimisticWriteAt: number | null;
-  optimisticWeekStartDate: string | null;
 
-  // Derived (not stored):
-  // isVotingOpen = status === 1
-  // isLocked     = status === 2
+  // Calendar actions (shared across Home & Planner)
+  calendarIsFresh: () => boolean;
+  ensureCalendar: (force?: boolean) => Promise<CalendarContext>;
+  invalidateCalendar: () => void;
+  retryCalendarAction: () => Promise<void>;
 
-  // Actions
+  // Bootstrap & Demo Reset
+  hydrateFromBootstrap: (
+    week: ScheduleDays,
+    calendarStarted?: number,
+    calendarReceived?: number
+  ) => void;
+  resetRevisionBaseline: (generation?: string | null) => void;
+
+  // Displayed-week actions
   init: (weekOffset: number, referenceWeekStartDate?: string) => Promise<void>;
   assignRecipe: (
     dayIndex: number,
@@ -102,17 +167,7 @@ export interface WeekState {
     target?: { weekOffset: number; referenceWeekStartDate?: string }
   ) => Promise<void>;
   removeRecipe: (dayIndex: number, date: string) => void;
-  /**
-   * Performs only the local state update (slot swap + day reconciliation +
-   * optimisticWriteAt). No API call. Use this from onReorder for smooth visual
-   * feedback during a drag gesture.
-   */
   reorderLocally: (from: number, to: number, baseSchedule?: UILocalScheduleDay[]) => void;
-  /**
-   * Commits the preview exactly once. On failure, restore only an owned preview;
-   * preserve newer edits and reconcile after all outstanding moves settle.
-   * Call this from onDragEnd — once per drag gesture.
-   */
   commitMove: (from: number, to: number, preDragSnapshot: UILocalScheduleDay[]) => void;
   /** @deprecated Use reorderLocally (for onReorder) + commitMove (for onDragEnd) instead. */
   moveRecipe: (from: number, to: number) => void;
@@ -120,33 +175,209 @@ export interface WeekState {
   closeVoting: () => Promise<void>;
   lockWeek: () => Promise<void>;
   sync: () => Promise<void>;
+  syncToday: () => Promise<void>;
   refreshGroceries: () => Promise<void>;
   reclassifyGroceryItem: (normalizedKey: string, section: GrocerySection) => void;
   upsertGroceryExtra: (extra: GroceryExtraDto) => void;
   removeGroceryExtra: (id: string) => void;
   setGroceryExtraPending: (id: string, pending: boolean) => void;
   applyGroceryExtrasUpdate: (weekStartDate: string, extras: GroceryExtraDto[]) => void;
+  releaseDeferredSnapshotIfSettled: (validWeek?: boolean) => void;
+
+  // Migrated Tonight domain actions
+  assignTonightRecipe: (
+    recipe: { id: string; name: string | null; image: string },
+    capturedCalendar?: CalendarContext
+  ) => void;
+  saveRecoveryRecipe: (
+    recipe: { id: string; name: string | null; image: string },
+    capturedCalendar: CalendarContext
+  ) => Promise<void>;
+  markCooked: (recipeId: string) => Promise<void>;
+  confirmPreparation: (outcome: PrepareSupperResult) => void;
+  markOrderedIn: (capturedCalendar?: CalendarContext) => void;
 
   // SSE-driven actions
-  applySnapshot: (schedule: ScheduleDays, echoSeq?: number) => void;
+  applySnapshot: (schedule: ScheduleDays) => void;
   applySlotUpdate: (update: {
     date: string;
     recipe: any;
     status: number;
     nonCooking?: NonCookingPlanDto | null;
     occurrenceId?: string | null;
-    preparation?: import('@/lib/api/generated/models').SupperPreparation | null;
+    preparation?: SupperPreparation | null;
+    revision?: number;
   }) => void;
   applyVoteUpdate: (update: { recipeId: string; voteCount: number }) => void;
   applySmartDefaultsUpdate: (defaults: SmartDefaultsDto) => void;
 }
 
-// ─── Helper ─────────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const generateUiId = (): string =>
   typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
     : Math.random().toString(36).substring(7);
+
+function readRevision(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function isStaleRevision(revision: unknown, acceptedRevision: number): boolean {
+  const rev = readRevision(revision);
+  return rev !== null && rev < acceptedRevision;
+}
+
+function nextRevision(revision: unknown, acceptedRevision: number): number {
+  const rev = readRevision(revision);
+  return rev !== null ? Math.max(acceptedRevision, rev) : acceptedRevision;
+}
+
+function hasPendingMutationsForWeek(
+  pending: Record<string, PendingScheduleMutation>,
+  weekStartDate: string | null
+): boolean {
+  const entries = Object.values(pending);
+  if (entries.length === 0) return false;
+  if (!weekStartDate) return true;
+  return entries.some((m) => m.weekStartDate === null || m.weekStartDate === weekStartDate);
+}
+
+function mondayOfDate(dateStr: string): string | null {
+  const parsed = Date.parse(`${dateStr}T00:00:00Z`);
+  if (!Number.isFinite(parsed)) return null;
+  const d = new Date(parsed);
+  const diff = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - diff);
+  return d.toISOString().slice(0, 10);
+}
+
+function buildPinnedDays(
+  scheduleData: { days?: ScheduleDay[] | null },
+  existingDays?: UILocalScheduleDay[]
+): UILocalScheduleDay[] {
+  if (!scheduleData.days) return [];
+  return scheduleData.days.map((day: any, index: number) => {
+    const stableUiId = existingDays?.[index]?._uiId ?? generateUiId();
+    const recipe = normalizeScheduleRecipe(day.recipe);
+    if (recipe) {
+      return { ...day, recipe, _uiId: stableUiId, _isPending: false };
+    }
+    return {
+      ...day,
+      recipe: undefined,
+      _isPending: false,
+      _uiId: stableUiId,
+    };
+  });
+}
+
+function updateSlotInDays(
+  days: UILocalScheduleDay[],
+  update: {
+    date: string;
+    recipe: any;
+    status: number;
+    nonCooking?: NonCookingPlanDto | null;
+    occurrenceId?: string | null;
+    preparation?: SupperPreparation | null;
+  }
+): UILocalScheduleDay[] {
+  const { date, recipe, status, nonCooking, occurrenceId, preparation } = update;
+  const normalizedRecipe = recipe ? normalizeScheduleRecipe(recipe) : null;
+  return days.map((d) =>
+    String(d.date) === date
+      ? {
+          ...d,
+          recipe: normalizedRecipe ?? undefined,
+          occurrenceId: (occurrenceId as any) ?? null,
+          preparation: preparation ?? null,
+          status,
+          nonCooking: status === 3 ? (nonCooking ?? null) : null,
+          _isPending: false,
+        }
+      : d
+  );
+}
+
+function upsertTodaySlotInPinned(
+  pinned: PinnedCurrentWeek | null,
+  weekStartDate: string | null,
+  update: {
+    date: string;
+    recipe: any;
+    status: number;
+    nonCooking?: NonCookingPlanDto | null;
+    occurrenceId?: string | null;
+    preparation?: SupperPreparation | null;
+  },
+  revision: number
+): PinnedCurrentWeek | null {
+  const monday = pinned?.weekStartDate ?? weekStartDate ?? mondayOfDate(update.date);
+  if (!monday) return pinned;
+  const normalizedRecipe = update.recipe ? normalizeScheduleRecipe(update.recipe) : null;
+  const existing = pinned?.days ?? [];
+  const hasDate = existing.some((d) => String(d.date) === update.date);
+  const nextDays = hasDate
+    ? updateSlotInDays(existing, update)
+    : [
+        ...existing,
+        {
+          date: update.date as any,
+          day: '',
+          _uiId: generateUiId(),
+          recipe: normalizedRecipe ?? undefined,
+          occurrenceId: (update.occurrenceId as any) ?? null,
+          preparation: update.preparation ?? null,
+          status: update.status,
+          nonCooking: update.status === 3 ? (update.nonCooking ?? null) : null,
+          _isPending: false,
+        } as UILocalScheduleDay,
+      ];
+  return {
+    weekStartDate: monday,
+    status: pinned?.status ?? 0,
+    locked: pinned?.locked ?? false,
+    votingRoundId: pinned?.votingRoundId ?? null,
+    days: nextDays,
+    revision,
+  };
+}
+
+export function selectTodayState(state: WeekState): TodayProjection {
+  const today = state.calendar?.today ?? null;
+  let todayDay: UILocalScheduleDay | undefined;
+  if (today) {
+    if (state.pinnedCurrentWeek?.days?.length) {
+      todayDay = state.pinnedCurrentWeek.days.find((d) => String(d.date) === today);
+    } else if (
+      state.schedule.length > 0 &&
+      (!state.calendar?.currentWeekStartDate ||
+        !state.weekStartDate ||
+        state.weekStartDate === state.calendar.currentWeekStartDate)
+    ) {
+      todayDay = state.schedule.find((d) => String(d.date) === today);
+    }
+  }
+  const status: 0 | 2 | 3 = todayDay?.status === 2 ? 2 : todayDay?.status === 3 ? 3 : 0;
+  const currentRecipe =
+    todayDay && !todayDay._isPending ? normalizeScheduleRecipe(todayDay.recipe) : null;
+
+  return {
+    currentRecipe,
+    occurrenceId: todayDay?.occurrenceId ? String(todayDay.occurrenceId) : null,
+    preparation: todayDay?.preparation ?? null,
+    nonCooking: status === 3 ? (todayDay?.nonCooking ?? null) : null,
+    status,
+    skipCookedCelebration: state.skipCookedCelebration,
+    calendar: state.calendar,
+    calendarAnchor: state.calendarAnchor,
+    calendarVersion: state.calendarVersion,
+    calendarError: state.calendarError,
+    pendingCalendarAction: state.pendingCalendarAction,
+    isLoading: state.isLoading,
+  };
+}
 
 const reconcileExtras = (
   existing: GroceryExtraDto[],
@@ -200,7 +431,6 @@ const eligibleExtras = (
 
 /**
  * Merges schedule data with optional smart defaults into UILocalScheduleDay[].
- * Replicates the merge logic from the planner page's loadData function.
  */
 function buildScheduleDays(
   scheduleData: NonNullable<Awaited<ReturnType<typeof getSchedule>>>,
@@ -223,12 +453,6 @@ function buildScheduleDays(
   );
 
   return scheduleData.days.map((day: any, index: number) => {
-    // Narrow the oneOf union — only treat as a recipe if it has an id
-    // Must be a random UUID, NOT derived from date. After reorderLocally reconciles
-    // day/date back to fixed slots, a date-based _uiId would end up at the wrong
-    // slot index, causing Framer Motion to remount items and snap them back visually.
-    // However, we reuse the existing ID if available at this index to prevent
-    // unnecessary "flashing" during server syncs (BS-20).
     const stableUiId = existingDays?.[index]?._uiId ?? generateUiId();
     const recipe = normalizeScheduleRecipe(day.recipe);
 
@@ -284,18 +508,45 @@ export const useWeekStore = create<WeekState>((set, get) => {
   let pendingSlotWrites = 0;
   let moveReadGeneration = 0;
   let moveReadInFlight = false;
+  let mutationCounter = 0;
+  let calendarRefresh: Promise<CalendarContext> | null = null;
   let movementContext: {
     weekOffset: number;
     weekStartDate: string | null;
     referenceWeekStartDate?: string;
   } | null = null;
   let stopWatchingMovement: (() => void) | undefined;
+
+  const beginMutation = (
+    kind: PendingScheduleMutation['kind'],
+    weekStartDate: string | null
+  ): string => {
+    const id = `${kind}-${++mutationCounter}`;
+    set((state) => ({
+      pendingMutations: {
+        ...state.pendingMutations,
+        [id]: { id, kind, weekStartDate, startedAt: calendarTime.elapsed() },
+      },
+    }));
+    return id;
+  };
+
+  const settleMutation = (id: string) => {
+    set((state) => {
+      if (!(id in state.pendingMutations)) return state;
+      const next = { ...state.pendingMutations };
+      delete next[id];
+      return { pendingMutations: next };
+    });
+  };
+
   const retireMovementRead = () => {
     movementContext = null;
     moveReadInFlight = false;
     stopWatchingMovement?.();
     stopWatchingMovement = undefined;
   };
+
   const reconcileSettledMoves = () => {
     if (!movementContext || outstandingMoves || pendingSlotWrites || moveReadInFlight) return;
     const context = movementContext;
@@ -309,14 +560,13 @@ export const useWeekStore = create<WeekState>((set, get) => {
       return;
     }
     const planner = usePlannerStore.getState();
-    if (planner.pendingMoveSeqs.length || planner.isDragActive) return;
+    if (planner.isDragActive || Object.keys(state.pendingMutations).length > 0) return;
+
     const generation = ++moveReadGeneration;
     const schedule = state.schedule;
-    const moveSeq = planner.localMoveSeq;
     moveReadInFlight = true;
-    // Queued snapshots may predate the settled requests. This read replaces them,
-    // including when a later preview cancels and releases its ordinary SSE freeze.
-    planner.setDeferredWeekSnapshot(null);
+    set({ deferredWeekSnapshot: null });
+
     const ownsRead = () => {
       const current = get();
       const currentPlanner = usePlannerStore.getState();
@@ -328,11 +578,11 @@ export const useWeekStore = create<WeekState>((set, get) => {
         current.weekStartDate === context.weekStartDate &&
         current.calendar?.referenceWeekStartDate === context.referenceWeekStartDate &&
         currentPlanner.currentWeekOffset === context.weekOffset &&
-        currentPlanner.localMoveSeq === moveSeq &&
-        !currentPlanner.pendingMoveSeqs.length &&
+        Object.keys(current.pendingMutations).length === 0 &&
         !currentPlanner.isDragActive
       );
     };
+
     const refreshFailed = () => {
       if (ownsRead())
         useUiStore.getState().addToast({
@@ -343,6 +593,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
           ),
         });
     };
+
     void getSchedule(context.weekOffset, context.referenceWeekStartDate)
       .then((fresh) => {
         if (movementContext !== context || moveReadGeneration !== generation) return;
@@ -358,23 +609,29 @@ export const useWeekStore = create<WeekState>((set, get) => {
         }
       });
   };
-  const finishMovement = () => {
+
+  const finishMovement = (mutationId: string) => {
     outstandingMoves--;
-    // Rejection can be ambiguous at the transport boundary. Read after the whole
-    // batch settles, without issuing another movement request.
+    settleMutation(mutationId);
     reconcileSettledMoves();
   };
-  // Store-owned assignment/removal can begin after a move preview. Wait for
-  // their HTTP completion before reading a schedule that could predate them.
-  const beginSlotWrite = () => {
+
+  const beginSlotWrite = (
+    kind: PendingScheduleMutation['kind'],
+    weekStartDate: string | null
+  ): string => {
     pendingSlotWrites++;
     ++moveReadGeneration;
     moveReadInFlight = false;
+    return beginMutation(kind, weekStartDate);
   };
-  const finishSlotWrite = () => {
+
+  const finishSlotWrite = (mutationId: string) => {
     pendingSlotWrites--;
+    settleMutation(mutationId);
     reconcileSettledMoves();
   };
+
   const applyOwnedSession = () => {
     const session = useDiscoveryStore.getState().session;
     if (
@@ -385,23 +642,79 @@ export const useWeekStore = create<WeekState>((set, get) => {
     )
       get().applySmartDefaultsUpdate(session.smartDefaults);
   };
+
+  const acceptCalendarContext = (
+    next: CalendarContext,
+    anchor: CalendarAnchor | null,
+    scheduleSnapshot?: ScheduleDays | null
+  ): boolean => {
+    const state = get();
+    if (state.calendar?.timeZone === next.timeZone && state.calendar.today > next.today) {
+      return false;
+    }
+    const changed = !state.calendar || calendarIdentity(state.calendar) !== calendarIdentity(next);
+    const rev = readRevision(scheduleSnapshot?.revision);
+    const snapshotNotStale = rev === null || rev >= state.acceptedRevision;
+    const monday = absoluteMonday(scheduleSnapshot?.weekStartDate);
+    const nextPinned: PinnedCurrentWeek | null | undefined =
+      scheduleSnapshot &&
+      snapshotNotStale &&
+      monday === next.currentWeekStartDate &&
+      !hasPendingMutationsForWeek(state.pendingMutations, monday)
+        ? {
+            weekStartDate: monday,
+            status: (scheduleSnapshot.status ?? 0) as 0 | 1 | 2,
+            locked: Boolean(scheduleSnapshot.locked),
+            votingRoundId: scheduleSnapshot.votingRoundId ?? null,
+            days: buildPinnedDays(scheduleSnapshot, state.pinnedCurrentWeek?.days),
+            revision: nextRevision(scheduleSnapshot.revision, state.acceptedRevision),
+          }
+        : changed && state.pinnedCurrentWeek?.weekStartDate !== next.currentWeekStartDate
+          ? null
+          : undefined;
+
+    set({
+      calendar: next,
+      ...(anchor ? { calendarAnchor: anchor } : {}),
+      calendarVersion: state.calendarVersion + (changed ? 1 : 0),
+      ...(!state.pendingCalendarAction ? { calendarError: null } : {}),
+      ...(changed ? { skipCookedCelebration: false } : {}),
+      ...(nextPinned !== undefined ? { pinnedCurrentWeek: nextPinned } : {}),
+      ...(scheduleSnapshot && snapshotNotStale
+        ? { acceptedRevision: nextRevision(scheduleSnapshot.revision, state.acceptedRevision) }
+        : {}),
+    });
+    return true;
+  };
+
   return {
+    ingredientProjectionUpdate: undefined,
     calendar: null,
+    calendarAnchor: null,
+    calendarVersion: 0,
+    calendarError: null,
+    pendingCalendarAction: null,
     weekStartDate: null,
     votingRoundId: null,
     weekOffset: 0,
     schedule: [],
+    pinnedCurrentWeek: null,
+    acceptedRevision: 0,
+    demoGeneration: null,
+    skipCookedCelebration: false,
+    pendingMutations: {},
+    deferredWeekSnapshot: null,
     groceryItems: [],
     groceryListVersion: null,
     groceryVersionWeek: null,
     groceryPresentationEpoch: null,
     groceryPresentationVersion: null,
     authoritativeGroceryChecks: {},
+
     applyGrocerySnapshot(snapshot, authority) {
       const week = absoluteMonday(snapshot.weekStartDate);
       const version = groceryVersion(snapshot.groceryListVersion);
       if (!week || week !== get().weekStartDate) return false;
-      // Absence is older than every persisted version, but clears the prior week's view.
       if (version === null && snapshot.groceryListVersion !== null) return false;
       const previous =
         get().groceryVersionWeek === week ? groceryVersion(get().groceryListVersion) : null;
@@ -480,8 +793,106 @@ export const useWeekStore = create<WeekState>((set, get) => {
     status: 0,
     isLoading: false,
     lastSyncedAt: null,
-    optimisticWriteAt: null,
-    optimisticWeekStartDate: null,
+
+    // ── Shared Calendar Actions ──────────────────────────────────────────────
+    calendarIsFresh: () => get().calendar !== null && calendarAnchorIsFresh(get().calendarAnchor),
+
+    invalidateCalendar() {
+      set((state) => ({ calendarAnchor: null, calendarVersion: state.calendarVersion + 1 }));
+      calendarRefresh = null;
+    },
+
+    ensureCalendar(force = false) {
+      if (!force && get().calendarIsFresh()) return Promise.resolve(get().calendar!);
+      if (calendarRefresh) return calendarRefresh;
+      const version = get().calendarVersion;
+      const pending = loadCalendarSnapshot()
+        .then((snapshot) => {
+          if (version !== get().calendarVersion) {
+            if (get().calendarIsFresh()) return get().calendar!;
+            throw new CalendarUnavailableError();
+          }
+          if (!calendarAnchorIsFresh(snapshot.anchor)) throw new CalendarUnavailableError();
+          if (!acceptCalendarContext(snapshot.calendar, snapshot.anchor, snapshot.schedule)) {
+            if (get().calendarIsFresh()) return get().calendar!;
+            throw new CalendarUnavailableError();
+          }
+          return get().calendar!;
+        })
+        .catch((error) => {
+          set({ calendarError: CALENDAR_ERROR });
+          throw error instanceof CalendarUnavailableError
+            ? error
+            : new CalendarUnavailableError(error);
+        })
+        .finally(() => {
+          if (calendarRefresh === pending) calendarRefresh = null;
+        });
+      calendarRefresh = pending;
+      return pending;
+    },
+
+    async retryCalendarAction() {
+      const pending = get().pendingCalendarAction;
+      if (pending?.kind === 'assign') {
+        get().assignTonightRecipe(pending.recipe);
+        return;
+      }
+      if (pending?.kind === 'order_in') {
+        get().markOrderedIn();
+        return;
+      }
+      try {
+        await get().ensureCalendar();
+        set({ calendarError: null });
+      } catch {
+        // Error notice stays visible
+      }
+    },
+
+    // ── Bootstrap & Demo Reset ────────────────────────────────────────────────
+    hydrateFromBootstrap(week, calendarStarted, calendarReceived) {
+      const context = readCalendar(week.calendar);
+      const started = calendarStarted ?? calendarTime.elapsed();
+      const received = calendarReceived ?? started;
+      const anchor = context ? anchorCalendar(context, started, received) : null;
+
+      if (isStaleRevision(week.revision, get().acceptedRevision)) {
+        if (context && anchor) acceptCalendarContext(context, anchor, null);
+        set({ isLoading: false });
+        return;
+      }
+
+      if (context && anchor) {
+        acceptCalendarContext(context, anchor, week);
+      }
+
+      const monday = absoluteMonday(week.weekStartDate);
+      if (monday && get().weekOffset === 0) {
+        if (Array.isArray(week.groceryExtras)) {
+          set({
+            groceryExtras: reconcileExtras(
+              get().groceryExtras,
+              week.groceryExtras,
+              get().pendingGroceryExtraIds,
+              monday,
+              context?.currentWeekStartDate ?? monday
+            ),
+          });
+        }
+        get().applySnapshot(week);
+      }
+      set({ isLoading: false });
+    },
+
+    resetRevisionBaseline(generation) {
+      set({
+        acceptedRevision: 0,
+        deferredWeekSnapshot: null,
+        pendingMutations: {},
+        ...(generation !== undefined ? { demoGeneration: generation ?? null } : {}),
+      });
+    },
 
     // ── init ──────────────────────────────────────────────────────────────────
     async init(weekOffset, referenceWeekStartDate) {
@@ -492,11 +903,18 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const initialSession = useDiscoveryStore.getState().session;
       set({ weekOffset, isLoading: true });
       try {
+        const started = calendarTime.elapsed();
         const scheduleData = await getSchedule(weekOffset, referenceWeekStartDate);
+        const received = calendarTime.elapsed();
 
         if (get().weekOffset !== weekOffset || loadingFrame !== frame) return;
 
         if (!scheduleData) {
+          set({ isLoading: false });
+          return;
+        }
+
+        if (isStaleRevision(scheduleData.revision, get().acceptedRevision)) {
           set({ isLoading: false });
           return;
         }
@@ -511,11 +929,6 @@ export const useWeekStore = create<WeekState>((set, get) => {
           return;
         const status = (scheduleData.status ?? 0) as 0 | 1 | 2;
 
-        // Smart defaults are only fetched when voting is open (status === 1).
-        // Loading them unconditionally pre-fills the planner before mom has asked
-        // the family — breaking the Ask → Vote → Lock flow entirely.
-        // When status === 0 (draft), the planner starts blank and mom controls it.
-        // When status === 1 (voting open), the family's votes surface as pending suggestions.
         const candidateDefaults =
           status === 1 ? await getSmartDefaults(weekOffset, calendar.referenceWeekStartDate) : null;
         const defaultsData =
@@ -526,6 +939,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
           void get().sync();
 
         if (get().weekOffset !== weekOffset || loadingFrame !== frame) return;
+        if (isStaleRevision(scheduleData.revision, get().acceptedRevision)) return;
 
         const session = useDiscoveryStore.getState().session;
         if (
@@ -545,12 +959,14 @@ export const useWeekStore = create<WeekState>((set, get) => {
           get().schedule
         );
 
+        const nextRev = nextRevision(scheduleData.revision, get().acceptedRevision);
+        const anchor = anchorCalendar(calendar, started, received);
+        acceptCalendarContext(calendar, anchor, scheduleData);
+
         set({
           calendar,
           weekStartDate,
-          ...(get().weekStartDate !== weekStartDate
-            ? { optimisticWriteAt: null, optimisticWeekStartDate: null }
-            : {}),
+          acceptedRevision: nextRev,
           votingRoundId: scheduleData.votingRoundId ?? null,
           schedule: mergedDays,
           groceryExtras: reconcileExtras(
@@ -572,7 +988,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
       }
     },
 
-    // ── assignRecipe ──────────────────────────────────────────────────────────
+    // ── assignRecipe (Planner slot) ───────────────────────────────────────────
     async assignRecipe(dayIndex, recipe, target) {
       const { calendar } = get();
       const reference = target?.referenceWeekStartDate ?? calendar?.referenceWeekStartDate;
@@ -583,7 +999,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
       )
         .toISOString()
         .slice(0, 10);
-      beginSlotWrite();
+      const mutationId = beginSlotWrite('assign', weekStartDate);
       const prev = get().schedule;
       const next = prev.map((d, i) =>
         i === dayIndex
@@ -599,18 +1015,30 @@ export const useWeekStore = create<WeekState>((set, get) => {
             }
           : d
       );
-      if (get().weekStartDate === weekStartDate)
-        set({
-          schedule: next,
-          optimisticWriteAt: calendarTime.elapsed(),
-          optimisticWeekStartDate: get().weekStartDate,
-        });
+      const matchesCurrentWeek = weekStartDate === get().calendar?.currentWeekStartDate;
+      const targetDate = prev[dayIndex]?.date ?? get().pinnedCurrentWeek?.days[dayIndex]?.date;
+      if (get().weekStartDate === weekStartDate) {
+        set({ schedule: next });
+      }
+      if (matchesCurrentWeek && targetDate && get().pinnedCurrentWeek) {
+        set((state) => ({
+          pinnedCurrentWeek: upsertTodaySlotInPinned(
+            state.pinnedCurrentWeek,
+            weekStartDate,
+            { date: String(targetDate), recipe, status: 0, nonCooking: null },
+            state.acceptedRevision
+          ),
+        }));
+      }
       try {
         await assignRecipeToDay(weekOffset, dayIndex, recipe, reference);
         const data = await getSchedule(weekOffset, reference);
         if (!data || get().weekStartDate !== weekStartDate) return;
+        if (isStaleRevision(data.revision, get().acceptedRevision)) return;
 
+        const nextRev = nextRevision(data.revision, get().acceptedRevision);
         set({
+          acceptedRevision: nextRev,
           groceryExtras: reconcileExtras(
             get().groceryExtras,
             data.groceryExtras ?? [],
@@ -621,19 +1049,32 @@ export const useWeekStore = create<WeekState>((set, get) => {
           status: (data.status ?? 0) as 0 | 1 | 2,
           lastSyncedAt: calendarTime.instant(),
         });
+        if (matchesCurrentWeek && absoluteMonday(data.weekStartDate) === weekStartDate) {
+          set((state) => ({
+            pinnedCurrentWeek: {
+              weekStartDate,
+              status: (data.status ?? 0) as 0 | 1 | 2,
+              locked: Boolean(data.locked),
+              votingRoundId: data.votingRoundId ?? null,
+              days: buildPinnedDays(data, state.pinnedCurrentWeek?.days),
+              revision: nextRev,
+            },
+          }));
+        }
         get().applyGrocerySnapshot(data);
       } catch {
         if (get().weekStartDate === weekStartDate) set({ schedule: prev });
         throw new Error('Failed to assign recipe');
       } finally {
-        finishSlotWrite();
+        finishSlotWrite(mutationId);
       }
     },
 
     // ── removeRecipe ──────────────────────────────────────────────────────────
     removeRecipe(dayIndex, date) {
-      beginSlotWrite();
+      const mutationId = beginSlotWrite('remove', get().weekStartDate);
       const prev = get().schedule;
+      const prevPinned = get().pinnedCurrentWeek;
       const prevGroceryItems = get().groceryItems;
       const recipeId = prev[dayIndex]?.recipe?.id;
       const removedRecipeId = typeof recipeId === 'string' ? recipeId : undefined;
@@ -652,12 +1093,29 @@ export const useWeekStore = create<WeekState>((set, get) => {
       set({
         schedule: next,
         groceryItems: removeRecipeFromGroceryItems(prevGroceryItems, removedRecipeId),
-        optimisticWriteAt: calendarTime.elapsed(),
-        optimisticWeekStartDate: get().weekStartDate,
+        ...(prevPinned && prevPinned.days.some((d) => String(d.date) === date)
+          ? {
+              pinnedCurrentWeek: {
+                ...prevPinned,
+                days: updateSlotInDays(prevPinned.days, {
+                  date,
+                  recipe: null,
+                  status: 0,
+                  nonCooking: null,
+                }),
+              },
+            }
+          : {}),
       });
       removeRecipeFromDay(date)
-        .catch(() => set({ schedule: prev, groceryItems: prevGroceryItems }))
-        .finally(finishSlotWrite);
+        .catch(() =>
+          set({
+            schedule: prev,
+            groceryItems: prevGroceryItems,
+            pinnedCurrentWeek: prevPinned,
+          })
+        )
+        .finally(() => finishSlotWrite(mutationId));
     },
 
     // ── reorderLocally ────────────────────────────────────────────────────────
@@ -667,11 +1125,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
 
       if (from === to) {
         if (baseSchedule) {
-          set({
-            schedule: [...baseSchedule],
-            optimisticWriteAt: calendarTime.elapsed(),
-            optimisticWeekStartDate: get().weekStartDate,
-          });
+          set({ schedule: [...baseSchedule] });
         }
         return;
       }
@@ -680,10 +1134,6 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const toSlot = prev[to];
       if (!fromSlot || !toSlot) return;
 
-      // Swap the dragged recipe with the destination day instead of shifting the
-      // intermediate stack. This matches the backend's default swap semantics.
-      // Reconcile only the two affected slots so unaffected cards keep their
-      // object identity during drag and do not all re-render on each midpoint.
       const reconciled = [...prev];
       reconciled[from] = {
         ...toSlot,
@@ -696,12 +1146,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
         date: toSlot.date,
       };
 
-      set({
-        schedule: reconciled,
-        optimisticWriteAt: calendarTime.elapsed(),
-        optimisticWeekStartDate: get().weekStartDate,
-      });
-      // No API call — this is intentionally local-only for smooth drag feedback.
+      set({ schedule: reconciled });
     },
 
     // ── commitMove ────────────────────────────────────────────────────────────
@@ -712,11 +1157,10 @@ export const useWeekStore = create<WeekState>((set, get) => {
       if (!recipeToMove?.id) return;
 
       const { weekOffset, weekStartDate, calendar, schedule: ownedPreview } = get();
+      const mutationId = beginMutation('move', weekStartDate);
       outstandingMoves++;
       ++moveReadGeneration;
       moveReadInFlight = false;
-      // The latest committed week owns the eventual read even if an older week's
-      // HTTP request is the last to finish after navigation.
       movementContext = {
         weekOffset,
         weekStartDate,
@@ -727,15 +1171,10 @@ export const useWeekStore = create<WeekState>((set, get) => {
           ++moveReadGeneration;
           moveReadInFlight = false;
         }
-        if (
-          planner.isDragActive !== previous.isDragActive ||
-          planner.pendingMoveSeqs !== previous.pendingMoveSeqs
-        )
-          reconcileSettledMoves();
+        if (planner.isDragActive !== previous.isDragActive) reconcileSettledMoves();
       });
-      // Identify the source slot too: the same recipe may be scheduled more than once.
       moveRecipeApi(weekOffset, recipeToMove.id, to, from, calendar?.referenceWeekStartDate).then(
-        () => finishMovement(),
+        () => finishMovement(mutationId),
         () => {
           const current = get();
           if (
@@ -745,14 +1184,32 @@ export const useWeekStore = create<WeekState>((set, get) => {
             usePlannerStore.getState().currentWeekOffset === weekOffset &&
             !usePlannerStore.getState().isDragActive
           )
-            set({ schedule: preDragSnapshot, optimisticWriteAt: null });
-          finishMovement();
+            set({ schedule: preDragSnapshot });
+          finishMovement(mutationId);
         }
       );
     },
 
+    releaseDeferredSnapshotIfSettled(validWeek = true) {
+      if (!validWeek) {
+        set({ deferredWeekSnapshot: null });
+        return;
+      }
+      reconcileSettledMoves();
+      const current = get();
+      if (
+        !movementContext &&
+        current.deferredWeekSnapshot &&
+        Object.keys(current.pendingMutations).length === 0 &&
+        !usePlannerStore.getState().isDragActive
+      ) {
+        const deferred = current.deferredWeekSnapshot;
+        set({ deferredWeekSnapshot: null });
+        current.applySnapshot(deferred);
+      }
+    },
+
     // ── moveRecipe ────────────────────────────────────────────────────────────
-    /** @deprecated Use reorderLocally + commitMove instead. Kept for callers outside the planner page. */
     moveRecipe(from, to) {
       const prev = get().schedule;
       if (from === to || from < 0 || to < 0) return;
@@ -762,7 +1219,6 @@ export const useWeekStore = create<WeekState>((set, get) => {
 
       get().reorderLocally(from, to, prev);
 
-      // Identify the source slot too: the same recipe may be scheduled more than once.
       moveRecipeApi(
         get().weekOffset,
         recipeToMove.id,
@@ -782,7 +1238,6 @@ export const useWeekStore = create<WeekState>((set, get) => {
         const operationRound = get().votingRoundId;
         const operationStatus = get().status;
         const operationSession = useDiscoveryStore.getState().session;
-        // Fetch defaults immediately so they appear without waiting for the next sync
 
         const [scheduleData, defaultsData] = await Promise.all([
           getSchedule(weekOffset, reference),
@@ -790,6 +1245,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
         ]);
         if (
           scheduleData &&
+          !isStaleRevision(scheduleData.revision, get().acceptedRevision) &&
           absoluteMonday(scheduleData.weekStartDate) === weekStartDate &&
           get().weekStartDate === weekStartDate &&
           (get().votingRoundId === operationRound ||
@@ -813,6 +1269,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
               : undefined;
           set({
             status: 1,
+            acceptedRevision: nextRevision(scheduleData.revision, get().acceptedRevision),
             votingRoundId: scheduleData.votingRoundId ?? null,
             schedule: buildScheduleDays(scheduleData, defaults, get().schedule),
           });
@@ -831,8 +1288,6 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const prevStatus = get().status;
       const schedule = get().schedule;
 
-      // AC-1: Suggestion Promotion
-      // Identify slots with pending suggestions that need to be committed
       const pendingSlots = schedule
         .map((slot, index) => ({ slot, index }))
         .filter(({ slot }) => slot.status !== 3 && slot._isPending && slot.recipe?.id);
@@ -840,7 +1295,6 @@ export const useWeekStore = create<WeekState>((set, get) => {
       set({ status: 2 });
 
       try {
-        // Captured targets are guarded and saved one at a time to avoid self-contention.
         for (const { slot, index } of pendingSlots) {
           await assignRecipeToDay(
             weekOffset,
@@ -855,9 +1309,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
           );
         }
 
-        // Existing round-aware lock follows successful suggestion promotions.
         await lockSchedule(weekOffset, reference, ...(votingRoundId ? [votingRoundId] : []));
-        // Own schedule echoes are excluded; session state may already have withdrawn saved suggestions.
         const confirmed = pendingSlots.length
           ? await getSchedule(weekOffset, reference).catch(() => undefined)
           : undefined;
@@ -869,35 +1321,45 @@ export const useWeekStore = create<WeekState>((set, get) => {
           const saved =
             confirmed?.status === 2 &&
             confirmed.votingRoundId === votingRoundId &&
-            absoluteMonday(confirmed.weekStartDate) === weekStartDate
+            absoluteMonday(confirmed.weekStartDate) === weekStartDate &&
+            !isStaleRevision(confirmed.revision, get().acceptedRevision)
               ? confirmed
               : undefined;
           set({
+            ...(saved
+              ? { acceptedRevision: nextRevision(saved.revision, get().acceptedRevision) }
+              : {}),
             schedule: saved
               ? buildScheduleDays(saved, undefined, get().schedule)
               : get().schedule.map((day) => (day._isPending ? { ...day, _isPending: false } : day)),
           });
         }
       } catch {
-        // Persistence can succeed before publication or the HTTP response fails.
-        // Recover only this captured round, never a newer close for the same week.
         const confirmed = await getSchedule(weekOffset, reference).catch(() => undefined);
         void useDiscoveryStore.getState().refreshSession();
         if (
           votingRoundId &&
           confirmed?.votingRoundId === votingRoundId &&
           confirmed.status === 2 &&
-          absoluteMonday(confirmed.weekStartDate) === weekStartDate
+          absoluteMonday(confirmed.weekStartDate) === weekStartDate &&
+          !isStaleRevision(confirmed.revision, get().acceptedRevision)
         ) {
           if (get().weekStartDate === weekStartDate && get().votingRoundId === votingRoundId)
-            set({ status: 2, schedule: buildScheduleDays(confirmed, undefined, get().schedule) });
+            set({
+              status: 2,
+              acceptedRevision: nextRevision(confirmed.revision, get().acceptedRevision),
+              schedule: buildScheduleDays(confirmed, undefined, get().schedule),
+            });
           return;
         }
         if (get().weekStartDate === weekStartDate && get().votingRoundId === votingRoundId) {
           set({
             status: prevStatus,
-            ...(confirmed
-              ? { schedule: buildScheduleDays(confirmed, undefined, get().schedule) }
+            ...(confirmed && !isStaleRevision(confirmed.revision, get().acceptedRevision)
+              ? {
+                  acceptedRevision: nextRevision(confirmed.revision, get().acceptedRevision),
+                  schedule: buildScheduleDays(confirmed, undefined, get().schedule),
+                }
               : {}),
           });
           applyOwnedSession();
@@ -922,10 +1384,15 @@ export const useWeekStore = create<WeekState>((set, get) => {
           votingRoundId &&
           confirmed?.votingRoundId === votingRoundId &&
           confirmed.status === 2 &&
-          absoluteMonday(confirmed.weekStartDate) === weekStartDate
+          absoluteMonday(confirmed.weekStartDate) === weekStartDate &&
+          !isStaleRevision(confirmed.revision, get().acceptedRevision)
         ) {
           if (get().weekStartDate === weekStartDate && get().votingRoundId === votingRoundId)
-            set({ status: 2, schedule: buildScheduleDays(confirmed, undefined, get().schedule) });
+            set({
+              status: 2,
+              acceptedRevision: nextRevision(confirmed.revision, get().acceptedRevision),
+              schedule: buildScheduleDays(confirmed, undefined, get().schedule),
+            });
           return;
         }
         if (get().weekStartDate === weekStartDate && get().votingRoundId === votingRoundId)
@@ -953,6 +1420,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
         const current = get();
         if (
           !snapshot ||
+          isStaleRevision(snapshot.revision, current.acceptedRevision) ||
           current.weekOffset !== weekOffset ||
           current.weekStartDate !== weekStartDate ||
           current.calendar?.referenceWeekStartDate !== reference ||
@@ -963,9 +1431,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
         )
           return;
         if (absoluteMonday(snapshot.weekStartDate) !== weekStartDate) return;
-        // This read owns derived groceries only. Calendar moves, voting and drag
-        // previews retain their existing reconciliation boundary.
         set({
+          acceptedRevision: nextRevision(snapshot.revision, current.acceptedRevision),
           groceryExtras: reconcileExtras(
             current.groceryExtras,
             snapshot.groceryExtras ?? [],
@@ -980,7 +1447,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
       }
     },
 
-    // ── sync ──────────────────────────────────────────────────────────────────
+    // ── sync (displayed week) ─────────────────────────────────────────────────
     async sync() {
       const expectedPresentationEpoch = get().groceryPresentationEpoch;
       const { weekOffset, calendar, weekStartDate } = get();
@@ -989,9 +1456,12 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const initialRound = get().votingRoundId;
       set({ isLoading: true });
       try {
+        const started = calendarTime.elapsed();
         const data = await getSchedule(weekOffset, calendar?.referenceWeekStartDate);
+        const received = calendarTime.elapsed();
         if (
           !data ||
+          isStaleRevision(data.revision, get().acceptedRevision) ||
           get().weekOffset !== weekOffset ||
           get().weekStartDate !== weekStartDate ||
           (get().status !== initialStatus && get().status !== data.status) ||
@@ -1004,9 +1474,16 @@ export const useWeekStore = create<WeekState>((set, get) => {
         if (!monday || !context || (weekStartDate && monday !== weekStartDate)) return;
         if (get().calendar?.timeZone === context.timeZone && get().calendar!.today > context.today)
           return;
+
+        const nextRev = nextRevision(data.revision, get().acceptedRevision);
+        const anchor = anchorCalendar(context, started, received);
+        acceptCalendarContext(context, anchor, null);
+
         set({
           calendar: context,
+          calendarAnchor: anchor,
           weekStartDate: monday,
+          acceptedRevision: nextRev,
           votingRoundId: data.votingRoundId ?? null,
           groceryExtras: reconcileExtras(
             get().groceryExtras,
@@ -1018,22 +1495,17 @@ export const useWeekStore = create<WeekState>((set, get) => {
         });
         get().applyGrocerySnapshot(data, { expectedPresentationEpoch });
 
-        const { optimisticWriteAt } = get();
-        const optimisticIsRecent =
-          optimisticWriteAt !== null &&
-          calendarTime.elapsed() - optimisticWriteAt >= 0 &&
-          calendarTime.elapsed() - optimisticWriteAt < 10_000 &&
-          get().optimisticWeekStartDate === get().weekStartDate;
-
+        const hasPendingForMonday = hasPendingMutationsForWeek(get().pendingMutations, monday);
         const status = ((data as any).status ?? 0) as 0 | 1 | 2;
 
-        if (!optimisticIsRecent) {
+        if (!hasPendingForMonday) {
           const defaultsData =
             status === 1
               ? await getSmartDefaults(weekOffset, context.referenceWeekStartDate)
               : undefined;
           const session = useDiscoveryStore.getState().session;
           if (
+            isStaleRevision(data.revision, get().acceptedRevision) ||
             get().weekStartDate !== monday ||
             get().votingRoundId !== (data.votingRoundId ?? null) ||
             (get().status !== initialStatus && get().status !== status) ||
@@ -1047,13 +1519,25 @@ export const useWeekStore = create<WeekState>((set, get) => {
             defaultsData && absoluteMonday(defaultsData.weekStartDate) === monday
               ? defaultsData
               : undefined;
-          set({
-            schedule: buildScheduleDays(data, defaults, get().schedule),
+          const isCurrentWeek = monday === context.currentWeekStartDate;
+          set((state) => ({
+            schedule: buildScheduleDays(data, defaults, state.schedule),
             status,
             lastSyncedAt: calendarTime.instant(),
-          });
+            ...(isCurrentWeek
+              ? {
+                  pinnedCurrentWeek: {
+                    weekStartDate: monday,
+                    status,
+                    locked: Boolean(data.locked),
+                    votingRoundId: data.votingRoundId ?? null,
+                    days: buildPinnedDays(data, state.pinnedCurrentWeek?.days),
+                    revision: nextRevision(data.revision, state.acceptedRevision),
+                  },
+                }
+              : {}),
+          }));
         } else {
-          // Protect optimistic schedule; still update status (authoritative)
           set({
             status,
             lastSyncedAt: calendarTime.instant(),
@@ -1066,6 +1550,352 @@ export const useWeekStore = create<WeekState>((set, get) => {
       }
     },
 
+    // ── syncToday (reconciles week 0 / pinnedCurrentWeek without shifting Planner offset) ─
+    async syncToday() {
+      if (get().weekOffset === 0) {
+        await get().sync();
+        return;
+      }
+      set({ isLoading: true });
+      const version = get().calendarVersion;
+      try {
+        const snapshot = await loadCalendarSnapshot();
+        if (version !== get().calendarVersion) return;
+        const schedule = snapshot.schedule;
+        if (schedule && isStaleRevision(schedule.revision, get().acceptedRevision)) return;
+        if (!acceptCalendarContext(snapshot.calendar, snapshot.anchor, schedule ?? null)) return;
+        const nextCal = snapshot.calendar;
+        let todaysEntry = schedule?.days?.find((day) => day.date === nextCal.today);
+        let winningSchedule = schedule;
+        if (schedule && todaysEntry === undefined) {
+          for (const offset of [-1, 1] as const) {
+            const adjacent = await getSchedule(offset, nextCal.referenceWeekStartDate);
+            if (!adjacent) continue;
+            if (isStaleRevision(adjacent.revision, get().acceptedRevision)) continue;
+            const match = adjacent.days?.find((day) => day.date === nextCal.today);
+            if (match !== undefined) {
+              todaysEntry = match;
+              winningSchedule = adjacent;
+              break;
+            }
+          }
+        }
+        if (version !== get().calendarVersion) return;
+        const targetMonday =
+          absoluteMonday(winningSchedule?.weekStartDate) ?? nextCal.currentWeekStartDate;
+        if (
+          winningSchedule &&
+          !isStaleRevision(winningSchedule.revision, get().acceptedRevision) &&
+          !hasPendingMutationsForWeek(get().pendingMutations, targetMonday)
+        ) {
+          const nextRev = nextRevision(winningSchedule.revision, get().acceptedRevision);
+          set((state) => ({
+            acceptedRevision: nextRev,
+            lastSyncedAt: calendarTime.instant(),
+            pinnedCurrentWeek: {
+              weekStartDate: targetMonday,
+              status: (winningSchedule!.status ?? 0) as 0 | 1 | 2,
+              locked: Boolean(winningSchedule!.locked),
+              votingRoundId: winningSchedule!.votingRoundId ?? null,
+              days: buildPinnedDays(winningSchedule!, state.pinnedCurrentWeek?.days),
+              revision: nextRev,
+            },
+          }));
+        }
+      } catch {
+        // silent
+      } finally {
+        set({ isLoading: false });
+      }
+    },
+
+    // ── Migrated Tonight domain actions ───────────────────────────────────────
+    assignTonightRecipe(recipe, capturedCalendar) {
+      const calendar = capturedCalendar ?? (get().calendarIsFresh() ? get().calendar : null);
+      if (!calendar) {
+        set({ pendingCalendarAction: { kind: 'assign', recipe } });
+        void get()
+          .ensureCalendar()
+          .then((context) => get().assignTonightRecipe(recipe, context))
+          .catch(() => {});
+        return;
+      }
+      const actionDate = calendar.today;
+      const weekMonday = calendar.currentWeekStartDate;
+      const showOptimistic = get().calendar?.today === actionDate;
+      set({ calendarError: null, pendingCalendarAction: null, skipCookedCelebration: false });
+
+      const optimistic: ScheduleRecipeDto = {
+        id: recipe.id,
+        name: recipe.name ?? '',
+        image: recipe.image,
+      };
+      const prevPinned = get().pinnedCurrentWeek;
+      const prevSchedule = get().schedule;
+      const mutationId = beginMutation('today_assign', weekMonday);
+
+      if (showOptimistic) {
+        set((state) => ({
+          pinnedCurrentWeek: upsertTodaySlotInPinned(
+            state.pinnedCurrentWeek,
+            weekMonday,
+            {
+              date: actionDate,
+              recipe: optimistic,
+              status: 0,
+              nonCooking: null,
+              occurrenceId: null,
+              preparation: null,
+            },
+            state.acceptedRevision
+          ),
+          ...(state.weekStartDate === weekMonday
+            ? {
+                schedule: updateSlotInDays(state.schedule, {
+                  date: actionDate,
+                  recipe: optimistic,
+                  status: 0,
+                  nonCooking: null,
+                  occurrenceId: null,
+                  preparation: null,
+                }),
+              }
+            : {}),
+        }));
+      }
+
+      const dayIndex = calendarDayIndex(calendar);
+      assignRecipeToDay(0, dayIndex, recipe, calendar.referenceWeekStartDate)
+        .catch((err) => {
+          console.error('[weekStore] assignTonightRecipe failed:', err);
+          if (get().calendar?.today === actionDate) {
+            set({
+              pinnedCurrentWeek: prevPinned,
+              ...(get().weekStartDate === weekMonday ? { schedule: prevSchedule } : {}),
+            });
+          }
+        })
+        .finally(() => settleMutation(mutationId));
+
+      // Eager hydration (Invariant 4) — apply only if today & recipe ID still match
+      apiClient.api.recipes
+        .byId(recipe.id as any)
+        .get()
+        .then((res) => {
+          const full = res?.recipe;
+          if (!full) return;
+          const current = get();
+          const currentToday = selectTodayState(current);
+          if (
+            currentToday.currentRecipe?.id === recipe.id &&
+            current.calendar?.today === actionDate
+          ) {
+            const hydrated: ScheduleRecipeDto = {
+              ...currentToday.currentRecipe,
+              description: full.description,
+              ingredients: full.ingredients,
+              totalTime: full.totalTime,
+            };
+            set((state) => ({
+              pinnedCurrentWeek: upsertTodaySlotInPinned(
+                state.pinnedCurrentWeek,
+                weekMonday,
+                {
+                  date: actionDate,
+                  recipe: hydrated,
+                  status: currentToday.status,
+                  nonCooking: currentToday.nonCooking,
+                  occurrenceId: currentToday.occurrenceId,
+                  preparation: currentToday.preparation,
+                },
+                state.acceptedRevision
+              ),
+              ...(state.weekStartDate === weekMonday
+                ? {
+                    schedule: updateSlotInDays(state.schedule, {
+                      date: actionDate,
+                      recipe: hydrated,
+                      status: currentToday.status,
+                      nonCooking: currentToday.nonCooking,
+                      occurrenceId: currentToday.occurrenceId,
+                      preparation: currentToday.preparation,
+                    }),
+                  }
+                : {}),
+            }));
+          }
+        })
+        .catch((err) => console.warn('[weekStore] eager hydration failed:', err));
+    },
+
+    async saveRecoveryRecipe(recipe, capturedCalendar) {
+      const mutationId = beginMutation('today_assign', capturedCalendar.currentWeekStartDate);
+      try {
+        await assignRecipeToDay(
+          0,
+          calendarDayIndex(capturedCalendar),
+          recipe,
+          capturedCalendar.referenceWeekStartDate,
+          true
+        );
+      } finally {
+        settleMutation(mutationId);
+      }
+    },
+
+    async markCooked(recipeId) {
+      const calendar = await get().ensureCalendar(true);
+      const todayDate = DateOnly.parse(calendar.today);
+      if (!todayDate || !recipeId) throw new Error('A recipe and date are required');
+
+      const mutationId = beginMutation('today_status', calendar.currentWeekStartDate);
+      try {
+        const result = await apiClient.api.schedule.day
+          .byDate(todayDate)
+          .validate.post({ status: 2, recipeId: recipeId as Guid });
+
+        const latestToday = selectTodayState(get());
+        if (
+          result?.data?.mealMarkedCooked &&
+          latestToday.currentRecipe?.id === recipeId &&
+          get().calendar?.today === calendar.today
+        ) {
+          set((state) => ({
+            skipCookedCelebration: false,
+            pinnedCurrentWeek: upsertTodaySlotInPinned(
+              state.pinnedCurrentWeek,
+              calendar.currentWeekStartDate,
+              {
+                date: calendar.today,
+                recipe: latestToday.currentRecipe,
+                status: 2,
+                nonCooking: null,
+                occurrenceId: latestToday.occurrenceId,
+                preparation: latestToday.preparation,
+              },
+              state.acceptedRevision
+            ),
+            ...(state.weekStartDate === calendar.currentWeekStartDate
+              ? {
+                  schedule: updateSlotInDays(state.schedule, {
+                    date: calendar.today,
+                    recipe: latestToday.currentRecipe,
+                    status: 2,
+                    nonCooking: null,
+                    occurrenceId: latestToday.occurrenceId,
+                    preparation: latestToday.preparation,
+                  }),
+                }
+              : {}),
+          }));
+        }
+      } finally {
+        settleMutation(mutationId);
+      }
+    },
+
+    confirmPreparation(outcome) {
+      const state = get();
+      const today = selectTodayState(state);
+      if (
+        !outcome.preparation ||
+        !state.calendar ||
+        outcome.supperDate?.toString() !== state.calendar.today ||
+        String(outcome.occurrenceId) !== today.occurrenceId ||
+        String(outcome.recipeId) !== today.currentRecipe?.id
+      )
+        return;
+
+      const date = state.calendar.today;
+      const weekMonday = state.calendar.currentWeekStartDate;
+      set((latest) => ({
+        skipCookedCelebration: false,
+        pinnedCurrentWeek: upsertTodaySlotInPinned(
+          latest.pinnedCurrentWeek,
+          weekMonday,
+          {
+            date,
+            recipe: today.currentRecipe,
+            status: 2,
+            nonCooking: null,
+            occurrenceId: today.occurrenceId,
+            preparation: outcome.preparation,
+          },
+          latest.acceptedRevision
+        ),
+        ...(latest.weekStartDate === weekMonday
+          ? {
+              schedule: updateSlotInDays(latest.schedule, {
+                date,
+                recipe: today.currentRecipe,
+                status: 2,
+                nonCooking: null,
+                occurrenceId: today.occurrenceId,
+                preparation: outcome.preparation,
+              }),
+            }
+          : {}),
+      }));
+    },
+
+    markOrderedIn(capturedCalendar) {
+      const calendar = capturedCalendar ?? (get().calendarIsFresh() ? get().calendar : null);
+      if (!calendar) {
+        set({ pendingCalendarAction: { kind: 'order_in' } });
+        void get()
+          .ensureCalendar()
+          .then((context) => get().markOrderedIn(context))
+          .catch(() => {});
+        return;
+      }
+      set({ calendarError: null, pendingCalendarAction: null, skipCookedCelebration: false });
+      const currentToday = selectTodayState(get());
+      const nextPlan: NonCookingPlanDto = currentToday.nonCooking ?? {
+        kind: 'order_in',
+        customLabel: null,
+      };
+      if (get().calendar?.today === calendar.today) {
+        set((state) => ({
+          pinnedCurrentWeek: upsertTodaySlotInPinned(
+            state.pinnedCurrentWeek,
+            calendar.currentWeekStartDate,
+            {
+              date: calendar.today,
+              recipe: null,
+              status: 3,
+              nonCooking: nextPlan,
+              occurrenceId: null,
+              preparation: null,
+            },
+            state.acceptedRevision
+          ),
+          ...(state.weekStartDate === calendar.currentWeekStartDate
+            ? {
+                schedule: updateSlotInDays(state.schedule, {
+                  date: calendar.today,
+                  recipe: null,
+                  status: 3,
+                  nonCooking: nextPlan,
+                  occurrenceId: null,
+                  preparation: null,
+                }),
+              }
+            : {}),
+        }));
+      }
+
+      const todayDate = DateOnly.parse(calendar.today);
+      if (!todayDate) return;
+
+      const mutationId = beginMutation('today_status', calendar.currentWeekStartDate);
+      apiClient.api.schedule.day
+        .byDate(todayDate)
+        .validate.post({ status: 3 })
+        .catch((err) => console.error('[weekStore] markOrderedIn failed:', err))
+        .finally(() => settleMutation(mutationId));
+    },
+
+    // ── Grocery & Extra actions ──────────────────────────────────────────────
     reclassifyGroceryItem(normalizedKey, section) {
       set((state) => ({
         groceryItems: state.groceryItems.map((item) =>
@@ -1143,34 +1973,88 @@ export const useWeekStore = create<WeekState>((set, get) => {
     },
 
     // ── applySnapshot ─────────────────────────────────────────────────────────
-    applySnapshot(schedule: ScheduleDays, _echoSeq?: number) {
-      const plannerStore = usePlannerStore.getState();
+    applySnapshot(schedule: ScheduleDays) {
+      if (isStaleRevision(schedule.revision, get().acceptedRevision)) return;
 
-      // Sequence metadata belongs to the originating request, potentially on another
-      // device. Only the local HTTP completion can acknowledge our pending moves.
       const monday = absoluteMonday(schedule.weekStartDate);
       if (!monday) {
         void get().sync();
         return;
       }
-      if (!get().weekStartDate) {
-        const context = readCalendar(schedule.calendar);
-        if (!context || weekOffsetFor(monday, context.referenceWeekStartDate) !== get().weekOffset)
+
+      const incomingCal = readCalendar(schedule.calendar);
+      if (incomingCal) {
+        const currentCal = get().calendar;
+        if (currentCal?.timeZone === incomingCal.timeZone && currentCal.today > incomingCal.today) {
           return;
-        set({ calendar: context, weekStartDate: monday });
+        }
+        if (
+          !currentCal ||
+          (currentCal.timeZone === incomingCal.timeZone && incomingCal.today > currentCal.today)
+        ) {
+          acceptCalendarContext(incomingCal, null, null);
+        }
+      }
+
+      const nextRev = nextRevision(schedule.revision, get().acceptedRevision);
+      set({ acceptedRevision: nextRev });
+
+      const effectiveCal = get().calendar ?? incomingCal;
+      const isCurrentWeek = effectiveCal
+        ? monday === effectiveCal.currentWeekStartDate
+        : get().weekOffset === 0 && monday === get().weekStartDate;
+
+      if (isCurrentWeek) {
+        const currentState = get();
+        const blockedPinned =
+          hasPendingMutationsForWeek(currentState.pendingMutations, monday) ||
+          (monday === currentState.weekStartDate && usePlannerStore.getState().isDragActive);
+        if (!blockedPinned) {
+          const prevTodayStatus = selectTodayState(currentState).status;
+          const todayEntry = effectiveCal
+            ? schedule.days?.find((day) => String(day.date) === effectiveCal.today)
+            : undefined;
+          const nextTodayStatus = todayEntry?.status === 2 ? 2 : todayEntry?.status === 3 ? 3 : 0;
+          set((state) => ({
+            pinnedCurrentWeek: {
+              weekStartDate: monday,
+              status: (schedule.status ?? 0) as 0 | 1 | 2,
+              locked: Boolean(schedule.locked),
+              votingRoundId: schedule.votingRoundId ?? null,
+              days: buildPinnedDays(schedule, state.pinnedCurrentWeek?.days),
+              revision: nextRev,
+            },
+            ...(todayEntry !== undefined
+              ? nextTodayStatus === 2 && prevTodayStatus !== 2
+                ? { skipCookedCelebration: true }
+                : nextTodayStatus !== 2
+                  ? { skipCookedCelebration: false }
+                  : {}
+              : {}),
+          }));
+        }
+      }
+
+      if (!get().weekStartDate) {
+        if (
+          !effectiveCal ||
+          weekOffsetFor(monday, effectiveCal.referenceWeekStartDate) !== get().weekOffset
+        )
+          return;
+        set({ calendar: effectiveCal, weekStartDate: monday });
       }
       if (
         monday !== get().weekStartDate ||
-        weekOffsetFor(monday, get().calendar?.referenceWeekStartDate) !== get().weekOffset
+        (effectiveCal &&
+          weekOffsetFor(monday, effectiveCal.referenceWeekStartDate) !== get().weekOffset)
       )
         return;
 
+      const plannerStore = usePlannerStore.getState();
       const knownGroceries = get().groceryRefresh;
       const incomingGroceries = schedule.groceryRefresh;
       const incomingGroceryState = (schedule.groceryState?.additionalData ??
         schedule.groceryState) as Record<string, boolean> | undefined;
-      // Input digests may repeat after A→B→A, and checks/review acknowledgements
-      // can change within one job. Disputed receipts are read hints, not ordering.
       const disputedGroceries =
         !!knownGroceries &&
         (knownGroceries.version !== incomingGroceries?.version ||
@@ -1180,41 +2064,44 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const disputedExtras =
         JSON.stringify(get().groceryExtras) !== JSON.stringify(schedule.groceryExtras ?? []);
       if (disputedGroceries) {
-        // Retain honest pending/failure feedback if the authoritative read fails,
-        // while keeping later checked amounts and review acknowledgements intact.
         if (incomingGroceries && incomingGroceries.status !== 'current')
           set({ groceryRefresh: incomingGroceries });
       }
 
-      // Another family member's update — only apply when we have no unconfirmed
-      // moves in flight. This replaces the wall-clock window entirely.
-      const hasPendingMoves =
-        plannerStore.localMoveSeq > plannerStore.confirmedMoveSeq || plannerStore.isDragActive;
+      const hasPendingWork =
+        hasPendingMutationsForWeek(get().pendingMutations, monday) || plannerStore.isDragActive;
 
-      // Authoritative status update (always apply)
       const nextStatus = (schedule.status ?? 0) as 0 | 1 | 2;
       const previousRound = get().votingRoundId;
       set({ votingRoundId: schedule.votingRoundId ?? null });
 
-      if (hasPendingMoves) {
-        plannerStore.setDeferredWeekSnapshot(schedule);
-        set({ status: nextStatus, lastSyncedAt: calendarTime.instant() });
+      if (hasPendingWork) {
+        const prevDeferred = get().deferredWeekSnapshot;
+        const incomingRev = readRevision(schedule.revision);
+        const prevDeferredRev = prevDeferred ? readRevision(prevDeferred.revision) : null;
+        const shouldReplaceDeferred =
+          !prevDeferred ||
+          incomingRev === null ||
+          prevDeferredRev === null ||
+          incomingRev >= prevDeferredRev;
+        set({
+          ...(shouldReplaceDeferred ? { deferredWeekSnapshot: schedule } : {}),
+          status: nextStatus,
+          lastSyncedAt: calendarTime.instant(),
+        });
         if (disputedGroceries || disputedExtras) void get().refreshGroceries();
         return;
       }
 
-      if (plannerStore.deferredWeekSnapshot) {
-        plannerStore.setDeferredWeekSnapshot(null);
+      if (get().deferredWeekSnapshot) {
+        set({ deferredWeekSnapshot: null });
       }
 
       const mergedDays = buildScheduleDays(schedule, undefined, get().schedule);
       const prev = get().schedule;
 
-      // Preserve smart-defaults metadata for pending slots that the snapshot does not
-      // have a server-assigned recipe for. Without this, a reconnect strips all
-      // _isPending/_voteCount/_unanimousVote fields, causing visible flicker on the planner.
       const preserved = mergedDays.map((day) => {
-        if (day.recipe || day.status === 3) return day; // persisted recipe or non-cooking plan
+        if (day.recipe || day.status === 3) return day;
         const prevDay = prev.find((p) => p.date === day.date);
         if (
           prevDay?._isPending &&
@@ -1235,7 +2122,6 @@ export const useWeekStore = create<WeekState>((set, get) => {
       set({
         schedule: preserved,
         status: nextStatus,
-
         lastSyncedAt: calendarTime.instant(),
       });
 
@@ -1245,43 +2131,59 @@ export const useWeekStore = create<WeekState>((set, get) => {
     },
 
     // ── applySlotUpdate ───────────────────────────────────────────────────────
-    applySlotUpdate({
-      date,
-      recipe,
-      status,
-      nonCooking,
-      occurrenceId,
-      preparation,
-    }: {
-      date: string;
-      recipe: any;
-      status: number;
-      nonCooking?: NonCookingPlanDto | null;
-      occurrenceId?: string | null;
-      preparation?: import('@/lib/api/generated/models').SupperPreparation | null;
-    }) {
-      const prev = get().schedule;
-      if (prev.length === 0) return;
-      const inCurrentWeek = prev.some((d) => d.date === date);
-      if (!inCurrentWeek) return;
-      const next = prev.map((d) =>
-        d.date === date
-          ? {
-              ...d,
-              recipe: recipe ?? undefined,
-              occurrenceId: (occurrenceId as any) ?? null,
-              preparation: preparation ?? null,
-              status,
-              nonCooking: status === 3 ? (nonCooking ?? null) : null,
-              _isPending: false,
-            }
-          : d
+    applySlotUpdate({ date, recipe, status, nonCooking, occurrenceId, preparation, revision }) {
+      if (isStaleRevision(revision, get().acceptedRevision)) return;
+
+      const state = get();
+      const nextRev = nextRevision(revision, state.acceptedRevision);
+      const prevTodayStatus = selectTodayState(state).status;
+      const today = state.calendar?.today;
+      const isToday = Boolean(today && date === today);
+
+      const inDisplayedWeek = state.schedule.some((d) => String(d.date) === date);
+      const inPinnedWeek = Boolean(
+        state.pinnedCurrentWeek?.days.some((d) => String(d.date) === date)
       );
-      set({ schedule: next });
+
+      let nextPinned = state.pinnedCurrentWeek;
+      if (inPinnedWeek || isToday) {
+        nextPinned = upsertTodaySlotInPinned(
+          state.pinnedCurrentWeek,
+          state.calendar?.currentWeekStartDate ?? state.weekStartDate,
+          { date, recipe, status, nonCooking, occurrenceId, preparation },
+          nextRev
+        );
+      }
+
+      const celebrationPatch = isToday
+        ? status === 2 && prevTodayStatus !== 2
+          ? { skipCookedCelebration: true }
+          : status !== 2
+            ? { skipCookedCelebration: false }
+            : {}
+        : {};
+
+      set({
+        acceptedRevision: nextRev,
+        ...(inDisplayedWeek
+          ? {
+              schedule: updateSlotInDays(state.schedule, {
+                date,
+                recipe,
+                status,
+                nonCooking,
+                occurrenceId,
+                preparation,
+              }),
+            }
+          : {}),
+        ...(nextPinned !== state.pinnedCurrentWeek ? { pinnedCurrentWeek: nextPinned } : {}),
+        ...celebrationPatch,
+      });
     },
 
     // ── applyVoteUpdate ───────────────────────────────────────────────────────
-    applyVoteUpdate({ recipeId, voteCount }: { recipeId: string; voteCount: number }) {
+    applyVoteUpdate({ recipeId, voteCount }) {
       const prev = get().schedule;
       const next = prev.map((d) =>
         d.recipe?.id === recipeId ? { ...d, recipe: { ...d.recipe, voteCount } } : d
@@ -1344,3 +2246,12 @@ export const useWeekStore = create<WeekState>((set, get) => {
     },
   };
 });
+
+export function useTodayPlan(): TodayProjection {
+  return useWeekStore(useShallow(selectTodayState));
+}
+
+if (typeof window !== 'undefined') {
+  (window as any).__weekStore = useWeekStore;
+  (window as any).__selectTodayState = selectTodayState;
+}

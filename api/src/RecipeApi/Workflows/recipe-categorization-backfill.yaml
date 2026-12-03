@@ -1,0 +1,10 @@
+name: recipe-categorization-backfill
+parameters:
+  - cursor?
+  - force?
+tasks:
+  - name: categorize_batch
+    processor: BackfillRecipeCategorization
+    payload:
+      cursor: "{{ cursor }}"
+      force: "{{ force }}"

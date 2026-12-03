@@ -6,6 +6,7 @@ import {
   type ScheduleRecipeDto,
   type GroceryExtraDto,
   type GroceryLineItemDto,
+  type VotingSessionSnapshot,
 } from '../lib/api/generated/models/index';
 import { type FamilyGetResponse_data } from '../lib/api/generated/api/family/index';
 import { MOCK_IDS } from './mock-ids';
@@ -66,11 +67,12 @@ export const builders = {
   }),
 
   deploymentCalendar,
-  scheduleDays: (weekOffset = 0, calendar = deploymentCalendar()) => {
+  scheduleDays: (weekOffset = 0, calendar = deploymentCalendar(), revision = 0) => {
     const monday = new Date(`${calendar.referenceWeekStartDate}T00:00:00Z`);
     monday.setUTCDate(monday.getUTCDate() + 7 * weekOffset);
     return {
       weekOffset,
+      revision,
       calendar,
       weekStartDate: toDateStr(monday),
       locked: false,
@@ -222,6 +224,20 @@ export const builders = {
         base64: 'ZmFrZS1vcmlnaW5hbC0x',
       },
     ],
+    ...overrides,
+  }),
+
+  votingSession: (overrides: Partial<VotingSessionSnapshot> = {}): VotingSessionSnapshot => ({
+    incarnationId: MOCK_IDS.MEMBER_TEST as any,
+    revision: 0,
+    roundId: MOCK_IDS.VOTING_ROUND as any,
+    weekStartDate: null,
+    phase: 'unowned',
+    requiredSlots: null,
+    coveredSlots: null,
+    candidateCount: null,
+    smartDefaults: null,
+    pendingDiscoveryMemberIds: [],
     ...overrides,
   }),
 };

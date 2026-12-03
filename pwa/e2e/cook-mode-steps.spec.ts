@@ -173,23 +173,9 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-    // Seed localStorage with the selected family member before any navigation
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
 
     await setupCommonRoutes(page);
     await originalProjection(page, REALISTIC_RECIPES[MOCK_IDS.RECIPE_SPAGHETTI]);

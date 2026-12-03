@@ -12,7 +12,6 @@ import {
 } from '@/lib/planner/slotAssignment';
 import { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { t, tWithVars } from '@/locales';
-import { useTodayStore } from '@/store/todayStore';
 import { useUiStore } from '@/store/uiStore';
 import { useWeekStore } from '@/store/weekStore';
 
@@ -75,15 +74,12 @@ export function usePlannerReplacementActions({
     observed: (day) => {
       const slot = pendingRecovery?.slot;
       if (!slot) return;
-      const update = {
+      useWeekStore.getState().applySlotUpdate({
         date: slot.date,
         recipe: normalizeScheduleRecipe(day.recipe),
         status: day.status ?? 0,
         nonCooking: day.nonCooking,
-      };
-      useWeekStore.getState().applySlotUpdate(update);
-      if (slot.date === useTodayStore.getState().calendar?.today)
-        useTodayStore.getState().applyServerUpdate(update);
+      });
     },
   });
 

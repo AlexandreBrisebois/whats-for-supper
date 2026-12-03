@@ -12,10 +12,10 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `/browse-all-stack` | `pwa/src/app/(app)/browse-all-stack/page.tsx` | —                                                                                                |
 | `/capture`          | `pwa/src/app/(app)/capture/page.tsx`          | `CaptureWithPdf`                                                                                 |
 | `/discovery`        | `pwa/src/app/(app)/discovery/page.tsx`        | `discoveryStore`, `plannerStore`, `uiStore`, `api/discovery`, `api/quick-votes`, `DiscoveryCard` |
-| `/home`             | `pwa/src/app/(app)/home/page.tsx`             | `api/planner`, `api/server-client`, `DemoGenerationInitializer`                                  |
+| `/home`             | `pwa/src/app/(app)/home/page.tsx`             | `HomeCommandCenter`                                                                              |
 | `/invite`           | `pwa/src/app/(auth)/invite/page.tsx`          | `onboardingStore`                                                                                |
 | `/onboarding`       | `pwa/src/app/(auth)/onboarding/page.tsx`      | `onboardingStore`, `FamilySelector`                                                              |
-| `/planner`          | `pwa/src/app/(app)/planner/page.tsx`          | `plannerStore`, `todayStore`, `weekStore`, `usePlannerDrag`                                      |
+| `/planner`          | `pwa/src/app/(app)/planner/page.tsx`          | `plannerStore`, `weekStore`, `usePlannerDrag`                                                    |
 | `/profile`          | `pwa/src/app/(app)/profile/page.tsx`          | `onboardingStore`, `ContrastSelection`                                                           |
 | `/profile/settings` | `pwa/src/app/(app)/profile/settings/page.tsx` | —                                                                                                |
 | `/recipes`          | `pwa/src/app/(app)/recipes/page.tsx`          | —                                                                                                |
@@ -23,24 +23,23 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 2. PWA Zustand Stores (`pwa/src/store/*.ts`)
 
-| Store File                | Exports                   | API Wrappers                                   |
-| ------------------------- | ------------------------- | ---------------------------------------------- |
-| `browseStackStore.ts`     | `useBrowseStackStore`     | client-local                                   |
-| `captureStore.ts`         | `useCaptureStore`         | `captures.ts`                                  |
-| `demoContextStore.ts`     | `useDemoContextVisit`     | client-local                                   |
-| `discoveryStore.ts`       | `useDiscoveryStore`       | `discovery.ts`                                 |
-| `familyStore.ts`          | `useFamilyStore`          | `aisle-order.ts`, `api-client.ts`, `family.ts` |
-| `featureFlagStore.ts`     | `useFeatureFlagStore`     | `featureFlags.ts`                              |
-| `gotoStore.ts`            | `useGotoStore`            | client-local                                   |
-| `libraryStore.ts`         | `useLibraryStore`         | client-local                                   |
-| `onboardingStore.ts`      | `useOnboardingStore`      | client-local                                   |
-| `pdfCaptureStore.ts`      | `usePdfCaptureStore`      | client-local                                   |
-| `plannerStore.ts`         | `usePlannerStore`         | client-local                                   |
-| `recipeNotesStore.ts`     | `useRecipeNotesStore`     | `recipes.ts`                                   |
-| `searchPromotionStore.ts` | `useSearchPromotionStore` | client-local                                   |
-| `todayStore.ts`           | `useTodayStore`           | `api-client.ts`, `planner.ts`                  |
-| `uiStore.ts`              | `useUiStore`              | client-local                                   |
-| `weekStore.ts`            | `useWeekStore`            | `planner.ts`                                   |
+| Store File                | Exports                   | API Wrappers                                                      |
+| ------------------------- | ------------------------- | ----------------------------------------------------------------- |
+| `browseStackStore.ts`     | `useBrowseStackStore`     | client-local                                                      |
+| `captureStore.ts`         | `useCaptureStore`         | `captures.ts`                                                     |
+| `demoContextStore.ts`     | `useDemoContextVisit`     | client-local                                                      |
+| `discoveryStore.ts`       | `useDiscoveryStore`       | `discovery.ts`                                                    |
+| `familyStore.ts`          | `useFamilyStore`          | `aisle-order.ts`, `api-client.ts`, `demo-session.ts`, `family.ts` |
+| `featureFlagStore.ts`     | `useFeatureFlagStore`     | `featureFlags.ts`                                                 |
+| `gotoStore.ts`            | `useGotoStore`            | client-local                                                      |
+| `libraryStore.ts`         | `useLibraryStore`         | client-local                                                      |
+| `onboardingStore.ts`      | `useOnboardingStore`      | client-local                                                      |
+| `pdfCaptureStore.ts`      | `usePdfCaptureStore`      | client-local                                                      |
+| `plannerStore.ts`         | `usePlannerStore`         | client-local                                                      |
+| `recipeNotesStore.ts`     | `useRecipeNotesStore`     | `recipes.ts`                                                      |
+| `searchPromotionStore.ts` | `useSearchPromotionStore` | client-local                                                      |
+| `uiStore.ts`              | `useUiStore`              | client-local                                                      |
+| `weekStore.ts`            | `useWeekStore`            | `api-client.ts`, `planner.ts`                                     |
 
 ## 3. PWA API Client Wrappers (`pwa/src/lib/api/*.ts`)
 
@@ -62,7 +61,6 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `pwa/src/lib/api/quick-votes.ts`          | `api.settings`                     |
 | `pwa/src/lib/api/recipes.ts`              | `api.recipeImports`, `api.recipes` |
 | `pwa/src/lib/api/schedule.ts`             | `api.schedule`                     |
-| `pwa/src/lib/api/server-client.ts`        | Direct `fetch` / SSR transport     |
 | `pwa/src/lib/api/structured-edit-wire.ts` | Kiota client factory               |
 | `pwa/src/lib/api/supper-servings.ts`      | `api.schedule`                     |
 
@@ -70,8 +68,9 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 | Controller                 | Route Prefix               | Endpoints                  | Injected Services                                                               |
 | -------------------------- | -------------------------- | -------------------------- | ------------------------------------------------------------------------------- |
+| `BootstrapController`      | `/api/bootstrap`           | 1 (GET)                    | `BootstrapService`, `DemoModeOptions`, `RecipeDbContext`                        |
 | `CapturesController`       | `/api/captures`            | 5 (DELETE/GET/POST)        | `CaptureFailureService`                                                         |
-| `DiscoveryController`      | `/api/discovery`           | 4 (GET/POST)               | `DiscoveryService`, `VotingSession`                                             |
+| `DiscoveryController`      | `/api/discovery`           | 3 (GET/POST)               | `DiscoveryService`, `VotingSession`                                             |
 | `FamilyController`         | `/api/family`              | 6 (DELETE/GET/POST/PUT)    | `FamilyService`, `DemoModeOptions`                                              |
 | `FeatureFlagsController`   | `/api/feature-flags`       | 2 (GET/PATCH)              | `FeatureFlagService`                                                            |
 | `FoodsController`          | `/api/foods`               | 1 (PATCH)                  | `HouseholdFoodOverrideStore`                                                    |
@@ -92,19 +91,20 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 5. Backend Domain Service Groups
 
-| Directory                               | Units | Representative Types                                                                                                                                                                          |
-| --------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/src/RecipeApi/Services`            | 118   | `AisleMapper`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection`, `CookingStepRelationshipProducer` (+113 more)                                                  |
-| `api/src/RecipeApi/Services/Agents`     | 3     | `RecipeAgent`, `RecipeHeroAgent`, `WebAcquisitionAgent`                                                                                                                                       |
-| `api/src/RecipeApi/Services/Ai`         | 2     | `AiExceptionHandler`, `GeminiOptions`                                                                                                                                                         |
-| `api/src/RecipeApi/Services/Management` | 10    | `DemoManagementService`, `ManagementArtifactRestoreService`, `ManagementBackupService`, `ManagementDreamingReportService`, `ManagementMaintenanceService` (+5 more)                           |
-| `api/src/RecipeApi/Services/Processors` | 19    | `BackfillRecipeServingsProcessor`, `BackfillVegetarianClassificationProcessor`, `CategorizeIngredientsProcessor`, `CategorizeRecipeProcessor`, `ClassifyRecipeVegetarianProcessor` (+14 more) |
-| `api/src/RecipeApi/Services/Recipes`    | 7     | `RecipeImportAndStatusService`, `RecipeLifecycleService`, `RecipeMapper`, `RecipeMediaService`, `RecipeMutationService` (+2 more)                                                             |
+| Directory                               | Units | Representative Types                                                                                                                                                                              |
+| --------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/src/RecipeApi/Services`            | 121   | `AisleMapper`, `BootstrapService`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection` (+116 more)                                                                     |
+| `api/src/RecipeApi/Services/Agents`     | 3     | `RecipeAgent`, `RecipeHeroAgent`, `WebAcquisitionAgent`                                                                                                                                           |
+| `api/src/RecipeApi/Services/Ai`         | 2     | `AiExceptionHandler`, `GeminiOptions`                                                                                                                                                             |
+| `api/src/RecipeApi/Services/Management` | 10    | `DemoManagementService`, `ManagementArtifactRestoreService`, `ManagementBackupService`, `ManagementDreamingReportService`, `ManagementMaintenanceService` (+5 more)                               |
+| `api/src/RecipeApi/Services/Processors` | 20    | `BackfillRecipeCategorizationProcessor`, `BackfillRecipeServingsProcessor`, `BackfillVegetarianClassificationProcessor`, `CategorizeIngredientsProcessor`, `CategorizeRecipeProcessor` (+15 more) |
+| `api/src/RecipeApi/Services/Recipes`    | 7     | `RecipeImportAndStatusService`, `RecipeLifecycleService`, `RecipeMapper`, `RecipeMediaService`, `RecipeMutationService` (+2 more)                                                                 |
 
 ## 6. YAML Workflows (`api/src/RecipeApi/Workflows/*.yaml`)
 
 | Workflow                             | Parameters                                         | Processor Chain                                                                                                                                                                                                                             |
 | ------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `categorize-recipe`                  | `recipeId`                                         | `CategorizeRecipe`                                                                                                                                                                                                                          |
 | `classify-recipe-vegetarian`         | `recipeId`                                         | `ClassifyRecipeVegetarian`                                                                                                                                                                                                                  |
 | `db-backup`                          | —                                                  | `BackupDatabase`                                                                                                                                                                                                                            |
 | `db-disaster-recovery`               | —                                                  | `DisasterRecovery`                                                                                                                                                                                                                          |
@@ -115,6 +115,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `goto-synthesis`                     | `recipeId`, `description`                          | `SynthesizeRecipe` → `GenerateHero` → `SyncRecipe` → `CategorizeIngredients` → `CategorizeRecipe` → `RecipeReady` → `QueueRecipeSearchIndex`                                                                                                |
 | `index-recipe-search`                | `recipeId`, `fingerprint`                          | `IndexRecipeSearch`                                                                                                                                                                                                                         |
 | `recategorize-ingredients`           | `recipeId`                                         | `CategorizeIngredients` → `RecipeReady`                                                                                                                                                                                                     |
+| `recipe-categorization-backfill`     | `cursor?`, `force?`                                | `BackfillRecipeCategorization`                                                                                                                                                                                                              |
 | `recipe-description-regeneration`    | `recipeId`                                         | `GenerateDescription` → `SyncRecipe` → `CategorizeRecipe`                                                                                                                                                                                   |
 | `recipe-hero-regeneration`           | `recipeId`                                         | `GenerateHero`                                                                                                                                                                                                                              |
 | `recipe-import`                      | `recipeId`, `repairReasons?`, `repairNote?`        | `ConvertPdf` → `ExtractRecipe` → `GenerateHero` → `SyncRecipe` → `CategorizeIngredients` → `CategorizeRecipe` → `RecipeReady` → `CompleteRecipeImportReport` → `QueueRecipeSearchIndex`                                                     |
@@ -149,6 +150,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `recipe_votes`                          | table | `family_members`, `recipes` |
 | `recipes`                               | table | `family_members`            |
 | `recovery_publication`                  | table | root                        |
+| `schedule_revision_state`               | table | root                        |
 | `supper_servings`                       | table | root                        |
 | `voting_round_state`                    | table | root                        |
 | `weekly_household_interest`             | table | `recipes`                   |

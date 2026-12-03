@@ -90,6 +90,7 @@ public class SseEventContractTests
             CoveredSlots = 1,
             CandidateCount = 5,
             SmartDefaults = defaultsDto,
+            PendingDiscoveryMemberIds = [],
         };
         var groceryRow = new GroceryLineItemDto("Milk", "milk", "Dairy & Eggs", 1.0, "L", [recipeId])
         {
@@ -116,11 +117,11 @@ public class SseEventContractTests
             (nameof(IScheduleEventPublisher.PublishSlotUpdatedAsync),
                 p => p.PublishSlotUpdatedAsync(weekStart, recipeDto, 1, nonCooking: nonCookingDto, occurrenceId: occurrenceId),
                 "slot_updated",
-                ["date", "recipe", "status", "nonCooking", "occurrenceId"]),
+                ["date", "recipe", "status", "nonCooking", "occurrenceId", "revision"]),
             (nameof(IScheduleEventPublisher.PublishWeekUpdatedAsync),
-                p => p.PublishWeekUpdatedAsync(scheduleDto, echoSeq: 3),
+                p => p.PublishWeekUpdatedAsync(scheduleDto),
                 "week_updated",
-                ["schedule", "echoSeq"]),
+                ["schedule"]),
             (nameof(IScheduleEventPublisher.PublishVotingSessionUpdatedAsync),
                 p => p.PublishVotingSessionUpdatedAsync(sessionDto),
                 "voting_session_updated",

@@ -588,7 +588,7 @@ API demo mode SHALL prevent outgoing chat/streaming, query/document embedding an
 
 ### Requirement: Refuse unavailable AI actions before accepting private content
 
-Demo AI capture, contextual reimport, bulk import, failed-capture retry, original-photo regeneration and hero generation SHALL return 403 with status, code DEMO_AI_UNAVAILABLE and an explanatory message before processing a request body or changing household facts/assets. UI entry SHALL explain the restriction before private file selection/upload and offer prepared recipes or return navigation.
+Demo AI capture, contextual reimport, bulk import, failed-capture retry, original-photo regeneration and hero generation SHALL return 403 with `DEMO_AI_UNAVAILABLE` before parsing a body or changing household state. UI entry SHALL explain the restriction before private upload and offer prepared recipes or return navigation. Inside the app shell, API demo status SHALL come from `GET /api/bootstrap` (`GET /api/health` only as fallback or retry).
 
 #### Scenario: Direct capture or generation request
 
@@ -599,6 +599,11 @@ Demo AI capture, contextual reimport, bulk import, failed-capture retry, origina
 
 - **WHEN** a visitor browses original PDF/images and prepared heroes, edits ordinary recipe facts, votes, saves a plan, checks groceries/extras or cooks
 - **THEN** local behavior and existing prepared bytes remain available without a model request
+
+#### Scenario: Restriction established via shell bootstrap
+
+- **WHEN** the authenticated app shell resolves `GET /api/bootstrap` with `demoMode` enabled or disabled
+- **THEN** the browser applies that API demo status without issuing a separate startup `GET /api/health` request
 
 #### Scenario: Restriction unavailable to the browser
 

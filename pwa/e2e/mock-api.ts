@@ -3,6 +3,12 @@ import { applyStructuredEditorPatch } from './structured-editor';
 import { declaredPackageGroceryRows } from './declared-package-grocery';
 import { structuredRecipePatchIsValid } from './structured-content-input';
 import { createGroceryRowState } from './grocery-row-state';
+import {
+  dispatchCustomRouteOverrides,
+  ensureRouteTracker,
+  hasCustomRouteOverrides,
+  runAsDefaultRoutes,
+} from './fixtures';
 import { type Page, type Route } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import type { CalendarContext } from '../src/lib/deployment-calendar';
@@ -132,6 +138,7 @@ export async function mockFeatureFlags(
   page: Page,
   initialFlags: FeatureFlagDto[] = []
 ): Promise<void> {
+  ensureRouteTracker(page);
   const definitions = new Map(
     initialFlags.filter((flag) => flag.key).map((flag) => [flag.key as string, { ...flag }])
   );
@@ -257,6 +264,8 @@ export async function setupCommonRoutes(
   recoveryOptions: {
     structuredEditor?: RecipeDto;
     busy?: boolean;
+    bootstrapBusy?: boolean;
+    bootstrapStatus?: 401 | 503;
     recoveryDestination?: () => {
       version: number;
       revision: string;
@@ -288,3089 +297,3396 @@ export async function setupCommonRoutes(
     };
   } = {}
 ) {
-  let searchStatusState = {
-    totalReadyRecipes: recoveryOptions.searchStatus?.totalReadyRecipes ?? 145,
-    searchableRecipes: recoveryOptions.searchStatus?.searchableRecipes ?? 142,
-    enrichedRecipes: recoveryOptions.searchStatus?.enrichedRecipes ?? 139,
-    activeIndexingJobs: recoveryOptions.searchStatus?.activeIndexingJobs ?? 0,
-    demoMode: recoveryOptions.searchStatus?.demoMode ?? Boolean(recoveryOptions.demoMode),
-  };
-  let gotoItems: any[] = [];
-  const browseRecipes = [
-    builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, isReady: true, isDiscoverable: true }),
-    builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, isReady: true, isDiscoverable: false }),
-    builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, isReady: true, isDiscoverable: true }),
-  ];
-  const searchContinuations = new Map<
-    string,
-    { fingerprint: string; ids: string[]; filters: any; searchMode: string }
-  >();
-  let searchSequence = 0;
-  const generation = () =>
-    recoveryOptions.demoMode
-      ? (recoveryOptions.demoGeneration?.() ?? '00000000-0000-0000-0000-000000000000')
-      : undefined;
-  const fulfill = (route: Route, options: Parameters<Route['fulfill']>[0]) =>
-    route.fulfill({
-      ...options,
-      headers: {
-        ...options?.headers,
-        ...(generation() ? { 'X-Demo-Generation': generation()! } : {}),
-      },
-    });
-  const scheduleEntries = new Map<
-    string,
-    { recipe: ScheduleRecipeDto | null; status: number; nonCooking?: any; preparation?: any }
-  >();
-  const entryIds = new WeakMap<object, number>();
-  let entrySequence = 0;
-  const removalToken = (date: string, entry: object) => {
-    if (!entryIds.has(entry)) entryIds.set(entry, ++entrySequence);
-    return (
-      'v1.' +
-      createHash('sha256')
-        .update(JSON.stringify({ date, id: entryIds.get(entry), entry }))
-        .digest('base64url')
-    );
-  };
-  const weekStatuses = new Map<string, number>();
-  let roundSequence = 1;
-  let historyGeneration = 1;
-  const recipeUpdates = new Map<string, Partial<RecipeDto>>();
-  const importedShares = new Map<string, RecipeShareBundleDto>();
-  if (recoveryOptions.structuredEditor?.id)
-    recipeUpdates.set(
-      String(recoveryOptions.structuredEditor.id),
-      structuredClone(recoveryOptions.structuredEditor)
-    );
-  const knownServingRecipe = recoveryOptions.supperServings?.knownRecipe;
-  if (knownServingRecipe)
-    recipeUpdates.set(knownServingRecipe.id, {
-      ...recipeUpdates.get(knownServingRecipe.id),
-      servings: knownServingRecipe.basis,
-      ingredients: knownServingRecipe.source?.ingredients ?? [
-        `${knownServingRecipe.quantity} ${knownServingRecipe.unit} ${knownServingRecipe.ingredient}`,
-      ],
-    });
-  let activeRoundId: string = MOCK_IDS.VOTING_ROUND;
-  let activeRoundWeek: string | null = null;
-  const roundIds = new Map<string, string>();
-  const closeReceipts = new Map<string, string>();
-  const requiresIdentity = new Set<string>();
-  const liveVotes = new Map<string, { recipeId: string; vote: number }>();
-  const history = new Map<
-    string,
-    { recipeId: string; week: string; count: number; selected: boolean }
-  >();
-  const scheduleCalendar = calendarContext ?? builders.deploymentCalendar();
-  type MockExtra = {
-    id: string;
-    lineageId: string;
-    name: string;
-    normalizedKey: string;
-    grocerySection: string;
-    checked: boolean;
-    occurrenceWeekStartDate: string;
-    readOnly: boolean;
-    source: string;
-    version: number;
-    removed?: boolean;
-  };
-  const groceryChecks = new Map<string, Record<string, boolean>>();
-  const groceryRows = createGroceryRowState(groceryChecks);
-  const groceryExtras = new Map<string, MockExtra>();
-  const extraSubmissions = new Map<string, { id: string; name: string; week: string }>();
-  const extraHistory: string[] = [];
-  function readReference(url: URL): string | null {
-    const reference =
-      url.searchParams.get('referenceWeekStartDate') ?? scheduleCalendar.referenceWeekStartDate;
-    const date = new Date(`${reference}T00:00:00Z`);
-    return /^\d{4}-\d{2}-\d{2}$/.test(reference) &&
-      Number.isFinite(date.getTime()) &&
-      toDateStr(date) === reference &&
-      date.getUTCDay() === 1
-      ? reference
-      : null;
-  }
-  const addDays = (date: string, days: number) =>
-    toDateStr(new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000));
-  const makeSchedule = (weekOffset: number, reference: string) => {
-    const schedule: ReturnType<typeof builders.scheduleDays> &
-      Pick<ScheduleDays, 'groceryRefresh' | 'groceryItems'> = builders.scheduleDays(weekOffset, {
-      ...scheduleCalendar,
-      referenceWeekStartDate: reference,
-    });
-    schedule.groceryState = { ...(groceryChecks.get(schedule.weekStartDate) ?? {}) };
-    schedule.status = weekStatuses.get(schedule.weekStartDate) ?? 0;
-    schedule.locked = schedule.status === 2;
-    schedule.votingRoundId =
-      roundIds.get(schedule.weekStartDate) ??
-      closeReceipts.get(schedule.weekStartDate) ??
-      (!activeRoundWeek || activeRoundWeek === schedule.weekStartDate ? activeRoundId : null);
-    for (const day of schedule.days) {
-      const entry = scheduleEntries.get(day.date);
-      if (entry)
-        Object.assign(day, entry, {
-          preparation: entry.preparation ?? null,
-          removalToken: removalToken(day.date, entry),
-          occurrenceId: `${MOCK_IDS.SUPPER_OCCURRENCE.slice(0, -6)}${String(entryIds.get(entry)).padStart(6, '0')}`,
-        });
-    }
-    schedule.groceryItems = builders
-      .groceryItems([...new Set(schedule.days.flatMap((day) => day.recipe?.ingredients ?? []))])
-      .map((row) => ({
-        ...row,
-        recipeIds: [
-          ...new Set(
-            schedule.days.flatMap(({ recipe }) =>
-              recipe?.id && recipe.ingredients?.includes(row.displayName) ? [recipe.id] : []
-            )
-          ),
-        ],
-      }));
-    const selectedMonday = addDays(reference, weekOffset * 7);
-    const currentMonday = scheduleCalendar.currentWeekStartDate;
-    (schedule as typeof schedule & { groceryExtras: MockExtra[] }).groceryExtras = [
-      ...groceryExtras.values(),
-    ]
-      .filter((extra) => {
-        if (extra.removed) return false;
-        if (selectedMonday === currentMonday)
-          return extra.occurrenceWeekStartDate === currentMonday;
-        if (selectedMonday > currentMonday)
-          return extra.occurrenceWeekStartDate === currentMonday && !extra.checked;
-        return extra.occurrenceWeekStartDate === selectedMonday;
-      })
-      .map((extra) => ({
-        ...extra,
-        readOnly: selectedMonday < currentMonday,
-      })) as any;
-    return schedule;
-  };
-  let sessionRevision = 0;
-  let convergedRoundId: string | null = null;
-  const readSmartDefaults = (
-    offset: number,
-    reference: string
-  ): Omit<SmartDefaultsDto, 'weekStartDate'> & { weekStartDate: string } => {
-    const schedule = makeSchedule(offset, reference);
-    const selected = new Set(
-      schedule.days.flatMap((day) => (day.recipe?.id ? [day.recipe.id] : []))
-    );
-    const counts = new Map<string, number>();
-    for (const vote of liveVotes.values()) {
-      if (vote.vote === 1) counts.set(vote.recipeId, (counts.get(vote.recipeId) ?? 0) + 1);
-    }
-    const threshold = Math.floor(familyMembers.length / 2) + 1;
-    const candidates = [...counts].filter(([id, count]) => count >= threshold && !selected.has(id));
-    candidates.sort(
-      (left, right) =>
-        Number(right[1] === familyMembers.length) - Number(left[1] === familyMembers.length)
-    );
-    const empty = schedule.days.flatMap((day, dayIndex) =>
-      scheduleEntries.has(day.date) ? [] : [dayIndex]
-    );
-    return {
-      weekOffset: offset,
-      weekStartDate: schedule.weekStartDate,
-      familySize: familyMembers.length,
-      consensusThreshold: threshold,
-      consensusRecipesCount: candidates.length,
-      preSelectedRecipes: candidates.slice(0, empty.length).map(([recipeId, voteCount], index) => ({
-        dayIndex: empty[index],
-        recipeId,
-        name: REALISTIC_RECIPES[recipeId]?.name ?? builders.recipe({ id: recipeId }).name,
-        voteCount,
-        unanimousVote: voteCount === familyMembers.length,
-        isLocked: false,
-      })),
-      openSlots: empty.slice(candidates.length).map((dayIndex) => ({ dayIndex })),
+  return runAsDefaultRoutes(page, async () => {
+    let searchStatusState = {
+      totalReadyRecipes: recoveryOptions.searchStatus?.totalReadyRecipes ?? 145,
+      searchableRecipes: recoveryOptions.searchStatus?.searchableRecipes ?? 142,
+      enrichedRecipes: recoveryOptions.searchStatus?.enrichedRecipes ?? 139,
+      activeIndexingJobs: recoveryOptions.searchStatus?.activeIndexingJobs ?? 0,
+      demoMode: recoveryOptions.searchStatus?.demoMode ?? Boolean(recoveryOptions.demoMode),
     };
-  };
-  const readSession = (): Omit<VotingSessionSnapshot, 'weekStartDate' | 'smartDefaults'> & {
-    weekStartDate: string | null;
-    smartDefaults: ReturnType<typeof readSmartDefaults> | null;
-  } => {
-    if (!activeRoundWeek)
+    let gotoItems: any[] = [];
+    const browseRecipes = [
+      builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, isReady: true, isDiscoverable: true }),
+      builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, isReady: true, isDiscoverable: false }),
+      builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, isReady: true, isDiscoverable: true }),
+    ];
+    const searchContinuations = new Map<
+      string,
+      { fingerprint: string; ids: string[]; filters: any; searchMode: string }
+    >();
+    let searchSequence = 0;
+    const generation = () =>
+      recoveryOptions.demoMode
+        ? (recoveryOptions.demoGeneration?.() ?? '00000000-0000-0000-0000-000000000000')
+        : undefined;
+    const fulfill = (route: Route, options: Parameters<Route['fulfill']>[0]) =>
+      route.fulfill({
+        ...options,
+        headers: {
+          ...options?.headers,
+          ...(generation() ? { 'X-Demo-Generation': generation()! } : {}),
+        },
+      });
+    const scheduleEntries = new Map<
+      string,
+      { recipe: ScheduleRecipeDto | null; status: number; nonCooking?: any; preparation?: any }
+    >();
+    const entryIds = new WeakMap<object, number>();
+    let entrySequence = 0;
+    const removalToken = (date: string, entry: object) => {
+      if (!entryIds.has(entry)) entryIds.set(entry, ++entrySequence);
+      return (
+        'v1.' +
+        createHash('sha256')
+          .update(JSON.stringify({ date, id: entryIds.get(entry), entry }))
+          .digest('base64url')
+      );
+    };
+    const weekStatuses = new Map<string, number>();
+    let roundSequence = 1;
+    let historyGeneration = 1;
+    const recipeUpdates = new Map<string, Partial<RecipeDto>>();
+    const importedShares = new Map<string, RecipeShareBundleDto>();
+    if (recoveryOptions.structuredEditor?.id)
+      recipeUpdates.set(
+        String(recoveryOptions.structuredEditor.id),
+        structuredClone(recoveryOptions.structuredEditor)
+      );
+    const knownServingRecipe = recoveryOptions.supperServings?.knownRecipe;
+    if (knownServingRecipe)
+      recipeUpdates.set(knownServingRecipe.id, {
+        ...recipeUpdates.get(knownServingRecipe.id),
+        servings: knownServingRecipe.basis,
+        ingredients: knownServingRecipe.source?.ingredients ?? [
+          `${knownServingRecipe.quantity} ${knownServingRecipe.unit} ${knownServingRecipe.ingredient}`,
+        ],
+      });
+    let activeRoundId: string = MOCK_IDS.VOTING_ROUND;
+    let activeRoundWeek: string | null = null;
+    const roundIds = new Map<string, string>();
+    const closeReceipts = new Map<string, string>();
+    const requiresIdentity = new Set<string>();
+    const liveVotes = new Map<string, { recipeId: string; vote: number }>();
+    const history = new Map<
+      string,
+      { recipeId: string; week: string; count: number; selected: boolean }
+    >();
+    const scheduleCalendar = calendarContext ?? builders.deploymentCalendar();
+    type MockExtra = {
+      id: string;
+      lineageId: string;
+      name: string;
+      normalizedKey: string;
+      grocerySection: string;
+      checked: boolean;
+      occurrenceWeekStartDate: string;
+      readOnly: boolean;
+      source: string;
+      version: number;
+      removed?: boolean;
+    };
+    const groceryChecks = new Map<string, Record<string, boolean>>();
+    const groceryRows = createGroceryRowState(groceryChecks);
+    const groceryExtras = new Map<string, MockExtra>();
+    const extraSubmissions = new Map<string, { id: string; name: string; week: string }>();
+    const extraHistory: string[] = [];
+    function readReference(url: URL): string | null {
+      const reference =
+        url.searchParams.get('referenceWeekStartDate') ?? scheduleCalendar.referenceWeekStartDate;
+      const date = new Date(`${reference}T00:00:00Z`);
+      return /^\d{4}-\d{2}-\d{2}$/.test(reference) &&
+        Number.isFinite(date.getTime()) &&
+        toDateStr(date) === reference &&
+        date.getUTCDay() === 1
+        ? reference
+        : null;
+    }
+    const addDays = (date: string, days: number) =>
+      toDateStr(new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000));
+    let scheduleRevision = 0;
+    const makeSchedule = (weekOffset: number, reference: string) => {
+      const schedule: ReturnType<typeof builders.scheduleDays> &
+        Pick<ScheduleDays, 'groceryRefresh' | 'groceryItems'> = builders.scheduleDays(
+        weekOffset,
+        {
+          ...scheduleCalendar,
+          referenceWeekStartDate: reference,
+        },
+        scheduleRevision
+      );
+      schedule.groceryState = { ...(groceryChecks.get(schedule.weekStartDate) ?? {}) };
+      schedule.status = weekStatuses.get(schedule.weekStartDate) ?? 0;
+      schedule.locked = schedule.status === 2;
+      schedule.votingRoundId =
+        roundIds.get(schedule.weekStartDate) ??
+        closeReceipts.get(schedule.weekStartDate) ??
+        (!activeRoundWeek || activeRoundWeek === schedule.weekStartDate ? activeRoundId : null);
+      for (const day of schedule.days) {
+        const entry = scheduleEntries.get(day.date);
+        if (entry)
+          Object.assign(day, entry, {
+            preparation: entry.preparation ?? null,
+            removalToken: removalToken(day.date, entry),
+            occurrenceId: `${MOCK_IDS.SUPPER_OCCURRENCE.slice(0, -6)}${String(entryIds.get(entry)).padStart(6, '0')}`,
+          });
+      }
+      schedule.groceryItems = builders
+        .groceryItems([...new Set(schedule.days.flatMap((day) => day.recipe?.ingredients ?? []))])
+        .map((row) => ({
+          ...row,
+          recipeIds: [
+            ...new Set(
+              schedule.days.flatMap(({ recipe }) =>
+                recipe?.id && recipe.ingredients?.includes(row.displayName) ? [recipe.id] : []
+              )
+            ),
+          ],
+        }));
+      const selectedMonday = addDays(reference, weekOffset * 7);
+      const currentMonday = scheduleCalendar.currentWeekStartDate;
+      (schedule as typeof schedule & { groceryExtras: MockExtra[] }).groceryExtras = [
+        ...groceryExtras.values(),
+      ]
+        .filter((extra) => {
+          if (extra.removed) return false;
+          if (selectedMonday === currentMonday)
+            return extra.occurrenceWeekStartDate === currentMonday;
+          if (selectedMonday > currentMonday)
+            return extra.occurrenceWeekStartDate === currentMonday && !extra.checked;
+          return extra.occurrenceWeekStartDate === selectedMonday;
+        })
+        .map((extra) => ({
+          ...extra,
+          readOnly: selectedMonday < currentMonday,
+        })) as any;
+      return schedule;
+    };
+    let sessionRevision = 0;
+    let convergedRoundId: string | null = null;
+    const readSmartDefaults = (
+      offset: number,
+      reference: string
+    ): Omit<SmartDefaultsDto, 'weekStartDate'> & { weekStartDate: string } => {
+      const schedule = makeSchedule(offset, reference);
+      const selected = new Set(
+        schedule.days.flatMap((day) => (day.recipe?.id ? [day.recipe.id] : []))
+      );
+      const counts = new Map<string, number>();
+      for (const vote of liveVotes.values()) {
+        if (vote.vote === 1) counts.set(vote.recipeId, (counts.get(vote.recipeId) ?? 0) + 1);
+      }
+      const threshold = Math.floor(familyMembers.length / 2) + 1;
+      const candidates = [...counts].filter(
+        ([id, count]) => count >= threshold && !selected.has(id)
+      );
+      candidates.sort(
+        (left, right) =>
+          Number(right[1] === familyMembers.length) - Number(left[1] === familyMembers.length)
+      );
+      const empty = schedule.days.flatMap((day, dayIndex) =>
+        scheduleEntries.has(day.date) ? [] : [dayIndex]
+      );
+      return {
+        weekOffset: offset,
+        weekStartDate: schedule.weekStartDate,
+        familySize: familyMembers.length,
+        consensusThreshold: threshold,
+        consensusRecipesCount: candidates.length,
+        preSelectedRecipes: candidates
+          .slice(0, empty.length)
+          .map(([recipeId, voteCount], index) => ({
+            dayIndex: empty[index],
+            recipeId,
+            name: REALISTIC_RECIPES[recipeId]?.name ?? builders.recipe({ id: recipeId }).name,
+            voteCount,
+            unanimousVote: voteCount === familyMembers.length,
+            isLocked: false,
+          })),
+        openSlots: empty.slice(candidates.length).map((dayIndex) => ({ dayIndex })),
+      };
+    };
+    const computePendingDiscoveryMemberIds = (phase: string): string[] => {
+      if (phase !== 'collecting') return [];
+      const weekStart = scheduleCalendar.currentWeekStartDate;
+      const weekEnd = addDays(weekStart, 6);
+      const scheduledRecipeIds = new Set<string>();
+      for (const [date, entry] of scheduleEntries.entries()) {
+        if (date >= weekStart && date <= weekEnd && entry.recipe?.id && entry.status !== 3) {
+          scheduledRecipeIds.add(entry.recipe.id.toLowerCase());
+        }
+      }
+      const eligibleRecipes = browseRecipes.filter(
+        (r) => r.isReady && r.isDiscoverable && r.id && !scheduledRecipeIds.has(r.id.toLowerCase())
+      );
+      if (eligibleRecipes.length === 0) return [];
+      return familyMembers
+        .filter((member) => {
+          const memberId = member.id;
+          if (!memberId) return false;
+          return eligibleRecipes.some(
+            (recipe) =>
+              !liveVotes.has(`${recipe.id}:${memberId}`) &&
+              !liveVotes.has(`${recipe.id}:${memberId.toLowerCase()}`)
+          );
+        })
+        .map((member) => member.id!)
+        .filter(Boolean);
+    };
+    const readSession = (): Omit<VotingSessionSnapshot, 'weekStartDate' | 'smartDefaults'> & {
+      weekStartDate: string | null;
+      smartDefaults: ReturnType<typeof readSmartDefaults> | null;
+      pendingDiscoveryMemberIds: string[];
+    } => {
+      if (!activeRoundWeek)
+        return {
+          incarnationId: MOCK_IDS.MEMBER_TEST,
+          revision: sessionRevision,
+          roundId: activeRoundId,
+          weekStartDate: null,
+          phase: 'unowned',
+          requiredSlots: null,
+          coveredSlots: null,
+          candidateCount: null,
+          smartDefaults: null,
+          pendingDiscoveryMemberIds: [],
+        };
+      const offset = Math.round(
+        (Date.parse(activeRoundWeek) - Date.parse(scheduleCalendar.referenceWeekStartDate)) /
+          (7 * 86400000)
+      );
+      const smartDefaults = readSmartDefaults(offset, scheduleCalendar.referenceWeekStartDate);
+      const requiredSlots = makeSchedule(
+        offset,
+        scheduleCalendar.referenceWeekStartDate
+      ).days.filter((day) => !scheduleEntries.has(day.date)).length;
+      const candidateCount = smartDefaults.consensusRecipesCount ?? 0;
+      if (candidateCount >= requiredSlots) convergedRoundId = activeRoundId;
+      const phase = convergedRoundId === activeRoundId ? 'converged' : 'collecting';
       return {
         incarnationId: MOCK_IDS.MEMBER_TEST,
         revision: sessionRevision,
         roundId: activeRoundId,
-        weekStartDate: null,
-        phase: 'unowned',
-        requiredSlots: null,
-        coveredSlots: null,
-        candidateCount: null,
-        smartDefaults: null,
+        weekStartDate: activeRoundWeek,
+        phase,
+        requiredSlots,
+        coveredSlots: Math.min(requiredSlots, candidateCount),
+        candidateCount,
+        smartDefaults,
+        pendingDiscoveryMemberIds: computePendingDiscoveryMemberIds(phase),
       };
-    const offset = Math.round(
-      (Date.parse(activeRoundWeek) - Date.parse(scheduleCalendar.referenceWeekStartDate)) /
-        (7 * 86400000)
-    );
-    const smartDefaults = readSmartDefaults(offset, scheduleCalendar.referenceWeekStartDate);
-    const requiredSlots = makeSchedule(offset, scheduleCalendar.referenceWeekStartDate).days.filter(
-      (day) => !scheduleEntries.has(day.date)
-    ).length;
-    const candidateCount = smartDefaults.consensusRecipesCount ?? 0;
-    if (candidateCount >= requiredSlots) convergedRoundId = activeRoundId;
-    return {
-      incarnationId: MOCK_IDS.MEMBER_TEST,
-      revision: sessionRevision,
-      roundId: activeRoundId,
-      weekStartDate: activeRoundWeek,
-      phase: convergedRoundId === activeRoundId ? 'converged' : 'collecting',
-      requiredSlots,
-      coveredSlots: Math.min(requiredSlots, candidateCount),
-      candidateCount,
-      smartDefaults,
     };
-  };
-  const droppedNotification = (error: unknown) => {
-    const message =
-      error instanceof Error ? (error.message.split('\n', 1)[0] ?? '').replace(/\.$/, '') : '';
-    return (
-      message ===
-        'page.evaluate: Execution context was destroyed, most likely because of a navigation' ||
-      message === 'page.evaluate: Target page, context or browser has been closed'
-    );
-  };
-  const emitSession = async () => {
-    sessionRevision++;
-    const session = readSession();
-    try {
-      await page.evaluate((snapshot) => {
-        const source = (window as any).__sseSource as EventSource | undefined;
-        source?.dispatchEvent(
-          new MessageEvent('voting_session_updated', {
-            data: JSON.stringify({ type: 'voting_session_updated', session: snapshot }),
-          })
-        );
-      }, session);
-    } catch (error) {
-      // Navigation may drop a post-commit notification; the next session GET
-      // still observes the saved state and revision, as on the real stream.
-      if (!droppedNotification(error)) throw error;
-    }
-  };
-  const emitSchedule = async (weekOffset: number, reference: string) => {
-    const schedule = makeSchedule(weekOffset, reference);
-    servingMock.decorateSchedule(schedule);
-    try {
-      await page.evaluate((schedule) => {
-        const source = (window as any).__sseSource as EventSource | undefined;
-        source?.dispatchEvent(
-          new MessageEvent('week_updated', {
-            data: JSON.stringify({ type: 'week_updated', schedule }),
-          })
-        );
-      }, schedule);
-    } catch (error) {
-      if (!droppedNotification(error)) throw error;
-    }
-    if (!activeRoundWeek || activeRoundWeek === addDays(reference, weekOffset * 7))
-      await emitSession();
-  };
-  const emitExtras = async () => {
-    const weekStartDate = scheduleCalendar.currentWeekStartDate;
-    const visible = [...groceryExtras.values()].filter((extra) => !extra.removed);
-    await page.evaluate(
-      ({ week, extras }) => {
-        const source = (window as any).__sseSource as EventSource | undefined;
-        source?.dispatchEvent(
-          new MessageEvent('grocery_extras_updated', {
-            data: JSON.stringify({
-              type: 'grocery_extras_updated',
-              weekStartDate: week,
-              groceryExtras: extras,
-            }),
-          })
-        );
-      },
-      { week: weekStartDate, extras: visible }
-    );
-  };
-  let activeImportIssue: RecipeImportIssueDto | null =
-    recoveryOptions.structuredEditor?.importIssue ?? null;
-  let activeImportId: string | null = null;
-  let importStatusReads = 0;
-
-  await mockFeatureFlags(page);
-
-  // Stateful family creation: POST 201 is visible in subsequent GETs.
-  const familyMembers = [
-    builders.familyMember({ name: 'Alex' }),
-    builders.familyMember({ id: MOCK_IDS.MEMBER_JORDAN, name: 'Jordan' }),
-  ];
-  let createdMemberCount = 0;
-  // GET /api/family
-  await page.route('**/api/family', async (route) => {
-    if (route.request().method() === 'GET') {
-      await fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: familyMembers,
-        }),
-      });
-    } else if (route.request().method() === 'POST') {
-      const body = route.request().postDataJSON() as { name: string };
-      const trimmed = (body.name || '').trim();
-      if (!trimmed)
-        return fulfill(route, {
-          status: 400,
-          json: { message: 'Family member name must not be empty.' },
-        });
-      const normalized = trimmed.toLowerCase();
-      const duplicate = familyMembers.some(
-        (m) => (m.name ?? '').trim().toLowerCase() === normalized
+    const droppedNotification = (error: unknown) => {
+      const message =
+        error instanceof Error ? (error.message.split('\n', 1)[0] ?? '').replace(/\.$/, '') : '';
+      return (
+        message ===
+          'page.evaluate: Execution context was destroyed, most likely because of a navigation' ||
+        message === 'page.evaluate: Target page, context or browser has been closed'
       );
-      if (duplicate) {
+    };
+    const emitSession = async () => {
+      sessionRevision++;
+      const session = readSession();
+      try {
+        await page.evaluate((snapshot) => {
+          const source = (window as any).__sseSource as EventSource | undefined;
+          source?.dispatchEvent(
+            new MessageEvent('voting_session_updated', {
+              data: JSON.stringify({ type: 'voting_session_updated', session: snapshot }),
+            })
+          );
+        }, session);
+      } catch (error) {
+        // Navigation may drop a post-commit notification; the next session GET
+        // still observes the saved state and revision, as on the real stream.
+        if (!droppedNotification(error)) throw error;
+      }
+    };
+    const emitSchedule = async (weekOffset: number, reference: string) => {
+      const schedule = makeSchedule(weekOffset, reference);
+      servingMock.decorateSchedule(schedule);
+      try {
+        await page.evaluate((schedule) => {
+          const source = (window as any).__sseSource as EventSource | undefined;
+          source?.dispatchEvent(
+            new MessageEvent('week_updated', {
+              data: JSON.stringify({ type: 'week_updated', schedule }),
+            })
+          );
+        }, schedule);
+      } catch (error) {
+        if (!droppedNotification(error)) throw error;
+      }
+      if (!activeRoundWeek || activeRoundWeek === addDays(reference, weekOffset * 7))
+        await emitSession();
+    };
+    const emitExtras = async () => {
+      const weekStartDate = scheduleCalendar.currentWeekStartDate;
+      const visible = [...groceryExtras.values()].filter((extra) => !extra.removed);
+      await page.evaluate(
+        ({ week, extras }) => {
+          const source = (window as any).__sseSource as EventSource | undefined;
+          source?.dispatchEvent(
+            new MessageEvent('grocery_extras_updated', {
+              data: JSON.stringify({
+                type: 'grocery_extras_updated',
+                weekStartDate: week,
+                groceryExtras: extras,
+              }),
+            })
+          );
+        },
+        { week: weekStartDate, extras: visible }
+      );
+    };
+    let activeImportIssue: RecipeImportIssueDto | null =
+      recoveryOptions.structuredEditor?.importIssue ?? null;
+    let activeImportId: string | null = null;
+    let importStatusReads = 0;
+
+    await mockFeatureFlags(page);
+
+    // Stateful family creation: POST 201 is visible in subsequent GETs.
+    const familyMembers = [
+      builders.familyMember({ name: 'Alex' }),
+      builders.familyMember({ id: MOCK_IDS.MEMBER_JORDAN, name: 'Jordan' }),
+    ];
+    let createdMemberCount = 0;
+    // GET /api/family
+    await page.route('**/api/family', async (route) => {
+      if (route.request().method() === 'GET') {
         await fulfill(route, {
-          status: 409,
+          status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
-            status: 409,
-            message: 'A family member with this name already exists.',
+            data: familyMembers,
           }),
         });
-        return;
-      }
-      // Deterministic distinct GUIDs based on the shared test-member namespace.
-      const id =
-        MOCK_IDS.MEMBER_TEST.slice(0, -12) +
-        String(Number(MOCK_IDS.MEMBER_TEST.slice(-12)) + createdMemberCount++).padStart(12, '0');
-      const member = builders.familyMember({
-        id,
-        name: trimmed,
-        preferredLanguage: null,
-      });
-      familyMembers.push(member);
-      await servingMock.membershipChanged();
-      await fulfill(route, {
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({ data: member }),
-      });
-    } else {
-      await route.fallback();
-    }
-  });
-
-  // GET /api/family/me - Dynamic based on cookie
-  await page.route('**/api/family/me', async (route) => {
-    const cookies = await page.context().cookies();
-    const cookie = cookies.find((c) => c.name === 'x-family-member-id');
-    const memberId = cookie?.value || MOCK_IDS.MEMBER_ALEX;
-    const member = familyMembers.find(
-      (candidate) => (candidate.id ?? '').toLowerCase() === memberId.toLowerCase()
-    );
-
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' },
-      body: JSON.stringify({ data: member ?? builders.familyMember({ id: memberId }) }),
-    });
-  });
-
-  // PUT /api/family/{id}/preferences
-  await page.route('**/api/family/*/preferences', async (route) => {
-    if (route.request().method() === 'PUT') {
-      const body = route.request().postDataJSON() as {
-        browseViewMode?: string | null;
-        preferredLanguage?: string | null;
-        cookingViewMode?: string | null;
-        contrastMode?: string | null;
-      } | null;
-      const id = new URL(route.request().url()).pathname.split('/').at(-2);
-      const current = familyMembers.find(
-        (member) => (member.id ?? '').toLowerCase() === (id ?? '').toLowerCase()
-      );
-      if (!current) {
-        await fulfill(route, { status: 404 });
-        return;
-      }
-
-      const normalizedBrowse =
-        typeof body?.browseViewMode === 'string' && body.browseViewMode.length > 0
-          ? body.browseViewMode.trim().toLowerCase()
-          : null;
-      const normalizedLang =
-        typeof body?.preferredLanguage === 'string' && body.preferredLanguage.length > 0
-          ? body.preferredLanguage.trim().toLowerCase()
-          : null;
-      const normalizedCooking =
-        typeof body?.cookingViewMode === 'string' && body.cookingViewMode.length > 0
-          ? body.cookingViewMode.trim().toLowerCase()
-          : null;
-      const normalizedContrast =
-        typeof body?.contrastMode === 'string' && body.contrastMode.length > 0
-          ? body.contrastMode.trim().toLowerCase()
-          : null;
-
-      const browseInvalid =
-        typeof body?.browseViewMode === 'string' &&
-        body.browseViewMode.length > 0 &&
-        normalizedBrowse !== 'stack' &&
-        normalizedBrowse !== 'list';
-      const langInvalid =
-        typeof body?.preferredLanguage === 'string' &&
-        body.preferredLanguage.length > 0 &&
-        normalizedLang !== 'en' &&
-        normalizedLang !== 'fr';
-      const cookingInvalid =
-        typeof body?.cookingViewMode === 'string' &&
-        body.cookingViewMode.length > 0 &&
-        normalizedCooking !== 'step-by-step' &&
-        normalizedCooking !== 'all-steps';
-      const contrastInvalid =
-        typeof body?.contrastMode === 'string' &&
-        body.contrastMode.length > 0 &&
-        normalizedContrast !== 'standard' &&
-        normalizedContrast !== 'high';
-      const noneSupplied =
-        !normalizedBrowse && !normalizedLang && !normalizedCooking && !normalizedContrast;
-
-      if (browseInvalid || langInvalid || cookingInvalid || contrastInvalid || noneSupplied) {
-        await fulfill(route, {
-          status: 400,
-          contentType: 'application/json',
-          body: JSON.stringify({ error: 'The supplied preference value is invalid.' }),
-        });
-        return;
-      }
-
-      const updated = {
-        ...current,
-        ...(normalizedBrowse ? { browseViewMode: normalizedBrowse as 'stack' | 'list' } : {}),
-        ...(normalizedLang ? { preferredLanguage: normalizedLang as any } : {}),
-        ...(normalizedCooking
-          ? { cookingViewMode: normalizedCooking as 'step-by-step' | 'all-steps' }
-          : {}),
-        ...(normalizedContrast ? { contrastMode: normalizedContrast as 'standard' | 'high' } : {}),
-        updatedAt: new Date(),
-      };
-      Object.assign(current, updated);
-      await fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: updated,
-        }),
-      });
-    } else {
-      await route.continue();
-    }
-  });
-
-  // PUT /api/family/{id} and DELETE /api/family/{id}
-  await page.route('**/api/family/*', async (route) => {
-    if (route.request().method() === 'PUT') {
-      await fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ data: builders.familyMember() }),
-      });
-    } else if (route.request().method() === 'DELETE') {
-      const id = new URL(route.request().url()).pathname.split('/')[3];
-      const index = familyMembers.findIndex((member) => member.id === id);
-      if (index < 0) return fulfill(route, { status: 404 });
-      familyMembers.splice(index, 1);
-      await servingMock.membershipChanged();
-      await fulfill(route, { status: 204 });
-    } else if (route.request().method() === 'GET') {
-      await fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ data: builders.familyMember() }),
-      });
-    } else {
-      await route.continue();
-    }
-  });
-
-  // GET /api/discovery/categories
-  await page.route('**/api/discovery/categories', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: ['Italian', 'Asian', 'Mexican'] }),
-    });
-  });
-
-  // GET /api/discovery
-  await page.route('**/api/discovery', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: [] }),
-    });
-  });
-
-  await page.route('**/api/discovery/session', async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    await fulfill(route, { json: { data: readSession() } });
-  });
-
-  // POST /api/discovery/{id}/vote
-  await page.route('**/api/discovery/*/vote', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const recipeId = new URL(route.request().url()).pathname.split('/')[3] ?? '';
-    const member = route.request().headers()['x-family-member-id'] ?? MOCK_IDS.MEMBER_ALEX;
-    liveVotes.set(`${recipeId}:${member}`, { recipeId, vote: route.request().postDataJSON().vote });
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { message: 'Vote recorded' } }),
-    });
-    await emitSession();
-  });
-
-  const readFamilyCount = () => familyMembers.length;
-  const servingMock = await mockSupperServings(page, makeSchedule, {
-    rowState: groceryRows,
-    ...recoveryOptions.supperServings,
-    get delayed() {
-      return recoveryOptions.supperServings?.delayed;
-    },
-    get failRefresh() {
-      return recoveryOptions.supperServings?.failRefresh;
-    },
-    readFamilyCount,
-    readRecipe: (id) => builders.recipe({ id, ...recipeUpdates.get(id) }),
-    checkState: {
-      read: (week) => ({ ...(groceryChecks.get(week) ?? {}) }),
-      write: (week, checks) => {
-        groceryChecks.set(week, checks);
-      },
-    },
-  });
-
-  // GET /api/schedule (persisted mock assignments over an empty week) — predicate used to match URLs with query strings (e.g. ?weekOffset=0)
-  await page.route(
-    (url) => url.pathname === '/api/schedule',
-    async (route) => {
-      if (route.request().method() === 'GET') {
-        const url = new URL(route.request().url());
-        const reference = readReference(url);
-        if (!reference)
+      } else if (route.request().method() === 'POST') {
+        const body = route.request().postDataJSON() as { name: string };
+        const trimmed = (body.name || '').trim();
+        if (!trimmed)
           return fulfill(route, {
             status: 400,
-            json: { message: 'referenceWeekStartDate must be a yyyy-MM-dd Monday.' },
+            json: { message: 'Family member name must not be empty.' },
           });
-        const weekOffset = Number(url.searchParams.get('weekOffset') ?? 0);
-        const schedule = makeSchedule(weekOffset, reference);
-        servingMock.decorateSchedule(schedule);
-        await fulfill(route, { json: { data: schedule } });
+        const normalized = trimmed.toLowerCase();
+        const duplicate = familyMembers.some(
+          (m) => (m.name ?? '').trim().toLowerCase() === normalized
+        );
+        if (duplicate) {
+          await fulfill(route, {
+            status: 409,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              status: 409,
+              message: 'A family member with this name already exists.',
+            }),
+          });
+          return;
+        }
+        // Deterministic distinct GUIDs based on the shared test-member namespace.
+        const id =
+          MOCK_IDS.MEMBER_TEST.slice(0, -12) +
+          String(Number(MOCK_IDS.MEMBER_TEST.slice(-12)) + createdMemberCount++).padStart(12, '0');
+        const member = builders.familyMember({
+          id,
+          name: trimmed,
+          preferredLanguage: null,
+        });
+        familyMembers.push(member);
+        await servingMock.membershipChanged();
+        await fulfill(route, {
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: member }),
+        });
+      } else {
+        await route.fallback();
+      }
+    });
+
+    // GET /api/family/me - Dynamic based on cookie
+    await page.route('**/api/family/me', async (route) => {
+      const cookies = await page.context().cookies();
+      const cookie = cookies.find((c) => c.name === 'x-family-member-id');
+      const memberId = cookie?.value || MOCK_IDS.MEMBER_ALEX;
+      const member = familyMembers.find(
+        (candidate) => (candidate.id ?? '').toLowerCase() === memberId.toLowerCase()
+      );
+
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' },
+        body: JSON.stringify({ data: member ?? builders.familyMember({ id: memberId }) }),
+      });
+    });
+
+    // PUT /api/family/{id}/preferences
+    await page.route('**/api/family/*/preferences', async (route) => {
+      if (route.request().method() === 'PUT') {
+        const body = route.request().postDataJSON() as {
+          browseViewMode?: string | null;
+          preferredLanguage?: string | null;
+          cookingViewMode?: string | null;
+          contrastMode?: string | null;
+        } | null;
+        const id = new URL(route.request().url()).pathname.split('/').at(-2);
+        const current = familyMembers.find(
+          (member) => (member.id ?? '').toLowerCase() === (id ?? '').toLowerCase()
+        );
+        if (!current) {
+          await fulfill(route, { status: 404 });
+          return;
+        }
+
+        const normalizedBrowse =
+          typeof body?.browseViewMode === 'string' && body.browseViewMode.length > 0
+            ? body.browseViewMode.trim().toLowerCase()
+            : null;
+        const normalizedLang =
+          typeof body?.preferredLanguage === 'string' && body.preferredLanguage.length > 0
+            ? body.preferredLanguage.trim().toLowerCase()
+            : null;
+        const normalizedCooking =
+          typeof body?.cookingViewMode === 'string' && body.cookingViewMode.length > 0
+            ? body.cookingViewMode.trim().toLowerCase()
+            : null;
+        const normalizedContrast =
+          typeof body?.contrastMode === 'string' && body.contrastMode.length > 0
+            ? body.contrastMode.trim().toLowerCase()
+            : null;
+
+        const browseInvalid =
+          typeof body?.browseViewMode === 'string' &&
+          body.browseViewMode.length > 0 &&
+          normalizedBrowse !== 'stack' &&
+          normalizedBrowse !== 'list';
+        const langInvalid =
+          typeof body?.preferredLanguage === 'string' &&
+          body.preferredLanguage.length > 0 &&
+          normalizedLang !== 'en' &&
+          normalizedLang !== 'fr';
+        const cookingInvalid =
+          typeof body?.cookingViewMode === 'string' &&
+          body.cookingViewMode.length > 0 &&
+          normalizedCooking !== 'step-by-step' &&
+          normalizedCooking !== 'all-steps';
+        const contrastInvalid =
+          typeof body?.contrastMode === 'string' &&
+          body.contrastMode.length > 0 &&
+          normalizedContrast !== 'standard' &&
+          normalizedContrast !== 'high';
+        const noneSupplied =
+          !normalizedBrowse && !normalizedLang && !normalizedCooking && !normalizedContrast;
+
+        if (browseInvalid || langInvalid || cookingInvalid || contrastInvalid || noneSupplied) {
+          await fulfill(route, {
+            status: 400,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: 'The supplied preference value is invalid.' }),
+          });
+          return;
+        }
+
+        const updated = {
+          ...current,
+          ...(normalizedBrowse ? { browseViewMode: normalizedBrowse as 'stack' | 'list' } : {}),
+          ...(normalizedLang ? { preferredLanguage: normalizedLang as any } : {}),
+          ...(normalizedCooking
+            ? { cookingViewMode: normalizedCooking as 'step-by-step' | 'all-steps' }
+            : {}),
+          ...(normalizedContrast
+            ? { contrastMode: normalizedContrast as 'standard' | 'high' }
+            : {}),
+          updatedAt: new Date(),
+        };
+        Object.assign(current, updated);
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: updated,
+          }),
+        });
       } else {
         await route.continue();
       }
-    }
-  );
+    });
 
-  // POST /api/schedule/day/{date} (Assign/Validate recipe)
-  await page.route('**/api/schedule/day/*', async (route) => {
-    if (route.request().method() === 'POST') {
+    // PUT /api/family/{id} and DELETE /api/family/{id}
+    await page.route('**/api/family/*', async (route) => {
+      if (route.request().method() === 'PUT') {
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: builders.familyMember() }),
+        });
+      } else if (route.request().method() === 'DELETE') {
+        const id = new URL(route.request().url()).pathname.split('/')[3];
+        const index = familyMembers.findIndex((member) => member.id === id);
+        if (index < 0) return fulfill(route, { status: 404 });
+        familyMembers.splice(index, 1);
+        await servingMock.membershipChanged();
+        await fulfill(route, { status: 204 });
+      } else if (route.request().method() === 'GET') {
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: builders.familyMember() }),
+        });
+      } else {
+        await route.continue();
+      }
+    });
+
+    // GET /api/discovery
+    await page.route('**/api/discovery', async (route) => {
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: { message: 'Day updated' } }),
+        body: JSON.stringify({ data: [] }),
       });
-    } else {
-      await route.continue();
-    }
-  });
-
-  // GET /api/recipes/library-summary — registered AFTER the wildcard so LIFO gives it priority
-  await page.route('**/api/recipes/library-summary', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        data: {
-          total: 3,
-          neverCooked: 1,
-          ratings: { love: 1, like: 1, dislike: 0, unrated: 1 },
-        },
-      }),
     });
-  });
 
-  // GET /api/recipes/recommendations
-  await page.route('**/api/recipes/recommendations', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { topPick: null, results: [] } }),
+    await page.route('**/api/discovery/session', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      await fulfill(route, { json: { data: readSession() } });
     });
-  });
 
-  // POST /api/recipes/search
-  await page.route('**/api/recipes/search', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const request = route.request().postDataJSON();
-    const searchMode = mockSearchMode(request);
-    const filters = request.filters ?? {};
-    const canonicalFilters = Object.fromEntries(
-      Object.entries(filters)
-        .filter(([, value]) => value === true || (Array.isArray(value) && value.length > 0))
-        .sort(([left], [right]) => left.localeCompare(right))
-    );
-    const fingerprint = JSON.stringify({
-      query: request.query?.trim() ?? '',
-      concepts: (request.preferences?.concepts ?? [])
-        .map((value: string) => value.trim())
-        .filter(Boolean)
-        .sort(),
-      filters: canonicalFilters,
-      similarToRecipeId: request.similarToRecipeId ?? null,
-      weekOffset: request.weekOffset ?? null,
-      dayIndex: request.dayIndex ?? null,
-      searchMode,
-    });
-    const previous = request.continuationToken
-      ? searchContinuations.get(request.continuationToken)
-      : null;
-    if (request.continuationToken && (!previous || previous.fingerprint !== fingerprint))
-      return fulfill(route, {
-        status: 409,
-        json: { message: 'Search changed. Restart from the first page.' },
+    // POST /api/discovery/{id}/vote
+    await page.route('**/api/discovery/*/vote', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const recipeId = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+      const member = route.request().headers()['x-family-member-id'] ?? MOCK_IDS.MEMBER_ALEX;
+      liveVotes.set(`${recipeId}:${member}`, {
+        recipeId,
+        vote: route.request().postDataJSON().vote,
       });
-    const membership = new Set(gotoItems.map((item) => item.recipeId));
-    const reviewOnly = filters.reportedOnly === true || filters.readyToReviewOnly === true;
-    const matches = browseRecipes
-      .map((recipe) => ({ ...recipe, ...recipeUpdates.get(recipe.id!) }))
-      .filter(
-        (recipe) =>
-          (recipe.isReady || (reviewOnly && !request.query?.trim() && recipe.importIssue)) &&
-          (filters.readyToReviewOnly === true
-            ? recipe.importIssue?.status === 'readyToReview'
-            : filters.reportedOnly !== true || !!recipe.importIssue) &&
-          !recipe.deletedAt &&
-          (filters.gotoOnly !== true || membership.has(recipe.id)) &&
-          (filters.discoverableOnly !== true || recipe.isDiscoverable) &&
-          (filters.familyFavorite !== true ||
-            ((recipe.rating ?? 0) >= 2 && (recipe.isDiscoverable || recipe.notes))) &&
-          (!request.query?.trim() ||
-            recipe.name?.toLowerCase().includes(request.query.trim().toLowerCase())) &&
-          recipe.id !== request.similarToRecipeId
-      );
-    const byId = new Map(matches.map((recipe) => [recipe.id!, recipe]));
-    const ordered = previous
-      ? previous.ids.filter((id) => byId.has(id))
-      : matches.map((recipe) => recipe.id!);
-    const topId =
-      previous || reviewOnly ? undefined : ordered.find((id) => !byId.get(id)?.importIssue);
-    if (topId) ordered.splice(ordered.indexOf(topId), 1);
-    const limit = Math.max(1, Math.min(50, request.limit ?? 12));
-    const pageIds = ordered.slice(0, limit);
-    const remaining = ordered.slice(limit);
-    const nextCursor = remaining.length ? `mock-search-${++searchSequence}` : null;
-    if (nextCursor)
-      searchContinuations.set(nextCursor, { fingerprint, ids: remaining, filters, searchMode });
-    const result = (id: string) => ({
-      ...byId.get(id)!,
-      importIssueStatus: byId.get(id)?.importIssue?.status ?? null,
-      isPromotionEligible: false,
-      reasons: [],
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { message: 'Vote recorded' } }),
+      });
+      await emitSession();
     });
-    await fulfill(route, {
-      json: {
-        data: {
-          topPick: topId ? result(topId) : null,
-          results: pageIds.map(result),
-          appliedFilters: filters,
-          searchMode,
-          nextCursor,
-          resultPath:
-            searchMode === 'similar'
-              ? 'similar'
-              : searchMode === 'discovery' || !request.query?.trim()
-                ? 'browse'
-                : 'lexical-only',
+
+    const readFamilyCount = () => familyMembers.length;
+    const servingMock = await mockSupperServings(page, makeSchedule, {
+      rowState: groceryRows,
+      bumpRevision: () => ++scheduleRevision,
+      ...recoveryOptions.supperServings,
+      get delayed() {
+        return recoveryOptions.supperServings?.delayed;
+      },
+      get failRefresh() {
+        return recoveryOptions.supperServings?.failRefresh;
+      },
+      readFamilyCount,
+      readRecipe: (id) => builders.recipe({ id, ...recipeUpdates.get(id) }),
+      checkState: {
+        read: (week) => ({ ...(groceryChecks.get(week) ?? {}) }),
+        write: (week, checks) => {
+          groceryChecks.set(week, checks);
         },
       },
     });
-  });
 
-  // GET /api/recipes/search/filters — materialized metadata fallback
-  await page.route('**/api/recipes/search/filters', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        generatedAt: null,
-        main: [
-          { id: FILTER_MAIN_IDS.BEEF, concept: 'beef', label: null },
-          { id: FILTER_MAIN_IDS.POULTRY, concept: 'poultry', label: null },
-          { id: FILTER_MAIN_IDS.PORK, concept: 'pork', label: null },
-          { id: FILTER_MAIN_IDS.FISH, concept: 'fish', label: null },
-          { id: FILTER_MAIN_IDS.PASTA, concept: 'pasta', label: null },
-          { id: FILTER_MAIN_IDS.VEGETARIAN, concept: 'vegetarian', label: null },
-        ],
-        mealTypes: ['Supper', 'Lunch', 'Breakfast', 'Dessert'],
-        cuisines: { promoted: [], all: [] },
-      }),
+    // GET /api/schedule (persisted mock assignments over an empty week) — predicate used to match URLs with query strings (e.g. ?weekOffset=0)
+    await page.route(
+      (url) => url.pathname === '/api/schedule',
+      async (route) => {
+        if (route.request().method() === 'GET') {
+          const url = new URL(route.request().url());
+          const reference = readReference(url);
+          if (!reference)
+            return fulfill(route, {
+              status: 400,
+              json: { message: 'referenceWeekStartDate must be a yyyy-MM-dd Monday.' },
+            });
+          const weekOffset = Number(url.searchParams.get('weekOffset') ?? 0);
+          const schedule = makeSchedule(weekOffset, reference);
+          servingMock.decorateSchedule(schedule);
+          await fulfill(route, { json: { data: schedule } });
+        } else {
+          await route.continue();
+        }
+      }
+    );
+
+    // POST /api/schedule/day/{date} (Assign/Validate recipe)
+    await page.route('**/api/schedule/day/*', async (route) => {
+      if (route.request().method() === 'POST') {
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: { message: 'Day updated' } }),
+        });
+      } else {
+        await route.continue();
+      }
     });
-  });
 
-  // POST /api/recipes/describe
-  await page.route('**/api/recipes/describe', async (route) => {
-    if (route.request().method() === 'POST') {
-      const body = route.request().postDataJSON() as { name?: string; description?: string };
-      await fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: builders.recipe({
-            id: MOCK_IDS.RECIPE_GOTO_STUB,
-            name: body?.name ?? 'Described Recipe',
-            description: body?.description ?? null,
-            imageUrl: null,
-          }),
-        }),
-      });
-    }
-  });
-
-  // GET /api/recipes/import-status
-  await page.route('**/api/recipes/import-status', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ importedCount: 0, queueCount: 0, failedCount: 0 }),
-    });
-  });
-
-  // POST /api/recipes/imports/bulk
-  await page.route('**/api/recipes/imports/bulk', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ queuedCount: 0, instanceIds: [] }),
-    });
-  });
-
-  // GET /api/recipes/{id}/status
-  await page.route('**/api/recipes/*/status', async (route) => {
-    if (route.request().method() === 'GET') {
-      const id =
-        route
-          .request()
-          .url()
-          .match(/\/recipes\/([0-9a-f-]+)\/status/)?.[1] ?? MOCK_IDS.RECIPE_GOTO_STUB;
+    // GET /api/recipes/library-summary — registered AFTER the wildcard so LIFO gives it priority
+    await page.route('**/api/recipes/library-summary', async (route) => {
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            id,
-            name: 'Mock Recipe',
-            status: 'ready',
-            imageCount: 1,
+            total: 3,
+            neverCooked: 1,
+            ratings: { love: 1, like: 1, dislike: 0, unrated: 1 },
           },
         }),
       });
-    }
-  });
+    });
 
-  // GET /api/recipes/{id}/hero
-  await page.route('**/api/recipes/*/hero', async (route) => {
-    const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
-    const hero = importedShares.get(id)?.hero;
-    if (route.request().method() === 'GET' && hero?.base64)
-      return fulfill(route, {
+    // GET /api/recipes/recommendations
+    await page.route('**/api/recipes/recommendations', async (route) => {
+      await fulfill(route, {
         status: 200,
-        contentType: hero.mimeType ?? 'image/jpeg',
-        body: Buffer.from(hero.base64, 'base64'),
-      });
-    await fulfill(route, { status: 200, contentType: 'image/jpeg', body: Buffer.from([]) });
-  });
-
-  // POST /api/recipes/{id}/import
-  await page.route('**/api/recipes/*/import', async (route) => {
-    if (route.request().method() === 'POST') {
-      await fulfill(route, {
-        status: 202,
         contentType: 'application/json',
-        body: JSON.stringify({ status: 'queued' }),
+        body: JSON.stringify({ data: { topPick: null, results: [] } }),
       });
-    } else {
-      await route.fallback();
-    }
-  });
+    });
 
-  // POST /api/recipes/{id}/originals
-  await page.route('**/api/recipes/*/originals', async (route) => {
-    if (route.request().method() === 'POST') {
-      const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
-      const recipe = builders.recipe({ id, ...recipeUpdates.get(id) });
-      const index = recipe.imageCount ?? 0;
-      if (index >= 20)
+    // POST /api/recipes/search
+    await page.route('**/api/recipes/search', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const request = route.request().postDataJSON();
+      const searchMode = mockSearchMode(request);
+      const filters = request.filters ?? {};
+      const canonicalFilters = Object.fromEntries(
+        Object.entries(filters)
+          .filter(([, value]) => value === true || (Array.isArray(value) && value.length > 0))
+          .sort(([left], [right]) => left.localeCompare(right))
+      );
+      const fingerprint = JSON.stringify({
+        query: request.query?.trim() ?? '',
+        concepts: (request.preferences?.concepts ?? [])
+          .map((value: string) => value.trim())
+          .filter(Boolean)
+          .sort(),
+        filters: canonicalFilters,
+        similarToRecipeId: request.similarToRecipeId ?? null,
+        weekOffset: request.weekOffset ?? null,
+        dayIndex: request.dayIndex ?? null,
+        searchMode,
+      });
+      const previous = request.continuationToken
+        ? searchContinuations.get(request.continuationToken)
+        : null;
+      if (request.continuationToken && (!previous || previous.fingerprint !== fingerprint))
         return fulfill(route, {
-          status: 400,
-          json: { message: 'A maximum of 20 images may be uploaded per recipe.' },
+          status: 409,
+          json: { message: 'Search changed. Restart from the first page.' },
         });
-      recipeUpdates.set(id, {
-        ...recipeUpdates.get(id),
-        imageCount: index + 1,
-        images: [...(recipe.images ?? []), index],
+      const membership = new Set(gotoItems.map((item) => item.recipeId));
+      const reviewOnly = filters.reportedOnly === true || filters.readyToReviewOnly === true;
+      const matches = browseRecipes
+        .map((recipe) => ({ ...recipe, ...recipeUpdates.get(recipe.id!) }))
+        .filter(
+          (recipe) =>
+            (recipe.isReady || (reviewOnly && !request.query?.trim() && recipe.importIssue)) &&
+            (filters.readyToReviewOnly === true
+              ? recipe.importIssue?.status === 'readyToReview'
+              : filters.reportedOnly !== true || !!recipe.importIssue) &&
+            !recipe.deletedAt &&
+            (filters.gotoOnly !== true || membership.has(recipe.id)) &&
+            (filters.discoverableOnly !== true || recipe.isDiscoverable) &&
+            (filters.familyFavorite !== true ||
+              ((recipe.rating ?? 0) >= 2 && (recipe.isDiscoverable || recipe.notes))) &&
+            (!request.query?.trim() ||
+              recipe.name?.toLowerCase().includes(request.query.trim().toLowerCase())) &&
+            recipe.id !== request.similarToRecipeId
+        );
+      const byId = new Map(matches.map((recipe) => [recipe.id!, recipe]));
+      const ordered = previous
+        ? previous.ids.filter((id) => byId.has(id))
+        : matches.map((recipe) => recipe.id!);
+      const topId =
+        previous || reviewOnly ? undefined : ordered.find((id) => !byId.get(id)?.importIssue);
+      if (topId) ordered.splice(ordered.indexOf(topId), 1);
+      const limit = Math.max(1, Math.min(50, request.limit ?? 12));
+      const pageIds = ordered.slice(0, limit);
+      const remaining = ordered.slice(limit);
+      const nextCursor = remaining.length ? `mock-search-${++searchSequence}` : null;
+      if (nextCursor)
+        searchContinuations.set(nextCursor, { fingerprint, ids: remaining, filters, searchMode });
+      const result = (id: string) => ({
+        ...byId.get(id)!,
+        importIssueStatus: byId.get(id)?.importIssue?.status ?? null,
+        isPromotionEligible: false,
+        reasons: [],
       });
       await fulfill(route, {
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({ data: { id: index } }),
+        json: {
+          data: {
+            topPick: topId ? result(topId) : null,
+            results: pageIds.map(result),
+            appliedFilters: filters,
+            searchMode,
+            nextCursor,
+            resultPath:
+              searchMode === 'similar'
+                ? 'similar'
+                : searchMode === 'discovery' || !request.query?.trim()
+                  ? 'browse'
+                  : 'lexical-only',
+          },
+        },
       });
-    } else {
-      await route.fallback();
-    }
-  });
+    });
 
-  // POST /api/recipes/{id}/hero/regenerate
-  await page.route('**/api/recipes/*/hero/regenerate', async (route) => {
-    if (route.request().method() === 'POST') {
-      await fulfill(route, {
-        status: 202,
-        contentType: 'application/json',
-        body: JSON.stringify({ status: 'queued' }),
-      });
-    } else {
-      await route.fallback();
-    }
-  });
-
-  // GET /api/recipes/{id}/share
-  await page.route('**/api/recipes/*/share', async (route) => {
-    if (route.request().method() === 'GET') {
-      const id =
-        route
-          .request()
-          .url()
-          .match(/\/recipes\/([0-9a-f-]+)\/share/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
-      const recipe = builders.recipe({ id, ...recipeUpdates.get(id) });
-      // Share only text from the same current DTO returned by detail. Explicitly
-      // project section/step fields so private IDs and provenance cannot escape.
-      const instructions: { name: string | null; itemListElement: { text: string }[] }[] = [];
-      let loose: { text: string }[] = [];
-      const flush = () => {
-        if (!loose.length) return;
-        instructions.push({
-          name: instructions.length ? 'Additional Steps' : 'Instructions',
-          itemListElement: loose,
-        });
-        loose = [];
-      };
-      if (recipe.contentSchemaVersion === 2) {
-        for (const section of recipe.instructionSections ?? [])
-          instructions.push({
-            name: section.name ?? null,
-            itemListElement: (section.steps ?? []).map((step) => ({ text: step.text ?? '' })),
-          });
-      } else if (Array.isArray(recipe.recipeInstructions)) {
-        for (const value of recipe.recipeInstructions as unknown as (
-          | string
-          | { '@type'?: string; name?: string; text?: string; itemListElement?: { text: string }[] }
-        )[]) {
-          if (typeof value === 'string') loose.push({ text: value });
-          else if (value['@type'] === 'HowToSection') {
-            flush();
-            instructions.push({
-              name: value.name ?? null,
-              itemListElement: (value.itemListElement ?? []).map((step) => ({ text: step.text })),
-            });
-          } else if (value.text ?? value.name) loose.push({ text: value.text ?? value.name! });
-        }
-        flush();
-      }
+    // GET /api/recipes/search/filters — materialized metadata fallback
+    await page.route('**/api/recipes/search/filters', async (route) => {
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          data: builders.recipeShareBundle({
-            ...(importedShares.has(id)
-              ? { hero: importedShares.get(id)!.hero, originals: importedShares.get(id)!.originals }
-              : {}),
-            recipe: {
-              ...builders.recipeShareBundle().recipe,
-              name: recipe.name ?? '',
-              description: recipe.description,
-              ingredients: recipe.ingredients ?? [],
-              instructions,
-              sourceUrl: recipe.sourceUrl ?? null,
-              category: recipe.category ?? null,
-              cuisineType: recipe.cuisineType ?? null,
-              mealTypes: recipe.mealTypes ?? null,
-              isSynthesized:
-                importedShares.get(id)?.recipe?.isSynthesized ??
-                recipe.sourceType === RecipeDto_sourceTypeObject.Synthesized,
-              servings: recipe.servings ?? null,
-              notes: null,
-              rating: null,
-            },
-          }),
+          generatedAt: null,
+          main: [
+            { id: FILTER_MAIN_IDS.BEEF, concept: 'beef', label: null },
+            { id: FILTER_MAIN_IDS.POULTRY, concept: 'poultry', label: null },
+            { id: FILTER_MAIN_IDS.PORK, concept: 'pork', label: null },
+            { id: FILTER_MAIN_IDS.FISH, concept: 'fish', label: null },
+            { id: FILTER_MAIN_IDS.PASTA, concept: 'pasta', label: null },
+            { id: FILTER_MAIN_IDS.VEGETARIAN, concept: 'vegetarian', label: null },
+          ],
+          mealTypes: ['Supper', 'Lunch', 'Breakfast', 'Dessert'],
+          cuisines: { promoted: [], all: [] },
         }),
       });
-    } else {
-      await route.fallback();
-    }
-  });
+    });
 
-  // GET /api/recipes/{recipeId}/original/{photoIndex}
-  await page.route('**/api/recipes/*/original/*', async (route) => {
-    const [, , , id = '', , index] = new URL(route.request().url()).pathname.split('/');
-    const original = importedShares.get(id)?.originals?.[Number(index)];
-    if (route.request().method() === 'GET' && original?.base64)
-      return fulfill(route, {
-        status: 200,
-        contentType: original.mimeType ?? 'image/jpeg',
-        body: Buffer.from(original.base64, 'base64'),
-      });
-    await fulfill(route, { status: 200, contentType: 'image/jpeg', body: Buffer.from([]) });
-  });
-
-  // GET /api/recipes (List) — registered BEFORE **/api/recipes/* to take priority
-  await page.route(
-    (url) => url.pathname.endsWith('/api/recipes'),
-    async (route) => {
-      const url = new URL(route.request().url());
-      const order = url.searchParams.get('order');
-      const requestedPage = Number(url.searchParams.get('page') ?? '1');
-
+    // POST /api/recipes/describe
+    await page.route('**/api/recipes/describe', async (route) => {
       if (route.request().method() === 'POST') {
+        const body = route.request().postDataJSON() as { name?: string; description?: string };
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: builders.recipe({
+              id: MOCK_IDS.RECIPE_GOTO_STUB,
+              name: body?.name ?? 'Described Recipe',
+              description: body?.description ?? null,
+              imageUrl: null,
+            }),
+          }),
+        });
+      }
+    });
+
+    // GET /api/recipes/import-status
+    await page.route('**/api/recipes/import-status', async (route) => {
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ importedCount: 0, queueCount: 0, failedCount: 0 }),
+      });
+    });
+
+    // POST /api/recipes/imports/bulk
+    await page.route('**/api/recipes/imports/bulk', async (route) => {
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ queuedCount: 0, instanceIds: [] }),
+      });
+    });
+
+    // GET /api/recipes/{id}/status
+    await page.route('**/api/recipes/*/status', async (route) => {
+      if (route.request().method() === 'GET') {
+        const id =
+          route
+            .request()
+            .url()
+            .match(/\/recipes\/([0-9a-f-]+)\/status/)?.[1] ?? MOCK_IDS.RECIPE_GOTO_STUB;
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: {
+              id,
+              name: 'Mock Recipe',
+              status: 'ready',
+              imageCount: 1,
+            },
+          }),
+        });
+      }
+    });
+
+    // GET /api/recipes/{id}/hero
+    await page.route('**/api/recipes/*/hero', async (route) => {
+      const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+      const hero = importedShares.get(id)?.hero;
+      if (route.request().method() === 'GET' && hero?.base64)
+        return fulfill(route, {
+          status: 200,
+          contentType: hero.mimeType ?? 'image/jpeg',
+          body: Buffer.from(hero.base64, 'base64'),
+        });
+      await fulfill(route, { status: 200, contentType: 'image/jpeg', body: Buffer.from([]) });
+    });
+
+    // POST /api/recipes/{id}/import
+    await page.route('**/api/recipes/*/import', async (route) => {
+      if (route.request().method() === 'POST') {
+        await fulfill(route, {
+          status: 202,
+          contentType: 'application/json',
+          body: JSON.stringify({ status: 'queued' }),
+        });
+      } else {
+        await route.fallback();
+      }
+    });
+
+    // POST /api/recipes/{id}/originals
+    await page.route('**/api/recipes/*/originals', async (route) => {
+      if (route.request().method() === 'POST') {
+        const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+        const recipe = builders.recipe({ id, ...recipeUpdates.get(id) });
+        const index = recipe.imageCount ?? 0;
+        if (index >= 20)
+          return fulfill(route, {
+            status: 400,
+            json: { message: 'A maximum of 20 images may be uploaded per recipe.' },
+          });
+        recipeUpdates.set(id, {
+          ...recipeUpdates.get(id),
+          imageCount: index + 1,
+          images: [...(recipe.images ?? []), index],
+        });
         await fulfill(route, {
           status: 201,
           contentType: 'application/json',
-          body: JSON.stringify({ recipe: builders.recipe(), updatedAt: new Date().toISOString() }),
+          body: JSON.stringify({ data: { id: index } }),
         });
-      } else if (route.request().method() === 'GET') {
-        const suppliedGeneration = url.searchParams.get('historyGeneration');
-        if (
-          order === 'explore' &&
-          ((requestedPage > 1 && !suppliedGeneration) ||
-            (suppliedGeneration && suppliedGeneration !== `mock-history-${historyGeneration}`))
-        )
-          return fulfill(route, {
-            status: 409,
-            json: {
-              code: 'history_generation_expired',
-              message: 'Recipe order changed. Restart Explore.',
-            },
+      } else {
+        await route.fallback();
+      }
+    });
+
+    // POST /api/recipes/{id}/hero/regenerate
+    await page.route('**/api/recipes/*/hero/regenerate', async (route) => {
+      if (route.request().method() === 'POST') {
+        await fulfill(route, {
+          status: 202,
+          contentType: 'application/json',
+          body: JSON.stringify({ status: 'queued' }),
+        });
+      } else {
+        await route.fallback();
+      }
+    });
+
+    // GET /api/recipes/{id}/share
+    await page.route('**/api/recipes/*/share', async (route) => {
+      if (route.request().method() === 'GET') {
+        const id =
+          route
+            .request()
+            .url()
+            .match(/\/recipes\/([0-9a-f-]+)\/share/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
+        const recipe = builders.recipe({ id, ...recipeUpdates.get(id) });
+        // Share only text from the same current DTO returned by detail. Explicitly
+        // project section/step fields so private IDs and provenance cannot escape.
+        const instructions: { name: string | null; itemListElement: { text: string }[] }[] = [];
+        let loose: { text: string }[] = [];
+        const flush = () => {
+          if (!loose.length) return;
+          instructions.push({
+            name: instructions.length ? 'Additional Steps' : 'Instructions',
+            itemListElement: loose,
           });
-        const isDiscoverableOnly = url.searchParams.get('discoverableOnly') === 'true';
-        if (url.searchParams.get('gotoOnly') === 'true') {
-          const membership = new Set(gotoItems.map((item) => item.recipeId));
-          const eligible = browseRecipes
-            .map((recipe) => ({ ...recipe, ...recipeUpdates.get(recipe.id!) }))
-            .filter(
-              (recipe) =>
-                membership.has(recipe.id) &&
-                recipe.isReady &&
-                !recipe.deletedAt &&
-                (!isDiscoverableOnly || recipe.isDiscoverable) &&
-                (!url.searchParams.get('id') || recipe.id === url.searchParams.get('id')) &&
-                (!url.searchParams.get('name') ||
-                  recipe.name?.toLowerCase() ===
-                    url.searchParams.get('name')!.trim().toLowerCase()) &&
-                (!url.searchParams.get('url') ||
-                  recipe.sourceUrl?.toLowerCase() ===
-                    url.searchParams.get('url')!.trim().toLowerCase())
-            );
-          const limit = Math.max(1, Math.min(100, Number(url.searchParams.get('limit') ?? 20)));
-          return fulfill(route, {
-            json: {
-              updatedAt: FIXED_E2E_TIMESTAMP,
-              historyGeneration:
-                order === 'explore' ? `mock-history-${historyGeneration}` : undefined,
-              recipes: eligible.slice((requestedPage - 1) * limit, requestedPage * limit),
-              pagination: { page: requestedPage, limit, total: eligible.length },
-            },
-          });
+          loose = [];
+        };
+        if (recipe.contentSchemaVersion === 2) {
+          for (const section of recipe.instructionSections ?? [])
+            instructions.push({
+              name: section.name ?? null,
+              itemListElement: (section.steps ?? []).map((step) => ({ text: step.text ?? '' })),
+            });
+        } else if (Array.isArray(recipe.recipeInstructions)) {
+          for (const value of recipe.recipeInstructions as unknown as (
+            | string
+            | {
+                '@type'?: string;
+                name?: string;
+                text?: string;
+                itemListElement?: { text: string }[];
+              }
+          )[]) {
+            if (typeof value === 'string') loose.push({ text: value });
+            else if (value['@type'] === 'HowToSection') {
+              flush();
+              instructions.push({
+                name: value.name ?? null,
+                itemListElement: (value.itemListElement ?? []).map((step) => ({ text: step.text })),
+              });
+            } else if (value.text ?? value.name) loose.push({ text: value.text ?? value.name! });
+          }
+          flush();
         }
         await fulfill(route, {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
-            recipes:
-              order === 'explore'
-                ? [
-                    builders.recipe({
-                      id: isDiscoverableOnly ? MOCK_IDS.RECIPE_GOTO_STUB : MOCK_IDS.RECIPE_LASAGNA,
-                      name: isDiscoverableOnly ? 'Discoverable Recipe' : 'Mock Recipe',
-                    }),
-                  ]
-                : [],
+            data: builders.recipeShareBundle({
+              ...(importedShares.has(id)
+                ? {
+                    hero: importedShares.get(id)!.hero,
+                    originals: importedShares.get(id)!.originals,
+                  }
+                : {}),
+              recipe: {
+                ...builders.recipeShareBundle().recipe,
+                name: recipe.name ?? '',
+                description: recipe.description,
+                ingredients: recipe.ingredients ?? [],
+                instructions,
+                sourceUrl: recipe.sourceUrl ?? null,
+                category: recipe.category ?? null,
+                cuisineType: recipe.cuisineType ?? null,
+                mealTypes: recipe.mealTypes ?? null,
+                isSynthesized:
+                  importedShares.get(id)?.recipe?.isSynthesized ??
+                  recipe.sourceType === RecipeDto_sourceTypeObject.Synthesized,
+                servings: recipe.servings ?? null,
+                notes: null,
+                rating: null,
+              },
+            }),
+          }),
+        });
+      } else {
+        await route.fallback();
+      }
+    });
+
+    // GET /api/recipes/{recipeId}/original/{photoIndex}
+    await page.route('**/api/recipes/*/original/*', async (route) => {
+      const [, , , id = '', , index] = new URL(route.request().url()).pathname.split('/');
+      const original = importedShares.get(id)?.originals?.[Number(index)];
+      if (route.request().method() === 'GET' && original?.base64)
+        return fulfill(route, {
+          status: 200,
+          contentType: original.mimeType ?? 'image/jpeg',
+          body: Buffer.from(original.base64, 'base64'),
+        });
+      await fulfill(route, { status: 200, contentType: 'image/jpeg', body: Buffer.from([]) });
+    });
+
+    // GET /api/recipes (List) — registered BEFORE **/api/recipes/* to take priority
+    await page.route(
+      (url) => url.pathname.endsWith('/api/recipes'),
+      async (route) => {
+        const url = new URL(route.request().url());
+        const order = url.searchParams.get('order');
+        const requestedPage = Number(url.searchParams.get('page') ?? '1');
+
+        if (route.request().method() === 'POST') {
+          await fulfill(route, {
+            status: 201,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              recipe: builders.recipe(),
+              updatedAt: new Date().toISOString(),
+            }),
+          });
+        } else if (route.request().method() === 'GET') {
+          const suppliedGeneration = url.searchParams.get('historyGeneration');
+          if (
+            order === 'explore' &&
+            ((requestedPage > 1 && !suppliedGeneration) ||
+              (suppliedGeneration && suppliedGeneration !== `mock-history-${historyGeneration}`))
+          )
+            return fulfill(route, {
+              status: 409,
+              json: {
+                code: 'history_generation_expired',
+                message: 'Recipe order changed. Restart Explore.',
+              },
+            });
+          const isDiscoverableOnly = url.searchParams.get('discoverableOnly') === 'true';
+          if (url.searchParams.get('gotoOnly') === 'true') {
+            const membership = new Set(gotoItems.map((item) => item.recipeId));
+            const eligible = browseRecipes
+              .map((recipe) => ({ ...recipe, ...recipeUpdates.get(recipe.id!) }))
+              .filter(
+                (recipe) =>
+                  membership.has(recipe.id) &&
+                  recipe.isReady &&
+                  !recipe.deletedAt &&
+                  (!isDiscoverableOnly || recipe.isDiscoverable) &&
+                  (!url.searchParams.get('id') || recipe.id === url.searchParams.get('id')) &&
+                  (!url.searchParams.get('name') ||
+                    recipe.name?.toLowerCase() ===
+                      url.searchParams.get('name')!.trim().toLowerCase()) &&
+                  (!url.searchParams.get('url') ||
+                    recipe.sourceUrl?.toLowerCase() ===
+                      url.searchParams.get('url')!.trim().toLowerCase())
+              );
+            const limit = Math.max(1, Math.min(100, Number(url.searchParams.get('limit') ?? 20)));
+            return fulfill(route, {
+              json: {
+                updatedAt: FIXED_E2E_TIMESTAMP,
+                historyGeneration:
+                  order === 'explore' ? `mock-history-${historyGeneration}` : undefined,
+                recipes: eligible.slice((requestedPage - 1) * limit, requestedPage * limit),
+                pagination: { page: requestedPage, limit, total: eligible.length },
+              },
+            });
+          }
+          await fulfill(route, {
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              recipes:
+                order === 'explore'
+                  ? [
+                      builders.recipe({
+                        id: isDiscoverableOnly
+                          ? MOCK_IDS.RECIPE_GOTO_STUB
+                          : MOCK_IDS.RECIPE_LASAGNA,
+                        name: isDiscoverableOnly ? 'Discoverable Recipe' : 'Mock Recipe',
+                      }),
+                    ]
+                  : [],
+              updatedAt: new Date().toISOString(),
+              pagination: { page: 1, limit: 20, total: order === 'explore' ? 1 : 0 },
+              historyGeneration:
+                order === 'explore' ? `mock-history-${historyGeneration}` : undefined,
+            }),
+          });
+        } else await route.fallback();
+      }
+    );
+
+    // GET /api/recipes/library-summary — registered BEFORE **/api/recipes/* to take priority
+    await page.route(
+      (url) => url.pathname.endsWith('/api/recipes/library-summary'),
+      async (route) => {
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: {
+              total: 1,
+              neverCooked: 1,
+              ratings: { love: 0, like: 0, dislike: 0, unrated: 1 },
+            },
+          }),
+        });
+      }
+    );
+
+    // Method-sensitive read-only dated projection. Default household remains unconfigured.
+    await page.route('**/api/recipes/*/ingredient-projection*', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      return servingMock.ingredientProjection(route);
+    });
+
+    await page.route('**/api/recipes/*/ingredient-preview*', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      return servingMock.ingredientPreview(route);
+    });
+
+    // GET /api/recipes/{id}, PATCH /api/recipes/{id}, DELETE /api/recipes/{id}
+    await page.route('**/api/recipes/*', async (route) => {
+      if (!/^\/api\/recipes\/[0-9a-f-]{36}$/.test(new URL(route.request().url()).pathname))
+        return route.fallback();
+      if (route.request().method() === 'DELETE') {
+        const id =
+          route
+            .request()
+            .url()
+            .match(/\/recipes\/([0-9a-f-]+)$/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: builders.recipe({ id, deletedAt: new Date() }),
+          }),
+        });
+      } else if (route.request().method() === 'PATCH') {
+        const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+        const changes = route.request().postDataJSON() as Partial<RecipeDto>;
+        if (
+          (Object.hasOwn(changes, 'ingredientLines') ||
+            Object.hasOwn(changes, 'instructionSections')) &&
+          !structuredRecipePatchIsValid(changes)
+        )
+          return fulfill(route, {
+            status: 400,
+            json: { message: 'Invalid canonical recipe content. No fields were saved.' },
+          });
+        if (
+          (recoveryOptions.structuredEditor?.id === id || importedShares.has(id)) &&
+          [
+            'ingredientLines',
+            'instructionSections',
+            'servings',
+            'ingredients',
+            'recipeInstructions',
+          ].some((key) => Object.hasOwn(changes, key))
+        ) {
+          const current = builders.recipe({ id, ...recipeUpdates.get(id) });
+          const result = applyStructuredEditorPatch(current, changes);
+          if (result.status === 200) {
+            recipeUpdates.set(id, result.body.recipe);
+            await servingMock.recipeChanged(id, result.body.recipe);
+          }
+          return fulfill(route, { status: result.status, json: result.body });
+        }
+        if (
+          Object.hasOwn(changes, 'ingredientLines') ||
+          Object.hasOwn(changes, 'instructionSections')
+        )
+          return fulfill(route, {
+            status: 409,
+            json: {
+              code: 'recipe_content_conflict',
+              currentContentRevision: 'legacy.mock-not-activated',
+              upgradeRequired: true,
+            },
+          });
+        if (
+          Object.hasOwn(changes, 'servings') &&
+          (typeof changes.servings !== 'number' ||
+            !Number.isInteger(changes.servings) ||
+            changes.servings < 1 ||
+            changes.servings > 2147483647)
+        )
+          return fulfill(route, {
+            status: 400,
+            json: { message: 'Servings must be a whole number from 1 to 2147483647.' },
+          });
+        if (
+          changes.isDiscoverable === true &&
+          changes.mealTypes?.length &&
+          !changes.mealTypes.includes('Supper')
+        )
+          return fulfill(route, {
+            status: 400,
+            json: { message: 'Choose Supper in meal types before turning on Ask the Family.' },
+          });
+        const normalizedChanges = Object.hasOwn(changes, 'totalTime')
+          ? {
+              ...changes,
+              totalTime:
+                typeof changes.totalTime === 'string' && changes.totalTime.trim()
+                  ? changes.totalTime.trim()
+                  : null,
+            }
+          : changes;
+        recipeUpdates.set(id, { ...recipeUpdates.get(id), ...normalizedChanges });
+        await servingMock.recipeChanged(id, normalizedChanges);
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            recipe: builders.recipe({ id, ...recipeUpdates.get(id) }),
             updatedAt: new Date().toISOString(),
-            pagination: { page: 1, limit: 20, total: order === 'explore' ? 1 : 0 },
-            historyGeneration:
-              order === 'explore' ? `mock-history-${historyGeneration}` : undefined,
+          }),
+        });
+      } else if (route.request().method() === 'GET') {
+        const id =
+          route
+            .request()
+            .url()
+            .match(/\/recipes\/([0-9a-f-]+)$/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            recipe: builders.recipe({
+              id,
+              createdAt: new Date(FIXED_E2E_TIMESTAMP),
+              ...recipeUpdates.get(id),
+              importIssue: activeImportIssue,
+            }),
+            updatedAt: FIXED_E2E_TIMESTAMP,
           }),
         });
       } else await route.fallback();
-    }
-  );
+    });
 
-  // GET /api/recipes/library-summary — registered BEFORE **/api/recipes/* to take priority
-  await page.route(
-    (url) => url.pathname.endsWith('/api/recipes/library-summary'),
-    async (route) => {
-      await fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: {
-            total: 1,
-            neverCooked: 1,
-            ratings: { love: 0, like: 0, dislike: 0, unrated: 1 },
-          },
-        }),
-      });
-    }
-  );
-
-  // Method-sensitive read-only dated projection. Default household remains unconfigured.
-  await page.route('**/api/recipes/*/ingredient-projection*', async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    return servingMock.ingredientProjection(route);
-  });
-
-  await page.route('**/api/recipes/*/ingredient-preview*', async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    return servingMock.ingredientPreview(route);
-  });
-
-  // GET /api/recipes/{id}, PATCH /api/recipes/{id}, DELETE /api/recipes/{id}
-  await page.route('**/api/recipes/*', async (route) => {
-    if (!/^\/api\/recipes\/[0-9a-f-]{36}$/.test(new URL(route.request().url()).pathname))
-      return route.fallback();
-    if (route.request().method() === 'DELETE') {
+    // POST/DELETE /api/recipes/{id}/import-report — registered after the recipe wildcard for priority
+    await page.route('**/api/recipes/*/import-report', async (route) => {
+      const request = route.request();
+      const method = request.method();
       const id =
-        route
-          .request()
-          .url()
-          .match(/\/recipes\/([0-9a-f-]+)$/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
-      await fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: builders.recipe({ id, deletedAt: new Date() }),
-        }),
-      });
-    } else if (route.request().method() === 'PATCH') {
-      const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
-      const changes = route.request().postDataJSON() as Partial<RecipeDto>;
-      if (
-        (Object.hasOwn(changes, 'ingredientLines') ||
-          Object.hasOwn(changes, 'instructionSections')) &&
-        !structuredRecipePatchIsValid(changes)
-      )
-        return fulfill(route, {
-          status: 400,
-          json: { message: 'Invalid canonical recipe content. No fields were saved.' },
-        });
-      if (
-        (recoveryOptions.structuredEditor?.id === id || importedShares.has(id)) &&
-        [
-          'ingredientLines',
-          'instructionSections',
-          'servings',
-          'ingredients',
-          'recipeInstructions',
-        ].some((key) => Object.hasOwn(changes, key))
-      ) {
-        const current = builders.recipe({ id, ...recipeUpdates.get(id) });
-        const result = applyStructuredEditorPatch(current, changes);
-        if (result.status === 200) {
-          recipeUpdates.set(id, result.body.recipe);
-          await servingMock.recipeChanged(id, result.body.recipe);
-        }
-        return fulfill(route, { status: result.status, json: result.body });
+        request.url().match(/\/recipes\/([0-9a-f-]+)\/import-report/)?.[1] ??
+        MOCK_IDS.RECIPE_LASAGNA;
+
+      if (method === 'POST') {
+        const body = request.postDataJSON() as RecipeImportIssueRequest;
+        const reasons = body.reasons ?? [];
+        const note = body.note?.trim() || null;
+        const contentOnly =
+          reasons.length > 0 &&
+          reasons.every(
+            (reason) =>
+              reason === RecipeImportIssueReasonObject.Ingredients ||
+              reason === RecipeImportIssueReasonObject.Steps
+          );
+        const reimportStarted =
+          builders.recipe({ id }).canReimport === true && contentOnly && note !== null;
+        activeImportIssue = {
+          reasons,
+          note,
+          isReimporting: reimportStarted,
+          status: RecipeImportIssueStatusObject.Reported,
+          reimportFailureMessage: null,
+          reimportFailureImportId: null,
+          suspectedDuplicateRecipeId: reasons.includes(RecipeImportIssueReasonObject.Duplicate)
+            ? (recipeUpdates.get(id)?.importIssue?.suspectedDuplicateRecipeId ?? null)
+            : null,
+        };
+        activeImportId = reimportStarted ? MOCK_IDS.PHOTO_NEW : null;
+        importStatusReads = 0;
+      } else if (method === 'DELETE') {
+        activeImportIssue = null;
+        activeImportId = null;
+      } else {
+        await route.fallback();
+        return;
       }
-      if (
-        Object.hasOwn(changes, 'ingredientLines') ||
-        Object.hasOwn(changes, 'instructionSections')
-      )
-        return fulfill(route, {
-          status: 409,
-          json: {
-            code: 'recipe_content_conflict',
-            currentContentRevision: 'legacy.mock-not-activated',
-            upgradeRequired: true,
-          },
-        });
-      if (
-        Object.hasOwn(changes, 'servings') &&
-        (typeof changes.servings !== 'number' ||
-          !Number.isInteger(changes.servings) ||
-          changes.servings < 1 ||
-          changes.servings > 2147483647)
-      )
-        return fulfill(route, {
-          status: 400,
-          json: { message: 'Servings must be a whole number from 1 to 2147483647.' },
-        });
-      if (
-        changes.isDiscoverable === true &&
-        changes.mealTypes?.length &&
-        !changes.mealTypes.includes('Supper')
-      )
-        return fulfill(route, {
-          status: 400,
-          json: { message: 'Choose Supper in meal types before turning on Ask the Family.' },
-        });
-      const normalizedChanges = Object.hasOwn(changes, 'totalTime')
-        ? {
-            ...changes,
-            totalTime:
-              typeof changes.totalTime === 'string' && changes.totalTime.trim()
-                ? changes.totalTime.trim()
-                : null,
-          }
-        : changes;
-      recipeUpdates.set(id, { ...recipeUpdates.get(id), ...normalizedChanges });
-      await servingMock.recipeChanged(id, normalizedChanges);
+
+      recipeUpdates.set(id, { ...recipeUpdates.get(id), importIssue: activeImportIssue });
+      const reportedRecipe = builders.recipe({
+        id,
+        ...recipeUpdates.get(id),
+        importIssue: activeImportIssue,
+      });
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          recipe: builders.recipe({ id, ...recipeUpdates.get(id) }),
-          updatedAt: new Date().toISOString(),
+          updatedAt: FIXED_E2E_TIMESTAMP,
+          recipe: reportedRecipe,
+          reimportStarted: activeImportId !== null,
+          ...(activeImportId ? { importId: activeImportId } : {}),
+          reimportLaunchFailed: false,
         }),
       });
-    } else if (route.request().method() === 'GET') {
-      const id =
-        route
-          .request()
-          .url()
-          .match(/\/recipes\/([0-9a-f-]+)$/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
+    });
+
+    // GET /api/recipe-imports/{importId} — deterministic pending then completed polling.
+    await page.route('**/api/recipe-imports/*', async (route) => {
+      if (route.request().method() !== 'GET' || activeImportId === null) {
+        await route.fallback();
+        return;
+      }
+
+      importStatusReads += 1;
+      const completed = importStatusReads > 1;
+      if (completed && activeImportIssue) {
+        activeImportIssue = {
+          ...activeImportIssue,
+          isReimporting: false,
+          status: RecipeImportIssueStatusObject.ReadyToReview,
+        };
+      }
+
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          recipe: builders.recipe({
-            id,
-            createdAt: new Date(FIXED_E2E_TIMESTAMP),
-            ...recipeUpdates.get(id),
-            importIssue: activeImportIssue,
-          }),
+          id: activeImportId,
+          workflowId: 'recipe-import',
+          status: completed
+            ? WorkflowInstanceDetailDto_statusObject.Completed
+            : WorkflowInstanceDetailDto_statusObject.Processing,
+          tasks: [],
+          createdAt: FIXED_E2E_TIMESTAMP,
           updatedAt: FIXED_E2E_TIMESTAMP,
         }),
       });
-    } else await route.fallback();
-  });
-
-  // POST/DELETE /api/recipes/{id}/import-report — registered after the recipe wildcard for priority
-  await page.route('**/api/recipes/*/import-report', async (route) => {
-    const request = route.request();
-    const method = request.method();
-    const id =
-      request.url().match(/\/recipes\/([0-9a-f-]+)\/import-report/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
-
-    if (method === 'POST') {
-      const body = request.postDataJSON() as RecipeImportIssueRequest;
-      const reasons = body.reasons ?? [];
-      const note = body.note?.trim() || null;
-      const contentOnly =
-        reasons.length > 0 &&
-        reasons.every(
-          (reason) =>
-            reason === RecipeImportIssueReasonObject.Ingredients ||
-            reason === RecipeImportIssueReasonObject.Steps
-        );
-      const reimportStarted =
-        builders.recipe({ id }).canReimport === true && contentOnly && note !== null;
-      activeImportIssue = {
-        reasons,
-        note,
-        isReimporting: reimportStarted,
-        status: RecipeImportIssueStatusObject.Reported,
-        reimportFailureMessage: null,
-        reimportFailureImportId: null,
-        suspectedDuplicateRecipeId: reasons.includes(RecipeImportIssueReasonObject.Duplicate)
-          ? (recipeUpdates.get(id)?.importIssue?.suspectedDuplicateRecipeId ?? null)
-          : null,
-      };
-      activeImportId = reimportStarted ? MOCK_IDS.PHOTO_NEW : null;
-      importStatusReads = 0;
-    } else if (method === 'DELETE') {
-      activeImportIssue = null;
-      activeImportId = null;
-    } else {
-      await route.fallback();
-      return;
-    }
-
-    recipeUpdates.set(id, { ...recipeUpdates.get(id), importIssue: activeImportIssue });
-    const reportedRecipe = builders.recipe({
-      id,
-      ...recipeUpdates.get(id),
-      importIssue: activeImportIssue,
     });
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        updatedAt: FIXED_E2E_TIMESTAMP,
-        recipe: reportedRecipe,
-        reimportStarted: activeImportId !== null,
-        ...(activeImportId ? { importId: activeImportId } : {}),
-        reimportLaunchFailed: false,
-      }),
+
+    // POST /api/recipes/import-bundle — registered AFTER **/api/recipes/* so LIFO gives it priority
+    await page.route('**/api/recipes/import-bundle', async (route) => {
+      if (route.request().method() === 'POST') {
+        const body = route.request().postDataJSON() as RecipeShareBundleDto;
+        const source = body?.recipe;
+        if (
+          body?.version !== '1.0' ||
+          body.info?.bundleSource !== 'wfs-share' ||
+          !source?.name?.trim() ||
+          !Array.isArray(source.ingredients) ||
+          !source.ingredients.length ||
+          !Array.isArray(source.instructions) ||
+          !source.instructions.length ||
+          !Array.isArray(body.originals) ||
+          body.originals.length > 5 ||
+          (source.servings != null &&
+            (!Number.isInteger(source.servings) ||
+              source.servings < 1 ||
+              source.servings > 2147483647))
+        )
+          return fulfill(route, {
+            status: 400,
+            json: { message: 'Malformed or unsupported shared recipe bundle.' },
+          });
+        let id = body.info.recipeId ?? randomUUID();
+        while (recipeUpdates.has(id) || browseRecipes.some((recipe) => recipe.id === id))
+          id = randomUUID();
+        const imported = builders.recipe({
+          id,
+          name: source.name,
+          description: source.description ?? null,
+          notes: source.notes ?? null,
+          rating: source.rating ?? 0,
+          ingredients: [...source.ingredients],
+          servings: source.servings ?? null,
+          contentSchemaVersion: 2,
+          contentRevision: randomUUID(),
+          ingredientLines: source.ingredients.map((text) => ({
+            id: randomUUID(),
+            description: text,
+            amount: null,
+            amountText: null,
+            unit: null,
+            scaling: 'proportional',
+            package: null,
+            shopping: { name: text, foodId: null, mappingRevision: null },
+            provenance: {
+              origin: 'legacy_unknown',
+              sourceRef: null,
+              protectedFields: [
+                'description',
+                'amount',
+                'amountText',
+                'unit',
+                'scaling',
+                'package',
+                'shopping',
+              ],
+            },
+          })),
+          instructionSections: source.instructions.map((section) => ({
+            id: randomUUID(),
+            name: section.name ?? null,
+            steps: (section.itemListElement ?? []).map((step) => ({
+              id: randomUUID(),
+              text: step.text ?? '',
+              textRevision: randomUUID(),
+              bindings: [],
+            })),
+          })),
+          recipeInstructions: structuredClone(source.instructions) as any,
+          sourceUrl: source.sourceUrl ?? null,
+          sourceType: source.sourceUrl
+            ? RecipeDto_sourceTypeObject.Url
+            : body.originals.length
+              ? RecipeDto_sourceTypeObject.Photos
+              : RecipeDto_sourceTypeObject.Synthesized,
+          canReimport: Boolean(source.sourceUrl || body.originals.length),
+          imageUrl: '/api/recipes/' + id + '/hero',
+          imageCount: body.originals.length,
+          images: body.originals.map((_, index) => index),
+          finishedDishIndex: -1,
+          category: source.category ?? null,
+          cuisineType: source.cuisineType ?? null,
+          mealTypes: source.mealTypes ?? null,
+          totalTime:
+            source.totalTimeMinutes != null && source.totalTimeMinutes > 0
+              ? 'PT' + source.totalTimeMinutes + 'M'
+              : null,
+          isDiscoverable: false,
+          isReady: true,
+        });
+        recipeUpdates.set(id, imported);
+        importedShares.set(id, structuredClone(body));
+        await fulfill(route, {
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: imported,
+          }),
+        });
+      } else {
+        await route.fallback();
+      }
     });
-  });
 
-  // GET /api/recipe-imports/{importId} — deterministic pending then completed polling.
-  await page.route('**/api/recipe-imports/*', async (route) => {
-    if (route.request().method() !== 'GET' || activeImportId === null) {
-      await route.fallback();
-      return;
-    }
-
-    importStatusReads += 1;
-    const completed = importStatusReads > 1;
-    if (completed && activeImportIssue) {
-      activeImportIssue = {
-        ...activeImportIssue,
-        isReimporting: false,
-        status: RecipeImportIssueStatusObject.ReadyToReview,
-      };
-    }
-
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        id: activeImportId,
-        workflowId: 'recipe-import',
-        status: completed
-          ? WorkflowInstanceDetailDto_statusObject.Completed
-          : WorkflowInstanceDetailDto_statusObject.Processing,
-        tasks: [],
-        createdAt: FIXED_E2E_TIMESTAMP,
-        updatedAt: FIXED_E2E_TIMESTAMP,
-      }),
+    // GET /api/recipes/trash — registered AFTER the wildcard so LIFO gives it priority
+    await page.route('**/api/recipes/trash', async (route) => {
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { items: [] } }),
+      });
     });
-  });
 
-  // POST /api/recipes/import-bundle — registered AFTER **/api/recipes/* so LIFO gives it priority
-  await page.route('**/api/recipes/import-bundle', async (route) => {
-    if (route.request().method() === 'POST') {
-      const body = route.request().postDataJSON() as RecipeShareBundleDto;
-      const source = body?.recipe;
-      if (
-        body?.version !== '1.0' ||
-        body.info?.bundleSource !== 'wfs-share' ||
-        !source?.name?.trim() ||
-        !Array.isArray(source.ingredients) ||
-        !source.ingredients.length ||
-        !Array.isArray(source.instructions) ||
-        !source.instructions.length ||
-        !Array.isArray(body.originals) ||
-        body.originals.length > 5 ||
-        (source.servings != null &&
-          (!Number.isInteger(source.servings) ||
-            source.servings < 1 ||
-            source.servings > 2147483647))
-      )
+    // POST /api/recipes/*/restore — registered AFTER the wildcard so LIFO gives it priority
+    await page.route('**/api/recipes/*/restore', async (route) => {
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: builders.recipe() }),
+      });
+    });
+
+    // DELETE /api/recipes/*/purge
+    await page.route('**/api/recipes/*/purge', async (route) => {
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { purged: true } }),
+      });
+    });
+
+    await mockFeatureFlags(page);
+
+    // POST /api/recipes/capture-url — registered AFTER the wildcard so LIFO gives it priority
+    await page.route('**/api/recipes/capture-url', async (route) => {
+      if (route.request().method() === 'POST') {
+        await fulfill(route, {
+          status: 202,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: { id: MOCK_IDS.RECIPE_LASAGNA } }),
+        });
+      } else {
+        await route.continue();
+      }
+    });
+
+    // POST /api/schedule/assign
+    await page.route('**/api/schedule/assign**', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const reference = readReference(new URL(route.request().url()));
+      if (!reference)
         return fulfill(route, {
           status: 400,
-          json: { message: 'Malformed or unsupported shared recipe bundle.' },
+          json: { message: 'referenceWeekStartDate must be a yyyy-MM-dd Monday.' },
         });
-      let id = body.info.recipeId ?? randomUUID();
-      while (recipeUpdates.has(id) || browseRecipes.some((recipe) => recipe.id === id))
-        id = randomUUID();
-      const imported = builders.recipe({
-        id,
-        name: source.name,
-        description: source.description ?? null,
-        notes: source.notes ?? null,
-        rating: source.rating ?? 0,
-        ingredients: [...source.ingredients],
-        servings: source.servings ?? null,
-        contentSchemaVersion: 2,
-        contentRevision: randomUUID(),
-        ingredientLines: source.ingredients.map((text) => ({
-          id: randomUUID(),
-          description: text,
-          amount: null,
-          amountText: null,
-          unit: null,
-          scaling: 'proportional',
-          package: null,
-          shopping: { name: text, foodId: null, mappingRevision: null },
-          provenance: {
-            origin: 'legacy_unknown',
-            sourceRef: null,
-            protectedFields: [
-              'description',
-              'amount',
-              'amountText',
-              'unit',
-              'scaling',
-              'package',
-              'shopping',
-            ],
-          },
-        })),
-        instructionSections: source.instructions.map((section) => ({
-          id: randomUUID(),
-          name: section.name ?? null,
-          steps: (section.itemListElement ?? []).map((step) => ({
-            id: randomUUID(),
-            text: step.text ?? '',
-            textRevision: randomUUID(),
-            bindings: [],
-          })),
-        })),
-        recipeInstructions: structuredClone(source.instructions) as any,
-        sourceUrl: source.sourceUrl ?? null,
-        sourceType: source.sourceUrl
-          ? RecipeDto_sourceTypeObject.Url
-          : body.originals.length
-            ? RecipeDto_sourceTypeObject.Photos
-            : RecipeDto_sourceTypeObject.Synthesized,
-        canReimport: Boolean(source.sourceUrl || body.originals.length),
-        imageUrl: '/api/recipes/' + id + '/hero',
-        imageCount: body.originals.length,
-        images: body.originals.map((_, index) => index),
-        finishedDishIndex: -1,
-        category: source.category ?? null,
-        cuisineType: source.cuisineType ?? null,
-        mealTypes: source.mealTypes ?? null,
-        totalTime:
-          source.totalTimeMinutes != null && source.totalTimeMinutes > 0
-            ? 'PT' + source.totalTimeMinutes + 'M'
-            : null,
-        isDiscoverable: false,
-        isReady: true,
-      });
-      recipeUpdates.set(id, imported);
-      importedShares.set(id, structuredClone(body));
-      await fulfill(route, {
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: imported,
-        }),
-      });
-    } else {
-      await route.fallback();
-    }
-  });
-
-  // GET /api/recipes/trash — registered AFTER the wildcard so LIFO gives it priority
-  await page.route('**/api/recipes/trash', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { items: [] } }),
-    });
-  });
-
-  // POST /api/recipes/*/restore — registered AFTER the wildcard so LIFO gives it priority
-  await page.route('**/api/recipes/*/restore', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: builders.recipe() }),
-    });
-  });
-
-  // DELETE /api/recipes/*/purge
-  await page.route('**/api/recipes/*/purge', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { purged: true } }),
-    });
-  });
-
-  await mockFeatureFlags(page);
-
-  // POST /api/recipes/capture-url — registered AFTER the wildcard so LIFO gives it priority
-  await page.route('**/api/recipes/capture-url', async (route) => {
-    if (route.request().method() === 'POST') {
-      await fulfill(route, {
-        status: 202,
-        contentType: 'application/json',
-        body: JSON.stringify({ data: { id: MOCK_IDS.RECIPE_LASAGNA } }),
-      });
-    } else {
-      await route.continue();
-    }
-  });
-
-  // POST /api/schedule/assign
-  await page.route('**/api/schedule/assign**', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const reference = readReference(new URL(route.request().url()));
-    if (!reference)
-      return fulfill(route, {
-        status: 400,
-        json: { message: 'referenceWeekStartDate must be a yyyy-MM-dd Monday.' },
-      });
-    const body = route.request().postDataJSON();
-    const schedule = builders.scheduleDays(body.weekOffset, {
-      ...scheduleCalendar,
-      referenceWeekStartDate: reference,
-    });
-    const day = schedule.days[body.dayIndex];
-    if (!Number.isSafeInteger(body.weekOffset) || !Number.isInteger(body.dayIndex) || !day)
-      return fulfill(route, { status: 400, json: { message: 'Invalid planning target.' } });
-    const existing = scheduleEntries.get(day.date);
-    if (
-      body.requireEmpty &&
-      !new URL(route.request().url()).searchParams.has('referenceWeekStartDate')
-    )
-      return fulfill(route, {
-        status: 400,
-        json: { message: 'An explicit reference Monday is required.' },
-      });
-    if (body.requireEmpty && existing)
-      return fulfill(route, { status: 409, json: { message: 'That supper slot changed.' } });
-    let displacedRecipe = null;
-    if (body.dayIndex === 6 && existing?.recipe) {
-      const nextWeek = builders.scheduleDays(body.weekOffset + 1, {
+      const body = route.request().postDataJSON();
+      const schedule = builders.scheduleDays(body.weekOffset, {
         ...scheduleCalendar,
         referenceWeekStartDate: reference,
       });
-      const nextMonday = nextWeek.days[0]?.date;
-      if (!nextMonday) throw new Error('Expected Monday in nextWeek schedule');
-      const destination = scheduleEntries.get(nextMonday);
-      const carried = { recipe: existing.recipe, status: 0 };
-      if (destination && entryIds.has(destination))
-        entryIds.set(carried, entryIds.get(destination)!);
-      scheduleEntries.set(nextMonday, carried);
-      displacedRecipe = {
-        id: existing.recipe.id,
-        name: existing.recipe.name,
-        movedToWeekOffset: body.weekOffset + 1,
-        movedToDayIndex: 0,
-      };
-    }
-    const replacement = {
-      recipe: builders.scheduleRecipe({
-        id: body.recipeId,
-        ingredients: builders.recipe({ id: body.recipeId, ...recipeUpdates.get(body.recipeId) })
-          .ingredients,
-        name:
-          builders.recipe({ id: body.recipeId, ...recipeUpdates.get(body.recipeId) }).name ??
-          'Planned recipe',
-      }),
-      status: 0,
-    };
-    if (existing && entryIds.has(existing)) entryIds.set(replacement, entryIds.get(existing)!);
-    scheduleEntries.set(day.date, replacement);
-    servingMock.calendarChanged(
-      [day.date, ...(displacedRecipe ? [addDays(day.date, 1)] : [])],
-      reference
-    );
-    if (recoveryOptions.schedulePostCommitFailure?.('assign')) await route.abort('failed');
-    else await fulfill(route, { json: { data: { message: 'Recipe assigned', displacedRecipe } } });
-    await emitSchedule(body.weekOffset, reference);
-    if (displacedRecipe) await emitSchedule(body.weekOffset + 1, reference);
-  });
-
-  const setWeekStatus = (status: number) => async (route: Route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const url = new URL(route.request().url());
-    const reference = readReference(url);
-    if (!reference)
-      return fulfill(route, {
-        status: 400,
-        json: { message: 'Invalid referenceWeekStartDate.' },
-      });
-    const offset = Number(url.searchParams.get('weekOffset') ?? 0);
-    const schedule = makeSchedule(offset, reference);
-    const week = schedule.weekStartDate;
-    const requestedRound = url.searchParams.get('votingRoundId');
-    const replay =
-      status === 2 &&
-      closeReceipts.has(week) &&
-      (requestedRound === closeReceipts.get(week) ||
-        (!requestedRound && weekStatuses.get(week) === 2));
-    if (
-      !replay &&
-      ((activeRoundWeek && activeRoundWeek !== week) ||
-        (status === 2 &&
-          ((requestedRound && requestedRound !== activeRoundId) ||
-            (!requestedRound && requiresIdentity.has(week)))))
-    )
-      return fulfill(route, {
-        status: 409,
-        json: { message: 'Voting changed. Refresh the planner.' },
-      });
-    if (replay) return fulfill(route, { json: { data: { message: 'Schedule locked' } } });
-    if (status === 1) {
-      if (weekStatuses.get(week) === 2) requiresIdentity.add(week);
-      activeRoundWeek = week;
-      roundIds.set(week, activeRoundId);
-    } else {
-      for (const recipeId of new Set([...liveVotes.values()].map((vote) => vote.recipeId))) {
-        const count = [...liveVotes.values()].filter(
-          (vote) => vote.recipeId === recipeId && vote.vote === 1
-        ).length;
-        const key = `${week}:${recipeId}`;
-        if (count)
-          history.set(key, {
-            recipeId,
-            week,
-            count,
-            selected: schedule.days.some(
-              (day) => day.recipe?.id === recipeId && [0, 1, 2].includes(day.status)
-            ),
-          });
-        else history.delete(key);
-      }
-      liveVotes.clear();
-      closeReceipts.set(week, activeRoundId);
-      roundIds.delete(week);
-      activeRoundWeek = null;
-      activeRoundId =
-        MOCK_IDS.VOTING_ROUND.slice(0, -12) + String(++roundSequence).padStart(12, '0');
-    }
-    historyGeneration++;
-    weekStatuses.set(schedule.weekStartDate, status);
-    if (status === 2)
-      for (const day of schedule.days) {
-        const entry = scheduleEntries.get(day.date);
-        if (entry?.recipe && entry.status === 0) entry.status = 1;
-      }
-    await fulfill(route, {
-      json: { data: { message: status === 2 ? 'Schedule locked' : 'Voting opened' } },
-    });
-    await emitSchedule(offset, reference);
-  };
-  await page.route('**/api/schedule/lock**', setWeekStatus(2));
-  await page.route('**/api/schedule/voting/open**', setWeekStatus(1));
-
-  await page.route('**/api/schedule/move**', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const reference = readReference(new URL(route.request().url()));
-    if (!reference)
-      return fulfill(route, { status: 400, json: { message: 'Invalid referenceWeekStartDate.' } });
-    const body = route.request().postDataJSON();
-    const normalizeSourceNonCooking = (plan: any) => {
-      if (plan == null) return { ok: true as const, value: null };
-      const kind = plan?.kind;
-      if (kind !== 'order_in' && kind !== 'eating_out' && kind !== 'custom')
-        return { ok: false as const };
-      const raw = plan?.customLabel;
-      if (raw != null && typeof raw !== 'string') return { ok: false as const };
-      const trimmed = typeof raw === 'string' ? raw.trim() : null;
-      if (kind === 'custom' && !trimmed) return { ok: false as const };
-      if (trimmed && [...trimmed].length > 80) return { ok: false as const };
-      return { ok: true as const, value: { kind, customLabel: trimmed || null } };
-    };
-    if (body.intent === 'tomorrow') {
-      const sourceDate = addDays(reference, body.weekOffset * 7 + body.fromIndex);
-      const destination = addDays(
-        reference,
-        (body.targetWeekOffset ?? body.weekOffset) * 7 + body.toIndex
-      );
-      const normalizedNonCooking = normalizeSourceNonCooking(body.sourceNonCooking);
+      const day = schedule.days[body.dayIndex];
+      if (!Number.isSafeInteger(body.weekOffset) || !Number.isInteger(body.dayIndex) || !day)
+        return fulfill(route, { status: 400, json: { message: 'Invalid planning target.' } });
+      const existing = scheduleEntries.get(day.date);
       if (
-        !Number.isInteger(body.fromIndex) ||
-        body.fromIndex < 0 ||
-        body.fromIndex > 6 ||
-        !Number.isInteger(body.toIndex) ||
-        body.toIndex < 0 ||
-        body.toIndex > 6 ||
-        destination !== addDays(sourceDate, 1) ||
-        (body.sourceDisposition != null && body.sourceDisposition !== 'order_in') ||
-        !normalizedNonCooking.ok
+        body.requireEmpty &&
+        !new URL(route.request().url()).searchParams.has('referenceWeekStartDate')
       )
         return fulfill(route, {
           status: 400,
-          json: {
-            status: 400,
-            message: !normalizedNonCooking.ok
-              ? 'Choose a valid non-cooking plan; messages must contain at most 80 characters and custom messages are required.'
-              : 'Choose a valid source and its next day.',
-          },
+          json: { message: 'An explicit reference Monday is required.' },
         });
-      const source = scheduleEntries.get(sourceDate);
-      const chain: string[] = [];
-      let empty = destination;
-      while (scheduleEntries.has(empty)) {
-        chain.push(empty);
-        empty = addDays(empty, 1);
+      if (body.requireEmpty && existing)
+        return fulfill(route, { status: 409, json: { message: 'That supper slot changed.' } });
+      let displacedRecipe = null;
+      if (body.dayIndex === 6 && existing?.recipe) {
+        const nextWeek = builders.scheduleDays(body.weekOffset + 1, {
+          ...scheduleCalendar,
+          referenceWeekStartDate: reference,
+        });
+        const nextMonday = nextWeek.days[0]?.date;
+        if (!nextMonday) throw new Error('Expected Monday in nextWeek schedule');
+        const destination = scheduleEntries.get(nextMonday);
+        const carried = { recipe: existing.recipe, status: 0 };
+        if (destination && entryIds.has(destination))
+          entryIds.set(carried, entryIds.get(destination)!);
+        scheduleEntries.set(nextMonday, carried);
+        displacedRecipe = {
+          id: existing.recipe.id,
+          name: existing.recipe.name,
+          movedToWeekOffset: body.weekOffset + 1,
+          movedToDayIndex: 0,
+        };
       }
-      if (
-        !source ||
-        source.recipe?.id !== body.recipeId ||
-        [source, ...chain.map((date) => scheduleEntries.get(date)!)].some(
-          (entry) => entry.status === 2 || entry.status === 4
-        )
-      )
-        return fulfill(route, {
-          status: 409,
-          json: { message: 'A completed meal or changed plan blocks this move.' },
-        });
-      const changedDates = [
-        sourceDate,
-        destination,
-        ...chain,
-        ...chain.map((date) => addDays(date, 1)),
-      ];
-      for (const date of chain.reverse()) {
-        scheduleEntries.set(addDays(date, 1), scheduleEntries.get(date)!);
-        scheduleEntries.delete(date);
-      }
-      const resolvedNonCooking =
-        normalizedNonCooking.value ??
-        (body.sourceDisposition === 'order_in' ? { kind: 'order_in', customLabel: null } : null);
-      if (resolvedNonCooking || source.status === 3) {
-        scheduleEntries.set(sourceDate, {
-          ...source,
-          recipe: null,
-          status: 3,
-          ...(resolvedNonCooking ? { nonCooking: resolvedNonCooking } : {}),
-        });
-        scheduleEntries.set(destination, { recipe: source.recipe, status: 0 });
-      } else {
-        scheduleEntries.delete(sourceDate);
-        scheduleEntries.set(destination, source);
-      }
-      const offsets = [
-        ...new Set(
-          changedDates.map((date) =>
-            Math.floor(
-              (Date.parse(date + 'T00:00:00Z') - Date.parse(reference + 'T00:00:00Z')) / 604800000
-            )
-          )
-        ),
-      ].sort((a, b) => a - b);
-      const refreshComplete = servingMock.calendarChanged(changedDates, reference);
-      if (recoveryOptions.schedulePostCommitFailure?.('move')) await route.abort('failed');
-      else
-        await fulfill(route, {
-          json: {
-            data: builders.tomorrowMoveResult(
-              sourceDate,
-              destination,
-              offsets.map((offset) => addDays(reference, offset * 7)),
-              refreshComplete
-            ),
-          },
-        });
-      for (const offset of offsets) {
-        await emitSchedule(offset, reference);
-        await page.evaluate(
-          ({ weekOffset, weekStartDate }) => {
-            (window as any).__sseSource?.dispatchEvent(
-              new MessageEvent('fill_the_gap_invalidated', {
-                data: JSON.stringify({
-                  type: 'fill_the_gap_invalidated',
-                  weekOffset,
-                  weekStartDate,
-                }),
-              })
-            );
-          },
-          { weekOffset: offset, weekStartDate: addDays(reference, offset * 7) }
-        );
-      }
-      return;
-    }
-    if (body.intent === 'defer') {
-      const normalizedNonCooking = normalizeSourceNonCooking(body.sourceNonCooking);
-      const validCookedDisposition =
-        body.cookedDisposition == null ||
-        body.cookedDisposition === 'reset' ||
-        body.cookedDisposition === 'preserve';
-      const targetOffset = body.targetWeekOffset ?? 1;
-      const destinationTime = Date.parse(`${reference}T00:00:00Z`) + targetOffset * 7 * 86400000;
-      const validTarget =
-        Number.isInteger(targetOffset) &&
-        targetOffset >= -2147483648 &&
-        targetOffset <= 2147483647 &&
-        Number.isFinite(destinationTime) &&
-        destinationTime >= Date.parse('0001-01-01T00:00:00Z') &&
-        destinationTime <= Date.parse('9999-12-31T00:00:00Z');
-      let deferSourceDate: string | null = null;
-      if (body.sourceDate != null) {
-        if (typeof body.sourceDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.sourceDate))
-          deferSourceDate = body.sourceDate;
-      } else if (
-        Number.isInteger(body.weekOffset) &&
-        Number.isInteger(body.fromIndex) &&
-        body.fromIndex >= 0 &&
-        body.fromIndex <= 6
-      ) {
-        deferSourceDate = addDays(reference, body.weekOffset * 7 + body.fromIndex);
-      }
-      if (
-        body.sourceDisposition != null ||
-        !validCookedDisposition ||
-        !normalizedNonCooking.ok ||
-        !validTarget ||
-        !deferSourceDate
-      )
-        return fulfill(route, {
-          status: 400,
-          json: {
-            status: 400,
-            message: !normalizedNonCooking.ok
-              ? 'Choose a valid non-cooking plan; messages must contain at most 80 characters and custom messages are required.'
-              : 'Invalid defer request.',
-          },
-        });
-      const source = scheduleEntries.get(deferSourceDate);
-      if (!source || !source.recipe || source.recipe.id !== body.recipeId)
-        return fulfill(route, { status: 404, json: { message: 'Scheduled recipe not found.' } });
-      if (source.status === 4)
-        return fulfill(route, {
-          status: 409,
-          json: { message: 'Meals awaiting consensus cannot be deferred.' },
-        });
-      const start = toDateStr(new Date(destinationTime));
-      let destination = start;
-      while (scheduleEntries.has(destination)) destination = addDays(destination, 1);
-      const wasCooked = source.status === 2;
-      const preserveCooked = wasCooked && body.cookedDisposition === 'preserve';
-      const destinationEntry = {
-        recipe: source.recipe,
-        status: preserveCooked ? 2 : 0,
-        ...(preserveCooked && source.preparation ? { preparation: source.preparation } : {}),
+      const replacement = {
+        recipe: builders.scheduleRecipe({
+          id: body.recipeId,
+          ingredients: builders.recipe({ id: body.recipeId, ...recipeUpdates.get(body.recipeId) })
+            .ingredients,
+          name:
+            builders.recipe({ id: body.recipeId, ...recipeUpdates.get(body.recipeId) }).name ??
+            'Planned recipe',
+        }),
+        status: 0,
       };
-      if (normalizedNonCooking.value || source.status === 3) {
-        scheduleEntries.set(deferSourceDate, {
-          ...source,
-          recipe: null,
-          status: 3,
-          preparation: undefined,
-          ...(normalizedNonCooking.value ? { nonCooking: normalizedNonCooking.value } : {}),
-        });
-      } else {
-        scheduleEntries.delete(deferSourceDate);
-        if (entryIds.has(source)) entryIds.set(destinationEntry, entryIds.get(source)!);
-      }
-      scheduleEntries.set(destination, destinationEntry);
-      const refreshComplete = servingMock.calendarChanged(
-        [deferSourceDate, destination],
+      if (existing && entryIds.has(existing)) entryIds.set(replacement, entryIds.get(existing)!);
+      scheduleEntries.set(day.date, replacement);
+      scheduleRevision++;
+      servingMock.calendarChanged(
+        [day.date, ...(displacedRecipe ? [addDays(day.date, 1)] : [])],
         reference
       );
-      const sourceOffset = Math.floor(
-        (Date.parse(`${deferSourceDate}T00:00:00Z`) - Date.parse(`${reference}T00:00:00Z`)) /
-          (7 * 86400000)
-      );
-      const destinationOffset = Math.floor(
-        (Date.parse(`${destination}T00:00:00Z`) - Date.parse(`${reference}T00:00:00Z`)) /
-          (7 * 86400000)
-      );
-      const affectedOffsets = [...new Set([sourceOffset, destinationOffset])];
-      const affectedWeekStartDates = affectedOffsets.map((offset) =>
-        addDays(reference, offset * 7)
-      );
-      if (
-        recoveryOptions.schedulePostCommitFailure?.('defer') ||
-        recoveryOptions.schedulePostCommitFailure?.('move')
-      )
-        await route.abort('failed');
+      if (recoveryOptions.schedulePostCommitFailure?.('assign')) await route.abort('failed');
       else
-        await fulfill(route, {
-          json: {
-            data: {
-              message: `${destinationOffset > targetOffset ? 'Next week is full. ' : ''}Moved ${source.recipe.name ?? 'meal'} to ${destination}.`,
-              moved: true,
-              sourceDate: deferSourceDate,
-              destinationDate: destination,
-              scheduledWeekOffset: destinationOffset,
-              affectedWeekStartDates,
-              refreshComplete,
-            },
-          },
-        });
-      for (const offset of affectedOffsets) await emitSchedule(offset, reference);
-      return;
-    }
-    const intent = body.intent ?? 'swap';
-    if (intent !== 'swap' && intent !== 'tomorrow' && intent !== 'defer')
-      return fulfill(route, {
-        status: 400,
-        json: { status: 400, message: "Intent must be 'swap', 'tomorrow', or 'defer'." },
-      });
-    if (
-      body.sourceDisposition != null ||
-      body.sourceNonCooking != null ||
-      body.cookedDisposition != null
-    )
-      return fulfill(route, {
-        status: 400,
-        json: { status: 400, message: 'Invalid move disposition for this intent.' },
-      });
-    const targetOffset = body.targetWeekOffset ?? body.weekOffset;
-    if (
-      targetOffset !== body.weekOffset ||
-      !Number.isInteger(body.toIndex) ||
-      body.toIndex < 0 ||
-      body.toIndex > 6 ||
-      (body.fromIndex != null &&
-        (!Number.isInteger(body.fromIndex) || body.fromIndex < 0 || body.fromIndex > 6))
-    )
-      return fulfill(route, {
-        status: 400,
-        json: {
-          status: 400,
-          message: 'Same-week swap requires valid in-week indices and no cross-week target.',
-        },
-      });
-    const monday = addDays(reference, body.weekOffset * 7);
-    let sourceDate = body.fromIndex == null ? undefined : addDays(monday, body.fromIndex);
-    if (!sourceDate || !scheduleEntries.has(sourceDate))
-      sourceDate = [...scheduleEntries].find(
-        ([date, entry]) =>
-          entry.recipe?.id === body.recipeId && date >= monday && date <= addDays(monday, 6)
-      )?.[0];
-    const source = sourceDate ? scheduleEntries.get(sourceDate) : undefined;
-    const changedDates: string[] = [];
-    if (sourceDate && source && source.recipe?.id === body.recipeId) {
-      const destination = addDays(monday, body.toIndex);
-      const occupied = scheduleEntries.get(destination);
-      if (occupied) {
-        removalToken(sourceDate, source);
-        removalToken(destination, occupied);
-        const sourceId = entryIds.get(source)!;
-        entryIds.set(source, entryIds.get(occupied)!);
-        entryIds.set(occupied, sourceId);
-        scheduleEntries.set(sourceDate, occupied);
-      } else {
-        scheduleEntries.delete(sourceDate);
-      }
-      scheduleEntries.set(destination, source);
-      changedDates.push(sourceDate, destination);
-      servingMock.calendarChanged(changedDates, reference);
-    }
-    await fulfill(route, { json: { data: { message: 'Recipe moved' } } });
-    await emitSchedule(body.weekOffset, reference);
-  });
-
-  await page.route('**/api/schedule/fill-the-gap**', async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    if (!readReference(new URL(route.request().url())))
-      return fulfill(route, { status: 400, json: { message: 'Invalid referenceWeekStartDate.' } });
-    const url = new URL(route.request().url());
-    const schedule = makeSchedule(
-      Number(url.searchParams.get('weekOffset') ?? 0),
-      readReference(url)!
-    );
-    const assigned = new Set(schedule.days.map((day) => day.recipe?.id));
-    const likes = new Map<string, number>();
-    for (const vote of liveVotes.values())
-      if (vote.vote === 1) likes.set(vote.recipeId, (likes.get(vote.recipeId) ?? 0) + 1);
-    const current = scheduleCalendar.currentWeekStartDate;
-    const cutoff = new Date(Date.parse(current) - 28 * 86400000).toISOString().slice(0, 10);
-    const historical = [...history.values()]
-      .filter(
-        (row) =>
-          !row.selected && row.week >= cutoff && row.week < current && row.week !== activeRoundWeek
-      )
-      .map((row) => row.recipeId);
-    const ids = [
-      ...new Set(
-        [...likes.keys()]
-          .sort((a, b) => likes.get(b)! - likes.get(a)! || a.localeCompare(b))
-          .concat(historical.sort())
-      ),
-    ]
-      .filter((id) => !assigned.has(id))
-      .slice(0, 5);
-    await fulfill(route, {
-      json: {
-        data: ids.map((id) => ({
-          id,
-          name: REALISTIC_RECIPES[id]?.name ?? 'Mock Recipe',
-          image: `/api/recipes/${id}/hero`,
-          voteCount: likes.get(id) ?? null,
-        })),
-      },
+        await fulfill(route, { json: { data: { message: 'Recipe assigned', displacedRecipe } } });
+      await emitSchedule(body.weekOffset, reference);
+      if (displacedRecipe) await emitSchedule(body.weekOffset + 1, reference);
     });
-  });
 
-  await page.route('**/api/schedule/day/*/remove**', async (route) => {
-    if (route.request().method() !== 'DELETE') return route.fallback();
-    const url = new URL(route.request().url());
-    const date = url.pathname.split('/')[4] ?? '';
-    if (url.searchParams.has('expectedPlanToken')) {
-      const expected = url.searchParams.get('expectedPlanToken')!;
-      if (!/^v1\.[A-Za-z0-9_-]{43}$/.test(expected))
-        return fulfill(route, { status: 400, json: { message: 'Invalid expectedPlanToken.' } });
-      const entry = scheduleEntries.get(date);
-      if (!entry || removalToken(date, entry) !== expected)
+    const setWeekStatus = (status: number) => async (route: Route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const url = new URL(route.request().url());
+      const reference = readReference(url);
+      if (!reference)
+        return fulfill(route, {
+          status: 400,
+          json: { message: 'Invalid referenceWeekStartDate.' },
+        });
+      const offset = Number(url.searchParams.get('weekOffset') ?? 0);
+      const schedule = makeSchedule(offset, reference);
+      const week = schedule.weekStartDate;
+      const requestedRound = url.searchParams.get('votingRoundId');
+      const replay =
+        status === 2 &&
+        closeReceipts.has(week) &&
+        (requestedRound === closeReceipts.get(week) ||
+          (!requestedRound && weekStatuses.get(week) === 2));
+      if (
+        !replay &&
+        ((activeRoundWeek && activeRoundWeek !== week) ||
+          (status === 2 &&
+            ((requestedRound && requestedRound !== activeRoundId) ||
+              (!requestedRound && requiresIdentity.has(week)))))
+      )
         return fulfill(route, {
           status: 409,
-          json: { message: 'That supper plan changed. Refresh it before removing it.' },
+          json: { message: 'Voting changed. Refresh the planner.' },
         });
-    }
-    const removed = scheduleEntries.delete(date);
-    if (removed)
-      servingMock.calendarChanged(
-        [date],
-        scheduleCalendar.referenceWeekStartDate,
-        true,
-        recoveryOptions.schedulePostCommitFailure?.('remove')
-      );
-    if (removed && recoveryOptions.scheduleRemovalReplyLost?.()) await route.abort('failed');
-    else await fulfill(route, { status: 204 });
-    if (removed)
-      await emitSchedule(
-        Math.floor(
-          (Date.parse(date) - Date.parse(scheduleCalendar.referenceWeekStartDate)) / (7 * 86400000)
-        ),
-        scheduleCalendar.referenceWeekStartDate
-      );
-  });
-
-  await page.route('**/api/schedule/day/*/prepare', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const date = new URL(route.request().url()).pathname.split('/')[4] ?? '';
-    const body = route.request().postDataJSON();
-    if (
-      !body?.recipeId ||
-      !body.expectedOccurrenceId ||
-      !/^v1\./.test(body.expectedPlanToken ?? '') ||
-      !/^[A-F0-9]{64}$/.test(body.expectedServingVersion ?? '')
-    )
-      return fulfill(route, {
-        status: 400,
-        json: { message: 'Capture the saved supper and displayed quantities.' },
+      if (replay) return fulfill(route, { json: { data: { message: 'Schedule locked' } } });
+      if (status === 1) {
+        if (weekStatuses.get(week) === 2) requiresIdentity.add(week);
+        activeRoundWeek = week;
+        roundIds.set(week, activeRoundId);
+      } else {
+        for (const recipeId of new Set([...liveVotes.values()].map((vote) => vote.recipeId))) {
+          const count = [...liveVotes.values()].filter(
+            (vote) => vote.recipeId === recipeId && vote.vote === 1
+          ).length;
+          const key = `${week}:${recipeId}`;
+          if (count)
+            history.set(key, {
+              recipeId,
+              week,
+              count,
+              selected: schedule.days.some(
+                (day) => day.recipe?.id === recipeId && [0, 1, 2].includes(day.status)
+              ),
+            });
+          else history.delete(key);
+        }
+        liveVotes.clear();
+        closeReceipts.set(week, activeRoundId);
+        roundIds.delete(week);
+        activeRoundWeek = null;
+        activeRoundId =
+          MOCK_IDS.VOTING_ROUND.slice(0, -12) + String(++roundSequence).padStart(12, '0');
+      }
+      historyGeneration++;
+      scheduleRevision++;
+      weekStatuses.set(schedule.weekStartDate, status);
+      if (status === 2)
+        for (const day of schedule.days) {
+          const entry = scheduleEntries.get(day.date);
+          if (entry?.recipe && entry.status === 0) entry.status = 1;
+        }
+      await fulfill(route, {
+        json: { data: { message: status === 2 ? 'Schedule locked' : 'Voting opened' } },
       });
-    const entry = scheduleEntries.get(date);
-    const snapshot = makeSchedule(
-      0,
-      addDays(date, -((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7))
-    ).days.find((day) => day.date === date);
-    const conflict = () =>
-      fulfill(route, {
-        status: 409,
-        json: { message: 'This supper or its quantities changed.' },
-      });
-    if (
-      !entry ||
-      entry.recipe?.id !== body.recipeId ||
-      snapshot?.occurrenceId !== body.expectedOccurrenceId
-    )
-      return conflict();
-    const repeated = !!entry.preparation;
-    if (entry.preparation) {
-      if (
-        entry.preparation.planToken !== body.expectedPlanToken ||
-        entry.preparation.servingVersion !== body.expectedServingVersion
-      )
-        return conflict();
-    } else {
-      const displayed = servingMock.preparationContext(date, body.recipeId);
-      if (
-        ![0, 1].includes(entry.status) ||
-        displayed.preparationPlanToken !== body.expectedPlanToken ||
-        displayed.preparationServingVersion !== body.expectedServingVersion
-      )
-        return conflict();
-      entry.preparation = {
-        preparedOn: scheduleCalendar.today,
-        preparedAtUtc: scheduleCalendar.capturedAtUtc,
-        servings: displayed.targetServings,
-        originalServings: displayed.baseServings,
-        portionContext: displayed.targetServings == null ? 'original' : 'dated',
-        planToken: body.expectedPlanToken,
-        servingVersion: body.expectedServingVersion,
-      };
-      entry.status = 2;
-    }
-    const lostReply = recoveryOptions.schedulePreparationReplyLost?.() ?? false;
-    await fulfill(route, {
-      ...(lostReply ? { status: 504 } : {}),
-      json: {
-        data: {
-          occurrenceId: body.expectedOccurrenceId,
-          recipeId: body.recipeId,
-          supperDate: date,
-          preparation: entry.preparation,
-        },
-      },
-    });
-    if (repeated || recoveryOptions.schedulePostCommitFailure?.('prepare')) return;
-    await emitSchedule(
-      Math.floor(
-        (Date.parse(date) - Date.parse(scheduleCalendar.referenceWeekStartDate)) / 604800000
-      ),
-      scheduleCalendar.referenceWeekStartDate
-    );
-  });
+      await emitSchedule(offset, reference);
+    };
+    await page.route('**/api/schedule/lock**', setWeekStatus(2));
+    await page.route('**/api/schedule/voting/open**', setWeekStatus(1));
 
-  await page.route(
-    (url) => /^\/api\/schedule\/day\/[^/]+\/validate$/.test(url.pathname),
-    async (route) => {
+    await page.route('**/api/schedule/move**', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
-      const date = new URL(route.request().url()).pathname.split('/')[4] ?? '';
+      const reference = readReference(new URL(route.request().url()));
+      if (!reference)
+        return fulfill(route, {
+          status: 400,
+          json: { message: 'Invalid referenceWeekStartDate.' },
+        });
       const body = route.request().postDataJSON();
-      const previous = scheduleEntries.get(date);
-      if (body.replaceRecipe === true) {
-        const kind = body.nonCooking?.kind;
-        const raw = body.nonCooking?.customLabel;
+      const normalizeSourceNonCooking = (plan: any) => {
+        if (plan == null) return { ok: true as const, value: null };
+        const kind = plan?.kind;
+        if (kind !== 'order_in' && kind !== 'eating_out' && kind !== 'custom')
+          return { ok: false as const };
+        const raw = plan?.customLabel;
+        if (raw != null && typeof raw !== 'string') return { ok: false as const };
         const trimmed = typeof raw === 'string' ? raw.trim() : null;
+        if (kind === 'custom' && !trimmed) return { ok: false as const };
+        if (trimmed && [...trimmed].length > 80) return { ok: false as const };
+        return { ok: true as const, value: { kind, customLabel: trimmed || null } };
+      };
+      if (body.intent === 'tomorrow') {
+        const sourceDate = addDays(reference, body.weekOffset * 7 + body.fromIndex);
+        const destination = addDays(
+          reference,
+          (body.targetWeekOffset ?? body.weekOffset) * 7 + body.toIndex
+        );
+        const normalizedNonCooking = normalizeSourceNonCooking(body.sourceNonCooking);
         if (
-          body.status !== 3 ||
-          (kind !== 'order_in' && kind !== 'eating_out' && kind !== 'custom') ||
-          (raw != null && typeof raw !== 'string') ||
-          (kind === 'custom' && !trimmed) ||
-          (trimmed && [...trimmed].length > 80)
+          !Number.isInteger(body.fromIndex) ||
+          body.fromIndex < 0 ||
+          body.fromIndex > 6 ||
+          !Number.isInteger(body.toIndex) ||
+          body.toIndex < 0 ||
+          body.toIndex > 6 ||
+          destination !== addDays(sourceDate, 1) ||
+          (body.sourceDisposition != null && body.sourceDisposition !== 'order_in') ||
+          !normalizedNonCooking.ok
         )
           return fulfill(route, {
             status: 400,
             json: {
               status: 400,
-              message: 'Replacing a recipe requires status 3 and a valid non-cooking plan.',
+              message: !normalizedNonCooking.ok
+                ? 'Choose a valid non-cooking plan; messages must contain at most 80 characters and custom messages are required.'
+                : 'Choose a valid source and its next day.',
             },
           });
-        if (previous && (previous.preparation || previous.status === 2 || previous.status === 4))
-          return fulfill(route, { status: 409, json: { status: 409, message: 'Day occupied' } });
-      } else if (body.nonCooking && previous && (previous.recipe || previous.status !== 3))
-        return fulfill(route, { status: 409, json: { status: 409, message: 'Day occupied' } });
-      const viewedId = body.recipeId ?? previous?.recipe?.id;
-      if (body.status === 2) {
-        const knownRecipe = Object.entries(MOCK_IDS).some(
-          ([key, id]) => key.startsWith('RECIPE_') && id === viewedId
-        );
-        if (!knownRecipe)
-          return fulfill(route, { status: 404, json: { message: 'Recipe not found' } });
-      }
-      const mealMarkedCooked = body.status === 2 && previous?.recipe?.id === viewedId;
-      if (mealMarkedCooked && previous?.preparation)
-        return fulfill(route, {
-          json: { data: { message: 'Cooking status updated', mealMarkedCooked: true } },
-        });
-      if (body.status !== 2 || mealMarkedCooked) {
-        const replacingWithNonCooking = body.replaceRecipe === true && body.nonCooking;
-        const normalizedNonCooking = body.nonCooking
-          ? {
-              kind: body.nonCooking.kind,
-              customLabel:
-                typeof body.nonCooking.customLabel === 'string'
-                  ? body.nonCooking.customLabel.trim() || null
-                  : null,
-            }
-          : null;
-        const entry = {
-          ...(previous?.preparation && !replacingWithNonCooking
-            ? { preparation: previous.preparation }
-            : {}),
-          recipe: replacingWithNonCooking ? null : (previous?.recipe ?? null),
-          status: body.status,
-          nonCooking:
-            body.status === 3 && (replacingWithNonCooking || !previous?.recipe)
-              ? (normalizedNonCooking ??
-                previous?.nonCooking ?? { kind: 'order_in', customLabel: null })
-              : null,
-        };
-        if (previous && entryIds.has(previous)) entryIds.set(entry, entryIds.get(previous)!);
-        scheduleEntries.set(date, entry);
-        servingMock.calendarChanged([date], scheduleCalendar.referenceWeekStartDate);
-      }
-      await fulfill(route, {
-        json: { data: { message: 'Cooking status updated', mealMarkedCooked } },
-      });
-      const entry = scheduleEntries.get(date);
-      if (body.status !== 2 || mealMarkedCooked)
-        await page.evaluate(
-          (payload) => {
-            const source = (window as any).__sseSource as EventSource | undefined;
-            source?.dispatchEvent(
-              new MessageEvent('slot_updated', { data: JSON.stringify(payload) })
-            );
-          },
-          {
-            date,
-            recipe: entry?.recipe ?? null,
-            status: body.status,
-            nonCooking: entry?.nonCooking ?? null,
-            occurrenceId:
-              makeSchedule(
-                0,
-                addDays(date, -((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7))
-              ).days.find((day) => day.date === date)?.occurrenceId ?? null,
-            preparation: entry?.preparation ?? null,
-          }
-        );
-      await emitSession();
-    }
-  );
-
-  await page.route('**/api/schedule/*/smart-defaults**', async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    const url = new URL(route.request().url());
-    const reference = readReference(url);
-    if (!reference)
-      return fulfill(route, { status: 400, json: { message: 'Invalid referenceWeekStartDate.' } });
-    const offset = Number(url.pathname.split('/')[3]);
-    await fulfill(route, { json: { data: readSmartDefaults(offset, reference) } });
-  });
-
-  // Recipe-derived checks share processing/publication order within this mock host.
-  let groceryWrites = Promise.resolve();
-  const processGroceryWrite = (operation: () => Promise<void>) => {
-    const next = groceryWrites.then(operation);
-    groceryWrites = next.catch(() => {});
-    return next;
-  };
-  const groceryWeek = (route: Route) =>
-    addDays(
-      new URL(route.request().url()).searchParams.has('referenceWeekStartDate')
-        ? readReference(new URL(route.request().url()))!
-        : scheduleCalendar.currentWeekStartDate,
-      Number(new URL(route.request().url()).pathname.split('/')[3]) * 7
-    );
-  const emitGroceryChecks = async (route: Route) => {
-    const captured = groceryRows.snapshot(groceryWeek(route));
-    await page.evaluate(
-      (payload) =>
-        (window as any).__sseSource?.dispatchEvent(
-          new MessageEvent('grocery_updated', { data: JSON.stringify(payload) })
-        ),
-      {
-        type: 'grocery_updated',
-        weekOffset: Number(new URL(route.request().url()).pathname.split('/')[3]),
-        ...captured,
-      }
-    );
-  };
-  for (const kind of ['item', 'bulk'] as const) {
-    const suffix = kind === 'item' ? '/item' : '';
-    await page.route(`**/api/schedule/*/grocery${suffix}**`, async (route) => {
-      if (
-        route.request().method() !== 'PATCH' ||
-        !new RegExp(`^/api/schedule/[^/]+/grocery${suffix}$`).test(
-          new URL(route.request().url()).pathname
-        )
-      )
-        return route.fallback();
-      if (!readReference(new URL(route.request().url())))
-        return fulfill(route, { status: 400, json: { message: 'Invalid reference Monday.' } });
-      await processGroceryWrite(async () => {
-        const body = route.request().postDataJSON();
-        const week = groceryWeek(route);
-        const result = groceryRows.mutate(week, kind, body);
-        const committed = result.status === 200 && !groceryRows.replayed;
-        await fulfill(route, result);
-        if (committed) await emitGroceryChecks(route);
-      });
-    });
-  }
-
-  // Stateful everyday grocery extras. These handlers intentionally preserve distinct
-  // same-name occurrences and expose writes through subsequent schedule reads.
-  await page.route(
-    (url) => url.pathname === '/api/grocery-extras/suggestions',
-    async (route) => {
-      if (route.request().method() !== 'GET') return route.fallback();
-      const query =
-        new URL(route.request().url()).searchParams.get('query')?.trim().toLowerCase() ?? '';
-      if (query.length < 2)
-        return fulfill(route, { status: 400, json: { message: 'Enter two characters.' } });
-      const outstanding = new Set(
-        [...groceryExtras.values()]
-          .filter((x) => !x.removed && !x.checked)
-          .map((x) => x.normalizedKey)
-      );
-      const latestByName = new Map<string, MockExtra>();
-      for (const occurrence of groceryExtras.values()) {
-        const latest = latestByName.get(occurrence.normalizedKey);
-        if (!latest || occurrence.version >= latest.version)
-          latestByName.set(occurrence.normalizedKey, occurrence);
-      }
-      const seen = new Set<string>();
-      const names = extraHistory
-        .filter((name) => {
-          const key = name.trim().toLowerCase().replace(/\s+/g, ' ');
-          if (
-            seen.has(key) ||
-            outstanding.has(key) ||
-            latestByName.get(key)?.removed ||
-            !key.includes(query)
+        const source = scheduleEntries.get(sourceDate);
+        const chain: string[] = [];
+        let empty = destination;
+        while (scheduleEntries.has(empty)) {
+          chain.push(empty);
+          empty = addDays(empty, 1);
+        }
+        if (
+          !source ||
+          source.recipe?.id !== body.recipeId ||
+          [source, ...chain.map((date) => scheduleEntries.get(date)!)].some(
+            (entry) => entry.status === 2 || entry.status === 4
           )
-            return false;
-          seen.add(key);
-          return true;
-        })
-        .sort(
-          (a, b) =>
-            Number(!a.toLowerCase().startsWith(query)) - Number(!b.toLowerCase().startsWith(query))
         )
-        .slice(0, 3);
-      await fulfill(route, { status: 200, json: { names } });
-    }
-  );
-  await page.route('**/api/grocery-extras/*', async (route) => {
-    const requestUrl = new URL(route.request().url());
-    if (requestUrl.pathname.endsWith('/suggestions')) return route.fallback();
-
-    const request = route.request();
-    const id = decodeURIComponent(requestUrl.pathname.split('/').at(-1) ?? '');
-    const current = groceryExtras.get(id);
-    if (current?.removed)
-      return fulfill(route, { status: 409, json: { message: 'Already removed.', absent: true } });
-    if (!current) return fulfill(route, { status: 404, json: { message: 'Not found.' } });
-    if (request.method() === 'PATCH') {
-      const body = request.postDataJSON() as Record<string, unknown>;
-      const fields = ['name', 'checked', 'grocerySection'].filter(
-        (field) => body[field] !== undefined
-      );
-      if (
-        fields.length !== 1 ||
-        !Number.isInteger(body.expectedVersion) ||
-        Number(body.expectedVersion) < 1 ||
-        (fields[0] === 'name' &&
-          (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 200)) ||
-        (fields[0] === 'grocerySection' &&
-          ![
-            'Produce',
-            'Deli',
-            'Bakery',
-            'Meat',
-            'Seafood',
-            'Dairy & Eggs',
-            'Frozen',
-            'Pantry',
-            'Beverages',
-            'Grocery',
-          ].includes(String(body.grocerySection)))
-      )
-        return fulfill(route, {
-          status: 400,
-          json: { message: 'Supply one valid current-week change.' },
-        });
-      if (
-        body.weekStartDate !== current.occurrenceWeekStartDate ||
-        current.occurrenceWeekStartDate !== scheduleCalendar.currentWeekStartDate ||
-        body.expectedVersion !== current.version
-      )
-        return fulfill(route, {
-          status: 409,
-          json: { message: 'Changed elsewhere.', absent: false, current },
-        });
-      const updated = { ...current, version: current.version + 1 };
-      if (typeof body.name === 'string') {
-        updated.name = body.name.trim();
-        updated.normalizedKey = updated.name.toLowerCase().replace(/\s+/g, ' ');
-        extraHistory.unshift(updated.name);
+          return fulfill(route, {
+            status: 409,
+            json: { message: 'A completed meal or changed plan blocks this move.' },
+          });
+        const changedDates = [
+          sourceDate,
+          destination,
+          ...chain,
+          ...chain.map((date) => addDays(date, 1)),
+        ];
+        for (const date of chain.reverse()) {
+          scheduleEntries.set(addDays(date, 1), scheduleEntries.get(date)!);
+          scheduleEntries.delete(date);
+        }
+        const resolvedNonCooking =
+          normalizedNonCooking.value ??
+          (body.sourceDisposition === 'order_in' ? { kind: 'order_in', customLabel: null } : null);
+        if (resolvedNonCooking || source.status === 3) {
+          scheduleEntries.set(sourceDate, {
+            ...source,
+            recipe: null,
+            status: 3,
+            ...(resolvedNonCooking ? { nonCooking: resolvedNonCooking } : {}),
+          });
+          scheduleEntries.set(destination, { recipe: source.recipe, status: 0 });
+        } else {
+          scheduleEntries.delete(sourceDate);
+          scheduleEntries.set(destination, source);
+        }
+        const offsets = [
+          ...new Set(
+            changedDates.map((date) =>
+              Math.floor(
+                (Date.parse(date + 'T00:00:00Z') - Date.parse(reference + 'T00:00:00Z')) / 604800000
+              )
+            )
+          ),
+        ].sort((a, b) => a - b);
+        const refreshComplete = servingMock.calendarChanged(changedDates, reference);
+        scheduleRevision++;
+        if (recoveryOptions.schedulePostCommitFailure?.('move')) await route.abort('failed');
+        else
+          await fulfill(route, {
+            json: {
+              data: builders.tomorrowMoveResult(
+                sourceDate,
+                destination,
+                offsets.map((offset) => addDays(reference, offset * 7)),
+                refreshComplete
+              ),
+            },
+          });
+        for (const offset of offsets) {
+          await emitSchedule(offset, reference);
+          await page.evaluate(
+            ({ weekOffset, weekStartDate }) => {
+              (window as any).__sseSource?.dispatchEvent(
+                new MessageEvent('fill_the_gap_invalidated', {
+                  data: JSON.stringify({
+                    type: 'fill_the_gap_invalidated',
+                    weekOffset,
+                    weekStartDate,
+                  }),
+                })
+              );
+            },
+            { weekOffset: offset, weekStartDate: addDays(reference, offset * 7) }
+          );
+        }
+        return;
       }
-      if (typeof body.checked === 'boolean') updated.checked = body.checked;
-      if (typeof body.grocerySection === 'string') updated.grocerySection = body.grocerySection;
-      groceryExtras.set(id, updated);
-      await emitExtras();
-      return fulfill(route, { status: 200, json: updated });
-    }
-    if (request.method() === 'DELETE') {
-      const url = new URL(request.url());
-      const expected = Number(url.searchParams.get('expectedVersion'));
-      if (!Number.isInteger(expected) || expected < 1)
+      if (body.intent === 'defer') {
+        const normalizedNonCooking = normalizeSourceNonCooking(body.sourceNonCooking);
+        const validCookedDisposition =
+          body.cookedDisposition == null ||
+          body.cookedDisposition === 'reset' ||
+          body.cookedDisposition === 'preserve';
+        const targetOffset = body.targetWeekOffset ?? 1;
+        const destinationTime = Date.parse(`${reference}T00:00:00Z`) + targetOffset * 7 * 86400000;
+        const validTarget =
+          Number.isInteger(targetOffset) &&
+          targetOffset >= -2147483648 &&
+          targetOffset <= 2147483647 &&
+          Number.isFinite(destinationTime) &&
+          destinationTime >= Date.parse('0001-01-01T00:00:00Z') &&
+          destinationTime <= Date.parse('9999-12-31T00:00:00Z');
+        let deferSourceDate: string | null = null;
+        if (body.sourceDate != null) {
+          if (typeof body.sourceDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.sourceDate))
+            deferSourceDate = body.sourceDate;
+        } else if (
+          Number.isInteger(body.weekOffset) &&
+          Number.isInteger(body.fromIndex) &&
+          body.fromIndex >= 0 &&
+          body.fromIndex <= 6
+        ) {
+          deferSourceDate = addDays(reference, body.weekOffset * 7 + body.fromIndex);
+        }
+        if (
+          body.sourceDisposition != null ||
+          !validCookedDisposition ||
+          !normalizedNonCooking.ok ||
+          !validTarget ||
+          !deferSourceDate
+        )
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              message: !normalizedNonCooking.ok
+                ? 'Choose a valid non-cooking plan; messages must contain at most 80 characters and custom messages are required.'
+                : 'Invalid defer request.',
+            },
+          });
+        const source = scheduleEntries.get(deferSourceDate);
+        if (!source || !source.recipe || source.recipe.id !== body.recipeId)
+          return fulfill(route, { status: 404, json: { message: 'Scheduled recipe not found.' } });
+        if (source.status === 4)
+          return fulfill(route, {
+            status: 409,
+            json: { message: 'Meals awaiting consensus cannot be deferred.' },
+          });
+        const start = toDateStr(new Date(destinationTime));
+        let destination = start;
+        while (scheduleEntries.has(destination)) destination = addDays(destination, 1);
+        const wasCooked = source.status === 2;
+        const preserveCooked = wasCooked && body.cookedDisposition === 'preserve';
+        const destinationEntry = {
+          recipe: source.recipe,
+          status: preserveCooked ? 2 : 0,
+          ...(preserveCooked && source.preparation ? { preparation: source.preparation } : {}),
+        };
+        if (normalizedNonCooking.value || source.status === 3) {
+          scheduleEntries.set(deferSourceDate, {
+            ...source,
+            recipe: null,
+            status: 3,
+            preparation: undefined,
+            ...(normalizedNonCooking.value ? { nonCooking: normalizedNonCooking.value } : {}),
+          });
+        } else {
+          scheduleEntries.delete(deferSourceDate);
+          if (entryIds.has(source)) entryIds.set(destinationEntry, entryIds.get(source)!);
+        }
+        scheduleEntries.set(destination, destinationEntry);
+        scheduleRevision++;
+        const refreshComplete = servingMock.calendarChanged(
+          [deferSourceDate, destination],
+          reference
+        );
+        const sourceOffset = Math.floor(
+          (Date.parse(`${deferSourceDate}T00:00:00Z`) - Date.parse(`${reference}T00:00:00Z`)) /
+            (7 * 86400000)
+        );
+        const destinationOffset = Math.floor(
+          (Date.parse(`${destination}T00:00:00Z`) - Date.parse(`${reference}T00:00:00Z`)) /
+            (7 * 86400000)
+        );
+        const affectedOffsets = [...new Set([sourceOffset, destinationOffset])];
+        const affectedWeekStartDates = affectedOffsets.map((offset) =>
+          addDays(reference, offset * 7)
+        );
+        if (
+          recoveryOptions.schedulePostCommitFailure?.('defer') ||
+          recoveryOptions.schedulePostCommitFailure?.('move')
+        )
+          await route.abort('failed');
+        else
+          await fulfill(route, {
+            json: {
+              data: {
+                message: `${destinationOffset > targetOffset ? 'Next week is full. ' : ''}Moved ${source.recipe.name ?? 'meal'} to ${destination}.`,
+                moved: true,
+                sourceDate: deferSourceDate,
+                destinationDate: destination,
+                scheduledWeekOffset: destinationOffset,
+                affectedWeekStartDates,
+                refreshComplete,
+              },
+            },
+          });
+        for (const offset of affectedOffsets) await emitSchedule(offset, reference);
+        return;
+      }
+      const intent = body.intent ?? 'swap';
+      if (intent !== 'swap' && intent !== 'tomorrow' && intent !== 'defer')
         return fulfill(route, {
           status: 400,
-          json: { message: 'expectedVersion must be positive.' },
+          json: { status: 400, message: "Intent must be 'swap', 'tomorrow', or 'defer'." },
         });
       if (
-        url.searchParams.get('weekStartDate') !== current.occurrenceWeekStartDate ||
-        current.occurrenceWeekStartDate !== scheduleCalendar.currentWeekStartDate
+        body.sourceDisposition != null ||
+        body.sourceNonCooking != null ||
+        body.cookedDisposition != null
       )
         return fulfill(route, {
-          status: 409,
-          json: { message: 'Current occurrence required.', absent: false, current },
+          status: 400,
+          json: { status: 400, message: 'Invalid move disposition for this intent.' },
         });
-      if (expected !== current.version)
-        return fulfill(route, { status: 409, json: { message: 'Changed elsewhere.', current } });
-      groceryExtras.set(id, { ...current, removed: true, version: current.version + 1 });
-      await emitExtras();
-      return fulfill(route, { status: 204 });
-    }
-    return route.fallback();
-  });
-  await page.route('**/api/grocery-extras', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const body = route.request().postDataJSON() as {
-      clientId?: string;
-      name?: string;
-      weekStartDate?: string;
-    };
-    const name = body.name?.trim() ?? '';
-    if (
-      !name ||
-      name.length > 200 ||
-      !body.clientId ||
-      body.weekStartDate !== scheduleCalendar.currentWeekStartDate
-    )
-      return fulfill(route, {
-        status: 400,
-        json: { message: 'Current week and name are required.' },
-      });
-    const replay = body.clientId && extraSubmissions.get(body.clientId);
-    if (replay) {
-      if (replay.name !== name || replay.week !== body.weekStartDate)
+      const targetOffset = body.targetWeekOffset ?? body.weekOffset;
+      if (
+        targetOffset !== body.weekOffset ||
+        !Number.isInteger(body.toIndex) ||
+        body.toIndex < 0 ||
+        body.toIndex > 6 ||
+        (body.fromIndex != null &&
+          (!Number.isInteger(body.fromIndex) || body.fromIndex < 0 || body.fromIndex > 6))
+      )
         return fulfill(route, {
-          status: 409,
+          status: 400,
           json: {
-            message: 'Client identity belongs to another submission.',
-            current: groceryExtras.get(replay.id),
+            status: 400,
+            message: 'Same-week swap requires valid in-week indices and no cross-week target.',
           },
         });
-      if (groceryExtras.get(replay.id)?.removed)
-        return fulfill(route, {
-          status: 409,
-          json: { message: 'The extra was removed.', absent: true, current: null },
-        });
-      return fulfill(route, { status: 200, json: groceryExtras.get(replay.id) });
-    }
-    const id = body.clientId ?? crypto.randomUUID();
-    const extra: MockExtra = {
-      id,
-      lineageId: id,
-      name,
-      normalizedKey: name.toLowerCase().replace(/\s+/g, ' '),
-      grocerySection: 'Grocery',
-      checked: false,
-      occurrenceWeekStartDate: body.weekStartDate,
-      readOnly: false,
-      source: 'extra',
-      version: 1,
-    };
-    groceryExtras.set(id, extra);
-    if (body.clientId) extraSubmissions.set(body.clientId, { id, name, week: body.weekStartDate });
-    extraHistory.unshift(name);
-    await emitExtras();
-    await fulfill(route, { status: 201, json: extra });
-  });
-
-  // Exact recovery is separate from the legacy merge mocks. Persist supported mock
-  // facts, not live round identities; ordinary reads observe restored membership.
-  type SavedRecovery = {
-    members: typeof familyMembers;
-    portions: ReturnType<typeof servingMock.captureSnapshot>;
-    updates: Array<[string, Partial<RecipeDto>]>;
-    schedule: Array<
-      [string, { recipe: ScheduleRecipeDto | null; status: number; nonCooking?: any }]
-    >;
-    weeks: Array<[string, number]>;
-    interest: Array<[string, { recipeId: string; week: string; count: number; selected: boolean }]>;
-  };
-  const recoverySnapshots = new Map<string, SavedRecovery>();
-  let recoverySequence = 0;
-  let restoredSnapshot: string | undefined;
-  const recoveryReply = (route: Route, status: number, body: RecoveryResult) =>
-    route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-  const recoveryBusy = (route: Route) =>
-    recoveryReply(route, 409, {
-      state: 'busy',
-      message: 'Recovery is coordinating household operations.',
-    });
-
-  let recoveryDestinationSequence = 0;
-  let recoveryGeneration: string | null = null;
-  const fixtureHash = (value: unknown) =>
-    createHash('sha256').update(JSON.stringify(value)).digest('hex');
-  const recoveryDestination = () =>
-    recoveryOptions.recoveryDestination?.() ?? {
-      version: 1,
-      revision: fixtureHash(['recovery-destination', recoveryDestinationSequence]),
-      generation: recoveryGeneration,
-      membershipSha256: null,
-      overridesSha256: fixtureHash([]),
-      historySha256: fixtureHash([]),
-      documents: [],
-    };
-  await page.route('**/api/management/recovery/restore/*/preflight', async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    if (recoveryOptions.demoMode) return refuseDemoManagement(route);
-    if (recoveryOptions.busy) return recoveryBusy(route);
-    const id = new URL(route.request().url()).pathname.split('/').at(-2)!;
-    const saved = recoverySnapshots.get(id);
-    if (!saved)
-      return recoveryReply(route, 400, {
-        state: 'invalid',
-        message: 'Snapshot manifest is missing.',
-      });
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        snapshotId: id,
-        manifestSha256: fixtureHash(saved),
-        destination: recoveryDestination(),
-        requiresExpectedDestinationRevision:
-          recoveryOptions.recoveryRequiresExpectedDestinationRevision ?? false,
-      }),
-    });
-  });
-  await page.route('**/api/management/recovery/snapshots', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (recoveryOptions.busy) return recoveryBusy(route);
-    const snapshotId =
-      MOCK_IDS.RECOVERY_SNAPSHOT.slice(0, -12) + String(++recoverySequence).padStart(12, '0');
-    recoverySnapshots.set(
-      snapshotId,
-      structuredClone({
-        members: familyMembers,
-        portions: servingMock.captureSnapshot(),
-        updates: [...recipeUpdates],
-        schedule: [...scheduleEntries],
-        weeks: [...weekStatuses],
-        interest: [...history],
-      })
-    );
-    return recoveryReply(route, 200, {
-      state: 'completed',
-      message: 'Independent snapshot published.',
-      snapshotId,
-    });
-  });
-  await page.route('**/api/management/recovery/restore/*', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (recoveryOptions.demoMode) return refuseDemoManagement(route);
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (recoveryOptions.busy) return recoveryBusy(route);
-    const id = new URL(route.request().url()).pathname.split('/').pop()!;
-    const saved = recoverySnapshots.get(id);
-    if (!saved)
-      return recoveryReply(route, 400, {
-        state: 'invalid',
-        message: 'Snapshot manifest is missing.',
-      });
-    let body: unknown;
-    try {
-      body = route.request().postDataJSON();
-    } catch {
-      return recoveryReply(route, 400, {
-        state: 'invalid',
-        message: 'Restore request is malformed.',
-      });
-    }
-    if (
-      body != null &&
-      (typeof body !== 'object' ||
-        Array.isArray(body) ||
-        Object.keys(body).some((key) => key !== 'expectedDestinationRevision'))
-    )
-      return recoveryReply(route, 400, {
-        state: 'invalid',
-        message: 'Restore request is malformed.',
-      });
-    const expected = (body as { expectedDestinationRevision?: unknown } | null)
-      ?.expectedDestinationRevision;
-    if (expected != null && (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected)))
-      return recoveryReply(route, 400, {
-        state: 'invalid',
-        message: 'Restore destination revision is malformed.',
-      });
-    if (
-      (recoveryOptions.recoveryRequiresExpectedDestinationRevision && expected == null) ||
-      (expected != null && expected !== recoveryDestination().revision)
-    )
-      return recoveryReply(route, 409, {
-        state: 'destination-conflict',
-        message: 'Restore destination authority changed.',
-      });
-    const restored = structuredClone(saved);
-    familyMembers.splice(0, familyMembers.length, ...restored.members);
-    recipeUpdates.clear();
-    restored.updates.forEach(([key, value]) => recipeUpdates.set(key, value));
-    scheduleEntries.clear();
-    restored.schedule.forEach(([key, value]) => scheduleEntries.set(key, value));
-    weekStatuses.clear();
-    restored.weeks.forEach(([key, value]) => weekStatuses.set(key, value));
-    history.clear();
-    restored.interest.forEach(([key, value]) => history.set(key, value));
-    servingMock.restoreSnapshot(restored.portions);
-    liveVotes.clear();
-    roundIds.clear();
-    closeReceipts.clear();
-    requiresIdentity.clear();
-    activeRoundId = MOCK_IDS.VOTING_ROUND.slice(0, -12) + String(++roundSequence).padStart(12, '0');
-    activeRoundWeek = null;
-    historyGeneration++;
-    const openWeeks = [...weekStatuses.values()].filter((status) => status === 1).length;
-    for (const [week, status] of weekStatuses) {
-      requiresIdentity.add(week);
-      if (status === 1 && openWeeks === 1) {
-        activeRoundWeek = week;
-        roundIds.set(week, activeRoundId);
+      const monday = addDays(reference, body.weekOffset * 7);
+      let sourceDate = body.fromIndex == null ? undefined : addDays(monday, body.fromIndex);
+      if (!sourceDate || !scheduleEntries.has(sourceDate))
+        sourceDate = [...scheduleEntries].find(
+          ([date, entry]) =>
+            entry.recipe?.id === body.recipeId && date >= monday && date <= addDays(monday, 6)
+        )?.[0];
+      const source = sourceDate ? scheduleEntries.get(sourceDate) : undefined;
+      const changedDates: string[] = [];
+      if (sourceDate && source && source.recipe?.id === body.recipeId) {
+        const destination = addDays(monday, body.toIndex);
+        const occupied = scheduleEntries.get(destination);
+        if (occupied) {
+          removalToken(sourceDate, source);
+          removalToken(destination, occupied);
+          const sourceId = entryIds.get(source)!;
+          entryIds.set(source, entryIds.get(occupied)!);
+          entryIds.set(occupied, sourceId);
+          scheduleEntries.set(sourceDate, occupied);
+        } else {
+          scheduleEntries.delete(sourceDate);
+        }
+        scheduleEntries.set(destination, source);
+        changedDates.push(sourceDate, destination);
+        servingMock.calendarChanged(changedDates, reference);
       }
-    }
-    restoredSnapshot = id;
-    const generation = randomUUID();
-    recoveryGeneration = generation.replaceAll('-', '');
-    groceryRows.advanceGeneration(generation);
-    recoveryDestinationSequence++;
-    return recoveryReply(route, 200, {
-      state: 'completed',
-      message: 'Exact state restored.',
-      snapshotId: id,
+      scheduleRevision++;
+      await fulfill(route, { json: { data: { message: 'Recipe moved' } } });
+      await emitSchedule(body.weekOffset, reference);
     });
-  });
-  await page.route('**/api/management/recovery/resume', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (recoveryOptions.busy) return recoveryBusy(route);
-    return recoveryReply(route, 200, {
-      state: 'available',
-      message: 'No interrupted restore.',
-      snapshotId: restoredSnapshot,
+
+    await page.route('**/api/schedule/fill-the-gap**', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      if (!readReference(new URL(route.request().url())))
+        return fulfill(route, {
+          status: 400,
+          json: { message: 'Invalid referenceWeekStartDate.' },
+        });
+      const url = new URL(route.request().url());
+      const schedule = makeSchedule(
+        Number(url.searchParams.get('weekOffset') ?? 0),
+        readReference(url)!
+      );
+      const assigned = new Set(schedule.days.map((day) => day.recipe?.id));
+      const likes = new Map<string, number>();
+      for (const vote of liveVotes.values())
+        if (vote.vote === 1) likes.set(vote.recipeId, (likes.get(vote.recipeId) ?? 0) + 1);
+      const current = scheduleCalendar.currentWeekStartDate;
+      const cutoff = new Date(Date.parse(current) - 28 * 86400000).toISOString().slice(0, 10);
+      const historical = [...history.values()]
+        .filter(
+          (row) =>
+            !row.selected &&
+            row.week >= cutoff &&
+            row.week < current &&
+            row.week !== activeRoundWeek
+        )
+        .map((row) => row.recipeId);
+      const ids = [
+        ...new Set(
+          [...likes.keys()]
+            .sort((a, b) => likes.get(b)! - likes.get(a)! || a.localeCompare(b))
+            .concat(historical.sort())
+        ),
+      ]
+        .filter((id) => !assigned.has(id))
+        .slice(0, 5);
+      await fulfill(route, {
+        json: {
+          data: ids.map((id) => ({
+            id,
+            name: REALISTIC_RECIPES[id]?.name ?? 'Mock Recipe',
+            image: `/api/recipes/${id}/hero`,
+            voteCount: likes.get(id) ?? null,
+          })),
+        },
+      });
     });
-  });
-  await page.route('**/api/management/recovery/status', async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    return recoveryReply(route, 200, {
-      state: 'available',
-      message: 'Online recovery configured.',
-      snapshotId: restoredSnapshot,
+
+    await page.route('**/api/schedule/day/*/remove**', async (route) => {
+      if (route.request().method() !== 'DELETE') return route.fallback();
+      const url = new URL(route.request().url());
+      const date = url.pathname.split('/')[4] ?? '';
+      if (url.searchParams.has('expectedPlanToken')) {
+        const expected = url.searchParams.get('expectedPlanToken')!;
+        if (!/^v1\.[A-Za-z0-9_-]{43}$/.test(expected))
+          return fulfill(route, { status: 400, json: { message: 'Invalid expectedPlanToken.' } });
+        const entry = scheduleEntries.get(date);
+        if (!entry || removalToken(date, entry) !== expected)
+          return fulfill(route, {
+            status: 409,
+            json: { message: 'That supper plan changed. Refresh it before removing it.' },
+          });
+      }
+      const removed = scheduleEntries.delete(date);
+      if (removed) {
+        scheduleRevision++;
+        servingMock.calendarChanged(
+          [date],
+          scheduleCalendar.referenceWeekStartDate,
+          true,
+          recoveryOptions.schedulePostCommitFailure?.('remove')
+        );
+      }
+      if (removed && recoveryOptions.scheduleRemovalReplyLost?.()) await route.abort('failed');
+      else await fulfill(route, { status: 204 });
+      if (removed)
+        await emitSchedule(
+          Math.floor(
+            (Date.parse(date) - Date.parse(scheduleCalendar.referenceWeekStartDate)) /
+              (7 * 86400000)
+          ),
+          scheduleCalendar.referenceWeekStartDate
+        );
     });
-  });
-  if (recoveryOptions.busy) {
-    await page.route('**/api/**', async (route) => {
+
+    await page.route('**/api/schedule/day/*/prepare', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const date = new URL(route.request().url()).pathname.split('/')[4] ?? '';
+      const body = route.request().postDataJSON();
       if (
-        ['GET', 'HEAD'].includes(route.request().method()) ||
-        new URL(route.request().url()).pathname.startsWith('/api/management/recovery/')
+        !body?.recipeId ||
+        !body.expectedOccurrenceId ||
+        !/^v1\./.test(body.expectedPlanToken ?? '') ||
+        !/^[A-F0-9]{64}$/.test(body.expectedServingVersion ?? '')
       )
-        return route.fallback();
-      return fulfill(route, {
-        status: 503,
-        headers: { 'Retry-After': '5' },
+        return fulfill(route, {
+          status: 400,
+          json: { message: 'Capture the saved supper and displayed quantities.' },
+        });
+      const entry = scheduleEntries.get(date);
+      const snapshot = makeSchedule(
+        0,
+        addDays(date, -((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7))
+      ).days.find((day) => day.date === date);
+      const conflict = () =>
+        fulfill(route, {
+          status: 409,
+          json: { message: 'This supper or its quantities changed.' },
+        });
+      if (
+        !entry ||
+        entry.recipe?.id !== body.recipeId ||
+        snapshot?.occurrenceId !== body.expectedOccurrenceId
+      )
+        return conflict();
+      const repeated = !!entry.preparation;
+      if (entry.preparation) {
+        if (
+          entry.preparation.planToken !== body.expectedPlanToken ||
+          entry.preparation.servingVersion !== body.expectedServingVersion
+        )
+          return conflict();
+      } else {
+        const displayed = servingMock.preparationContext(date, body.recipeId);
+        if (
+          ![0, 1].includes(entry.status) ||
+          displayed.preparationPlanToken !== body.expectedPlanToken ||
+          displayed.preparationServingVersion !== body.expectedServingVersion
+        )
+          return conflict();
+        entry.preparation = {
+          preparedOn: scheduleCalendar.today,
+          preparedAtUtc: scheduleCalendar.capturedAtUtc,
+          servings: displayed.targetServings,
+          originalServings: displayed.baseServings,
+          portionContext: displayed.targetServings == null ? 'original' : 'dated',
+          planToken: body.expectedPlanToken,
+          servingVersion: body.expectedServingVersion,
+        };
+        entry.status = 2;
+        scheduleRevision++;
+      }
+      const lostReply = recoveryOptions.schedulePreparationReplyLost?.() ?? false;
+      await fulfill(route, {
+        ...(lostReply ? { status: 504 } : {}),
+        json: {
+          data: {
+            occurrenceId: body.expectedOccurrenceId,
+            recipeId: body.recipeId,
+            supperDate: date,
+            preparation: entry.preparation,
+          },
+        },
+      });
+      if (repeated || recoveryOptions.schedulePostCommitFailure?.('prepare')) return;
+      await emitSchedule(
+        Math.floor(
+          (Date.parse(date) - Date.parse(scheduleCalendar.referenceWeekStartDate)) / 604800000
+        ),
+        scheduleCalendar.referenceWeekStartDate
+      );
+    });
+
+    await page.route(
+      (url) => /^\/api\/schedule\/day\/[^/]+\/validate$/.test(url.pathname),
+      async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        const date = new URL(route.request().url()).pathname.split('/')[4] ?? '';
+        const body = route.request().postDataJSON();
+        const previous = scheduleEntries.get(date);
+        if (body.replaceRecipe === true) {
+          const kind = body.nonCooking?.kind;
+          const raw = body.nonCooking?.customLabel;
+          const trimmed = typeof raw === 'string' ? raw.trim() : null;
+          if (
+            body.status !== 3 ||
+            (kind !== 'order_in' && kind !== 'eating_out' && kind !== 'custom') ||
+            (raw != null && typeof raw !== 'string') ||
+            (kind === 'custom' && !trimmed) ||
+            (trimmed && [...trimmed].length > 80)
+          )
+            return fulfill(route, {
+              status: 400,
+              json: {
+                status: 400,
+                message: 'Replacing a recipe requires status 3 and a valid non-cooking plan.',
+              },
+            });
+          if (previous && (previous.preparation || previous.status === 2 || previous.status === 4))
+            return fulfill(route, { status: 409, json: { status: 409, message: 'Day occupied' } });
+        } else if (body.nonCooking && previous && (previous.recipe || previous.status !== 3))
+          return fulfill(route, { status: 409, json: { status: 409, message: 'Day occupied' } });
+        const viewedId = body.recipeId ?? previous?.recipe?.id;
+        if (body.status === 2) {
+          const knownRecipe = Object.entries(MOCK_IDS).some(
+            ([key, id]) => key.startsWith('RECIPE_') && id === viewedId
+          );
+          if (!knownRecipe)
+            return fulfill(route, { status: 404, json: { message: 'Recipe not found' } });
+        }
+        const mealMarkedCooked = body.status === 2 && previous?.recipe?.id === viewedId;
+        if (mealMarkedCooked && previous?.preparation)
+          return fulfill(route, {
+            json: { data: { message: 'Cooking status updated', mealMarkedCooked: true } },
+          });
+        if (body.status !== 2 || mealMarkedCooked) {
+          const replacingWithNonCooking = body.replaceRecipe === true && body.nonCooking;
+          const normalizedNonCooking = body.nonCooking
+            ? {
+                kind: body.nonCooking.kind,
+                customLabel:
+                  typeof body.nonCooking.customLabel === 'string'
+                    ? body.nonCooking.customLabel.trim() || null
+                    : null,
+              }
+            : null;
+          const entry = {
+            ...(previous?.preparation && !replacingWithNonCooking
+              ? { preparation: previous.preparation }
+              : {}),
+            recipe: replacingWithNonCooking ? null : (previous?.recipe ?? null),
+            status: body.status,
+            nonCooking:
+              body.status === 3 && (replacingWithNonCooking || !previous?.recipe)
+                ? (normalizedNonCooking ??
+                  previous?.nonCooking ?? { kind: 'order_in', customLabel: null })
+                : null,
+          };
+          if (previous && entryIds.has(previous)) entryIds.set(entry, entryIds.get(previous)!);
+          scheduleEntries.set(date, entry);
+          scheduleRevision++;
+          servingMock.calendarChanged([date], scheduleCalendar.referenceWeekStartDate);
+        }
+        await fulfill(route, {
+          json: { data: { message: 'Cooking status updated', mealMarkedCooked } },
+        });
+        const entry = scheduleEntries.get(date);
+        if (body.status !== 2 || mealMarkedCooked)
+          await page.evaluate(
+            (payload) => {
+              const source = (window as any).__sseSource as EventSource | undefined;
+              source?.dispatchEvent(
+                new MessageEvent('slot_updated', { data: JSON.stringify(payload) })
+              );
+            },
+            {
+              date,
+              recipe: entry?.recipe ?? null,
+              status: body.status,
+              nonCooking: entry?.nonCooking ?? null,
+              occurrenceId:
+                makeSchedule(
+                  0,
+                  addDays(date, -((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7))
+                ).days.find((day) => day.date === date)?.occurrenceId ?? null,
+              preparation: entry?.preparation ?? null,
+              revision: scheduleRevision,
+            }
+          );
+        await emitSession();
+      }
+    );
+
+    await page.route('**/api/schedule/*/smart-defaults**', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      const url = new URL(route.request().url());
+      const reference = readReference(url);
+      if (!reference)
+        return fulfill(route, {
+          status: 400,
+          json: { message: 'Invalid referenceWeekStartDate.' },
+        });
+      const offset = Number(url.pathname.split('/')[3]);
+      await fulfill(route, { json: { data: readSmartDefaults(offset, reference) } });
+    });
+
+    // Recipe-derived checks share processing/publication order within this mock host.
+    let groceryWrites = Promise.resolve();
+    const processGroceryWrite = (operation: () => Promise<void>) => {
+      const next = groceryWrites.then(operation);
+      groceryWrites = next.catch(() => {});
+      return next;
+    };
+    const groceryWeek = (route: Route) =>
+      addDays(
+        new URL(route.request().url()).searchParams.has('referenceWeekStartDate')
+          ? readReference(new URL(route.request().url()))!
+          : scheduleCalendar.currentWeekStartDate,
+        Number(new URL(route.request().url()).pathname.split('/')[3]) * 7
+      );
+    const emitGroceryChecks = async (route: Route) => {
+      const captured = groceryRows.snapshot(groceryWeek(route));
+      await page.evaluate(
+        (payload) =>
+          (window as any).__sseSource?.dispatchEvent(
+            new MessageEvent('grocery_updated', { data: JSON.stringify(payload) })
+          ),
+        {
+          type: 'grocery_updated',
+          weekOffset: Number(new URL(route.request().url()).pathname.split('/')[3]),
+          ...captured,
+        }
+      );
+    };
+    for (const kind of ['item', 'bulk'] as const) {
+      const suffix = kind === 'item' ? '/item' : '';
+      await page.route(`**/api/schedule/*/grocery${suffix}**`, async (route) => {
+        if (
+          route.request().method() !== 'PATCH' ||
+          !new RegExp(`^/api/schedule/[^/]+/grocery${suffix}$`).test(
+            new URL(route.request().url()).pathname
+          )
+        )
+          return route.fallback();
+        if (!readReference(new URL(route.request().url())))
+          return fulfill(route, { status: 400, json: { message: 'Invalid reference Monday.' } });
+        await processGroceryWrite(async () => {
+          const body = route.request().postDataJSON();
+          const week = groceryWeek(route);
+          const result = groceryRows.mutate(week, kind, body);
+          const committed = result.status === 200 && !groceryRows.replayed;
+          if (committed) scheduleRevision++;
+          await fulfill(route, result);
+          if (committed) await emitGroceryChecks(route);
+        });
+      });
+    }
+
+    // Stateful everyday grocery extras. These handlers intentionally preserve distinct
+    // same-name occurrences and expose writes through subsequent schedule reads.
+    await page.route(
+      (url) => url.pathname === '/api/grocery-extras/suggestions',
+      async (route) => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const query =
+          new URL(route.request().url()).searchParams.get('query')?.trim().toLowerCase() ?? '';
+        if (query.length < 2)
+          return fulfill(route, { status: 400, json: { message: 'Enter two characters.' } });
+        const outstanding = new Set(
+          [...groceryExtras.values()]
+            .filter((x) => !x.removed && !x.checked)
+            .map((x) => x.normalizedKey)
+        );
+        const latestByName = new Map<string, MockExtra>();
+        for (const occurrence of groceryExtras.values()) {
+          const latest = latestByName.get(occurrence.normalizedKey);
+          if (!latest || occurrence.version >= latest.version)
+            latestByName.set(occurrence.normalizedKey, occurrence);
+        }
+        const seen = new Set<string>();
+        const names = extraHistory
+          .filter((name) => {
+            const key = name.trim().toLowerCase().replace(/\s+/g, ' ');
+            if (
+              seen.has(key) ||
+              outstanding.has(key) ||
+              latestByName.get(key)?.removed ||
+              !key.includes(query)
+            )
+              return false;
+            seen.add(key);
+            return true;
+          })
+          .sort(
+            (a, b) =>
+              Number(!a.toLowerCase().startsWith(query)) -
+              Number(!b.toLowerCase().startsWith(query))
+          )
+          .slice(0, 3);
+        await fulfill(route, { status: 200, json: { names } });
+      }
+    );
+    await page.route('**/api/grocery-extras/*', async (route) => {
+      const requestUrl = new URL(route.request().url());
+      if (requestUrl.pathname.endsWith('/suggestions')) return route.fallback();
+
+      const request = route.request();
+      const id = decodeURIComponent(requestUrl.pathname.split('/').at(-1) ?? '');
+      const current = groceryExtras.get(id);
+      if (current?.removed)
+        return fulfill(route, { status: 409, json: { message: 'Already removed.', absent: true } });
+      if (!current) return fulfill(route, { status: 404, json: { message: 'Not found.' } });
+      if (request.method() === 'PATCH') {
+        const body = request.postDataJSON() as Record<string, unknown>;
+        const fields = ['name', 'checked', 'grocerySection'].filter(
+          (field) => body[field] !== undefined
+        );
+        if (
+          fields.length !== 1 ||
+          !Number.isInteger(body.expectedVersion) ||
+          Number(body.expectedVersion) < 1 ||
+          (fields[0] === 'name' &&
+            (typeof body.name !== 'string' ||
+              !body.name.trim() ||
+              body.name.trim().length > 200)) ||
+          (fields[0] === 'grocerySection' &&
+            ![
+              'Produce',
+              'Deli',
+              'Bakery',
+              'Meat',
+              'Seafood',
+              'Dairy & Eggs',
+              'Frozen',
+              'Pantry',
+              'Beverages',
+              'Grocery',
+            ].includes(String(body.grocerySection)))
+        )
+          return fulfill(route, {
+            status: 400,
+            json: { message: 'Supply one valid current-week change.' },
+          });
+        if (
+          body.weekStartDate !== current.occurrenceWeekStartDate ||
+          current.occurrenceWeekStartDate !== scheduleCalendar.currentWeekStartDate ||
+          body.expectedVersion !== current.version
+        )
+          return fulfill(route, {
+            status: 409,
+            json: { message: 'Changed elsewhere.', absent: false, current },
+          });
+        const updated = { ...current, version: current.version + 1 };
+        if (typeof body.name === 'string') {
+          updated.name = body.name.trim();
+          updated.normalizedKey = updated.name.toLowerCase().replace(/\s+/g, ' ');
+          extraHistory.unshift(updated.name);
+        }
+        if (typeof body.checked === 'boolean') updated.checked = body.checked;
+        if (typeof body.grocerySection === 'string') updated.grocerySection = body.grocerySection;
+        groceryExtras.set(id, updated);
+        scheduleRevision++;
+        await emitExtras();
+        return fulfill(route, { status: 200, json: updated });
+      }
+      if (request.method() === 'DELETE') {
+        const url = new URL(request.url());
+        const expected = Number(url.searchParams.get('expectedVersion'));
+        if (!Number.isInteger(expected) || expected < 1)
+          return fulfill(route, {
+            status: 400,
+            json: { message: 'expectedVersion must be positive.' },
+          });
+        if (
+          url.searchParams.get('weekStartDate') !== current.occurrenceWeekStartDate ||
+          current.occurrenceWeekStartDate !== scheduleCalendar.currentWeekStartDate
+        )
+          return fulfill(route, {
+            status: 409,
+            json: { message: 'Current occurrence required.', absent: false, current },
+          });
+        if (expected !== current.version)
+          return fulfill(route, { status: 409, json: { message: 'Changed elsewhere.', current } });
+        groceryExtras.set(id, { ...current, removed: true, version: current.version + 1 });
+        scheduleRevision++;
+        await emitExtras();
+        return fulfill(route, { status: 204 });
+      }
+      return route.fallback();
+    });
+    await page.route('**/api/grocery-extras', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const body = route.request().postDataJSON() as {
+        clientId?: string;
+        name?: string;
+        weekStartDate?: string;
+      };
+      const name = body.name?.trim() ?? '';
+      if (
+        !name ||
+        name.length > 200 ||
+        !body.clientId ||
+        body.weekStartDate !== scheduleCalendar.currentWeekStartDate
+      )
+        return fulfill(route, {
+          status: 400,
+          json: { message: 'Current week and name are required.' },
+        });
+      const replay = body.clientId && extraSubmissions.get(body.clientId);
+      if (replay) {
+        if (replay.name !== name || replay.week !== body.weekStartDate)
+          return fulfill(route, {
+            status: 409,
+            json: {
+              message: 'Client identity belongs to another submission.',
+              current: groceryExtras.get(replay.id),
+            },
+          });
+        if (groceryExtras.get(replay.id)?.removed)
+          return fulfill(route, {
+            status: 409,
+            json: { message: 'The extra was removed.', absent: true, current: null },
+          });
+        return fulfill(route, { status: 200, json: groceryExtras.get(replay.id) });
+      }
+      const id = body.clientId ?? crypto.randomUUID();
+      const extra: MockExtra = {
+        id,
+        lineageId: id,
+        name,
+        normalizedKey: name.toLowerCase().replace(/\s+/g, ' '),
+        grocerySection: 'Grocery',
+        checked: false,
+        occurrenceWeekStartDate: body.weekStartDate,
+        readOnly: false,
+        source: 'extra',
+        version: 1,
+      };
+      groceryExtras.set(id, extra);
+      scheduleRevision++;
+      if (body.clientId)
+        extraSubmissions.set(body.clientId, { id, name, week: body.weekStartDate });
+      extraHistory.unshift(name);
+      await emitExtras();
+      await fulfill(route, { status: 201, json: extra });
+    });
+
+    // Exact recovery is separate from the legacy merge mocks. Persist supported mock
+    // facts, not live round identities; ordinary reads observe restored membership.
+    type SavedRecovery = {
+      members: typeof familyMembers;
+      portions: ReturnType<typeof servingMock.captureSnapshot>;
+      updates: Array<[string, Partial<RecipeDto>]>;
+      schedule: Array<
+        [string, { recipe: ScheduleRecipeDto | null; status: number; nonCooking?: any }]
+      >;
+      weeks: Array<[string, number]>;
+      interest: Array<
+        [string, { recipeId: string; week: string; count: number; selected: boolean }]
+      >;
+    };
+    const recoverySnapshots = new Map<string, SavedRecovery>();
+    let recoverySequence = 0;
+    let restoredSnapshot: string | undefined;
+    const recoveryReply = (route: Route, status: number, body: RecoveryResult) =>
+      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    const recoveryBusy = (route: Route) =>
+      recoveryReply(route, 409, {
+        state: 'busy',
+        message: 'Recovery is coordinating household operations.',
+      });
+
+    let recoveryDestinationSequence = 0;
+    let recoveryGeneration: string | null = null;
+    const fixtureHash = (value: unknown) =>
+      createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const recoveryDestination = () =>
+      recoveryOptions.recoveryDestination?.() ?? {
+        version: 1,
+        revision: fixtureHash(['recovery-destination', recoveryDestinationSequence]),
+        generation: recoveryGeneration,
+        membershipSha256: null,
+        overridesSha256: fixtureHash([]),
+        historySha256: fixtureHash([]),
+        documents: [],
+      };
+    await page.route('**/api/management/recovery/restore/*/preflight', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      if (recoveryOptions.demoMode) return refuseDemoManagement(route);
+      if (recoveryOptions.busy) return recoveryBusy(route);
+      const id = new URL(route.request().url()).pathname.split('/').at(-2)!;
+      const saved = recoverySnapshots.get(id);
+      if (!saved)
+        return recoveryReply(route, 400, {
+          state: 'invalid',
+          message: 'Snapshot manifest is missing.',
+        });
+      return route.fulfill({
+        status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          errorCode: 'RECOVERY_BUSY',
-          message: 'Retry after recovery coordination.',
+          snapshotId: id,
+          manifestSha256: fixtureHash(saved),
+          destination: recoveryDestination(),
+          requiresExpectedDestinationRevision:
+            recoveryOptions.recoveryRequiresExpectedDestinationRevision ?? false,
         }),
       });
     });
-  }
-
-  // POST /api/management/backup
-  await page.route('**/api/management/backup', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ taskId: MOCK_IDS.RECIPE_LASAGNA }),
+    await page.route('**/api/management/recovery/snapshots', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.busy) return recoveryBusy(route);
+      const snapshotId =
+        MOCK_IDS.RECOVERY_SNAPSHOT.slice(0, -12) + String(++recoverySequence).padStart(12, '0');
+      recoverySnapshots.set(
+        snapshotId,
+        structuredClone({
+          members: familyMembers,
+          portions: servingMock.captureSnapshot(),
+          updates: [...recipeUpdates],
+          schedule: [...scheduleEntries],
+          weeks: [...weekStatuses],
+          interest: [...history],
+        })
+      );
+      return recoveryReply(route, 200, {
+        state: 'completed',
+        message: 'Independent snapshot published.',
+        snapshotId,
+      });
     });
-  });
-
-  // POST /api/management/disaster-recovery
-  await page.route('**/api/management/disaster-recovery', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (recoveryOptions.demoMode) return refuseDemoManagement(route);
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ taskId: MOCK_IDS.RECIPE_LASAGNA }),
+    await page.route('**/api/management/recovery/restore/*', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.demoMode) return refuseDemoManagement(route);
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.busy) return recoveryBusy(route);
+      const id = new URL(route.request().url()).pathname.split('/').pop()!;
+      const saved = recoverySnapshots.get(id);
+      if (!saved)
+        return recoveryReply(route, 400, {
+          state: 'invalid',
+          message: 'Snapshot manifest is missing.',
+        });
+      let body: unknown;
+      try {
+        body = route.request().postDataJSON();
+      } catch {
+        return recoveryReply(route, 400, {
+          state: 'invalid',
+          message: 'Restore request is malformed.',
+        });
+      }
+      if (
+        body != null &&
+        (typeof body !== 'object' ||
+          Array.isArray(body) ||
+          Object.keys(body).some((key) => key !== 'expectedDestinationRevision'))
+      )
+        return recoveryReply(route, 400, {
+          state: 'invalid',
+          message: 'Restore request is malformed.',
+        });
+      const expected = (body as { expectedDestinationRevision?: unknown } | null)
+        ?.expectedDestinationRevision;
+      if (expected != null && (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected)))
+        return recoveryReply(route, 400, {
+          state: 'invalid',
+          message: 'Restore destination revision is malformed.',
+        });
+      if (
+        (recoveryOptions.recoveryRequiresExpectedDestinationRevision && expected == null) ||
+        (expected != null && expected !== recoveryDestination().revision)
+      )
+        return recoveryReply(route, 409, {
+          state: 'destination-conflict',
+          message: 'Restore destination authority changed.',
+        });
+      const restored = structuredClone(saved);
+      familyMembers.splice(0, familyMembers.length, ...restored.members);
+      recipeUpdates.clear();
+      restored.updates.forEach(([key, value]) => recipeUpdates.set(key, value));
+      scheduleEntries.clear();
+      restored.schedule.forEach(([key, value]) => scheduleEntries.set(key, value));
+      weekStatuses.clear();
+      restored.weeks.forEach(([key, value]) => weekStatuses.set(key, value));
+      history.clear();
+      restored.interest.forEach(([key, value]) => history.set(key, value));
+      servingMock.restoreSnapshot(restored.portions);
+      liveVotes.clear();
+      roundIds.clear();
+      closeReceipts.clear();
+      requiresIdentity.clear();
+      activeRoundId =
+        MOCK_IDS.VOTING_ROUND.slice(0, -12) + String(++roundSequence).padStart(12, '0');
+      activeRoundWeek = null;
+      historyGeneration++;
+      const openWeeks = [...weekStatuses.values()].filter((status) => status === 1).length;
+      for (const [week, status] of weekStatuses) {
+        requiresIdentity.add(week);
+        if (status === 1 && openWeeks === 1) {
+          activeRoundWeek = week;
+          roundIds.set(week, activeRoundId);
+        }
+      }
+      restoredSnapshot = id;
+      const generation = randomUUID();
+      recoveryGeneration = generation.replaceAll('-', '');
+      groceryRows.advanceGeneration(generation);
+      recoveryDestinationSequence++;
+      return recoveryReply(route, 200, {
+        state: 'completed',
+        message: 'Exact state restored.',
+        snapshotId: id,
+      });
     });
-  });
-
-  // GET /api/management/search-status
-  await page.route('**/api/management/search-status', async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(searchStatusState),
+    await page.route('**/api/management/recovery/resume', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.busy) return recoveryBusy(route);
+      return recoveryReply(route, 200, {
+        state: 'available',
+        message: 'No interrupted restore.',
+        snapshotId: restoredSnapshot,
+      });
     });
-  });
-
-  // POST /api/management/backfill-search
-  await page.route('**/api/management/backfill-search', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    let force = false;
-    try {
-      const body = route.request().postDataJSON() as { force?: boolean } | null;
-      force = Boolean(body?.force);
-    } catch {
-      force = false;
-    }
-    const delta = force
-      ? searchStatusState.totalReadyRecipes
-      : Math.max(0, searchStatusState.totalReadyRecipes - searchStatusState.enrichedRecipes);
-    searchStatusState = {
-      ...searchStatusState,
-      activeIndexingJobs: searchStatusState.activeIndexingJobs + delta,
-    };
-    await fulfill(route, {
-      status: 202,
-      contentType: 'application/json',
-      body: JSON.stringify({ message: 'Search index backfill triggered in the background.' }),
+    await page.route('**/api/management/recovery/status', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      return recoveryReply(route, 200, {
+        state: 'available',
+        message: 'Online recovery configured.',
+        snapshotId: restoredSnapshot,
+      });
     });
-  });
-
-  // POST /api/recipes/{id}/reindex
-  await page.route('**/api/recipes/*/reindex', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const id = route.request().url().split('/api/recipes/')[1]?.split('/')[0];
-    const match = browseRecipes.find((r) => r.id === id);
-    if (!match) {
-      return fulfill(route, {
-        status: 404,
-        contentType: 'application/json',
-        body: JSON.stringify({ message: 'Recipe not found.' }),
+    if (recoveryOptions.busy) {
+      await page.route('**/api/**', async (route) => {
+        if (
+          ['GET', 'HEAD'].includes(route.request().method()) ||
+          new URL(route.request().url()).pathname.startsWith('/api/management/recovery/')
+        )
+          return route.fallback();
+        return fulfill(route, {
+          status: 503,
+          headers: { 'Retry-After': '5' },
+          contentType: 'application/json',
+          body: JSON.stringify({
+            errorCode: 'RECOVERY_BUSY',
+            message: 'Retry after recovery coordination.',
+          }),
+        });
       });
     }
-    if (!match.isReady) {
-      return fulfill(route, {
-        status: 409,
+
+    // POST /api/management/backup
+    await page.route('**/api/management/backup', async (route) => {
+      await fulfill(route, {
+        status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'Recipe is not ready for search indexing.' }),
+        body: JSON.stringify({ taskId: MOCK_IDS.RECIPE_LASAGNA }),
       });
-    }
-    await fulfill(route, {
-      status: 202,
-      contentType: 'application/json',
-      body: JSON.stringify({ message: 'Recipe queued for search reindex.', queued: true }),
     });
-  });
 
-  // POST /api/management/seed
-  await page.route('**/api/management/seed', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (recoveryOptions.demoMode) return refuseDemoManagement(route);
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ taskId: MOCK_IDS.RECIPE_LASAGNA }),
+    // POST /api/management/disaster-recovery
+    await page.route('**/api/management/disaster-recovery', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.demoMode) return refuseDemoManagement(route);
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ taskId: MOCK_IDS.RECIPE_LASAGNA }),
+      });
     });
-  });
 
-  // POST /api/management/demo-capture
-  await page.route('**/api/management/demo-capture', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (recoveryOptions.demoMode) return refuseDemoManagement(route);
-    await fulfill(route, {
-      status: 202,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        message: 'Demo capture task enqueued.',
-        taskId: MOCK_IDS.RECIPE_LASAGNA,
-      }),
+    // GET /api/management/search-status
+    await page.route('**/api/management/search-status', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(searchStatusState),
+      });
     });
-  });
 
-  // POST /api/management/demo-restore
-  await page.route('**/api/management/demo-restore', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (recoveryOptions.demoMode) return refuseDemoManagement(route);
-    await fulfill(route, {
-      status: 202,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        message: 'Demo restore task enqueued.',
-        taskId: MOCK_IDS.RECIPE_LASAGNA,
-      }),
+    // POST /api/management/backfill-search
+    await page.route('**/api/management/backfill-search', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      let force = false;
+      try {
+        const body = route.request().postDataJSON() as { force?: boolean } | null;
+        force = Boolean(body?.force);
+      } catch {
+        force = false;
+      }
+      const delta = force
+        ? searchStatusState.totalReadyRecipes
+        : Math.max(0, searchStatusState.totalReadyRecipes - searchStatusState.enrichedRecipes);
+      searchStatusState = {
+        ...searchStatusState,
+        activeIndexingJobs: searchStatusState.activeIndexingJobs + delta,
+      };
+      await fulfill(route, {
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Search index backfill triggered in the background.' }),
+      });
     });
-  });
 
-  // GET /api/management/status
-  await page.route('**/api/management/status', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        workflowId: MOCK_IDS.RECIPE_LASAGNA,
-        workflowType: 'demo-restore',
-        status: 0,
-        createdAt: FIXED_E2E_TIMESTAMP,
-        updatedAt: FIXED_E2E_TIMESTAMP,
-        demoSnapshotReady: true,
-        demoSnapshotMissing: [],
-        demoRestoreSeederHealthy: recoveryOptions.demoMode ?? false,
-        demoRestoreSeederErrorCode: recoveryOptions.demoMode ? null : 'DEMO_DISABLED',
-        demoRestoreCronValid: true,
-        demoSnapshotErrorCode: null,
-        demoBaselineId: MOCK_IDS.RECIPE_LASAGNA,
-        demoRecoveryState: 'available',
-        demoNextRestoreAt: recoveryOptions.demoMode ? FIXED_E2E_TIMESTAMP : null,
-        demoLastResetTaskId: MOCK_IDS.RECIPE_LASAGNA,
-        demoLastResetStatus: 'Completed',
-      }),
+    // POST /api/recipes/{id}/reindex
+    await page.route('**/api/recipes/*/reindex', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const id = route.request().url().split('/api/recipes/')[1]?.split('/')[0];
+      const match = browseRecipes.find((r) => r.id === id);
+      if (!match) {
+        return fulfill(route, {
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Recipe not found.' }),
+        });
+      }
+      if (!match.isReady) {
+        return fulfill(route, {
+          status: 409,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Recipe is not ready for search indexing.' }),
+        });
+      }
+      await fulfill(route, {
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Recipe queued for search reindex.', queued: true }),
+      });
     });
-  });
 
-  // GET /api/workflows/instances/{instanceId}
-  await page.route('**/api/workflows/instances/*', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        id: MOCK_IDS.RECIPE_LASAGNA,
-        workflowId: 'recipe-import',
-        status: 'Completed',
-        createdAt: FIXED_E2E_TIMESTAMP,
-        updatedAt: FIXED_E2E_TIMESTAMP,
-        tasks: [],
-      }),
+    // POST /api/management/seed
+    await page.route('**/api/management/seed', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.demoMode) return refuseDemoManagement(route);
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ taskId: MOCK_IDS.RECIPE_LASAGNA }),
+      });
     });
-  });
 
-  // GET /api/workflows/tasks/{taskId}/diagnostics
-  await page.route('**/api/workflows/tasks/*/diagnostics', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        data: {
+    // POST /api/management/demo-capture
+    await page.route('**/api/management/demo-capture', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.demoMode) return refuseDemoManagement(route);
+      await fulfill(route, {
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'Demo capture task enqueued.',
           taskId: MOCK_IDS.RECIPE_LASAGNA,
-          instanceId: MOCK_IDS.RECIPE_LASAGNA,
-          workflowId: 'recipe-import',
-          taskName: 'extract-recipe',
-          processorName: 'RecipeExtractionProcessor',
-          status: 'Failed',
-          retryCount: 1,
-          errorMessage: 'The extractor returned no steps.',
-          stackTrace: 'System.InvalidOperationException: missing steps',
+        }),
+      });
+    });
+
+    // POST /api/management/demo-restore
+    await page.route('**/api/management/demo-restore', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.demoMode) return refuseDemoManagement(route);
+      await fulfill(route, {
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'Demo restore task enqueued.',
+          taskId: MOCK_IDS.RECIPE_LASAGNA,
+        }),
+      });
+    });
+
+    // GET /api/management/status
+    await page.route('**/api/management/status', async (route) => {
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          workflowId: MOCK_IDS.RECIPE_LASAGNA,
+          workflowType: 'demo-restore',
+          status: 0,
           createdAt: FIXED_E2E_TIMESTAMP,
           updatedAt: FIXED_E2E_TIMESTAMP,
-        },
-      }),
+          demoSnapshotReady: true,
+          demoSnapshotMissing: [],
+          demoRestoreSeederHealthy: recoveryOptions.demoMode ?? false,
+          demoRestoreSeederErrorCode: recoveryOptions.demoMode ? null : 'DEMO_DISABLED',
+          demoRestoreCronValid: true,
+          demoSnapshotErrorCode: null,
+          demoBaselineId: MOCK_IDS.RECIPE_LASAGNA,
+          demoRecoveryState: 'available',
+          demoNextRestoreAt: recoveryOptions.demoMode ? FIXED_E2E_TIMESTAMP : null,
+          demoLastResetTaskId: MOCK_IDS.RECIPE_LASAGNA,
+          demoLastResetStatus: 'Completed',
+        }),
+      });
     });
-  });
 
-  // POST /api/workflows/tasks/{taskId}/reset
-  await page.route('**/api/workflows/tasks/*/reset', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (recoveryOptions.busy)
-      return fulfill(route, {
-        status: 503,
-        headers: { 'Retry-After': '5' },
+    // GET /api/workflows/instances/{instanceId}
+    await page.route('**/api/workflows/instances/*', async (route) => {
+      await fulfill(route, {
+        status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          errorCode: 'RECOVERY_BUSY',
-          message: 'Retry after recovery coordination.',
+          id: MOCK_IDS.RECIPE_LASAGNA,
+          workflowId: 'recipe-import',
+          status: 'Completed',
+          createdAt: FIXED_E2E_TIMESTAMP,
+          updatedAt: FIXED_E2E_TIMESTAMP,
+          tasks: [],
         }),
       });
-    const taskId = new URL(route.request().url()).pathname.split('/').at(-2)!;
-    if (recoveryOptions.demoMode && recoveryOptions.demoManagementTaskIds?.includes(taskId))
-      return refuseDemoManagement(route);
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { success: true } }),
     });
-  });
 
-  // GET /api/workflows/active
-  await page.route('**/api/workflows/active', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: [] }),
-    });
-  });
-
-  // POST /api/workflows/{workflowId}/trigger
-  await page.route('**/api/workflows/*/trigger', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const workflow = new URL(route.request().url()).pathname.split('/').at(-2);
-    if (
-      recoveryOptions.demoMode &&
-      ['demo-capture', 'demo-restore', 'db-restore', 'db-disaster-recovery'].includes(workflow!)
-    )
-      return refuseDemoManagement(route);
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ instanceId: MOCK_IDS.RECIPE_LASAGNA }),
-    });
-  });
-
-  // GET /api/health
-  await page.route('**/api/health', async (route) => {
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        status: 'Healthy',
-        timestamp: FIXED_E2E_TIMESTAMP,
-        checks: {},
-        demoMode: recoveryOptions.demoMode ?? false,
-        demoModeRawValue: recoveryOptions.demoMode ? 'true' : 'false',
-        demoRestoreCronValid: true,
-      }),
-    });
-  });
-
-  // GET /api/stream — SSE endpoint
-  //
-  // BS-10 NOTE: route.fulfill() closes the HTTP response immediately after the body is sent.
-  // This causes native EventSource to reconnect and reapply the snapshot. Default
-  // fixtures retain that behavior. Non-reconnect scenarios may opt into one snapshot
-  // followed by 204, which tells native EventSource to stop reconnecting. Explicit
-  // mutation events still dispatch to the same client object through emitSchedule.
-  let connectedSent = false;
-  await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
-    if (recoveryOptions.sseMode === 'connected-once' && connectedSent)
-      return fulfill(route, { status: 204 });
-    connectedSent = true;
-    await fulfill(route, {
-      status: 200,
-      contentType: 'text/event-stream',
-      headers: {
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-        'X-Accel-Buffering': 'no',
-      },
-      body: buildSseBody([
-        buildSseFrame('connected', {
-          type: 'connected',
-          schedule: {
-            ...makeSchedule(0, scheduleCalendar.referenceWeekStartDate),
-            ...groceryRows.snapshot(scheduleCalendar.referenceWeekStartDate),
+    // GET /api/workflows/tasks/{taskId}/diagnostics
+    await page.route('**/api/workflows/tasks/*/diagnostics', async (route) => {
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            taskId: MOCK_IDS.RECIPE_LASAGNA,
+            instanceId: MOCK_IDS.RECIPE_LASAGNA,
+            workflowId: 'recipe-import',
+            taskName: 'extract-recipe',
+            processorName: 'RecipeExtractionProcessor',
+            status: 'Failed',
+            retryCount: 1,
+            errorMessage: 'The extractor returned no steps.',
+            stackTrace: 'System.InvalidOperationException: missing steps',
+            createdAt: FIXED_E2E_TIMESTAMP,
+            updatedAt: FIXED_E2E_TIMESTAMP,
           },
-          demoGeneration: generation(),
         }),
-      ]),
+      });
     });
-  });
 
-  // Food corrections share the serialized writer and retain every affected week.
-  await page.route('**/api/foods/*/category', async (route) => {
-    if (route.request().method() !== 'PATCH') return route.fallback();
-    await processGroceryWrite(async () => {
-      const foodId = new URL(route.request().url()).pathname.split('/')[3] ?? '';
-      const result = groceryRows.reclassifyFood(foodId, route.request().postDataJSON());
+    // POST /api/workflows/tasks/{taskId}/reset
+    await page.route('**/api/workflows/tasks/*/reset', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.busy)
+        return fulfill(route, {
+          status: 503,
+          headers: { 'Retry-After': '5' },
+          contentType: 'application/json',
+          body: JSON.stringify({
+            errorCode: 'RECOVERY_BUSY',
+            message: 'Retry after recovery coordination.',
+          }),
+        });
+      const taskId = new URL(route.request().url()).pathname.split('/').at(-2)!;
+      if (recoveryOptions.demoMode && recoveryOptions.demoManagementTaskIds?.includes(taskId))
+        return refuseDemoManagement(route);
       await fulfill(route, {
-        status: result.status,
-        ...('json' in result ? { json: result.json } : {}),
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { success: true } }),
       });
-      for (const captured of result.affected)
-        await page.evaluate(
-          (payload) =>
-            (window as any).__sseSource?.dispatchEvent(
-              new MessageEvent('grocery_updated', { data: JSON.stringify(payload) })
-            ),
-          { type: 'grocery_updated', ...captured }
-        );
     });
-  });
 
-  // PATCH /api/ingredients/{normalizedKey}/category
-  await page.route('**/api/ingredients/*/category', async (route) => {
-    if (route.request().method() === 'PATCH') {
-      await fulfill(route, { status: 204 });
-    } else {
-      await route.continue();
-    }
-  });
-
-  // GET /api/goto and PUT /api/goto
-  // Per-test in-memory store for GOTO items
-
-  await page.route('**/api/goto', async (route) => {
-    if (route.request().method() === 'GET') {
+    // GET /api/workflows/active
+    await page.route('**/api/workflows/active', async (route) => {
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: { items: gotoItems } }),
+        body: JSON.stringify({ data: [] }),
       });
-    } else if (route.request().method() === 'PUT') {
-      const body = route.request().postDataJSON();
-      gotoItems = body.items || [];
+    });
+
+    // POST /api/workflows/{workflowId}/trigger
+    await page.route('**/api/workflows/*/trigger', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const workflow = new URL(route.request().url()).pathname.split('/').at(-2);
+      if (
+        recoveryOptions.demoMode &&
+        ['demo-capture', 'demo-restore', 'db-restore', 'db-disaster-recovery'].includes(workflow!)
+      )
+        return refuseDemoManagement(route);
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: body }),
+        body: JSON.stringify({ instanceId: MOCK_IDS.RECIPE_LASAGNA }),
       });
-    } else {
-      await route.fallback();
-    }
-  });
+    });
 
-  // GET /api/goto/active
-  await page.route('**/api/goto/active', async (route) => {
-    const readyItem = gotoItems.find((i) => i.status === 'ready');
-    if (readyItem) {
+    // GET /api/health
+    await page.route('**/api/health', async (route) => {
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: readyItem }),
+        body: JSON.stringify({
+          status: 'Healthy',
+          timestamp: FIXED_E2E_TIMESTAMP,
+          checks: {},
+          demoMode: recoveryOptions.demoMode ?? false,
+          demoModeRawValue: recoveryOptions.demoMode ? 'true' : 'false',
+          demoRestoreCronValid: true,
+        }),
       });
-    } else {
-      await fulfill(route, {
-        status: 404,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Not found' }),
-      });
-    }
-  });
+    });
 
-  // GET /api/settings/{key} and POST /api/settings/{key}
-  // Per-test in-memory store (reset each time setupCommonRoutes is called in beforeEach)
-  const settingsStore: Record<string, unknown> = {
-    // family_goto is now handled via /api/goto
-  };
-  await page.route('**/api/settings/*', async (route) => {
-    const key = new URL(route.request().url()).pathname.split('/').pop()!;
-    if (route.request().method() === 'GET') {
-      if (settingsStore[key] == null) {
+    // GET /api/stream — SSE endpoint
+    //
+    // BS-10 NOTE: route.fulfill() closes the HTTP response immediately after the body is sent.
+    // This causes native EventSource to reconnect and reapply the snapshot. Default
+    // fixtures retain that behavior. Non-reconnect scenarios may opt into one snapshot
+    // followed by 204, which tells native EventSource to stop reconnecting. Explicit
+    // mutation events still dispatch to the same client object through emitSchedule.
+    let connectedSent = false;
+    await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
+      if (recoveryOptions.sseMode === 'connected-once' && connectedSent)
+        return fulfill(route, { status: 204 });
+      connectedSent = true;
+      await fulfill(route, {
+        status: 200,
+        contentType: 'text/event-stream',
+        headers: {
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        },
+        body: buildSseBody([
+          buildSseFrame('connected', {
+            type: 'connected',
+            schedule: {
+              ...makeSchedule(0, scheduleCalendar.referenceWeekStartDate),
+              ...groceryRows.snapshot(scheduleCalendar.referenceWeekStartDate),
+            },
+            demoGeneration: generation(),
+          }),
+        ]),
+      });
+    });
+
+    // Food corrections share the serialized writer and retain every affected week.
+    await page.route('**/api/foods/*/category', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      await processGroceryWrite(async () => {
+        const foodId = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+        const result = groceryRows.reclassifyFood(foodId, route.request().postDataJSON());
+        await fulfill(route, {
+          status: result.status,
+          ...('json' in result ? { json: result.json } : {}),
+        });
+        for (const captured of result.affected)
+          await page.evaluate(
+            (payload) =>
+              (window as any).__sseSource?.dispatchEvent(
+                new MessageEvent('grocery_updated', { data: JSON.stringify(payload) })
+              ),
+            { type: 'grocery_updated', ...captured }
+          );
+      });
+    });
+
+    // PATCH /api/ingredients/{normalizedKey}/category
+    await page.route('**/api/ingredients/*/category', async (route) => {
+      if (route.request().method() === 'PATCH') {
+        await fulfill(route, { status: 204 });
+      } else {
+        await route.continue();
+      }
+    });
+
+    // GET /api/goto and PUT /api/goto
+    // Per-test in-memory store for GOTO items
+
+    await page.route('**/api/goto', async (route) => {
+      if (route.request().method() === 'GET') {
         await fulfill(route, {
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ data: { key, value: null } }),
+          body: JSON.stringify({ data: { items: gotoItems } }),
+        });
+      } else if (route.request().method() === 'PUT') {
+        const body = route.request().postDataJSON();
+        gotoItems = body.items || [];
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: body }),
+        });
+      } else {
+        await route.fallback();
+      }
+    });
+
+    // GET /api/goto/active
+    await page.route('**/api/goto/active', async (route) => {
+      const readyItem = gotoItems.find((i) => i.status === 'ready');
+      if (readyItem) {
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: readyItem }),
         });
       } else {
         await fulfill(route, {
-          status: 200,
+          status: 404,
           contentType: 'application/json',
-          body: JSON.stringify({ data: { key, value: settingsStore[key] } }),
+          body: JSON.stringify({ error: 'Not found' }),
         });
       }
-    } else if (route.request().method() === 'POST') {
-      if (key === 'supper_servings_default')
-        return fulfill(route, {
-          status: 400,
-          json: { message: 'Use PUT /api/schedule/servings.' },
+    });
+
+    // GET /api/settings/{key} and POST /api/settings/{key}
+    // Per-test in-memory store (reset each time setupCommonRoutes is called in beforeEach)
+    const settingsStore: Record<string, unknown> = {
+      // family_goto is now handled via /api/goto
+    };
+    await page.route('**/api/settings/*', async (route) => {
+      const key = new URL(route.request().url()).pathname.split('/').pop()!;
+      if (route.request().method() === 'GET') {
+        if (settingsStore[key] == null) {
+          await fulfill(route, {
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ data: { key, value: null } }),
+          });
+        } else {
+          await fulfill(route, {
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ data: { key, value: settingsStore[key] } }),
+          });
+        }
+      } else if (route.request().method() === 'POST') {
+        if (key === 'supper_servings_default')
+          return fulfill(route, {
+            status: 400,
+            json: { message: 'Use PUT /api/schedule/servings.' },
+          });
+        if (key === 'food_vocabulary_publication')
+          return fulfill(route, {
+            status: 400,
+            json: { message: 'Use the reviewed vocabulary publication owner.' },
+          });
+        const body = route.request().postDataJSON();
+        settingsStore[key] = body.value;
+        await fulfill(route, {
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: { key, value: body.value } }),
         });
-      if (key === 'food_vocabulary_publication')
-        return fulfill(route, {
-          status: 400,
-          json: { message: 'Use the reviewed vocabulary publication owner.' },
-        });
-      const body = route.request().postDataJSON();
-      settingsStore[key] = body.value;
+      } else await route.fallback();
+    });
+
+    // GET /api/captures/activity
+    await page.route('**/api/captures/activity', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: { key, value: body.value } }),
+        body: JSON.stringify({ data: { items: [] } }),
       });
-    } else await route.fallback();
-  });
-
-  // GET /api/captures/activity
-  await page.route('**/api/captures/activity', async (route) => {
-    if (route.request().method() !== 'GET') {
-      await route.fallback();
-      return;
-    }
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { items: [] } }),
     });
-  });
 
-  // GET /api/captures/failures (Task 18)
-  await page.route('**/api/captures/failures', async (route) => {
-    if (route.request().method() !== 'GET') {
-      await route.fallback();
-      return;
-    }
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { items: [] } }),
+    // GET /api/captures/failures (Task 18)
+    await page.route('**/api/captures/failures', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { items: [] } }),
+      });
     });
-  });
 
-  // GET /api/captures/failures/*/details
-  await page.route('**/api/captures/failures/*/details', async (route) => {
-    if (route.request().method() !== 'GET') {
-      await route.fallback();
-      return;
-    }
-    const parts = new URL(route.request().url()).pathname.split('/');
-    const workflowInstanceId = parts[parts.length - 2] || MOCK_IDS.CAPTURE_FAILURE_URL;
-    await fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        data: {
-          workflowInstanceId,
-          recipeId: null,
-          sourceWorkflowId: 'url-import',
-          sourceType: 'url',
-          failedStep: 'extract_recipe',
-          friendlyReason: "Couldn't read enough recipe details from that web page.",
-          errorMessage: 'Upstream extraction timed out',
-          stackTrace: 'at ExtractRecipeProcessor.ExecuteAsync()',
-          retryCount: 0,
-          lastFailedAt: FIXED_E2E_TIMESTAMP,
-        },
-      }),
+    // GET /api/captures/failures/*/details
+    await page.route('**/api/captures/failures/*/details', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      const parts = new URL(route.request().url()).pathname.split('/');
+      const workflowInstanceId = parts[parts.length - 2] || MOCK_IDS.CAPTURE_FAILURE_URL;
+      await fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            workflowInstanceId,
+            recipeId: null,
+            sourceWorkflowId: 'url-import',
+            sourceType: 'url',
+            failedStep: 'extract_recipe',
+            friendlyReason: "Couldn't read enough recipe details from that web page.",
+            errorMessage: 'Upstream extraction timed out',
+            stackTrace: 'at ExtractRecipeProcessor.ExecuteAsync()',
+            retryCount: 0,
+            lastFailedAt: FIXED_E2E_TIMESTAMP,
+          },
+        }),
+      });
     });
-  });
 
-  // POST /api/captures/failures/*/retry (Task 18)
-  await page.route('**/api/captures/failures/*/retry', async (route) => {
-    await fulfill(route, {
-      status: 202,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { queued: true } }),
+    // POST /api/captures/failures/*/retry (Task 18)
+    await page.route('**/api/captures/failures/*/retry', async (route) => {
+      await fulfill(route, {
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { queued: true } }),
+      });
     });
-  });
 
-  // DELETE /api/captures/failures/{id} (Task 18)
-  await page.route('**/api/captures/failures/*', async (route) => {
-    if (route.request().method() !== 'DELETE') {
-      await route.fallback();
-      return;
-    }
-    await fulfill(route, {
-      status: 202,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        data: {
-          cleared: true,
-          cleanupCommandId: MOCK_IDS.CLEANUP_COMMAND,
-        },
-      }),
+    // DELETE /api/captures/failures/{id} (Task 18)
+    await page.route('**/api/captures/failures/*', async (route) => {
+      if (route.request().method() !== 'DELETE') {
+        await route.fallback();
+        return;
+      }
+      await fulfill(route, {
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            cleared: true,
+            cleanupCommandId: MOCK_IDS.CLEANUP_COMMAND,
+          },
+        }),
+      });
     });
-  });
 
-  // Register last so demo POST refusal precedes ordinary stateful mutations.
-  if (recoveryOptions.demoMode) {
-    for (const pattern of [
-      '**/api/recipes',
-      '**/api/recipes/capture-pdf',
-      '**/api/recipes/capture-url',
-      '**/api/recipes/describe',
-      '**/api/recipes/*/originals',
-      '**/api/recipes/*/hero/regenerate',
-      '**/api/recipes/imports/bulk',
-      '**/api/recipes/*/import-report',
-      '**/api/captures/failures/*/retry',
-    ]) {
-      await page.route(pattern, async (route) => {
-        if (route.request().method() !== 'POST') return route.fallback();
-        return fulfill(route, {
-          status: 403,
-          json: {
+    // Register last so demo POST refusal precedes ordinary stateful mutations.
+    if (recoveryOptions.demoMode) {
+      for (const pattern of [
+        '**/api/recipes',
+        '**/api/recipes/capture-pdf',
+        '**/api/recipes/capture-url',
+        '**/api/recipes/describe',
+        '**/api/recipes/*/originals',
+        '**/api/recipes/*/hero/regenerate',
+        '**/api/recipes/imports/bulk',
+        '**/api/recipes/*/import-report',
+        '**/api/captures/failures/*/retry',
+      ]) {
+        await page.route(pattern, async (route) => {
+          if (route.request().method() !== 'POST') return route.fallback();
+          return fulfill(route, {
             status: 403,
-            code: 'DEMO_AI_UNAVAILABLE',
-            message:
-              'AI capture and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
-          },
+            json: {
+              status: 403,
+              code: 'DEMO_AI_UNAVAILABLE',
+              message:
+                'AI capture and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
+            },
+          });
         });
+      }
+    }
+    if (recoveryOptions.demoMode) {
+      await page.route('**/api/**', async (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        const mutation =
+          !['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && path !== '/api/recipes/search';
+        const guardedElsewhere =
+          path.startsWith('/api/management/') ||
+          path.startsWith('/api/workflows/') ||
+          (request.method() === 'POST' &&
+            (path === '/api/recipes' ||
+              /\/(capture-pdf|capture-url|describe|originals|regenerate|import-report|retry)$/.test(
+                path
+              ) ||
+              path === '/api/recipes/imports/bulk'));
+        if (
+          mutation &&
+          !guardedElsewhere &&
+          request.headers()['x-demo-generation'] !== generation()
+        )
+          return fulfill(route, {
+            status: 412,
+            json: {
+              status: 412,
+              code: 'DEMO_RESET_REQUIRED',
+              message: 'The demo has reset. Refresh before continuing.',
+              generation: generation(),
+            },
+          });
+        return route.fallback();
       });
     }
-  }
-  if (recoveryOptions.demoMode) {
-    await page.route('**/api/**', async (route) => {
+
+    const shouldLoadActiveGoto = (week: any): boolean => {
+      const todayText = week?.calendar?.today ? String(week.calendar.today) : '';
+      const today = Array.isArray(week?.days)
+        ? week.days.find((d: any) => String(d.date) === todayText)
+        : undefined;
+      if (!today) return false;
+      if (today.recipe != null || today.status === 2) return false;
+      if (today.status === 3) {
+        return today.nonCooking?.kind === 'mystery';
+      }
+      return today.occurrenceId == null;
+    };
+
+    await page.route('**/api/bootstrap', async (route) => {
       const request = route.request();
-      const path = new URL(request.url()).pathname;
-      const mutation =
-        !['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && path !== '/api/recipes/search';
-      const guardedElsewhere =
-        path.startsWith('/api/management/') ||
-        path.startsWith('/api/workflows/') ||
-        (request.method() === 'POST' &&
-          (path === '/api/recipes' ||
-            /\/(capture-pdf|capture-url|describe|originals|regenerate|import-report|retry)$/.test(
-              path
-            ) ||
-            path === '/api/recipes/imports/bulk'));
-      if (mutation && !guardedElsewhere && request.headers()['x-demo-generation'] !== generation())
+      if (request.method() !== 'GET') return route.fallback();
+
+      const cookies = typeof page.context === 'function' ? await page.context().cookies() : [];
+      const headers = request.headers();
+      const hasAccess =
+        typeof page.context !== 'function' ||
+        cookies.some((c) => c.name === 'h_access' && Boolean(c.value)) ||
+        Boolean(headers['x-hearth-secret']) ||
+        Boolean(headers['authorization']);
+      if (recoveryOptions.bootstrapStatus === 401 || !hasAccess) {
         return fulfill(route, {
-          status: 412,
-          json: {
-            status: 412,
-            code: 'DEMO_RESET_REQUIRED',
-            message: 'The demo has reset. Refresh before continuing.',
-            generation: generation(),
-          },
+          status: 401,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Household authorization required.' }),
         });
-      return route.fallback();
+      }
+
+      if (recoveryOptions.bootstrapBusy || recoveryOptions.bootstrapStatus === 503) {
+        return fulfill(route, {
+          status: 503,
+          headers: { 'Retry-After': '5' },
+          contentType: 'application/json',
+          body: JSON.stringify({
+            errorCode: 'RECOVERY_BUSY',
+            message: 'Retry after recovery coordination.',
+          }),
+        });
+      }
+
+      const origin = new URL(request.url()).origin;
+      const requestedMemberId =
+        headers['x-family-member-id'] ||
+        cookies.find((c) => c.name === 'x-family-member-id')?.value ||
+        null;
+
+      let resolvedMembers: any[] = familyMembers;
+      let resolvedFlags: any[] = [];
+      let resolvedDemoMode = Boolean(recoveryOptions.demoMode);
+      let resolvedWeek0: any = null;
+      let resolvedSession: any = readSession();
+      let resolvedCaptureActivity: any[] = [];
+      let resolvedActiveGoto: any = null;
+      let delegatedGeneration: string | undefined;
+
+      const subRouteUrls = [
+        `${origin}/api/family`,
+        `${origin}/api/feature-flags`,
+        `${origin}/api/health`,
+        `${origin}/api/schedule?weekOffset=0`,
+        `${origin}/api/discovery/session`,
+        `${origin}/api/captures/activity`,
+        `${origin}/api/goto/active`,
+      ];
+
+      if (hasCustomRouteOverrides(page, subRouteUrls)) {
+        const tryOverride = async (targetUrl: string) => {
+          const result = await dispatchCustomRouteOverrides(page, request, targetUrl);
+          if (result?.kind === 'fulfilled' && result.headers?.['x-demo-generation']) {
+            delegatedGeneration = result.headers['x-demo-generation'];
+          }
+          return result;
+        };
+
+        const parseJson = (res: Awaited<ReturnType<typeof tryOverride>>) => {
+          if (!res || res.kind !== 'fulfilled' || (res.status ?? 200) >= 400 || !res.body) {
+            return null;
+          }
+          try {
+            return JSON.parse(res.body);
+          } catch {
+            return null;
+          }
+        };
+
+        const [familyRes, flagsRes, healthRes, scheduleRes, sessionRes, activityRes] =
+          await Promise.all([
+            tryOverride(`${origin}/api/family`),
+            tryOverride(`${origin}/api/feature-flags`),
+            tryOverride(`${origin}/api/health`),
+            tryOverride(`${origin}/api/schedule?weekOffset=0`),
+            tryOverride(`${origin}/api/discovery/session`),
+            tryOverride(`${origin}/api/captures/activity`),
+          ]);
+
+        if (familyRes && familyRes.kind === 'fulfilled' && (familyRes.status ?? 200) >= 500) {
+          return fulfill(route, {
+            status: familyRes.status ?? 503,
+            headers: familyRes.headers,
+            contentType: 'application/json',
+            body: familyRes.body ?? JSON.stringify({ message: 'Roster unavailable' }),
+          });
+        }
+
+        const familyJson = parseJson(familyRes);
+        if (Array.isArray(familyJson?.data)) {
+          resolvedMembers = familyJson.data;
+        }
+
+        const flagsJson = parseJson(flagsRes);
+        if (Array.isArray(flagsJson?.data?.items)) {
+          resolvedFlags = flagsJson.data.items;
+        }
+
+        const healthJson = parseJson(healthRes);
+        if (typeof healthJson?.demoMode === 'boolean') {
+          resolvedDemoMode = healthJson.demoMode;
+        }
+
+        const scheduleJson = parseJson(scheduleRes);
+        if (scheduleJson?.data) {
+          resolvedWeek0 = {
+            weekOffset: 0,
+            revision: 0,
+            ...scheduleJson.data,
+            calendar: scheduleJson.data.calendar ?? {
+              ...scheduleCalendar,
+              referenceWeekStartDate: scheduleCalendar.referenceWeekStartDate,
+            },
+          };
+        }
+
+        const sessionJson = parseJson(sessionRes);
+        if (sessionJson?.data) {
+          resolvedSession = {
+            pendingDiscoveryMemberIds: [],
+            ...sessionJson.data,
+          };
+        }
+
+        const activityJson = parseJson(activityRes);
+        if (Array.isArray(activityJson?.data?.items)) {
+          resolvedCaptureActivity = activityJson.data.items;
+        }
+
+        if (!resolvedWeek0) {
+          const fallbackWeek0 = makeSchedule(0, scheduleCalendar.referenceWeekStartDate);
+          servingMock.decorateSchedule(fallbackWeek0);
+          resolvedWeek0 = fallbackWeek0;
+        }
+
+        const currentMemberIdPreview = requestedMemberId
+          ? (resolvedMembers.find(
+              (m) => String(m?.id ?? '').toLowerCase() === requestedMemberId.toLowerCase()
+            )?.id ?? null)
+          : null;
+
+        if (currentMemberIdPreview && shouldLoadActiveGoto(resolvedWeek0)) {
+          const gotoRes = await tryOverride(`${origin}/api/goto/active`);
+          if (gotoRes) {
+            const gotoJson = parseJson(gotoRes);
+            resolvedActiveGoto = gotoJson?.data ?? null;
+          } else {
+            resolvedActiveGoto = gotoItems.find((i) => i.status === 'ready') ?? null;
+          }
+        }
+      } else {
+        const fallbackWeek0 = makeSchedule(0, scheduleCalendar.referenceWeekStartDate);
+        servingMock.decorateSchedule(fallbackWeek0);
+        resolvedWeek0 = fallbackWeek0;
+        const currentMemberIdPreview = requestedMemberId
+          ? (resolvedMembers.find(
+              (m) => String(m?.id ?? '').toLowerCase() === requestedMemberId.toLowerCase()
+            )?.id ?? null)
+          : null;
+        if (currentMemberIdPreview && shouldLoadActiveGoto(resolvedWeek0)) {
+          resolvedActiveGoto = gotoItems.find((i) => i.status === 'ready') ?? null;
+        }
+      }
+
+      const currentMemberId = requestedMemberId
+        ? (resolvedMembers.find(
+            (m) => String(m?.id ?? '').toLowerCase() === requestedMemberId.toLowerCase()
+          )?.id ?? null)
+        : null;
+
+      const extraHeaders: Record<string, string> | undefined = delegatedGeneration
+        ? { 'X-Demo-Generation': delegatedGeneration }
+        : undefined;
+
+      return fulfill(route, {
+        status: 200,
+        ...(extraHeaders ? { headers: extraHeaders } : {}),
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            currentMemberId,
+            familyMembers: resolvedMembers,
+            featureFlags: resolvedFlags,
+            demoMode: resolvedDemoMode,
+            currentWeek: resolvedWeek0,
+            votingSession: resolvedSession,
+            captureActivity: resolvedCaptureActivity,
+            activeGoto: resolvedActiveGoto,
+          },
+        }),
+      });
     });
-  }
-  return { ...servingMock, readFamilyCount, groceryRows };
+
+    return { ...servingMock, readFamilyCount, groceryRows };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -3397,7 +3713,7 @@ export async function setupCommonRoutes(
  */
 export async function mockSseWithSlotUpdate(
   page: Page,
-  slotUpdate: { date: string; recipe: ScheduleRecipeDto | null; status: number }
+  slotUpdate: { date: string; recipe: ScheduleRecipeDto | null; status: number; revision?: number }
 ): Promise<void> {
   await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
     await route.fulfill({
@@ -3410,7 +3726,11 @@ export async function mockSseWithSlotUpdate(
       },
       body: buildSseBody([
         buildConnectedEvent(),
-        buildSseFrame('slot_updated', { type: 'slot_updated', ...slotUpdate }),
+        buildSseFrame('slot_updated', {
+          type: 'slot_updated',
+          revision: slotUpdate.revision ?? 1,
+          ...slotUpdate,
+        }),
       ]),
     });
   });
@@ -3448,6 +3768,10 @@ export async function mockSseWithWeekUpdate(
   });
 
   const triggerWeekUpdated = async () => {
+    const payloadSchedule = {
+      ...schedule,
+      revision: schedule.revision ?? 1,
+    };
     await page.evaluate(
       (sched) => {
         const source = (window as unknown as Record<string, EventSource>).__sseSource;
@@ -3457,7 +3781,7 @@ export async function mockSseWithWeekUpdate(
         });
         source.dispatchEvent(event);
       },
-      schedule as unknown as Record<string, unknown>
+      payloadSchedule as unknown as Record<string, unknown>
     );
   };
 
@@ -3615,6 +3939,8 @@ export async function mockNonCookingSchedule(
 ) {
   const occurrences = new Map<string, number>();
   let occurrenceSequence = 0;
+  let nonCookingRevision = schedule.revision ?? 0;
+  schedule.revision = nonCookingRevision;
   const refreshTokens = () => {
     for (const day of schedule.days ?? []) {
       if (!day.date) continue;
@@ -3680,6 +4006,7 @@ export async function mockNonCookingSchedule(
       day.status = body.status;
       day.nonCooking = body.nonCooking ?? day.nonCooking ?? { kind: 'order_in', customLabel: null };
       day.recipe = null;
+      schedule.revision = ++nonCookingRevision;
       await route.fulfill({
         json: { data: { message: 'Day validated', mealMarkedCooked: false } },
       });
@@ -3700,12 +4027,14 @@ export async function mockNonCookingSchedule(
       day.status = 0;
       day.recipe = null;
       day.nonCooking = null;
+      schedule.revision = ++nonCookingRevision;
       await route.fulfill({ status: 204 });
       return;
     }
     if (url.pathname.endsWith('/voting/open') && method === 'POST') {
       schedule.status = 1;
       schedule.locked = false;
+      schedule.revision = ++nonCookingRevision;
       await route.fulfill({ json: { data: { message: 'Voting opened' } } });
       return;
     }
@@ -3713,6 +4042,7 @@ export async function mockNonCookingSchedule(
       schedule.status = 2;
       schedule.locked = true;
       for (const item of days) if (item.status !== 3) item.status = 1;
+      schedule.revision = ++nonCookingRevision;
       await route.fulfill({ json: { data: { message: 'Schedule locked' } } });
       return;
     }
@@ -3726,6 +4056,7 @@ export async function mockNonCookingSchedule(
           (source as any)[field] = target[field];
           (target as any)[field] = value;
         }
+        schedule.revision = ++nonCookingRevision;
       }
       await route.fulfill({ json: { data: { message: 'Recipe moved' } } });
       return;
@@ -3737,6 +4068,7 @@ export async function mockNonCookingSchedule(
         target.recipe = builders.scheduleRecipe({ id: body.recipeId });
         target.status = 0;
         target.nonCooking = null;
+        schedule.revision = ++nonCookingRevision;
       }
       await route.fulfill({
         json: { data: { message: 'Recipe assigned', displacedRecipe: null } },
@@ -3780,6 +4112,7 @@ export async function mockSupperServings(
     };
     readFamilyCount: () => number;
     readRecipe?: (id: string) => RecipeDto;
+    bumpRevision?: () => number;
     rowState?: ReturnType<typeof createGroceryRowState>;
     checkState?: {
       read: (week: string) => Record<string, boolean>;
@@ -4108,16 +4441,20 @@ export async function mockSupperServings(
   const membershipChanged = async () => {
     if (savedUsual !== null) return;
     sequence++;
-    for (const schedule of [...schedules.values()]) {
+    const nextRev = options.bumpRevision?.();
+    for (const schedule of schedules.values()) {
       const reference = dateString(schedule.calendar.referenceWeekStartDate);
       calendarChanged([dateString(schedule.weekStartDate)], reference, false);
       const current = scheduleFor(schedule.weekOffset, reference);
+      if (nextRev !== undefined) current.revision = nextRev;
       decorateGrocery(current);
       await page
         .evaluate(
           (snapshot) =>
             (window as any).__sseSource?.dispatchEvent(
-              new MessageEvent('week_updated', { data: JSON.stringify({ schedule: snapshot }) })
+              new MessageEvent('week_updated', {
+                data: JSON.stringify({ type: 'week_updated', schedule: snapshot }),
+              })
             ),
           current
         )
@@ -4187,6 +4524,7 @@ export async function mockSupperServings(
       inherited.set(day.date, usual());
     }
     sequence++;
+    const nextRev = options.bumpRevision?.();
     for (const schedule of schedules.values())
       materialize(scheduleFor(schedule.weekOffset, schedule.calendar.referenceWeekStartDate));
     const result = read(offset, reference);
@@ -4221,11 +4559,14 @@ export async function mockSupperServings(
         (Date.parse(changedWeek) - Date.parse(referenceDefault)) / 604800000
       );
       const schedule = scheduleFor(changedOffset, referenceDefault);
+      if (nextRev !== undefined) schedule.revision = nextRev;
       await page
         .evaluate(
           (schedule) =>
             (window as any).__sseSource?.dispatchEvent(
-              new MessageEvent('week_updated', { data: JSON.stringify({ schedule }) })
+              new MessageEvent('week_updated', {
+                data: JSON.stringify({ type: 'week_updated', schedule }),
+              })
             ),
           schedule
         )
@@ -4253,6 +4594,8 @@ export async function mockSupperServings(
       const reference = previous.calendar.referenceWeekStartDate;
       calendarChanged([String(previous.weekStartDate)], reference);
       const schedule = scheduleFor(previous.weekOffset, reference);
+      const nextRev = options.bumpRevision?.();
+      if (nextRev !== undefined) schedule.revision = nextRev;
       const state = saved.get(String(previous.weekStartDate));
       if (state) schedule.groceryRefresh = state.groceryRefresh;
       const projection = projected.get(String(previous.weekStartDate));
@@ -4261,7 +4604,9 @@ export async function mockSupperServings(
         .evaluate(
           (snapshot) =>
             (window as any).__sseSource?.dispatchEvent(
-              new MessageEvent('week_updated', { data: JSON.stringify({ schedule: snapshot }) })
+              new MessageEvent('week_updated', {
+                data: JSON.stringify({ type: 'week_updated', schedule: snapshot }),
+              })
             ),
           schedule
         )
@@ -4456,6 +4801,7 @@ export async function mockSupperServings(
           body
         );
         if (result.status === 200) {
+          options.bumpRevision?.();
           options.checkState?.write(
             String(schedule.weekStartDate),
             groceryRows.snapshot(String(schedule.weekStartDate)).groceryState

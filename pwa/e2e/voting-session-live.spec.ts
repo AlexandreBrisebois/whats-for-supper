@@ -16,7 +16,6 @@ test('two real members converge next week, receive late suggestions, reconnect a
   const secret = process.env.HEARTH_SECRET!;
   const headers = { 'X-Hearth-Secret': secret };
   const members = process.env.VOTING_LIVE_MEMBERS!.split(',');
-  const allMembers = (await (await request.get(`${api}/api/family`, { headers })).json()).data;
   const recipeId = (index: number) => `78000000-0000-0000-0000-${String(index).padStart(12, '0')}`;
   const vote = async (member: string, recipe: string, value = 1) => {
     const response = await request.post(`${api}/api/discovery/${recipe}/vote`, {
@@ -34,26 +33,11 @@ test('two real members converge next week, receive late suggestions, reconnect a
   const prepare = async (context: BrowserContext, member: string) => {
     await context.addCookies([
       { name: 'h_access', value: await generateSecretToken(secret), url: baseURL! },
-      { name: 'x-family-member-id', value: member, url: baseURL! },
+      { name: 'x-family-member-id', value: member, url: baseURL!, httpOnly: true },
     ]);
-    await context.addInitScript(
-      ({ member, allMembers }) => {
-        localStorage.setItem('locale', 'en');
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({
-            state: {
-              selectedFamilyMemberId: member,
-              familyMembers: allMembers,
-              _hasHydrated: true,
-              hasLoaded: true,
-            },
-            version: 0,
-          })
-        );
-      },
-      { member, allMembers }
-    );
+    await context.addInitScript(() => {
+      localStorage.setItem('locale', 'en');
+    });
   };
 
   const [member0, member1, member2] = members;

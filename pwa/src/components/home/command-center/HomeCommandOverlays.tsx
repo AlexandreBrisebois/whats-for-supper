@@ -1,19 +1,33 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { AnimatePresence } from 'framer-motion';
-import {
-  SkipRecoveryDialog,
-  type ReplacementFeedback,
-  type SkipRecoveryBackupIntent,
+import type {
+  ReplacementFeedback,
+  SkipRecoveryBackupIntent,
 } from '@/components/home/SkipRecoveryDialog';
-import { CooksMode } from '@/components/planner/CooksMode';
-import { QuickFindModal } from '@/components/planner/QuickFindModal';
-import { PlanningDayChooser } from '@/components/recipes/PlanningDayChooser';
 import type { IngredientContext } from '@/lib/api/recipes';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import type { DayChooserState, QuickFindSelection, RecoveryAction } from './types';
+
+const CooksMode = dynamic(
+  () => import('@/components/planner/CooksMode').then((mod) => mod.CooksMode),
+  { ssr: false }
+);
+const SkipRecoveryDialog = dynamic(
+  () => import('@/components/home/SkipRecoveryDialog').then((mod) => mod.SkipRecoveryDialog),
+  { ssr: false }
+);
+const QuickFindModal = dynamic(
+  () => import('@/components/planner/QuickFindModal').then((mod) => mod.QuickFindModal),
+  { ssr: false }
+);
+const PlanningDayChooser = dynamic(
+  () => import('@/components/recipes/PlanningDayChooser').then((mod) => mod.PlanningDayChooser),
+  { ssr: false }
+);
 
 interface HomeCommandOverlaysProps {
   showCooksMode: boolean;

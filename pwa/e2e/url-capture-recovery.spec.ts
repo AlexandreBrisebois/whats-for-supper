@@ -14,22 +14,9 @@ test('saved URL initialization failure retries its existing workflow and reconci
       name: 'x-family-member-id',
       value: MOCK_IDS.MEMBER_ALEX,
       url: process.env.BASE_URL || 'http://127.0.0.1:3000',
+      httpOnly: true,
     },
   ]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: id,
-          familyMembers: [{ id, name: 'Alex' }],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
   await setupCommonRoutes(page);
   let failed = true;
   let retryCount = 0;

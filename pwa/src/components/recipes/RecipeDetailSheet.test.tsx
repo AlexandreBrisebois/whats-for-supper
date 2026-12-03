@@ -43,6 +43,7 @@ vi.mock('@/lib/api/recipes', () => ({
 }));
 
 vi.mock('@/locales', () => ({
+  getLocale: () => 'en',
   t: (_key: string, value: string) => value,
   tWithVars: (_key: string, value: string, vars: Record<string, unknown>) =>
     value.replace(/{{(\w+)}}/g, (_, key) => String(vars[key])),
@@ -60,6 +61,9 @@ vi.mock('@/store/uiStore', () => ({
 vi.mock('@/store/familyStore', () => ({
   useFamilyStore: (selector: (state: any) => unknown) =>
     selector({
+      familyMembers: [],
+      selectedFamilyMemberId: null,
+      updateMemberPreferences: vi.fn(),
       familySettings: { family_goto: { items: mockGotoItems } },
       loadGoTo: vi.fn().mockResolvedValue(undefined),
       saveGoTo: mockSaveGoTo,
@@ -2751,5 +2755,79 @@ describe('dated ingredient projection', () => {
     expect(alert).toHaveTextContent('Your plan changed. Review the selected day in Planner.');
     expect(alert).toHaveClass('border-hearth-line', 'bg-terracotta-50', 'text-hearth-ink');
     expect(screen.queryByTestId('recipe-planning-status-banner')).not.toBeInTheDocument();
+  });
+
+  it('passes loaded recipe and projection into CooksMode without re-fetching getRecipe or getIngredientProjection', async () => {
+    const recipe = {
+      id: '550e8400-e29b-41d4-a716-446655440111',
+      name: 'Shareable Pasta',
+      description: 'Tomato pasta for weeknights.',
+      imageUrl: '/api/recipes/550e8400-e29b-41d4-a716-446655440111/hero',
+      totalTime: 'PT30M',
+      category: 'Dinner',
+      rating: 2,
+      notes: null,
+      isDiscoverable: false,
+      sourceType: 'url',
+      canReimport: true,
+      imageCount: 1,
+      finishedDishIndex: 0,
+      sourceUrl: 'https://example.com/shareable-pasta',
+      isReady: true,
+      cuisineType: 'Italian',
+      mealTypes: ['Supper', 'Lunch'],
+      servings: 4,
+      ingredients: ['200 g pasta'],
+      recipeInstructions: ['Boil 200 g pasta.'],
+    };
+    mockGetRecipe.mockResolvedValue(recipe);
+    mockGetIngredientProjection.mockResolvedValue({
+      recipeId: recipe.id,
+      supperDate: '2026-05-07',
+      context: 'assigned',
+      occurrenceId: 'occ-1',
+      baseServings: 4,
+      targetServings: 8,
+      factor: 2,
+      servingVersion: 'eight',
+      version: 'eight',
+      editable: true,
+      status: 'scaled',
+      lines: [
+        {
+          originalText: '200 g pasta',
+          name: 'pasta',
+          quantity: 400,
+          unitText: 'g',
+          status: 'scaled',
+        },
+      ],
+    });
+
+    render(
+      <RecipeDetailSheet
+        recipeId={recipe.id}
+        plannerDayLabel={null}
+        ingredientContext={{ context: 'assigned', supperDate: '2026-05-07', occurrenceId: 'occ-1' }}
+        sourceDayLabel="Thursday, May 7"
+        plannedDayLabel="Thursday, May 7"
+        onOpenPlannedDay={vi.fn()}
+        onClose={vi.fn()}
+        onUseForDay={vi.fn()}
+        onFindSimilar={vi.fn()}
+      />
+    );
+
+    await screen.findByText('400 g pasta');
+    const recipeCallsBeforeCook = mockGetRecipe.mock.calls.length;
+    const projectionCallsBeforeCook = mockGetIngredientProjection.mock.calls.length;
+
+    fireEvent.click(screen.getByTestId('action-cooks-mode'));
+
+    const overlay = await screen.findByTestId('cooks-mode-overlay');
+    expect(overlay).toBeInTheDocument();
+    expect(await within(overlay).findByText('400 g pasta')).toBeInTheDocument();
+    expect(mockGetRecipe).toHaveBeenCalledTimes(recipeCallsBeforeCook);
+    expect(mockGetIngredientProjection).toHaveBeenCalledTimes(projectionCallsBeforeCook);
   });
 });

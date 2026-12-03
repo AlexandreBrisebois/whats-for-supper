@@ -25,23 +25,16 @@ test('real dated detail saves through generated client and a second client prese
       value: await generateSecretToken(process.env.HEARTH_SECRET!),
       url: baseURL!,
     },
-    { name: 'x-family-member-id', value: member.id, url: baseURL! },
+    { name: 'x-family-member-id', value: member.id, url: baseURL!, httpOnly: true },
   ];
   await page.context().addCookies(cookies);
-  const initialize = (member: { id: string }) => {
+  const initialize = () => {
     localStorage.setItem('locale', 'en');
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: { selectedFamilyMemberId: member.id, familyMembers: [member], hasLoaded: true },
-        version: 0,
-      })
-    );
   };
-  await page.addInitScript(initialize, member);
+  await page.addInitScript(initialize);
   const observerContext = await browser.newContext({ baseURL });
   await observerContext.addCookies(cookies);
-  await observerContext.addInitScript(initialize, member);
+  await observerContext.addInitScript(initialize);
   const observer = await observerContext.newPage();
   try {
     const recipeId = '660e8400-e29b-41d4-a716-446655440012';

@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { setMemberCookie } from './helpers/auth';
 import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
 
 test.describe('Recipe Action Pivot', () => {
@@ -17,19 +18,7 @@ test.describe('Recipe Action Pivot', () => {
       : undefined;
     await setupCommonRoutes(page, calendar, { sseMode: 'connected-once' });
 
-    const baseUrl = baseURL || 'http://127.0.0.1:3000';
-
-    await page
-      .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-    // Set localStorage before first navigation
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
 
     // Mock search results
     await page.route('**/api/recipes/search', async (route) => {

@@ -4,8 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   pathname: '/recipes',
   push: vi.fn(),
-  getCategories: vi.fn(),
-  getVotingSession: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -16,14 +14,17 @@ vi.mock('next/link', () => ({
   default: ({
     children,
     href,
+    prefetch,
     onNavigate,
     ...props
   }: React.PropsWithChildren<{
     href: string;
+    prefetch?: boolean;
     onNavigate?: (e: { preventDefault: () => void }) => void;
   }>) => (
     <a
       href={href}
+      data-prefetch={prefetch === undefined ? 'default' : String(prefetch)}
       onClick={(e) => {
         e.preventDefault();
         onNavigate?.({ preventDefault: () => {} });
@@ -33,10 +34,6 @@ vi.mock('next/link', () => ({
       {children}
     </a>
   ),
-}));
-vi.mock('@/lib/api/discovery', () => ({
-  getCategories: mocks.getCategories,
-  getVotingSession: mocks.getVotingSession,
 }));
 
 import { LocaleProvider, useLocale } from '@/components/common/LocaleProvider';
@@ -53,11 +50,16 @@ import {
 } from '@/lib/discovery/passThePhone';
 import { Navigation } from './Navigation';
 
-const sessionFor = (phase: 'unowned' | 'collecting' | 'converged', revision = 1) =>
+const sessionFor = (
+  phase: 'unowned' | 'collecting' | 'converged',
+  revision = 1,
+  pendingDiscoveryMemberIds: string[] = []
+) =>
   ({
     incarnationId: 'inc-1',
     revision,
     phase,
+    pendingDiscoveryMemberIds,
     ...(phase === 'unowned'
       ? {}
       : {
@@ -88,20 +90,13 @@ describe('Navigation', () => {
     });
     mocks.push = vi.fn();
     mocks.pathname = '/recipes';
-    mocks.getCategories.mockResolvedValue([]);
-    mocks.getVotingSession.mockResolvedValue(sessionFor('unowned'));
     useDiscoveryStore.setState({
       session: null,
       sessionStatus: 'unknown',
       hasPendingCards: false,
       discoveryStack: [],
-      activeCategory: null,
-      ...(Object.hasOwn(useDiscoveryStore.getState(), 'pendingCardsAvailable')
-        ? { pendingCardsAvailable: false }
-        : {}),
-      ...(Object.hasOwn(useDiscoveryStore.getState(), 'handoffTurnCompleted')
-        ? { handoffTurnCompleted: false }
-        : {}),
+      pendingCardsAvailable: false,
+      handoffTurnCompleted: false,
     } as any);
   });
 
@@ -118,42 +113,36 @@ describe('Navigation', () => {
   });
 
   it.each(['unowned', 'converged', null] as const)(
-    'does not pulse Discover button when session phase is %s even if categories exist',
-    async (phase) => {
-      mocks.pathname = '/';
-      mocks.getCategories.mockResolvedValue(['Poultry']);
-      if (phase === null) {
-        mocks.getVotingSession.mockRejectedValue(new Error('offline'));
-      } else {
-        mocks.getVotingSession.mockResolvedValue(sessionFor(phase));
-      }
+    'does not pulse Discover button when session phase is %s',
+    (phase) => {
+      mocks.pathname = '/home';
+      useDiscoveryStore.setState({
+        session: phase ? sessionFor(phase, 1, ['member-alex']) : null,
+        sessionStatus: phase ? 'ready' : 'unavailable',
+      });
 
       render(<Navigation />);
-
-      await waitFor(() => {
-        expect(mocks.getCategories).toHaveBeenCalledTimes(1);
-        expect(mocks.getVotingSession).toHaveBeenCalledTimes(1);
-      });
 
       const discoverCircle = screen.getByTestId('nav-item-discovery').querySelector('div');
       expect(discoverCircle).not.toHaveClass('animate-pulse-ochre');
     }
   );
 
-  it('pulses Discover button only when session phase is collecting, categories exist, and route is not /discovery', async () => {
-    mocks.pathname = '/';
-    mocks.getCategories.mockResolvedValue(['Poultry']);
-    mocks.getVotingSession.mockResolvedValue(sessionFor('collecting', 1));
+  it('pulses Discover button only when session phase is collecting, pendingDiscoveryMemberIds includes selected member, and route is not /discovery', async () => {
+    mocks.pathname = '/home';
+    useDiscoveryStore.setState({
+      session: sessionFor('collecting', 1, ['member-alex']),
+      sessionStatus: 'ready',
+    });
 
     const view = render(<Navigation />);
 
-    await waitFor(() => {
-      const circle = screen.getByTestId('nav-item-discovery').querySelector('div');
-      expect(circle).toHaveClass('animate-pulse-ochre');
-    });
+    expect(screen.getByTestId('nav-item-discovery').querySelector('div')).toHaveClass(
+      'animate-pulse-ochre'
+    );
 
     await act(async () => {
-      useDiscoveryStore.getState().applySession(sessionFor('converged', 2), true);
+      useDiscoveryStore.getState().applySession(sessionFor('converged', 2, []), true);
     });
     expect(screen.getByTestId('nav-item-discovery').querySelector('div')).not.toHaveClass(
       'animate-pulse-ochre'
@@ -161,10 +150,12 @@ describe('Navigation', () => {
 
     view.unmount();
     mocks.pathname = '/discovery';
-    mocks.getVotingSession.mockResolvedValue(sessionFor('collecting', 3));
+    useDiscoveryStore.setState({
+      session: sessionFor('collecting', 3, ['member-alex']),
+      sessionStatus: 'ready',
+    });
     render(<Navigation />);
 
-    await waitFor(() => expect(mocks.getCategories).toHaveBeenCalledTimes(2));
     expect(screen.getByTestId('nav-item-discovery').querySelector('div')).not.toHaveClass(
       'animate-pulse-ochre'
     );
@@ -176,18 +167,18 @@ describe('Navigation', () => {
 
     it.each(['unowned', 'absent', 'unavailable'] as const)(
       'renders static ochre Compass Discovery for %s',
-      async (state) => {
+      (state) => {
         mocks.pathname = '/home';
-        mocks.getCategories.mockResolvedValue(['Poultry']);
-        if (state === 'unavailable') mocks.getVotingSession.mockRejectedValue(new Error('offline'));
-        else if (state === 'unowned')
-          mocks.getVotingSession.mockResolvedValue(sessionFor('unowned'));
+        useDiscoveryStore.setState({
+          session: state === 'unowned' ? sessionFor('unowned') : null,
+          sessionStatus:
+            state === 'unavailable' ? 'unavailable' : state === 'unowned' ? 'ready' : 'unknown',
+        });
         render(
           <LocaleProvider>
             <Navigation />
           </LocaleProvider>
         );
-        await waitFor(() => expect(mocks.getCategories).toHaveBeenCalled());
         const link = screen.getByTestId('nav-item-discovery');
         expect(orbOf()).toHaveClass('bg-ochre-100', 'text-sunlight-ink', 'border-sunlight-line');
         expect(orbOf()).not.toHaveClass('animate-pulse-ochre');
@@ -198,30 +189,37 @@ describe('Navigation', () => {
       }
     );
 
-    it('shows pulse and descriptive label, with no dot, while collecting off /discovery, and clears on /discovery or no cards', async () => {
+    it('shows pulse and descriptive label, with no dot, while collecting off /discovery for pending member, and clears on /discovery or empty pendingDiscoveryMemberIds', async () => {
       mocks.pathname = '/home';
-      mocks.getCategories.mockResolvedValue(['Poultry']);
-      mocks.getVotingSession.mockResolvedValue(sessionFor('collecting'));
+      useDiscoveryStore.setState({
+        session: sessionFor('collecting', 1, ['member-alex']),
+        sessionStatus: 'ready',
+      });
       const view = render(
         <LocaleProvider>
           <Navigation />
         </LocaleProvider>
       );
-      await waitFor(() => expect(orbOf()).toHaveClass('animate-pulse-ochre'));
+      expect(orbOf()).toHaveClass('animate-pulse-ochre');
       const link = screen.getByTestId('nav-item-discovery');
       expect(link.querySelector('[data-testid="nav-discovery-pip"]')).not.toBeInTheDocument();
       expect(link).toHaveAttribute('aria-label', 'Discovery — family is voting');
 
       await act(async () => {
-        useDiscoveryStore.getState().setHasPendingCards(false);
+        useDiscoveryStore
+          .getState()
+          .applySession(sessionFor('collecting', 2, ['member-jordan']), true);
       });
       expect(orbOf()).not.toHaveClass('animate-pulse-ochre');
       expect(link.querySelector('[data-testid="nav-discovery-pip"]')).not.toBeInTheDocument();
 
       view.unmount();
       mocks.pathname = '/discovery';
+      useDiscoveryStore.setState({
+        session: sessionFor('collecting', 3, ['member-alex']),
+        sessionStatus: 'ready',
+      });
       render(<Navigation />);
-      await waitFor(() => expect(mocks.getCategories).toHaveBeenCalledTimes(2));
       expect(orbOf()).not.toHaveClass('animate-pulse-ochre');
       expect(
         screen.getByTestId('nav-item-discovery').querySelector('[data-testid="nav-discovery-pip"]')
@@ -236,14 +234,17 @@ describe('Navigation', () => {
       async (loc, label, aria) => {
         setLocale(loc);
         mocks.pathname = '/planner';
-        mocks.getVotingSession.mockResolvedValue(sessionFor('converged'));
+        useDiscoveryStore.setState({
+          session: sessionFor('converged'),
+          sessionStatus: 'ready',
+        });
         render(
           <LocaleProvider>
             <Navigation />
           </LocaleProvider>
         );
         const link = await screen.findByTestId('nav-item-discovery');
-        await waitFor(() => expect(link.querySelector('.lucide-check')).toBeInTheDocument());
+        expect(link.querySelector('.lucide-check')).toBeInTheDocument();
         expect(orbOf()).toHaveClass('bg-garden-fill', 'text-white', 'border-garden-fill-deep');
         expect(orbOf()).not.toHaveClass('bg-ochre-100', 'animate-pulse-ochre');
         expect(link.querySelector('.lucide-compass')).not.toBeInTheDocument();
@@ -257,11 +258,14 @@ describe('Navigation', () => {
       const push = vi.fn();
       mocks.push = push;
       mocks.pathname = '/planner';
-      mocks.getVotingSession.mockResolvedValue(sessionFor('converged'));
+      useDiscoveryStore.setState({
+        session: sessionFor('converged'),
+        sessionStatus: 'ready',
+      });
       usePlannerStore.getState().setActiveTab('grocery' as any);
       render(<Navigation />);
       const link = await screen.findByTestId('nav-item-discovery');
-      await waitFor(() => expect(link.querySelector('.lucide-check')).toBeInTheDocument());
+      expect(link.querySelector('.lucide-check')).toBeInTheDocument();
       expect(link).toHaveAttribute(
         'href',
         '/planner?weekOffset=0&referenceWeekStartDate=2026-10-12'
@@ -271,7 +275,6 @@ describe('Navigation', () => {
       expect(push).toHaveBeenCalledWith('/planner?weekOffset=0&referenceWeekStartDate=2026-10-12');
 
       await act(async () => {
-        // The store rejects such snapshots, so seed the state directly to exercise the guard.
         useDiscoveryStore.setState({
           session: { ...sessionFor('converged', 3), weekStartDate: undefined },
         } as any);
@@ -556,5 +559,42 @@ describe('Navigation', () => {
     expect(
       (useDiscoveryStore.getState() as { handoffTurnCompleted?: boolean }).handoffTurnCompleted
     ).toBe(false);
+  });
+
+  it('sets prefetch={false} on all persistent navigation links', async () => {
+    mocks.pathname = '/home';
+    useDiscoveryStore.setState({ session: sessionFor('unowned'), sessionStatus: 'ready' });
+
+    await act(async () => {
+      render(<Navigation />);
+    });
+
+    for (const id of ['home', 'recipes', 'discovery', 'planner', 'profile']) {
+      expect(screen.getByTestId(`nav-item-${id}`)).toHaveAttribute('data-prefetch', 'false');
+    }
+  });
+
+  it('derives collecting pulse from session.pendingDiscoveryMemberIds for the selected member without polling', async () => {
+    mocks.pathname = '/home';
+    useFamilyStore.setState({ selectedFamilyMemberId: 'member-alex' });
+    useDiscoveryStore.setState({
+      session: sessionFor('collecting', 5, ['member-jordan']),
+      sessionStatus: 'ready',
+    });
+
+    render(<Navigation />);
+    await Promise.resolve();
+
+    expect(screen.getByTestId('nav-item-discovery').querySelector('div')).not.toHaveClass(
+      'animate-pulse-ochre'
+    );
+
+    await act(async () => {
+      useFamilyStore.setState({ selectedFamilyMemberId: 'member-jordan' });
+    });
+
+    expect(screen.getByTestId('nav-item-discovery').querySelector('div')).toHaveClass(
+      'animate-pulse-ochre'
+    );
   });
 });

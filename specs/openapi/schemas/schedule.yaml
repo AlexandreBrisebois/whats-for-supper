@@ -88,8 +88,9 @@
 
     ScheduleDays:
       type: object
-      required: [weekOffset, locked, days, status, calendar, weekStartDate, groceryListVersion, presentationVersion, presentationEpoch]
+      required: [weekOffset, locked, days, status, calendar, weekStartDate, groceryListVersion, presentationVersion, presentationEpoch, revision]
       properties:
+        revision: { type: integer, format: int64, minimum: 0, description: Persisted monotonic household schedule revision read inside the schedule snapshot. }
         presentationVersion: { $ref: '#/components/schemas/GroceryPresentationVersion' }
         presentationEpoch: { type: string, format: uuid }
         weekOffset: { type: integer }
@@ -253,7 +254,7 @@
     VotingSessionSnapshot:
       type: object
       description: Fresh projection of the single operational voting round. Convergence is latched only for this host lifetime and never saves meals or closes voting.
-      required: [incarnationId, revision, roundId, weekStartDate, phase, requiredSlots, coveredSlots, candidateCount, smartDefaults]
+      required: [incarnationId, revision, roundId, weekStartDate, phase, requiredSlots, coveredSlots, candidateCount, smartDefaults, pendingDiscoveryMemberIds]
       properties:
         incarnationId: { type: string, format: uuid, description: Opaque host lifetime identity; only an authoritative read establishes a changed incarnation. }
         revision: { type: integer, format: int64, minimum: 0, description: Monotonic across rounds within this incarnation. }
@@ -267,6 +268,10 @@
           oneOf:
             - $ref: '#/components/schemas/SmartDefaultsDto'
             - type: 'null'
+        pendingDiscoveryMemberIds:
+          type: array
+          items: { type: string, format: uuid }
+          description: Household member IDs who have at least one eligible unvoted discovery recipe across available categories when phase is collecting; empty when unowned or converged.
 
     UpdateRecipeDto:
       type: object

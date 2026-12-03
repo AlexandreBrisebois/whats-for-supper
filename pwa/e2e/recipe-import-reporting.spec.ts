@@ -50,13 +50,9 @@ async function authenticate(page: Page) {
   const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
   await page
     .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
 }
 
 async function installRecipeHarness(

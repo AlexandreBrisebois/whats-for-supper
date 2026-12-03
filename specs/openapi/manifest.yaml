@@ -13,7 +13,9 @@ schemas:
   - schemas/import.yaml
   - schemas/workflow.yaml
   - schemas/grocery.yaml
+  - schemas/bootstrap.yaml
 paths:
+  - paths/bootstrap.yaml
   - paths/grocery-extras.yaml
   - paths/stream.yaml
   - paths/health.yaml

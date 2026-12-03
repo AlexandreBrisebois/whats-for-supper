@@ -77,12 +77,12 @@ public class RecipeReadyProcessor : IWorkflowProcessor
                 await db.SaveChangesAsync(ct);
             }
 
-            if (transaction is not null) await transaction.CommitAsync(ct);
-        }
+            if (recipeStore is not null)
+            {
+                await SyncRecipeInfoAsync(recipeStore, recipe, ct);
+            }
 
-        if (recipeStore is not null)
-        {
-            await EnsureRetainedPdfReadinessAsync(recipeStore, recipeId, ct);
+            if (transaction is not null) await transaction.CommitAsync(ct);
         }
 
         if (alreadyReady)
@@ -111,13 +111,26 @@ public class RecipeReadyProcessor : IWorkflowProcessor
         return new { Status = "Ready", RecipeId = recipeId };
     }
 
-    private static async Task EnsureRetainedPdfReadinessAsync(IRecipeStore recipeStore, Guid recipeId, CancellationToken ct)
+    private static async Task SyncRecipeInfoAsync(IRecipeStore recipeStore, Recipe recipe, CancellationToken ct)
     {
-        await using var pdf = await recipeStore.ReadSourcePdfAsync(recipeId, ct);
-        if (pdf is null) return;
-        var info = await recipeStore.ReadInfoAsync(recipeId, ct);
-        if (info is null || info.IsReady == true) return;
-        info.IsReady = true;
+        var info = await recipeStore.ReadInfoAsync(recipe.Id, ct);
+        if (info is null) return;
+
+        await using var pdf = await recipeStore.ReadSourcePdfAsync(recipe.Id, ct);
+        info.Category = recipe.Category;
+        info.CuisineType = recipe.CuisineType;
+        info.MealTypes = recipe.MealTypes;
+        info.IsVegetarian = recipe.IsVegetarian;
+        info.IsDiscoverable = recipe.IsDiscoverable;
+        info.RotationVersion = 1;
+        info.RotationHumanOff = recipe.RotationHumanOff;
+        info.RotationSource = recipe.RotationSource;
+        info.CookedSuppressed = recipe.CookedSuppressed;
+        info.SupperSuitable = recipe.SupperSuitable;
+        if (pdf is not null)
+        {
+            info.IsReady = true;
+        }
         await recipeStore.WriteInfoAsync(info, ct);
     }
 

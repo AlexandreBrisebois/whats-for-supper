@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { generateSecretToken } from './auth-utils';
+import { setMemberCookie } from './helpers/auth';
 import { builders, MOCK_IDS, setupCommonRoutes } from './mock-api';
 
 test.use({ timezoneId: 'Asia/Tokyo' });
@@ -74,23 +75,7 @@ test('Tonight uses Toronto Sunday in a Tokyo browser and pins assignment', async
       await route.fulfill({ json: { data: { message: 'Recipe assigned' } } });
     }
   );
-  await page.goto('/onboarding');
-  await page.evaluate(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
   await page.goto('/home');
   await expect(page.getByTestId('tonight-pivot-card')).toBeVisible();
   await page.getByTestId('discover-btn').click();
@@ -174,17 +159,7 @@ test('shared schedule handlers retain dated assignments and reject invalid refer
 test('Sunday day chooser preserves deployment next Monday in Search', async ({ page, baseURL }) => {
   await page.clock.setFixedTime(new Date('2026-10-12T01:30:00Z'));
   await setupCommonRoutes(page);
-  await page
-    .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
   const calendar = builders.deploymentCalendar({
     timeZone: 'America/Toronto',
     capturedAtUtc: '2026-10-12T01:30:00Z',
@@ -310,17 +285,7 @@ for (const action of ['cooked', 'order_in'] as const) {
   test(`${action} submission uses deployment Sunday in Tokyo`, async ({ page, baseURL }) => {
     await page.clock.setFixedTime(new Date('2026-10-12T01:30:00Z'));
     await setupCommonRoutes(page);
-    await page
-      .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
     const calendar = builders.deploymentCalendar({
       timeZone: 'America/Toronto',
       today: '2026-10-11',
@@ -362,7 +327,7 @@ for (const action of ['cooked', 'order_in'] as const) {
     if (action === 'cooked') {
       await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
       await page.evaluate(
-        (id) => (window as any).__todayStore.getState().markCooked(id),
+        (id) => (window as any).__weekStore.getState().markCooked(id),
         MOCK_IDS.RECIPE_CHICKEN
       );
     } else {
@@ -450,17 +415,7 @@ test('a resumed new action refreshes deployment Monday before assignment', async
 }) => {
   await page.clock.setFixedTime(new Date('2026-10-12T01:30:00Z'));
   await setupCommonRoutes(page);
-  await page
-    .context()
-    .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-  await page.addInitScript(
-    (id) =>
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-      ),
-    MOCK_IDS.MEMBER_ALEX
-  );
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
   let calendar = builders.deploymentCalendar({
     timeZone: 'America/Toronto',
     today: '2026-10-11',
@@ -483,16 +438,18 @@ test('a resumed new action refreshes deployment Monday before assignment', async
     referenceWeekStartDate: '2026-10-12',
     nextDayAtUtc: '2026-10-13T04:00:00Z',
   };
-  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  );
   const assignment = page.waitForRequest(
     (request) =>
       request.method() === 'POST' && new URL(request.url()).pathname === '/api/schedule/assign'
   );
   await page.evaluate(
     (id) =>
-      (window as any).__todayStore
+      (window as any).__weekStore
         .getState()
-        .assignRecipe({ id, name: 'Resumed choice', image: '' }),
+        .assignTonightRecipe({ id, name: 'Resumed choice', image: '' }),
     MOCK_IDS.RECIPE_CHICKEN
   );
   const request = await assignment;
@@ -524,16 +481,8 @@ test('Planner displays the literal November civil month in Toronto during fall D
         value: await generateSecretToken(process.env.HEARTH_SECRET || 'Paris-Montreal'),
         url: baseURL!,
       },
-      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! },
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
     ]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
     await page.goto('/planner');
     await expect(page.getByTestId('day-card-6')).toContainText('Nov');
     await expect(page.getByTestId('day-card-6')).toContainText('1');

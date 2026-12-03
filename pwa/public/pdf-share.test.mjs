@@ -84,3 +84,95 @@ test('text-only POST keeps link review', async () => {
     'https://recipes.example/supper'
   );
 });
+
+test('sw.js bypasses cache lookup for ordinary GET requests while retaining share-target POST and activation cleanup', async () => {
+  const listeners = new Map();
+  let cacheMatchCalls = 0;
+  let cacheOpenCalls = 0;
+  const deletedCaches = [];
+  let cleanupCalls = 0;
+  let shareHandleCalls = 0;
+  let claimCalls = 0;
+  const context = vm.createContext({
+    URL,
+    Request,
+    Response,
+    Promise,
+    fetch: async () => new Response('ok'),
+    self: null,
+    importScripts: () => {},
+    caches: {
+      open: async () => {
+        cacheOpenCalls++;
+        return {};
+      },
+      match: async () => {
+        cacheMatchCalls++;
+        return undefined;
+      },
+      keys: async () => ['supper-v1'],
+      delete: async (name) => {
+        deletedCaches.push(name);
+        return true;
+      },
+    },
+  });
+  context.self = context;
+  context.clients = {
+    claim: async () => {
+      claimCalls++;
+    },
+  };
+  context.addEventListener = (type, fn) => {
+    listeners.set(type, fn);
+  };
+  context.WfsPdfShare = {
+    matches: (req) => req.method === 'POST' && new URL(req.url).pathname === '/share-target',
+    handle: async () => {
+      shareHandleCalls++;
+      return new Response(null, { status: 303, headers: { Location: '/capture?share=1' } });
+    },
+    cleanup: async () => {
+      cleanupCalls++;
+    },
+  };
+
+  vm.runInContext(fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8'), context);
+
+  // Ordinary GET request must NOT call respondWith or caches.match
+  let responded = false;
+  listeners.get('fetch')({
+    request: new Request('https://supper.example/home', { method: 'GET' }),
+    respondWith: () => {
+      responded = true;
+    },
+  });
+  assert.equal(responded, false);
+  assert.equal(cacheMatchCalls, 0);
+  assert.equal(cacheOpenCalls, 0);
+
+  // Share-target POST must still be handled
+  let shareResponsePromise = null;
+  listeners.get('fetch')({
+    request: new Request('https://supper.example/share-target', { method: 'POST' }),
+    respondWith: (p) => {
+      shareResponsePromise = p;
+    },
+  });
+  assert.ok(shareResponsePromise);
+  const shareResponse = await shareResponsePromise;
+  assert.equal(shareResponse.status, 303);
+  assert.equal(shareHandleCalls, 1);
+
+  // Activate runs cleanup and deletes stale cache
+  let activatePromise = null;
+  listeners.get('activate')({
+    waitUntil: (p) => {
+      activatePromise = p;
+    },
+  });
+  await activatePromise;
+  assert.equal(claimCalls, 1);
+  assert.equal(cleanupCalls, 1);
+  assert.ok(deletedCaches.includes('supper-v1'));
+});

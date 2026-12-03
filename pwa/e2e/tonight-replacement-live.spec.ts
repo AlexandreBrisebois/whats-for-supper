@@ -29,24 +29,12 @@ test('real Home retries only replacement and two clients receive its saved state
       value: await generateSecretToken(process.env.HEARTH_SECRET!),
       url: baseURL!,
     },
-    { name: 'x-family-member-id', value: member.id, url: baseURL! },
+    { name: 'x-family-member-id', value: member.id, url: baseURL!, httpOnly: true },
   ];
   await page.context().addCookies(cookies);
-  await page.addInitScript((member) => {
+  await page.addInitScript(() => {
     localStorage.setItem('locale', 'en');
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: member.id,
-          familyMembers: [member],
-          _hasHydrated: true,
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, member);
+  });
   const observers = [];
   for (let i = 0; i < 2; i++) {
     const context = await browser.newContext({ baseURL });

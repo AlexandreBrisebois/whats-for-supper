@@ -21,6 +21,7 @@ Design: host §1A.
 ### Requirement: Show hosting occasions on Planner day cards
 
 A Planner day with an occasion SHALL show it on the day card:
+
 - **Open**: a `We're hosting` badge, the title, `<voted>/<voters> voted`, and `Manage & pick winner`, which opens the Overview.
 - **Chosen**: a `Menu's in` badge, the title, the assigned recipe with its existing recipe controls, `<n> at the table`, and `Manage`, which opens the Overview.
 - **Past with no winner**: the title and `no menu set` in the muted past-day style, with no actions.
@@ -55,7 +56,7 @@ Design: host §1C.
 
 ### Requirement: Display hosting occasion title on Home Tonight
 
-When deployment-local Today is a Chosen occasion's date, Home's Tonight card SHALL show the pill `Hosting · <Title>` above the assigned recipe, with existing `Cook`, `Change plan` and `Ingredients` actions. When Today is an Open occasion's date, Home SHALL show `<Title> is tonight (no winner yet)` with `Pick tonight's winner in Planner`, which opens that day's Overview. Home SHALL show nothing for occasions on later dates.
+When deployment-local Today is a Chosen occasion's date, Home's Tonight card SHALL derive that entry from unified schedule state (hydrated via bootstrap and SSE `revision`) and show `Hosting · <Title>` above the recipe with `Cook`, `Change plan` and `Ingredients`. When Today is Open, Home SHALL show `<Title> is tonight (no winner yet)` with `Pick tonight's winner in Planner`, opening Overview. Later-date occasions SHALL stay hidden.
 
 Design: host §1E.
 

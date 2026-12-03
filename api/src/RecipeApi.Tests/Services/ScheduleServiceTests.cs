@@ -280,7 +280,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         if (earlierExists) _db.CalendarEvents.Add(new CalendarEvent { Date = earlier, RecipeId = recipe.Id, Status = CalendarEventStatus.Cooked });
         _db.CalendarEvents.Add(new CalendarEvent { Date = latest, RecipeId = recipe.Id, Status = CalendarEventStatus.Cooked });
         await _db.SaveChangesAsync();
-        if (publicationFails) _publisherMock.Setup(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), null, null)).ThrowsAsync(new IOException("Refresh failed"));
+        if (publicationFails) _publisherMock.Setup(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), null)).ThrowsAsync(new IOException("Refresh failed"));
         await _service.RemoveRecipeAsync(removeEarlier ? earlier : latest);
 
         DateTimeOffset? expected = removeEarlier ? new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero)
@@ -422,12 +422,12 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
             new CalendarEvent { Id = Guid.NewGuid(), Date = targetMonday, RecipeId = existing.Id });
         await _db.SaveChangesAsync();
         var snapshots = new List<ScheduleDays>();
-        _publisherMock.Setup(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), "viewer", 12))
-            .Callback<ScheduleDays, string?, int?>((schedule, _, _) => snapshots.Add(schedule))
-            .Returns<ScheduleDays, string?, int?>((schedule, _, _) => schedule.WeekOffset == failedWeek
+        _publisherMock.Setup(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), "viewer"))
+            .Callback<ScheduleDays, string?>((schedule, _) => snapshots.Add(schedule))
+            .Returns<ScheduleDays, string?>((schedule, _) => schedule.WeekOffset == failedWeek
                 ? Task.FromException(new IOException("Publication failed")) : Task.CompletedTask);
 
-        var result = await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipe.Id, Intent: "defer", TargetWeekOffset: 1, FromIndex: 0), "viewer", 12);
+        var result = await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipe.Id, Intent: "defer", TargetWeekOffset: 1, FromIndex: 0), "viewer");
 
         Assert.NotNull(result);
         Assert.True(result.Moved);
@@ -478,8 +478,8 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         Assert.True(result.Moved);
         Assert.False(result.RefreshComplete);
         Assert.Equal(sourceMonday.AddDays(7), _db.CalendarEvents.Single(x => x.RecipeId == moved.Id).Date);
-        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.Is<ScheduleDays>(x => x.WeekOffset == 0), null, null), Times.Once);
-        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.Is<ScheduleDays>(x => x.WeekOffset == 1 && x.GroceryItems!.Any()), null, null), Times.Once);
+        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.Is<ScheduleDays>(x => x.WeekOffset == 0), null), Times.Once);
+        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.Is<ScheduleDays>(x => x.WeekOffset == 1 && x.GroceryItems!.Any()), null), Times.Once);
     }
 
     [Fact]
@@ -502,8 +502,8 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         Assert.Equal(8, _db.CalendarEvents.Count());
         Assert.DoesNotContain(_db.CalendarEvents, x => x.Date == monday);
         Assert.Contains(_db.CalendarEvents, x => x.Date == monday.AddDays(14) && x.RecipeId == recipe.Id);
-        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.Is<ScheduleDays>(s => s.WeekOffset == 0), null, null), Times.Once);
-        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.Is<ScheduleDays>(s => s.WeekOffset == 2), null, null), Times.Once);
+        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.Is<ScheduleDays>(s => s.WeekOffset == 0), null), Times.Once);
+        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.Is<ScheduleDays>(s => s.WeekOffset == 2), null), Times.Once);
     }
 
     [Fact]
@@ -516,7 +516,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         var sentinel=new CalendarEvent {Id=Guid.NewGuid(),Date=sunday.AddDays(3),RecipeId=recipe};
         _db.CalendarEvents.AddRange(source,monday,sentinel);await _db.SaveChangesAsync();
         using var cancellation=new CancellationTokenSource();
-        _publisherMock.Setup(p=>p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(),It.IsAny<string?>(),It.IsAny<int?>()))
+        _publisherMock.Setup(p=>p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(),It.IsAny<string?>()))
             .Callback(()=>cancellation.Cancel()).ThrowsAsync(new IOException("injected publication failure"));
         var result=await _service.MoveScheduleEventAsync(new MoveScheduleDto(0,recipe,0,"tomorrow",1,6),referenceWeekStartDate:new DateOnly(2026,10,5),ct:cancellation.Token);
         Assert.True(cancellation.IsCancellationRequested);
@@ -534,7 +534,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         using var cancellation=new CancellationTokenSource();cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>_service.MoveScheduleEventAsync(new MoveScheduleDto(0,recipe,0,"tomorrow",1,6),referenceWeekStartDate:new DateOnly(2026,10,5),ct:cancellation.Token));
         Assert.Equal(new DateOnly(2026,10,11),source.Date);
-        _publisherMock.Verify(p=>p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(),It.IsAny<string?>(),It.IsAny<int?>()),Times.Never);
+        _publisherMock.Verify(p=>p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(),It.IsAny<string?>()),Times.Never);
     }
 
     [Fact]
@@ -615,7 +615,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
             Assert.Equal(CalendarEventStatus.Planned, _db.CalendarEvents.Single(e => e.Date == date).Status);
         else
             Assert.Empty(_db.CalendarEvents.Where(e => e.Date == date));
-        _publisherMock.Verify(p => p.PublishSlotUpdatedAsync(It.IsAny<DateOnly>(), It.IsAny<ScheduleRecipeDto>(), It.IsAny<int>(), It.IsAny<string>()), Times.Never);
+        _publisherMock.Verify(p => p.PublishSlotUpdatedAsync(It.IsAny<DateOnly>(), It.IsAny<ScheduleRecipeDto>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<NonCookingPlanDto?>(), It.IsAny<Guid?>(), It.IsAny<long>()), Times.Never);
     }
 
     [Fact]
@@ -632,7 +632,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
 
         Assert.Equal(CalendarEventStatus.Cooked, _db.CalendarEvents.Single(e => e.Date == date).Status);
         Assert.Equal(clock.UtcNow, _db.Recipes.Single(r => r.Id == recipeId).LastCookedDate);
-        _publisherMock.Verify(p => p.PublishSlotUpdatedAsync(date, It.Is<ScheduleRecipeDto>(r => r.Id == recipeId), 2, null, null, It.Is<Guid?>(id => id != null)), Times.Once);
+        _publisherMock.Verify(p => p.PublishSlotUpdatedAsync(date, It.Is<ScheduleRecipeDto>(r => r.Id == recipeId), 2, null, null, It.Is<Guid?>(id => id != null), It.Is<long>(r => r > 0)), Times.Once);
     }
 
     [Fact]
@@ -649,14 +649,14 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         });
         await _db.SaveChangesAsync();
 
-        var result = await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, Intent: "defer", SourceDate: today), "connection", 12);
+        var result = await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, Intent: "defer", SourceDate: today), "connection");
 
         Assert.NotNull(result);
         Assert.Equal(nextMonday, result.DestinationDate);
         var moved = Assert.Single(_db.CalendarEvents);
         Assert.Equal(CalendarEventStatus.Planned, moved.Status);
         Assert.Equal(4, moved.VoteCount);
-        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), "connection", 12), Times.Exactly(2));
+        _publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), "connection"), Times.Exactly(2));
     }
 
     [Fact]
@@ -748,7 +748,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
 
         var expected = new DateTimeOffset((laterCookedExists ? laterCookedDate : cookedDate).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var publications = 0;
-        _publisherMock.Setup(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), null, null)).Returns(async () => {
+        _publisherMock.Setup(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), null)).Returns(async () => {
             using var fresh = _factory.Services.CreateScope();
             var persisted = await fresh.ServiceProvider.GetRequiredService<RecipeDbContext>().Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
             Assert.Equal(expected, persisted.LastCookedDate);
@@ -795,7 +795,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
 
         _publisherMock.Verify(
             publisher => publisher.PublishWeekUpdatedAsync(
-                It.Is<ScheduleDays>(schedule => schedule.WeekOffset == 0), null, null),
+                It.Is<ScheduleDays>(schedule => schedule.WeekOffset == 0), null),
             Times.Once);
     }
 
@@ -992,33 +992,6 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
-    public async Task Should_Publish_EchoSeq_When_Move_Is_Confirmed()
-    {
-        // Arrange
-        var recipe1Id = Guid.NewGuid();
-        var recipe2Id = Guid.NewGuid();
-        _db.Recipes.AddRange(new Recipe { Id = recipe1Id, Name = "R1" }, new Recipe { Id = recipe2Id, Name = "R2" });
-
-        var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
-        var daysToMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
-        var monday = today.AddDays(-daysToMonday);
-
-        _db.CalendarEvents.AddRange(
-            new CalendarEvent { Id = Guid.NewGuid(), RecipeId = recipe1Id, Date = monday, Status = CalendarEventStatus.Planned },
-            new CalendarEvent { Id = Guid.NewGuid(), RecipeId = recipe2Id, Date = monday.AddDays(1), Status = CalendarEventStatus.Planned }
-        );
-        await _db.SaveChangesAsync();
-
-        // Act
-        await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipe1Id, 1, "swap"), echoSeq: 9);
-
-        // Assert
-        _publisherMock.Verify(
-            p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), null, 9),
-            Times.Once);
-    }
-
-    [Fact]
     public async Task Should_Purge_Recipe_Votes_On_Consensus()
     {
         // Arrange
@@ -1202,14 +1175,14 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         await _db.SaveChangesAsync();
 
         var publishedWeeks = new List<int>();
-        _publisherMock.Setup(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), "viewer", 7))
-            .Callback<ScheduleDays, string?, int?>((s, _, _) => publishedWeeks.Add(s.WeekOffset))
-            .Returns<ScheduleDays, string?, int?>((s, _, _) => s.WeekOffset == 0
+        _publisherMock.Setup(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), "viewer"))
+            .Callback<ScheduleDays, string?>((s, _) => publishedWeeks.Add(s.WeekOffset))
+            .Returns<ScheduleDays, string?>((s, _) => s.WeekOffset == 0
                 ? Task.FromException(new IOException("SSE failed")) : Task.CompletedTask);
 
         var result = await _service.MoveScheduleEventAsync(
             new MoveScheduleDto(0, recipe.Id, Intent: "defer", TargetWeekOffset: 1, SourceDate: sourceMonday),
-            excludeConnectionId: "viewer", echoSeq: 7);
+            excludeConnectionId: "viewer");
 
         Assert.NotNull(result);
         Assert.True(result.Moved);

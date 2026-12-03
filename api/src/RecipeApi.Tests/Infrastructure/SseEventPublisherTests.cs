@@ -1,8 +1,11 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
+using RecipeApi.Services;
 using Xunit;
 
 namespace RecipeApi.Tests.Infrastructure;
@@ -100,6 +103,7 @@ public class SseEventPublisherTests
         Assert.Equal(recipe.Id.ToString(), data.GetProperty("recipe").GetProperty("id").GetString());
         Assert.Equal(status, data.GetProperty("status").GetInt32());
         Assert.Equal(occurrence, data.GetProperty("occurrenceId").GetGuid());
+        Assert.True(data.TryGetProperty("revision", out _));
     }
 
     [Fact]
@@ -169,7 +173,10 @@ public class SseEventPublisherTests
 
         var schedule = new ScheduleDays(0, false, 0, [],
             new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())
-                .Capture(DateTimeOffset.Parse("2026-10-12T01:30:00Z")), new DateOnly(2026, 10, 12));
+                .Capture(DateTimeOffset.Parse("2026-10-12T01:30:00Z")), new DateOnly(2026, 10, 12))
+        {
+            Revision = 12,
+        };
 
         await publisher.PublishWeekUpdatedAsync(schedule);
 
@@ -177,24 +184,7 @@ public class SseEventPublisherTests
 
         Assert.Equal("week_updated", eventType);
         Assert.Equal(0, data.GetProperty("schedule").GetProperty("weekOffset").GetInt32());
-    }
-
-    [Fact]
-    public async Task PublishWeekUpdatedAsync_WithEchoSeq_SerializesEchoSeq()
-    {
-        var (manager, body) = MakeManager();
-        var publisher = new SseEventPublisher(manager);
-
-        var schedule = new ScheduleDays(0, false, 0, [],
-            new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())
-                .Capture(DateTimeOffset.Parse("2026-10-12T01:30:00Z")), new DateOnly(2026, 10, 12));
-
-        await publisher.PublishWeekUpdatedAsync(schedule, echoSeq: 5);
-
-        var (eventType, data) = ParseSseFrame(ReadBody(body));
-
-        Assert.Equal("week_updated", eventType);
-        Assert.Equal(5, data.GetProperty("echoSeq").GetInt32());
+        Assert.Equal(12, data.GetProperty("schedule").GetProperty("revision").GetInt64());
     }
 
     // -------------------------------------------------------------------------
@@ -314,5 +304,80 @@ public class SseEventPublisherTests
 
         Assert.Equal("recipe_ready", eventType);
         Assert.True(data.TryGetProperty("isSuspectedDuplicate", out var flag) && flag.GetBoolean());
+    }
+
+    // -------------------------------------------------------------------------
+    // Capture isolation from VotingSession recalculation / broadcasts
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task CaptureLifecycleBroadcasts_DoNotInvokeVotingSessionOrEmitVotingUpdates()
+    {
+        await using var factory = await TestWebApplicationFactory.CreateAsync();
+        using (var seedScope = factory.Services.CreateScope())
+        {
+            var db = seedScope.ServiceProvider.GetRequiredService<RecipeApi.Data.RecipeDbContext>();
+            var recipe = new RecipeApi.Models.Recipe
+            {
+                Id = Guid.NewGuid(),
+                Name = "Active Round Candidate",
+                Category = "Supper",
+                IsReady = true,
+                IsDiscoverable = true,
+            };
+            db.Recipes.Add(recipe);
+            await db.SaveChangesAsync();
+
+            var schedule = seedScope.ServiceProvider.GetRequiredService<ScheduleService>();
+            await schedule.OpenVotingAsync(1);
+        }
+
+        var manager = factory.Services.GetRequiredService<SseConnectionManager>();
+        var ctx = new DefaultHttpContext();
+        var body = new MemoryStream();
+        ctx.Response.Body = body;
+        manager.AddConnection(ctx.Response);
+
+        var innerScopeFactory = factory.Services.GetRequiredService<IServiceScopeFactory>();
+        var spyScopeFactory = new CountingScopeFactory(innerScopeFactory);
+        using var session = new VotingSession(spyScopeFactory, NullLogger<VotingSession>.Instance);
+        var publisher = new SseEventPublisher(manager, session);
+
+        var recipeId = Guid.NewGuid();
+        var workflowId = Guid.NewGuid();
+
+        await publisher.PublishRecipeReadyAsync(recipeId, "Tomato Soup", "/img/soup.jpg");
+        await publisher.PublishRecipeSearchableAsync(recipeId, "Tomato Soup");
+        await publisher.PublishRecipeFailedAsync(recipeId, workflowId, "Extraction failed", "extract_recipe", null);
+
+        Assert.Equal(0, spyScopeFactory.ScopeCount);
+
+        var frames = ParseAllSseFrames(ReadBody(body));
+        Assert.Equal(
+            ["recipe_ready", "recipe_searchable", "recipe_failed"],
+            frames.Select(f => f.EventType).ToArray());
+        Assert.DoesNotContain(frames, f => f.EventType is "voting_session_updated" or "smart_defaults_updated");
+    }
+
+    private static List<(string EventType, JsonElement Data)> ParseAllSseFrames(string raw)
+    {
+        var frames = new List<(string EventType, JsonElement Data)>();
+        foreach (var block in raw.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+        {
+            frames.Add(ParseSseFrame(block + "\n\n"));
+        }
+        return frames;
+    }
+
+    private sealed class CountingScopeFactory(IServiceScopeFactory inner) : IServiceScopeFactory
+    {
+        private int _scopeCount;
+        public int ScopeCount => Volatile.Read(ref _scopeCount);
+
+        public IServiceScope CreateScope()
+        {
+            Interlocked.Increment(ref _scopeCount);
+            return inner.CreateScope();
+        }
     }
 }

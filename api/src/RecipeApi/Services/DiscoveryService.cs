@@ -53,14 +53,6 @@ public class DiscoveryService(RecipeDbContext dbContext, IScheduleEventPublisher
         }).ToList();
     }
 
-    public async Task<List<string>> GetAvailableCategoriesAsync(Guid familyMemberId)
-    {
-        var eligible = EligibleQueue(familyMemberId);
-        return await eligible.Where(r => r.Category != null && r.Category != "Supper").Select(r => r.Category!)
-            .Union(eligible.Where(r => r.SupperSuitable ?? (r.Category == "Supper" || (r.MealTypes != null && r.MealTypes.Contains("Supper"))))
-                .Select(r => "Supper")).ToListAsync();
-    }
-
     private IQueryable<DiscoveryRecipe> EligibleQueue(Guid memberId)
     {
         var monday = calendar.Capture(clock.UtcNow).CurrentWeekStartDate;

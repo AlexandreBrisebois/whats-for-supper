@@ -1,5 +1,11 @@
 import { test, expect } from './fixtures';
-import { setupCommonRoutes, MOCK_IDS, builders } from './mock-api';
+import {
+  setupCommonRoutes,
+  MOCK_IDS,
+  builders,
+  mockSseWithConnectedSchedule,
+  mockSupperServings,
+} from './mock-api';
 
 const id = MOCK_IDS.RECIPE_LASAGNA;
 test.beforeEach(async ({ page }) => {
@@ -28,7 +34,22 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('failed cooking read is honest and Retry loads actual instructions', async ({ page }) => {
-  let readFails = false;
+  let readFails = true;
+  const schedule = builders.scheduleDays();
+  for (const day of schedule.days) {
+    day.recipe = builders.scheduleRecipe({ id, name: 'Recovery pasta' });
+    day.status = 0;
+    day.occurrenceId = MOCK_IDS.SUPPER_OCCURRENCE;
+  }
+  await mockSseWithConnectedSchedule(page, schedule as any);
+  await mockSupperServings(page, () => schedule, { readFamilyCount: () => 2 });
+  await page.route(
+    (url) => url.pathname === '/api/schedule',
+    async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      await route.fulfill({ json: { data: schedule } });
+    }
+  );
   await page.route(`**/api/recipes/${id}`, async (route) => {
     if (route.request().method() !== 'GET') {
       await route.fallback();
@@ -49,11 +70,8 @@ test('failed cooking read is honest and Retry loads actual instructions', async 
           }
     );
   });
-  await page.goto('/browse-all-stack');
-  await page.getByTestId('stack-card-front').click();
-  await expect(page.getByTestId('action-cooks-mode')).toBeVisible();
-  readFails = true;
-  await page.getByTestId('action-cooks-mode').click();
+  await page.goto('/home');
+  await page.getByTestId('cook-mode-btn').click();
   await expect(page.getByTestId('cooks-mode-no-steps')).toContainText(
     'Could not load cooking instructions.'
   );

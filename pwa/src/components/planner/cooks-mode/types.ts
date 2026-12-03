@@ -1,5 +1,5 @@
 import type { IngredientProjection } from '@/lib/api/generated/models';
-import type { IngredientContext } from '@/lib/api/recipes';
+import type { IngredientContext, Recipe } from '@/lib/api/recipes';
 
 export type CookingViewMode = 'step-by-step' | 'all-steps';
 
@@ -17,6 +17,8 @@ export interface CooksModeRecipeSummary {
 
 export interface CooksModeProps {
   recipe: CooksModeRecipeSummary;
+  initialRecipe?: Recipe | null;
+  initialProjection?: IngredientProjection;
   ingredientContext?: IngredientContext;
   onClose: () => void;
   /** Optional notification after the viewed recipe's cooking completion has been saved. */

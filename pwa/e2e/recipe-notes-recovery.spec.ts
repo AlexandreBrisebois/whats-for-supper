@@ -17,21 +17,9 @@ test('notes acknowledge persistence, restore A, flush close and retain failed dr
       name: 'x-family-member-id',
       value: MOCK_IDS.MEMBER_ALEX,
       url: process.env.BASE_URL || 'http://127.0.0.1:3000',
+      httpOnly: true,
     },
   ]);
-  await page.addInitScript((member) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: {
-          selectedFamilyMemberId: member,
-          familyMembers: [{ id: member, name: 'Alex', browseViewMode: 'stack' }],
-          hasLoaded: true,
-        },
-        version: 0,
-      })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
   await setupCommonRoutes(page);
   await page.route('**/api/recipes/library-summary', (route) =>
     route.fulfill({

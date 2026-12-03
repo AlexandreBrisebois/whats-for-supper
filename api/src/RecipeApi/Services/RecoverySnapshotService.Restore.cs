@@ -117,6 +117,14 @@ public partial class RecoverySnapshotService
             try
             {
                 if (checkpoint is not null) await checkpoint.ReachedAsync("journal", ct);
+                var currentRevision = long.Parse(
+                    await ScalarAsync(connection, "SELECT coalesce((SELECT revision FROM public.schedule_revision_state WHERE id = 1), 0)::text", ct),
+                    System.Globalization.CultureInfo.InvariantCulture);
+                var restoredRevision = tables.Contains("schedule_revision_state", StringComparer.Ordinal)
+                    ? long.Parse(
+                        await ScalarAsync(connection, "SELECT coalesce((SELECT revision FROM pg_temp.recovery_schedule_revision_state WHERE id = 1), 0)::text", ct),
+                        System.Globalization.CultureInfo.InvariantCulture)
+                    : 0L;
                 foreach (var table in tables.Reverse()) await ScalarAsync(connection, $"DELETE FROM public.{table}", ct);
                 foreach (var table in tables)
                 {
@@ -144,6 +152,17 @@ public partial class RecoverySnapshotService
                     await QueueDerivedRepairAsync(connection, ct);
                 }
                 await ScalarAsync(connection, $"INSERT INTO recovery_publication(id,operation_id,snapshot_id) VALUES(1,'{operation}','{snapshotId}') ON CONFLICT(id) DO UPDATE SET operation_id=excluded.operation_id,snapshot_id=excluded.snapshot_id", ct);
+                await using (var revisionCommand = new NpgsqlCommand(
+                    """
+                    INSERT INTO public.schedule_revision_state (id, revision)
+                    VALUES (1, GREATEST(@current + 1, @restored + 1))
+                    ON CONFLICT (id) DO UPDATE SET revision = GREATEST(@current + 1, @restored + 1)
+                    """, connection, transaction))
+                {
+                    revisionCommand.Parameters.AddWithValue("current", currentRevision);
+                    revisionCommand.Parameters.AddWithValue("restored", restoredRevision);
+                    await revisionCommand.ExecuteNonQueryAsync(ct);
+                }
                 Dictionary<string, int>? stateCounts = null;
                 if (demo)
                 {

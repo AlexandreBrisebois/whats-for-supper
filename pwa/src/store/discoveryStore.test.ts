@@ -1,5 +1,15 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  getVotingSession: vi.fn(),
+}));
+
+vi.mock('@/lib/api/discovery', () => ({
+  getVotingSession: (...args: unknown[]) => mocks.getVotingSession(...args),
+}));
+
 import { useDiscoveryStore } from './discoveryStore';
+import { useFamilyStore } from './familyStore';
 import type { DiscoveryRecipe } from '@/lib/api/discovery';
 
 const makeRecipe = (id: string, hasFamilyInterest = false): DiscoveryRecipe => ({
@@ -31,6 +41,8 @@ const makeSession = (phase: 'unowned' | 'collecting' | 'converged', revision = 1
   }) as any;
 
 beforeEach(() => {
+  vi.clearAllMocks();
+  useFamilyStore.setState({ familyMembers: [] });
   useDiscoveryStore.setState({
     session: null,
     sessionStatus: 'unknown',
@@ -38,7 +50,6 @@ beforeEach(() => {
     fillTheGapVersion: 0,
     fillTheGapVersions: {},
     discoveryStack: [],
-    activeCategory: null,
   });
 });
 
@@ -209,19 +220,116 @@ describe('discoveryStore — removeFromStack', () => {
   });
 });
 
-describe('discoveryStore — activeCategory', () => {
-  it('starts null', () => {
-    expect(useDiscoveryStore.getState().activeCategory).toBe(null);
+describe('discoveryStore — removes category cycling state', () => {
+  it('does not expose activeCategory or setActiveCategory', () => {
+    const state = useDiscoveryStore.getState() as unknown as Record<string, unknown>;
+    expect('activeCategory' in state).toBe(false);
+    expect('setActiveCategory' in state).toBe(false);
+  });
+});
+
+describe('discoveryStore — refreshSession coalescing', () => {
+  it('coalesces concurrent refreshSession calls into a single request without a double-read loop', async () => {
+    let resolveSession!: (value: any) => void;
+    mocks.getVotingSession.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveSession = resolve;
+      })
+    );
+
+    const first = useDiscoveryStore.getState().refreshSession();
+    const second = useDiscoveryStore.getState().refreshSession();
+
+    expect(first).toBe(second);
+    expect(mocks.getVotingSession).toHaveBeenCalledTimes(1);
+
+    const snapshot = makeSession('collecting', 2);
+    resolveSession(snapshot);
+    await Promise.all([first, second]);
+
+    expect(mocks.getVotingSession).toHaveBeenCalledTimes(1);
+    expect(useDiscoveryStore.getState().session).toEqual(snapshot);
+    expect(useDiscoveryStore.getState().sessionStatus).toBe('ready');
+  });
+});
+
+describe('discoveryStore — local recipe_ready pendingDiscoveryMemberIds update', () => {
+  it('adds loaded familyMembers IDs to pendingDiscoveryMemberIds during collecting phase without calling getVotingSession', () => {
+    useFamilyStore.setState({
+      familyMembers: [
+        { id: 'member-1', name: 'Alex', browseViewMode: 'stack', preferredLanguage: 'en' },
+        { id: 'member-2', name: 'Sam', browseViewMode: 'stack', preferredLanguage: 'en' },
+      ],
+    });
+    useDiscoveryStore.getState().applySession(
+      {
+        ...makeSession('collecting', 1),
+        pendingDiscoveryMemberIds: ['member-1'],
+      },
+      true
+    );
+
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([
+      'member-1',
+      'member-2',
+    ]);
+    expect(mocks.getVotingSession).not.toHaveBeenCalled();
   });
 
-  it('setActiveCategory updates the value', () => {
-    useDiscoveryStore.getState().setActiveCategory('ProteinFoods');
-    expect(useDiscoveryStore.getState().activeCategory).toBe('ProteinFoods');
+  it('skips store update when all loaded familyMembers IDs are already present (case-insensitive)', () => {
+    useFamilyStore.setState({
+      familyMembers: [
+        { id: 'member-1', name: 'Alex', browseViewMode: 'stack', preferredLanguage: 'en' },
+      ],
+    });
+    useDiscoveryStore.getState().applySession(
+      {
+        ...makeSession('collecting', 1),
+        pendingDiscoveryMemberIds: ['MEMBER-1'],
+      },
+      true
+    );
+
+    const listener = vi.fn();
+    const unsubscribe = useDiscoveryStore.subscribe(listener);
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+    unsubscribe();
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual(['MEMBER-1']);
   });
 
-  it('can be set to null', () => {
-    useDiscoveryStore.getState().setActiveCategory('ProteinFoods');
-    useDiscoveryStore.getState().setActiveCategory(null);
-    expect(useDiscoveryStore.getState().activeCategory).toBe(null);
+  it('leaves pendingDiscoveryMemberIds unchanged outside collecting phase', () => {
+    useFamilyStore.setState({
+      familyMembers: [
+        { id: 'member-1', name: 'Alex', browseViewMode: 'stack', preferredLanguage: 'en' },
+      ],
+    });
+
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+    expect(useDiscoveryStore.getState().session).toBeNull();
+
+    useDiscoveryStore.getState().applySession(
+      {
+        ...makeSession('unowned', 1),
+        pendingDiscoveryMemberIds: [],
+      },
+      true
+    );
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([]);
+
+    useDiscoveryStore.getState().applySession(
+      {
+        ...makeSession('converged', 2),
+        pendingDiscoveryMemberIds: [],
+      },
+      true
+    );
+    useDiscoveryStore.getState().markPendingDiscoveryMembers();
+    expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([]);
+    expect(mocks.getVotingSession).not.toHaveBeenCalled();
   });
 });

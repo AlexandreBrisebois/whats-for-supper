@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -129,19 +130,65 @@ vi.mock('@/store/plannerStore', () => ({
   }),
 }));
 
-vi.mock('@/store/weekStore', () => ({
-  useWeekStore: Object.assign(
-    (selector: (state: any) => unknown) => selector(mocks.getWeekState()),
-    {
-      getState: () => mocks.getWeekState(),
-      setState: (update: any) =>
-        mocks.setWeekState({
-          ...mocks.getWeekState(),
-          ...(typeof update === 'function' ? update(mocks.getWeekState()) : update),
-        }),
-    }
-  ),
+const calendarMock = vi.hoisted(() => ({
+  calendar: { today: '2026-05-10' } as any,
+  calendarAnchor: null as any,
+  calendarVersion: 0,
+  ensureCalendar: vi.fn(),
+  assignRecipe: vi.fn(),
+  listeners: new Set<() => void>(),
+  version: 0,
 }));
+
+vi.mock('@/store/weekStore', () => {
+  const getMergedState = () => {
+    const w = mocks.getWeekState() ?? {};
+    return {
+      ...calendarMock,
+      ...w,
+      calendar: w.calendar
+        ? { ...(calendarMock.calendar ?? {}), ...w.calendar }
+        : calendarMock.calendar,
+    };
+  };
+  const subscribe = (listener: () => void) => {
+    calendarMock.listeners.add(listener);
+    return () => {
+      calendarMock.listeners.delete(listener);
+    };
+  };
+  return {
+    useWeekStore: Object.assign(
+      (selector: (state: any) => unknown) => {
+        useSyncExternalStore(
+          subscribe,
+          () => calendarMock.version,
+          () => calendarMock.version
+        );
+        return selector(getMergedState());
+      },
+      {
+        getState: getMergedState,
+        subscribe,
+        setState: (update: any) => {
+          const merged = getMergedState();
+          const patch = typeof update === 'function' ? update(merged) : update;
+          if ('calendar' in patch) calendarMock.calendar = patch.calendar;
+          if ('calendarAnchor' in patch) calendarMock.calendarAnchor = patch.calendarAnchor;
+          if ('calendarVersion' in patch) calendarMock.calendarVersion = patch.calendarVersion;
+          if ('ensureCalendar' in patch) calendarMock.ensureCalendar = patch.ensureCalendar;
+          if ('assignRecipe' in patch) calendarMock.assignRecipe = patch.assignRecipe;
+          mocks.setWeekState({
+            ...mocks.getWeekState(),
+            ...patch,
+          });
+          calendarMock.version++;
+          for (const listener of calendarMock.listeners) listener();
+        },
+      }
+    ),
+  };
+});
 
 const discoveryMock = vi.hoisted(() => ({ session: null as any }));
 vi.mock('@/store/discoveryStore', () => ({
@@ -431,7 +478,7 @@ vi.mock('@/components/home/SkipRecoveryDialog', () => ({
 }));
 
 import PlannerPage from './page';
-import { useTodayStore } from '@/store/todayStore';
+import { useWeekStore } from '@/store/weekStore';
 import { calendarTime, type CalendarContext } from '@/lib/deployment-calendar';
 import { builders } from '@/testing/builders';
 
@@ -448,10 +495,10 @@ function setCalendar(today = '2026-05-13', lifetime = 60_000) {
     currentWeekStartDate: monday.toISOString().slice(0, 10),
     referenceWeekStartDate: '2026-05-11',
   });
-  useTodayStore.setState({
+  useWeekStore.setState({
     calendar,
     calendarAnchor: { receivedAtElapsed: calendarTime.elapsed(), expiresAfterMs: lifetime },
-    calendarVersion: useTodayStore.getState().calendarVersion + 1,
+    calendarVersion: useWeekStore.getState().calendarVersion + 1,
   });
   return calendar;
 }
@@ -459,12 +506,11 @@ beforeEach(() => {
   mocks.setWide(false);
   mocks.setLocale('en');
   ensureCalendar.mockReset().mockRejectedValue(new Error('Calendar unavailable'));
-  useTodayStore.setState({
+  useWeekStore.setState({
     calendar: { today: '2026-05-10' } as CalendarContext,
     calendarAnchor: null,
     ensureCalendar,
     assignRecipe: vi.fn(),
-    applyServerUpdate: vi.fn(),
   });
 });
 afterEach(() => {
@@ -3105,13 +3151,13 @@ describe('Planner day emphasis', () => {
     'keeps %s context neutral without a guessed date',
     (kind) => {
       setCalendar();
-      if (kind === 'absent') useTodayStore.setState({ calendar: null, calendarAnchor: null });
+      if (kind === 'absent') useWeekStore.setState({ calendar: null, calendarAnchor: null });
       if (kind === 'invalid')
-        useTodayStore.setState({
-          calendar: { ...useTodayStore.getState().calendar!, today: '2026-02-30' },
+        useWeekStore.setState({
+          calendar: { ...useWeekStore.getState().calendar!, today: '2026-02-30' },
         });
       if (kind === 'expired')
-        useTodayStore.setState({
+        useWeekStore.setState({
           calendarAnchor: {
             receivedAtElapsed: calendarTime.elapsed() - 2000,
             expiresAfterMs: 1000,
@@ -3224,7 +3270,7 @@ describe('Planner day emphasis', () => {
   });
 
   it('requests missing context once without a per-row burst or mutation', async () => {
-    useTodayStore.setState({ calendar: null, calendarAnchor: null });
+    useWeekStore.setState({ calendar: null, calendarAnchor: null });
     renderPlanner(0);
     await act(async () => {});
     expect(ensureCalendar).toHaveBeenCalledTimes(1);

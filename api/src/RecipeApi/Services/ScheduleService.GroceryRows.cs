@@ -108,6 +108,7 @@ public partial class ScheduleService
                 var outcome = GroceryRowState.Snapshot(plan, _clock.UtcNow, rowId);
                 db.GroceryMutationOutcomes.Add(new() { Id = mutationId, InputHash = hash, WeekStartDate = week, Outcome = GroceryRowState.SerializeCapturedOutcome(outcome, input) });
                 await db.SaveChangesAsync(ct);
+                await ScheduleRevisionClock.BumpAsync(db, ct);
                 return outcome;
             }, ct, async outcome =>
             {

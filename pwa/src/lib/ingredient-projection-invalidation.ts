@@ -1,6 +1,5 @@
 import type { IngredientContext } from '@/lib/api/recipes';
-import { useWeekStore } from '@/store/weekStore';
-import { useTodayStore } from '@/store/todayStore';
+import { selectTodayState, useWeekStore } from '@/store/weekStore';
 
 /** Existing schedule and resume signals invalidate a captured dated ingredient read. */
 export function subscribeIngredientProjectionInvalidation(
@@ -15,18 +14,21 @@ export function subscribeIngredientProjectionInvalidation(
       invalidate();
       return;
     }
-    if (state.groceryRefresh !== before.groceryRefresh || state.schedule !== before.schedule)
+    if (state.groceryRefresh !== before.groceryRefresh || state.schedule !== before.schedule) {
       invalidate();
-  });
-  const unsubscribeToday = useTodayStore.subscribe((state, before) => {
+      return;
+    }
+    const today = selectTodayState(state);
+    const prevToday = selectTodayState(before);
     if (
-      (!context || state.calendar?.today === context.supperDate) &&
-      (state.currentRecipe !== before.currentRecipe ||
-        state.occurrenceId !== before.occurrenceId ||
-        state.status !== before.status ||
-        state.calendarVersion !== before.calendarVersion)
-    )
+      (!context || today.calendar?.today === context.supperDate) &&
+      (today.currentRecipe !== prevToday.currentRecipe ||
+        today.occurrenceId !== prevToday.occurrenceId ||
+        today.status !== prevToday.status ||
+        today.calendarVersion !== prevToday.calendarVersion)
+    ) {
       invalidate();
+    }
   });
   const resume = () => {
     if (document.visibilityState !== 'hidden') invalidate();
@@ -35,7 +37,6 @@ export function subscribeIngredientProjectionInvalidation(
   document.addEventListener('visibilitychange', resume);
   return () => {
     unsubscribeWeek();
-    unsubscribeToday();
     window.removeEventListener('focus', resume);
     document.removeEventListener('visibilitychange', resume);
   };

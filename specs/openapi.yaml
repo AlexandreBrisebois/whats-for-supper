@@ -900,8 +900,9 @@ components:
 
     ScheduleDays:
       type: object
-      required: [weekOffset, locked, days, status, calendar, weekStartDate, groceryListVersion, presentationVersion, presentationEpoch]
+      required: [weekOffset, locked, days, status, calendar, weekStartDate, groceryListVersion, presentationVersion, presentationEpoch, revision]
       properties:
+        revision: { type: integer, format: int64, minimum: 0, description: Persisted monotonic household schedule revision read inside the schedule snapshot. }
         presentationVersion: { $ref: '#/components/schemas/GroceryPresentationVersion' }
         presentationEpoch: { type: string, format: uuid }
         weekOffset: { type: integer }
@@ -1065,7 +1066,7 @@ components:
     VotingSessionSnapshot:
       type: object
       description: Fresh projection of the single operational voting round. Convergence is latched only for this host lifetime and never saves meals or closes voting.
-      required: [incarnationId, revision, roundId, weekStartDate, phase, requiredSlots, coveredSlots, candidateCount, smartDefaults]
+      required: [incarnationId, revision, roundId, weekStartDate, phase, requiredSlots, coveredSlots, candidateCount, smartDefaults, pendingDiscoveryMemberIds]
       properties:
         incarnationId: { type: string, format: uuid, description: Opaque host lifetime identity; only an authoritative read establishes a changed incarnation. }
         revision: { type: integer, format: int64, minimum: 0, description: Monotonic across rounds within this incarnation. }
@@ -1079,6 +1080,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/SmartDefaultsDto'
             - type: 'null'
+        pendingDiscoveryMemberIds:
+          type: array
+          items: { type: string, format: uuid }
+          description: Household member IDs who have at least one eligible unvoted discovery recipe across available categories when phase is collecting; empty when unowned or converged.
 
     UpdateRecipeDto:
       type: object
@@ -1374,7 +1379,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/ScheduleStreamEvent'
         - type: object
-          required: [date, status]
+          required: [date, status, revision]
           properties:
             date: { type: string, format: date }
             occurrenceId: { type: [string, 'null'], format: uuid, description: Persisted supper identity; null for an empty date. }
@@ -1386,6 +1391,7 @@ components:
             nonCooking:
               nullable: true
               allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
+            revision: { type: integer, format: int64, minimum: 0, description: Persisted monotonic household schedule revision committed by this slot mutation. }
 
     WeekUpdatedEvent:
       allOf:
@@ -1394,9 +1400,6 @@ components:
           required: [schedule]
           properties:
             schedule: { $ref: '#/components/schemas/ScheduleDays' }
-            echoSeq:
-              type: integer
-              description: Optional move sequence echoed back for optimistic drag reconciliation.
 
     VoteUpdatedEvent:
       allOf:
@@ -2038,7 +2041,86 @@ components:
         cleared: { type: boolean }
         cleanupCommandId: { type: string, format: uuid }
 
+    # --- Bootstrap ---
+    FamilyMemberDto:
+      type: object
+      required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        browseViewMode:
+          type: string
+          enum: [stack, list]
+        cookingViewMode:
+          type: [string, 'null']
+          enum: [step-by-step, all-steps]
+        preferredLanguage:
+          type: [string, 'null']
+          enum: [en, fr]
+        contrastMode:
+          type: [string, 'null']
+          enum: [standard, high]
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    BootstrapDto:
+      type: object
+      description: Atomic authenticated app-shell bootstrap payload.
+      required: [currentMemberId, familyMembers, featureFlags, demoMode, currentWeek, votingSession, captureActivity, activeGoto]
+      properties:
+        currentMemberId:
+          type: [string, 'null']
+          format: uuid
+          description: Authenticated household member ID from header or cookie, or null when unbound.
+        familyMembers:
+          type: array
+          items: { $ref: '#/components/schemas/FamilyMemberDto' }
+        featureFlags:
+          type: array
+          items: { $ref: '#/components/schemas/FeatureFlagDto' }
+        demoMode:
+          type: boolean
+          description: True when the API is running in resettable demo mode.
+        currentWeek:
+          $ref: '#/components/schemas/ScheduleDays'
+        votingSession:
+          $ref: '#/components/schemas/VotingSessionSnapshot'
+        captureActivity:
+          type: array
+          items: { $ref: '#/components/schemas/CaptureActivityItemDto' }
+        activeGoto:
+          nullable: true
+          oneOf:
+            - $ref: '#/components/schemas/GoToItem'
+            - type: 'null'
+
 paths:
+  /api/bootstrap:
+    get:
+      summary: Get atomic authenticated app-shell bootstrap state
+      description: Returns family members, resolved current member identity, member-scoped feature flags, API demo mode status, week-zero schedule, voting session snapshot, capture activity, and conditional active Go-To item in one response.
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Demo-Generation:
+              $ref: '#/components/headers/DemoGeneration'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BootstrapDto' }
+        '401':
+          description: Household authorization required.
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
   /api/grocery-extras:
     post:
       operationId: createGroceryExtra
@@ -2179,13 +2261,13 @@ paths:
               examples:
                 connected:
                   summary: Initial connection event with schedule snapshot
-                  value: "event: connected\ndata: {\"type\":\"connected\",\"schedule\":{\"weekOffset\":0,\"locked\":false,\"status\":0,\"days\":[]}}\n\n"
+                  value: "event: connected\ndata: {\"type\":\"connected\",\"schedule\":{\"weekOffset\":0,\"locked\":false,\"status\":0,\"revision\":1,\"days\":[]}}\n\n"
                 slot_updated:
                   summary: A single slot was mutated
-                  value: "event: slot_updated\ndata: {\"type\":\"slot_updated\",\"date\":\"2026-05-05\",\"recipe\":null,\"status\":3}\n\n"
+                  value: "event: slot_updated\ndata: {\"type\":\"slot_updated\",\"date\":\"2026-05-05\",\"recipe\":null,\"status\":3,\"revision\":2}\n\n"
                 week_updated:
                   summary: A week-level mutation (lock, voting open, move)
-                  value: "event: week_updated\ndata: {\"type\":\"week_updated\",\"schedule\":{\"weekOffset\":0,\"locked\":true,\"status\":2,\"days\":[]},\"echoSeq\":5}\n\n"
+                  value: "event: week_updated\ndata: {\"type\":\"week_updated\",\"schedule\":{\"weekOffset\":0,\"locked\":true,\"status\":2,\"revision\":3,\"days\":[]}}\n\n"
                 heartbeat:
                   summary: Heartbeat comment to keep the connection alive
                   value: ": ping\n\n"
@@ -2302,29 +2384,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RecoveryBusyError' }
-
-  /api/discovery/categories:
-    get:
-      summary: Get recipe discovery categories
-      security: [{ FamilyMemberId: [] }]
-      responses:
-        '503':
-          description: Online recovery coordination is busy; retry after Retry-After seconds
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items: { type: string }
-              example:
-                data: ['Gourmet Discovery', 'Coastal Kitchen', 'Organic Vitality']
 
   /api/discovery:
     get:

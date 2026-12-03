@@ -137,7 +137,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
             using var client = factory.CreateAuthenticatedClient();
             var baseline = await Read(client);
             var publisher = new Moq.Mock<RecipeApi.Infrastructure.IScheduleEventPublisher>();
-            publisher.Setup(p => p.PublishWeekUpdatedAsync(Moq.It.IsAny<RecipeApi.Dto.ScheduleDays>(), null, null)).ThrowsAsync(new IOException("Publication unavailable"));
+            publisher.Setup(p => p.PublishWeekUpdatedAsync(Moq.It.IsAny<RecipeApi.Dto.ScheduleDays>(), null)).ThrowsAsync(new IOException("Publication unavailable"));
             var controller = new RecipeApi.Controllers.SupperServingsController(
                 scope.ServiceProvider.GetRequiredService<SupperServingsService>(),
                 scope.ServiceProvider.GetRequiredService<ScheduleService>(), publisher.Object,

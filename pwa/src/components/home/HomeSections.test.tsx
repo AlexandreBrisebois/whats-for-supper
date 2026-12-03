@@ -1,8 +1,30 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { CookedSuccessCard } from './HomeSections';
+import { CookedSuccessCard, QuickCaptureTrigger } from './HomeSections';
 
 vi.mock('@/locales', () => ({ t: (_key: string, fallback: string) => fallback }));
+vi.mock('@/components/common/LocaleProvider', () => ({ useLocale: () => ({ locale: 'en' }) }));
+vi.mock('next/link', () => ({
+  default: ({
+    children,
+    href,
+    prefetch,
+    ...props
+  }: React.PropsWithChildren<{ href: string; prefetch?: boolean }>) => (
+    <a href={href} data-prefetch={prefetch === undefined ? 'default' : String(prefetch)} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+describe('QuickCaptureTrigger', () => {
+  it('disables automatic route prefetching on the quick-capture link', () => {
+    render(<QuickCaptureTrigger />);
+    const link = screen.getByTestId('quick-capture-trigger');
+    expect(link).toHaveAttribute('href', '/capture');
+    expect(link).toHaveAttribute('data-prefetch', 'false');
+  });
+});
 
 describe('CookedSuccessCard', () => {
   it('preserves Home copy, markup, test IDs and local dismissal', () => {

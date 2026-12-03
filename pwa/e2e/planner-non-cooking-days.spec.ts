@@ -137,12 +137,6 @@ test.beforeEach(async ({ page, baseURL }) => {
       url: baseURL || 'http://127.0.0.1:3000',
     },
   ]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
 });
 
 function emptyWeek(): ScheduleDays {
@@ -605,10 +599,9 @@ test.describe('Home local calendar day', () => {
           body: `event: connected\ndata: ${JSON.stringify({ schedule: previous, connectionId: 'local-calendar-test' })}\n\n`,
         })
       );
-      const deploymentWeek = page.waitForRequest(
-        (request) =>
-          new URL(request.url()).pathname === '/api/schedule' &&
-          new URL(request.url()).searchParams.get('weekOffset') === '0'
+      const deploymentWeek = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/bootstrap' && response.status() === 200
       );
       await page.goto('/home');
       await deploymentWeek;

@@ -56,12 +56,15 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
                     var offset = (owner.WeekStartDate.DayNumber - context.CurrentWeekStartDate.DayNumber) / 7;
                     defaults = await new SmartDefaultsReader(db).ReadAsync(offset, context);
                 }
-                if (transaction is not null) await transaction.CommitAsync(cancellationToken);
                 // Only successful coherent reads may advance the host-local projection.
                 var required = defaults is null ? (int?)null : defaults.PreSelectedRecipes.Count + defaults.OpenSlots.Count;
                 var covered = defaults is null ? (int?)null : Math.Min(required!.Value, defaults.ConsensusRecipesCount);
                 var converged = _roundId == round && _converged;
                 converged |= defaults is not null && covered == required;
+                IReadOnlyList<Guid> pendingDiscoveryMemberIds = defaults is not null && !converged
+                    ? await ReadPendingDiscoveryMemberIdsAsync(db, context.CurrentWeekStartDate, cancellationToken)
+                    : [];
+                if (transaction is not null) await transaction.CommitAsync(cancellationToken);
                 snapshot = new VotingSessionSnapshot
                 {
                     IncarnationId = _incarnationId,
@@ -72,7 +75,8 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
                     RequiredSlots = required,
                     CoveredSlots = covered,
                     CandidateCount = defaults?.ConsensusRecipesCount,
-                    SmartDefaults = defaults
+                    SmartDefaults = defaults,
+                    PendingDiscoveryMemberIds = pendingDiscoveryMemberIds
                 };
                 _roundId = round;
                 _converged = converged;
@@ -90,5 +94,56 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
             return snapshot;
         }
         finally { _gate.Release(); }
+    }
+
+    private static async Task<IReadOnlyList<Guid>> ReadPendingDiscoveryMemberIdsAsync(
+        RecipeDbContext db,
+        DateOnly monday,
+        CancellationToken cancellationToken)
+    {
+        var sunday = monday.AddDays(6);
+        var eligibleRecipes = await db.DiscoveryRecipes
+            .AsNoTracking()
+            .Where(r =>
+                !db.CalendarEvents.Any(e =>
+                    e.RecipeId == r.Id
+                    && e.Date >= monday
+                    && e.Date <= sunday
+                    && (e.Status == Models.CalendarEventStatus.Planned
+                        || e.Status == Models.CalendarEventStatus.Locked
+                        || e.Status == Models.CalendarEventStatus.Cooked)))
+            .Select(r => new { r.Id, r.Category, r.SupperSuitable, r.MealTypes })
+            .ToListAsync(cancellationToken);
+
+        var eligibleRecipeIds = eligibleRecipes
+            .Where(r => r.SupperSuitable ?? (r.Category == "Supper" || (r.MealTypes != null && r.MealTypes.Contains("Supper"))))
+            .Select(r => r.Id)
+            .ToList();
+
+        if (eligibleRecipeIds.Count == 0)
+            return [];
+
+        var memberIds = await db.FamilyMembers
+            .AsNoTracking()
+            .OrderBy(m => m.Id)
+            .Select(m => m.Id)
+            .ToListAsync(cancellationToken);
+
+        if (memberIds.Count == 0)
+            return [];
+
+        var votedPairs = await db.RecipeVotes
+            .AsNoTracking()
+            .Where(v => eligibleRecipeIds.Contains(v.RecipeId) && memberIds.Contains(v.FamilyMemberId))
+            .Select(v => new { v.FamilyMemberId, v.RecipeId })
+            .ToListAsync(cancellationToken);
+
+        var votedCountsByMember = votedPairs
+            .GroupBy(v => v.FamilyMemberId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.RecipeId).Distinct().Count());
+
+        return memberIds
+            .Where(id => !votedCountsByMember.TryGetValue(id, out var count) || count < eligibleRecipeIds.Count)
+            .ToList();
     }
 }

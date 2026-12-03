@@ -36,8 +36,10 @@ interface CaptureState {
   /**
    * Fetches the authoritative household capture activity feed from
    * `GET /api/captures/activity`.
+   * Pass `{ silent: true }` for SSE-triggered background refreshes to coalesce
+   * bursts in a ~500 ms trailing throttle without toggling `activityLoading`.
    */
-  hydrate: () => Promise<void>;
+  hydrate: (options?: { silent?: boolean }) => Promise<void>;
 
   /** Directly sets server activity items (used by tests and optimistic updates). */
   applyActivityItems: (items: CaptureActivityItem[]) => void;
@@ -46,7 +48,167 @@ interface CaptureState {
   removeActivityItem: (id: string) => void;
 }
 
+const HYDRATE_FRESHNESS_MS = 2_000;
+const HYDRATE_THROTTLE_MS = 500;
+
 let inflightHydrate: Promise<void> | null = null;
+let lastHydratedAt = 0;
+let lastSilentAttemptAt = 0;
+let hasSilentAttempt = false;
+let trailingTimer: ReturnType<typeof setTimeout> | null = null;
+let trailingPromise: Promise<void> | null = null;
+let resolveTrailing: (() => void) | null = null;
+let trailingPending = false;
+
+function areRecordsEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
+    if (!Object.is(a[key], b[key])) return false;
+  }
+  return true;
+}
+
+function areActivityItemsEqual(a: CaptureActivityItem[], b: CaptureActivityItem[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const left = a[i];
+    const right = b[i];
+    if (!left || !right) return false;
+    if (!areRecordsEqual(left as Record<string, unknown>, right as Record<string, unknown>)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function resolvePendingTrailing(): void {
+  if (!trailingPending && !trailingTimer) {
+    const resolve = resolveTrailing;
+    resolveTrailing = null;
+    trailingPromise = null;
+    resolve?.();
+  }
+}
+
+export function resetCaptureStoreTimersForTests(): void {
+  if (trailingTimer) {
+    clearTimeout(trailingTimer);
+    trailingTimer = null;
+  }
+  trailingPending = false;
+  inflightHydrate = null;
+  lastHydratedAt = 0;
+  lastSilentAttemptAt = 0;
+  hasSilentAttempt = false;
+  const resolve = resolveTrailing;
+  resolveTrailing = null;
+  trailingPromise = null;
+  resolve?.();
+}
+
+type SetCaptureState = (
+  partial: Partial<CaptureState> | ((state: CaptureState) => Partial<CaptureState>)
+) => void;
+type GetCaptureState = () => CaptureState;
+
+function scheduleTrailingHydrate(
+  delayMs: number,
+  set: SetCaptureState,
+  get: GetCaptureState
+): Promise<void> {
+  trailingPending = true;
+  if (!trailingPromise) {
+    trailingPromise = new Promise<void>((resolve) => {
+      resolveTrailing = resolve;
+    });
+  }
+  if (!trailingTimer) {
+    trailingTimer = setTimeout(
+      () => {
+        trailingTimer = null;
+        if (inflightHydrate) {
+          return;
+        }
+        if (!trailingPending) {
+          resolvePendingTrailing();
+          return;
+        }
+        trailingPending = false;
+        void executeHydrate(true, set, get).finally(resolvePendingTrailing);
+      },
+      Math.max(0, delayMs)
+    );
+  }
+  return trailingPromise;
+}
+
+async function executeHydrate(
+  silent: boolean,
+  set: SetCaptureState,
+  get: GetCaptureState
+): Promise<void> {
+  if (inflightHydrate) {
+    await inflightHydrate;
+    return;
+  }
+
+  const showLoading = !silent && !get().activityLoaded;
+  if (showLoading) {
+    set({ activityLoading: true, activityError: null });
+  }
+
+  lastSilentAttemptAt = Date.now();
+  hasSilentAttempt = true;
+
+  let pending!: Promise<void>;
+  pending = (async () => {
+    try {
+      const items = await getCaptureActivity();
+      lastHydratedAt = Date.now();
+      const current = get();
+      const unchanged =
+        current.activityLoaded && areActivityItemsEqual(current.activityItems, items);
+      if (unchanged && !current.activityLoading && current.activityError === null) {
+        return;
+      }
+      set({
+        ...(unchanged ? {} : { activityItems: items }),
+        activityLoaded: true,
+        activityLoading: false,
+        activityError: null,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to load capture activity';
+      if (showLoading || !get().activityLoaded || get().activityLoading) {
+        set({ activityLoading: false, activityError: message });
+      } else {
+        set({ activityError: message });
+      }
+    } finally {
+      if (inflightHydrate === pending) {
+        inflightHydrate = null;
+      }
+    }
+  })();
+
+  inflightHydrate = pending;
+  await pending;
+
+  if (trailingPending && !trailingTimer) {
+    const elapsed = Date.now() - lastSilentAttemptAt;
+    if (elapsed >= HYDRATE_THROTTLE_MS) {
+      trailingPending = false;
+      await executeHydrate(true, set, get);
+      resolvePendingTrailing();
+    } else {
+      scheduleTrailingHydrate(HYDRATE_THROTTLE_MS - elapsed, set, get);
+    }
+  }
+}
 
 export const useCaptureStore = create<CaptureState>((set, get) => ({
   pendingRecipes: [],
@@ -56,6 +218,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
   activityError: null,
 
   addPending({ recipeId, name }) {
+    lastHydratedAt = 0;
     set((s) => ({
       pendingRecipes: s.pendingRecipes.some((r) => r.recipeId === recipeId)
         ? s.pendingRecipes
@@ -64,6 +227,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
   },
 
   removePending(recipeId) {
+    lastHydratedAt = 0;
     set((s) => ({
       pendingRecipes: s.pendingRecipes.filter((r) => r.recipeId !== recipeId),
     }));
@@ -74,7 +238,20 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
   },
 
   applyActivityItems(items) {
-    set({ activityItems: items, activityLoaded: true, activityError: null });
+    const now = Date.now();
+    lastHydratedAt = now;
+    lastSilentAttemptAt = now;
+    hasSilentAttempt = true;
+    const current = get();
+    const unchanged = current.activityLoaded && areActivityItemsEqual(current.activityItems, items);
+    if (unchanged && !current.activityLoading && current.activityError === null) {
+      return;
+    }
+    set({
+      ...(unchanged ? {} : { activityItems: items }),
+      activityLoaded: true,
+      activityError: null,
+    });
   },
 
   removeActivityItem(id) {
@@ -85,22 +262,40 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
     }));
   },
 
-  async hydrate() {
-    if (inflightHydrate) return inflightHydrate;
-    set({ activityLoading: true, activityError: null });
-    inflightHydrate = (async () => {
-      try {
-        const items = await getCaptureActivity();
-        set({ activityItems: items, activityLoaded: true, activityLoading: false });
-      } catch (err) {
-        set({
-          activityLoading: false,
-          activityError: err instanceof Error ? err.message : 'Failed to load capture activity',
-        });
-      } finally {
-        inflightHydrate = null;
+  async hydrate(options) {
+    const silent = options?.silent === true;
+    if (!silent) {
+      if (inflightHydrate) return inflightHydrate;
+      if (
+        get().activityLoaded &&
+        lastHydratedAt > 0 &&
+        Date.now() - lastHydratedAt < HYDRATE_FRESHNESS_MS
+      ) {
+        return;
       }
-    })();
-    return inflightHydrate;
+      if (trailingTimer) {
+        clearTimeout(trailingTimer);
+        trailingTimer = null;
+      }
+      trailingPending = false;
+      await executeHydrate(false, set, get);
+      resolvePendingTrailing();
+      return;
+    }
+
+    const elapsed = hasSilentAttempt ? Date.now() - lastSilentAttemptAt : HYDRATE_THROTTLE_MS;
+    if (inflightHydrate) {
+      return scheduleTrailingHydrate(Math.max(0, HYDRATE_THROTTLE_MS - elapsed), set, get);
+    }
+    if (hasSilentAttempt && elapsed < HYDRATE_THROTTLE_MS) {
+      return scheduleTrailingHydrate(HYDRATE_THROTTLE_MS - elapsed, set, get);
+    }
+    return executeHydrate(true, set, get);
   },
 }));
+
+useCaptureStore.subscribe((state, prevState) => {
+  if (prevState.activityLoaded && !state.activityLoaded) {
+    resetCaptureStoreTimersForTests();
+  }
+});

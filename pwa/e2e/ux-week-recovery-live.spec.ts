@@ -16,30 +16,14 @@ test('reconnect reconciles raw grocery checks and Plan later refreshes the other
   const secret = process.env.HEARTH_SECRET!;
   const headers = { 'X-Hearth-Secret': secret };
   const members = process.env.UX_LIVE_MEMBERS!.split(',');
-  const allMembers = (await (await request.get(`${api}/api/family`, { headers })).json()).data;
   const prepare = async (context: BrowserContext, member: string) => {
     await context.addCookies([
       { name: 'h_access', value: await generateSecretToken(secret), url: baseURL! },
-      { name: 'x-family-member-id', value: member, url: baseURL! },
+      { name: 'x-family-member-id', value: member, url: baseURL!, httpOnly: true },
     ]);
-    await context.addInitScript(
-      ({ member, allMembers }) => {
-        localStorage.setItem('locale', 'en');
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({
-            state: {
-              selectedFamilyMemberId: member,
-              familyMembers: allMembers,
-              _hasHydrated: true,
-              hasLoaded: true,
-            },
-            version: 0,
-          })
-        );
-      },
-      { member, allMembers }
-    );
+    await context.addInitScript(() => {
+      localStorage.setItem('locale', 'en');
+    });
   };
   const stream = async (online: boolean) => {
     console.log('[ux-live] Set stream online:', online);

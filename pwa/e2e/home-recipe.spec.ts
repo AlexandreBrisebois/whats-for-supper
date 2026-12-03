@@ -151,26 +151,11 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
 
     await setupCommonRoutes(page);
-
-    // Hydrate store
-    await page.goto('/onboarding');
-    await page.evaluate((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
   });
 
   for (const appLocale of ['en', 'fr'] as const) {
@@ -1685,6 +1670,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
     const today = toDateStr(monday);
     // Seed the captured occurrence through the same owner used by projection,
     // preparation, REST reads and every EventSource reconnect.
+    await page.goto('/welcome');
     const captured = await page.evaluate(
       async ({ recipeId, today }) => {
         const assigned = await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
@@ -1768,26 +1754,11 @@ test.describe('Home Command Center — Planner → todayStore propagation (Group
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
     await page
       .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
+      .addCookies([
+        { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+      ]);
 
     await setupCommonRoutes(page);
-
-    // Hydrate store
-    await page.goto('/onboarding');
-    await page.evaluate((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
   });
 
   // C7: Page reload after "Take Out" does not show pivot card (already covered in B5 reload test above)
@@ -1913,25 +1884,12 @@ test.describe('Home active voting handoff', () => {
         name: 'x-family-member-id',
         value: MOCK_IDS.MEMBER_ALEX,
         url: process.env.BASE_URL || 'http://127.0.0.1:3000',
+        httpOnly: true,
       },
     ]);
     await setupCommonRoutes(page);
     // Keep the real layout stream and store, with network delivery at the mock boundary.
     await mockSseWithConnectedSchedule(page, builders.scheduleDays(0) as unknown as ScheduleDays);
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
   }
 
   async function emit(page: Page, snapshot: ReturnType<typeof round>) {
@@ -2155,16 +2113,15 @@ test('Home expanded assigned ingredients and captured Cook share six portions wi
       },
     },
   });
+  const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
+  await page
+    .context()
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
   await page.goto('/onboarding');
   await page.evaluate(
-    async ({ id, member }) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: member, familyMembers: [{ id: member, name: 'Alex' }] },
-          version: 0,
-        })
-      );
+    async ({ id }) => {
       const state = (
         await (
           await fetch('/api/schedule/servings?weekOffset=0&referenceWeekStartDate=2026-05-04')
@@ -2189,7 +2146,7 @@ test('Home expanded assigned ingredients and captured Cook share six portions wi
       });
       if (!assignment.ok) throw new Error('Could not seed captured supper');
     },
-    { id: MOCK_IDS.RECIPE_SPAGHETTI, member: MOCK_IDS.MEMBER_ALEX }
+    { id: MOCK_IDS.RECIPE_SPAGHETTI }
   );
   const snapshot = () =>
     page.evaluate(async () => ({
@@ -2232,24 +2189,15 @@ for (const appLocale of ['en', 'fr'] as const) {
         page,
       }) => {
         const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
-        await page
-          .context()
-          .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
+        await page.context().addCookies([
+          {
+            name: 'x-family-member-id',
+            value: MOCK_IDS.MEMBER_ALEX,
+            url: baseUrl,
+            httpOnly: true,
+          },
+        ]);
         await setupCommonRoutes(page);
-        await page.addInitScript((id) => {
-          localStorage.setItem(
-            'family-storage',
-            JSON.stringify({
-              state: {
-                selectedFamilyMemberId: id,
-                familyMembers: [{ id, name: 'Alex' }],
-                _hasHydrated: true,
-                hasLoaded: true,
-              },
-              version: 0,
-            })
-          );
-        }, MOCK_IDS.MEMBER_ALEX);
 
         await page.setViewportSize({ width: 390, height: 844 });
         const today = toDateStr(currentMonday());

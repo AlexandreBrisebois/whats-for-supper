@@ -1,9 +1,12 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
+using Moq;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
@@ -317,5 +320,140 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
 
         var legacyString = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == legacyStringId);
         Assert.Contains("1 cup sugar", legacyString.Ingredients);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_WithoutPriorBackup_RetainsPersistedClassificationAndDiscoverability()
+    {
+        var store = _scope.ServiceProvider.GetRequiredService<IRecipeStore>();
+        var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
+        var publisher = _scope.ServiceProvider.GetRequiredService<IScheduleEventPublisher>();
+        var recipeId = Guid.NewGuid();
+        const string schemaOrg = """{"@context":"https://schema.org/","@type":"Recipe","name":"Roasted Chickpea Bowl","recipeYield":"4 portions","recipeIngredient":["400 g chickpeas","1 tbsp olive oil"]}""";
+
+        _db.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            AddedBy = _factory.DefaultFamilyMemberId,
+            Name = "Roasted Chickpea Bowl",
+            Description = "Crispy roasted chickpeas.",
+            Ingredients = """["400 g chickpeas","1 tbsp olive oil"]""",
+            RawMetadata = schemaOrg,
+            ImageCount = 1,
+            IsReady = false,
+            IsDiscoverable = false,
+            CreatedAt = clock.UtcNow,
+            UpdatedAt = clock.UtcNow,
+        });
+        await _db.SaveChangesAsync();
+
+        await store.WriteInfoAsync(new RecipeInfo
+        {
+            Id = recipeId,
+            AddedBy = _factory.DefaultFamilyMemberId,
+            Name = "Roasted Chickpea Bowl",
+            Description = "Crispy roasted chickpeas.",
+            ImageCount = 1,
+            CreatedAt = clock.UtcNow,
+        });
+        await store.WriteRecipeJsonAsync(recipeId, schemaOrg);
+
+        var chatClient = new Mock<IChatClient>();
+        chatClient
+            .Setup(c => c.GetResponseAsync(
+                It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<ChatOptions?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, """
+                {
+                  "cuisineType": "Mediterranean",
+                  "mealTypes": ["Dinner"],
+                  "primaryMealType": "Dinner",
+                  "isVegetarian": true
+                }
+                """)));
+
+        var categorize = ActivatorUtilities.CreateInstance<CategorizeRecipeProcessor>(_scope.ServiceProvider, chatClient.Object);
+        var ready = new RecipeReadyProcessor(
+            _db,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<RecipeReadyProcessor>.Instance,
+            publisher,
+            clock,
+            store);
+
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { recipeId });
+        await categorize.ExecuteAsync(new WorkflowTask { TaskId = Guid.NewGuid(), Payload = payload }, CancellationToken.None);
+        await ready.ExecuteAsync(new WorkflowTask { TaskId = Guid.NewGuid(), Payload = payload }, CancellationToken.None);
+
+        // Simulate restore before any BackupAsync has run.
+        _db.Recipes.RemoveRange(_db.Recipes.Where(r => r.Id == recipeId));
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        var restoreResult = await _management.RestoreAsync();
+        Assert.Equal(0, restoreResult.Errors);
+
+        var restored = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
+        Assert.Equal("Supper", restored.Category);
+        Assert.Equal("Mediterranean", restored.CuisineType);
+        Assert.NotNull(restored.MealTypes);
+        Assert.Equal(["Supper"], restored.MealTypes!);
+        Assert.True(restored.IsVegetarian);
+        Assert.True(restored.IsDiscoverable);
+        Assert.Equal("AI", restored.RotationSource);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_WithRotationVersionZeroEmptyClassification_PreservesExistingDatabaseClassification()
+    {
+        var store = _scope.ServiceProvider.GetRequiredService<IRecipeStore>();
+        var recipeId = Guid.NewGuid();
+
+        _db.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            Name = "Already Classified Supper",
+            ImageCount = 1,
+            IsReady = true,
+            Category = "Supper",
+            CuisineType = "Italian",
+            MealTypes = ["Supper", "Lunch"],
+            IsVegetarian = true,
+            IsDiscoverable = true,
+            RotationSource = "AI",
+            SupperSuitable = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow,
+        });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        // Unbacked-up RotationVersion 0 recipe.info on disk with all-null classification fields.
+        await store.WriteInfoAsync(new RecipeInfo
+        {
+            Id = recipeId,
+            Name = "Already Classified Supper",
+            ImageCount = 1,
+            RotationVersion = 0,
+            Category = null,
+            CuisineType = null,
+            MealTypes = null,
+            IsVegetarian = null,
+            IsDiscoverable = false,
+            RotationSource = "Unknown",
+        });
+
+        var restoreResult = await _management.RestoreAsync();
+        Assert.Equal(0, restoreResult.Errors);
+
+        var restored = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
+        Assert.Equal("Supper", restored.Category);
+        Assert.Equal("Italian", restored.CuisineType);
+        Assert.NotNull(restored.MealTypes);
+        Assert.Equal(["Supper", "Lunch"], restored.MealTypes!);
+        Assert.True(restored.IsVegetarian);
+        Assert.True(restored.IsDiscoverable);
+        Assert.Equal("AI", restored.RotationSource);
+        Assert.True(restored.SupperSuitable);
     }
 }

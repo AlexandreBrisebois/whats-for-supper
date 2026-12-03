@@ -30,15 +30,6 @@ test('remote move sequence applies through the schedule stream without a local m
       url: baseURL || 'http://127.0.0.1:3000',
     },
   ]);
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      'family-storage',
-      JSON.stringify({
-        state: { selectedFamilyMemberId: id },
-        version: 0,
-      })
-    );
-  }, MOCK_IDS.MEMBER_ALEX);
   const moves: string[] = [];
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/api/schedule/move') moves.push(request.url());
@@ -47,9 +38,10 @@ test('remote move sequence applies through the schedule stream without a local m
   await expect(page.getByTestId('day-card-0')).toContainText('Monday Lasagna');
   await expect(page.getByTestId('day-card-1')).toContainText('Tuesday Tacos');
 
-  // Another connection's committed move arrives as a push, with its own sequence.
+  // Another connection's committed move arrives as a revisioned push.
   // Do not call the mock move endpoint: its automatic events would hide this seam.
   const remote = structuredClone(schedule);
+  remote.revision = (schedule.revision ?? 0) + 1;
   const remoteDay0 = remote.days?.[0];
   const remoteDay1 = remote.days?.[1];
   if (!remoteDay0 || !remoteDay1) throw new Error('Expected remote days 0 and 1');
@@ -57,7 +49,7 @@ test('remote move sequence applies through the schedule stream without a local m
   await page.evaluate((schedule) => {
     (window as any).__sseSource.dispatchEvent(
       new MessageEvent('week_updated', {
-        data: JSON.stringify({ schedule, echoSeq: 42 }),
+        data: JSON.stringify({ schedule }),
       })
     );
   }, remote);
@@ -101,15 +93,6 @@ for (const event of ['week_updated', 'connected'] as const) {
         url: baseURL || 'http://127.0.0.1:3000',
       },
     ]);
-    await page.addInitScript((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: { selectedFamilyMemberId: id },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
     await page.goto('/planner');
     const monday = page.getByTestId('day-card-0');
     await expect(monday).toContainText('Last saved supper');
@@ -174,14 +157,6 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      (id) =>
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        ),
-      MOCK_IDS.MEMBER_ALEX
-    );
     // The desktop grocery panel performs its own initial authoritative read.
     // Settle it before counting reads caused by the held movement requests.
     const initialGroceries = page.waitForResponse((response) => {
@@ -290,6 +265,7 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
       const read0 = reads[0];
       if (!read0) throw new Error('Expected refresh read 0');
       const remote = structuredClone(schedule);
+      remote.revision = (schedule.revision ?? 0) + 2;
       const remoteDay4 = remote.days?.[4];
       if (!remoteDay4) throw new Error('Expected remote day 4');
       remoteDay4.recipe = builders.scheduleRecipe({
@@ -299,7 +275,7 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
       await page.evaluate(
         (schedule) =>
           (window as any).__sseSource.dispatchEvent(
-            new MessageEvent('week_updated', { data: JSON.stringify({ schedule, echoSeq: 97 }) })
+            new MessageEvent('week_updated', { data: JSON.stringify({ schedule }) })
           ),
         remote
       );
@@ -348,16 +324,11 @@ for (const refreshFails of [false, true]) {
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(
-      ({ id, french }) => {
-        localStorage.setItem(
-          'family-storage',
-          JSON.stringify({ state: { selectedFamilyMemberId: id }, version: 0 })
-        );
-        if (french) localStorage.setItem('locale', 'fr');
-      },
-      { id: MOCK_IDS.MEMBER_ALEX, french: refreshFails }
-    );
+    if (refreshFails) {
+      await page.addInitScript(() => {
+        localStorage.setItem('locale', 'fr');
+      });
+    }
     // This case owns HTTP settlement/recovery ordering. A finite SSE response
     // reconnects and replays server state while the authoritative read is held.
     // Remote/reconnect behavior is exercised separately above.
@@ -446,15 +417,6 @@ for (const refreshFails of [false, true]) {
       await page.reload();
       await expect(page.getByTestId('day-card-3')).toContainText('Third supper');
       await expect(page.getByTestId('day-card-0')).toContainText('First supper');
-      // A resumed reloaded document reads the persisted plan outside the held
-      // movement-refresh window. Its request must use the ordinary fixture.
-      const resumedRead = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === '/api/schedule' &&
-          new URL(response.url()).searchParams.has('referenceWeekStartDate')
-      );
-      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow')));
-      await resumedRead;
     }
     expect(moves).toHaveLength(2);
     expect(reads).toHaveLength(1);

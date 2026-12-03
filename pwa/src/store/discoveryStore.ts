@@ -2,17 +2,22 @@ import { create } from 'zustand';
 import { getVotingSession, type DiscoveryRecipe } from '@/lib/api/discovery';
 import type { VotingSessionSnapshot } from '@/lib/api/generated/models';
 import { useWeekStore } from './weekStore';
+import { useFamilyStore } from './familyStore';
 import { absoluteMonday } from '@/lib/deployment-calendar';
+
+type PendingMemberId = NonNullable<VotingSessionSnapshot['pendingDiscoveryMemberIds']>[number];
 
 let sessionRead: Promise<void> | null = null;
 let sessionGeneration = 0;
-let sessionReadAgain = false;
 
 interface DiscoveryState {
   session: VotingSessionSnapshot | null;
   sessionStatus: 'unknown' | 'loading' | 'ready' | 'unavailable';
+  isConnected: boolean;
+  setConnected: (connected: boolean) => void;
   refreshSession: () => Promise<void>;
   applySession: (session: VotingSessionSnapshot, authoritative?: boolean) => void;
+  markPendingDiscoveryMembers: (memberIds?: readonly string[]) => void;
   hasPendingCards: boolean;
   pendingCardsAvailable: boolean;
   setHasPendingCards: (hasCards: boolean) => void;
@@ -54,12 +59,6 @@ interface DiscoveryState {
   /** Removes a recipe from the stack by ID. Called after fill-the-gap refetch diff. */
   removeFromStack: (recipeId: string) => void;
 
-  /**
-   * The current active category filter. Set by the Discovery page or by
-   * a discovery_nudge SSE event. When null, the first available category is used.
-   */
-  activeCategory: string | null;
-  setActiveCategory: (category: string | null) => void;
   handoffTurnCompleted: boolean;
   setHandoffTurnCompleted: (completed: boolean) => void;
 }
@@ -73,27 +72,22 @@ interface DiscoveryState {
 export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
   session: null,
   sessionStatus: 'unknown',
+  isConnected: false,
+  setConnected: (connected) => set({ isConnected: connected }),
   refreshSession() {
-    if (sessionRead) {
-      sessionReadAgain = true;
-      sessionGeneration++;
-      return sessionRead;
-    }
-    sessionRead = (async () => {
-      do {
-        sessionReadAgain = false;
-        const generation = sessionGeneration;
-        set({ sessionStatus: 'loading' });
-        try {
-          const session = await getVotingSession();
-          if (generation === sessionGeneration) get().applySession(session, true);
-        } catch {
-          if (generation === sessionGeneration) set({ sessionStatus: 'unavailable' });
-        }
-      } while (sessionReadAgain);
-    })().finally(() => {
-      sessionRead = null;
-    });
+    if (sessionRead) return sessionRead;
+    const generation = sessionGeneration;
+    set({ sessionStatus: 'loading' });
+    sessionRead = getVotingSession()
+      .then((session) => {
+        if (generation === sessionGeneration) get().applySession(session, true);
+      })
+      .catch(() => {
+        if (generation === sessionGeneration) set({ sessionStatus: 'unavailable' });
+      })
+      .finally(() => {
+        sessionRead = null;
+      });
     return sessionRead;
   },
   applySession(session, authoritative = false) {
@@ -144,6 +138,33 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
       absoluteMonday(session.weekStartDate) === week.weekStartDate
     )
       week.applySmartDefaultsUpdate(session.smartDefaults);
+  },
+  markPendingDiscoveryMembers(memberIds) {
+    const current = get().session;
+    if (!current || current.phase !== 'collecting') return;
+
+    const sourceIds =
+      memberIds ?? useFamilyStore.getState().familyMembers.map((member) => member.id);
+    const existing = current.pendingDiscoveryMemberIds ?? [];
+    const seen = new Set(existing.map((id) => id.toLowerCase()));
+    const additions: PendingMemberId[] = [];
+
+    for (const id of sourceIds) {
+      if (!id) continue;
+      const normalized = id.toLowerCase();
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+      additions.push(id as PendingMemberId);
+    }
+
+    if (additions.length === 0) return;
+
+    set({
+      session: {
+        ...current,
+        pendingDiscoveryMemberIds: [...existing, ...additions],
+      },
+    });
   },
   hasPendingCards: false,
   pendingCardsAvailable: false,
@@ -198,8 +219,6 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
     }));
   },
 
-  activeCategory: null,
-  setActiveCategory: (category) => set({ activeCategory: category }),
   handoffTurnCompleted: false,
   setHandoffTurnCompleted: (completed) => set({ handoffTurnCompleted: completed }),
 }));

@@ -1,8 +1,8 @@
-# Client Domain Model — Digital Twin Architecture
+# Client Domain Model — Unified Schedule & Bootstrap Architecture
 
-The `todayStore` is a Zustand store that acts as a **digital twin** of the server's "today" schedule day. It is the single source of truth for both `HomeCommandCenter` and the planner page. It accepts optimistic writes immediately (zero UI lag) and reconciles with the server silently in the background.
+The unified `weekStore` ([`pwa/src/store/weekStore.ts`](../../pwa/src/store/weekStore.ts)) is the single client source of truth for household meal planning and today's supper state across `HomeCommandCenter` and the Planner page. It is hydrated on shell mount by `AppShellBootstrap` (`GET /api/bootstrap`), accepts optimistic mutations with zero UI lag, and orders server reads and Server-Sent Events using the persisted monotonic `scheduleRevision` (`schedule_revision_state`).
 
-This is not a service worker, not an offline cache, and not related to `pwa-caching`. It is a Zustand store with optimistic-first mutations and background reconciliation.
+This is not a service worker or offline cache. It is a Zustand store backed by cookie-only identity (`h_access`, `x-family-member-id`), optimistic mutation tracking (`pendingMutations`), and monotonic revision reconciliation (`acceptedRevision`).
 
 ---
 
@@ -11,156 +11,128 @@ This is not a service worker, not an offline cache, and not related to `pwa-cach
 ```mermaid
 graph TB
     subgraph SERVER["Server Domain"]
-        SSR["home/page.tsx<br/>(Server Component)"]
-        API["Schedule API<br/>GET /api/schedule<br/>POST /api/schedule/assign<br/>POST /api/schedule/day/{date}/validate"]
-        DB[("PostgreSQL<br/>schedule_days")]
+        BOOTSTRAP_API["GET /api/bootstrap<br/>(BootstrapController)"]
+        SCHEDULE_API["Schedule API<br/>GET /api/schedule<br/>POST /api/schedule/assign<br/>POST /api/schedule/day/{date}/validate"]
+        SSE["SSE /api/stream<br/>(connected, week_updated, slot_updated)"]
+        DB[("PostgreSQL<br/>weekly_plans, calendar_events,<br/>schedule_revision_state")]
     end
 
-    subgraph CLIENT["Client Domain — Digital Twin"]
-        STORE["todayStore (Zustand)<br/>─────────────────<br/>currentRecipe: ScheduleRecipeDto | null<br/>status: 0 | 2 | 3<br/>nonCooking: NonCookingSlotDto | null<br/>calendar: DeploymentCalendar | null<br/>occurrenceId: string | null<br/>preparation: SupperPreparationDto | null<br/>isLoading: boolean<br/>optimisticWriteAt: number | null<br/>lastSyncedAt: number<br/>─────────────────<br/>init(recipe, status, ...)<br/>assignRecipe(recipe)<br/>markCooked()<br/>markOrderedIn()<br/>saveRecoveryRecipe(...)<br/>confirmPreparation(...)<br/>sync()"]
+    subgraph CLIENT["Client Domain — Shell Bootstrap & Unified weekStore"]
+        BOOT["AppShellBootstrap<br/>(runs GET /api/bootstrap on mount)"]
+        WEEK["weekStore (Zustand)<br/>─────────────────<br/>schedule: UILocalScheduleDay[]<br/>pinnedCurrentWeek: PinnedCurrentWeek | null<br/>acceptedRevision: number<br/>pendingMutations: Record<string, PendingScheduleMutation><br/>deferredWeekSnapshot: ScheduleDays | null<br/>calendar: CalendarContext | null<br/>─────────────────<br/>hydrateFromBootstrap(week)<br/>selectTodayState(state) → TodayProjection<br/>assignTonightRecipe(recipe) / assignRecipe(...)<br/>markCooked(recipeId) / markOrderedIn()<br/>saveRecoveryRecipe(...) / confirmPreparation(...)<br/>applySnapshot(schedule) / applySlotUpdate(update)<br/>sync() / syncToday()"]
 
-        HCC["HomeCommandCenter<br/>(pure consumer)"]
-        PLANNER["Planner Page<br/>(writer for today's slot)"]
+        FAMILY["familyStore / featureFlagStore / captureStore / discoveryStore"]
+        HCC["HomeCommandCenter<br/>(selectTodayState)"]
+        PLANNER["Planner Page<br/>(displayed weekOffset)"]
         PIVOT["TonightPivotCard"]
         MENU["TonightMenuCard"]
     end
 
-    %% SSR seeds the store on first load
-    SSR -->|"todaysRecipe + todayStatus props"| HCC
-    HCC -->|"init(recipe, status) on mount"| STORE
+    BOOT -->|"GET /api/bootstrap"| BOOTSTRAP_API
+    BOOT -->|"hydrateFromBootstrap(currentWeek)"| WEEK
+    BOOT -->|"hydrate members, flags, activity, session"| FAMILY
 
-    %% Components read from store
-    STORE -->|"currentRecipe, status, isLoading"| HCC
+    WEEK -->|"selectTodayState"| HCC
     HCC --> PIVOT
     HCC --> MENU
+    WEEK <-->|"read & write displayed week"| PLANNER
 
-    %% Planner writes to store
-    PLANNER -->|"assignRecipe(recipe)"| STORE
+    WEEK -.->|"POST /assign, /validate, /move"| SCHEDULE_API
+    WEEK -.->|"GET /schedule (sync / syncToday)"| SCHEDULE_API
+    SSE -->|"applySnapshot / applySlotUpdate"| WEEK
 
-    %% Optimistic writes — immediate, no network wait
-    STORE -->|"setCurrentRecipe immediately"| HCC
+    BOOTSTRAP_API --- DB
+    SCHEDULE_API --- DB
+    SSE --- DB
 
-    %% Background sync — silent, non-blocking
-    STORE -.->|"POST /assign (background)"| API
-    STORE -.->|"POST /validate (background)"| API
-    STORE -.->|"GET /schedule (background sync)"| API
-
-    %% API talks to DB
-    API --- DB
-
-    %% SSR also reads from API
-    SSR -->|"serverFetch on page load"| API
-
-    style STORE fill:#E1AD01,color:#000,stroke:#c49a00
+    style WEEK fill:#E1AD01,color:#000,stroke:#c49a00
     style SERVER fill:#f0f4ff,stroke:#c0c8e0
     style CLIENT fill:#f0fff4,stroke:#a0d0b0
 ```
 
 ---
 
-## Optimistic Write Flow
+## Key Concepts
+
+### 1. Single-Request Shell Bootstrap (`AppShellBootstrap`)
+
+`AppShellBootstrap` ([`pwa/src/components/AppShellBootstrap.tsx`](../../pwa/src/components/AppShellBootstrap.tsx)) mounts at the authenticated shell level and runs `GET /api/bootstrap` once on startup:
+
+- Hydrates `familyStore` (`currentMemberId`, `familyMembers`, `activeGoto`, `activeGotoChecked`)
+- Hydrates `featureFlagStore`, `captureStore` (`activityItems`), and `discoveryStore` (`votingSession`)
+- Calls `weekStore.hydrateFromBootstrap(currentWeek, started, received)`, seeding both `schedule` (when `weekOffset === 0`) and `pinnedCurrentWeek` along with `acceptedRevision`
+
+Member identity is strictly cookie-backed (`x-family-member-id` and `h_access`); `family-storage` `localStorage` is not used.
+
+### 2. `pinnedCurrentWeek` vs Displayed `schedule`
+
+- **`schedule`** holds the currently viewed Planner week (`weekOffset` 0, 1, etc.).
+- **`pinnedCurrentWeek`** always tracks the real current week (`calendar.currentWeekStartDate`).
+- **`selectTodayState(state)`** derives `TodayProjection` (`currentRecipe`, `occurrenceId`, `preparation`, `nonCooking`, `status`, `skipCookedCelebration`, `calendar`, `pendingCalendarAction`, `isLoading`) from `pinnedCurrentWeek` (or `schedule` if it matches today). Home stays accurate even while the Planner is browsing week `+1`.
+
+---
+
+## Optimistic Write & Revision Flow
 
 ```mermaid
 sequenceDiagram
     actor User
     participant HCC as HomeCommandCenter
-    participant Store as todayStore
+    participant Store as weekStore
     participant API as Schedule API
 
     User->>HCC: Taps "Make This Tonight"
-    HCC->>Store: assignRecipe(recipe)
+    HCC->>Store: assignTonightRecipe(recipe)
 
-    Note over Store: ① setCurrentRecipe(recipe) immediately<br/>② setOptimisticWriteAt(now)
+    Note over Store: ① beginMutation('today_assign', weekStartDate)<br/>② Optimistically update schedule & pinnedCurrentWeek
 
-    Store-->>HCC: currentRecipe updated ✅
+    Store-->>HCC: selectTodayState() updates ✅
     HCC-->>User: TonightMenuCard renders instantly (0ms lag)
 
     Store->>API: POST /api/schedule/assign (background)
-    API-->>Store: 200 OK
+    API-->>Store: 200 OK (ScheduleDays with next scheduleRevision)
 
-    Note over Store: optimisticWriteAt cleared<br/>lastSyncedAt updated
+    Note over Store: ③ pendingMutations entry settled<br/>④ acceptedRevision advanced via nextRevision()<br/>⑤ Deferred remote snapshot reconciled if needed
 
     Note over HCC: No router.refresh() — UI already correct
 ```
 
 ---
 
-## Background Sync Flow
+## Background Sync & Monotonic Revision Ordering
 
 ```mermaid
 sequenceDiagram
-    participant Store as todayStore
+    participant Stream as useScheduleStream / Sync
+    participant Store as weekStore
     participant API as Schedule API
 
-    Note over Store: sync() called on mount<br/>and on pageshow / visibilitychange resume
+    Note over Store: sync() / syncToday() called on resume<br/>(pageshow / visibilitychange) or week mismatch
 
-    Store->>API: GET /api/schedule?weekOffset=0
-    API-->>Store: ScheduleDays { days[] }
+    Stream->>API: GET /api/schedule?weekOffset=...
+    API-->>Store: ScheduleDays { revision, days[], ... }
 
-    alt optimisticWriteAt is null
-        Note over Store: No in-flight write<br/>→ update currentRecipe from server
-    else optimisticWriteAt < 20s ago
-        Note over Store: Optimistic write in-flight<br/>→ SKIP currentRecipe update<br/>→ protect optimistic state
-    else optimisticWriteAt > 20s ago
-        Note over Store: Write confirmed or timed out<br/>→ update currentRecipe from server
+    alt isStaleRevision(revision, acceptedRevision)
+        Note over Store: revision < acceptedRevision<br/>→ Drop stale read/SSE event
+    else hasPendingMutationsForWeek(...) or isDragActive
+        Note over Store: In-flight mutation or drag active<br/>→ Defer snapshot into deferredWeekSnapshot<br/>→ Protect optimistic state until settled
+    else fresh & unblocked
+        Note over Store: Advance acceptedRevision<br/>→ Update pinnedCurrentWeek / schedule from server
     end
-
-    Note over Store: Always update status (2/3)<br/>from server — these are authoritative
 ```
 
----
-
-## State Initialisation from SSR
-
-```mermaid
-sequenceDiagram
-    participant Browser
-    participant SSR as home/page.tsx
-    participant API as Schedule API
-    participant HCC as HomeCommandCenter
-    participant Store as todayStore
-
-    Browser->>SSR: GET /home
-    SSR->>API: serverFetch('/api/schedule?weekOffset=0')
-    API-->>SSR: ScheduleDays
-
-    SSR->>SSR: todayStatus = todaysEntry.status (0 | 2 | 3)<br/>todaysRecipe = status ∈ {2,3} ? null : entry.recipe
-
-    SSR->>HCC: <HomeCommandCenter todaysRecipe={...} todayStatus={...} />
-
-    HCC->>Store: init(todaysRecipe, todayStatus)
-
-    Note over Store: status=2 → isCooked=true, sessionDone=true<br/>status=3 → isSkipped=true, sessionDone=true<br/>status=0 → normal, currentRecipe from prop
-
-    Store-->>HCC: state hydrated from SSR ✅
-
-    HCC->>Store: sync() [background, non-blocking]
-    Note over Store: Reconciles silently<br/>Protects any optimistic writes
-```
+When a `demo_reset` SSE event (or a new `demoGeneration`) arrives, `useScheduleStream` calls `weekStore.resetRevisionBaseline(generation)` so revisions from the new demo generation are accepted cleanly.
 
 ---
 
 ## Client vs Server Domain Boundary
 
-| Concern                 | Owner                            | Notes                                                         |
-| ----------------------- | -------------------------------- | ------------------------------------------------------------- |
-| Today's recipe          | `todayStore` (client)            | Optimistic-first; server is the authority after sync          |
-| Today's status (0/2/3)  | `todayStore` (client)            | Seeded from SSR; server is always authoritative for 2/3       |
-| GOTO recipe readiness   | `gotoStore` + SSE `recipe_ready` | Hydrated from `GET /api/goto/active` and updated live via SSE |
-| Week schedule (planner) | Planner page (local state)       | todayStore only owns today's slot                             |
-| Family settings         | `familyStore` (Zustand)          | Unchanged                                                     |
-| Voting / lock state     | `plannerStore` (Zustand)         | Unchanged                                                     |
-| SSR cache               | Next.js / `serverFetch`          | Initial page load only; not in critical path after mount      |
-
----
-
-## What Changed vs Previous Architecture
-
-| Before                                                     | After                                         |
-| ---------------------------------------------------------- | --------------------------------------------- |
-| `HomeCommandCenter` had 6+ `useState` for today's state    | `HomeCommandCenter` reads from `todayStore`   |
-| `router.refresh()` in every action handler (300–800ms lag) | `router.refresh()` removed from critical path |
-| `syncRecipe()` could override optimistic state (Bug 1)     | `sync()` protects writes < 20s old            |
-| Planner and home page had no shared state                  | Both read/write `todayStore`                  |
-| `isSkipped`/`sessionDone` reset on reload (Bug 5)          | `todayStatus` prop seeds store from SSR       |
-| `isScheduleRecipe()` passed `{ id: null }` (Bug 2)         | Guard requires non-empty string `id`          |
+| Concern                   | Owner                                               | Notes                                                                                  |
+| ------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Shell initial hydration   | `AppShellBootstrap` (`GET /api/bootstrap`)          | Single client request on shell mount; populates member, flags, activity, session, week |
+| Displayed week schedule   | `weekStore.schedule` (Zustand)                      | Optimistic writes (`pendingMutations`), drag freeze, and revision-ordered SSE sync     |
+| Today's recipe & status   | `weekStore.pinnedCurrentWeek` (`selectTodayState`)  | Shared between Home and Planner; stays pinned to today regardless of `weekOffset`      |
+| Schedule version ordering | Server `ScheduleRevisionClock` + `acceptedRevision` | Monotonic persisted revision (`schedule_revision_state`) stamps API & SSE payloads     |
+| GOTO recipe readiness     | `gotoStore` + `captureStore` + SSE                  | Hydrated in bootstrap/stream; `captureStore.hydrate({ silent: true })` coalesces SSE   |
+| Family identity & prefs   | `familyStore` + HTTP cookies                        | Cookie-backed (`x-family-member-id`, `h_access`), hydrated from `/api/bootstrap`       |
+| Voting / lock UI & drags  | `plannerStore` + `discoveryStore` (Zustand)         | Drag state (`isDragActive`) coordinates with `weekStore.deferredWeekSnapshot`          |

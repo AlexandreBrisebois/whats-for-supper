@@ -1,5 +1,6 @@
 import { expectTonightLayout, recordTonightControlStates } from './helpers/tonight-card-layout';
 import { test, expect } from './fixtures';
+import { setMemberCookie } from './helpers/auth';
 import type { NonCookingPlanDto, ScheduleDays } from '../src/lib/api/generated/models';
 import {
   MOCK_IDS,
@@ -13,29 +14,8 @@ import {
 
 test.describe('Home Command Center — GOTO & Pivot Flow', () => {
   test.beforeEach(async ({ page }) => {
-    const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
-    await page
-      .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
     await setupCommonRoutes(page);
-
-    // Hydrate store
-    await page.goto('/onboarding');
-    await page.evaluate((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
   });
 
   for (const appLocale of ['en', 'fr'] as const) {
@@ -48,9 +28,11 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
           test.setTimeout(60_000);
           const schedule = builders.scheduleDays();
           const today = schedule.days.find((day) => day.date === toDateStr(currentMonday()))!;
-          today.recipe = null;
-          today.status = 3;
-          Object.assign(today, { nonCooking: { kind: 'mystery', customLabel: null } });
+          today.recipe = builders.scheduleRecipe({
+            id: MOCK_IDS.RECIPE_LASAGNA,
+            name: 'Planned Supper',
+          });
+          today.status = 0;
           await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
           await page.route(
             (url) => url.pathname === '/api/schedule',
@@ -74,6 +56,25 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
           });
           await page.setViewportSize({ width: 320, height: 568 });
           await page.goto('/home');
+          await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
+          // Transition Today from planned to Mystery without a loaded active Go-To check
+          today.recipe = null;
+          today.status = 3;
+          Object.assign(today, { nonCooking: { kind: 'mystery', customLabel: null } });
+          await page.evaluate((date) => {
+            const source = (window as unknown as { __sseSource?: EventSource }).__sseSource;
+            source?.dispatchEvent(
+              new MessageEvent('slot_updated', {
+                data: JSON.stringify({
+                  type: 'slot_updated',
+                  date,
+                  recipe: null,
+                  status: 3,
+                  nonCooking: { kind: 'mystery', customLabel: null },
+                }),
+              })
+            );
+          }, today.date);
           await expect(page.getByTestId('mystery-availability')).toHaveText(
             appLocale === 'fr' ? 'Vérification de votre GOTO…' : 'Checking your GOTO…'
           );
@@ -621,6 +622,7 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
   test('Confirming GOTO plans the meal', async ({ page }) => {
     // Seed original detail through the shared recipe owner. Assignment, REST,
     // projection and every SSE reconnect then use the same persisted fixture.
+    await page.goto('/welcome');
     await page.evaluate(async (id) => {
       const response = await fetch(`/api/recipes/${id}`, {
         method: 'PATCH',
@@ -890,18 +892,6 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
       }
     );
 
-    // Status endpoint always returns 'pending' — SSE must drive the transition
-    await page.route(
-      (url) => url.pathname.includes('/api/recipes/') && url.pathname.endsWith('/status'),
-      async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ data: { id: MOCK_IDS.RECIPE_LASAGNA, status: 'pending' } }),
-        });
-      }
-    );
-
     // Mock SSE to emit recipe_ready for the GOTO recipe ID
     await mockSseWithRecipeReady(page, MOCK_IDS.RECIPE_LASAGNA);
 
@@ -921,29 +911,8 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
 
 test.describe('Home Command Center — todayStore (Group C)', () => {
   test.beforeEach(async ({ page }) => {
-    const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
-    await page
-      .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
     await setupCommonRoutes(page);
-
-    // Hydrate store
-    await page.goto('/onboarding');
-    await page.evaluate((id) => {
-      localStorage.setItem(
-        'family-storage',
-        JSON.stringify({
-          state: {
-            selectedFamilyMemberId: id,
-            familyMembers: [{ id, name: 'Alex' }],
-            _hasHydrated: true,
-            hasLoaded: true,
-          },
-          version: 0,
-        })
-      );
-    }, MOCK_IDS.MEMBER_ALEX);
   });
 
   // C7: "Make this tonight" tap shows TonightMenuCard immediately (no network wait)
@@ -1029,18 +998,6 @@ test.describe('Home Command Center — todayStore (Group C)', () => {
               status: 'ready',
             },
           }),
-        });
-      }
-    );
-
-    // Mock GOTO status as ready
-    await page.route(
-      (url) => url.pathname.includes('/api/recipes/') && url.pathname.endsWith('/status'),
-      async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ data: { id: MOCK_IDS.RECIPE_LASAGNA, status: 'ready' } }),
         });
       }
     );

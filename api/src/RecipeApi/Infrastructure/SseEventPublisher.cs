@@ -21,20 +21,21 @@ public class SseEventPublisher : IScheduleEventPublisher
         _presentation = presentation;
     }
 
-    public Task PublishSlotUpdatedAsync(DateOnly date, ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null)
+    public Task PublishSlotUpdatedAsync(DateOnly date, ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null, long revision = 0)
         => PublishAndRefreshAsync("slot_updated", new
         {
             date = date.ToString("yyyy-MM-dd"),
             recipe,
             status,
             nonCooking,
-            occurrenceId
+            occurrenceId,
+            revision
         }, excludeConnectionId, DeploymentCalendar.Monday(date));
 
-    public Task PublishWeekUpdatedAsync(ScheduleDays schedule, string? excludeConnectionId = null, int? echoSeq = null)
+    public Task PublishWeekUpdatedAsync(ScheduleDays schedule, string? excludeConnectionId = null)
         => PublishAndRefreshAsync(
             "week_updated",
-            echoSeq.HasValue ? new { schedule, echoSeq } : new { schedule },
+            new { schedule },
             excludeConnectionId, schedule.WeekStartDate);
 
     public Task PublishVotingSessionUpdatedAsync(VotingSessionSnapshot session)
@@ -56,10 +57,10 @@ public class SseEventPublisher : IScheduleEventPublisher
         => PublishAndRefreshAsync("fill_the_gap_invalidated", new { allWeeks = true });
 
     public Task PublishRecipeReadyAsync(Guid recipeId, string name, string? imageUrl, string? excludeConnectionId = null, bool isSuspectedDuplicate = false)
-        => PublishAndRefreshAsync("recipe_ready", new { recipeId, name, imageUrl, isSuspectedDuplicate }, excludeConnectionId);
+        => _manager.BroadcastAsync("recipe_ready", new { recipeId, name, imageUrl, isSuspectedDuplicate }, excludeConnectionId);
 
     public Task PublishRecipeSearchableAsync(Guid recipeId, string name, bool isSuspectedDuplicate = false, string? excludeConnectionId = null)
-        => PublishAndRefreshAsync("recipe_searchable", new { recipeId, name, isSuspectedDuplicate }, excludeConnectionId);
+        => _manager.BroadcastAsync("recipe_searchable", new { recipeId, name, isSuspectedDuplicate }, excludeConnectionId);
 
     public Task PublishRecipeEnrichedAsync(Guid recipeId, string? excludeConnectionId = null)
         => _manager.BroadcastAsync("recipe_enriched", new { recipeId }, excludeConnectionId);
@@ -71,7 +72,7 @@ public class SseEventPublisher : IScheduleEventPublisher
         => _manager.BroadcastAsync("capture_step_updated", new { workflowInstanceId, recipeId, stepName, stepLabel }, excludeConnectionId);
 
     public Task PublishRecipeFailedAsync(Guid recipeId, Guid workflowInstanceId, string errorMessage, string failedStep, object? partialData, string? excludeConnectionId = null)
-        => PublishAndRefreshAsync("recipe_failed", new
+        => _manager.BroadcastAsync("recipe_failed", new
         {
             recipeId,
             workflowInstanceId,

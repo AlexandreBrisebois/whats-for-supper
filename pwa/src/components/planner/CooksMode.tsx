@@ -33,6 +33,8 @@ export type { CooksModeProps } from './cooks-mode/types';
 
 export function CooksMode({
   recipe: initialRecipe,
+  initialRecipe: preloadedRecipe,
+  initialProjection,
   onClose,
   onCooked,
   ingredientContext,
@@ -58,6 +60,8 @@ export function CooksMode({
   const projectionState = useCooksModeProjection(instructionScrollRef, {
     recipeId: initialRecipe.id,
     ingredientContext,
+    initialRecipe: preloadedRecipe,
+    initialProjection,
     gathered,
     rawStepProgress: cookProgress[progressKey] ?? 0,
     isEditing,

@@ -65,7 +65,9 @@ public class RecipeService(
         db,
         images,
         recipeStore,
-        vocabulary);
+        vocabulary,
+        orchestrator,
+        logger);
 
     /// <summary>
     /// Creates a new recipe from a multipart upload.

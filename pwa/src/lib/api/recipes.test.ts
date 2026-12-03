@@ -49,16 +49,6 @@ vi.mock('@/store/familyStore', () => ({
   },
 }));
 
-vi.mock('@/store/plannerStore', () => ({
-  usePlannerStore: {
-    getState: () => ({
-      sseConnectionId: null,
-      localMoveSeq: 0,
-      confirmedMoveSeq: 0,
-    }),
-  },
-}));
-
 vi.mock('./api-client', () => ({
   apiClient: {
     api: {
