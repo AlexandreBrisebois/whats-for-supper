@@ -17,7 +17,11 @@ public class RecipeInfo
     public RecipeRating Rating { get; set; } = RecipeRating.Unknown;
     public string? Language { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
-    public string? Category { get; set; }
+    // Read-only legacy fallback for older backups on disk; never emitted on new writes.
+    [System.Text.Json.Serialization.JsonPropertyName("category")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    [System.Text.Json.Serialization.JsonInclude]
+    internal string? LegacyCategory { get; set; }
     public string? CuisineType { get; set; }
     public string[]? MealTypes { get; set; }
     public bool IsDiscoverable { get; set; } = false;

@@ -49,7 +49,7 @@ public class ApplicationClockTests
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<RecipeDbContext>();
         var member = new FamilyMember { Name = "Clock member" };
-        var recipe = new Recipe { Name = "Clock supper", Category = "Supper" };
+        var recipe = new Recipe { Name = "Clock supper", MealTypes = ["Supper"] };
         db.AddRange(member, recipe);
         await db.SaveChangesAsync();
         DateTimeOffset actual;

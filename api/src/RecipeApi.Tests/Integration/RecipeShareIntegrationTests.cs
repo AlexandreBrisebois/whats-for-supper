@@ -48,7 +48,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                 Ingredients = """["Pasta","Tomato sauce","Basil"]""",
                 RawMetadata = """{"recipeInstructions":["Boil pasta","Finish in sauce"]}""",
                 SourceUrl = "https://example.com/shareable-pasta",
-                Category = "Dinner",
+                MealTypes = ["Supper"],
                 Servings = 4,
                 AddedBy = _factory.DefaultFamilyMemberId,
                 Notes = "Family note that must not leak",
@@ -88,7 +88,8 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         Assert.Equal("Shareable Pasta", exportedRecipe.GetProperty("name").GetString());
         Assert.Equal("Tomato pasta for weeknights.", exportedRecipe.GetProperty("description").GetString());
         Assert.Equal("https://example.com/shareable-pasta", exportedRecipe.GetProperty("sourceUrl").GetString());
-        Assert.Equal("Dinner", exportedRecipe.GetProperty("category").GetString());
+        Assert.False(exportedRecipe.TryGetProperty("category", out _));
+        Assert.Equal(["Supper"], exportedRecipe.GetProperty("mealTypes").EnumerateArray().Select(e => e.GetString()!).ToArray());
         Assert.Equal(4, exportedRecipe.GetProperty("servings").GetInt32());
         Assert.False(exportedRecipe.GetProperty("isSynthesized").GetBoolean());
         Assert.Equal(1, exportedRecipe.GetProperty("instructions").GetArrayLength());
@@ -372,7 +373,6 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         Assert.Equal("Imported Shared Recipe", recipe.Name);
         Assert.Equal("Bundle import description", recipe.Description);
         Assert.Equal("https://example.com/imported-shared-recipe", recipe.SourceUrl);
-        Assert.Equal("Soup", recipe.Category);
     }
 
     [Fact]
@@ -458,6 +458,87 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         var workflow = Assert.Single(db.WorkflowInstances.Where(i => i.WorkflowId == "categorize-recipe"));
         using var parameters = JsonDocument.Parse(workflow.Parameters!);
         Assert.Equal(recipeId.ToString(), parameters.RootElement.GetProperty("recipeId").GetString());
+    }
+
+    [Fact]
+    public async Task ImportBundle_WithLegacyCategoryDinnerAndEmptyMealTypes_PopulatesSupperWithoutQueuingCategorize()
+    {
+        using var request = BuildBundleRequest(
+            new
+            {
+                version = "1.0",
+                recipe = new
+                {
+                    name = "Legacy Shared Dinner",
+                    ingredients = new[] { "Pasta" },
+                    instructions = new[]
+                    {
+                        new { name = "Instructions", itemListElement = new[] { new { text = "Boil" } } }
+                    },
+                    category = "Dinner",
+                    mealTypes = Array.Empty<string>(),
+                    isSynthesized = false,
+                },
+                info = new
+                {
+                    exportedAtUtc = "2026-05-14T16:00:00Z",
+                    bundleSource = "wfs-share",
+                },
+                hero = (object?)null,
+                originals = Array.Empty<object>(),
+            });
+
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var data = doc.RootElement.GetProperty("data");
+        var recipeId = data.GetProperty("id").GetGuid();
+        Assert.False(data.TryGetProperty("category", out _));
+        Assert.Equal(["Supper"], data.GetProperty("mealTypes").EnumerateArray().Select(e => e.GetString()!).ToArray());
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var recipe = await db.Recipes.FindAsync(recipeId);
+        Assert.NotNull(recipe);
+        Assert.Equal<string>(["Supper"], recipe!.MealTypes!);
+        Assert.Empty(db.WorkflowInstances.Where(i => i.WorkflowId == "categorize-recipe"));
+    }
+
+    [Fact]
+    public async Task ImportBundle_WithInvalidLegacyCategoryAndEmptyMealTypes_QueuesCategorizeRecipeWorkflow()
+    {
+        using var request = BuildBundleRequest(
+            new
+            {
+                version = "1.0",
+                recipe = new
+                {
+                    name = "Legacy Invalid Category Soup",
+                    ingredients = new[] { "Broth" },
+                    instructions = new[]
+                    {
+                        new { name = "Instructions", itemListElement = new[] { new { text = "Simmer" } } }
+                    },
+                    category = "Soup",
+                    mealTypes = Array.Empty<string>(),
+                    isSynthesized = false,
+                },
+                info = new
+                {
+                    exportedAtUtc = "2026-05-14T16:00:00Z",
+                    bundleSource = "wfs-share",
+                },
+                hero = (object?)null,
+                originals = Array.Empty<object>(),
+            });
+
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        Assert.Single(db.WorkflowInstances.Where(i => i.WorkflowId == "categorize-recipe"));
     }
 
     private HttpRequestMessage BuildBundleRequest<TBody>(TBody body)

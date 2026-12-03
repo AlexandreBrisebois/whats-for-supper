@@ -488,7 +488,7 @@ function readFileAsJson(
 }
 
 describe('createRecipeBundleFile / privacy scrubbing', () => {
-  it('includes notes and rating in the serialized JSON payload', async () => {
+  it('includes notes and rating in the serialized JSON payload without emitting category', async () => {
     const bundle = builders.recipeShareBundle({
       recipe: {
         name: 'Chicken Soup',
@@ -499,7 +499,6 @@ describe('createRecipeBundleFile / privacy scrubbing', () => {
         servings: 2,
         sourceUrl: null,
         sourceName: null,
-        category: null,
         isSynthesized: false,
         notes: 'Great for winter',
         rating: 5,
@@ -511,6 +510,7 @@ describe('createRecipeBundleFile / privacy scrubbing', () => {
 
     expect(payload.recipe.notes).toBe('Great for winter');
     expect(payload.recipe.rating).toBe(5);
+    expect(payload.recipe).not.toHaveProperty('category');
   });
 
   it('serializes notes and rating as null when absent', async () => {
@@ -524,7 +524,6 @@ describe('createRecipeBundleFile / privacy scrubbing', () => {
         servings: null,
         sourceUrl: null,
         sourceName: null,
-        category: null,
         isSynthesized: false,
         notes: null,
         rating: null,
@@ -549,7 +548,6 @@ describe('createRecipeBundleFile / privacy scrubbing', () => {
         servings: null,
         sourceUrl: null,
         sourceName: null,
-        category: null,
         isSynthesized: true,
         notes: null,
         rating: null,
@@ -562,7 +560,7 @@ describe('createRecipeBundleFile / privacy scrubbing', () => {
     expect(payload.recipe.isSynthesized).toBe(true);
   });
 
-  it('omits private fields not present in the bundle schema', async () => {
+  it('omits private fields and retired category from the exported bundle', async () => {
     const bundle = builders.recipeShareBundle({
       recipe: {
         name: 'Shared Recipe',
@@ -573,7 +571,6 @@ describe('createRecipeBundleFile / privacy scrubbing', () => {
         servings: 8,
         sourceUrl: 'https://example.com',
         sourceName: 'Test Kitchen',
-        category: 'Baking',
         isSynthesized: false,
         notes: null,
         rating: null,
@@ -588,6 +585,7 @@ describe('createRecipeBundleFile / privacy scrubbing', () => {
     expect(payload.recipe).not.toHaveProperty('imageUrl');
     expect(payload.recipe).not.toHaveProperty('isDiscoverable');
     expect(payload.recipe).not.toHaveProperty('isReady');
+    expect(payload.recipe).not.toHaveProperty('category');
   });
 
   it('slugifies the recipe name for the filename', () => {
@@ -606,6 +604,7 @@ describe('recipe servings detail mapping', () => {
     const recipe = await getRecipe('recipe-1');
     expect(recipe).toHaveProperty('servings', servings ?? null);
     expect(recipe.ingredients).toEqual(['510 g beef', '340 g pasta']);
+    expect('category' in recipe).toBe(false);
   });
 });
 

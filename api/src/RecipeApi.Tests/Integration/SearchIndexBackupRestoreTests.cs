@@ -45,7 +45,7 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         Ingredients = """["chicken","broccoli"]""",
         Rating = RecipeRating.Like,
         IsDiscoverable = true,
-        Category = "ProteinFoods",
+        MealTypes = ["Supper"],
         TotalTime = "30 min",
         CreatedAt = DateTimeOffset.UtcNow,
         UpdatedAt = DateTimeOffset.UtcNow
@@ -331,7 +331,7 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
             Notes = recipe.Notes,
             Rating = recipe.Rating,
             IsDiscoverable = recipe.IsDiscoverable,
-            Category = recipe.Category,
+            MealTypes = recipe.MealTypes,
             TotalTime = recipe.TotalTime,
             ImageCount = 0,
             IsSynthesized = true,

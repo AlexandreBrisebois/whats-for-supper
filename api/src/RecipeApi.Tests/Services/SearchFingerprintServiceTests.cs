@@ -8,7 +8,7 @@ public class SearchFingerprintServiceTests
 {
     // Canonical expected SHA-256 for the fixed test input below.
     // Computed independently: SHA-256 of the canonical JSON with sorted keys and known values.
-    // Fields (alphabetical): category, description, ingredients, isDiscoverable, name, notes, rating, recipeId, totalTime
+    // Fields (alphabetical): cuisineTypes, description, ingredients, mealTypes, name, notes, totalTime
     private static readonly Guid TestRecipeId = new("11111111-1111-1111-1111-111111111111");
 
     private static Recipe BuildCanonicalRecipe() => new()
@@ -17,7 +17,7 @@ public class SearchFingerprintServiceTests
         Name = "Chicken Stir Fry",
         Description = "Fast dinner",
         Notes = "Kids love it",
-        Category = "ProteinFoods",
+        MealTypes = ["Supper"],
         TotalTime = "30 min",
         Ingredients = """["chicken","broccoli"]""",
         Rating = RecipeRating.Like,
@@ -137,12 +137,12 @@ public class SearchFingerprintServiceTests
     }
 
     [Fact]
-    public void ComputeSourceFingerprint_Changes_When_Category_Changes()
+    public void ComputeSourceFingerprint_Changes_When_MealTypes_Changes()
     {
         var recipe = BuildCanonicalRecipe();
         var original = SearchFingerprintService.ComputeSourceFingerprint(recipe);
 
-        recipe.Category = "WholeGrains";
+        recipe.MealTypes = ["Lunch"];
         var changed = SearchFingerprintService.ComputeSourceFingerprint(recipe);
 
         Assert.NotEqual(original, changed);

@@ -38,7 +38,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         Ingredients = """["chicken","broccoli"]""",
         Rating = RecipeRating.Like,
         IsDiscoverable = true,
-        Category = "ProteinFoods",
+        MealTypes = ["Supper"],
         TotalTime = "30 min",
         CreatedAt = DateTimeOffset.UtcNow,
         UpdatedAt = DateTimeOffset.UtcNow
@@ -154,7 +154,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
             Description = "Bright citrus pasta",
             Notes = "Great for summer",
             Ingredients = """["pasta","lemon","parmesan"]""",
-            Category = "WholeGrains",
+            MealTypes = ["Supper"],
             TotalTime = "20 min",
             Rating = RecipeRating.Love,
             IsDiscoverable = true,

@@ -12,12 +12,12 @@ public class RecipeDiscoveryTests
         var recipe = new Recipe
         {
             IsDiscoverable = true,
-            Category = "Pasta"
+            MealTypes = ["Supper"]
         };
 
         // Assert
         Assert.True(recipe.IsDiscoverable);
-        Assert.Equal("Pasta", recipe.Category);
+        Assert.Equal(["Supper"], recipe.MealTypes);
     }
 
     [Fact]

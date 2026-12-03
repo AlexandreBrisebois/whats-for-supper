@@ -1509,7 +1509,7 @@ for (const scenario of [
         {
           name: 'x-family-member-id',
           value: MOCK_IDS.MEMBER_ALEX,
-          url: 'http://127.0.0.1:3000',
+          url: process.env.BASE_URL || 'http://127.0.0.1:3000',
           httpOnly: true,
         },
       ]);

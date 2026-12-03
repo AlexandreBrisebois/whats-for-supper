@@ -581,7 +581,6 @@
                         - text: 'Finish in sauce'
                   sourceUrl: 'https://example.com/tomato-pasta'
                   sourceName: Example Kitchen
-                  category: Dinner
                   isSynthesized: false
                 info:
                   exportedAtUtc: '2026-05-14T16:00:00Z'

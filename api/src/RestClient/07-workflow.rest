@@ -212,3 +212,20 @@ X-Hearth-Secret: {{hearthSecret}}
 GET {{baseUrl}}/api/workflows/instances/{{servingsBackfill.response.body.$.data.instanceId}}
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
+
+### C5. START + AI — Recipe categorization backfill
+# Classifies ready undeleted recipes missing mealTypes (25 recipes per batch).
+# Pass "force": true to recategorize already categorized recipes.
+# @name categorizationBackfill
+POST {{baseUrl}}/api/workflows/recipe-categorization-backfill/trigger
+Content-Type: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+{
+  "parameters": {}
+}
+
+### C5 check — result: totalReady, uncategorizedRemaining, queued, nextCursor
+GET {{baseUrl}}/api/workflows/instances/{{categorizationBackfill.response.body.$.data.instanceId}}
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}

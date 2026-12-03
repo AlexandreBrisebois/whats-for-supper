@@ -426,7 +426,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var saved = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == Id);
             Assert.Equal("", saved.Description); Assert.Equal("", saved.CuisineType); Assert.Empty(saved.MealTypes!);
-            Assert.Equal("Supper", saved.Category); Assert.Equal(4, saved.Servings);
+            Assert.Equal(4, saved.Servings);
             var store = scope.ServiceProvider.GetRequiredService<StructuredRecipeContentStore>();
             var content = StructuredRecipeContentStore.Read(saved)!;
             await Assert.ThrowsAsync<RecipeContentConflictException>(() => store.EditAsync(Id, "stale-source", Guid.NewGuid(),

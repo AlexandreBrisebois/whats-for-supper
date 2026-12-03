@@ -44,7 +44,6 @@ CREATE TABLE recipes (
     rotation_source text NOT NULL DEFAULT 'Unknown',
     cooked_suppressed boolean NOT NULL DEFAULT false,
     supper_suitable boolean,
-    category text,
     is_vegetarian boolean,
     raw_metadata jsonb,
     canonical_content jsonb,
@@ -436,7 +435,6 @@ CREATE INDEX idx_recipe_votes_recipe_id ON recipe_votes (recipe_id);
 CREATE INDEX idx_recipe_search_affinity_facts_generated_at ON recipe_search_affinity_facts (generated_at);
 CREATE INDEX idx_recipes_added_by ON recipes (added_by) WHERE (added_by IS NOT NULL);
 CREATE INDEX idx_recipes_created_at_desc ON recipes (created_at DESC);
-CREATE INDEX idx_recipes_discovery_lookup ON recipes (category, id) WHERE (is_discoverable = true);
 CREATE INDEX idx_recipe_import_reports_status ON recipe_import_reports (status);
 CREATE INDEX IF NOT EXISTS idx_recipes_cuisine_type ON recipes (cuisine_type) WHERE (cuisine_type IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_maintenance_commands_status_scheduled ON maintenance_commands (status, scheduled_for, created_at);
@@ -449,7 +447,7 @@ WHERE vote = 1
 GROUP BY recipe_id;
 
 CREATE OR REPLACE VIEW vw_discovery_recipes AS
-SELECT r.id, r.name, r.category, r.cuisine_type, r.meal_types, r.description, r.ingredients, r.image_count, r.total_time, r.is_vegetarian, r.last_cooked_date, r.created_at, r.finished_dish_index,
+SELECT r.id, r.name, r.cuisine_type, r.meal_types, r.description, r.ingredients, r.image_count, r.total_time, r.is_vegetarian, r.last_cooked_date, r.created_at, r.finished_dish_index,
 COALESCE(v.vote_count, 0) AS vote_count, r.supper_suitable, r.servings
 FROM recipes r
 LEFT JOIN (SELECT recipe_id, count(recipe_id) AS vote_count FROM recipe_votes WHERE vote = 1 GROUP BY recipe_id) v ON r.id = v.recipe_id

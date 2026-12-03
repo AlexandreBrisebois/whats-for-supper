@@ -7,7 +7,6 @@ export interface DiscoveryRecipe {
   description: string;
   imageUrl: string;
   totalTime: string;
-  category: string;
   voteCount: number;
   queueOrder?: number;
   cuisineType?: string | null;
@@ -22,7 +21,6 @@ function mapToDiscoveryRecipe(dto: RecipeDto): DiscoveryRecipe {
     description: dto.description || '',
     imageUrl: dto.imageUrl || '',
     totalTime: dto.totalTime || '',
-    category: dto.category || '',
     voteCount: dto.voteCount ?? 0,
     cuisineType: dto.cuisineType ?? null,
     mealTypes: dto.mealTypes ?? null,
@@ -30,9 +28,9 @@ function mapToDiscoveryRecipe(dto: RecipeDto): DiscoveryRecipe {
   };
 }
 
-export async function getDiscoveryStack(category: string): Promise<DiscoveryRecipe[]> {
+export async function getDiscoveryStack(mealType?: string): Promise<DiscoveryRecipe[]> {
   const result = await apiClient.api.discovery.get({
-    queryParameters: { category },
+    queryParameters: mealType ? { mealType } : undefined,
   });
   return result?.data?.map(mapToDiscoveryRecipe) || [];
 }

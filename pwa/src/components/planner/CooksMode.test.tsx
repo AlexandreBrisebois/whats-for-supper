@@ -2688,7 +2688,6 @@ describe('CooksMode', () => {
       description: '',
       imageUrl: '/img/pasta.jpg',
       totalTime: '30 mins',
-      category: 'Dinner',
       rating: 0,
       ingredients: ['Pasta', 'Tomatoes'],
       recipeInstructions: [

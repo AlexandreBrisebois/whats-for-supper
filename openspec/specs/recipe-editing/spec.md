@@ -33,7 +33,7 @@ For successfully loaded library detail, the Settings menu SHALL offer Edit. Edit
 
 - **WHEN** the person opens Edit
 - **THEN** nonempty loaded meal types supply the draft choices
-- **AND** if none are loaded, a trimmed category matching an offered choice supplies one choice, otherwise Supper supplies the draft default
+- **AND** if none are loaded, Supper supplies the draft default
 - **AND** the offered choices are Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer and Beverage
 
 ### Requirement: Edit ingredient rows in the detail draft
@@ -110,8 +110,7 @@ For an authorized PATCH of an existing recipe, when persistence and response com
 #### Scenario: Replace with empty values
 
 - **WHEN** an authorized PATCH supplies an empty description, an empty cuisine string, empty ingredients or empty meal types and succeeds
-- **THEN** each supplied empty value replaces its stored value
-- **AND** supplying empty meal types sets category to Supper without adding Supper to the stored meal-type array
+- **THEN** each supplied empty value replaces its stored value, storing empty meal types without assigning any retired category field
 
 ### Requirement: Show pending detail-save feedback
 

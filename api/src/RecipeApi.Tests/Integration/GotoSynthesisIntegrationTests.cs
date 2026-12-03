@@ -301,13 +301,11 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
 
         if (expectedSides)
         {
-            Assert.Equal("Sides", updatedRecipe.Category);
             Assert.NotNull(updatedRecipe.MealTypes);
             Assert.Contains("Sides", updatedRecipe.MealTypes);
         }
         else
         {
-            Assert.Equal("Supper", updatedRecipe.Category); // mapped from Dinner
             Assert.NotNull(updatedRecipe.MealTypes);
             Assert.Contains("Supper", updatedRecipe.MealTypes);
             Assert.DoesNotContain("Sides", updatedRecipe.MealTypes);

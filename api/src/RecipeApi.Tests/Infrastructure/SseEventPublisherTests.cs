@@ -321,7 +321,7 @@ public class SseEventPublisherTests
             {
                 Id = Guid.NewGuid(),
                 Name = "Active Round Candidate",
-                Category = "Supper",
+                MealTypes = ["Supper"],
                 IsReady = true,
                 IsDiscoverable = true,
             };

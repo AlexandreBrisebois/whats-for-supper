@@ -73,7 +73,6 @@ export function RecipesStackView({
                   searchActive ? recipe.imageUrl : `/api/recipes/${recipe.id}/hero`
                 )}
                 totalTime={recipe.totalTime || ''}
-                category={recipe.category || ''}
                 cuisineType={recipe.cuisineType ?? null}
                 mealTypes={recipe.mealTypes ?? null}
                 importIssueStatus={recipe.importIssue?.status ?? null}

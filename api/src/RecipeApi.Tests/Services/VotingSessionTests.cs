@@ -330,7 +330,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         {
             Id = Guid.NewGuid(),
             Name = "Supper Roast",
-            Category = "Supper",
+            MealTypes = ["Supper"],
             SupperSuitable = true,
             IsDiscoverable = true,
             IsReady = true,
@@ -339,7 +339,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         {
             Id = Guid.NewGuid(),
             Name = "Lunch Wrap",
-            Category = "Lunch",
+            MealTypes = ["Lunch"],
             SupperSuitable = false,
             IsDiscoverable = true,
             IsReady = true,
@@ -348,7 +348,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         {
             Id = Guid.NewGuid(),
             Name = "Planned Salad",
-            Category = "Supper",
+            MealTypes = ["Supper"],
             SupperSuitable = true,
             IsDiscoverable = true,
             IsReady = true,
@@ -357,9 +357,9 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         _db.FamilyMembers.Add(maya);
         _db.Recipes.AddRange(supperRecipe, lunchOnlyRecipe, alreadyPlannedRecipe);
         _db.DiscoveryRecipes.AddRange(
-            new DiscoveryRecipe { Id = supperRecipe.Id, Category = "Supper", SupperSuitable = true },
-            new DiscoveryRecipe { Id = lunchOnlyRecipe.Id, Category = "Lunch", SupperSuitable = false },
-            new DiscoveryRecipe { Id = alreadyPlannedRecipe.Id, Category = "Supper", SupperSuitable = true });
+            new DiscoveryRecipe { Id = supperRecipe.Id, MealTypes = ["Supper"], SupperSuitable = true },
+            new DiscoveryRecipe { Id = lunchOnlyRecipe.Id, MealTypes = ["Lunch"], SupperSuitable = false },
+            new DiscoveryRecipe { Id = alreadyPlannedRecipe.Id, MealTypes = ["Supper"], SupperSuitable = true });
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
@@ -420,7 +420,6 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         {
             Id = Guid.NewGuid(),
             Name = "Morning Pancakes",
-            Category = "Breakfast",
             MealTypes = ["Breakfast"],
             SupperSuitable = null,
             IsDiscoverable = true,
@@ -430,7 +429,6 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         {
             Id = Guid.NewGuid(),
             Name = "Side Dip",
-            Category = "Sides",
             MealTypes = ["Sides"],
             SupperSuitable = false,
             IsDiscoverable = true,
@@ -441,14 +439,12 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             new DiscoveryRecipe
             {
                 Id = breakfastRecipe.Id,
-                Category = "Breakfast",
                 MealTypes = ["Breakfast"],
                 SupperSuitable = null,
             },
             new DiscoveryRecipe
             {
                 Id = explicitNonSupperRecipe.Id,
-                Category = "Sides",
                 MealTypes = ["Sides"],
                 SupperSuitable = false,
             });
@@ -470,7 +466,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         {
             Id = Guid.NewGuid(),
             Name = "Unvoted Dessert",
-            Category = "Dessert",
+            MealTypes = ["Dessert"],
             SupperSuitable = false,
             IsDiscoverable = true,
             IsReady = true,
@@ -480,7 +476,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         _db.DiscoveryRecipes.Add(new DiscoveryRecipe
         {
             Id = unvotedRecipe.Id,
-            Category = "Dessert",
+            MealTypes = ["Dessert"],
             SupperSuitable = false,
         });
         _db.RecipeVotes.Add(new RecipeVote
@@ -514,6 +510,34 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         Assert.Null(snapshot.WeekStartDate);
         Assert.Null(snapshot.RoundId);
         Assert.Null(snapshot.SmartDefaults);
+        Assert.Empty(snapshot.PendingDiscoveryMemberIds);
+    }
+
+    [Fact]
+    public async Task CollectingSession_ExcludesRecipesWithoutSupperMealType_WhenSupperSuitableIsNull()
+    {
+        var lunchOnlyRecipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Lunch Only",
+            MealTypes = ["Lunch"],
+            SupperSuitable = null,
+            IsDiscoverable = true,
+            IsReady = true,
+        };
+        _db.Recipes.Add(lunchOnlyRecipe);
+        _db.DiscoveryRecipes.Add(new DiscoveryRecipe
+        {
+            Id = lunchOnlyRecipe.Id,
+            MealTypes = ["Lunch"],
+            SupperSuitable = null,
+        });
+        await _db.SaveChangesAsync();
+
+        await _schedule.OpenVotingAsync(1);
+
+        var snapshot = await _session.ReadAsync();
+        Assert.Equal("collecting", snapshot.Phase);
         Assert.Empty(snapshot.PendingDiscoveryMemberIds);
     }
 }

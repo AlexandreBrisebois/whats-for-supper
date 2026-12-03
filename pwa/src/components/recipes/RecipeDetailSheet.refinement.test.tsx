@@ -79,7 +79,6 @@ const recipe: Recipe = {
   description: 'Family supper',
   imageUrl: '',
   totalTime: 'PT20M',
-  category: 'Dinner',
   canReimport: true,
   finishedDishIndex: 0,
   isReady: true,

@@ -27,7 +27,6 @@ public static class RecipeMapper
             TotalTime = r.TotalTime,
             SourceUrl = r.SourceUrl,
             Description = r.Description,
-            Category = r.Category,
             CuisineType = r.CuisineType,
             MealTypes = r.MealTypes,
             ImageUrl = $"/api/recipes/{r.Id}/hero",

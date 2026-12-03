@@ -84,7 +84,6 @@ public sealed class BilingualStartupMigrationTests
                     CookedSuppressed = item.CookedSuppressed,
                     SupperSuitable = item.SupperSuitable,
                     IsReady = item.IsReady,
-                    Category = item.Category,
                     CuisineType = item.CuisineType,
                     MealTypes = item.MealTypes,
                     IsVegetarian = item.IsVegetarian,

@@ -8,7 +8,7 @@ GET {{baseUrl}}/api/discovery/session
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
-### READ ONLY — Recipes not voted on yet (optional ?category= or ?cuisine=)
+### READ ONLY — Recipes not voted on yet (optional ?mealType= or ?cuisine=)
 GET {{baseUrl}}/api/discovery
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}

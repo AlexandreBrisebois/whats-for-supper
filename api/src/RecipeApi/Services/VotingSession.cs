@@ -116,11 +116,11 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
                     && (e.Status == Models.CalendarEventStatus.Planned
                         || e.Status == Models.CalendarEventStatus.Locked
                         || e.Status == Models.CalendarEventStatus.Cooked)))
-            .Select(r => new { r.Id, r.Category, r.SupperSuitable, r.MealTypes })
+            .Select(r => new { r.Id, r.SupperSuitable, r.MealTypes })
             .ToListAsync(cancellationToken);
 
         var eligibleRecipeIds = eligibleRecipes
-            .Where(r => r.SupperSuitable ?? (r.Category == "Supper" || (r.MealTypes != null && r.MealTypes.Contains("Supper"))))
+            .Where(r => r.SupperSuitable ?? (r.MealTypes != null && r.MealTypes.Contains("Supper")))
             .Select(r => r.Id)
             .ToList();
 

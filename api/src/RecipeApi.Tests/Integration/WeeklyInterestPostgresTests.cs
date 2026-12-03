@@ -205,9 +205,9 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
     public async Task HistoricalTies_RankBeforePagination_AndChangedHistoryRequiresRestart()
     {
         (await db.Recipes.SingleAsync()).IsReady = false;
-        var old = new Recipe { Name = "Older", Category = "Supper", IsReady = true, IsDiscoverable = true, CreatedAt = clock.UtcNow.AddDays(-5) };
-        var newest = new Recipe { Name = "Newest", Category = "Supper", IsReady = true, IsDiscoverable = true, CreatedAt = clock.UtcNow };
-        var selected = new Recipe { Name = "Selected history", Category = "Supper", IsReady = true, IsDiscoverable = true, CreatedAt = clock.UtcNow.AddDays(-1) };
+        var old = new Recipe { Name = "Older", MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true, CreatedAt = clock.UtcNow.AddDays(-5) };
+        var newest = new Recipe { Name = "Newest", MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true, CreatedAt = clock.UtcNow };
+        var selected = new Recipe { Name = "Selected history", MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true, CreatedAt = clock.UtcNow.AddDays(-1) };
         db.Recipes.AddRange(old, newest, selected);
         db.WeeklyHouseholdInterests.AddRange(new WeeklyHouseholdInterest { RecipeId = old.Id, WeekStartDate = new(2026, 10, 5), PositiveCount = 1 },
             new WeeklyHouseholdInterest { RecipeId = selected.Id, WeekStartDate = new(2026, 10, 5), PositiveCount = 5, Selected = true });
@@ -239,7 +239,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
         var candidates = Enumerable.Range(1, 6).Select(i => new Recipe
         {
             Id = Guid.Parse($"00000000-0000-0000-0000-{i:000000000000}"), Name = $"Candidate {i}",
-            Category = "Supper", IsReady = true, IsDiscoverable = i >= 5
+            MealTypes = ["Supper"], IsReady = true, IsDiscoverable = i >= 5
         }).ToArray();
         db.Recipes.AddRange(candidates);
         db.RecipeVotes.AddRange(candidates.Take(2).Select(r => new RecipeVote { RecipeId = r.Id, FamilyMemberId = member, Vote = VoteType.Like }));
@@ -270,7 +270,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
                 .Build());
             var cutoff = monday.AddDays(-28);
             var rows = Enumerable.Range(-1, 3).Select(offset => new Recipe
-            { Name = $"{zone} {monday} {offset}", Category = "Supper", IsReady = true, IsDiscoverable = true }).ToArray();
+            { Name = $"{zone} {monday} {offset}", MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true }).ToArray();
             db.Recipes.AddRange(rows);
             for (var i = 0; i < rows.Length; i++)
                 db.CalendarEvents.Add(new CalendarEvent { RecipeId = rows[i].Id, Date = cutoff.AddDays(i - 1), Status = CalendarEventStatus.Planned });
@@ -308,7 +308,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Calendar:TimeZone"] = "America/Toronto" })
             .Build());
         var row = await db.Recipes.SingleAsync();
-        row.Category = "Supper";
+        row.MealTypes = ["Supper"];
         row.LastCookedDate = new DateTimeOffset(2026, 9, 14, 0, 0, 0, TimeSpan.Zero);
         var processor = new ReconcileRecipeRotationProcessor(db, clock, localCalendar,
             new(new ConfigurationBuilder().Build()), Mock.Of<IScheduleEventPublisher>(), NullLogger<ReconcileRecipeRotationProcessor>.Instance);
@@ -328,11 +328,11 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
     public async Task Dreaming_UsesCalendarCutoff_AndPreservesHumanOffAcrossExplicitReturn()
     {
         var recent = await db.Recipes.SingleAsync();
-        recent.Category = "Supper";
+        recent.MealTypes = ["Supper"];
         recent.IsDiscoverable = true;
         recent.LastCookedDate = new DateTimeOffset(2026, 9, 14, 0, 0, 0, TimeSpan.Zero);
-        var aged = new Recipe { Name = "Aged", Category = "Supper", IsReady = true, LastCookedDate = new DateTimeOffset(2026, 9, 13, 23, 59, 0, TimeSpan.Zero) };
-        var unknown = new Recipe { Name = "Never eaten", Category = "Supper", IsReady = true };
+        var aged = new Recipe { Name = "Aged", MealTypes = ["Supper"], IsReady = true, LastCookedDate = new DateTimeOffset(2026, 9, 13, 23, 59, 0, TimeSpan.Zero) };
+        var unknown = new Recipe { Name = "Never eaten", MealTypes = ["Supper"], IsReady = true };
         db.Recipes.AddRange(aged, unknown);
         await db.SaveChangesAsync();
         var processor = new ReconcileRecipeRotationProcessor(db, clock, calendar, new(new ConfigurationBuilder().Build()), Mock.Of<IScheduleEventPublisher>(), NullLogger<ReconcileRecipeRotationProcessor>.Instance);
@@ -370,7 +370,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
             new() { ["Tests:PostgresConnectionString"] = connection });
         using var client = app.CreateAuthenticatedClient();
         var initial = await db.Recipes.SingleAsync();
-        initial.Category = "Supper";
+        initial.MealTypes = ["Supper"];
         initial.IsDiscoverable = false;
         await db.SaveChangesAsync();
         await using var worker = Context();
@@ -399,7 +399,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
         var row = await db.Recipes.SingleAsync();
         row.IsDiscoverable = true;
         row.LastCookedDate = clock.UtcNow;
-        var later = new Recipe { Id = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"), Name = "Later item", IsReady = true, Category = "Supper", IsDiscoverable = true, LastCookedDate = clock.UtcNow };
+        var later = new Recipe { Id = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"), Name = "Later item", IsReady = true, MealTypes = ["Supper"], IsDiscoverable = true, LastCookedDate = clock.UtcNow };
         db.Recipes.Add(later);
         await db.SaveChangesAsync();
         var publisher = new Mock<IScheduleEventPublisher>();

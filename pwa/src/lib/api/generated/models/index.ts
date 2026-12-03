@@ -4326,9 +4326,6 @@ export function deserializeIntoRecipeDto(
     canReimport: (n) => {
       recipeDto.canReimport = n.getBooleanValue();
     },
-    category: (n) => {
-      recipeDto.category = n.getStringValue();
-    },
     contentRevision: (n) => {
       recipeDto.contentRevision = n.getStringValue();
     },
@@ -7067,7 +7064,8 @@ export type HowToStepDto_Type =
   (typeof HowToStepDto_TypeObject)[keyof typeof HowToStepDto_TypeObject];
 export interface ImportedRecipeDto extends AdditionalDataHolder, Parsable {
   /**
-   * The category property
+   * Legacy import-only fallback; omitted from new share exports and mapped to mealTypes when mealTypes is absent or empty.
+   * @deprecated
    */
   category?: string | null;
   /**
@@ -7755,10 +7753,6 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    * The canReimport property
    */
   canReimport?: boolean | null;
-  /**
-   * The category property
-   */
-  category?: string | null;
   /**
    * Opaque original-content guard. Clients never order tokens lexically.
    */
@@ -10741,7 +10735,6 @@ export function serializeRecipeDto(
   }
   writer.writeGuidValue('addedBy', recipeDto.addedBy);
   writer.writeBooleanValue('canReimport', recipeDto.canReimport);
-  writer.writeStringValue('category', recipeDto.category);
   writer.writeStringValue('contentRevision', recipeDto.contentRevision);
   writer.writeNumberValue('contentSchemaVersion', recipeDto.contentSchemaVersion);
   writer.writeDateValue('createdAt', recipeDto.createdAt);

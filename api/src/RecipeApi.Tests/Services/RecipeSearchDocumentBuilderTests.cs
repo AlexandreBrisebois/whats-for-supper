@@ -19,8 +19,11 @@ public class RecipeSearchDocumentBuilderTests
 
         Assert.Equal(first.DocumentText, second.DocumentText);
         Assert.Equal(first.SearchMetadata, second.SearchMetadata);
+        Assert.Equal(5, RecipeSearchDocumentBuilder.CurrentSchemaVersion);
+        Assert.Equal(5, first.SchemaVersion);
+        Assert.DoesNotContain("Category:", first.DocumentText);
         using var metadata = JsonDocument.Parse(first.SearchMetadata);
-        Assert.Equal("main", metadata.RootElement.GetProperty("category").GetString());
+        Assert.False(metadata.RootElement.TryGetProperty("category", out _));
         Assert.Equal(["italian"], metadata.RootElement.GetProperty("cuisineTypes").EnumerateArray().Select(x => x.GetString()!).ToArray());
         Assert.Equal(["salmon", "tomato"], metadata.RootElement.GetProperty("ingredients").EnumerateArray().Select(x => x.GetString()!).ToArray());
         Assert.Equal(["supper"], metadata.RootElement.GetProperty("mealTypes").EnumerateArray().Select(x => x.GetString()!).ToArray());
@@ -83,6 +86,6 @@ public class RecipeSearchDocumentBuilderTests
     {
         Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
         Name = " Lemon  Pasta ", Description = " Bright pasta ", Notes = " Serve warm ",
-        Category = " Main ", CuisineType = " Italian ", Ingredients = ingredients, TotalTime = "PT1H5M"
+        CuisineType = " Italian ", Ingredients = ingredients, TotalTime = "PT1H5M"
     };
 }

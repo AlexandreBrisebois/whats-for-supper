@@ -43,7 +43,6 @@ const BASE_PROPS = {
   isFront: true,
   stackIndex: 0,
   totalTime: 'PT30M',
-  category: 'Dinner',
   cuisineType: 'Italian',
   mealTypes: ['Supper', 'Lunch'],
 };

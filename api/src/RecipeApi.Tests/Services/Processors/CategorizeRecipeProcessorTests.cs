@@ -27,7 +27,7 @@ public sealed class CategorizeRecipeProcessorTests
         string name,
         string description,
         string llmPrimaryMealType,
-        string expectedCategory)
+        string expectedMealType)
     {
         await using var db = TestDbContextFactory.Create();
         var recipe = new Recipe
@@ -61,7 +61,7 @@ public sealed class CategorizeRecipeProcessorTests
 
         var updated = await db.Recipes.FindAsync(recipe.Id);
         Assert.NotNull(updated);
-        Assert.Equal(expectedCategory, updated!.Category);
+        Assert.Contains(expectedMealType, updated!.MealTypes ?? []);
         Assert.DoesNotContain("Sides", updated.MealTypes ?? []);
     }
 
@@ -108,8 +108,7 @@ public sealed class CategorizeRecipeProcessorTests
 
         var updated = await db.Recipes.FindAsync(recipe.Id);
         Assert.NotNull(updated);
-        Assert.Equal("Sides", updated!.Category);
-        Assert.Contains("Sides", updated.MealTypes ?? []);
+        Assert.Contains("Sides", updated!.MealTypes ?? []);
         if (llmPrimaryMealType is null)
         {
             Assert.DoesNotContain("Supper", updated.MealTypes ?? []);
@@ -173,17 +172,19 @@ public sealed class CategorizeRecipeProcessorTests
 
         var updated = await db.Recipes.FindAsync(recipeId);
         Assert.NotNull(updated);
-        Assert.Equal("Supper", updated!.Category);
+        Assert.Equal(["Supper"], updated!.MealTypes!);
         Assert.Equal(originalDescription, updated.Description);
         Assert.True(updated.IsDiscoverable);
         Assert.Equal("AI", updated.RotationSource);
 
         var info = await store.ReadInfoAsync(recipeId, CancellationToken.None);
         Assert.NotNull(info);
-        Assert.Equal("Supper", info!.Category);
+        Assert.Equal(["Supper"], info!.MealTypes!);
         Assert.True(info.IsDiscoverable);
         Assert.Equal(1, info.RotationVersion);
         Assert.Equal("AI", info.RotationSource);
+        using var infoDoc = JsonDocument.Parse(JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
+        Assert.False(infoDoc.RootElement.TryGetProperty("category", out _));
         publisher.Verify(p => p.PublishAllSuggestionsInvalidatedAsync(), Times.Once);
     }
 

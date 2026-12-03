@@ -54,7 +54,6 @@ public sealed class RecipeShareBundleService(
                 Servings = recipe.Servings,
                 SourceUrl = recipe.SourceUrl,
                 SourceName = ExtractSourceName(recipe.RawMetadata),
-                Category = recipe.Category,
                 CuisineType = recipe.CuisineType,
                 MealTypes = recipe.MealTypes,
                 IsSynthesized = recipe.IsSynthesized,
@@ -88,6 +87,7 @@ public sealed class RecipeShareBundleService(
         }
 
         var originalCount = Math.Min(bundle.Originals.Count, 5);
+        var resolvedMealTypes = MealTypeMapping.ResolveWithLegacyCategoryFallback(bundle.Recipe.MealTypes, bundle.Recipe.Category);
 
         var info = new RecipeInfo
         {
@@ -97,9 +97,8 @@ public sealed class RecipeShareBundleService(
             ImageCount = originalCount,
             AddedBy = familyMemberId,
             SourceUrl = bundle.Recipe.SourceUrl,
-            Category = bundle.Recipe.Category,
             CuisineType = bundle.Recipe.CuisineType,
-            MealTypes = bundle.Recipe.MealTypes,
+            MealTypes = resolvedMealTypes,
             TotalTime = FormatTotalTime(bundle.Recipe.TotalTimeMinutes),
             IsSynthesized = bundle.Recipe.IsSynthesized,
             IsReady = true,
@@ -140,7 +139,6 @@ public sealed class RecipeShareBundleService(
             Name = info.Name,
             Description = info.Description,
             SourceUrl = info.SourceUrl,
-            Category = info.Category,
             CuisineType = info.CuisineType,
             MealTypes = info.MealTypes,
             IsVegetarian = info.IsVegetarian,
@@ -165,7 +163,7 @@ public sealed class RecipeShareBundleService(
         await db.SaveChangesAsync();
 
         if (orchestrator is not null &&
-            (string.IsNullOrWhiteSpace(entity.Category) || entity.MealTypes is null || entity.MealTypes.Length == 0))
+            (entity.MealTypes is null || entity.MealTypes.Length == 0))
         {
             try
             {

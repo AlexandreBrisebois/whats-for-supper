@@ -363,7 +363,6 @@ public partial class RecoverySnapshotService
             Rating = (RecipeRating)Int("rating"),
             AddedBy = NullableGuid("added_by"),
             SourceUrl = Str("source_url"),
-            Category = Str("category"),
             CuisineType = Str("cuisine_type"),
             MealTypes = StrArray("meal_types"),
             TotalTime = Str("total_time"),

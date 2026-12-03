@@ -2,7 +2,6 @@ namespace RecipeApi.Services;
 
 public sealed record RecipeSimilarityInput(
     string? Ingredients,
-    string? Category,
     string? CuisineType,
     IReadOnlyCollection<string>? MealTypes,
     bool? IsVegetarian,
@@ -13,7 +12,6 @@ public sealed record RecipeSimilarityScore(
     double Semantic,
     double Ingredients,
     double Cuisine,
-    double Category,
     double MealTypes,
     double VegetarianCompatibility,
     double PreparationTime);
@@ -22,12 +20,11 @@ public sealed record RecipeSimilarityWeights(
     double Semantic,
     double Ingredients,
     double Cuisine,
-    double Category,
     double MealTypes,
     double VegetarianCompatibility,
     double PreparationTime)
 {
-    public static RecipeSimilarityWeights Default { get; } = new(0.40d, 0.25d, 0.10d, 0.10d, 0.05d, 0.05d, 0.05d);
+    public static RecipeSimilarityWeights Default { get; } = new(0.40d, 0.25d, 0.10d, 0.15d, 0.05d, 0.05d);
 }
 
 /// <summary>Pure, deterministic structural scoring for recipe-to-recipe search candidates.</summary>
@@ -43,7 +40,6 @@ public sealed class RecipeSimilarityScorer(RecipeSimilarityWeights? weights = nu
         var semantic = NormalizeSemanticScore(rawSemanticCosine);
         var ingredients = Jaccard(ReadIngredientSet(source.Ingredients), ReadIngredientSet(candidate.Ingredients));
         var cuisine = EqualKnown(source.CuisineType, candidate.CuisineType);
-        var category = EqualKnown(source.Category, candidate.Category);
         var mealTypes = Jaccard(NormalizeSet(source.MealTypes), NormalizeSet(candidate.MealTypes));
         var vegetarianCompatibility = source.IsVegetarian is bool sourceVegetarian
             && candidate.IsVegetarian is bool candidateVegetarian
@@ -52,12 +48,11 @@ public sealed class RecipeSimilarityScorer(RecipeSimilarityWeights? weights = nu
         var total = semantic * weights.Semantic
             + ingredients * weights.Ingredients
             + cuisine * weights.Cuisine
-            + category * weights.Category
             + mealTypes * weights.MealTypes
             + vegetarianCompatibility * weights.VegetarianCompatibility
             + preparationTime * weights.PreparationTime;
 
-        return new RecipeSimilarityScore(total, semantic, ingredients, cuisine, category, mealTypes, vegetarianCompatibility, preparationTime);
+        return new RecipeSimilarityScore(total, semantic, ingredients, cuisine, mealTypes, vegetarianCompatibility, preparationTime);
     }
 
     private static double NormalizeSemanticScore(double rawSemanticCosine) =>
@@ -111,7 +106,7 @@ public sealed class RecipeSimilarityScorer(RecipeSimilarityWeights? weights = nu
     {
         var values = new[]
         {
-            weights.Semantic, weights.Ingredients, weights.Cuisine, weights.Category,
+            weights.Semantic, weights.Ingredients, weights.Cuisine,
             weights.MealTypes, weights.VegetarianCompatibility, weights.PreparationTime
         };
         if (values.Any(value => double.IsNaN(value) || value is < 0d or > 1d)

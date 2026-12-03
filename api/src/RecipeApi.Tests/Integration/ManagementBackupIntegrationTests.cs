@@ -394,7 +394,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         Assert.Equal(0, restoreResult.Errors);
 
         var restored = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
-        Assert.Equal("Supper", restored.Category);
         Assert.Equal("Mediterranean", restored.CuisineType);
         Assert.NotNull(restored.MealTypes);
         Assert.Equal(["Supper"], restored.MealTypes!);
@@ -415,7 +414,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
             Name = "Already Classified Supper",
             ImageCount = 1,
             IsReady = true,
-            Category = "Supper",
             CuisineType = "Italian",
             MealTypes = ["Supper", "Lunch"],
             IsVegetarian = true,
@@ -435,7 +433,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
             Name = "Already Classified Supper",
             ImageCount = 1,
             RotationVersion = 0,
-            Category = null,
             CuisineType = null,
             MealTypes = null,
             IsVegetarian = null,
@@ -447,7 +444,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         Assert.Equal(0, restoreResult.Errors);
 
         var restored = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
-        Assert.Equal("Supper", restored.Category);
         Assert.Equal("Italian", restored.CuisineType);
         Assert.NotNull(restored.MealTypes);
         Assert.Equal(["Supper", "Lunch"], restored.MealTypes!);
@@ -455,5 +451,48 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         Assert.True(restored.IsDiscoverable);
         Assert.Equal("AI", restored.RotationSource);
         Assert.True(restored.SupperSuitable);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_WithRotationVersionZeroLegacyCategoryDinner_PopulatesSupper()
+    {
+        var store = _scope.ServiceProvider.GetRequiredService<IRecipeStore>();
+        var recipeId = Guid.NewGuid();
+
+        _db.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            Name = "Existing Recipe",
+            ImageCount = 1,
+            IsReady = true,
+            CuisineType = "Italian",
+            MealTypes = ["Lunch"],
+            IsVegetarian = true,
+            IsDiscoverable = false,
+            RotationSource = "Human",
+            SupperSuitable = false,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow,
+        });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        var legacyInfo = System.Text.Json.JsonSerializer.Deserialize<RecipeInfo>($$"""
+            {
+              "id": "{{recipeId}}",
+              "name": "Existing Recipe",
+              "imageCount": 1,
+              "rotationVersion": 0,
+              "category": "Dinner",
+              "mealTypes": []
+            }
+            """, JsonDefaults.CamelCase)!;
+        await store.WriteInfoAsync(legacyInfo);
+
+        var restoreResult = await _management.RestoreAsync();
+        Assert.Equal(0, restoreResult.Errors);
+
+        var restored = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
+        Assert.Equal<string>(["Supper"], restored.MealTypes!);
     }
 }

@@ -24,7 +24,6 @@ const newRecipe: Recipe = {
   description: 'Freshly imported copy',
   imageUrl: '/api/recipes/11111111-1111-4111-8111-111111111111/hero',
   totalTime: 'PT25M',
-  category: 'Dinner',
   rating: 0,
   ingredients: ['Spaghetti', 'Eggs', 'Pancetta'],
   sourceType: 'url',

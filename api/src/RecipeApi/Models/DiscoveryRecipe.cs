@@ -13,9 +13,6 @@ public class DiscoveryRecipe
     [Column("name")]
     public string? Name { get; set; }
 
-    [Column("category")]
-    public string? Category { get; set; }
-
     [Column("cuisine_type")]
     public string? CuisineType { get; set; }
 
@@ -57,7 +54,6 @@ public class DiscoveryRecipe
     {
         Id = Id,
         Name = Name,
-        Category = Category,
         CuisineType = CuisineType,
         MealTypes = MealTypes,
         Description = Description,

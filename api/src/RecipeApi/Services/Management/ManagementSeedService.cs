@@ -69,8 +69,9 @@ internal sealed class ManagementSeedService(
                             throw new InvalidDataException($"Recipe info for {recipeId} is missing its required current id or name.");
 
                         logger.LogDebug("Loaded recipe.info for {RecipeId}: name={Name}", recipeId, info.Name);
+                        var hasLegacyCategoryFallback = MealTypeMapping.Normalize(info.LegacyCategory) is not null;
                         if (info.RotationVersion == 0
-                            && string.IsNullOrWhiteSpace(info.Category)
+                            && !hasLegacyCategoryFallback
                             && string.IsNullOrWhiteSpace(info.CuisineType)
                             && (info.MealTypes is null || info.MealTypes.Length == 0)
                             && info.IsVegetarian is null)
@@ -93,9 +94,8 @@ internal sealed class ManagementSeedService(
                             IsSynthesized = info.IsSynthesized,
                             CreatedAt = info.CreatedAt == default ? clock.UtcNow : info.CreatedAt,
                             UpdatedAt = clock.UtcNow,
-                            Category = info.Category,
                             CuisineType = info.CuisineType,
-                            MealTypes = info.MealTypes,
+                            MealTypes = MealTypeMapping.ResolveWithLegacyCategoryFallback(info.MealTypes, info.LegacyCategory),
                             IsDiscoverable = info.IsDiscoverable,
                             RotationHumanOff = info.RotationVersion == 1 && info.RotationHumanOff,
                             RotationSource = info.RotationVersion == 1 ? info.RotationSource : "Unknown",
@@ -158,8 +158,17 @@ internal sealed class ManagementSeedService(
                             }
                         }
 
-                        if (string.IsNullOrEmpty(recipe.Category) && rootElement.TryGetProperty("category", out var catProp))
-                            recipe.Category = catProp.GetString();
+                        if ((recipe.MealTypes is null || recipe.MealTypes.Length == 0)
+                            && rootElement.TryGetProperty("category", out var catProp)
+                            && catProp.ValueKind == JsonValueKind.String)
+                        {
+                            var resolvedFromJson = MealTypeMapping.ResolveWithLegacyCategoryFallback(recipe.MealTypes, catProp.GetString());
+                            if (resolvedFromJson is { Length: > 0 })
+                            {
+                                recipe.MealTypes = resolvedFromJson;
+                                unbackedEmptyClassificationIds.Remove(recipeId);
+                            }
+                        }
                         if (string.IsNullOrEmpty(recipe.Name) && rootElement.TryGetProperty("name", out var nameProp))
                             recipe.Name = nameProp.GetString();
                         if (string.IsNullOrEmpty(recipe.TotalTime) && rootElement.TryGetProperty("totalTime", out var timeProp))
@@ -234,8 +243,7 @@ internal sealed class ManagementSeedService(
                     existing.IsSynthesized = recipe.IsSynthesized;
                     var preserveExistingClassification =
                         batch.UnbackedEmptyClassificationIds.Contains(recipe.Id)
-                        && (existing.Category is not null
-                            || existing.CuisineType is not null
+                        && (existing.CuisineType is not null
                             || existing.MealTypes is { Length: > 0 }
                             || existing.IsVegetarian is not null
                             || existing.IsDiscoverable
@@ -245,7 +253,6 @@ internal sealed class ManagementSeedService(
                             || existing.SupperSuitable is not null);
                     if (!preserveExistingClassification)
                     {
-                        existing.Category = recipe.Category;
                         existing.IsDiscoverable = recipe.IsDiscoverable;
                         existing.RotationHumanOff = recipe.RotationHumanOff;
                         existing.RotationSource = recipe.RotationSource;

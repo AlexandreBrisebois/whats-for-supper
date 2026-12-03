@@ -105,8 +105,11 @@ export interface DiscoveryRequestBuilder extends BaseRequestBuilder<DiscoveryReq
  * Get recipes for discovery stack
  */
 export interface DiscoveryRequestBuilderGetQueryParameters {
-  category?: string;
   cuisine?: string;
+  /**
+   * Optional meal-type filter. A value of Supper filters supper-suitable recipes; other values match mealTypes. Omit to return the broader eligible queue.
+   */
+  mealType?: string;
 }
 /**
  * Serializes information the current object
@@ -133,7 +136,7 @@ export function serializeDiscoveryGetResponse(
 /**
  * Uri template for the request builder.
  */
-export const DiscoveryRequestBuilderUriTemplate = '{+baseurl}/api/discovery{?category*,cuisine*}';
+export const DiscoveryRequestBuilderUriTemplate = '{+baseurl}/api/discovery{?cuisine*,mealType*}';
 /**
  * Metadata for all the navigation properties in the request builder.
  */

@@ -42,7 +42,6 @@ export interface Recipe {
   description: string;
   imageUrl: string;
   totalTime: string;
-  category: string;
   rating: number;
   notes?: string | null;
   isDiscoverable?: boolean;
@@ -169,7 +168,6 @@ function mapToRecipe(dto: RecipeDto): Recipe {
     description: dto.description || '',
     imageUrl: dto.imageUrl || '',
     totalTime: dto.totalTime || '',
-    category: dto.category || '',
     rating: dto.rating || 0,
     notes: dto.notes ?? null,
     isDiscoverable: dto.isDiscoverable ?? false,
@@ -709,7 +707,6 @@ export function createRecipeBundleFile(recipeName: string, bundle: RecipeShareBu
       servings: bundle.recipe?.servings ?? null,
       sourceUrl: bundle.recipe?.sourceUrl ?? null,
       sourceName: bundle.recipe?.sourceName ?? null,
-      category: bundle.recipe?.category ?? null,
       cuisineType: bundle.recipe?.cuisineType ?? null,
       mealTypes: bundle.recipe?.mealTypes ?? null,
       notes: bundle.recipe?.notes ?? null,

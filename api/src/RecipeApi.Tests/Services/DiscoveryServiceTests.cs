@@ -53,7 +53,7 @@ public class DiscoveryServiceTests
         var id = Guid.NewGuid();
         var member = Guid.NewGuid();
         var monday = new DateOnly(2026, 10, 12);
-        ctx.DiscoveryRecipes.Add(new DiscoveryRecipe { Id = id, Category = "Supper" });
+        ctx.DiscoveryRecipes.Add(new DiscoveryRecipe { Id = id, MealTypes = ["Supper"] });
         ctx.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), RecipeId = id, Date = monday.AddDays(days), Status = status });
         await ctx.SaveChangesAsync();
         var service = MakeService(ctx);
@@ -76,12 +76,12 @@ public class DiscoveryServiceTests
         var service = MakeService(ctx);
         var memberId = Guid.NewGuid();
 
-        var recipe1 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, Category = "Italian" };
-        var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, Category = "Italian" };
+        var recipe1 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Italian" };
+        var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Italian" };
         
         ctx.DiscoveryRecipes.AddRange(
-            new DiscoveryRecipe { Id = recipe1.Id, Category = "Italian" },
-            new DiscoveryRecipe { Id = recipe2.Id, Category = "Italian" }
+            new DiscoveryRecipe { Id = recipe1.Id, CuisineType = "Italian" },
+            new DiscoveryRecipe { Id = recipe2.Id, CuisineType = "Italian" }
         );
 
         ctx.RecipeVotes.Add(new RecipeVote { RecipeId = recipe1.Id, FamilyMemberId = memberId, Vote = VoteType.Like });
@@ -234,18 +234,87 @@ public class DiscoveryServiceTests
         var service = MakeService(ctx);
         var memberId = Guid.NewGuid();
 
-        var italian = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Italian", Category = "Supper" };
-        var greek = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Greek", Category = "Supper" };
+        var italian = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Italian", MealTypes = ["Supper"] };
+        var greek = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Greek", MealTypes = ["Supper"] };
         ctx.Recipes.AddRange(italian, greek);
         ctx.DiscoveryRecipes.AddRange(
-            new DiscoveryRecipe { Id = italian.Id, CuisineType = italian.CuisineType, Category = "Supper" },
-            new DiscoveryRecipe { Id = greek.Id, CuisineType = greek.CuisineType, Category = "Supper" });
+            new DiscoveryRecipe { Id = italian.Id, CuisineType = italian.CuisineType, MealTypes = ["Supper"] },
+            new DiscoveryRecipe { Id = greek.Id, CuisineType = greek.CuisineType, MealTypes = ["Supper"] });
         await ctx.SaveChangesAsync();
 
-        var results = await service.GetRecipesForDiscoveryAsync(memberId, category: "Supper", cuisine: "Italian");
+        var results = await service.GetRecipesForDiscoveryAsync(memberId, mealType: "Supper", cuisine: "Italian");
 
         Assert.Single(results);
         Assert.Equal(italian.Id, results[0].Id);
+    }
+
+    [Fact]
+    public async Task GetRecipesForDiscoveryAsync_SupperFilter_UsesSupperSuitableAndMealTypesWithoutLegacyCategory()
+    {
+        await using var ctx = TestDbContextFactory.Create();
+        var service = MakeService(ctx);
+        var memberId = Guid.NewGuid();
+
+        var nonSupperLunch = new DiscoveryRecipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Lunch Without Supper",
+            MealTypes = ["Lunch"],
+            SupperSuitable = null,
+        };
+        var mealTypesSupper = new DiscoveryRecipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "MealTypes Supper",
+            MealTypes = ["Supper"],
+            SupperSuitable = null,
+        };
+        var explicitSuitableLunch = new DiscoveryRecipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Explicit Suitable Lunch",
+            MealTypes = ["Lunch"],
+            SupperSuitable = true,
+        };
+        ctx.DiscoveryRecipes.AddRange(nonSupperLunch, mealTypesSupper, explicitSuitableLunch);
+        await ctx.SaveChangesAsync();
+
+        var results = await service.GetRecipesForDiscoveryAsync(memberId, "Supper");
+
+        var ids = results.Select(r => r.Id).ToHashSet();
+        Assert.DoesNotContain(nonSupperLunch.Id, ids);
+        Assert.Contains(mealTypesSupper.Id, ids);
+        Assert.Contains(explicitSuitableLunch.Id, ids);
+    }
+
+    [Fact]
+    public async Task GetRecipesForDiscoveryAsync_NonSupperFilter_MatchesMealTypesArray()
+    {
+        await using var ctx = TestDbContextFactory.Create();
+        var service = MakeService(ctx);
+        var memberId = Guid.NewGuid();
+
+        var lunchByMealType = new DiscoveryRecipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Lunch Bowl",
+            MealTypes = ["Lunch", "Supper"],
+            SupperSuitable = true,
+        };
+        var supperOnly = new DiscoveryRecipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Supper Only",
+            MealTypes = ["Supper"],
+            SupperSuitable = true,
+        };
+        ctx.DiscoveryRecipes.AddRange(lunchByMealType, supperOnly);
+        await ctx.SaveChangesAsync();
+
+        var results = await service.GetRecipesForDiscoveryAsync(memberId, "Lunch");
+
+        Assert.Single(results);
+        Assert.Equal(lunchByMealType.Id, results[0].Id);
     }
 
     // TODO: Test for filtering planned recipes from discovery

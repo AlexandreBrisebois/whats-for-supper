@@ -37,9 +37,10 @@ test.describe('Discovery Flow', () => {
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery'),
       async (route) => {
-        const requestedCategory = new URL(route.request().url()).searchParams.get('category');
-        expect(requestedCategory).toBe('Supper');
-        // The app might call /api/discovery or /api/discovery?category=...
+        const requestUrl = new URL(route.request().url());
+        const requestedMealType = requestUrl.searchParams.get('mealType');
+        expect(requestedMealType).toBe('Supper');
+        expect(requestUrl.searchParams.has('category')).toBe(false);
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -509,7 +510,7 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('discovery-nudge-family')).toBeFocused();
   });
 
-  test('should fetch categories and then fetch the first category stack', async ({ page }) => {
+  test('should fetch the Supper discovery stack directly', async ({ page }) => {
     await page.goto('/discovery');
 
     await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
@@ -521,7 +522,7 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('discovery-card').first()).toContainText(/READY IN 30 MINS/i);
   });
 
-  test('requests only the pinned Supper category in discovery', async ({ page }) => {
+  test('requests only the pinned Supper mealType in discovery', async ({ page }) => {
     await page.goto('/discovery');
     await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('discovery-card').first()).toBeVisible();
@@ -573,16 +574,13 @@ test.describe('Discovery Flow', () => {
   });
 
   test('should swipe through pinned Supper stack and show summary', async ({ page }) => {
-    // Each category returns MOCK_STACK on the first fetch (initial load / loadNextCategory),
-    // then [] on subsequent fetches — simulating that all recipes in that category were voted.
-    // Without this, the wrap-around in loadNextCategory would re-serve already-visited categories.
-    const categoryServed = new Set<string>();
+    const mealTypeServed = new Set<string>();
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery') && !url.pathname.includes('/vote'),
       async (route) => {
-        const category = new URL(route.request().url()).searchParams.get('category') ?? '';
-        const firstTime = !categoryServed.has(category);
-        categoryServed.add(category);
+        const mealType = new URL(route.request().url()).searchParams.get('mealType') ?? '';
+        const firstTime = !mealTypeServed.has(mealType);
+        mealTypeServed.add(mealType);
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -663,15 +661,14 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('just-planned-badge')).not.toBeVisible({ timeout: 5_000 });
   });
 
-  test('should auto-advance past empty first category to next non-empty category', async ({
+  test('should auto-advance past empty first mealType to next non-empty stack', async ({
     page,
   }) => {
-    // Italian is empty (all voted), Asian has cards — page should land on Asian, not empty state
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery') && !url.pathname.includes('/vote'),
       async (route) => {
-        const category = new URL(route.request().url()).searchParams.get('category');
-        if (category === 'Italian') {
+        const mealType = new URL(route.request().url()).searchParams.get('mealType');
+        if (mealType === 'Lunch') {
           await route.fulfill({
             status: 200,
             contentType: 'application/json',
@@ -694,15 +691,12 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('discovery-empty-state')).not.toBeVisible();
   });
 
-  test('should skip multiple empty categories before showing first non-empty category', async ({
-    page,
-  }) => {
-    // Italian and Asian are empty, Mexican has cards
+  test('should ignore non-Supper filters and show Supper stack', async ({ page }) => {
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery') && !url.pathname.includes('/vote'),
       async (route) => {
-        const category = new URL(route.request().url()).searchParams.get('category');
-        if (category === 'Italian' || category === 'Asian') {
+        const mealType = new URL(route.request().url()).searchParams.get('mealType');
+        if (mealType === 'Lunch' || mealType === 'Breakfast') {
           await route.fulfill({
             status: 200,
             contentType: 'application/json',
@@ -725,9 +719,7 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('discovery-empty-state')).not.toBeVisible();
   });
 
-  test('refresh button should be hidden while voting categories are available', async ({
-    page,
-  }) => {
+  test('refresh button should be hidden while voting cards are available', async ({ page }) => {
     await page.goto('/discovery');
 
     await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
@@ -738,15 +730,13 @@ test.describe('Discovery Flow', () => {
   });
 
   test('refresh button should appear after pinned Supper stack is exhausted', async ({ page }) => {
-    // Same "first-serve only" mock as the summary test — wrap-around must not
-    // re-serve already-voted categories and prevent the empty state from appearing.
-    const categoryServed = new Set<string>();
+    const mealTypeServed = new Set<string>();
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery') && !url.pathname.includes('/vote'),
       async (route) => {
-        const category = new URL(route.request().url()).searchParams.get('category') ?? '';
-        const firstTime = !categoryServed.has(category);
-        categoryServed.add(category);
+        const mealType = new URL(route.request().url()).searchParams.get('mealType') ?? '';
+        const firstTime = !mealTypeServed.has(mealType);
+        mealTypeServed.add(mealType);
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -770,51 +760,57 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('refresh-button')).toBeVisible({ timeout: 5_000 });
   });
 
-  test('SSE fill_the_gap empties last card in category → auto-advances to next category', async ({
-    page,
-  }) => {
-    await mockSseWithFillTheGapInvalidated(page, 0);
+  test('SSE fill_the_gap empties last card in stack → shows empty state', async ({ page }) => {
+    let resolveCardVisible!: () => void;
+    const cardVisible = new Promise<void>((resolve) => {
+      resolveCardVisible = resolve;
+    });
+    let streamCalls = 0;
+    await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
+      if (streamCalls++ === 0) {
+        await cardVisible;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        headers: {
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        },
+        body: [
+          `event: connected\ndata: ${JSON.stringify({ type: 'connected', schedule: builders.scheduleDays(0) })}\n\n`,
+          `event: fill_the_gap_invalidated\ndata: ${JSON.stringify({
+            type: 'fill_the_gap_invalidated',
+            weekOffset: 0,
+            weekStartDate: builders.scheduleDays(0).weekStartDate,
+          })}\n\n`,
+        ].join(''),
+      });
+    });
 
-    // Italian has 1 card (Lasagna). After SSE, Italian refetch returns [] — Lasagna was planned.
-    // The next category (Asian/Mexican) uses a DISTINCT stack with no "Mock Gourmet Discovery"
-    // so the assertion that Lasagna disappears is reliable even across SSE reconnects.
-    const NEXT_STACK = [
-      builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, name: 'Mock Comfort Classic' }),
-      builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Mock Chicken Delight' }),
-    ];
-
-    let italianCallCount = 0;
+    let supperCallCount = 0;
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery') && !url.pathname.includes('/vote'),
       async (route) => {
-        const category = new URL(route.request().url()).searchParams.get('category');
-        if (category === 'Italian') {
-          const idx = italianCallCount++;
-          if (idx === 0) {
-            // Initial load: 1 card
-            await route.fulfill({
-              status: 200,
-              contentType: 'application/json',
-              body: JSON.stringify({
-                data: [
-                  builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Mock Gourmet Discovery' }),
-                ],
-              }),
-            });
-          } else {
-            // Silent refetch after SSE: Lasagna was planned
-            await route.fulfill({
-              status: 200,
-              contentType: 'application/json',
-              body: JSON.stringify({ data: [] }),
-            });
-          }
-        } else {
-          // Asian / Mexican — always return the distinct next-category stack
+        const mealType = new URL(route.request().url()).searchParams.get('mealType');
+        expect(mealType).toBe('Supper');
+        const idx = supperCallCount++;
+        if (idx === 0) {
           await route.fulfill({
             status: 200,
             contentType: 'application/json',
-            body: JSON.stringify({ data: NEXT_STACK }),
+            body: JSON.stringify({
+              data: [
+                builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Mock Gourmet Discovery' }),
+              ],
+            }),
+          });
+        } else {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ data: [] }),
           });
         }
       }
@@ -824,18 +820,13 @@ test.describe('Discovery Flow', () => {
 
     await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('discovery-card').first()).toBeVisible();
+    resolveCardVisible();
 
-    // After SSE fires and the refetch empties Italian, the page auto-advances.
-    // Lasagna should disappear and be replaced by next-category cards.
     await expect(
       page.locator('[data-testid="discovery-card"]').filter({ hasText: /Mock Gourmet Discovery/i })
     ).not.toBeVisible({ timeout: 10_000 });
 
-    // Empty state must NOT appear — we cycled to the next category
-    await expect(page.getByTestId('discovery-empty-state')).not.toBeVisible({ timeout: 5_000 });
-
-    // A card from the next category should be visible
-    await expect(page.getByTestId('discovery-card').first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('discovery-empty-state')).toBeVisible({ timeout: 5_000 });
   });
 
   test('SSE vote_updated: voted card re-ranks without vote-specific ring; position-0 card unchanged', async ({
@@ -887,7 +878,7 @@ for (const locale of ['en', 'fr'] as const) {
         {
           name: 'x-family-member-id',
           value: MOCK_IDS.MEMBER_ALEX,
-          url: 'http://127.0.0.1:3000',
+          url: process.env.BASE_URL || 'http://127.0.0.1:3000',
           httpOnly: true,
         },
       ]);

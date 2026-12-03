@@ -18,13 +18,13 @@ public class DiscoveryController(DiscoveryService discoveryService, VotingSessio
     [HttpGet]
     public async Task<IActionResult> GetDiscoveryStack(
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
-        [FromQuery] string? category,
+        [FromQuery] string? mealType,
         [FromQuery] string? cuisine)
     {
         if (familyMemberId is null)
             return BadRequest(new { message = "X-Family-Member-Id header is required." });
 
-        var recipes = await _discoveryService.GetRecipesForDiscoveryAsync(familyMemberId.Value, category, cuisine);
+        var recipes = await _discoveryService.GetRecipesForDiscoveryAsync(familyMemberId.Value, mealType, cuisine);
         return Ok(recipes);
     }
 

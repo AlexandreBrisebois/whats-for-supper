@@ -23,7 +23,7 @@ public class DemoAiBoundaryTests
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["DEMO_MODE"] = "true" });
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Synthetic lentil dish", Category = "Lunch", CuisineType = "Canadian", MealTypes = ["Lunch"], AddedBy = factory.DefaultFamilyMemberId };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Synthetic lentil dish", CuisineType = "Canadian", MealTypes = ["Lunch"], AddedBy = factory.DefaultFamilyMemberId };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         var inner = new Mock<IChatClient>(MockBehavior.Strict);
@@ -33,7 +33,6 @@ public class DemoAiBoundaryTests
         {
             Payload = System.Text.Json.JsonSerializer.Serialize(new { recipeId = recipe.Id })
         }, CancellationToken.None));
-        Assert.Equal("Lunch", recipe.Category);
         Assert.Equal("Canadian", recipe.CuisineType);
         Assert.Equal(new[] { "Lunch" }, recipe.MealTypes);
         inner.Verify(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions?>(), It.IsAny<CancellationToken>()), Times.Never);

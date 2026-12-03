@@ -30,7 +30,6 @@ interface RecipeStackCardProps {
   description: string;
   imageUrl: string;
   totalTime: string;
-  category: string;
   cuisineType?: string | null;
   mealTypes?: string[] | null;
   importIssueStatus?: RecipeImportIssueStatus | null;

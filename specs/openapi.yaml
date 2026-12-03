@@ -472,7 +472,6 @@ components:
         imageUrl: { type: [string, 'null'], example: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c' }
 
         totalTime: { type: [string, 'null'] }
-        category: { type: [string, 'null'] }
         cuisineType: { type: [string, 'null'] }
         mealTypes:
           type: [array, 'null']
@@ -1180,7 +1179,10 @@ components:
         servings: { type: [integer, 'null'], minimum: 1, description: Declared positive share count when supplied. Omitted or null stays unknown; this count does not certify original-source evidence. }
         sourceUrl: { type: [string, 'null'], format: uri }
         sourceName: { type: [string, 'null'] }
-        category: { type: [string, 'null'] }
+        category:
+          type: [string, 'null']
+          deprecated: true
+          description: Legacy import-only fallback; omitted from new share exports and mapped to mealTypes when mealTypes is absent or empty.
         isSynthesized: { type: boolean }
         cuisineType: { type: [string, 'null'] }
         mealTypes:
@@ -2390,9 +2392,11 @@ paths:
       summary: Get recipes for discovery stack
       security: [{ FamilyMemberId: [] }]
       parameters:
-        - name: category
+        - name: mealType
           in: query
           schema: { type: string }
+          description: Optional meal-type filter. A value of Supper filters supper-suitable recipes; other values match mealTypes. Omit to return the broader eligible queue.
+          example: Supper
         - name: cuisine
           in: query
           schema: { type: string }
@@ -3429,7 +3433,6 @@ paths:
                         - text: 'Finish in sauce'
                   sourceUrl: 'https://example.com/tomato-pasta'
                   sourceName: Example Kitchen
-                  category: Dinner
                   isSynthesized: false
                 info:
                   exportedAtUtc: '2026-05-14T16:00:00Z'

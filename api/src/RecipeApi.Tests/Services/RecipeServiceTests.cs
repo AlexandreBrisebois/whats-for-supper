@@ -302,7 +302,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
             {
                 Id = recipeId,
                 Name = "Original",
-                Category = "Lunch",
+                MealTypes = ["Lunch"],
                 AddedBy = _factory.DefaultFamilyMemberId,
                 ImageCount = 1,
                 IsReady = true,
@@ -330,7 +330,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
-    public async Task PatchRecipe_WithEmptyMealTypes_FallsBackCategoryToSupper()
+    public async Task PatchRecipe_WithEmptyMealTypes_StoresEmptyMealTypesWithoutCategory()
     {
         var recipeId = Guid.NewGuid();
 
@@ -341,7 +341,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
             {
                 Id = recipeId,
                 Name = "Original",
-                Category = "Lunch",
+                MealTypes = ["Lunch"],
                 AddedBy = _factory.DefaultFamilyMemberId,
                 ImageCount = 1,
                 IsReady = true,
@@ -357,12 +357,14 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
         });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var bodyDoc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.False(bodyDoc.RootElement.GetProperty("recipe").TryGetProperty("category", out _));
 
         using var assertScope = _factory.Services.CreateScope();
         var assertDb = assertScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = await assertDb.Recipes.FindAsync(recipeId);
         Assert.NotNull(recipe);
-        Assert.Equal("Supper", recipe!.Category);
+        Assert.Empty(recipe!.MealTypes ?? []);
     }
 
     [Fact]

@@ -177,10 +177,6 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
             entity.HasIndex(e => e.AddedBy)
                   .HasDatabaseName("idx_recipes_added_by")
                   .HasFilter("added_by IS NOT NULL");
-
-            entity.HasIndex(e => new { e.Category, e.Id })
-                  .HasFilter("is_discoverable = TRUE")
-                  .HasDatabaseName("idx_recipes_discovery_lookup");
         });
 
         modelBuilder.Entity<RecipeRepairIntent>().HasKey(e => e.Id);

@@ -57,6 +57,12 @@ public class SchemaIntegrityTests
         var discoveryView = GetViewDefinition("vw_discovery_recipes");
         Assert.DoesNotContain("is_healthy_choice", discoveryView, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("dietary_profile", discoveryView, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("category", discoveryView, StringComparison.OrdinalIgnoreCase);
+
+        var recipesTable = GetTableDefinition("recipes");
+        Assert.DoesNotContain("category", recipesTable, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("idx_recipes_discovery_lookup", _schemaContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("DROP COLUMN IF EXISTS category", _compatibilityContent, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -73,7 +79,9 @@ public class SchemaIntegrityTests
 
         Assert.DoesNotContain(mappedStores, name => name!.StartsWith("health_", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(designTimeModel.FindEntityType(typeof(Recipe))!.GetProperties(), property =>
-            property.GetColumnName() is "is_healthy_choice" or "dietary_profile");
+            property.GetColumnName() is "is_healthy_choice" or "dietary_profile" or "category");
+        Assert.DoesNotContain(designTimeModel.FindEntityType(typeof(DiscoveryRecipe))!.GetProperties(), property =>
+            property.GetColumnName() == "category");
         Assert.DoesNotContain(designTimeModel.FindEntityType(typeof(WeeklyPlan))!.GetProperties(), property =>
             property.GetColumnName() == "balance_summary");
     }

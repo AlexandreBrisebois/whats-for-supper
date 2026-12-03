@@ -84,7 +84,6 @@ const defaultProps = {
   description: 'A classic Italian pasta dish',
   imageUrl: '/images/spaghetti.jpg',
   totalTime: 'PT30M',
-  category: 'Italian',
   isFront: true,
   stackIndex: 0,
   onSwipeRight: vi.fn(),
@@ -178,12 +177,7 @@ describe('RecipeStackCard — rendering', () => {
 
   it('does not render cuisine and meal-type badges in stack view card', () => {
     render(
-      <RecipeStackCard
-        {...defaultProps}
-        category="Supper"
-        cuisineType="Italian"
-        mealTypes={['Supper', 'Lunch']}
-      />
+      <RecipeStackCard {...defaultProps} cuisineType="Italian" mealTypes={['Supper', 'Lunch']} />
     );
     expect(screen.queryByTestId('recipe-stack-cuisine-badge')).toBeNull();
     expect(screen.queryByTestId('recipe-stack-meal-type-supper')).toBeNull();

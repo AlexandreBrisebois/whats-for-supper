@@ -1414,3 +1414,114 @@ it.each(['item', 'bulk'] as const)(
     ).toBe(200);
   }
 );
+
+describe('retire-recipe-category mock API parity', () => {
+  async function setupMockHandlers() {
+    const handlers = new Map<Parameters<Page['route']>[0], (route: Route) => Promise<unknown>>();
+    const page = {
+      route: async (
+        pattern: Parameters<Page['route']>[0],
+        handler: (route: Route) => Promise<unknown>
+      ) => {
+        handlers.set(pattern, handler);
+      },
+      evaluate: vi.fn().mockResolvedValue(undefined),
+    };
+    await setupCommonRoutes(page as unknown as Page);
+    const findHandler = (urlStr: string) => {
+      const url = new URL(urlStr);
+      for (const [pattern, handler] of [...handlers.entries()].reverse()) {
+        if (typeof pattern === 'function' && pattern(url)) return handler;
+        if (
+          typeof pattern === 'string' &&
+          pattern === '**/api/discovery*' &&
+          url.pathname === '/api/discovery'
+        )
+          return handler;
+        if (
+          typeof pattern === 'string' &&
+          pattern === '**/api/recipes/*' &&
+          /^\/api\/recipes\/[^/]+$/.test(url.pathname)
+        )
+          return handler;
+        if (
+          typeof pattern === 'string' &&
+          pattern === '**/api/recipes/*/share' &&
+          /^\/api\/recipes\/[^/]+\/share$/.test(url.pathname)
+        )
+          return handler;
+        if (
+          typeof pattern === 'string' &&
+          pattern === '**/api/recipes/import-bundle' &&
+          url.pathname === '/api/recipes/import-bundle'
+        )
+          return handler;
+      }
+      return undefined;
+    };
+    const call = async (method: string, urlStr: string, body?: unknown) => {
+      const handler = findHandler(urlStr);
+      if (!handler) throw new Error(`No handler for ${method} ${urlStr}`);
+      const fulfill = vi.fn();
+      await handler({
+        request: () => ({
+          method: () => method,
+          url: () => urlStr,
+          headers: () => ({ 'x-family-member-id': MOCK_IDS.MEMBER_ALEX }),
+          postDataJSON: () => body,
+        }),
+        fulfill,
+        fallback: vi.fn(),
+        continue: vi.fn(),
+      } as unknown as Route);
+      const reply = fulfill.mock.calls[0]?.[0];
+      if (!reply) throw new Error(`Expected fulfill for ${method} ${urlStr}`);
+      return { status: reply.status ?? 200, body: reply.json ?? JSON.parse(reply.body) };
+    };
+    return { call };
+  }
+
+  it('filters GET /api/discovery by mealType and omits category on RecipeDto responses', async () => {
+    const { call } = await setupMockHandlers();
+
+    const supperRes = await call('GET', 'http://localhost/api/discovery?mealType=Supper');
+    expect(supperRes.status).toBe(200);
+    expect(supperRes.body.data.length).toBeGreaterThan(0);
+    for (const item of supperRes.body.data) {
+      expect('category' in item).toBe(false);
+    }
+
+    const lunchRes = await call('GET', 'http://localhost/api/discovery?mealType=Lunch');
+    expect(lunchRes.status).toBe(200);
+    expect(lunchRes.body.data).toEqual([]);
+
+    const omittedRes = await call('GET', 'http://localhost/api/discovery');
+    expect(omittedRes.status).toBe(200);
+    expect(omittedRes.body.data.length).toBe(supperRes.body.data.length);
+
+    const detailRes = await call('GET', `http://localhost/api/recipes/${MOCK_IDS.RECIPE_LASAGNA}`);
+    expect('category' in detailRes.body.recipe).toBe(false);
+
+    const shareRes = await call(
+      'GET',
+      `http://localhost/api/recipes/${MOCK_IDS.RECIPE_LASAGNA}/share`
+    );
+    expect('category' in shareRes.body.data.recipe).toBe(false);
+
+    const legacyImportRes = await call('POST', 'http://localhost/api/recipes/import-bundle', {
+      version: '1.0',
+      recipe: {
+        name: 'Legacy Dinner Lasagna',
+        ingredients: ['Pasta'],
+        instructions: [{ name: 'Bake', itemListElement: [{ text: 'Bake 30m' }] }],
+        category: 'Dinner',
+        isSynthesized: false,
+      },
+      info: { exportedAtUtc: '2026-05-01T00:00:00Z', bundleSource: 'wfs-share' },
+      originals: [],
+    });
+    expect(legacyImportRes.status).toBe(201);
+    expect('category' in legacyImportRes.body.data).toBe(false);
+    expect(legacyImportRes.body.data.mealTypes).toEqual(['Supper']);
+  });
+});

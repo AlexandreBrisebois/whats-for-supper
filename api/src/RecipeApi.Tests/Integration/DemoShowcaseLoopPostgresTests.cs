@@ -113,7 +113,7 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var service = scope.ServiceProvider.GetRequiredService<ManagementService>();
-        var recipe = new Recipe { Name = "Synthetic soup", ImageCount = 0, IsReady = true, Category = "Supper", CookedSuppressed = true, IsDiscoverable = false, AddedBy = app.DefaultFamilyMemberId, LastCookedDate = DateTimeOffset.UtcNow.AddDays(-7) };
+        var recipe = new Recipe { Name = "Synthetic soup", ImageCount = 0, IsReady = true, MealTypes = ["Supper"], CookedSuppressed = true, IsDiscoverable = false, AddedBy = app.DefaultFamilyMemberId, LastCookedDate = DateTimeOffset.UtcNow.AddDays(-7) };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         db.FamilySettings.Add(new FamilySetting { Key = "family_goto", Value = JsonSerializer.SerializeToElement(new { items = new[] { new { recipeId = recipe.Id, description = "Synthetic soup" } } }) });
@@ -418,7 +418,7 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
     {
         using var preparation = app.Services.CreateScope();
         var db = preparation.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "Prepared versioned soup", IsReady = true, Category = "Supper" };
+        var recipe = new Recipe { Name = "Prepared versioned soup", IsReady = true, MealTypes = ["Supper"] };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         var service = preparation.ServiceProvider.GetRequiredService<ManagementService>();
@@ -603,7 +603,7 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         var recipes = names.Select((name, index) => new Recipe
         {
             Id = Guid.Parse($"b2a00000-0000-4000-8000-{index + 10:000000000000}"), Name = name,
-            IsReady = true, IsDiscoverable = true, SupperSuitable = true, Category = "Supper",
+            IsReady = true, IsDiscoverable = true, SupperSuitable = true, MealTypes = ["Supper"],
             Ingredients = "[\"1 cup lentils\"]", AddedBy = firstMember.Id,
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("lentils", "1", "cup")])
         }).ToArray();
@@ -662,7 +662,7 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         }, configureServices: RegisterManagement);
         using var preparation = captureHost.Services.CreateScope();
         var preparedDb = preparation.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        preparedDb.Recipes.Add(new Recipe { Name = "Synthetic rollover soup", IsReady = true, IsDiscoverable = true, Category = "Supper", AddedBy = captureHost.DefaultFamilyMemberId });
+        preparedDb.Recipes.Add(new Recipe { Name = "Synthetic rollover soup", IsReady = true, IsDiscoverable = true, MealTypes = ["Supper"], AddedBy = captureHost.DefaultFamilyMemberId });
         await preparedDb.SaveChangesAsync();
         await preparation.ServiceProvider.GetRequiredService<ManagementService>().CaptureDemoStateAsync();
         var baseline = SelectedBaseline(preparation);

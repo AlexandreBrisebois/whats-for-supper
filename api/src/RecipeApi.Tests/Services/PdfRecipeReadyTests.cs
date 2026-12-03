@@ -105,8 +105,7 @@ public sealed class PdfRecipeReadyTests
 
         var info = await store.ReadInfoAsync(id, CancellationToken.None);
         Assert.NotNull(info);
-        Assert.Equal("Supper", info!.Category);
-        Assert.Equal("Italian", info.CuisineType);
+        Assert.Equal("Italian", info!.CuisineType);
         Assert.NotNull(info.MealTypes);
         Assert.Equal(["Supper", "Lunch"], info.MealTypes!);
         Assert.True(info.IsVegetarian);
@@ -115,6 +114,7 @@ public sealed class PdfRecipeReadyTests
         Assert.Equal("AI", info.RotationSource);
 
         using var metadata = JsonDocument.Parse(JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
+        Assert.False(metadata.RootElement.TryGetProperty("category", out _));
         if (isPdfCapture)
         {
             Assert.True(metadata.RootElement.TryGetProperty("isReady", out var readyProp) && readyProp.GetBoolean());

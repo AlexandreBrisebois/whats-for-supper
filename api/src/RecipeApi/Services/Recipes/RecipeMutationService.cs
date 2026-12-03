@@ -193,10 +193,6 @@ public sealed class RecipeMutationService(
             recipe.MealTypes = dto.MealTypes;
             recipe.SupperSuitable = suitable;
             if (!suitable) recipe.IsDiscoverable = false;
-            if (dto.MealTypes.Length == 0)
-            {
-                recipe.Category = "Supper";
-            }
         }
     }
 
@@ -225,7 +221,7 @@ public sealed class RecipeMutationService(
             info.CookedSuppressed = recipe.CookedSuppressed;
             info.SupperSuitable = recipe.SupperSuitable;
             info.MealTypes = recipe.MealTypes;
-            info.Category = recipe.Category;
+            info.LegacyCategory = null;
             await recipeStore.WriteInfoAsync(info);
         }
         if (recipe.StructuredContent is not null && StructuredRecipeContentStore.Read(recipe) is { } structuredContent)

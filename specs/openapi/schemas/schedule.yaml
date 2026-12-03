@@ -368,7 +368,10 @@
         servings: { type: [integer, 'null'], minimum: 1, description: Declared positive share count when supplied. Omitted or null stays unknown; this count does not certify original-source evidence. }
         sourceUrl: { type: [string, 'null'], format: uri }
         sourceName: { type: [string, 'null'] }
-        category: { type: [string, 'null'] }
+        category:
+          type: [string, 'null']
+          deprecated: true
+          description: Legacy import-only fallback; omitted from new share exports and mapped to mealTypes when mealTypes is absent or empty.
         isSynthesized: { type: boolean }
         cuisineType: { type: [string, 'null'] }
         mealTypes:

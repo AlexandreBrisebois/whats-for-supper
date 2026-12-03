@@ -725,7 +725,6 @@ public partial class RecipeSearchService(
                 ["similarity.semantic"] = score.Semantic,
                 ["similarity.ingredients"] = score.Ingredients,
                 ["similarity.cuisine"] = score.Cuisine,
-                ["similarity.category"] = score.Category,
                 ["similarity.meal-types"] = score.MealTypes,
                 ["similarity.vegetarian"] = score.VegetarianCompatibility,
                 ["similarity.preparation-time"] = score.PreparationTime
@@ -734,7 +733,6 @@ public partial class RecipeSearchService(
 
     private static RecipeSimilarityInput ToSimilarityInput(Recipe recipe) => new(
         recipe.Ingredients,
-        recipe.Category,
         recipe.CuisineType,
         recipe.MealTypes,
         recipe.IsVegetarian,
@@ -746,7 +744,6 @@ public partial class RecipeSearchService(
         Add(source.Name);
         foreach (var ingredient in RecipeSearchDocumentBuilder.ReadIngredients(source.Ingredients).Take(12)) Add(ingredient);
         Add(source.CuisineType);
-        Add(source.Category);
         foreach (var mealType in (source.MealTypes ?? []).Take(6)) Add(mealType);
 
         var compact = string.Join(' ', terms.Distinct(StringComparer.Ordinal).Take(20)).Trim();

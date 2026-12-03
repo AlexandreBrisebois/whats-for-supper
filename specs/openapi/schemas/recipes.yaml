@@ -265,7 +265,6 @@
         imageUrl: { type: [string, 'null'], example: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c' }
 
         totalTime: { type: [string, 'null'] }
-        category: { type: [string, 'null'] }
         cuisineType: { type: [string, 'null'] }
         mealTypes:
           type: [array, 'null']

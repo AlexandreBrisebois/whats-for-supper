@@ -30,7 +30,7 @@ import {
 } from '@/lib/discovery/passThePhone';
 import { useUiStore } from '@/store/uiStore';
 
-const PINNED_DISCOVERY_CATEGORY = 'Supper';
+const PINNED_DISCOVERY_MEAL_TYPE = 'Supper';
 
 export default function DiscoveryPage() {
   const router = useRouter();
@@ -90,7 +90,7 @@ export default function DiscoveryPage() {
     const generation = ++fetchGenerationRef.current;
     setIsLoading(true);
     try {
-      const stack = await getDiscoveryStack(PINNED_DISCOVERY_CATEGORY);
+      const stack = await getDiscoveryStack(PINNED_DISCOVERY_MEAL_TYPE);
       if (generation !== fetchGenerationRef.current) return;
       useDiscoveryStore
         .getState()
@@ -143,7 +143,7 @@ export default function DiscoveryPage() {
     const generation = ++fetchGenerationRef.current;
     const initialize = async () => {
       try {
-        const stack = await getDiscoveryStack(PINNED_DISCOVERY_CATEGORY);
+        const stack = await getDiscoveryStack(PINNED_DISCOVERY_MEAL_TYPE);
         if (ignore || generation !== fetchGenerationRef.current) return;
         useDiscoveryStore
           .getState()
@@ -191,7 +191,7 @@ export default function DiscoveryPage() {
     const voteRevision = voteRevisionRef.current;
     const generation = ++fetchGenerationRef.current;
     try {
-      const rawStack = await getDiscoveryStack(PINNED_DISCOVERY_CATEGORY);
+      const rawStack = await getDiscoveryStack(PINNED_DISCOVERY_MEAL_TYPE);
       if (generation !== fetchGenerationRef.current) return;
       if (voteRevision !== voteRevisionRef.current) {
         void refreshSupperStack(plannedChange);

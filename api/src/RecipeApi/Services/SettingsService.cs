@@ -67,7 +67,6 @@ public class SettingsService(IClock clock, RecipeDbContext dbContext, ILogger<Se
             Description = description,
             ImageUrl = null,
             TotalTime = null,
-            Category = null,
             Rating = 0,
             IsVegetarian = null,
             AddedBy = null,

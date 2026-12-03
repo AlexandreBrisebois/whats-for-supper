@@ -11,17 +11,17 @@ public class DiscoveryService(RecipeDbContext dbContext, IScheduleEventPublisher
     private readonly RecipeDbContext _dbContext = dbContext;
     private readonly IScheduleEventPublisher _publisher = publisher;
 
-    public async Task<List<RecipeDto>> GetRecipesForDiscoveryAsync(Guid familyMemberId, string? category = null, string? cuisine = null)
+    public async Task<List<RecipeDto>> GetRecipesForDiscoveryAsync(Guid familyMemberId, string? mealType = null, string? cuisine = null)
     {
         await using var rankingBoundary = await VotingBoundary.BeginAsync(_dbContext);
         var history = await historicalInterest.CaptureAsync();
         var query = EligibleQueue(familyMemberId);
 
-        if (!string.IsNullOrEmpty(category))
+        if (!string.IsNullOrEmpty(mealType))
         {
-            query = category == "Supper"
-                ? query.Where(r => r.SupperSuitable ?? (r.Category == "Supper" || (r.MealTypes != null && r.MealTypes.Contains("Supper"))))
-                : query.Where(r => r.Category == category);
+            query = mealType == "Supper"
+                ? query.Where(r => r.SupperSuitable ?? (r.MealTypes != null && r.MealTypes.Contains("Supper")))
+                : query.Where(r => r.MealTypes != null && r.MealTypes.Contains(mealType));
         }
 
         if (!string.IsNullOrEmpty(cuisine))

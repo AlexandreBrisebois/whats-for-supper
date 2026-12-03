@@ -884,7 +884,6 @@ public class ManagementServiceTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             ImageCount = 1,
             IsReady = true,
-            Category = "Supper",
             CuisineType = "French-Canadian",
             MealTypes = ["Supper", "Sides"],
             CreatedAt = DateTimeOffset.UtcNow,
@@ -938,10 +937,51 @@ public class ManagementServiceTests : IAsyncLifetime
         Assert.NotNull(restored.MealTypes);
         Assert.Equal(["Supper", "Sides"], restored.MealTypes!);
         Assert.Equal("Legacy Recipe", restored.Name);
-        Assert.Equal("Supper", restored.Category);
         Assert.Equal("[\"orzo\", \"tomato\"]", restored.Ingredients);
         Assert.Equal("https://example.test/legacy", restored.SourceUrl);
         Assert.True(restored.IsVegetarian);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_LegacyCategoryDinnerWithEmptyMealTypes_PopulatesSupperInMealTypes()
+    {
+        var infoRecipeId = Guid.NewGuid();
+        var jsonRecipeId = Guid.NewGuid();
+        var memberId = _factory.DefaultFamilyMemberId;
+
+        var legacyInfo = JsonSerializer.Deserialize<RecipeInfo>($$"""
+            {
+              "id": "{{infoRecipeId}}",
+              "name": "Legacy Info Dinner",
+              "addedBy": "{{memberId}}",
+              "imageCount": 1,
+              "createdAt": "2026-09-25T12:00:00Z",
+              "category": "Dinner",
+              "mealTypes": []
+            }
+            """, JsonDefaults.CamelCase)!;
+        await _recipeStore.WriteInfoAsync(legacyInfo);
+
+        await _recipeStore.WriteInfoAsync(new RecipeInfo
+        {
+            Id = jsonRecipeId,
+            Name = "Legacy Json Dinner",
+            AddedBy = memberId,
+            ImageCount = 1,
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        await _recipeStore.WriteRecipeJsonAsync(jsonRecipeId, """
+            { "name": "Legacy Json Dinner", "category": "Dinner", "recipeIngredient": ["pasta"] }
+            """);
+
+        await _service.RestoreAsync();
+
+        var fromInfo = await _db.Recipes.FindAsync(infoRecipeId);
+        var fromJson = await _db.Recipes.FindAsync(jsonRecipeId);
+        Assert.NotNull(fromInfo);
+        Assert.NotNull(fromJson);
+        Assert.Equal<string>(["Supper"], fromInfo!.MealTypes!);
+        Assert.Equal<string>(["Supper"], fromJson!.MealTypes!);
     }
 
     [Fact]
@@ -955,7 +995,6 @@ public class ManagementServiceTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             ImageCount = 1,
             IsReady = true,
-            Category = "Supper",
             CuisineType = "Greek",
             MealTypes = ["Supper"],
             CreatedAt = DateTimeOffset.UtcNow,
@@ -972,6 +1011,7 @@ public class ManagementServiceTests : IAsyncLifetime
         Assert.DoesNotContain("fop", output, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("balanceSummary", output, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("isHealthyChoice", output, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("\"category\"", output, StringComparison.OrdinalIgnoreCase);
 
         var recipeJson = await _recipeStore.ReadRecipeJsonAsync(recipeId);
         Assert.NotNull(recipeJson);
@@ -1024,7 +1064,6 @@ public class ManagementServiceTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             ImageCount = 1,
             IsReady = true,
-            Category = "Supper",
             CuisineType = "French",
             MealTypes = ["Supper", "Weeknight"],
             IsVegetarian = true,

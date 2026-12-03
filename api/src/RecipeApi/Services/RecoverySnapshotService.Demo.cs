@@ -163,7 +163,6 @@ public partial class RecoverySnapshotService
                     var recipe = new Recipe
                     {
                         SupperSuitable = row["supper_suitable"]?.GetValue<bool>(),
-                        Category = row["category"]?.GetValue<string>(),
                         MealTypes = row["meal_types"]?.Deserialize<string[]>(),
                         RotationHumanOff = row["rotation_human_off"]!.GetValue<bool>()
                     };

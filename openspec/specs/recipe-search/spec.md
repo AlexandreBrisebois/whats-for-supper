@@ -586,7 +586,7 @@ Activating Find similar in Recipes detail SHALL dismiss detail, expand search co
 
 ### Requirement: Rank Similar using source recipe facts with lexical recovery
 
-Similar SHALL use a compatible ready source embedding for candidate retrieval when enabled and available, falling back to a bounded lexical query from source facts if unavailable or failed. Candidate filters and source exclusion SHALL apply before retrieval limits. Ranking SHALL combine source/candidate ingredient, cuisine, category, meal-type, known vegetarian and time similarity with the semantic term; family rating and vote boosts SHALL not apply.
+Similar SHALL use a compatible ready source embedding for candidate retrieval when enabled and available, falling back to a bounded lexical query from source facts if unavailable or failed. Candidate filters and source exclusion SHALL apply before retrieval limits. Ranking SHALL combine source/candidate ingredient, cuisine, meal-type, known vegetarian and time similarity with the semantic term; family rating and vote boosts SHALL not apply.
 
 #### Scenario: Source embedding unavailable
 

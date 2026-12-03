@@ -18,7 +18,6 @@ const makeRecipe = (id: string, hasFamilyInterest = false): DiscoveryRecipe => (
   description: '',
   imageUrl: '',
   totalTime: '',
-  category: '',
   voteCount: hasFamilyInterest ? 1 : 0,
   hasFamilyInterest,
 });

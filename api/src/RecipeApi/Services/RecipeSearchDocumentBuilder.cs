@@ -15,7 +15,7 @@ public interface IRecipeSearchDocumentBuilder
 /// <summary>The single, versioned projection from recipe-owned fields to search content.</summary>
 public sealed class RecipeSearchDocumentBuilder : IRecipeSearchDocumentBuilder
 {
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
 
     public RecipeSearchContent Build(Recipe recipe)
     {
@@ -23,7 +23,6 @@ public sealed class RecipeSearchDocumentBuilder : IRecipeSearchDocumentBuilder
         var mealTypes = NormalizeCollection(recipe.MealTypes ?? []);
         var metadata = new SortedDictionary<string, object?>(StringComparer.Ordinal)
         {
-            ["category"] = Normalize(recipe.Category),
             ["cuisineTypes"] = NormalizeCollection([recipe.CuisineType]),
             ["ingredients"] = ingredients,
             ["mealTypes"] = mealTypes,
@@ -34,7 +33,7 @@ public sealed class RecipeSearchDocumentBuilder : IRecipeSearchDocumentBuilder
         var text = new List<string>();
         Add(text, "Name", recipe.Name); Add(text, "Description", recipe.Description);
         AddMany(text, "Ingredients", ingredients); Add(text, "Notes", recipe.Notes);
-        Add(text, "Category", recipe.Category); Add(text, "Cuisine", recipe.CuisineType);
+        Add(text, "Cuisine", recipe.CuisineType);
         AddMany(text, "Meal types", mealTypes);
         if (recipe.IsVegetarian is bool classifiedVegetarian) text.Add($"Vegetarian: {classifiedVegetarian.ToString().ToLowerInvariant()}.");
         if (metadata["totalTimeMinutes"] is int minutes) text.Add($"Total time minutes: {minutes}.");

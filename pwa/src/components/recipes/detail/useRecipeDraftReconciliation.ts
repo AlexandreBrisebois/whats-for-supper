@@ -32,11 +32,6 @@ export function resolveMealTypes(source: Recipe): UpdateRecipeDto_mealTypes[] {
     return source.mealTypes.filter(Boolean);
   }
 
-  const category = source.category?.trim();
-  if (category && MEAL_TYPE_OPTIONS.includes(category as UpdateRecipeDto_mealTypes)) {
-    return [category as UpdateRecipeDto_mealTypes];
-  }
-
   return ['Supper'];
 }
 

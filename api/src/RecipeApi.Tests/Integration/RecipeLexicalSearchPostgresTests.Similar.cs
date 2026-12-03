@@ -57,14 +57,12 @@ public partial class RecipeLexicalSearchPostgresTests
     {
         var source = await SeedReadyDocumentAsync("Tomato pasta", "[\"tomato\", \"basil\", \"pasta\"]", embedding: UnitVector(0));
         source.CuisineType = "Italian";
-        source.Category = "Dinner";
         source.MealTypes = ["Supper"];
         source.IsVegetarian = true;
         source.TotalTime = "30 min";
         var weak = await SeedReadyDocumentAsync("Closest unrelated", "[\"beef\"]", embedding: UnitVector(0));
         var aligned = await SeedReadyDocumentAsync("Garden pasta", "[\"pasta\", \"basil\", \"tomato\"]", embedding: UnitVector(1));
         aligned.CuisineType = "Italian";
-        aligned.Category = "Dinner";
         aligned.MealTypes = ["Supper"];
         aligned.IsVegetarian = true;
         aligned.TotalTime = "30 min";

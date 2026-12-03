@@ -92,7 +92,6 @@ describe('RecipeDetailSheet', () => {
       description: 'Tomato pasta for weeknights.',
       imageUrl: '/api/recipes/550e8400-e29b-41d4-a716-446655440111/hero',
       totalTime: 'PT30M',
-      category: 'Dinner',
       rating: 2,
       notes: null,
       isDiscoverable: false,
@@ -1320,6 +1319,52 @@ describe('RecipeDetailSheet', () => {
         })
       );
     });
+  });
+
+  it('defaults empty mealTypes to Supper in edit mode without falling back to retired category', async () => {
+    mockGetRecipe.mockResolvedValueOnce({
+      id: '550e8400-e29b-41d4-a716-446655440111',
+      name: 'Shareable Pasta',
+      description: 'Tomato pasta for weeknights.',
+      imageUrl: '/api/recipes/550e8400-e29b-41d4-a716-446655440111/hero',
+      totalTime: 'PT30M',
+      category: 'Lunch',
+      rating: 2,
+      notes: null,
+      isDiscoverable: false,
+      ingredients: ['Pasta', 'Sauce'],
+      sourceType: 'url',
+      canReimport: true,
+      imageCount: 1,
+      finishedDishIndex: 0,
+      sourceUrl: 'https://example.com/shareable-pasta',
+      isReady: true,
+      cuisineType: 'Italian',
+      mealTypes: [],
+    } as any);
+
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        plannerDayLabel={null}
+        onClose={vi.fn()}
+        onUseForDay={vi.fn()}
+        onFindSimilar={vi.fn()}
+      />
+    );
+
+    await screen.findByTestId('recipe-detail-sheet');
+    fireEvent.click(screen.getByTestId('action-gear-menu'));
+    fireEvent.click(await screen.findByTestId('action-edit-recipe'));
+
+    expect(await screen.findByTestId('recipe-edit-meal-type-pill-supper')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByTestId('recipe-edit-meal-type-pill-lunch')).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
   });
 });
 
@@ -2764,7 +2809,6 @@ describe('dated ingredient projection', () => {
       description: 'Tomato pasta for weeknights.',
       imageUrl: '/api/recipes/550e8400-e29b-41d4-a716-446655440111/hero',
       totalTime: 'PT30M',
-      category: 'Dinner',
       rating: 2,
       notes: null,
       isDiscoverable: false,

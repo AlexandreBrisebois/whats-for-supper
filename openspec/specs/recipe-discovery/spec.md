@@ -37,17 +37,17 @@ Discovery initialization SHALL wait for hydrated member state and a selected mem
 
 ### Requirement: Present the Supper queue in server order
 
-The household Discovery page SHALL request category Supper directly, preserve returned queue order on replacement, present its first recipe as the front card and render at most the first four cards.
+The household Discovery page SHALL request meal type `Supper` directly, preserve returned queue order on replacement, present its first recipe as the front card and render at most the first four cards.
 
 #### Scenario: Broader categories returned
 
-- **WHEN** the catalog contains recipes with categories other than Supper
-- **THEN** the page still requests GET `/api/discovery?category=Supper` directly without requesting `/api/discovery/categories`
+- **WHEN** the catalog contains recipes with meal types other than Supper
+- **THEN** the page still requests GET `/api/discovery?mealType=Supper` directly without requesting `/api/discovery/categories`
 
 #### Scenario: Direct Supper queue request
 
 - **WHEN** Discovery loads or refreshes its queue
-- **THEN** the page requests GET `/api/discovery?category=Supper` without requesting `/api/discovery/categories`
+- **THEN** the page requests GET `/api/discovery?mealType=Supper` without requesting `/api/discovery/categories`
 
 #### Scenario: More than four recipes
 
@@ -183,7 +183,7 @@ When a received vote update reaches Discovery and identifies a loaded card, Disc
 
 ### Requirement: Remove absent IDs after an eligible invalidation refresh
 
-After a newer invalidation reaches an initialized nonempty Discovery queue, the page SHALL silently reread its current category and remove loaded IDs absent from a successful response. This local reconciliation SHALL NOT establish that an absent recipe was planned or that assigned recipes are excluded by the server.
+After a newer invalidation reaches an initialized nonempty Discovery queue, the page SHALL silently reread its current meal-type queue and remove loaded IDs absent from a successful response. This local reconciliation SHALL NOT establish that an absent recipe was planned or that assigned recipes are excluded by the server.
 
 #### Scenario: Recipe absent on reread
 
@@ -261,19 +261,24 @@ Discovery recipe vote totals SHALL count stored value-1 votes for that recipe ac
 - **WHEN** one member sequentially replaces a like with pass and persistence succeeds
 - **THEN** the resulting like count decreases by one without adding another pair
 
-### Requirement: Filter API discovery by category and cuisine
+### Requirement: Filter API discovery by meal type and cuisine
 
-GET /api/discovery SHALL accept optional category and cuisine filters. A category of Supper SHALL use explicit supper suitability under recipe-rotation; other nonempty category values and cuisine SHALL use field equality and both supplied filters SHALL apply together before ordered results are returned under data. Omitting both SHALL allow the broader eligible member queue.
+GET `/api/discovery` SHALL accept optional `mealType` and `cuisine` query filters. A `mealType` of `Supper` SHALL use explicit supper suitability under recipe-rotation; other nonempty `mealType` values SHALL match rows whose `mealTypes` array contains that value, `cuisine` SHALL use field equality, and both supplied filters SHALL apply together before ordered results are returned under `data`. Omitting both SHALL allow the broader eligible member queue.
 
 #### Scenario: Combined filters
 
-- **WHEN** category Supper and cuisine Italian are supplied
+- **WHEN** `mealType` `Supper` and `cuisine` `Italian` are supplied
 - **THEN** only eligible unvoted rows supper-suitable and matching Italian cuisine are returned
+
+#### Scenario: Non-Supper meal type filter
+
+- **WHEN** `mealType` `Lunch` is supplied
+- **THEN** only eligible unvoted rows whose `mealTypes` contain `Lunch` are returned
 
 #### Scenario: No matching cuisine
 
 - **WHEN** a nonempty cuisine has no eligible matching rows
-- **THEN** data contains an empty recipe array
+- **THEN** `data` contains an empty recipe array
 
 #### Scenario: Filters omitted
 
@@ -419,7 +424,7 @@ Discovery SHALL exclude matching recipe-backed CalendarEvents in the current dep
 
 ### Requirement: Refresh Discovery after committed selection changes
 
-The proposed interaction contract SHALL remove a newly selected recipe from Discovery after assignment commits through existing invalidation and refetch, without waiting for Dreaming. Queue reads and category counts SHALL use the same plan-membership guard. Stale responses SHALL not override newer selection state. This SHALL NOT recompute cooked cooldown on reads.
+The proposed interaction contract SHALL remove a newly selected recipe from Discovery after assignment commits through existing invalidation and refetch, without waiting for Dreaming. Queue reads and pending member counts SHALL use the same plan-membership guard. Stale responses SHALL not override newer selection state. This SHALL NOT recompute cooked cooldown on reads.
 
 #### Scenario: Card is open during another member's selection
 

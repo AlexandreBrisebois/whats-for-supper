@@ -25,8 +25,7 @@ public sealed class BackfillRecipeCategorizationProcessorTests
                 Id = Guid.NewGuid(),
                 Name = $"Ready Uncategorized {i}",
                 IsReady = true,
-                Category = i % 3 == 0 ? null : "Supper",
-                MealTypes = i % 3 == 0 ? ["Supper"] : i % 3 == 1 ? null : [],
+                MealTypes = i % 2 == 0 ? null : [],
             })
             .OrderBy(r => r.Id)
             .ToList();
@@ -37,7 +36,6 @@ public sealed class BackfillRecipeCategorizationProcessorTests
             Name = "Deleted Uncategorized",
             IsReady = true,
             DeletedAt = DateTimeOffset.UtcNow,
-            Category = null,
             MealTypes = null,
         };
         var notReady = new Recipe
@@ -45,7 +43,6 @@ public sealed class BackfillRecipeCategorizationProcessorTests
             Id = Guid.NewGuid(),
             Name = "Not Ready Uncategorized",
             IsReady = false,
-            Category = null,
             MealTypes = null,
         };
         var alreadyCategorized = new Recipe
@@ -53,7 +50,6 @@ public sealed class BackfillRecipeCategorizationProcessorTests
             Id = Guid.NewGuid(),
             Name = "Already Categorized",
             IsReady = true,
-            Category = "Supper",
             MealTypes = ["Supper"],
         };
 
@@ -108,7 +104,6 @@ public sealed class BackfillRecipeCategorizationProcessorTests
             Id = Guid.NewGuid(),
             Name = "Already Categorized",
             IsReady = true,
-            Category = "Lunch",
             MealTypes = ["Lunch"],
         };
         db.Recipes.Add(categorized);
@@ -134,6 +129,29 @@ public sealed class BackfillRecipeCategorizationProcessorTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_SkipsRecipesWithNonEmptyMealTypes_EvenWhenCategoryIsNull()
+    {
+        await using var db = TestDbContextFactory.Create();
+        db.Recipes.Add(new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Categorized Without Legacy Category",
+            IsReady = true,
+            MealTypes = ["Supper"],
+        });
+        await db.SaveChangesAsync();
+
+        var orchestrator = new RecordingOrchestrator();
+        var processor = new BackfillRecipeCategorizationProcessor(db, orchestrator);
+
+        var metrics = Assert.IsType<CategorizationBackfillMetrics>(
+            await processor.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None));
+        Assert.Equal(0, metrics.UncategorizedRemaining);
+        Assert.Equal(0, metrics.Queued);
+        Assert.Empty(orchestrator.Calls);
+    }
+
+    [Fact]
     public async Task BackfillAndCategorize_ReconcilesDiscoverabilityAndInfo_WithoutModifyingDescription()
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync(
@@ -156,7 +174,6 @@ public sealed class BackfillRecipeCategorizationProcessorTests
             IsDiscoverable = false,
             RotationSource = "Unknown",
             RotationHumanOff = false,
-            Category = null,
             MealTypes = null,
         });
         await db.SaveChangesAsync();
@@ -202,18 +219,20 @@ public sealed class BackfillRecipeCategorizationProcessorTests
 
         var updated = await db.Recipes.FindAsync(recipeId);
         Assert.NotNull(updated);
-        Assert.Equal("Supper", updated!.Category);
+        Assert.Equal(["Supper"], updated!.MealTypes!);
         Assert.Equal(preservedDescription, updated.Description);
         Assert.True(updated.IsDiscoverable);
         Assert.Equal("AI", updated.RotationSource);
 
         var info = await store.ReadInfoAsync(recipeId, CancellationToken.None);
         Assert.NotNull(info);
-        Assert.Equal("Supper", info!.Category);
+        Assert.Equal(["Supper"], info!.MealTypes!);
         Assert.Equal(preservedDescription, info.Description);
         Assert.True(info.IsDiscoverable);
         Assert.Equal(1, info.RotationVersion);
         Assert.Equal("AI", info.RotationSource);
+        using var infoDoc = JsonDocument.Parse(JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
+        Assert.False(infoDoc.RootElement.TryGetProperty("category", out _));
     }
 
     private sealed class RecordingOrchestrator : IWorkflowOrchestrator

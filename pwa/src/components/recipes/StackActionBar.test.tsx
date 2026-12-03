@@ -36,7 +36,6 @@ function makeRecipe(overrides: Partial<RecipeDto> = {}): RecipeDto {
     description: 'A light pasta dish',
     imageUrl: 'https://example.com/pasta.jpg',
     totalTime: 'PT30M',
-    category: 'Dinner',
     isDiscoverable: false,
     rating: 2,
     notes: null,

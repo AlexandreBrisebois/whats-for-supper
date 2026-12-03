@@ -132,7 +132,6 @@ const ORDERED_RECIPES = [
   description: 'Test description',
   imageUrl: '/test.jpg',
   totalTime: 'PT30M',
-  category: 'Supper',
 }));
 
 describe('DiscoveryPage card order', () => {

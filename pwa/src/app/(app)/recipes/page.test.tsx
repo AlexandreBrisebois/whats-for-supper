@@ -291,7 +291,6 @@ function makeRecipeDetail(overrides: Record<string, unknown> = {}) {
     description: 'Comforting soup for busy weeknights.',
     imageUrl: 'https://example.com/chicken-soup.jpg',
     totalTime: '30 min',
-    category: 'Dinner',
     rating: 2,
     notes: 'Family favorite.',
     ingredients: ['Chicken', 'Broth', 'Carrots'],

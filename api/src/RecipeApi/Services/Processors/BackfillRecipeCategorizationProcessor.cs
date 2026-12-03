@@ -19,7 +19,7 @@ public sealed class BackfillRecipeCategorizationProcessor(
         var (cursor, force) = ReadPayload(task.Payload);
         var recipes = await db.Recipes.IgnoreQueryFilters().AsNoTracking()
             .Where(recipe => recipe.DeletedAt == null && recipe.IsReady && (!cursor.HasValue || recipe.Id.CompareTo(cursor.Value) > 0))
-            .Where(recipe => force || recipe.Category == null || recipe.MealTypes == null || recipe.MealTypes.Length == 0)
+            .Where(recipe => force || recipe.MealTypes == null || recipe.MealTypes.Length == 0)
             .OrderBy(recipe => recipe.Id)
             .Take(BatchSize)
             .Select(recipe => recipe.Id)
@@ -81,11 +81,11 @@ public sealed record CategorizationBackfillMetrics(
     {
         var readyRecipes = await db.Recipes.IgnoreQueryFilters().AsNoTracking()
             .Where(recipe => recipe.DeletedAt == null && recipe.IsReady)
-            .Select(recipe => new { recipe.Category, recipe.MealTypes })
+            .Select(recipe => recipe.MealTypes)
             .ToListAsync(ct);
 
-        var uncategorized = readyRecipes.Count(r =>
-            r.Category == null || r.MealTypes == null || r.MealTypes.Length == 0);
+        var uncategorized = readyRecipes.Count(mealTypes =>
+            mealTypes == null || mealTypes.Length == 0);
 
         return new CategorizationBackfillMetrics(readyRecipes.Count, uncategorized);
     }

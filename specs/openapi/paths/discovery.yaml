@@ -26,9 +26,11 @@
       summary: Get recipes for discovery stack
       security: [{ FamilyMemberId: [] }]
       parameters:
-        - name: category
+        - name: mealType
           in: query
           schema: { type: string }
+          description: Optional meal-type filter. A value of Supper filters supper-suitable recipes; other values match mealTypes. Omit to return the broader eligible queue.
+          example: Supper
         - name: cuisine
           in: query
           schema: { type: string }

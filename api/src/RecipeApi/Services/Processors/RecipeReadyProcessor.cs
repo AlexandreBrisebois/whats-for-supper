@@ -117,7 +117,7 @@ public class RecipeReadyProcessor : IWorkflowProcessor
         if (info is null) return;
 
         await using var pdf = await recipeStore.ReadSourcePdfAsync(recipe.Id, ct);
-        info.Category = recipe.Category;
+        info.LegacyCategory = null;
         info.CuisineType = recipe.CuisineType;
         info.MealTypes = recipe.MealTypes;
         info.IsVegetarian = recipe.IsVegetarian;

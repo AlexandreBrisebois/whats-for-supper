@@ -29,11 +29,6 @@ public class CategorizeRecipeProcessor(
         @"(chicken|beef|pork|salmon)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    private static readonly HashSet<string> ValidMealTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Breakfast", "Brunch", "Snack", "Lunch", "Supper", "Sides", "Dessert", "Appetizer", "Beverage"
-    };
-
     private static readonly HashSet<string> EstablishedNonSideMealTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         "Supper", "Lunch", "Breakfast", "Brunch", "Dessert"
@@ -167,7 +162,7 @@ public class CategorizeRecipeProcessor(
                 {
                     foreach (var mt in result.MealTypes)
                     {
-                        var mapped = MapMealType(mt);
+                        var mapped = MealTypeMapping.Normalize(mt);
                         if (mapped != null && !mealTypesList.Contains(mapped))
                         {
                             mealTypesList.Add(mapped);
@@ -182,7 +177,7 @@ public class CategorizeRecipeProcessor(
         }
 
         // 2. Map primary meal type
-        var mappedPrimaryMeal = MapMealType(primaryMeal);
+        var mappedPrimaryMeal = MealTypeMapping.Normalize(primaryMeal);
         var hasEstablishedPrimaryMeal = mappedPrimaryMeal is not null
             && EstablishedNonSideMealTypes.Contains(mappedPrimaryMeal);
 
@@ -192,10 +187,8 @@ public class CategorizeRecipeProcessor(
         var hasProteinKeyword = ProteinRegex.IsMatch(textToSearch);
         var isSides = !hasEstablishedPrimaryMeal && hasSidesKeyword && !hasProteinKeyword;
 
-        string category;
         if (isSides)
         {
-            category = "Sides";
             if (mappedPrimaryMeal is not null && !mealTypesList.Contains(mappedPrimaryMeal))
             {
                 mealTypesList.Add(mappedPrimaryMeal);
@@ -212,7 +205,6 @@ public class CategorizeRecipeProcessor(
             {
                 mealTypesList.Add(resolvedPrimary);
             }
-            category = resolvedPrimary;
         }
 
         var mealTypes = mealTypesList.ToArray();
@@ -231,7 +223,6 @@ public class CategorizeRecipeProcessor(
             }
 
             var previousDiscoverable = tracked.IsDiscoverable;
-            tracked.Category = category;
             tracked.CuisineType = cuisineType;
             tracked.MealTypes = mealTypes;
             // Only a concrete response changes the WFS-owned fact. A failed or malformed
@@ -255,7 +246,6 @@ public class CategorizeRecipeProcessor(
         }
         else
         {
-            recipe.Category = category;
             recipe.CuisineType = cuisineType;
             recipe.MealTypes = mealTypes;
             if (isVegetarian is bool classifiedVegetarian)
@@ -271,8 +261,8 @@ public class CategorizeRecipeProcessor(
         }
 
         logger.LogInformation(
-            "CategorizeRecipe: categorized recipe {RecipeId} (Category: {Category}, CuisineType: {CuisineType}, MealTypes: {MealTypes}, IsDiscoverable: {IsDiscoverable})",
-            recipe.Id, recipe.Category, recipe.CuisineType, string.Join(", ", recipe.MealTypes ?? []), recipe.IsDiscoverable);
+            "CategorizeRecipe: categorized recipe {RecipeId} (CuisineType: {CuisineType}, MealTypes: {MealTypes}, IsDiscoverable: {IsDiscoverable})",
+            recipe.Id, recipe.CuisineType, string.Join(", ", recipe.MealTypes ?? []), recipe.IsDiscoverable);
     }
 
     private async Task SyncRecipeInfoAsync(Recipe recipe, CancellationToken ct)
@@ -288,7 +278,7 @@ public class CategorizeRecipeProcessor(
                 return;
             }
 
-            info.Category = recipe.Category;
+            info.LegacyCategory = null;
             info.CuisineType = recipe.CuisineType;
             info.MealTypes = recipe.MealTypes;
             info.IsVegetarian = recipe.IsVegetarian;
@@ -304,23 +294,5 @@ public class CategorizeRecipeProcessor(
         {
             logger.LogWarning(ex, "CategorizeRecipe: failed to sync recipe.info for {RecipeId}", recipe.Id);
         }
-    }
-
-    private static string? MapMealType(string? mealType)
-    {
-        if (string.IsNullOrWhiteSpace(mealType))
-            return null;
-
-        var clean = mealType.Trim();
-        if (clean.Equals("Dinner", StringComparison.OrdinalIgnoreCase))
-            return "Supper";
-
-        foreach (var valid in ValidMealTypes)
-        {
-            if (valid.Equals(clean, StringComparison.OrdinalIgnoreCase))
-                return valid;
-        }
-
-        return null;
     }
 }

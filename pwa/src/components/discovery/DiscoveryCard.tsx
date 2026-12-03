@@ -18,7 +18,6 @@ interface DiscoveryCardProps {
   isFront: boolean;
   stackIndex: number;
   totalTime: string;
-  category: string;
   cuisineType?: string | null;
   mealTypes?: string[] | null;
   hasFamilyInterest?: boolean;

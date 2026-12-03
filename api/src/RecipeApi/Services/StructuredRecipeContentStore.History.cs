@@ -21,7 +21,7 @@ public sealed partial class StructuredRecipeContentStore
         static string? JsonValue(string? value) => value is null ? null : NormalizeJson(value);
         return new(recipe.Id, recipe.Name, recipe.Description, recipe.Notes, recipe.Rating, recipe.AddedBy,
             recipe.SourceUrl, JsonValue(recipe.Ingredients), JsonValue(recipe.RawMetadata), JsonValue(recipe.StructuredContent),
-            recipe.Servings, recipe.Category, recipe.CuisineType, recipe.MealTypes?.ToArray(), recipe.TotalTime,
+            recipe.Servings, null, recipe.CuisineType, recipe.MealTypes?.ToArray(), recipe.TotalTime,
             recipe.ImageCount, recipe.FinishedDishIndex, recipe.IsSynthesized, recipe.IsReady, recipe.IsDiscoverable,
             recipe.RotationHumanOff, recipe.RotationSource, recipe.CookedSuppressed, recipe.SupperSuitable,
             recipe.IsVegetarian, recipe.DeletedAt, recipe.DeletedBy, recipe.DeleteNote, recipe.LastCookedDate);
@@ -40,7 +40,6 @@ public sealed partial class StructuredRecipeContentStore
         RawMetadata = value.RawMetadata,
         StructuredContent = value.StructuredContent,
         Servings = value.Servings,
-        Category = value.Category,
         CuisineType = value.CuisineType,
         MealTypes = value.MealTypes?.ToArray(),
         TotalTime = value.TotalTime,

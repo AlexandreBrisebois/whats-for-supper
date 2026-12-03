@@ -14,7 +14,6 @@ export const REALISTIC_RECIPES: Record<string, RecipeDto> = {
     description: 'A delicious pork burger with roasted peppers and a honey-mustard carrot salad.',
     imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd',
     totalTime: 'PT40M',
-    category: 'Burgers',
     rating: 4.5,
     isVegetarian: false,
     ingredients: [
@@ -46,7 +45,6 @@ export const REALISTIC_RECIPES: Record<string, RecipeDto> = {
     description: 'Tender chicken marinated in coconut milk and Thai spices.',
     imageUrl: 'https://images.unsplash.com/photo-1524338198850-8a2ff63aaceb',
     totalTime: 'PT27M',
-    category: 'Asian',
     rating: 4.8,
     isVegetarian: false,
     ingredients: [
@@ -74,7 +72,6 @@ export const REALISTIC_RECIPES: Record<string, RecipeDto> = {
     description: 'Classic spaghetti with marinara sauce served alongside toasted garlic bread.',
     imageUrl: 'https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb',
     totalTime: 'PT30M',
-    category: 'Italian',
     rating: 4.7,
     isVegetarian: true,
     ingredients: [

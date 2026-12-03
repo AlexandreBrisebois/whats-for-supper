@@ -8,7 +8,7 @@ namespace RecipeApi.Services;
 internal static class RecipeRotation
 {
     public static bool Suitable(Recipe recipe) => recipe.SupperSuitable ??
-        (recipe.Category == "Supper" || recipe.MealTypes?.Contains("Supper") == true);
+        (recipe.MealTypes?.Contains("Supper") == true);
 
     // Lock before reading: automatic writes cannot replay a stale human or restored state.
     // A row transaction bounds each Dreaming item; completed items survive a later failure.

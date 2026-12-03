@@ -112,7 +112,7 @@ public sealed partial class RecipeSynthesisCanonicalTests
         await categorizeProcessor.ExecuteAsync(categorization, default);
         db.ChangeTracker.Clear();
         var completed = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
-        Assert.Equal("Supper", completed.Category);
+        Assert.Equal<string>(["Supper"], completed.MealTypes!);
         Assert.Equal(saved.StructuredContent, completed.StructuredContent);
 
         var ready = Assert.Single(workflow.Tasks, x => x.ProcessorName == "RecipeReady");

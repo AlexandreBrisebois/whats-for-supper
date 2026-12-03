@@ -227,7 +227,7 @@ Restore SHALL scan retained recipe IDs and skip IDs with neither recipe.info nor
 
 ### Requirement: Merge recipes without replacing unrelated stored state
 
-Restore SHALL add absent recipe IDs or update supported metadata, content, and derived structured portion facts for existing IDs (including soft-deleted rows) from restored `https://schema.org/Recipe` content. Existing deletion markers, attribution, and creation time SHALL remain unchanged. When updating an existing row from a `rotationVersion` 0 `recipe.info` with all-null classification fields, restore SHALL preserve existing non-null classification and rotation state.
+Restore SHALL add absent recipes or update supported metadata, content, and portion facts for existing IDs (including soft-deleted rows) from `https://schema.org/Recipe` content while keeping deletion markers, attribution, and creation time. Legacy metadata with retired `category` and absent `mealTypes` SHALL populate `mealTypes`; `rotationVersion` 0 `recipe.info` with all-null classification SHALL keep existing classification and rotation state.
 
 #### Scenario: Existing recipe
 
@@ -244,9 +244,14 @@ Restore SHALL add absent recipe IDs or update supported metadata, content, and d
 - **WHEN** a database recipe has no loaded disk record
 - **THEN** restore leaves that row in place
 
+#### Scenario: Legacy backup with retired category populates meal types
+
+- **WHEN** a restored recipe has empty or absent `mealTypes` on disk and a valid legacy `category` in `recipe.info` or `recipe.json` (such as `"Dinner"`)
+- **THEN** restore populates `mealTypes` with the mapped meal-type value (`["Supper"]`) without storing a retired category field
+
 #### Scenario: Unbacked-up metadata without classification facts
 
-- **WHEN** an existing database recipe already has persisted classification or rotation state and its loaded `recipe.info` has `rotationVersion` 0 with all-null `category`, `cuisineType`, `mealTypes`, and `isVegetarian`
+- **WHEN** an existing database recipe already has persisted classification or rotation state and its loaded `recipe.info` has `rotationVersion` 0 with all-null `cuisineType`, `mealTypes`, and `isVegetarian` (and no legacy `category` fallback)
 - **THEN** restore preserves the existing database classification, vegetarian flag, and rotation state rather than overwriting them with null or default `Unknown` values
 
 ### Requirement: Read supported legacy recipe content

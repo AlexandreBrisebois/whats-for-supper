@@ -38,9 +38,6 @@ public class RecipeDto
     [JsonPropertyName("sourceUrl")]
     public string? SourceUrl { get; set; }
 
-    [JsonPropertyName("category")]
-    public string? Category { get; set; }
-
     [JsonPropertyName("cuisineType")]
     public string? CuisineType { get; set; }
 

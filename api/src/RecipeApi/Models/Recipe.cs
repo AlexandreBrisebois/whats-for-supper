@@ -70,9 +70,6 @@ public class Recipe
     [Column("is_ready")]
     public bool IsReady { get; set; } = false;
 
-    [Column("category")]
-    public string? Category { get; set; }
-
     [Column("cuisine_type")]
     public string? CuisineType { get; set; }
 

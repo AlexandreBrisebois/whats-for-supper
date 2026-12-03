@@ -98,7 +98,6 @@ public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
         Assert.NotNull(updatedRecipe.MealTypes);
         Assert.Contains("Supper", updatedRecipe.MealTypes); // mapped from Dinner
         Assert.Contains("Lunch", updatedRecipe.MealTypes);
-        Assert.Equal("Supper", updatedRecipe.Category); // mapped from Dinner
         Assert.False(updatedRecipe.IsVegetarian);
 
     }

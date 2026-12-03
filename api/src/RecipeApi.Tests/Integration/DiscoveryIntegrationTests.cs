@@ -87,7 +87,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         {
             Id = recipeId,
             Name = "Test Recipe",
-            Category = "ProteinFoods",
+            MealTypes = ["Supper"],
             IsVegetarian = false
         };
         _db.DiscoveryRecipes.Add(discoveryRecipe);
@@ -119,7 +119,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         {
             Id = recipeId,
             Name = "Test Recipe",
-            Category = "ProteinFoods",
+            MealTypes = ["Supper"],
             IsVegetarian = false
         };
         _db.DiscoveryRecipes.Add(discoveryRecipe);
@@ -144,7 +144,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetDiscoveryStack_WithCategoryAndCuisineParameters_AcceptsBoth()
+    public async Task GetDiscoveryStack_WithMealTypeAndCuisineParameters_AcceptsBoth()
     {
         // Arrange: Create a recipe
         var recipeId = Guid.NewGuid();
@@ -152,15 +152,15 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         {
             Id = recipeId,
             Name = "Test Recipe",
-            Category = "ProteinFoods",
+            MealTypes = ["Supper"],
             IsVegetarian = false
         };
         _db.DiscoveryRecipes.Add(discoveryRecipe);
         await _db.SaveChangesAsync();
 
-        // Act: Call API with both category and cuisine parameters
+        // Act: Call API with both mealType and cuisine parameters
         _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _familyMemberId.ToString());
-        var response = await _client.GetAsync("/api/discovery?category=ProteinFoods&cuisine=Italian");
+        var response = await _client.GetAsync("/api/discovery?mealType=Supper&cuisine=Italian");
 
         // Assert: API accepts both parameters and returns 200
         response.EnsureSuccessStatusCode();
@@ -183,7 +183,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         {
             Id = recipeId,
             Name = "Test Recipe",
-            Category = "ProteinFoods",
+            MealTypes = ["Supper"],
             IsVegetarian = false
         };
         _db.DiscoveryRecipes.Add(discoveryRecipe);
@@ -218,5 +218,26 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
 
         // Assert: API accepts the parameter (contract test)
         response.EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task GetDiscoveryStack_WithMealTypeLunch_FiltersByMealTypes()
+    {
+        var lunchId = Guid.NewGuid();
+        var supperId = Guid.NewGuid();
+        _db.DiscoveryRecipes.AddRange(
+            new DiscoveryRecipe { Id = lunchId, Name = "Lunch Salad", MealTypes = ["Lunch"], SupperSuitable = false },
+            new DiscoveryRecipe { Id = supperId, Name = "Supper Roast", MealTypes = ["Supper"], SupperSuitable = true });
+        await _db.SaveChangesAsync();
+
+        _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _familyMemberId.ToString());
+        var response = await _client.GetAsync("/api/discovery?mealType=Lunch");
+
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var ids = json.RootElement.GetProperty("data").EnumerateArray()
+            .Select(item => item.GetProperty("id").GetGuid())
+            .ToArray();
+        Assert.Equal([lunchId], ids);
     }
 }

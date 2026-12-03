@@ -307,9 +307,24 @@ export async function setupCommonRoutes(
     };
     let gotoItems: any[] = [];
     const browseRecipes = [
-      builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, isReady: true, isDiscoverable: true }),
-      builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, isReady: true, isDiscoverable: false }),
-      builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, isReady: true, isDiscoverable: true }),
+      builders.recipe({
+        id: MOCK_IDS.RECIPE_LASAGNA,
+        isReady: true,
+        isDiscoverable: true,
+        mealTypes: ['Supper'],
+      }),
+      builders.recipe({
+        id: MOCK_IDS.RECIPE_CARBONARA,
+        isReady: true,
+        isDiscoverable: false,
+        mealTypes: ['Supper'],
+      }),
+      builders.recipe({
+        id: MOCK_IDS.RECIPE_CHICKEN,
+        isReady: true,
+        isDiscoverable: true,
+        mealTypes: ['Supper'],
+      }),
     ];
     const searchContinuations = new Map<
       string,
@@ -843,11 +858,38 @@ export async function setupCommonRoutes(
     });
 
     // GET /api/discovery
-    await page.route('**/api/discovery', async (route) => {
+    await page.route('**/api/discovery*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== '/api/discovery' || route.request().method() !== 'GET') {
+        return route.fallback();
+      }
+      const mealType = url.searchParams.get('mealType')?.trim() || null;
+      const cuisine = url.searchParams.get('cuisine')?.trim() || null;
+      const memberId = route.request().headers()['x-family-member-id'] ?? MOCK_IDS.MEMBER_ALEX;
+      const filtered = browseRecipes
+        .map((recipe) => ({ ...recipe, ...recipeUpdates.get(recipe.id!) }))
+        .filter((recipe) => {
+          if (!recipe.isReady || recipe.deletedAt || !recipe.isDiscoverable) return false;
+          if (
+            liveVotes.has(`${recipe.id}:${memberId}`) ||
+            liveVotes.has(`${recipe.id}:${memberId.toLowerCase()}`)
+          ) {
+            return false;
+          }
+          const supperSuitable =
+            (recipe as { supperSuitable?: boolean | null }).supperSuitable ??
+            recipe.mealTypes?.includes('Supper') ??
+            false;
+          if (mealType === 'Supper' && !supperSuitable) return false;
+          if (mealType && mealType !== 'Supper' && !recipe.mealTypes?.includes(mealType as any))
+            return false;
+          if (cuisine && recipe.cuisineType !== cuisine) return false;
+          return true;
+        });
       await fulfill(route, {
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: [] }),
+        body: JSON.stringify({ data: filtered }),
       });
     });
 
@@ -1253,7 +1295,6 @@ export async function setupCommonRoutes(
                 ingredients: recipe.ingredients ?? [],
                 instructions,
                 sourceUrl: recipe.sourceUrl ?? null,
-                category: recipe.category ?? null,
                 cuisineType: recipe.cuisineType ?? null,
                 mealTypes: recipe.mealTypes ?? null,
                 isSynthesized:
@@ -1695,9 +1736,16 @@ export async function setupCommonRoutes(
           imageCount: body.originals.length,
           images: body.originals.map((_, index) => index),
           finishedDishIndex: -1,
-          category: source.category ?? null,
           cuisineType: source.cuisineType ?? null,
-          mealTypes: source.mealTypes ?? null,
+          mealTypes:
+            source.mealTypes && source.mealTypes.length > 0
+              ? source.mealTypes
+              : (() => {
+                  const legacy = source.category?.trim();
+                  if (!legacy) return null;
+                  const normalized = legacy.toLowerCase() === 'dinner' ? 'Supper' : legacy;
+                  return [normalized as any];
+                })(),
           totalTime:
             source.totalTimeMinutes != null && source.totalTimeMinutes > 0
               ? 'PT' + source.totalTimeMinutes + 'M'

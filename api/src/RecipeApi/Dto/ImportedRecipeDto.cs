@@ -41,6 +41,7 @@ public class ImportedRecipeDto
     public string? SourceName { get; set; }
 
     [JsonPropertyName("category")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Category { get; set; }
 
     [JsonPropertyName("cuisineType")]

@@ -48,8 +48,7 @@ export function applyStructuredEditorPatch(
     return invalid();
   const suitable =
     input.mealTypes == null
-      ? (current.supperSuitable ??
-        (current.category === 'Supper' || current.mealTypes?.includes('Supper')))
+      ? (current.supperSuitable ?? Boolean(current.mealTypes?.includes('Supper')))
       : input.mealTypes.length === 0 || input.mealTypes.includes('Supper');
   if (input.isDiscoverable === true && !suitable) return invalid();
   const createdIds: Record<string, string> = {};
@@ -137,7 +136,6 @@ export function applyStructuredEditorPatch(
     if (input.mealTypes) {
       if (input.mealTypes.length && !input.mealTypes.includes('Supper'))
         recipe.isDiscoverable = false;
-      if (!input.mealTypes.length) recipe.category = 'Supper';
     }
     if (semantic) {
       recipe.contentRevision = randomUUID();

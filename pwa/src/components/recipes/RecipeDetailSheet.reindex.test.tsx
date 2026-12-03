@@ -73,7 +73,6 @@ describe('RecipeDetailSheet Reindex (R3)', () => {
       description: 'Bright weeknight pasta.',
       imageUrl: `/api/recipes/${recipeId}/hero`,
       totalTime: 'PT25M',
-      category: 'Supper',
       rating: 3,
       ingredients: ['200 g pasta', '1 lemon'],
       servings: 4,

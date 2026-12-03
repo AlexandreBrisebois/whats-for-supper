@@ -74,7 +74,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         db.FamilyMembers.AddRange(members);
         var recipes = Enumerable.Range(1, 4).Select(i => new Recipe
         {
-            Id = Guid.NewGuid(), Name = $"Supper {i}", Category = "Supper", IsReady = true, IsDiscoverable = true
+            Id = Guid.NewGuid(), Name = $"Supper {i}", MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true
         }).ToArray();
         db.Recipes.AddRange(recipes);
         var monday = new DateOnly(2026, 10, 19);
@@ -327,7 +327,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         var recipes = Enumerable.Range(1, 4).Select(i => new Recipe
         {
             Id = Guid.Parse($"78000000-0000-0000-0000-{i:000000000000}"), Name = $"Live supper {i}",
-            Category = "Supper", IsReady = true, IsDiscoverable = true
+            MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true
         }).ToArray();
         db.Recipes.AddRange(recipes);
         for (var i = 0; i < otherCount; i++)

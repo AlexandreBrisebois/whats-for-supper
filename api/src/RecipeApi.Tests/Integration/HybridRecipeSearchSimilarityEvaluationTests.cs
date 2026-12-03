@@ -36,7 +36,6 @@ public class HybridRecipeSearchSimilarityEvaluationTests
 
     private static RecipeSimilarityInput ToInput(HybridRecipeSearchBaselineFixture.FixtureRecipe recipe) => new(
         recipe.IngredientsJson,
-        recipe.Category,
         recipe.Cuisine,
         recipe.MealTypes,
         null,
