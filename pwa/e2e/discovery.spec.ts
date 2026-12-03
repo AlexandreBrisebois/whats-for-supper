@@ -8,8 +8,6 @@ import {
   mockSseWithVoteUpdated,
 } from './mock-api';
 
-const MOCK_CATEGORIES = ['Italian', 'Asian', 'Mexican'];
-
 const MOCK_STACK = [
   builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Mock Gourmet Discovery' }),
   builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, name: 'Mock Comfort Classic' }),
@@ -35,17 +33,6 @@ test.describe('Discovery Flow', () => {
       ]);
 
     await setupCommonRoutes(page);
-
-    await page.route(
-      (url) => url.pathname.includes('/api/discovery/categories'),
-      async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ data: MOCK_CATEGORIES }),
-        });
-      }
-    );
 
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery'),
@@ -124,10 +111,6 @@ test.describe('Discovery Flow', () => {
     };
     let submittedVotes = 0;
     for (const memberPage of [page, otherPage]) {
-      await memberPage.route(
-        (url) => url.pathname === '/api/discovery/categories',
-        (route) => route.fulfill({ json: { data: ['Supper'] } })
-      );
       await memberPage.route(
         (url) => url.pathname === '/api/discovery',
         (route) => route.fulfill({ json: { data: ORDERED_SIX_RECIPE_STACK } })
@@ -1189,11 +1172,6 @@ test.describe('Pass the phone discovery handoff', () => {
     });
 
     await page.route(
-      (url) => url.pathname === '/api/discovery/categories',
-      (route) => route.fulfill({ json: { data: ['Supper'] } })
-    );
-
-    await page.route(
       (url) => url.pathname === '/api/discovery',
       async (route) => {
         const memberId = route.request().headers()['x-family-member-id'];
@@ -1623,11 +1601,6 @@ test.describe('Quick Votes discovery cadence', () => {
         members.find((m) => m.id?.toLowerCase() === memberId.toLowerCase()) ?? members[0];
       await route.fulfill({ json: { data: member } });
     });
-
-    await page.route(
-      (url) => url.pathname === '/api/discovery/categories',
-      (route) => route.fulfill({ json: { data: ['Supper'] } })
-    );
 
     await page.route(
       (url) => url.pathname === '/api/discovery',

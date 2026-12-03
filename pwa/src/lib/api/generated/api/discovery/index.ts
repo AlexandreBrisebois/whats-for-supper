@@ -12,11 +12,6 @@ import {
 } from '../../models/index';
 // @ts-ignore
 import {
-  CategoriesRequestBuilderRequestsMetadata,
-  type CategoriesRequestBuilder,
-} from './categories/index';
-// @ts-ignore
-import {
   DiscoveryItemRequestBuilderNavigationMetadata,
   type DiscoveryItemRequestBuilder,
 } from './item/index';
@@ -76,10 +71,6 @@ export interface DiscoveryGetResponse extends AdditionalDataHolder, Parsable {
  * Builds and executes requests for operations under /api/discovery
  */
 export interface DiscoveryRequestBuilder extends BaseRequestBuilder<DiscoveryRequestBuilder> {
-  /**
-   * The categories property
-   */
-  get categories(): CategoriesRequestBuilder;
   /**
    * The session property
    */
@@ -153,9 +144,6 @@ export const DiscoveryRequestBuilderNavigationMetadata: Record<
   byId: {
     navigationMetadata: DiscoveryItemRequestBuilderNavigationMetadata,
     pathParametersMappings: ['id'],
-  },
-  categories: {
-    requestsMetadata: CategoriesRequestBuilderRequestsMetadata,
   },
   session: {
     requestsMetadata: SessionRequestBuilderRequestsMetadata,

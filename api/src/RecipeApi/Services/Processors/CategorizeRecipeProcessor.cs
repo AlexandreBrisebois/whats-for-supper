@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using RecipeApi.Data;
+using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Workflow;
 
@@ -13,7 +15,9 @@ public class CategorizeRecipeProcessor(
     IChatClient chatClient,
     ILogger<CategorizeRecipeProcessor> logger,
     VegetarianClassificationPolicy? vegetarianPolicy = null,
-    DemoModeOptions? demoMode = null) : IWorkflowProcessor
+    DemoModeOptions? demoMode = null,
+    IRecipeStore? recipeStore = null,
+    IScheduleEventPublisher? publisher = null) : IWorkflowProcessor
 {
     public string ProcessorName => "CategorizeRecipe";
 
@@ -28,6 +32,11 @@ public class CategorizeRecipeProcessor(
     private static readonly HashSet<string> ValidMealTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         "Breakfast", "Brunch", "Snack", "Lunch", "Supper", "Sides", "Dessert", "Appetizer", "Beverage"
+    };
+
+    private static readonly HashSet<string> EstablishedNonSideMealTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Supper", "Lunch", "Breakfast", "Brunch", "Dessert"
     };
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
@@ -100,7 +109,7 @@ public class CategorizeRecipeProcessor(
         string? primaryMeal = null;
         bool? isVegetarian = null;
 
-        // 1. Call LLM
+        // 1. Call LLM outside the DB row lock
         try
         {
             var prompt = $$"""
@@ -173,23 +182,24 @@ public class CategorizeRecipeProcessor(
         }
 
         // 2. Map primary meal type
-        primaryMeal = MapMealType(primaryMeal) ?? "Supper";
+        var mappedPrimaryMeal = MapMealType(primaryMeal);
+        var hasEstablishedPrimaryMeal = mappedPrimaryMeal is not null
+            && EstablishedNonSideMealTypes.Contains(mappedPrimaryMeal);
 
-        // Ensure primaryMeal is in mealTypes
-        if (!mealTypesList.Contains(primaryMeal))
-        {
-            mealTypesList.Add(primaryMeal);
-        }
-
-        // 3. Apply Sides Heuristic
+        // 3. Apply Sides Heuristic (never override established main/breakfast/brunch/dessert slots)
         var textToSearch = (recipe.Name ?? "") + " " + (recipe.Description ?? "");
         var hasSidesKeyword = SidesRegex.IsMatch(textToSearch);
         var hasProteinKeyword = ProteinRegex.IsMatch(textToSearch);
-        var isSides = hasSidesKeyword && !hasProteinKeyword;
+        var isSides = !hasEstablishedPrimaryMeal && hasSidesKeyword && !hasProteinKeyword;
 
+        string category;
         if (isSides)
         {
-            recipe.Category = "Sides";
+            category = "Sides";
+            if (mappedPrimaryMeal is not null && !mealTypesList.Contains(mappedPrimaryMeal))
+            {
+                mealTypesList.Add(mappedPrimaryMeal);
+            }
             if (!mealTypesList.Contains("Sides"))
             {
                 mealTypesList.Add("Sides");
@@ -197,24 +207,103 @@ public class CategorizeRecipeProcessor(
         }
         else
         {
-            recipe.Category = primaryMeal;
+            var resolvedPrimary = mappedPrimaryMeal ?? "Supper";
+            if (!mealTypesList.Contains(resolvedPrimary))
+            {
+                mealTypesList.Add(resolvedPrimary);
+            }
+            category = resolvedPrimary;
         }
 
-        recipe.CuisineType = cuisineType;
-        recipe.MealTypes = mealTypesList.ToArray();
-        // Only a concrete response changes the WFS-owned fact. A failed or malformed
-        // result must not turn unknown into false or overwrite a valid prior result.
-        if (isVegetarian is bool classifiedVegetarian)
+        var mealTypes = mealTypesList.ToArray();
+        var discoverableChanged = false;
+        var recipeId = recipe.Id;
+
+        if (persist)
         {
-            recipe.IsVegetarian = classifiedVegetarian;
+            await using var transaction = await RecipeRotation.LockAsync(db, recipeId, ct);
+            var tracked = await db.Recipes.SingleOrDefaultAsync(r => r.Id == recipeId, ct);
+            if (tracked is null)
+            {
+                if (transaction is not null) await transaction.CommitAsync(ct);
+                logger.LogWarning("CategorizeRecipe: recipe {RecipeId} vanished before persistence — skipping", recipeId);
+                return;
+            }
+
+            var previousDiscoverable = tracked.IsDiscoverable;
+            tracked.Category = category;
+            tracked.CuisineType = cuisineType;
+            tracked.MealTypes = mealTypes;
+            // Only a concrete response changes the WFS-owned fact. A failed or malformed
+            // result must not turn unknown into false or overwrite a valid prior result.
+            if (isVegetarian is bool classifiedVegetarian)
+            {
+                tracked.IsVegetarian = classifiedVegetarian;
+            }
+            if (tracked.IsReady && !tracked.RotationHumanOff && string.Equals(tracked.RotationSource, "Unknown", StringComparison.Ordinal))
+            {
+                tracked.IsDiscoverable = RecipeRotation.Suitable(tracked) && !tracked.CookedSuppressed;
+                tracked.RotationSource = "AI";
+            }
+            tracked.UpdatedAt = clock.UtcNow;
+
+            await db.SaveChangesAsync(ct);
+            await SyncRecipeInfoAsync(tracked, ct);
+            if (transaction is not null) await transaction.CommitAsync(ct);
+            discoverableChanged = tracked.IsDiscoverable != previousDiscoverable;
+            recipe = tracked;
         }
-        recipe.UpdatedAt = clock.UtcNow;
+        else
+        {
+            recipe.Category = category;
+            recipe.CuisineType = cuisineType;
+            recipe.MealTypes = mealTypes;
+            if (isVegetarian is bool classifiedVegetarian)
+            {
+                recipe.IsVegetarian = classifiedVegetarian;
+            }
+            recipe.UpdatedAt = clock.UtcNow;
+        }
 
-        if (persist) await db.SaveChangesAsync(ct);
+        if (discoverableChanged && publisher is not null)
+        {
+            await publisher.PublishAllSuggestionsInvalidatedAsync();
+        }
 
-        logger.LogInformation("CategorizeRecipe: categorized recipe {RecipeId} (Category: {Category}, CuisineType: {CuisineType}, MealTypes: {MealTypes})",
-            recipe.Id, recipe.Category, recipe.CuisineType, string.Join(", ", recipe.MealTypes));
+        logger.LogInformation(
+            "CategorizeRecipe: categorized recipe {RecipeId} (Category: {Category}, CuisineType: {CuisineType}, MealTypes: {MealTypes}, IsDiscoverable: {IsDiscoverable})",
+            recipe.Id, recipe.Category, recipe.CuisineType, string.Join(", ", recipe.MealTypes ?? []), recipe.IsDiscoverable);
+    }
 
+    private async Task SyncRecipeInfoAsync(Recipe recipe, CancellationToken ct)
+    {
+        if (recipeStore is null) return;
+
+        try
+        {
+            var info = await recipeStore.ReadInfoAsync(recipe.Id, ct);
+            if (info is null)
+            {
+                logger.LogWarning("CategorizeRecipe: recipe.info missing for {RecipeId}; skipping disk metadata sync", recipe.Id);
+                return;
+            }
+
+            info.Category = recipe.Category;
+            info.CuisineType = recipe.CuisineType;
+            info.MealTypes = recipe.MealTypes;
+            info.IsVegetarian = recipe.IsVegetarian;
+            info.IsDiscoverable = recipe.IsDiscoverable;
+            info.RotationVersion = 1;
+            info.RotationHumanOff = recipe.RotationHumanOff;
+            info.RotationSource = recipe.RotationSource;
+            info.CookedSuppressed = recipe.CookedSuppressed;
+            info.SupperSuitable = recipe.SupperSuitable;
+            await recipeStore.WriteInfoAsync(info, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "CategorizeRecipe: failed to sync recipe.info for {RecipeId}", recipe.Id);
+        }
     }
 
     private static string? MapMealType(string? mealType)

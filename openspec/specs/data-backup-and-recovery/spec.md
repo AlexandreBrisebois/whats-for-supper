@@ -227,7 +227,7 @@ Restore SHALL scan retained recipe IDs and skip IDs with neither recipe.info nor
 
 ### Requirement: Merge recipes without replacing unrelated stored state
 
-Restore SHALL add absent recipe IDs or update the supported metadata and content fields of existing IDs (including already-structured recipes and IDs hidden by soft deletion), deriving current structured portion facts from restored `https://schema.org/Recipe` or transitional wrapper content so restored recipes are immediately usable without re-importing. Existing deletion markers, attribution and creation time SHALL remain unchanged during that update.
+Restore SHALL add absent recipe IDs or update supported metadata, content, and derived structured portion facts for existing IDs (including soft-deleted rows) from restored `https://schema.org/Recipe` content. Existing deletion markers, attribution, and creation time SHALL remain unchanged. When updating an existing row from a `rotationVersion` 0 `recipe.info` with all-null classification fields, restore SHALL preserve existing non-null classification and rotation state.
 
 #### Scenario: Existing recipe
 
@@ -243,6 +243,11 @@ Restore SHALL add absent recipe IDs or update the supported metadata and content
 
 - **WHEN** a database recipe has no loaded disk record
 - **THEN** restore leaves that row in place
+
+#### Scenario: Unbacked-up metadata without classification facts
+
+- **WHEN** an existing database recipe already has persisted classification or rotation state and its loaded `recipe.info` has `rotationVersion` 0 with all-null `category`, `cuisineType`, `mealTypes`, and `isVegetarian`
+- **THEN** restore preserves the existing database classification, vegetarian flag, and rotation state rather than overwriting them with null or default `Unknown` values
 
 ### Requirement: Read supported legacy recipe content
 

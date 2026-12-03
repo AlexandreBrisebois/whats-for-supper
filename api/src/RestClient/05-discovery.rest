@@ -8,12 +8,6 @@ GET {{baseUrl}}/api/discovery/session
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
-### READ ONLY — Categories with recipes left to vote on
-GET {{baseUrl}}/api/discovery/categories
-Accept: application/json
-X-Hearth-Secret: {{hearthSecret}}
-X-Family-Member-Id: {{familyMemberId}}
-
 ### READ ONLY — Recipes not voted on yet (optional ?category= or ?cuisine=)
 GET {{baseUrl}}/api/discovery
 Accept: application/json

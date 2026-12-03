@@ -95,7 +95,6 @@ describe('Navigation', () => {
       sessionStatus: 'unknown',
       hasPendingCards: false,
       discoveryStack: [],
-      activeCategory: null,
       pendingCardsAvailable: false,
       handoffTurnCompleted: false,
     } as any);

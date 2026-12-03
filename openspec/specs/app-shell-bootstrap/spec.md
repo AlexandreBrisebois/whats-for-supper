@@ -32,17 +32,17 @@ GET `/api/bootstrap` SHALL require household access and return family members, r
 
 ### Requirement: Expose member discovery availability on voting session snapshots
 
-Every voting session snapshot SHALL include a `pendingDiscoveryMemberIds` list of household member IDs who have at least one eligible unvoted discovery recipe across available categories when the active round phase is `collecting`. It SHALL be empty when the round phase is `unowned` or `converged`.
+Every voting session snapshot SHALL include a `pendingDiscoveryMemberIds` list of household member IDs who have at least one eligible unvoted Supper discovery recipe when the active round phase is `collecting`. It SHALL be empty when the round phase is `unowned` or `converged`.
 
 #### Scenario: Household members differ in remaining discovery cards during collecting round
 
-- **WHEN** the active voting round phase is `collecting`, Maya has unvoted eligible discovery recipes in an available category, and Alex has voted on all eligible recipes
+- **WHEN** the active voting round phase is `collecting`, Maya has unvoted eligible Supper discovery recipes, and Alex has voted on all eligible Supper recipes
 - **THEN** the voting session snapshot includes Maya in `pendingDiscoveryMemberIds` and excludes Alex
 - **AND** switching active member identity or using Pass-the-Phone derives Discovery indicator state immediately without an extra HTTP read
 
 #### Scenario: Round is not collecting or all members exhausted cards
 
-- **WHEN** the round phase is `unowned` or `converged`, or all household members have voted on every eligible discovery recipe
+- **WHEN** the round phase is `unowned` or `converged`, or all household members have voted on every eligible Supper discovery recipe
 - **THEN** the voting session snapshot reports `pendingDiscoveryMemberIds` as empty
 
 ### Requirement: Hydrate app shell stores once per session entry
@@ -53,7 +53,7 @@ The protected app shell SHALL execute one coalesced bootstrap read on initial mo
 
 - **WHEN** an authenticated member loads `/home` directly or after selecting a member
 - **THEN** the browser issues at most one GET `/api/bootstrap` request and one `/api/stream` connection
-- **AND** it issues zero startup requests to `/api/health`, `/api/family`, `/api/feature-flags`, `/api/captures/activity`, `/api/discovery/session`, `/api/discovery/categories`, `/api/goto/active`, or `/api/schedule`
+- **AND** it issues zero startup requests to `/api/health`, `/api/family`, `/api/feature-flags`, `/api/captures/activity`, `/api/discovery/session`, `/api/goto/active`, or `/api/schedule`
 
 #### Scenario: Client-side navigation within the app shell
 

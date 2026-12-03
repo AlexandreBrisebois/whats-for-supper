@@ -1,0 +1,8 @@
+name: categorize-recipe
+parameters:
+  - recipeId
+tasks:
+  - name: categorize_recipe
+    processor: CategorizeRecipe
+    payload:
+      recipeId: "{{ recipeId }}"

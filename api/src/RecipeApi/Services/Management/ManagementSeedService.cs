@@ -10,7 +10,8 @@ internal sealed record LoadedRecipeBatch(
     List<Recipe> RecipesToRestore,
     HashSet<Guid> MissingMemberIds,
     HashSet<Guid> PendingPdfIds,
-    Dictionary<Guid, bool> ExplicitReadiness);
+    Dictionary<Guid, bool> ExplicitReadiness,
+    HashSet<Guid> UnbackedEmptyClassificationIds);
 
 internal sealed class ManagementSeedService(
     RecipeDbContext db,
@@ -29,6 +30,7 @@ internal sealed class ManagementSeedService(
         var recipesToRestore = new List<Recipe>();
         var pendingPdfIds = new HashSet<Guid>();
         var explicitReadiness = new Dictionary<Guid, bool>();
+        var unbackedEmptyClassificationIds = new HashSet<Guid>();
 
         foreach (var recipeId in recipeIds)
         {
@@ -67,6 +69,14 @@ internal sealed class ManagementSeedService(
                             throw new InvalidDataException($"Recipe info for {recipeId} is missing its required current id or name.");
 
                         logger.LogDebug("Loaded recipe.info for {RecipeId}: name={Name}", recipeId, info.Name);
+                        if (info.RotationVersion == 0
+                            && string.IsNullOrWhiteSpace(info.Category)
+                            && string.IsNullOrWhiteSpace(info.CuisineType)
+                            && (info.MealTypes is null || info.MealTypes.Length == 0)
+                            && info.IsVegetarian is null)
+                        {
+                            unbackedEmptyClassificationIds.Add(recipeId);
+                        }
                         if (!Enum.IsDefined(typeof(RecipeRating), info.Rating))
                             info.Rating = RecipeRating.Unknown;
 
@@ -185,7 +195,7 @@ internal sealed class ManagementSeedService(
         }
 
         logger.LogInformation("Recipe loading complete - queued {Count} recipes for restore, missing members: {MissingCount}", recipesToRestore.Count, missingMemberIds.Count);
-        return new LoadedRecipeBatch(recipesToRestore, missingMemberIds, pendingPdfIds, explicitReadiness);
+        return new LoadedRecipeBatch(recipesToRestore, missingMemberIds, pendingPdfIds, explicitReadiness, unbackedEmptyClassificationIds);
     }
 
     public async Task SaveRestoredRecipesAsync(LoadedRecipeBatch batch, SeedResult result, CancellationToken ct)
@@ -222,17 +232,31 @@ internal sealed class ManagementSeedService(
                     existing.ImageCount = recipe.ImageCount;
                     existing.FinishedDishIndex = recipe.FinishedDishIndex;
                     existing.IsSynthesized = recipe.IsSynthesized;
-                    existing.Category = recipe.Category;
-                    existing.IsDiscoverable = recipe.IsDiscoverable;
-                    existing.RotationHumanOff = recipe.RotationHumanOff;
-                    existing.RotationSource = recipe.RotationSource;
-                    existing.CookedSuppressed = recipe.CookedSuppressed;
-                    existing.SupperSuitable = recipe.SupperSuitable;
-                    existing.IsVegetarian = recipe.IsVegetarian;
+                    var preserveExistingClassification =
+                        batch.UnbackedEmptyClassificationIds.Contains(recipe.Id)
+                        && (existing.Category is not null
+                            || existing.CuisineType is not null
+                            || existing.MealTypes is { Length: > 0 }
+                            || existing.IsVegetarian is not null
+                            || existing.IsDiscoverable
+                            || existing.RotationHumanOff
+                            || !string.Equals(existing.RotationSource, "Unknown", StringComparison.Ordinal)
+                            || existing.CookedSuppressed
+                            || existing.SupperSuitable is not null);
+                    if (!preserveExistingClassification)
+                    {
+                        existing.Category = recipe.Category;
+                        existing.IsDiscoverable = recipe.IsDiscoverable;
+                        existing.RotationHumanOff = recipe.RotationHumanOff;
+                        existing.RotationSource = recipe.RotationSource;
+                        existing.CookedSuppressed = recipe.CookedSuppressed;
+                        existing.SupperSuitable = recipe.SupperSuitable;
+                        existing.IsVegetarian = recipe.IsVegetarian;
+                        existing.CuisineType = recipe.CuisineType;
+                        existing.MealTypes = recipe.MealTypes;
+                    }
                     existing.LastCookedDate = recipe.LastCookedDate;
                     existing.SourceUrl = recipe.SourceUrl;
-                    existing.CuisineType = recipe.CuisineType;
-                    existing.MealTypes = recipe.MealTypes;
                     existing.IsReady = batch.ExplicitReadiness.GetValueOrDefault(recipe.Id, !batch.PendingPdfIds.Contains(recipe.Id));
                     if (recipe.DeletedAt.HasValue) existing.DeletedAt = recipe.DeletedAt;
                     existing.UpdatedAt = clock.UtcNow;

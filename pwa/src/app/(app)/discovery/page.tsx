@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { DiscoveryCard } from '@/components/discovery/DiscoveryCard';
 import { PassThePhone } from '@/components/discovery/PassThePhone';
 import { RefreshCcw, Loader2, Sparkles, Star } from 'lucide-react';
-import { getCategories, getDiscoveryStack, submitVote } from '@/lib/api/discovery';
+import { getDiscoveryStack, submitVote } from '@/lib/api/discovery';
 import {
   DEFAULT_QUICK_VOTES_SETTINGS,
   readQuickVotesSettings,
@@ -34,7 +34,7 @@ const PINNED_DISCOVERY_CATEGORY = 'Supper';
 
 export default function DiscoveryPage() {
   const router = useRouter();
-  const { setHasPendingCards, setActiveCategory } = useDiscoveryStore();
+  const { setHasPendingCards } = useDiscoveryStore();
   // Lift state to store — SSE can now update the stack without the page being mounted
   const recipes = useDiscoveryStore((s) => s.discoveryStack);
   const [showNudgeDialog, setShowNudgeDialog] = useState(false);
@@ -73,8 +73,6 @@ export default function DiscoveryPage() {
   const [convergedReturnError, setConvergedReturnError] = useState(false);
   const prevMemberIdRef = useRef<string | null>(selectedFamilyMemberId);
   const memberTurnRef = useRef(0);
-  const categoriesRef = useRef<string[]>([]);
-  const categoryIndexRef = useRef(0);
   const fetchGenerationRef = useRef(0);
   // Tracks the last fillTheGapVersion we already handled (prevents double-refetch
   // when recipes.length dep re-fires the effect after the stack loads).
@@ -88,47 +86,22 @@ export default function DiscoveryPage() {
   const [showJustPlannedBadge, setShowJustPlannedBadge] = useState(false);
   const justPlannedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const fetchCategories = useCallback(async () => {
+  const fetchSupperStack = useCallback(async () => {
     const generation = ++fetchGenerationRef.current;
     setIsLoading(true);
     try {
-      const cats = await getCategories();
+      const stack = await getDiscoveryStack(PINNED_DISCOVERY_CATEGORY);
       if (generation !== fetchGenerationRef.current) return;
-      const resolvedCategories = PINNED_DISCOVERY_CATEGORY ? [PINNED_DISCOVERY_CATEGORY] : cats;
-      categoriesRef.current = resolvedCategories;
-      categoryIndexRef.current = 0;
-
-      let foundNonEmpty = false;
-      for (let i = 0; i < resolvedCategories.length; i++) {
-        const categoryToLoad = resolvedCategories[i];
-        if (!categoryToLoad) continue;
-        const stack = await getDiscoveryStack(categoryToLoad);
-        if (generation !== fetchGenerationRef.current) return;
-        if (stack.length > 0) {
-          setActiveCategory(categoryToLoad);
-          categoryIndexRef.current = i;
-          useDiscoveryStore
-            .getState()
-            .setStack(
-              stack.map((r) => ({ ...r, imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`) }))
-            );
-          stackIsLoadedRef.current = true;
-          foundNonEmpty = true;
-          break;
-        }
-      }
-      if (!foundNonEmpty) {
-        setActiveCategory(null);
-        categoryIndexRef.current = 0;
-        useDiscoveryStore.getState().setStack([]);
-        stackIsLoadedRef.current = true;
-      }
+      useDiscoveryStore
+        .getState()
+        .setStack(stack.map((r) => ({ ...r, imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`) })));
+      stackIsLoadedRef.current = true;
     } catch (error) {
       console.error('Failed to fetch discovery data', error);
     } finally {
       if (generation === fetchGenerationRef.current) setIsLoading(false);
     }
-  }, [setActiveCategory]);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -170,56 +143,14 @@ export default function DiscoveryPage() {
     const generation = ++fetchGenerationRef.current;
     const initialize = async () => {
       try {
-        const cats = await getCategories();
+        const stack = await getDiscoveryStack(PINNED_DISCOVERY_CATEGORY);
         if (ignore || generation !== fetchGenerationRef.current) return;
-        const resolvedCategories = PINNED_DISCOVERY_CATEGORY ? [PINNED_DISCOVERY_CATEGORY] : cats;
-        categoriesRef.current = resolvedCategories;
-
-        // Nudge priority: read activeCategory from store at call-time (not from
-        // the closure dep) so we don't re-trigger this effect when we set it below.
-        const firstCategory = resolvedCategories[0];
-        if (!firstCategory) {
-          if (!ignore) {
-            setActiveCategory(null);
-            categoryIndexRef.current = 0;
-            useDiscoveryStore.getState().setStack([]);
-            stackIsLoadedRef.current = true;
-          }
-        } else {
-          const storedCategory = useDiscoveryStore.getState().activeCategory;
-          const targetCategory = storedCategory ?? firstCategory;
-          const index = resolvedCategories.indexOf(targetCategory);
-          const resolvedIndex = index !== -1 ? index : 0;
-
-          // Wrap-around scan: start from resolvedIndex, cycle through all
-          // categories so earlier ones aren't skipped if a nudge pointed mid-list.
-          let foundNonEmpty = false;
-          for (let i = 0; i < resolvedCategories.length && !ignore; i++) {
-            const tryIndex = (resolvedIndex + i) % resolvedCategories.length;
-            const categoryToLoad = resolvedCategories[tryIndex];
-            if (!categoryToLoad) continue;
-            const stack = await getDiscoveryStack(categoryToLoad);
-            if (ignore || generation !== fetchGenerationRef.current) return;
-            if (stack.length > 0) {
-              categoryIndexRef.current = tryIndex;
-              setActiveCategory(categoryToLoad);
-              useDiscoveryStore
-                .getState()
-                .setStack(
-                  stack.map((r) => ({ ...r, imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`) }))
-                );
-              stackIsLoadedRef.current = true;
-              foundNonEmpty = true;
-              break;
-            }
-          }
-          if (!foundNonEmpty && !ignore) {
-            setActiveCategory(null);
-            categoryIndexRef.current = 0;
-            useDiscoveryStore.getState().setStack([]);
-            stackIsLoadedRef.current = true;
-          }
-        }
+        useDiscoveryStore
+          .getState()
+          .setStack(
+            stack.map((r) => ({ ...r, imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`) }))
+          );
+        stackIsLoadedRef.current = true;
       } catch (error) {
         console.error('Initial discovery fetch failed', error);
       } finally {
@@ -236,10 +167,7 @@ export default function DiscoveryPage() {
       ignore = true;
       fetchGenerationRef.current = generation + 1;
     };
-    // activeCategory is intentionally NOT a dep — we read it from the store at call-time
-    // inside initialize() to avoid re-triggering this effect when we call setActiveCategory.
-    // A separate effect below handles nudge-driven category switches.
-  }, [_hasHydrated, selectedFamilyMemberId, setActiveCategory, refreshSession]);
+  }, [_hasHydrated, selectedFamilyMemberId, refreshSession]);
 
   // Sync pending cards status to store
   useEffect(() => {
@@ -247,117 +175,70 @@ export default function DiscoveryPage() {
     return () => setHasPendingCards(false);
   }, [recipes.length, setHasPendingCards, converged]);
 
-  const loadNextCategory = useCallback(async () => {
-    const generation = ++fetchGenerationRef.current;
-    const cats = categoriesRef.current;
-    const startIndex = categoryIndexRef.current;
-
-    setIsLoading(true);
-    try {
-      // Wrap-around scan: try every other category before declaring exhaustion.
-      // cats.length - 1 iterations skips the current index (already exhausted).
-      for (let i = 1; i < cats.length; i++) {
-        const nextIndex = (startIndex + i) % cats.length;
-        const nextCategory = cats[nextIndex];
-        if (!nextCategory) continue;
-        const stack = await getDiscoveryStack(nextCategory);
-        if (generation !== fetchGenerationRef.current) return;
-        if (stack.length > 0) {
-          const mappedStack = stack.map((r) => ({
-            ...r,
-            imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`),
-          }));
-          useDiscoveryStore.getState().setStack(mappedStack);
-          categoryIndexRef.current = nextIndex;
-          setActiveCategory(nextCategory);
-          return;
-        }
-      }
-      // All categories exhausted → show empty state
-      setActiveCategory(null);
-      categoryIndexRef.current = 0;
-      useDiscoveryStore.getState().setStack([]);
-    } catch (error) {
-      console.error('Failed to fetch next category stack', error);
-    } finally {
-      if (generation === fetchGenerationRef.current) setIsLoading(false);
-    }
-  }, [setActiveCategory]);
-
   /**
-   * Silent refetch of the current category stack triggered by fill-the-gap
+   * Silent refetch of the Supper discovery stack triggered by fill-the-gap
    * invalidation SSE events. Diffs IDs against the current discoveryStack and
    * reconciles recipes removed or restored by planning, history and rotation changes.
    * Does NOT flash a loading state — existing cards stay visible until the diff
    * is applied.
-   *
-   * Uses refs for categories/index so it never needs to be recreated and avoids
-   * stale closure issues.
    */
   const voteRevisionRef = useRef(0);
   const pendingVotesRef = useRef(new Set<string>());
 
-  const refetchCurrentCategory = useCallback(
-    async function refreshCurrentCategory(plannedChange = false): Promise<void> {
-      const voteRevision = voteRevisionRef.current;
-      const generation = ++fetchGenerationRef.current;
-      const cats = categoriesRef.current;
-      const idx = categoryIndexRef.current;
-      const currentCategory = cats[idx];
-      if (!currentCategory) return;
-      try {
-        const rawStack = await getDiscoveryStack(currentCategory);
-        if (generation !== fetchGenerationRef.current) return;
-        if (voteRevision !== voteRevisionRef.current) {
-          void refreshCurrentCategory(plannedChange);
-          return;
-        }
-        const freshStack = rawStack
-          .filter((r) => !pendingVotesRef.current.has(r.id))
-          .map((r) => ({
-            ...r,
-            imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`),
-          }));
-
-        const freshIds = new Set(freshStack.map((r) => r.id));
-        const currentStack = useDiscoveryStore.getState().discoveryStack;
-
-        // Determine which IDs were removed and whether any were in the visible top 4
-        const visibleTop4Ids = new Set(currentStack.slice(0, 4).map((r) => r.id));
-        let removedFromVisible = false;
-
-        for (const recipe of currentStack) {
-          if (!freshIds.has(recipe.id)) {
-            if (visibleTop4Ids.has(recipe.id)) {
-              removedFromVisible = true;
-            }
-            useDiscoveryStore.getState().removeFromStack(recipe.id);
-          }
-        }
-
-        // A successful reconciliation can also restore cards or change historical ties.
-        useDiscoveryStore.getState().setStack(freshStack);
-
-        // If SSE-driven removals emptied the category, advance to the next one
-        if (useDiscoveryStore.getState().discoveryStack.length === 0) {
-          loadNextCategory();
-          return;
-        }
-
-        // Show micro-badge if any visible card was removed
-        if (removedFromVisible && plannedChange) {
-          setShowJustPlannedBadge(true);
-          if (justPlannedTimerRef.current) clearTimeout(justPlannedTimerRef.current);
-          justPlannedTimerRef.current = setTimeout(() => {
-            setShowJustPlannedBadge(false);
-          }, 2000);
-        }
-      } catch (error) {
-        console.error('Silent refetch of discovery category failed', error);
+  const refetchSupperStack = useCallback(async function refreshSupperStack(
+    plannedChange = false
+  ): Promise<void> {
+    const voteRevision = voteRevisionRef.current;
+    const generation = ++fetchGenerationRef.current;
+    try {
+      const rawStack = await getDiscoveryStack(PINNED_DISCOVERY_CATEGORY);
+      if (generation !== fetchGenerationRef.current) return;
+      if (voteRevision !== voteRevisionRef.current) {
+        void refreshSupperStack(plannedChange);
+        return;
       }
-    },
-    [loadNextCategory]
-  ); // loadNextCategory is stable (ref-based)
+      const freshStack = rawStack
+        .filter((r) => !pendingVotesRef.current.has(r.id))
+        .map((r) => ({
+          ...r,
+          imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`),
+        }));
+
+      const freshIds = new Set(freshStack.map((r) => r.id));
+      const currentStack = useDiscoveryStore.getState().discoveryStack;
+
+      // Determine which IDs were removed and whether any were in the visible top 4
+      const visibleTop4Ids = new Set(currentStack.slice(0, 4).map((r) => r.id));
+      let removedFromVisible = false;
+
+      for (const recipe of currentStack) {
+        if (!freshIds.has(recipe.id)) {
+          if (visibleTop4Ids.has(recipe.id)) {
+            removedFromVisible = true;
+          }
+          useDiscoveryStore.getState().removeFromStack(recipe.id);
+        }
+      }
+
+      // A successful reconciliation can also restore cards or change historical ties.
+      useDiscoveryStore.getState().setStack(freshStack);
+
+      if (freshStack.length === 0) {
+        return;
+      }
+
+      // Show micro-badge if any visible card was removed
+      if (removedFromVisible && plannedChange) {
+        setShowJustPlannedBadge(true);
+        if (justPlannedTimerRef.current) clearTimeout(justPlannedTimerRef.current);
+        justPlannedTimerRef.current = setTimeout(() => {
+          setShowJustPlannedBadge(false);
+        }, 2000);
+      }
+    } catch (error) {
+      console.error('Silent refetch of discovery stack failed', error);
+    }
+  }, []);
 
   // Subscribe to fill-the-gap invalidation signal from SSE.
   // recipes.length is included so the effect re-fires once the stack loads,
@@ -372,8 +253,8 @@ export default function DiscoveryPage() {
     const plannedChange = globalVersion === lastHandledAllSuggestionsVersionRef.current;
     lastHandledAllSuggestionsVersionRef.current = globalVersion;
     lastHandledFillTheGapVersionRef.current = fillTheGapVersion;
-    refetchCurrentCategory(plannedChange);
-  }, [fillTheGapVersion, refetchCurrentCategory, recipes.length]);
+    refetchSupperStack(plannedChange);
+  }, [fillTheGapVersion, refetchSupperStack, recipes.length]);
 
   // Cleanup timer on unmount
   useEffect(() => {
@@ -420,14 +301,13 @@ export default function DiscoveryPage() {
         console.error('Failed to submit like vote', error);
         void refreshSession();
         if (turnAtVote === memberTurnRef.current && !isHandoffSettling()) {
-          refetchCurrentCategory();
+          refetchSupperStack();
         }
       });
     trackPendingVote(votePromise);
 
-    if (updatedRecipes.length === 0) {
-      loadNextCategory();
-    } else if (
+    if (
+      updatedRecipes.length > 0 &&
       quickVotes.enabled &&
       nextLikesThisTurn >= quickVotes.targetLikes &&
       useDiscoveryStore.getState().session?.phase !== 'converged'
@@ -464,14 +344,10 @@ export default function DiscoveryPage() {
         console.error('Failed to submit dislike vote', error);
         void refreshSession();
         if (turnAtVote === memberTurnRef.current && !isHandoffSettling()) {
-          refetchCurrentCategory();
+          refetchSupperStack();
         }
       });
     trackPendingVote(votePromise);
-
-    if (updatedRecipes.length === 0) {
-      loadNextCategory();
-    }
   };
 
   const otherMembers = useMemo(() => {
@@ -901,7 +777,7 @@ export default function DiscoveryPage() {
           {recipes.length === 0 ? (
             <button
               type="button"
-              onClick={fetchCategories}
+              onClick={fetchSupperStack}
               data-testid="refresh-button"
               aria-label="Refresh recipe suggestions"
               className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-ink-muted shadow-sm border border-chrome-line hover:bg-charcoal-50 active:rotate-180 transition-transform duration-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"

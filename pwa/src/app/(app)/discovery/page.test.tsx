@@ -14,7 +14,6 @@ import {
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
-  getCategories: vi.fn(),
   getDiscoveryStack: vi.fn(),
   submitVote: vi.fn(),
   getVotingSession: vi.fn(),
@@ -64,7 +63,6 @@ vi.mock('@/hooks/useFamily', () => ({
 }));
 
 vi.mock('@/lib/api/discovery', () => ({
-  getCategories: (...args: unknown[]) => mocks.getCategories(...args),
   getDiscoveryStack: (...args: unknown[]) => mocks.getDiscoveryStack(...args),
   submitVote: (...args: unknown[]) => mocks.submitVote(...args),
   getVotingSession: (...args: unknown[]) => mocks.getVotingSession(...args),
@@ -154,7 +152,6 @@ describe('DiscoveryPage card order', () => {
       { id: MOCK_IDS.MEMBER_TEST, name: 'Sam' },
     ];
     usePlannerStore.setState({ activeTab: 'grocery' });
-    mocks.getCategories.mockReset();
     mocks.getDiscoveryStack.mockReset();
     mocks.submitVote.mockReset();
     mocks.readQuickVotesSettings.mockReset().mockResolvedValue({ enabled: false, targetLikes: 16 });
@@ -169,7 +166,6 @@ describe('DiscoveryPage card order', () => {
       candidateCount: null,
       smartDefaults: null,
     });
-    mocks.getCategories.mockResolvedValue(['Supper']);
     mocks.getDiscoveryStack.mockResolvedValue(ORDERED_RECIPES);
     mocks.submitVote.mockResolvedValue(undefined);
     mocks.getVotingLink.mockResolvedValue('http://example.com/discovery');
@@ -177,7 +173,6 @@ describe('DiscoveryPage card order', () => {
       session: null,
       sessionStatus: 'unknown',
       discoveryStack: [],
-      activeCategory: null,
       hasPendingCards: false,
       fillTheGapVersion: 0,
       allSuggestionsVersion: 0,
@@ -231,10 +226,9 @@ describe('DiscoveryPage card order', () => {
   });
 
   it('restores cards into an empty stack after global rotation invalidation', async () => {
-    mocks.getCategories.mockResolvedValue([]);
     mocks.getDiscoveryStack.mockResolvedValue([]);
     render(<DiscoveryPage />);
-    await waitFor(() => expect(mocks.getDiscoveryStack).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.getDiscoveryStack).toHaveBeenCalledWith('Supper'));
     mocks.getDiscoveryStack.mockResolvedValue(ORDERED_RECIPES);
     await act(async () => useDiscoveryStore.getState().invalidateAllSuggestions());
     await screen.findByText('Oldest ranked recipe');
@@ -685,7 +679,6 @@ describe('DiscoveryPage Quick Votes', () => {
       hasPendingCards: false,
       pendingCardsAvailable: false,
       discoveryStack: [],
-      activeCategory: null,
       fillTheGapVersion: 0,
       allSuggestionsVersion: 0,
       fillTheGapVersions: {},
@@ -699,7 +692,6 @@ describe('DiscoveryPage Quick Votes', () => {
       { id: MOCK_IDS.MEMBER_JORDAN, name: 'Jordan' },
       { id: MOCK_IDS.MEMBER_TEST, name: 'Sam' },
     ];
-    mocks.getCategories.mockReset().mockResolvedValue(['Supper']);
     mocks.getDiscoveryStack.mockReset().mockResolvedValue(ORDERED_RECIPES);
     mocks.submitVote.mockReset().mockResolvedValue(undefined);
     mocks.getVotingSession.mockReset().mockResolvedValue(collectingSession);
@@ -885,31 +877,67 @@ describe('DiscoveryPage SSE session hydration hygiene', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    clearHandoffLock();
+    setPassThePhoneEnabled(false);
     mocks.familyState.selectedFamilyMemberId = MOCK_IDS.MEMBER_ALEX;
     mocks.familyState._hasHydrated = true;
-    mocks.getCategories.mockResolvedValue(['Supper']);
+    mocks.selectFamilyMember.mockImplementation(async (id: string) => {
+      mocks.familyState.selectedFamilyMemberId = id;
+    });
     mocks.getDiscoveryStack.mockResolvedValue(ORDERED_RECIPES);
     mocks.submitVote.mockResolvedValue(undefined);
     mocks.readQuickVotesSettings.mockResolvedValue({ enabled: false, targetLikes: 16 });
     mocks.getVotingSession.mockResolvedValue(collectingSession);
   });
 
-  it('preserves getCategories while skipping mount and post-vote refreshSession when SSE isConnected is true and session is hydrated', async () => {
+  it('loads Supper queue directly on mount, member switch, Pass-the-Phone, SSE invalidation, and refresh while skipping redundant refreshSession when SSE is connected', async () => {
+    setPassThePhoneEnabled(true);
     useDiscoveryStore.setState({
       session: collectingSession as any,
       sessionStatus: 'ready',
       isConnected: true,
     } as any);
 
-    render(<DiscoveryPage />);
+    const view = render(<DiscoveryPage />);
     await screen.findByText('Oldest ranked recipe');
 
-    expect(mocks.getCategories).toHaveBeenCalledTimes(1);
+    expect(mocks.getDiscoveryStack).toHaveBeenCalledTimes(1);
+    expect(mocks.getDiscoveryStack).toHaveBeenLastCalledWith('Supper');
     expect(mocks.getVotingSession).not.toHaveBeenCalled();
 
+    // Post-vote skips refreshSession while connected
     fireEvent.click(screen.getByTestId('like-button'));
     await waitFor(() => expect(mocks.submitVote).toHaveBeenCalledTimes(1));
     expect(mocks.getVotingSession).not.toHaveBeenCalled();
+
+    // SSE invalidation refetches Supper stack directly
+    await act(async () => useDiscoveryStore.getState().invalidateFillTheGap(0));
+    await waitFor(() => expect(mocks.getDiscoveryStack).toHaveBeenCalledTimes(2));
+    expect(mocks.getDiscoveryStack).toHaveBeenLastCalledWith('Supper');
+
+    // Member switch refetches Supper stack directly
+    mocks.familyState.selectedFamilyMemberId = MOCK_IDS.MEMBER_JORDAN;
+    view.rerender(<DiscoveryPage />);
+    await waitFor(() => expect(mocks.getDiscoveryStack).toHaveBeenCalledTimes(3));
+    expect(mocks.getDiscoveryStack).toHaveBeenLastCalledWith('Supper');
+
+    // Empty stack -> Refresh button calls getDiscoveryStack('Supper') directly
+    mocks.getDiscoveryStack.mockResolvedValue([]);
+    await act(async () => useDiscoveryStore.getState().setStack([]));
+    await screen.findByTestId('discovery-empty-state');
+    fireEvent.click(screen.getByTestId('refresh-button'));
+    await waitFor(() => expect(mocks.getDiscoveryStack).toHaveBeenCalledTimes(4));
+    expect(mocks.getDiscoveryStack).toHaveBeenLastCalledWith('Supper');
+
+    // Pass-the-Phone handoff reloads Supper stack directly for the target member
+    fireEvent.click(screen.getByTestId('discovery-pass-the-phone'));
+    fireEvent.click(screen.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_ALEX}`));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('discovery-handoff-confirm'));
+    });
+    view.rerender(<DiscoveryPage />);
+    await waitFor(() => expect(mocks.getDiscoveryStack).toHaveBeenCalledTimes(5));
+    expect(mocks.getDiscoveryStack).toHaveBeenLastCalledWith('Supper');
   });
 
   it('falls back to refreshSession on disconnected stream or failed vote even when session is hydrated', async () => {

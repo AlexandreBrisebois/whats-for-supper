@@ -15,17 +15,6 @@ public class DiscoveryController(DiscoveryService discoveryService, VotingSessio
     public async Task<IActionResult> GetSession(CancellationToken cancellationToken)
         => Ok(await votingSession.ReadAsync(cancellationToken));
 
-    [HttpGet("categories")]
-    public async Task<IActionResult> GetCategories(
-        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId)
-    {
-        if (familyMemberId is null)
-            return BadRequest(new { message = "X-Family-Member-Id header is required." });
-
-        var categories = await _discoveryService.GetAvailableCategoriesAsync(familyMemberId.Value);
-        return Ok(categories);
-    }
-
     [HttpGet]
     public async Task<IActionResult> GetDiscoveryStack(
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,

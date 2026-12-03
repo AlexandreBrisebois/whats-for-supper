@@ -70,6 +70,15 @@ public sealed class BootstrapPostgresTests : IAsyncLifetime, IDisposable
     {
         var expectedGeneration = Guid.NewGuid();
         var maya = new FamilyMember { Id = Guid.NewGuid(), Name = "Maya" };
+        var supperRecipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Postgres Supper",
+            Category = "Supper",
+            SupperSuitable = true,
+            IsDiscoverable = true,
+            IsReady = true,
+        };
         var lunchRecipe = new Recipe
         {
             Id = Guid.NewGuid(),
@@ -89,13 +98,13 @@ public sealed class BootstrapPostgresTests : IAsyncLifetime, IDisposable
                 SnapshotId = Guid.NewGuid(),
             });
             db.FamilyMembers.Add(maya);
-            db.Recipes.Add(lunchRecipe);
+            db.Recipes.AddRange(supperRecipe, lunchRecipe);
             await db.SaveChangesAsync();
 
-            // Alex votes on the Lunch recipe; Maya does not.
+            // Alex votes on the Supper recipe (and leaves Lunch unvoted); Maya votes on neither.
             db.RecipeVotes.Add(new RecipeVote
             {
-                RecipeId = lunchRecipe.Id,
+                RecipeId = supperRecipe.Id,
                 FamilyMemberId = _app.DefaultFamilyMemberId,
                 Vote = VoteType.Dislike,
             });

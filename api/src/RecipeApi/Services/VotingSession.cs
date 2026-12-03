@@ -116,9 +116,7 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
             .ToListAsync(cancellationToken);
 
         var eligibleRecipeIds = eligibleRecipes
-            .Where(r =>
-                (r.Category != null && r.Category != "Supper")
-                || (r.SupperSuitable ?? (r.Category == "Supper" || (r.MealTypes != null && r.MealTypes.Contains("Supper")))))
+            .Where(r => r.SupperSuitable ?? (r.Category == "Supper" || (r.MealTypes != null && r.MealTypes.Contains("Supper"))))
             .Select(r => r.Id)
             .ToList();
 

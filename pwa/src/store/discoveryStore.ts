@@ -59,12 +59,6 @@ interface DiscoveryState {
   /** Removes a recipe from the stack by ID. Called after fill-the-gap refetch diff. */
   removeFromStack: (recipeId: string) => void;
 
-  /**
-   * The current active category filter. Set by the Discovery page or by
-   * a discovery_nudge SSE event. When null, the first available category is used.
-   */
-  activeCategory: string | null;
-  setActiveCategory: (category: string | null) => void;
   handoffTurnCompleted: boolean;
   setHandoffTurnCompleted: (completed: boolean) => void;
 }
@@ -225,8 +219,6 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
     }));
   },
 
-  activeCategory: null,
-  setActiveCategory: (category) => set({ activeCategory: category }),
   handoffTurnCompleted: false,
   setHandoffTurnCompleted: (completed) => set({ handoffTurnCompleted: completed }),
 }));

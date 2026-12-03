@@ -50,7 +50,6 @@ beforeEach(() => {
     fillTheGapVersion: 0,
     fillTheGapVersions: {},
     discoveryStack: [],
-    activeCategory: null,
   });
 });
 
@@ -221,20 +220,11 @@ describe('discoveryStore — removeFromStack', () => {
   });
 });
 
-describe('discoveryStore — activeCategory', () => {
-  it('starts null', () => {
-    expect(useDiscoveryStore.getState().activeCategory).toBe(null);
-  });
-
-  it('setActiveCategory updates the value', () => {
-    useDiscoveryStore.getState().setActiveCategory('ProteinFoods');
-    expect(useDiscoveryStore.getState().activeCategory).toBe('ProteinFoods');
-  });
-
-  it('can be set to null', () => {
-    useDiscoveryStore.getState().setActiveCategory('ProteinFoods');
-    useDiscoveryStore.getState().setActiveCategory(null);
-    expect(useDiscoveryStore.getState().activeCategory).toBe(null);
+describe('discoveryStore — removes category cycling state', () => {
+  it('does not expose activeCategory or setActiveCategory', () => {
+    const state = useDiscoveryStore.getState() as unknown as Record<string, unknown>;
+    expect('activeCategory' in state).toBe(false);
+    expect('setActiveCategory' in state).toBe(false);
   });
 });
 

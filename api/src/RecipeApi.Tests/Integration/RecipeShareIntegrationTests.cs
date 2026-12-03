@@ -421,6 +421,45 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         Assert.Equal(RecipeRating.Love, recipe.Rating);
     }
 
+    [Fact]
+    public async Task ImportBundle_WithoutCategoryOrMealTypes_QueuesCategorizeRecipeWorkflow()
+    {
+        using var request = BuildBundleRequest(
+            new
+            {
+                version = "1.0",
+                recipe = new
+                {
+                    name = "Uncategorized Shared Soup",
+                    ingredients = new[] { "2 carrots", "1 L broth" },
+                    instructions = new[]
+                    {
+                        new { name = "Instructions", itemListElement = new[] { new { text = "Simmer" } } }
+                    },
+                    isSynthesized = false,
+                },
+                info = new
+                {
+                    exportedAtUtc = "2026-05-14T16:00:00Z",
+                    bundleSource = "wfs-share",
+                },
+                hero = (object?)null,
+                originals = Array.Empty<object>(),
+            });
+
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var recipeId = doc.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var workflow = Assert.Single(db.WorkflowInstances.Where(i => i.WorkflowId == "categorize-recipe"));
+        using var parameters = JsonDocument.Parse(workflow.Parameters!);
+        Assert.Equal(recipeId.ToString(), parameters.RootElement.GetProperty("recipeId").GetString());
+    }
+
     private HttpRequestMessage BuildBundleRequest<TBody>(TBody body)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")

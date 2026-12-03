@@ -842,15 +842,6 @@ export async function setupCommonRoutes(
       }
     });
 
-    // GET /api/discovery/categories
-    await page.route('**/api/discovery/categories', async (route) => {
-      await fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ data: ['Italian', 'Asian', 'Mexican'] }),
-      });
-    });
-
     // GET /api/discovery
     await page.route('**/api/discovery', async (route) => {
       await fulfill(route, {

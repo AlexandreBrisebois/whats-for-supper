@@ -2385,29 +2385,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RecoveryBusyError' }
 
-  /api/discovery/categories:
-    get:
-      summary: Get recipe discovery categories
-      security: [{ FamilyMemberId: [] }]
-      responses:
-        '503':
-          description: Online recovery coordination is busy; retry after Retry-After seconds
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items: { type: string }
-              example:
-                data: ['Gourmet Discovery', 'Coastal Kitchen', 'Organic Vitality']
-
   /api/discovery:
     get:
       summary: Get recipes for discovery stack

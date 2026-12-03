@@ -251,7 +251,6 @@ test.describe('Shell bootstrap network budget', () => {
       'GET /api/feature-flags',
       'GET /api/captures/activity',
       'GET /api/discovery/session',
-      'GET /api/discovery/categories',
       'GET /api/goto/active',
       'GET /api/schedule',
     ];

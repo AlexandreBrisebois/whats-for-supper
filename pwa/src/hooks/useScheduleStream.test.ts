@@ -21,7 +21,6 @@ const mockApplySmartDefaultsUpdate = vi.fn();
 const mockInvalidateFillTheGap = vi.fn();
 const mockInvalidateAllSuggestions = vi.fn();
 const mockDiscoveryApplyVoteUpdate = vi.fn();
-const mockSetActiveCategory = vi.fn();
 const mockApplySession = vi.fn();
 const mockRefreshSession = vi.fn().mockResolvedValue(undefined);
 const mockSetConnected = vi.fn();
@@ -90,7 +89,6 @@ vi.mock('@/store/discoveryStore', () => ({
       invalidateFillTheGap: mockInvalidateFillTheGap,
       invalidateAllSuggestions: mockInvalidateAllSuggestions,
       applyVoteUpdate: mockDiscoveryApplyVoteUpdate,
-      setActiveCategory: mockSetActiveCategory,
       session: mockSession,
       applySession: mockApplySession,
       refreshSession: mockRefreshSession,
