@@ -5,16 +5,16 @@
 
 ## Progress Dashboard
 
-| Track | Scope | Items | Mix | Decided |
-|---|---|---|---|---|
-| **Track 1** | Guest Tokens, Handoff Security & Privacy | `W-01` – `W-05` | 3 Mechanical · 2 UX/Product | `0 / 5` |
-| **Track 2** | Planner, Tonight Recovery, Occupancy & Moves | `W-06` – `W-09` | 2 Mechanical · 2 UX/Product | `0 / 4` |
-| **Track 3** | Visual Contract, Accessibility & UX Honesty | `W-10` – `W-13` | 0 Mechanical · 4 UX/Product | `0 / 4` |
-| **Track 4** | Routing, SSE Live Updates, Demo Mode & Snapshots | `W-14` – `W-17` | 3 Mechanical · 1 UX/Product | `0 / 4` |
-| **Track 5** | Concurrency, Lifecycle Integrity & API Contracts | `W-18` – `W-22` | 2 Mechanical · 3 UX/Product | `0 / 5` |
-| **Track 6** | EN/FR Copy Table, Empty/Busy States & Focus/Keyboard | `W-23` | 0 Mechanical · 1 UX/Product | `0 / 1` |
-| **Track 7** | Slice Sequencing & Test Plan Hardening | `W-24` | 1 Mechanical · 0 UX/Product | `0 / 1` |
-| **Total** | **All Review Findings & Guess-List Items** | **`W-01` – `W-24`** | **11 Mechanical · 13 UX/Product** | **`0 / 24`** |
+| Track       | Scope                                                | Items               | Mix                               | Decided      |
+| ----------- | ---------------------------------------------------- | ------------------- | --------------------------------- | ------------ |
+| **Track 1** | Guest Tokens, Handoff Security & Privacy             | `W-01` – `W-05`     | 3 Mechanical · 2 UX/Product       | `0 / 5`      |
+| **Track 2** | Planner, Tonight Recovery, Occupancy & Moves         | `W-06` – `W-09`     | 2 Mechanical · 2 UX/Product       | `0 / 4`      |
+| **Track 3** | Visual Contract, Accessibility & UX Honesty          | `W-10` – `W-13`     | 0 Mechanical · 4 UX/Product       | `0 / 4`      |
+| **Track 4** | Routing, SSE Live Updates, Demo Mode & Snapshots     | `W-14` – `W-17`     | 3 Mechanical · 1 UX/Product       | `0 / 4`      |
+| **Track 5** | Concurrency, Lifecycle Integrity & API Contracts     | `W-18` – `W-22`     | 2 Mechanical · 3 UX/Product       | `0 / 5`      |
+| **Track 6** | EN/FR Copy Table, Empty/Busy States & Focus/Keyboard | `W-23`              | 0 Mechanical · 1 UX/Product       | `0 / 1`      |
+| **Track 7** | Slice Sequencing & Test Plan Hardening               | `W-24`              | 1 Mechanical · 0 UX/Product       | `0 / 1`      |
+| **Total**   | **All Review Findings & Guess-List Items**           | **`W-01` – `W-24`** | **11 Mechanical · 13 UX/Product** | **`0 / 24`** |
 
 ---
 
@@ -70,11 +70,11 @@
 
 - [ ] **W-06** (`BLK-03` · UX / Product Call) — Resolving the Chosen dish-replacement & Home Tonight recovery deadlock
   - **Status:** Pending
-  - **Refs:** [spec.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/specs/meal-planning/spec.md#L42-L55), [spec.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/specs/tonight-meal-decisions/spec.md#L5-L19), `host §1E` ([hosting-occasion-voting-suite.svg](file:///Users/alex/Code/whats-for-supper/docs/design/visual-language/designs/hosting-occasion-voting-suite.svg#L264-L280)), [SkipRecoveryDialog.tsx](file:///Users/alex/Code/whats-for-supper/pwa/src/components/home/SkipRecoveryDialog.tsx#L341-L662), [useTonightRecoveryFlow.ts](file:///Users/alex/Code/whats-for-supper/pwa/src/components/home/command-center/useTonightRecoveryFlow.ts#L116-L225), [usePlannerSlotActions.ts](file:///Users/alex/Code/whats-for-supper/pwa/src/app/(app)/planner/_components/usePlannerSlotActions.ts#L77-L90), [TonightPivotCard.tsx](file:///Users/alex/Code/whats-for-supper/pwa/src/components/home/TonightPivotCard.tsx#L28-L243)
+  - **Refs:** [spec.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/specs/meal-planning/spec.md#L42-L55), [spec.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/specs/tonight-meal-decisions/spec.md#L5-L19), `host §1E` ([hosting-occasion-voting-suite.svg](file:///Users/alex/Code/whats-for-supper/docs/design/visual-language/designs/hosting-occasion-voting-suite.svg#L264-L280)), [SkipRecoveryDialog.tsx](file:///Users/alex/Code/whats-for-supper/pwa/src/components/home/SkipRecoveryDialog.tsx#L341-L662), [useTonightRecoveryFlow.ts](file:///Users/alex/Code/whats-for-supper/pwa/src/components/home/command-center/useTonightRecoveryFlow.ts#L116-L225), [usePlannerSlotActions.ts](<file:///Users/alex/Code/whats-for-supper/pwa/src/app/(app)/planner/_components/usePlannerSlotActions.ts#L77-L90>), [TonightPivotCard.tsx](file:///Users/alex/Code/whats-for-supper/pwa/src/components/home/TonightPivotCard.tsx#L28-L243)
   - **Problem:** Because `SkipRecoveryDialog` is 2-step (Step 1 has only `Not cooking tonight` and `Cook something else`), hiding `Not cooking tonight` and `Just Drop Tonight` makes `Move to Tomorrow` / `Save for Next Week` unreachable standalone from Home and forces `Change dish` / `Cook something else` to move the occasion off its date instead of swapping the dish in place. Also, `HomeCommandCenter` renders `TonightPivotCard` (`Take Out`) on empty nights unless suppressed for an `Open` occasion.
   - **Options:**
     - **Option A (Recommended):** (1) On a `Chosen` hosting day, Planner `Change dish` and Home `Cook something else` replace the winning dish **in place** via `POST /api/schedule/assign` (`requireEmpty: false`), keeping the `Chosen` occasion on its date without opening Step 2 move-away recovery; (2) on Home `SkipRecoveryDialog` Step 1 for a `Chosen` hosting day, hide `Not cooking tonight` and show three standalone actions (`Cook something else`, `Move to Tomorrow`, `Save for Next Week`), updating `host §1E`; (3) in `HomeCommandCenter`, replace `TonightPivotCard` with the `Open` hosting banner whenever Today has an `Open` occasion.
-    - **Option B:** Same Home Step 1 and `TonightPivotCard` fix, but when choosing `Cook something else` / `Change dish`, offer a prompt to optionally move the *previous* dish alone to Tomorrow/Next Week while leaving the `Chosen` occasion + new dish on the original date.
+    - **Option B:** Same Home Step 1 and `TonightPivotCard` fix, but when choosing `Cook something else` / `Change dish`, offer a prompt to optionally move the _previous_ dish alone to Tomorrow/Next Week while leaving the `Chosen` occasion + new dish on the original date.
   - **Decision:** _Pending_
   - **Target artifacts:** `specs/tonight-meal-decisions/spec.md` (`MODIFIED`), `specs/meal-planning/spec.md`, `specs/meal-assignment/spec.md` (`MODIFIED`), `design.md`, `tasks.md`, `hosting-occasion-voting-suite.svg` (`host §1E`)
 
@@ -186,7 +186,7 @@
 
 - [ ] **W-17** (`MAJ-07` · Mechanical Fix) — Track `X-Demo-Generation` on guest requests & document `412`/`503` in OpenAPI
   - **Status:** Pending
-  - **Refs:** [RecoveryBoundaryMiddleware.cs](file:///Users/alex/Code/whats-for-supper/api/src/RecipeApi/Middleware/RecoveryBoundaryMiddleware.cs#L14-L54), [layout.tsx](file:///Users/alex/Code/whats-for-supper/pwa/src/app/(app)/layout.tsx#L98-L100), [design.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/design.md#L121-L125)
+  - **Refs:** [RecoveryBoundaryMiddleware.cs](file:///Users/alex/Code/whats-for-supper/api/src/RecipeApi/Middleware/RecoveryBoundaryMiddleware.cs#L14-L54), [layout.tsx](<file:///Users/alex/Code/whats-for-supper/pwa/src/app/(app)/layout.tsx#L98-L100>), [design.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/design.md#L121-L125)
   - **Problem:** `RecoveryBoundaryMiddleware` rejects every non-GET `/api/*` request without `X-Demo-Generation` (`412`) when Demo Mode runs on PostgreSQL, and `/hosting/[token]` lacks `DemoResetBoundary`.
   - **Proposal:** Store the latest `X-Demo-Generation` header returned by `GET /api/hosting/guest/{token}` in memory on the guest page and attach it to `PUT /votes`, `POST /handoff`, and `POST /plus-ones` (on `412`, re-fetch `GET /api/hosting/guest/{token}` cleanly); document `DemoGeneration` / `412` / `503` in `specs/openapi/paths/hosting.yaml`.
   - **Decision:** _Pending_

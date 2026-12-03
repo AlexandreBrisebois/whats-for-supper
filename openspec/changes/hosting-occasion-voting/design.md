@@ -76,24 +76,24 @@ The SVGs are the visual contract for layout, copy and states. Where an SVG and a
 
 15. **Decoupled hosting UI.** Hosting components under `pwa/src/components/hosting/` visually mirror but do not import or modify `DiscoveryCard.tsx`, `PassThePhone.tsx`, `InviteLinkDialog.tsx`, `QuickFindModal.tsx` or `NonCookingDaySheet.tsx`. They share only tokens, `pwa/src/components/ui/button.tsx` and `pwa/src/components/ui/PivotSheetShell.tsx`.
 
-    | Component | Panels |
-    |---|---|
-    | `HostingSetupSheet.tsx` | host §2A |
-    | `HostingShortlistPickerSheet.tsx` | host §2B |
-    | `HostingPastGuestsSheet.tsx` | host §2C |
-    | `HostingOverviewSheet.tsx` | host §3A, §3D |
-    | `HostingFamilyVoteSheet.tsx` | host §3B |
-    | `HostingChooseWinnerDialog.tsx` (confirm + Menu's in card) | host §3C |
-    | `HostingGuestInviteDialog.tsx` | host §4A |
-    | `HostingChangeDateSheet.tsx` | host §4B |
-    | `HostingCancelConfirmDialog.tsx` | host §4C |
+    | Component                                                    | Panels         |
+    | ------------------------------------------------------------ | -------------- |
+    | `HostingSetupSheet.tsx`                                      | host §2A       |
+    | `HostingShortlistPickerSheet.tsx`                            | host §2B       |
+    | `HostingPastGuestsSheet.tsx`                                 | host §2C       |
+    | `HostingOverviewSheet.tsx`                                   | host §3A, §3D  |
+    | `HostingFamilyVoteSheet.tsx`                                 | host §3B       |
+    | `HostingChooseWinnerDialog.tsx` (confirm + Menu's in card)   | host §3C       |
+    | `HostingGuestInviteDialog.tsx`                               | host §4A       |
+    | `HostingChangeDateSheet.tsx`                                 | host §4B       |
+    | `HostingCancelConfirmDialog.tsx`                             | host §4C       |
     | `HostingGuestShell.tsx` (frame, EN\|FR, loading/error/empty) | guest §1A, §1B |
-    | `HostingWelcomeCard.tsx` | guest §1A |
-    | `HostingBallotCard.tsx` (also used by FamilyVoteSheet) | guest §1C |
-    | `HostingBallotReview.tsx` (wrap-up, review, new dishes) | guest §2A, §2B |
-    | `HostingPassThePhone.tsx` (chooser, plus-one, curtain, dock) | guest §3A–§3C |
-    | `HostingMenuRevealCard.tsx` | guest §4A |
-    | `HostingExpiredCard.tsx` | guest §4B |
+    | `HostingWelcomeCard.tsx`                                     | guest §1A      |
+    | `HostingBallotCard.tsx` (also used by FamilyVoteSheet)       | guest §1C      |
+    | `HostingBallotReview.tsx` (wrap-up, review, new dishes)      | guest §2A, §2B |
+    | `HostingPassThePhone.tsx` (chooser, plus-one, curtain, dock) | guest §3A–§3C  |
+    | `HostingMenuRevealCard.tsx`                                  | guest §4A      |
+    | `HostingExpiredCard.tsx`                                     | guest §4B      |
 
     Edits to existing files are limited to these seams:
     - `PlanningPivotSheet.tsx`: `onHosting` peer row, plus the hosting-day option set.

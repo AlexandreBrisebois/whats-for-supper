@@ -187,11 +187,11 @@ When `gotoRecipeStatus === 'pending'`:
 
 Reconciliation rules:
 
-| State condition | Sync / SSE behaviour |
-| --- | --- |
-| `isStaleRevision(revision, acceptedRevision)` | Silently ignore stale snapshot/event |
+| State condition                                     | Sync / SSE behaviour                                                                                 |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `isStaleRevision(revision, acceptedRevision)`       | Silently ignore stale snapshot/event                                                                 |
 | `hasPendingMutationsForWeek(...)` or `isDragActive` | Defer incoming `applySnapshot` into `deferredWeekSnapshot`; keep optimistic state until HTTP settles |
-| Clean & `revision >= acceptedRevision` | Advance `acceptedRevision` and update `pinnedCurrentWeek` / `schedule` from server |
+| Clean & `revision >= acceptedRevision`              | Advance `acceptedRevision` and update `pinnedCurrentWeek` / `schedule` from server                   |
 
 This prevents background syncs or out-of-order SSE frames from clobbering optimistic recipe assignments or confirmed states.
 

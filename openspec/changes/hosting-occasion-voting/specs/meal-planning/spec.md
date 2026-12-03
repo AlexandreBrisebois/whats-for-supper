@@ -21,6 +21,7 @@ Design: host §1A.
 ### Requirement: Show hosting occasions on Planner day cards
 
 A Planner day with an occasion SHALL show it on the day card:
+
 - **Open**: a `We're hosting` badge, the title, `<voted>/<voters> voted`, and `Manage & pick winner`, which opens the Overview.
 - **Chosen**: a `Menu's in` badge, the title, the assigned recipe with its existing recipe controls, `<n> at the table`, and `Manage`, which opens the Overview.
 - **Past with no winner**: the title and `no menu set` in the muted past-day style, with no actions.

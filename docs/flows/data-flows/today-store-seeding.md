@@ -27,11 +27,11 @@ Instead of split Next.js Server Component fetches racing against client store in
 
 ## Ordering Matrix (Bootstrap vs SSE)
 
-| Arrival order | Mechanism | Outcome |
-| --- | --- | --- |
-| `GET /api/bootstrap` arrives before SSE `connected` | `hydrateFromBootstrap` sets `acceptedRevision = R`; equal/older SSE `connected` is harmless/ignored, newer `R+1` updates cleanly | Consistent state, no double render flicker |
-| SSE `connected` arrives before `GET /api/bootstrap` | `connected` sets `acceptedRevision = R`; stale bootstrap (`rev < R`) still anchors calendar context and drops stale week state via `isStaleRevision` | Newer SSE state is preserved |
-| Optimistic mutation in flight when snapshot arrives | `hasPendingMutationsForWeek` or `plannerStore.isDragActive` defers incoming snapshot into `deferredWeekSnapshot` | Zero optimistic revert/jank |
+| Arrival order                                       | Mechanism                                                                                                                                            | Outcome                                    |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `GET /api/bootstrap` arrives before SSE `connected` | `hydrateFromBootstrap` sets `acceptedRevision = R`; equal/older SSE `connected` is harmless/ignored, newer `R+1` updates cleanly                     | Consistent state, no double render flicker |
+| SSE `connected` arrives before `GET /api/bootstrap` | `connected` sets `acceptedRevision = R`; stale bootstrap (`rev < R`) still anchors calendar context and drops stale week state via `isStaleRevision` | Newer SSE state is preserved               |
+| Optimistic mutation in flight when snapshot arrives | `hasPendingMutationsForWeek` or `plannerStore.isDragActive` defers incoming snapshot into `deferredWeekSnapshot`                                     | Zero optimistic revert/jank                |
 
 ---
 

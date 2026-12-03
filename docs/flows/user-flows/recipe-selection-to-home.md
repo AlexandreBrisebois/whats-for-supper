@@ -92,13 +92,13 @@ sequenceDiagram
 
 ## Optimistic Write Summary
 
-| Step                                  | Actor                | State after                                                                                      |
-| ------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
-| User selects recipe                   | User                 | —                                                                                                |
-| `assignTonightRecipe` / `assignRecipe` | `weekStore`          | `pinnedCurrentWeek` & `schedule` updated, `pendingMutations` active — Menu Card shown immediately ✅ |
-| `POST /api/schedule/assign` fires     | `weekStore` (bg)     | Concurrent SSE/sync snapshots defer into `deferredWeekSnapshot`                                  |
-| `POST /api/schedule/assign` completes | `weekStore`          | `pendingMutations` settles, `acceptedRevision` advances, deferred snapshots reconcile cleanly    |
-| `sync()` / `syncToday()` runs         | `weekStore` (bg)     | Ignores stale revisions (`revision < acceptedRevision`) and defers while mutations are active    |
+| Step                                   | Actor            | State after                                                                                          |
+| -------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------- |
+| User selects recipe                    | User             | —                                                                                                    |
+| `assignTonightRecipe` / `assignRecipe` | `weekStore`      | `pinnedCurrentWeek` & `schedule` updated, `pendingMutations` active — Menu Card shown immediately ✅ |
+| `POST /api/schedule/assign` fires      | `weekStore` (bg) | Concurrent SSE/sync snapshots defer into `deferredWeekSnapshot`                                      |
+| `POST /api/schedule/assign` completes  | `weekStore`      | `pendingMutations` settles, `acceptedRevision` advances, deferred snapshots reconcile cleanly        |
+| `sync()` / `syncToday()` runs          | `weekStore` (bg) | Ignores stale revisions (`revision < acceptedRevision`) and defers while mutations are active        |
 
 ---
 
@@ -106,11 +106,11 @@ sequenceDiagram
 
 `weekStore.sync()` / `syncToday()` reconcile local state with the server schedule without blocking the UI:
 
-| Condition | Sync / SSE behaviour |
-| --- | --- |
-| `isStaleRevision(revision, acceptedRevision)` | Silently ignore stale snapshot/event |
+| Condition                                           | Sync / SSE behaviour                                                                                 |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `isStaleRevision(revision, acceptedRevision)`       | Silently ignore stale snapshot/event                                                                 |
 | `hasPendingMutationsForWeek(...)` or `isDragActive` | Defer incoming `applySnapshot` into `deferredWeekSnapshot`; keep optimistic state until HTTP settles |
-| Clean & `revision >= acceptedRevision` | Advance `acceptedRevision` and update `pinnedCurrentWeek` / `schedule` from server |
+| Clean & `revision >= acceptedRevision`              | Advance `acceptedRevision` and update `pinnedCurrentWeek` / `schedule` from server                   |
 
 This replaces both the legacy `router.refresh()` + `pendingConfirmRef` pattern and wall-clock `optimisticWriteAt` windows.
 

@@ -5,12 +5,14 @@ Swarm wave guidance: **Slice 1**, **Slice 2**, and **Slice 3 (tasks 3.1–3.2)**
 ## 1. Shell Request Hygiene, Single Cookie Action, and Cross-Journey Waterfalls
 
 **Outcome and scenarios:** Selecting a member on `/onboarding` fires a single awaited cookie action; persistent shell links suppress automatic viewport RSC prefetches; `pwa/public/sw.js` stops intercepting ordinary `GET` requests with empty `supper-v1` `CacheStorage` lookups while preserving `/share-target` POST handling; `pageshow` ignores non-persisted loads and `useScheduleStream` rebinds on member change; `refreshSession()` and `captureStore.hydrate()` coalesce/respect freshness; `goto/active` skips when Tonight already has a meal; `Navigation` gates discovery category/session polling while `/discovery` preserves `GET /api/discovery/categories` and skips redundant `GET /api/discovery/session` reads when SSE is connected; `/recipes` parallelizes `library-summary` + `recipes`; `RecipeDetailSheet` passes `initialRecipe`/`initialProjection` into `CooksMode`; closed Home overlays lazy-load via `next/dynamic`. Covers:
+
 - `member-context`: `Successful existing-member selection`
 - `app-shell-bootstrap`: `Suppress automatic route prefetching on persistent shell navigation`, `Bypass service-worker cache lookup for ordinary GET requests`
 - `household-live-updates`: `Initial page load ignores pageshow`, `Back-forward cache restoration reconciles`, `Active member change rebinds the event stream`, `Avoid redundant voting session reads while live stream is connected`
 - `tonight-meal-decisions`: `Tonight already has a planned recipe`
 
 **Owners and boundaries:**
+
 - `pwa/public/sw.js`
 - `pwa/src/app/(auth)/onboarding/page.tsx`
 - `pwa/src/components/common/Navigation.tsx`
@@ -35,10 +37,12 @@ Swarm wave guidance: **Slice 1**, **Slice 2**, and **Slice 3 (tasks 3.1–3.2)**
 ## 2. Server Cookie Identity Handoff, Profile Member Switch, Session Go-To Cache, and Client `/home`
 
 **Outcome and scenarios:** `RootLayout` passes `initialMemberId` read from the incoming `x-family-member-id` cookie to `IdentityValidator`/`familyStore`; `ProfilePage` awaits `selectFamilyMember` before routing to `/home`; `familyStore.loadGoTo()` caches per-session (`gotoLoaded`) with single-flight dedupe (reset on `saveGoTo`/`demo_reset`); protected routes render immediately without blocking on `/api/family/me`; `/home` is converted to a `'use client'` page; `serverFetch`, `StoreInitializer`, `server-client.test.ts`, `pwa/e2e/bug-condition-exploration.spec.ts`, and dead `family-storage` / `/api/recipes/*/status` test scaffolding are deleted. Covers:
+
 - `member-context`: `Server supplies initial member from HttpOnly cookie`, `Recover a server-readable identity`, `Recovery yields no member`, `Selected member is absent from loaded household roster`, `Choose a different loaded member`, `Choose the current member again`, and removal of `Forward server-rendered household request context`
 - `tonight-meal-decisions`: `Seed Home only for the matching deployment date`
 
 **Owners and boundaries:**
+
 - `pwa/src/app/layout.tsx`
 - `pwa/src/components/identity/IdentityValidator.tsx`
 - `pwa/src/store/familyStore.ts`
@@ -57,12 +61,14 @@ Swarm wave guidance: **Slice 1**, **Slice 2**, and **Slice 3 (tasks 3.1–3.2)**
 ## 3. Atomic `GET /api/bootstrap` Contract, Backend, Mock, and `<AppShellBootstrap>`
 
 **Outcome and scenarios:** Single `GET /api/bootstrap` endpoint returns `currentMemberId`, `familyMembers`, member-resolved `featureFlags`, API `demoMode`, week-zero `currentWeek` (`ScheduleDays`), `votingSession` (with category-aware `pendingDiscoveryMemberIds`), `captureActivity`, and conditional `activeGoto`; `<AppShellBootstrap>` hydrates all shell stores once per session entry without duplicate component mount fetches and refreshes member-scoped `featureFlags` on mid-session `selectedFamilyMemberId` changes. Covers:
+
 - `app-shell-bootstrap`: `Serve atomic household shell bootstrap state`, `Expose member discovery availability on voting session snapshots`, `Hydrate app shell stores once per session entry` (including `Active household member switches within the app shell`)
 - `meal-planning`: `Shell has the initial offset`, `Planner reuses fresh week-zero bootstrap state`
 - `tonight-meal-decisions`: `Current week already hydrated by bootstrap`, `Tonight already has a planned recipe`
 - `demo-household`: `Restriction established via shell bootstrap`
 
 **Owners and boundaries:**
+
 - Contract & client: `specs/openapi/paths/bootstrap.yaml`, `specs/openapi/schemas/bootstrap.yaml`, `specs/openapi/schemas/schedule.yaml` (`VotingSessionSnapshot`), `specs/openapi/manifest.yaml`, `specs/openapi.yaml`, `pwa/src/lib/api/generated/`
 - Backend: `api/src/RecipeApi/Controllers/BootstrapController.cs`, `api/src/RecipeApi/Services/BootstrapService.cs`, `api/src/RecipeApi/Services/VotingSession.cs`, `api/src/RecipeApi/Dto/VotingSessionSnapshot.cs`, `api/src/RecipeApi/Program.cs`
 - Mocks: `pwa/e2e/fixtures.ts`, `pwa/e2e/mock-api.ts`, `pwa/src/testing/builders.ts`
@@ -79,10 +85,12 @@ Swarm wave guidance: **Slice 1**, **Slice 2**, and **Slice 3 (tasks 3.1–3.2)**
 ## 4. Persisted Monotonic Schedule `revision` and Unified Schedule Store (Retire `todayStore`)
 
 **Outcome and scenarios:** Every schedule/slot/grocery/servings mutation atomically increments persisted `schedule_revision_state.revision`; `ScheduleDays` and `SlotUpdatedEvent` carry `revision`; `todayStore` collapses into `weekStore` additively (`pinnedCurrentWeek` + `displayedWeek` + pure `selectTodayState` selector + shared `calendarAnchor`, preserving all existing displayed-week fields and 6 `todayStore` domain invariants), retiring `2s`/`10s`/`20s` wall-clock timers, `X-Move-Seq`/`echoSeq` gating, `TodayStoreInitializer`, `WeekStoreInitializer`, and all obsolete timer/echo/`todayStore` tests. Covers:
+
 - `household-live-updates`: `Stamp schedule reads and events with monotonic schedule revision`, `Reject stale schedule snapshots and slot events by revision`, `Reconcile only the displayed snapshot week`, `Defer day replacement during local moves`, `Select Today independently from the received snapshot`, `Dispatch received slot updates by date`, `Dispatch week updates through existing snapshot guards`, and removals of `Preserve Today's recent optimistic recipe guard` and `Consume move echoes as confirmation before offset filtering`
 - `tonight-meal-decisions`: `Reconcile Tonight on Home entry`, and removal of `Retain recent Tonight assignment during ordinary synchronization`
 
 **Owners and boundaries:**
+
 - Contract & client: `specs/openapi/schemas/schedule.yaml`, `specs/openapi/schemas/sse-stream-events.yaml`, `specs/openapi.yaml`, `pwa/src/lib/api/generated/`
 - Database: `api/database/schema.sql`, `api/database/compatibility.sql`, `api/src/RecipeApi/Models/ScheduleRevisionState.cs`, `api/src/RecipeApi/Data/RecipeDbContext.cs`
 - Backend & backend tests: `api/src/RecipeApi/Services/ScheduleRevisionClock.cs`, `api/src/RecipeApi/Services/ScheduleService*.cs`, `api/src/RecipeApi/Services/GroceryCheckCoordinator.cs`, `api/src/RecipeApi/Services/GroceryExtraService.cs`, `api/src/RecipeApi/Services/SupperServingsService.cs`, `api/src/RecipeApi/Services/RecoverySnapshotService.Restore.cs`, `api/src/RecipeApi/Controllers/StreamController.cs`, `api/src/RecipeApi/Infrastructure/SseEventPublisher.cs`, `api/src/RecipeApi.Tests/Infrastructure/SseEventPublisherTests.cs`, `api/src/RecipeApi.Tests/Contracts/SseEventContractTests.cs`
@@ -101,9 +109,11 @@ Swarm wave guidance: **Slice 1**, **Slice 2**, and **Slice 3 (tasks 3.1–3.2)**
 ## 5. Parallel Capture Isolation, Slim Activity Reads, and Coalesced SSE Refreshes
 
 **Outcome and scenarios:** Capture lifecycle SSE events (`recipe_ready`, `recipe_searchable`, `recipe_enriched`, `recipe_enrichment_failed`, `capture_step_updated`, `recipe_failed`) never trigger `VotingSession.RefreshAfterMutationAsync` or `VotingBoundary` table locks; `SseConnectionManager.BroadcastAsync` dispatches concurrently across connections; `CaptureFailureService.GetActivityAsync` projects lightweight scalar task columns without loading `Result`/`StackTrace` blobs; and `captureStore.hydrate()` trailing-throttles burst SSE triggers silently without store churn, while `discoveryStore` adds loaded `familyMembers` IDs into `pendingDiscoveryMemberIds` locally on `recipe_ready` during `collecting`. Covers:
+
 - `household-live-updates`: `Parallel capture completions do not emit voting session updates`, `Ready recipe during collecting round updates discovery cue locally`, `Rapid capture events coalesce into bounded activity reads`, `Unchanged background activity refresh avoids store churn`, `Healthy registered responses`, `Registered response fails during output`, `Slow connection does not block healthy peers`
 
 **Owners and boundaries:**
+
 - Backend (Wave 2): `api/src/RecipeApi/Infrastructure/SseEventPublisher.cs`, `api/src/RecipeApi/Infrastructure/SseConnectionManager.cs`, `api/src/RecipeApi/Services/CaptureFailureService.cs`
 - Frontend (Wave 3 after 4.5): `pwa/src/store/captureStore.ts`, `pwa/src/store/captureStore.test.ts`, `pwa/src/store/discoveryStore.ts`, `pwa/src/store/discoveryStore.test.ts`, `pwa/src/hooks/useScheduleStream.ts`, `pwa/src/hooks/useScheduleStream.test.ts`
 

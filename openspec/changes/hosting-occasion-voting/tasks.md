@@ -5,6 +5,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 ## 1. Tracer Bullet: Create, Share, Vote Blind
 
 **Outcome and scenarios:** A member creates `Grandma's Birthday` on a future date with 2 dishes and one guest, saves into the Overview, copies the guest's link, and the guest opens `/hosting/[token]`, sees the welcome card and casts one blind vote without `h_access`. Covers:
+
 - `Create a hosting occasion on an unplanned Planner date`
 - `Keep the Setup sheet free of invite links`
 - `Build the candidate shortlist from scratch` (add only)
@@ -22,6 +23,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 
 **Panels:** host §1A, §2A, §2B, §3A (At the table, share gating), §4A; guest §1A, §1B, §1C.
 **Owners and boundaries:**
+
 - Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `specs/openapi/schemas/sse-stream-events.yaml`, `specs/openapi/manifest.yaml`, `pwa/src/lib/api/generated/`
 - Mocks: `pwa/e2e/mock-api.ts` (and `fixtures.ts` override delegation; surface `hostingOccasion` in `GET /api/bootstrap` `currentWeek` without retired `family-storage`)
 - API: `api/database/schema.sql` (DDL-only for `psqldef`), `api/database/compatibility.sql`, `api/src/RecipeApi/Data/RecipeDbContext.cs`, `api/src/RecipeApi/Services/RecoverySnapshotService.cs`, `api/src/RecipeApi/Controllers/HostingController.cs`, `api/src/RecipeApi/Services/HostingService.cs`, `api/src/RecipeApi/Services/ScheduleRevisionClock.cs`
@@ -31,6 +33,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 
 **Dependencies:** none.
 **Acceptance boundary:**
+
 - `task test:api`, `task test:database`, and `task test:smoke -- --isolated` against `psqldef` `schema.sql` / `compatibility.sql`.
 - `task gen:client:check`.
 - Unit tests for the pivot, `proxy.ts`, Setup, picker, invite dialog, guest shell (locale resolution, zero `/api/bootstrap` or `/api/stream` requests) and ballot.
@@ -46,6 +49,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
   - household endpoints (`/api/bootstrap`, `/api/stream`, `/api/hosting`) return `401` to a guest token
 
   Observe red with `task test:api`.
+
 - [ ] 1.3 Implement the entities, DDL-only `api/database/schema.sql` + `api/database/compatibility.sql`, `RecoverySnapshotService` registration, `HostingService` (with `ScheduleRevisionClock.BumpAsync` before commit and post-commit lock-free SSE), `HostingController` (household auth on `/api/hosting`, token auth on `/api/hosting/guest/*`), and `ScheduleDayDto` projection. Run `task test:api`, `task test:database`, and `task test:smoke -- --isolated` until green.
 - [ ] 1.4 Implement stateful mock handlers and builders in `pwa/e2e/mock-api.ts` (`MOCK_IDS` GUIDs) for the slice's routes (including `GET /api/bootstrap` `currentWeek` projection with per-test override delegation), `400`, `401` and `404`, idempotent votes and `canShare`.
 - [ ] 1.5 Add failing tests:
@@ -63,11 +67,13 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
   - **Playwright:** the full slice journey (including asserting `0` requests to `/api/bootstrap` and `/api/stream` on `/hosting/[token]`).
 
   Observe red with `task test:unit`.
+
 - [ ] 1.6 Implement the slice UI to the cited panels. Run `task test:unit`, `task typecheck`, `task lint:pwa`, `task gen:client:check` and targeted Playwright until green.
 
 ## 2. Guests, Past-Supper Recall, Pass the Phone, Plus-Ones and Portions
 
 **Outcome and scenarios:** Members toggle household members, add and remove guests (guest name rule), and bring guests back from past suppers. Guests wrap up, review and edit their votes, pass the phone (vote-only), and add plus-ones (throttled). Portions follow headcount with `Set by hand · Follow guest count`. Covers:
+
 - `Manage household participation and named guests`
 - `Bring back guests from a past supper`
 - `Add brought-back guests as new invitations without a contact list`
@@ -83,6 +89,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 
 **Panels:** host §1D, §2A, §2B (remove confirm), §2C, §3A (`+1 via`, live); guest §2A, §2B, §3A, §3B, §3C.
 **Owners and boundaries:**
+
 - Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `pwa/src/lib/api/generated/`
 - Mocks: `pwa/e2e/mock-api.ts`
 - API: `HostingService.cs`, `SupperServingsService.cs`
@@ -92,6 +99,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 `pwa/src/components/discovery/PassThePhone.tsx` stays untouched.
 **Dependencies:** slice 1 green.
 **Acceptance boundary:**
+
 - API and `SupperServingsService` integration tests: sync, override, follow, revocation, plus-one creation, `429` after 12 per minute, `GET /past-guests` ordering and merge inputs.
 - Mock parity.
 - Unit and Playwright tests for the guest flows (handoff, reload during handoff, voted guest inert).
@@ -103,6 +111,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
   - guest `POST /handoff` (`409` for a Voted target) and guest `POST /plus-ones` (`400`/`409`/`429` with `Retry-After`)
 
   Then bundle, regenerate, and update the mocks.
+
 - [ ] 2.2 Add failing API tests:
   - household members are auto-included and can be toggled
   - guest name rule (1–60, case-insensitive unique)
@@ -115,6 +124,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
   - `ScheduleRevisionClock.BumpAsync` advances `revision` monotonically before commit on headcount, portions, and guest mutations
 
   Observe red.
+
 - [ ] 2.3 Implement guest management, past-guest recall, handoff, the plus-one endpoint with a sliding-window throttle, and portions sync and follow, calling `ScheduleRevisionClock.BumpAsync` as the final SQL statement before commit with lock-free post-commit SSE `hosting_updated` and `week_updated`. Run `task test:api` and `task test:database` until green.
 - [ ] 2.4 Add failing tests:
   - **Unit:**
@@ -136,6 +146,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 ## 3. Family Vote, Tally, Menu's In, Menu Reveal, Cancel and Expiry
 
 **Outcome and scenarios:** Household members vote in-app. The Overview shows the tally and statuses. Choosing a winner confirms and shows `Menu's in!`. The Chosen state keeps guests and links live. Guests see the Menu Reveal. `Change dish` keeps the occasion. Cancel offers keep or clear. Links expire. Planner and Home show the states. Covers:
+
 - `Isolate hosting occasions from weekly voting`
 - `Show the vote tally in the Overview`
 - `Let included household members vote in the app`
@@ -153,6 +164,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 
 **Panels:** host §1B, §1C, §1E, §3A, §3B, §3C, §3D, §4C; guest §4A, §4B, §4C.
 **Owners and boundaries:**
+
 - Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml`, `specs/openapi/schemas/sse-stream-events.yaml`, `pwa/src/lib/api/generated/`
 - Mocks: `pwa/e2e/mock-api.ts`
 - API: `HostingService.cs`, `ScheduleService.cs`, `ScheduleRevisionClock.cs`
@@ -161,6 +173,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 
 **Dependencies:** slice 2 green.
 **Acceptance boundary:**
+
 - API tests: weekly isolation (`RecipeVote`, `VotingRoundState` and `WeeklyHouseholdInterest` unchanged); choose via `ScheduleService` with `ScheduleRevisionClock.BumpAsync` before commit and post-commit lock-free SSE `hosting_updated` + `week_updated`; Chosen locks candidates (`409`); Menu Reveal reflects the current assignment; cancel keep/clear; derived expiry (`DeploymentCalendar.Today > SupperDate`) and its reasons.
 - Mocks for the transitions (including `GET /api/bootstrap` `currentWeek`).
 - Unit and Playwright tests, plus `assertCookbookVisualA11y` AA and AAA and `visual-contract.test.ts`.
@@ -175,6 +188,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
   - `HostingUpdatedEvent` (`hosting_updated`) in `specs/openapi/schemas/sse-stream-events.yaml`
 
   Then bundle, regenerate, and implement the mock transitions.
+
 - [ ] 3.2 Add failing API tests for the acceptance boundary above (including monotonic `revision` and zero `VotingBoundary` locks on `hosting_updated` broadcasts), plus guest votes after Chosen returning `409` and after expiry returning `410`. Observe red.
 - [ ] 3.3 Implement household voting, the tally projection (sorted by Likes, ties in shortlist order), choose, Chosen locking, cancel with keep/clear (keep returns portions to the household default), `ScheduleRevisionClock.BumpAsync` before commit, and derived expiry. Run `task test:api` and `task test:database` until green.
 - [ ] 3.4 Add failing tests:
@@ -199,12 +213,14 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 ## 4. Occasions Move with Their Supper Slot
 
 **Outcome and scenarios:** Drag swap, drop onto an Open occasion, Move to Tomorrow, Save for Next Week (including cooked) and `Change date` all carry the occasion, and guests see `Date changed`. Home Tonight hides `Just Drop Tonight` and `Not cooking tonight` on a hosting day. Covers:
+
 - `meal-rescheduling`: `Carry hosting occasions with their supper slot`, `Swap hosting occasions through Planner drag`, `Shift hosting occasions with a Move to Tomorrow chain`, `Defer hosting occasions with their meal`
 - `hosting-occasion-voting`: `Change the occasion's date`
 - `tonight-meal-decisions`: `Limit Tonight recovery choices on a hosting day`
 
 **Panels:** host §1B, §1E, §4B; guest §1A, §4A (date-changed note).
 **Owners and boundaries:**
+
 - Contract and client: `specs/openapi/paths/schedule.yaml` (move description), `specs/openapi/paths/hosting.yaml` (`POST /{id}/date`), `specs/openapi/schemas/hosting.yaml` (`issuedForSupperDate`), `pwa/src/lib/api/generated/`
 - Mocks: `pwa/e2e/mock-api.ts`
 - API: `ScheduleService.cs` (swap, tomorrow and defer with `ScheduleRevisionClock.BumpAsync` before commit), `HostingService.cs`
@@ -213,6 +229,7 @@ Panel IDs (`host §`, `guest §`) refer to the design map in `design.md`. Each U
 
 **Dependencies:** slice 3 green.
 **Acceptance boundary:**
+
 - API tests for each intent with occasions:
   - swap with a Chosen occasion, and a drop onto an Open one
   - Tomorrow chain across weeks with an Open occasion

@@ -127,12 +127,12 @@ When a `demo_reset` SSE event (or a new `demoGeneration`) arrives, `useScheduleS
 
 ## Client vs Server Domain Boundary
 
-| Concern                   | Owner                                        | Notes                                                                                  |
-| ------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Shell initial hydration   | `AppShellBootstrap` (`GET /api/bootstrap`)   | Single client request on shell mount; populates member, flags, activity, session, week |
-| Displayed week schedule   | `weekStore.schedule` (Zustand)               | Optimistic writes (`pendingMutations`), drag freeze, and revision-ordered SSE sync     |
-| Today's recipe & status   | `weekStore.pinnedCurrentWeek` (`selectTodayState`) | Shared between Home and Planner; stays pinned to today regardless of `weekOffset`  |
-| Schedule version ordering | Server `ScheduleRevisionClock` + `acceptedRevision` | Monotonic persisted revision (`schedule_revision_state`) stamps API & SSE payloads |
-| GOTO recipe readiness     | `gotoStore` + `captureStore` + SSE           | Hydrated in bootstrap/stream; `captureStore.hydrate({ silent: true })` coalesces SSE   |
-| Family identity & prefs   | `familyStore` + HTTP cookies                 | Cookie-backed (`x-family-member-id`, `h_access`), hydrated from `/api/bootstrap`       |
-| Voting / lock UI & drags  | `plannerStore` + `discoveryStore` (Zustand)  | Drag state (`isDragActive`) coordinates with `weekStore.deferredWeekSnapshot`          |
+| Concern                   | Owner                                               | Notes                                                                                  |
+| ------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Shell initial hydration   | `AppShellBootstrap` (`GET /api/bootstrap`)          | Single client request on shell mount; populates member, flags, activity, session, week |
+| Displayed week schedule   | `weekStore.schedule` (Zustand)                      | Optimistic writes (`pendingMutations`), drag freeze, and revision-ordered SSE sync     |
+| Today's recipe & status   | `weekStore.pinnedCurrentWeek` (`selectTodayState`)  | Shared between Home and Planner; stays pinned to today regardless of `weekOffset`      |
+| Schedule version ordering | Server `ScheduleRevisionClock` + `acceptedRevision` | Monotonic persisted revision (`schedule_revision_state`) stamps API & SSE payloads     |
+| GOTO recipe readiness     | `gotoStore` + `captureStore` + SSE                  | Hydrated in bootstrap/stream; `captureStore.hydrate({ silent: true })` coalesces SSE   |
+| Family identity & prefs   | `familyStore` + HTTP cookies                        | Cookie-backed (`x-family-member-id`, `h_access`), hydrated from `/api/bootstrap`       |
+| Voting / lock UI & drags  | `plannerStore` + `discoveryStore` (Zustand)         | Drag state (`isDragActive`) coordinates with `weekStore.deferredWeekSnapshot`          |

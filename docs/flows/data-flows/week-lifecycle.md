@@ -309,24 +309,24 @@ The planner lets users navigate between weeks. SSE must work correctly for any w
 
 ## Store Update Summary
 
-| SSE event                  | `weekStore` (Planner + Tonight)               | `discoveryStore`       | Other stores                                                                 |
-| -------------------------- | --------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------- |
-| `connected`                | `applySnapshot` (+ `sync()` if `offset !== 0`) | `setConnected(true)`   | `demoSession.observe`                                                        |
-| `slot_updated`             | `applySlotUpdate` (both `schedule` & pinned)  | —                      | `searchPromotionStore.invalidate()`                                          |
-| `week_updated`             | `applySnapshot`                               | —                      | `searchPromotionStore.invalidate()`, `ingredientProjectionUpdate`          |
-| `vote_updated`             | `applyVoteUpdate`                             | `applyVoteUpdate`      | —                                                                            |
-| `voting_session_updated`   | —                                             | `applySession`         | —                                                                            |
-| `smart_defaults_updated`   | `applySmartDefaultsUpdate` (when no session)  | `refreshSession`       | —                                                                            |
-| `fill_the_gap_invalidated` | —                                             | `invalidateFillTheGap` / `invalidateAllSuggestions` | `searchPromotionStore.invalidate()` |
-| `grocery_updated`          | `applyGrocerySnapshot`                        | —                      | `refreshGroceries()`                                                         |
-| `grocery_extras_updated`   | `applyGroceryExtrasUpdate` / `refreshGroceries` | —                    | —                                                                            |
-| `capture_step_updated`     | —                                             | —                      | `captureStore.hydrate({ silent: true })` (coalesced)                         |
-| `recipe_ready`             | —                                             | `markPendingDiscoveryMembers` | `gotoStore.markReady`, `captureStore.hydrate({ silent: true })`       |
-| `recipe_failed`            | —                                             | —                      | `captureStore.removePending`, `captureStore.hydrate({ silent: true })`       |
-| `recipe_searchable`        | —                                             | —                      | `captureStore.hydrate({ silent: true })`, refreshes library search           |
-| `recipe_enriched`          | —                                             | —                      | `captureStore.hydrate({ silent: true })`                                     |
-| `recipe_enrichment_failed` | —                                             | —                      | `captureStore.hydrate({ silent: true })`                                     |
-| `demo_reset`               | `resetRevisionBaseline`                       | resets / reloads       | resets volatile client state to new `X-Demo-Generation`                      |
+| SSE event                  | `weekStore` (Planner + Tonight)                 | `discoveryStore`                                    | Other stores                                                           |
+| -------------------------- | ----------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
+| `connected`                | `applySnapshot` (+ `sync()` if `offset !== 0`)  | `setConnected(true)`                                | `demoSession.observe`                                                  |
+| `slot_updated`             | `applySlotUpdate` (both `schedule` & pinned)    | —                                                   | `searchPromotionStore.invalidate()`                                    |
+| `week_updated`             | `applySnapshot`                                 | —                                                   | `searchPromotionStore.invalidate()`, `ingredientProjectionUpdate`      |
+| `vote_updated`             | `applyVoteUpdate`                               | `applyVoteUpdate`                                   | —                                                                      |
+| `voting_session_updated`   | —                                               | `applySession`                                      | —                                                                      |
+| `smart_defaults_updated`   | `applySmartDefaultsUpdate` (when no session)    | `refreshSession`                                    | —                                                                      |
+| `fill_the_gap_invalidated` | —                                               | `invalidateFillTheGap` / `invalidateAllSuggestions` | `searchPromotionStore.invalidate()`                                    |
+| `grocery_updated`          | `applyGrocerySnapshot`                          | —                                                   | `refreshGroceries()`                                                   |
+| `grocery_extras_updated`   | `applyGroceryExtrasUpdate` / `refreshGroceries` | —                                                   | —                                                                      |
+| `capture_step_updated`     | —                                               | —                                                   | `captureStore.hydrate({ silent: true })` (coalesced)                   |
+| `recipe_ready`             | —                                               | `markPendingDiscoveryMembers`                       | `gotoStore.markReady`, `captureStore.hydrate({ silent: true })`        |
+| `recipe_failed`            | —                                               | —                                                   | `captureStore.removePending`, `captureStore.hydrate({ silent: true })` |
+| `recipe_searchable`        | —                                               | —                                                   | `captureStore.hydrate({ silent: true })`, refreshes library search     |
+| `recipe_enriched`          | —                                               | —                                                   | `captureStore.hydrate({ silent: true })`                               |
+| `recipe_enrichment_failed` | —                                               | —                                                   | `captureStore.hydrate({ silent: true })`                               |
+| `demo_reset`               | `resetRevisionBaseline`                         | resets / reloads                                    | resets volatile client state to new `X-Demo-Generation`                |
 
 ---
 
