@@ -37,7 +37,10 @@ test('failed cooking read is honest and Retry loads actual instructions', async 
   let readFails = true;
   const schedule = builders.scheduleDays();
   for (const day of schedule.days) {
-    day.recipe = builders.scheduleRecipe({ id, name: 'Recovery pasta' });
+    day.plan = builders.supperPlan({
+      recipe: builders.scheduleRecipe({ id, name: 'Recovery pasta' }),
+      status: 0,
+    });
     day.status = 0;
     day.occurrenceId = MOCK_IDS.SUPPER_OCCURRENCE;
   }

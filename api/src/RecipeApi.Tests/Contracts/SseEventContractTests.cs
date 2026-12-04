@@ -65,7 +65,7 @@ public class SseEventContractTests
         var workflowId = Guid.NewGuid();
 
         var recipeDto = new ScheduleRecipeDto(recipeId, "Roast Chicken", "/img/chicken.jpg");
-        var nonCookingDto = new NonCookingPlanDto("custom", "Pizza night");
+        var mealPlan = new MealPlan([new SupperDishDto("main", recipeDto)]);
         var prepDto = new SupperPreparationDto
         {
             PreparedOn = weekStart,
@@ -76,7 +76,10 @@ public class SseEventContractTests
             PlanToken = "v1.token",
             ServingVersion = "v1",
         };
-        var dayDto = new ScheduleDayDto("Monday", "2026-10-12", recipeDto, 1, nonCookingDto, null, occurrenceId, prepDto);
+        var dayDto = new ScheduleDayDto("Monday", "2026-10-12", 1, null, occurrenceId, prepDto)
+        {
+            Plan = mealPlan,
+        };
         var scheduleDto = new ScheduleDays(0, false, 0, [dayDto], calendar, weekStart);
         var defaultsDto = new SmartDefaultsDto(0, 4, 2, [], [], 1, weekStart);
         var sessionDto = new VotingSessionSnapshot
@@ -115,9 +118,9 @@ public class SseEventContractTests
         var cases = new (string MethodName, Func<SseEventPublisher, Task> Invoke, string ExpectedEvent, string[] RequiredTopLevelKeys)[]
         {
             (nameof(IScheduleEventPublisher.PublishSlotUpdatedAsync),
-                p => p.PublishSlotUpdatedAsync(weekStart, recipeDto, 1, nonCooking: nonCookingDto, occurrenceId: occurrenceId),
+                p => p.PublishSlotUpdatedAsync(weekStart, 1, mealPlan, occurrenceId: occurrenceId),
                 "slot_updated",
-                ["date", "recipe", "status", "nonCooking", "occurrenceId", "revision"]),
+                ["date", "plan", "status", "occurrenceId", "revision"]),
             (nameof(IScheduleEventPublisher.PublishWeekUpdatedAsync),
                 p => p.PublishWeekUpdatedAsync(scheduleDto),
                 "week_updated",

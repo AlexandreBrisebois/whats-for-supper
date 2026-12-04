@@ -81,7 +81,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.False(savedBody.GetProperty("data").GetProperty("mealMarkedCooked").GetBoolean());
         var schedule = await client.GetFromJsonAsync<JsonElement>("/api/schedule?weekOffset=0");
         var day = schedule.GetProperty("data").GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == date);
-        Assert.Equal("Supper at Grandma’s", day.GetProperty("nonCooking").GetProperty("customLabel").GetString());
+        Assert.Equal("Supper at Grandma’s", day.GetProperty("plan").GetProperty("notCooking").GetProperty("customLabel").GetString());
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta" });
         await _db.SaveChangesAsync();
@@ -108,8 +108,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             Assert.Equal(System.Net.HttpStatusCode.OK, saved.StatusCode);
             var schedule = await client.GetFromJsonAsync<JsonElement>("/api/schedule?weekOffset=0");
             var day = schedule.GetProperty("data").GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == date);
-            Assert.Equal(kind, day.GetProperty("nonCooking").GetProperty("kind").GetString());
-            Assert.Equal(string.IsNullOrWhiteSpace(note) ? null : note.Trim(), day.GetProperty("nonCooking").GetProperty("customLabel").GetString());
+            Assert.Equal(kind, day.GetProperty("plan").GetProperty("notCooking").GetProperty("kind").GetString());
+            Assert.Equal(string.IsNullOrWhiteSpace(note) ? null : note.Trim(), day.GetProperty("plan").GetProperty("notCooking").GetProperty("customLabel").GetString());
         }
     }
 
@@ -1023,8 +1023,11 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _publisherMock.Verify(
             p => p.PublishSlotUpdatedAsync(
                 today,
-                It.IsAny<ScheduleRecipeDto?>(),
-                2, null, null, It.Is<Guid?>(id => id != null), It.Is<long>(r => r > 0)),
+                2,
+                It.Is<SupperPlanDto>(plan => plan is MealPlan && ((MealPlan)plan).Dishes[0].Recipe.Id == recipeId),
+                null,
+                It.Is<Guid?>(id => id != null),
+                It.Is<long>(r => r > 0)),
             Times.Once);
     }
 

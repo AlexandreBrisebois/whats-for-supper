@@ -2,18 +2,25 @@
 
 ## Context and Existing Ownership
 
-This change adds hosting occasions without changing weekly discovery voting or recipe-free non-cooking plans.
+This change adds hosting occasions without changing weekly discovery voting. Decisions recorded in `review-working.md` (W-01 to W-28, decided 2026-12-03) are folded in below.
 
+- **Prerequisites**, applied and archived in this order:
+  1. `unify-supper-plan-model` replaces the inferred supper-night shape (nullable recipe, status 0–4, `nonCooking`) with one explicit plan `kind` (`empty | meal | notCooking | mystery`, where `meal` holds ordered `dishes`) on the server, in `ScheduleDayDto` and in the PWA.
+  2. `supper-dishes` stores every dish in `supper_dishes` through one `SupperDishes` writer, and retires `calendar_events.recipe_id`.
+
+  This change adds the `hosting` kind. Slice 1 depends on both.
 - **Planner date pivot**: `pwa/src/components/planner/PlanningPivotSheet.tsx` renders `Suggestions`, `Search library`, `Other plans` and `Remove recipe`. Future weeks are reachable through `pwa/src/app/(app)/planner/_components/usePlannerCalendarAndQuery.ts`, and `api/src/RecipeApi/Controllers/ScheduleController.cs` resolves any valid week through `DeploymentCalendar`.
-- **Movement**: `POST /api/schedule/move` (`specs/openapi/paths/schedule.yaml`) owns three intents: `swap` (same-week drag), `tomorrow` (consecutive chain shift across weeks) and `defer` (first open slot from next week, with spillover and cooked disposition). Planner drag lives in `pwa/src/components/planner/usePlannerDrag.ts` (drag starts only on days with a recipe; `weekStore.commitMove`). Plan later is `deferToFollowingWeek` in `pwa/src/app/(app)/planner/_components/usePlannerSlotActions.ts`. Home recovery (`pwa/src/components/home/SkipRecoveryDialog.tsx`, `TonightPivotCard.tsx`) offers Move to Tomorrow, Save for Next Week, Just Drop Tonight and the Not cooking lane.
+- **Movement**: `POST /api/schedule/move` (`specs/openapi/paths/schedule.yaml`) owns `swap` (same-week drag), `tomorrow` (chain shift across weeks, `ScheduleService.Tomorrow.cs`) and `defer` (first date with no entry from next week, `ScheduleService.Defer.cs`). Planner drag lives in `pwa/src/components/planner/usePlannerDrag.ts`; Plan later is `deferToFollowingWeek` in `usePlannerSlotActions.ts`. Home recovery lives in `SkipRecoveryDialog.tsx` and `TonightPivotCard.tsx`.
 - **Non-cooking plans**: `pwa/src/components/planner/NonCookingDaySheet.tsx` stays recipe-free. `We're hosting` is a peer in `PlanningPivotSheet.tsx`, not inside `NonCookingDaySheet.tsx`.
-- **Auth and route gating**: `pwa/src/proxy.ts` enforces `h_access` and `x-family-member-id` except for `PUBLIC_PATHS`. `api/src/RecipeApi/Infrastructure/HearthAuthenticationHandler.cs` authenticates `X-Hearth-Secret`, Bearer HMAC or `h_access`.
+- **Auth and route gating**: `pwa/src/proxy.ts` enforces `h_access` and `x-family-member-id` except for `PUBLIC_PATHS`. `api/src/RecipeApi/Infrastructure/HearthAuthenticationHandler.cs` authenticates `X-Hearth-Secret`, Bearer HMAC (`<payload>.<sig>`) or `h_access`. The root layout mounts `IdentityValidator.tsx` and `LocaleProvider.tsx` for every route.
 - **Locale**: `pwa/src/locales/index.ts` reads the `locale` key from `localStorage` and falls back to `DEFAULT_LOCALE`. Strings live in `pwa/src/locales/{en,fr}/common.json`.
 - **Dated portions**: `SupperServingsController.cs` and `SupperServingsService.cs` own per-date portions and grocery invalidation. `pwa/src/components/planner/useSupperServingsEditor.tsx` owns the Planner Portions editor.
-- **Weekly voting isolation**: `RecipeVote`, `VotingRoundState` and `WeeklyHouseholdInterest` in `api/src/RecipeApi/Data/RecipeDbContext.cs` are never read or written by hosting.
-- **Shell bootstrap and unified schedule state**: `pwa/src/app/(app)/layout.tsx` mounts `<AppShellBootstrap>` (`GET /api/bootstrap`) and `useScheduleStream()` (single SSE connection keyed on `selectedFamilyMemberId`); `pwa/src/store/weekStore.ts` owns both the displayed Planner week and `pinnedCurrentWeek` (Home Tonight via `useTodayPlan()` / `selectTodayState()`), guarded by persisted monotonic `revision` and request-scoped `pendingMutations` (no `todayStore`, `StoreInitializer`, `echoSeq`, or `X-Move-Seq`). `/hosting/[token]` sits outside `(app)`, so `<AppShellBootstrap>` and `useScheduleStream()` never mount or call `/api/bootstrap` or `/api/stream` on guest routes.
-- **Database schema**: declarative `psqldef` `api/database/schema.sql` (DDL-only; never DML) plus `api/database/compatibility.sql` (additive upgrade DDL), with `RecoverySnapshotService` (`Tables` / `DemoClearTables`) handling backup/restore and demo reset.
-- **Tagline**: `Menu's in!` / `Le menu est prêt !` (`discovery.menuIsIn`) is the Discovery convergence moment, and `Menu's in` / `Menu prêt` (`navigation.menuReady`) is the nav medallion label. This change reuses the same phrase, with the existing strings, for a Chosen occasion. Profile keeps `Table's Set!` / `À table !`.
+- **Weekly voting isolation**: `RecipeVote`, `VotingRoundState` and `WeeklyHouseholdInterest` are never read or written by hosting. The `AwaitingConsensus` status is not reused: Tomorrow rejects it and its transition to `Locked` purges weekly votes (`ScheduleService.cs:814`).
+- **Write serialization precedent**: `GroceryCheckCoordinator.cs` serializes grocery-map writes with an in-process gate plus `pg_advisory_xact_lock` and makes replays safe with a `mutationId`.
+- **Recipe deletion**: `recipe-recycle-bin` already refuses to soft-delete a recipe planned for today or later (409 `RECIPE_ASSIGNED_TO_PLANNER` with dates). `GET /api/recipes/{id}/hero` is `[AllowAnonymous]` (`RecipeController.cs:433`).
+- **Shell bootstrap and unified schedule state**: `pwa/src/app/(app)/layout.tsx` mounts `<AppShellBootstrap>` and `useScheduleStream()`; `pwa/src/store/weekStore.ts` owns the displayed Planner week and `pinnedCurrentWeek` (Home Tonight via `selectTodayState()`), guarded by monotonic `revision` and `pendingMutations`. `/hosting/[token]` sits outside `(app)`, so neither mounts on guest routes.
+- **Database schema**: declarative `psqldef` `api/database/schema.sql` (DDL-only) plus `api/database/compatibility.sql` (additive upgrade DDL), with `RecoverySnapshotService` (`Tables` / `DemoClearTables`) handling backup/restore and demo reset.
+- **Tagline**: `Menu's in!` / `Le menu est prêt !` (`discovery.menuIsIn`) and `Menu's in` / `Menu prêt` (`navigation.menuReady`) are reused for a Chosen occasion. Profile keeps `Table's Set!` / `À table !`.
 
 ## Design References
 
@@ -25,130 +32,183 @@ Panel IDs used across specs and tasks:
 
 ```text
 HOST SUITE (host §)                         GUEST SUITE (guest §)
-1A Pivot: "We're hosting" peer              1A Frame + EN|FR + Welcome card
-1B Planner card: Open / Menu's in / past  1B Loading / Error / Empty
-1C Hosting-day pivot (no Remove recipe)     1C Ballot card
-1D Portions: synced / Set by hand           2A Wrap-up (+ "N new dishes")
+1A Pivot: "We're hosting" peer              1A Frame + EN|FR + Welcome card (+ food needs)
+1B Planner card: Open / Menu's in / past    1B Loading / Error / Empty
+1C Hosting-day pivot (Find a new date)      1C Ballot card
+1D Portions: synced / Set by hand           2A Wrap-up (+ "N new dishes", food needs line)
 1E Home Tonight: chosen / unchosen          2B Review & edit
-2A Setup (no links)                         3A Chooser (vote-only) + plus-one
-2B Shortlist picker (+ remove confirm)      3B Curtain
-2C Bring back guests from a past supper     3C Handoff dock
-3A Overview Open (tally + At the table)     4A Menu Reveal "Menu's in!" (+ date changed)
-3B Family vote                              4B Expired x3
-3C Pick winner confirm -> Menu's in!        4C FR 320px / AAA + inventory
-3D Overview Chosen
+2A Setup (no links, food needs per row)     3A Chooser (vote-only) + plus-one
+2B Shortlist picker (+ remove confirm)      3B Curtain (+ food needs if none)
+2C Bring back guests (+ Forget)             3C Handoff dock
+3A Overview Open (anonymous tally,          4A Menu Reveal "Menu's in!" (+ date changed)
+   At the table, Table needs)               4B Expired x3
+3B Family vote (+ who's voting picker)      4C FR 320px / AAA + inventory
+3C Pick winner confirm -> Menu's in!
+3D Overview Chosen (Edit, late guest)
 4A Invite dialog x4
-4B Change date
+4B Find a new date (grid >= 375 / list)
 4C Cancel (Open / Chosen keep-or-clear)
 ```
 
-The SVGs are the visual contract for layout, copy and states. Where an SVG and a spec disagree, the spec wins and the SVG is corrected.
+The SVGs are the visual contract for layout, copy and states. Where an SVG and a spec disagree, the spec wins and the SVG is corrected. Before the slices that implement them, update the SVGs for the decided changes: anonymous tally and `Table needs` (host §3A/§3D), the food-needs field (host §2A, guest §1A/§2A/§3A/§3B), `Forget <Name>` (host §2C), `Find a new date` in grid and list layouts with displaced-supper confirmation (host §1C, §1E, §4B), Home's two-choice hosting recovery (host §1E), 48 × 48 CSS px targets and the W-13 fixes (both suites).
 
 ## Decisions and Tradeoffs
 
-1. **Dedicated relational model.** Add `HostingOccasion`, `HostingOccasionCandidate`, `HostingOccasionParticipant` and `HostingOccasionVote`, linked to a civil `SupperDate` (`DateOnly`). `CalendarEvent` and `RecipeVote` are untouched until a winner is assigned through the existing assignment path. Reusing `RecipeVote` would leak into weekly interest and round resets.
+1. **An occasion is a hosting supper entry plus one document.** An Open occasion holds its date as a recipe-free schedule entry of the `hosting` kind; choosing the winner sets it as that same entry's headline dish through the `SupperDishes` writer. `hosting_occasions` (`id`, `schedule_entry_id`, `status`, `version`, `document jsonb`) links to the entry and takes its date from it, so occupancy, the one-entry-per-date rule, swaps and next-week searches hold without hosting-specific checks. The document carries the title, shortlist, participants, votes, food needs and portions mode (field tables below). It has no foreign keys to recipes or family members; one read projection drops deleted shortlist recipes and deleted members and recomputes headcount. `hosting_guest_tokens` (`token_sha256` PK, `occasion_id`, `participant_id`) gives constant-time link lookup and revocation. Tradeoff: guest-name uniqueness and one-vote-per-dish are enforced in code and tests rather than by constraints; the document needs a `schemaVersion`.
 
-2. **Database-backed per-guest tokens.** Each external guest has a random opaque token stored as a SHA-256 hash. `/hosting/[token]` and `/api/hosting/guest/{token}/*` bypass `HearthAuthenticationHandler`. Stateless HMAC tokens (as in `/invite`) cannot be revoked per guest or minted for plus-ones without household secrets.
+2. **Derived per-guest tokens.** Token = `t_` + base64url(HMAC-SHA256(HKDF-SHA256(`HEARTH_SECRET`, `"hosting-guest-token-v1"`), `participantId ‖ tokenVersion`)). It contains no `.`, so `HearthAuthenticationHandler` can never read it as household auth. `Invite link` recomputes the same link every time; revocation deactivates the participant (and deletes its token row); rotation bumps `tokenVersion`. Rotating `HEARTH_SECRET` changes every guest link. Request logging masks the token segment of `/hosting/*` and `/api/hosting/guest/*` paths, and guest pages send `Referrer-Policy: no-referrer`.
 
-3. **Scrubbed guest projection.** The guest ballot returns only `recipeId` (opaque per occasion), `title`, `description`, `totalTimeDisplay`, `imageUrl` and ingredient display lines. Never `rating`, notes, instructions or other votes.
+3. **Scrubbed guest projection.** The guest ballot returns only dish `recipeId`, `title`, `description`, `totalTimeDisplay`, the existing public hero URL, and the recipe's own ingredient display lines (unscaled; the Menu Reveal uses the same lines). Never `rating`, notes, instructions, other votes or counts, or other participants' food needs.
 
-4. **Lifecycle: Open → Chosen → (Cancelled); no reopen.** Stored `Status` is `Open | Chosen | Cancelled`. "Expired" and "no menu set" are derived from `DeploymentCalendar.Today > SupperDate` on every read; no background job. Chosen locks the shortlist and votes; guests, links, headcount and portions stay live. A wrong pick is fixed with `Change dish`, which reassigns the date and keeps the occasion Chosen. The Menu Reveal reads the recipe currently assigned to `SupperDate`, so it always matches Planner.
+4. **Lifecycle: Open → Chosen → (Cancelled); no reopen.** Stored `status` is `Open | Chosen | Cancelled`. "Expired" and "no menu set" are derived from `DeploymentCalendar.Today > supperDate` on every read. Chosen locks the shortlist and votes; guests, links, food needs, headcount and portions stay live. A wrong pick is fixed with `Change dish` (or Home's `Cook something else`), which calls `SupperDishes.SetHeadlineAsync` to replace the headline dish on the same entry (deduplicating/promoting if the chosen recipe is already a side on that occurrence) and keeps the other dishes. The Menu Reveal reads the hosting entry's dishes, so it always matches Planner. Dish operations (`supper-dishes`: `PUT` and `DELETE` `/api/schedule/day/{date}/dishes/{recipeId}`) are accepted for non-headline dishes on a Chosen hosting entry, while `PUT` with `headline: true` and `DELETE` targeting the headline return `409`. An Open hosting entry has no dishes and refuses all dish operations with `409`.
 
-5. **Menu's in as the Chosen signature.** The family's own phrase appears in three places: the host's `Menu's in!` success card after confirming, the guest Menu Reveal headline, and the Planner badge (`We're hosting` → `Menu's in`). One phrase means "the menu is decided" everywhere in the app. The confirm button reads `Set the menu` / `Fixer le menu`. Tradeoff: in weekly Discovery, `Menu's in!` celebrates matches that are not yet assigned, whereas for hosting the dish is already assigned; the hosting card always shows the assigned dish and date, so the outcome stays explicit, as the North Star asks.
+5. **Menu's in as the Chosen signature.** The family's phrase appears on the host's `Menu's in!` card, the guest Menu Reveal headline and the Planner badge. The confirm button reads `Set the menu` / `Valider le menu`. The hosting card always shows the assigned dish and date, so the outcome stays explicit.
 
-6. **Sharing gated on a real choice.** Invite actions are enabled only with ≥ 2 dishes. There is no maximum. Links already shared stay valid if the count drops; guests then see the empty state when there are 0 dishes.
+6. **Sharing gated on a real choice.** Invite actions are enabled only with ≥ 2 dishes. Links already shared stay valid if the count drops; guests then see the empty state when there are 0 dishes.
 
-7. **Setup holds no links; Overview owns sharing.** Tokens exist only after save, so Setup is a plain form and `Save occasion` opens the Overview. The Overview's `At the table` list owns every `Invite link`, in both Open and Chosen. Status `Opened` needs `FirstOpenedAt` on the participant, set by the first successful guest read.
+7. **Setup holds no links; Overview owns sharing.** `Save occasion` opens the Overview, whose `At the table` list owns every `Invite link` in Open and Chosen. In Chosen, `Edit` reopens Setup with the shortlist read-only. Status `Opened` needs `firstOpenedAt`, set by the first successful guest read.
 
-8. **Pass the phone is vote-only and owner-anchored.** The chooser lists other external guests; Voted guests are inert (`Voted ✓`). Review and edit are only for the link owner. The URL keeps the owner's token; borrowed identities (another guest's token, or a new plus-one's token returned by the API) are held in React state only, never in `localStorage`, cookies or the URL. A dock offers `← Back to <Owner>`. Reload always shows the owner.
+8. **Pass the phone hands out a vote-only grant.** `POST /handoff` and `POST /plus-ones` return a 30-minute grant bound to `(occasionId, targetParticipantId, ownerParticipantId)`, held in React state only. It can cast the target's votes and, when the target has no food needs, set them; it cannot read the ballot review, hand off, add plus-ones or read food needs. Reload always shows the owner. Revoking the target mid-turn returns the page to the owner's wrap-up.
 
-9. **Plus-ones are full guests, without caps.** A plus-one is a `Guest` participant with `AddedByParticipantId` and its own token. Its link is visible only to the household (Invite dialog), never on the guest device. Product rule: no limit on guests or plus-ones. Abuse guard: at most 12 plus-ones per minute per creating token (sliding window, in-process; `429` with `Retry-After`). Each plus-one shows live in `At the table` tagged `+1 via <Owner>`, so strays are easy to remove.
+9. **Plus-ones are full guests, without caps.** A plus-one is a guest participant with `addedBy` and its own token, visible only to the household (Invite dialog). Abuse guard: at most 12 plus-ones per minute per `(occasionId, rootOwnerParticipantId)`, where the root owner is the link the device opened (sliding window, in-process, expired entries evicted; `429` with `Retry-After`).
 
-10. **Past-supper guest recall instead of a contact list.** `GET /api/hosting/past-guests?q=` (household-authenticated) returns other occasions (any status, newest `SupperDate` first) with their external guest names. Setup merges the selected sets case-insensitively, drops names already present, and creates new participants with new tokens. Past occasions and names are retained after expiry; only tokens die. There's no delete-a-past-supper action in this change. This was chosen over an address book (Evite/Paperless Post: removed contacts return when old lists are reused) and saved groups (extra entity to maintain). Names fall out of use simply by not being ticked.
+10. **Past-supper guest recall, with Forget.** `GET /api/hosting/past-guests?q=` returns up to 50 other occasions, newest first, with their guest names and remembered food needs, omitting unvoted plus-ones of cancelled occasions. `DELETE /api/hosting/past-guests?name=` forgets a name across past documents (it stops being offered and its food needs are cleared). Setup merges selected sets case-insensitively and creates new participants with new tokens. No address book.
 
-11. **Occasions move with their supper slot.** `ScheduleService` movement intents treat an occasion as part of the slot. `swap` swaps occasions with their slots, and dropping onto an Open occasion's date (no recipe) swaps the occasion to the source date. `tomorrow` treats an Open occasion's date as occupied and shifts it with the chain. `defer` moves a Chosen occasion with its meal, and its first-open-slot search skips Open-occasion dates. The occasion's `SupperDate` changes in the same transaction as the schedule change. `Change date` (`POST /api/hosting/{id}/date`) moves Open or Chosen occasions to any non-past date that is unplanned and has no occasion. Each participant stores `IssuedForSupperDate`; the guest UI shows `Date changed · now <date>` when it differs from `SupperDate`. Drag start stays limited to recipe days (Open occasions move by drop-swap, Tomorrow or Change date).
+11. **Hosting days are anchored.** Quick moves never move a hosting day: the Tomorrow chain skips anchored dates (recipe-free entries, including Mystery, and hosting entries) and lands each recipe on the next non-anchored date, computing `affected` Mondays from each entry's actual landing date (and re-reading `weekOffset + 1` in `rereadTomorrow` on unknown network outcome so weekend jumps into Monday refresh next week's plan/groceries); `defer`'s first-date search already skips any entry. An occasion moves only through `POST /{id}/date` (`Find a new date`, from the Overview, the hosting-day pivot or Home) or by dragging a Chosen hosting day: any non-past date except another occasion's; when the target holds a recipe or non-cooking plan, the client first runs the existing displaced-supper choices and the server applies both moves in one transaction. Meals cannot be dropped onto a hosting day. Each participant stores `issuedForDate`, set once on the first link fetch or first guest open; the guest UI shows `Date changed · now <date>` when it differs from the current date.
 
-12. **Hosting-safe removal.** A hosting day never loses its dish or becomes recipe-free implicitly. The hosting-day pivot offers `Manage occasion`, `Change dish` (Chosen), `Change date` and `Cancel occasion`, and hides `Remove recipe`, `Leave this day unplanned`, `Other plans`. Home Tonight hides `Just Drop Tonight` and the `Not cooking tonight` lane on a Chosen hosting day; `Cook something else`, `Move to Tomorrow` and `Save for Next Week` remain. Cancel of a Chosen occasion asks `Keep <Recipe> as supper` (the slot becomes ordinary and portions revert to the household default) or `Clear the day too` (the existing remove path).
+12. **Hosting-safe removal and multi-dish continuity.** A hosting day never loses its dish or becomes recipe-free implicitly. `assign`, `remove` and non-cooking writes on a hosting entry return `409` outside `HostingService`. The hosting-day pivot offers `Manage occasion`, `Change dish` (Chosen), `Find a new date` and `Cancel occasion`. In Planner, a Chosen hosting card with >1 dish renders the `with …` expand line and flat inline dish list (`Remove` only on non-headline rows; `Show first` hidden). Home on a Chosen hosting day offers `Cook something else` (same date) and `Find a new date` in one step; an Open hosting day tonight replaces `TonightPivotCard` with its banner. Cancel of a Chosen occasion asks `Keep <Recipe> [+ <n> dishes] as supper` (deleting/cancelling the occasion link so all `supper_dishes` remain as an ordinary `meal`; synced portions return to the household default; hand-set portions stay as an ordinary override) or `Clear the day too [(<n> dishes)]` (existing remove path, clearing all dishes, recalculating `LastCookedDate` for any prepared dish, and clearing the portions override). Recipe soft-delete conflicts name `change the dish first` for the Chosen headline and `remove it in Planner first` for a non-headline side.
 
-13. **Portions auto-sync with an explicit way back.** The occasion stores `PortionsFollowsHeadcount` (default `true`). While true, every guest, toggle or date change sets the date's `SupperServing` to `max(1, includedHousehold + activeGuests)` through `SupperServingsService`. A manual Portions edit on that date sets it `false`. The Portions row then shows `Set by hand · <n> at the table — Follow guest count`; activating it resyncs and sets it `true`.
+13. **Portions auto-sync with an explicit way back.** The document stores `portionsFollowHeadcount` (default `true`). While true, every guest, toggle or member-deletion change sets the date's `SupperServing` to `max(1, includedHousehold + activeGuests)` through `SupperServingsService`. A manual Portions edit sets it `false`; `Follow guest count` resyncs, reconciling `state.version` in `useSupperServingsEditor` without discarding unsaved edits on other dates. When the occasion moves, its portions state moves too and the vacated date's override is cleared.
 
-14. **Guest frame and language.** The guest route has its own layout (no app nav, install prompt or member controls) with the wordmark and an `EN | FR` switch. Initial locale: saved `localStorage` locale, else `fr` when `navigator.language` starts with `fr`, else `en`. The switch writes through the existing `setLocale`. A one-time welcome card is shown until the participant has at least one vote.
+14. **Guest frame and language.** The guest route has its own layout with the wordmark and an `EN | FR` switch. Initial locale: saved `localStorage` locale, else `fr` when `navigator.language` starts with `fr`, else `en`. `IdentityValidator.tsx` and `LocaleProvider.tsx` skip paths starting with `/hosting`. A one-time welcome card is shown until the participant has at least one vote.
 
-15. **Decoupled hosting UI.** Hosting components under `pwa/src/components/hosting/` visually mirror but do not import or modify `DiscoveryCard.tsx`, `PassThePhone.tsx`, `InviteLinkDialog.tsx`, `QuickFindModal.tsx` or `NonCookingDaySheet.tsx`. They share only tokens, `pwa/src/components/ui/button.tsx` and `pwa/src/components/ui/PivotSheetShell.tsx`.
+15. **Decoupled hosting UI.** Hosting components under `pwa/src/components/hosting/` visually mirror but do not import or modify `DiscoveryCard.tsx`, `PassThePhone.tsx`, `InviteLinkDialog.tsx`, `QuickFindModal.tsx` or `NonCookingDaySheet.tsx`. They share only tokens, `button.tsx`, `PivotSheetShell.tsx` and, below 375 CSS px, `PlanningDayChooser.tsx`.
 
-    | Component                                                    | Panels         |
-    | ------------------------------------------------------------ | -------------- |
-    | `HostingSetupSheet.tsx`                                      | host §2A       |
-    | `HostingShortlistPickerSheet.tsx`                            | host §2B       |
-    | `HostingPastGuestsSheet.tsx`                                 | host §2C       |
-    | `HostingOverviewSheet.tsx`                                   | host §3A, §3D  |
-    | `HostingFamilyVoteSheet.tsx`                                 | host §3B       |
-    | `HostingChooseWinnerDialog.tsx` (confirm + Menu's in card)   | host §3C       |
-    | `HostingGuestInviteDialog.tsx`                               | host §4A       |
-    | `HostingChangeDateSheet.tsx`                                 | host §4B       |
-    | `HostingCancelConfirmDialog.tsx`                             | host §4C       |
-    | `HostingGuestShell.tsx` (frame, EN\|FR, loading/error/empty) | guest §1A, §1B |
-    | `HostingWelcomeCard.tsx`                                     | guest §1A      |
-    | `HostingBallotCard.tsx` (also used by FamilyVoteSheet)       | guest §1C      |
-    | `HostingBallotReview.tsx` (wrap-up, review, new dishes)      | guest §2A, §2B |
-    | `HostingPassThePhone.tsx` (chooser, plus-one, curtain, dock) | guest §3A–§3C  |
-    | `HostingMenuRevealCard.tsx`                                  | guest §4A      |
-    | `HostingExpiredCard.tsx`                                     | guest §4B      |
+    | Component                                                    | Panels                    |
+    | ------------------------------------------------------------ | ------------------------- |
+    | `HostingSetupSheet.tsx`                                      | host §2A                  |
+    | `HostingShortlistPickerSheet.tsx`                            | host §2B                  |
+    | `HostingPastGuestsSheet.tsx` (with Forget)                   | host §2C                  |
+    | `HostingOverviewSheet.tsx` (tally, At the table, Table needs) | host §3A, §3D            |
+    | `HostingFamilyVoteSheet.tsx` (with who's-voting picker)      | host §3B                  |
+    | `HostingChooseWinnerDialog.tsx` (confirm + Menu's in card)   | host §3C                  |
+    | `HostingGuestInviteDialog.tsx`                               | host §4A                  |
+    | `HostingFindDateSheet.tsx` (grid ≥ 375 px, list below)       | host §4B                  |
+    | `HostingCancelConfirmDialog.tsx`                             | host §4C                  |
+    | `HostingFoodNeedsField.tsx` (optional free text)             | guest §1A, §3A; host §2A  |
+    | `HostingGuestShell.tsx` (frame, EN\|FR, loading/error/empty) | guest §1A, §1B            |
+    | `HostingWelcomeCard.tsx`                                     | guest §1A                 |
+    | `HostingBallotCard.tsx` (also used by FamilyVoteSheet)       | guest §1C                 |
+    | `HostingBallotReview.tsx` (wrap-up, review, new dishes)      | guest §2A, §2B            |
+    | `HostingPassThePhone.tsx` (chooser, plus-one, curtain, dock) | guest §3A–§3C             |
+    | `HostingMenuRevealCard.tsx`                                  | guest §4A                 |
+    | `HostingExpiredCard.tsx`                                     | guest §4B                 |
 
     Edits to existing files are limited to these seams:
     - `PlanningPivotSheet.tsx`: `onHosting` peer row, plus the hosting-day option set.
-    - `PlannerDayCard.tsx` and `PlannerOverlays.tsx`: badge and card states, and mounting the hosting sheets.
+    - `PlannerDayCard.tsx` and `PlannerOverlays.tsx`: hosting card states, and mounting the hosting sheets.
     - `useSupperServingsEditor.tsx`: the synced and set-by-hand cue, and `Follow guest count`.
-    - `TonightMenuCard.tsx` and `HomeCommandCenter.tsx`: the occasion pill and the unchosen-tonight banner.
-    - `SkipRecoveryDialog.tsx` and `TonightPivotCard.tsx`: hide two choices on a hosting day.
-    - `usePlannerDrag.ts`: allow dropping onto an Open-occasion date.
-    - `pwa/src/store/weekStore.ts`: carry `hostingOccasion` through `UILocalScheduleDay`, `pinnedCurrentWeek`, and `selectTodayState` (using monotonic `revision` and `pendingMutations`).
-    - `pwa/src/hooks/useScheduleStream.ts`: handle `hosting_updated` on the single mounted shell SSE connection.
-    - `proxy.ts`: the `/hosting` public path.
+    - `TonightMenuCard.tsx` and `HomeCommandCenter.tsx`: the occasion pill and the Open-tonight banner.
+    - `SkipRecoveryDialog.tsx` and `TonightPivotCard.tsx`: the hosting-day choice set.
+    - `usePlannerDrag.ts`: hosting days are not drop targets; dragging a Chosen hosting day runs `Find a new date`.
+    - `weekStore.ts`: the `hosting` supper-plan kind through `UILocalScheduleDay`, `pinnedCurrentWeek` and `selectTodayState`.
+    - `useScheduleStream.ts`: handle `hosting_updated`.
+    - `proxy.ts`, `IdentityValidator.tsx`, `LocaleProvider.tsx`: the `/hosting` exemptions.
+    - API: `ScheduleService` (hosting-entry guards; Tomorrow anchored-date skip), `FamilyService` (member deletion calls the portions resync), `RecipeController` delete conflict message, Serilog request logging (token masking), `RecoverySnapshotService` (2 tables).
+
+16. **Food needs are one free-text note per participant.** Stored in the document on each participant (≤ 200 Unicode scalar values) with `foodNeedsUpdatedAt`. Setup prefills a household member from their most recent other occasion (by `familyMemberId`) and a brought-back guest from the recalled participant, labelled `From <Title>`. The household sees each person's note by name in `Table needs`; a guest sees only their own; no other guest response carries them. The app does not interpret or match the text against dishes, so it never implies a dish is safe; hosts read the notes and check recipes themselves. No household health profile.
+
+17. **One writer per occasion; guests never see conflicts.** `HostingWriteCoordinator` follows `GroceryCheckCoordinator`: an in-process gate plus `pg_advisory_xact_lock` keyed on the occasion, applying writes one at a time in order. Writes are single intents (vote, set food needs, add plus-one, add or remove guest, toggle member, rename, add or remove dish), never whole-list replaces, each carrying a client `mutationId` for idempotent replay. Only `choose` and `cancel` carry `expectedStatus`; a mismatch returns `409` and the host's sheet refreshes with an explanation.
+
+## Data Shapes
+
+All `/api/hosting/*` and `/api/hosting/guest/*` JSON responses use the standard `SuccessWrappingFilter` `{ data: T }` envelope.
+
+**`hosting_occasions.document` (`schemaVersion: 1`)**
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `title` | string | 1–80 Unicode scalars, trimmed |
+| `shortlist` | `[{ recipeId, addedAt }]` | order added; deleted recipes dropped on read |
+| `portionsFollowHeadcount` | boolean | default `true` |
+| `participants` | `[Participant]` | see below |
+| `votes` | `{ participantId: { recipeId: "like" \| "pass" } }` | one value per pair |
+
+**`Participant`**
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `kind` | `household \| guest` | |
+| `familyMemberId` | uuid? | household only; deleted members dropped on read |
+| `name` | string | guest name rule |
+| `included` | boolean | household toggle |
+| `addedBy` | uuid? | plus-one's creating participant |
+| `active` | boolean | `false` once removed (link not active) |
+| `tokenVersion` | int | guests only |
+| `firstOpenedAt` | timestamp? | first guest read |
+| `issuedForDate` | date? | set once on first link fetch or guest open |
+| `foodNeeds` | string? | ≤ 200 Unicode scalars |
+| `foodNeedsUpdatedAt` | timestamp? | |
+| `forgotten` | boolean | set by `Forget <Name>`; excluded from recall, food needs cleared |
+
+**Guest `GET /api/hosting/guest/{token}`**: `state` (`ballot | menuReveal | expired`), `expiredReason` (`supperPassed | cancelled | notActive`), `occasion` (`title`, `supperDate`, `dateChanged`), `me` (`name`, `foodNeeds`, `hasVoted`), `dishes[]` (`recipeId`, `title`, `description`, `totalTimeDisplay`, `heroUrl`, `ingredientLines[]`, `myVote`), `otherGuests[]` (`participantId`, `name`, `voted`) for Pass the phone, `menu` (Menu Reveal dish fields).
+
+**Household `GET /api/hosting/{id}`**: `status`, `version`, `title`, `supperDate`, `canShare`, `tally[]` (`recipeId`, `title`, `likes`, `passes`), `participants[]` (`id`, `kind`, `displayName`, `status`, `addedByName`, `included`, `foodNeeds`, `foodNeedsFrom`), `headcount`, `portions`, `portionsFollowHeadcount`.
+
+**Schedule**: the `hosting` supper-plan kind carries `occasionId`, `title`, `status`, `votedCount`, `voterCount`, `headcount`, `portionsFollowHeadcount`, and `dishes` (headline first, same `SupperDishDto` as `meal`) when Chosen.
+
+**SSE**: `HostingUpdatedEvent` (`type: "hosting_updated"`, `occasionId`, `supperDate`, `weekStart`, `revision`).
 
 ## Contract Outline
 
-New partial `specs/openapi/paths/hosting.yaml` + `specs/openapi/schemas/hosting.yaml` (registered in `specs/openapi/manifest.yaml`):
+New partial `specs/openapi/paths/hosting.yaml` + `specs/openapi/schemas/hosting.yaml` (registered in `specs/openapi/manifest.yaml`). Every write body carries `mutationId`.
 
 - Household (`/api/hosting`, household auth):
   - `POST /` create
-  - `GET /{id}` overview: tally, participants with status, `canShare`
-  - `PUT /{id}` title, toggles, guests
-  - `PUT /{id}/candidates` (Open only)
-  - `POST /{id}/votes` (active member)
-  - `POST /{id}/choose` (`recipeId`)
-  - `POST /{id}/date`
-  - `POST /{id}/cancel` (`dishDisposition: keep | clear`, Chosen only)
+  - `GET /{id}` overview
+  - `PATCH /{id}` title or household toggles (single intents)
+  - `POST /{id}/participants`, `DELETE /{id}/participants/{pid}`
+  - `PUT /{id}/participants/{pid}/food-needs`
+  - `POST /{id}/candidates`, `DELETE /{id}/candidates/{recipeId}` (Open only, `409` when Chosen)
+  - `POST /{id}/votes` (active or chosen member)
+  - `POST /{id}/choose` (`recipeId`, `expectedStatus`)
+  - `POST /{id}/date` (`date`, optional `displaced` disposition for the target's supper)
+  - `POST /{id}/cancel` (`expectedStatus`, `dishDisposition: keep | clear` when Chosen)
   - `POST /{id}/portions/follow`
-  - `GET /{id}/participants/{pid}/link`
-  - `GET /past-guests`
-- Guest (`/api/hosting/guest/{token}`, token only):
-  - `GET` returns a `state` discriminator: `ballot | menuReveal | expired`, with `expiredReason: supperPassed | cancelled | notActive`
-  - `POST /votes`: `409` when Chosen, `410` when expired
-  - `POST /handoff` (`participantId`) returns that guest's ballot token for in-memory use, rejecting Voted guests with `409`
-  - `POST /plus-ones` (`name`): `400` invalid, `409` duplicate, `429` throttled
-- Schedule (`specs/openapi/schemas/schedule.yaml`): optional `hostingOccasion` (`id`, `title`, `status`, `votedCount`, `voterCount`, `headcount`, `portionsFollowsHeadcount`) on `ScheduleDayDto`, automatically surfaced in `GET /api/bootstrap` (`currentWeek`), `GET /api/schedule`, and SSE `connected` / `slot_updated` (no separate Home Today endpoint). `MoveScheduleDto` behavior descriptions gain occasion-carrying rules; no new intents.
-- SSE (`specs/openapi/schemas/sse-stream-events.yaml`): `HostingUpdatedEvent` (`type: "hosting_updated"`, `occasionId`, `supperDate`, `weekStart`, `revision`).
+  - `GET /{id}/participants/{pid}/link` (recomputed, idempotent; stamps `issuedForDate` once)
+  - `GET /past-guests`, `DELETE /past-guests?name=`
+- Guest (`/api/hosting/guest/{token}`, token or grant):
+  - `GET` → 200 with `state` (any token state; unknown token → `expired` / `notActive`)
+  - `PUT /votes/{recipeId}` (token or grant): `409` Chosen, `410` expired or cancelled, `404` unknown
+  - `PUT /food-needs` (owner token, or grant whose target has none: else `409`)
+  - `POST /handoff` (`participantId`) → grant; `409` for a Voted target
+  - `POST /plus-ones` (`name`, optional `foodNeeds`) → grant; `400` invalid, `409` duplicate, `429` throttled
+  - Writes send the `X-Demo-Generation` returned by `GET`; `412` means reload the invitation. Document `412` and `503`.
+- Schedule (`specs/openapi/schemas/schedule.yaml`): the `hosting` supper-plan kind (from the prerequisite change), surfaced in `GET /api/bootstrap` (`currentWeek`), `GET /api/schedule`, and SSE `connected` / `slot_updated`. `MoveScheduleDto` descriptions document the anchored-date skip and that hosting days are never moved by `swap`, `tomorrow` or `defer`.
+- SSE (`specs/openapi/schemas/sse-stream-events.yaml`): `HostingUpdatedEvent`.
 
 ## First Observable Slice
 
-Create an occasion with 2 dishes and one guest, copy the guest's link from the Overview, and cast one blind vote on `/hosting/[token]` without `h_access`. This touches the contract, generated client, `schema.sql` / `compatibility.sql` migration, `HostingService`/`HostingController`, mocks, the pivot seam, Setup, Overview (At the table + Invite), the guest shell, and the ballot card.
+Create an occasion with 2 dishes and one guest, copy the guest's link from the Overview, and cast one blind vote on `/hosting/[token]` without `h_access`. This touches the contract, generated client, the 2-table migration, `HostingService` / `HostingWriteCoordinator` / `HostingController`, the `hosting` supper entry, mocks, the pivot seam, Setup, Overview (At the table + Invite), the guest shell and the ballot card.
 
 ## State, Concurrency and Recovery
 
-- Votes upsert on `(OccasionId, ParticipantId, RecipeId)`, so double-taps never double count.
-- Guest writes after Chosen return `409`; the client refetches and renders the Menu Reveal. Writes after expiry or revocation return `410`; the client renders the expired card.
-- Host mutations, plus-one creation, portions sync, choose (via `ScheduleService` assignment), date change and movement run in one transaction. Every mutation that changes schedule-visible state (`POST /api/hosting`, title/guest/toggle/plus-one headcount or portions changes, `choose`, `date`, `cancel`, `portions/follow`, and votes that update `votedCount`/`voterCount` on `ScheduleDayDto`) calls `ScheduleRevisionClock.BumpAsync(db, ct)` as its **final SQL statement immediately before `CommitAsync()`**, preventing AB-BA lock-order deadlocks and ensuring `weekStore` (`acceptedRevision`) accepts the resulting SSE snapshots and `slot_updated` events.
-- SSE broadcasts (`hosting_updated`, plus `week_updated` whenever schedule or portions change) publish post-commit via the lock-free `SseEventPublisher` / concurrent `SseConnectionManager.BroadcastAsync` path without acquiring `VotingBoundary` table locks; publish failure logs a warning and keeps the commit.
-- `RecoverySnapshotService` (`Tables` / `DemoClearTables`) includes the four hosting tables so backup/restore (with monotonic `GREATEST` schedule revision) and demo reset stay consistent.
-- Concurrent edits: the Overview refreshes from the latest SSE `hosting_updated` event on the single mounted stream; `PUT /{id}/candidates` after Chosen returns `409` and the sheet refreshes to read-only.
+- All occasion writes go through `HostingWriteCoordinator` (decision 17). Votes are map entries, so double-taps and `mutationId` replays never double count.
+- The guest page applies Like/Pass optimistically, queues writes in page memory and retries with the same `mutationId`; it shows `Saving your picks… we'll keep trying` only after a sustained failure. `409` renders the Menu Reveal, `410` / `404` render the expired card; none is shown as an error.
+- Host mutations, plus-one creation, portions sync, choose, date change and cancel each run in one transaction with one lock order: schedule tables, then `hosting_occasions`. Schedule-visible changes call `ScheduleRevisionClock.BumpAsync(db, ct)` as the final SQL statement before `CommitAsync()`.
+- Every hosting commit publishes `hosting_updated` post-commit; schedule or portions changes also publish `week_updated`, both via the lock-free `SseEventPublisher` path. Publish failure logs a warning and keeps the commit.
+- Deletions heal on read: deleted shortlist recipes leave the ballot and tally; deleted members leave participants, and `FamilyService` calls the portions resync for their upcoming hosting days. The chosen dish is protected by the existing recycle-bin rule, whose message names the occasion.
+- `RecoverySnapshotService` registers `hosting_occasions` and `hosting_guest_tokens` in FK order in `Tables` (restored on exact backup, pre-cleared on legacy restore), in `DemoClearTables`, and as `"clear"` in `CurrentDemoDispositions`.
 
 ## Compatibility, Rollout and Reversal
 
-All schedule and Home additions are optional fields. Dates without occasions behave exactly as before. The migration is additive (four tables); reversible by dropping them before production use.
+Requires `unify-supper-plan-model` and then `supper-dishes` first. All schedule and Home additions are a new supper-plan kind; dates without occasions behave as before, except that Tomorrow chains now skip recipe-free (non-cooking and Mystery) dates instead of shifting them. The migration is additive (2 tables); reversible by dropping them and their hosting entries before production use.
 
 ## Risks and Deferrable Questions
 
-- **Leaked or forwarded link**: it can vote as that guest and add plus-ones. Mitigated by per-guest revocation, the 12/min plus-one throttle, live `+1 via` visibility and expiry after supper.
-- **Shared family tablet**: guest links never set `h_access`; borrowed identities are memory-only.
-- **Deferred**: push or email notification when everyone has voted; deleting past suppers from history.
+- **Leaked or forwarded link**: it can vote as that guest and add plus-ones. Mitigated by per-guest revocation, the 12/min throttle keyed to the root link, vote-only grants, live `+1 via` visibility and expiry after supper.
+- **Shared family tablet**: guest links never set `h_access`; grants are memory-only and expire after 30 minutes.
+- **Food-needs notes**: free text can contain health information. Visible only to the household and the author, removed with the guest, cleared by `Forget`, kept only with occasions in backups and cleared on Demo reset. The app never interprets them.
+- **Changed Tomorrow behaviour**: households used to non-cooking days shifting with a Tomorrow chain will now see them stay put; the confirmation names the actual landing date.
+- **Deferred**: push or email notification when everyone has voted; deleting past suppers from history; any matching of food needs against dishes.

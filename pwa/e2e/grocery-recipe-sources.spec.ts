@@ -25,7 +25,10 @@ for (const locale of ['en', 'fr'] as const)
         const loaded = MOCK_IDS.RECIPE_LASAGNA;
         const lunch = MOCK_IDS.RECIPE_SPAGHETTI;
         const schedule = builders.scheduleDays() as any;
-        schedule.days[2].recipe = builders.scheduleRecipe({ id: loaded, name: loadedName });
+        schedule.days[2].plan = builders.supperPlan({
+          recipe: builders.scheduleRecipe({ id: loaded, name: loadedName }),
+          status: 0,
+        });
         schedule.groceryItems = [
           {
             rowId: fixtureGroceryId('pasta'),

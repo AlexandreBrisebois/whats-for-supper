@@ -5,12 +5,14 @@ namespace RecipeApi.Dto;
 public record ScheduleDayDto(
     [property: JsonPropertyName("day")] string Day,
     [property: JsonPropertyName("date")] string Date,
-    [property: JsonPropertyName("recipe")] ScheduleRecipeDto? Recipe,
     [property: JsonPropertyName("status")] int Status = 0,
-    [property: JsonPropertyName("nonCooking")] NonCookingPlanDto? NonCooking = null,
     [property: JsonPropertyName("removalToken")] string? RemovalToken = null,
     [property: JsonPropertyName("occurrenceId")] Guid? OccurrenceId = null,
-    [property: JsonPropertyName("preparation")] SupperPreparationDto? Preparation = null);
+    [property: JsonPropertyName("preparation")] SupperPreparationDto? Preparation = null)
+{
+    [JsonPropertyName("plan")]
+    public SupperPlanDto Plan { get; init; } = new EmptyPlan();
+}
 
 public record ScheduleRecipeDto(
     [property: JsonPropertyName("id")] Guid Id,

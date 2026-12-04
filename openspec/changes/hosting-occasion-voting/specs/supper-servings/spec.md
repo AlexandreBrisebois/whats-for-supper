@@ -4,7 +4,7 @@
 
 ### Requirement: Synchronize hosting occasion headcount with dated portions
 
-For a date with an Open or Chosen occasion and no manual override, the date's portions SHALL equal `included household members + active external guests` (minimum 1) and SHALL update on every guest, toggle or date change. When a recipe is assigned, groceries SHALL refresh. Planner's Portions row SHALL show `Synced from <Title>` while synced.
+For a hosting day with no manual override, the date's portions SHALL equal `included household members + active external guests` (minimum 1) and SHALL update on every guest, toggle or household-member deletion. When a recipe is assigned, groceries SHALL refresh. Planner's Portions row SHALL show `Synced from <Title>` while synced.
 
 Design: host §1D.
 
@@ -20,7 +20,7 @@ Design: host §1D.
 
 ### Requirement: Preserve manual portions overrides and allow returning to sync
 
-When a household member edits a hosting date's portions in Planner, that value SHALL become a manual override that later guest or toggle changes do not overwrite. While overridden, the Portions row SHALL show `Set by hand · <n> at the table` with `Follow guest count`; activating it SHALL set portions to the current headcount and resume sync. Cancelling an occasion while keeping its dish SHALL return the date to the household default portions.
+When a household member edits a hosting day's portions in Planner, that value SHALL become a manual override that later guest or toggle changes do not overwrite. While overridden, the Portions row SHALL show `Set by hand · <n> at the table` with `Follow guest count`; activating it SHALL set portions to the current headcount and resume sync without discarding unsaved portions edits on other dates.
 
 Design: host §1D.
 
@@ -31,5 +31,26 @@ Design: host §1D.
 
 #### Scenario: Return to following the guest count
 
-- **WHEN** the member activates `Follow guest count`
-- **THEN** Saturday's portions become 7 and later guest changes update them again
+- **WHEN** the member activates `Follow guest count` while another date has an unsaved edit
+- **THEN** Saturday's portions become 7, later guest changes update them again, and the other date's unsaved edit is kept
+
+## MODIFIED Requirements
+
+### Requirement: Keep serving intent attached to dates through meal changes
+
+Recipe swaps, Tomorrow chains, deferral, removal and replacement SHALL leave date counts in place. Each recipe at a new date SHALL use that destination's effective count. A source date SHALL retain its count after its recipe leaves. Non-cooking days SHALL retain their count without contributing recipe-free grocery needs. When a hosting occasion moves to a new date, its portions state (following the guest count, or its hand-set count) SHALL move with it and the vacated date's override SHALL be cleared. Movement and its existing rejection rules SHALL otherwise be unchanged.
+
+#### Scenario: Tomorrow shifts several recipes
+
+- **WHEN** Wednesday has count six, Thursday four and Friday two, and Wednesday's meal pushes the following meals forward
+- **THEN** the dates retain six/four/two and moved recipes use their respective destination counts
+
+#### Scenario: Next Week spills into a later week
+
+- **WHEN** defer selects a later free Monday because the following week is full
+- **THEN** the moved recipe uses that Monday's effective count and no count travels with the recipe
+
+#### Scenario: Hosting occasion moves with its portions
+
+- **WHEN** `Grandma's Birthday`, set by hand to 10 portions on Saturday, moves to Sunday through `Find a new date`
+- **THEN** Sunday has 10 hand-set portions and Saturday returns to the household default

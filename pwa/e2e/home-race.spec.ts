@@ -143,7 +143,7 @@ test('ready Go-To shows tonight’s recipe before assignment responds and retain
     if (committed) {
       const firstDay = schedule.days[0];
       if (!firstDay) throw new Error('Expected first schedule day');
-      firstDay.recipe = recipe;
+      firstDay.plan = builders.supperPlan({ recipe, status: 0 });
     }
     return schedule;
   };

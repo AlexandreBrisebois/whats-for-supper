@@ -42,7 +42,7 @@
                   value: "event: connected\ndata: {\"type\":\"connected\",\"schedule\":{\"weekOffset\":0,\"locked\":false,\"status\":0,\"revision\":1,\"days\":[]}}\n\n"
                 slot_updated:
                   summary: A single slot was mutated
-                  value: "event: slot_updated\ndata: {\"type\":\"slot_updated\",\"date\":\"2026-05-05\",\"recipe\":null,\"status\":3,\"revision\":2}\n\n"
+                  value: "event: slot_updated\ndata: {\"type\":\"slot_updated\",\"date\":\"2026-05-05\",\"status\":3,\"revision\":2,\"plan\":{\"kind\":\"notCooking\",\"notCooking\":{\"kind\":\"order_in\",\"customLabel\":null}}}\n\n"
                 week_updated:
                   summary: A week-level mutation (lock, voting open, move)
                   value: "event: week_updated\ndata: {\"type\":\"week_updated\",\"schedule\":{\"weekOffset\":0,\"locked\":true,\"status\":2,\"revision\":3,\"days\":[]}}\n\n"

@@ -2226,8 +2226,8 @@ for (const dayIndex of [2, 6]) {
         (await (await fetch('/api/schedule?weekOffset=1&referenceWeekStartDate=2026-05-04')).json())
           .data
     );
-    expect(snapshot.days[dayIndex].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
-    expect(snapshot.days[0].recipe).toBeNull();
+    expect(snapshot.days[dayIndex].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+    expect(snapshot.days[0].plan.kind).toBe('empty');
   });
 }
 
@@ -2353,7 +2353,7 @@ test('dated chooser saves the alternate date, preserves Planner source and avoid
   );
   expect(snapshot.days[4]).toMatchObject({
     date: '2026-05-15',
-    recipe: { id: MOCK_IDS.RECIPE_LASAGNA },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_LASAGNA } }] },
   });
   await page.locator('#day-card-4').getByTestId('edit-recipe-button').click();
   await expect(page.getByTestId('recipe-planning-actions')).toContainText('May 15');
@@ -2416,7 +2416,7 @@ test('Sunday recommendation crosses to Monday and stays shown before saving', as
       (await (await fetch('/api/schedule?weekOffset=1&referenceWeekStartDate=2026-05-04')).json())
         .data
   );
-  expect(snapshot.days[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+  expect(snapshot.days[0].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
 });
 
 test('Planner detail visible Similar starts results without reopening detail or changing the plan', async ({
@@ -2426,9 +2426,12 @@ test('Planner detail visible Similar starts results without reopening detail or 
   const schedule = builders.scheduleDays() as unknown as ScheduleDays;
   const day0 = schedule.days?.[0];
   if (!day0) throw new Error('Expected schedule day 0');
-  day0.recipe = builders.scheduleRecipe({
-    id: MOCK_IDS.RECIPE_LASAGNA,
-    name: 'Planned Lasagna',
+  day0.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({
+      id: MOCK_IDS.RECIPE_LASAGNA,
+      name: 'Planned Lasagna',
+    }),
+    status: 0,
   });
   await mockNonCookingSchedule(page, schedule);
   const searchBodies: Array<{ similarToRecipeId?: string }> = [];
@@ -2485,18 +2488,24 @@ test('RecipeDetailSheet separates cooked vs voting states, plans another day, fo
   const day2 = schedule.days?.[2];
   if (!day1 || !day2) throw new Error('Expected schedule days 1 and 2');
   day1.status = 2;
-  day1.recipe = builders.scheduleRecipe({
-    id: MOCK_IDS.RECIPE_CHICKEN,
-    name: 'Cooked Chicken',
+  day1.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({
+      id: MOCK_IDS.RECIPE_CHICKEN,
+      name: 'Cooked Chicken',
+    }),
+    status: 2,
   });
   (day1 as Record<string, unknown>).preparation = {
     preparedOn: '2026-05-03',
     preparedAtUtc: '2026-05-03T22:00:00Z',
   };
   day2.status = 4;
-  day2.recipe = builders.scheduleRecipe({
-    id: MOCK_IDS.RECIPE_CARBONARA,
-    name: 'Voting Carbonara',
+  day2.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({
+      id: MOCK_IDS.RECIPE_CARBONARA,
+      name: 'Voting Carbonara',
+    }),
+    status: 4,
   });
   await mockNonCookingSchedule(page, schedule);
 

@@ -98,14 +98,14 @@ for (const action of ['tomorrow', 'next-week', 'drop'] as const) {
         (await (await fetch('/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-05')).json())
           .data
     );
-    expect(plan.days[6].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+    expect(plan.days[6].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
     await page.reload();
     const persisted = await page.evaluate(
       async () =>
         (await (await fetch('/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-05')).json())
           .data
     );
-    expect(persisted.days[6].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+    expect(persisted.days[6].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
   });
 }
 
@@ -178,8 +178,8 @@ test('unknown save offers Retry check, then only an explicit save; leaving retai
       )
     )
   );
-  expect(weeks[0].days[6].recipe).toBeNull();
-  expect(weeks[1].days[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+  expect(weeks[0].days[6].plan.kind).toBe('empty');
+  expect(weeks[1].days[0].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
 });
 
 for (const appLocale of ['en', 'fr'] as const) {

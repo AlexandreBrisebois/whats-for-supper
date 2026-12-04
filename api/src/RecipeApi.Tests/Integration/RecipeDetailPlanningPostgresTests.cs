@@ -25,7 +25,7 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
             var schedule = response.RootElement.GetProperty("data");
             var day = schedule.GetProperty("days")[2];
             Assert.Equal("2026-10-07", day.GetProperty("date").GetString());
-            Assert.Equal(TomorrowPushPostgresTests.Other, day.GetProperty("recipe").GetProperty("id").GetGuid());
+            Assert.Equal(TomorrowPushPostgresTests.Other, day.GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
             var groceries = schedule.GetProperty("groceryItems").GetRawText();
             Assert.Contains("potato", groceries, StringComparison.OrdinalIgnoreCase);
             using var scope = factory.Services.CreateScope();
@@ -56,7 +56,7 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
             Assert.Equal(TomorrowPushPostgresTests.Selected, (await db.CalendarEvents.SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0)).RecipeId);
             using var read = JsonDocument.Parse(await second.GetStringAsync("/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-05"));
             var data = read.RootElement.GetProperty("data");
-            Assert.Equal(winner.RecipeId, data.GetProperty("days")[3].GetProperty("recipe").GetProperty("id").GetGuid());
+            Assert.Equal(winner.RecipeId, data.GetProperty("days")[3].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
             output.WriteLine($"Competing saves: one OK, one 409; 2026-10-08 winner {winner.RecipeId}; groceries: {data.GetProperty("groceryItems").GetRawText()}");
         });
     }

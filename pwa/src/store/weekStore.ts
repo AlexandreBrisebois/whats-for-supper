@@ -29,11 +29,19 @@ import {
   getSmartDefaults,
   lockSchedule,
   moveRecipe as moveRecipeApi,
-  normalizeScheduleRecipe,
   openVoting as openVotingApi,
   removeRecipeFromDay,
   type ScheduleDay,
 } from '@/lib/api/planner';
+import {
+  emptyPlan,
+  headlineDish,
+  mealPlan,
+  notCookingPlan,
+  planToLegacyNonCooking,
+  resolveDayPlan,
+  type SupperPlan,
+} from '@/lib/planner/supperPlan';
 import type {
   GroceryExtraDto,
   GroceryLineItemDto,
@@ -43,6 +51,7 @@ import type {
   ScheduleRecipeDto,
   ServingGroceryRefresh,
   SmartDefaultsDto,
+  SupperPlanDto,
   SupperPreparation,
 } from '@/lib/api/generated/models';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
@@ -52,7 +61,8 @@ import { usePlannerStore } from '@/store/plannerStore';
 import { useUiStore } from '@/store/uiStore';
 
 // Re-export the type so the planner page can import it from here
-export type UILocalScheduleDay = Omit<ScheduleDay, 'recipe'> & {
+export type UILocalScheduleDay = Omit<ScheduleDay, 'recipe' | 'plan'> & {
+  plan?: SupperPlan;
   recipe?: ScheduleRecipeDto | null;
   _uiId: string;
   _isPending?: boolean;
@@ -84,10 +94,10 @@ export interface PendingScheduleMutation {
 }
 
 export interface TodayProjection {
+  plan: SupperPlan;
   currentRecipe: ScheduleRecipeDto | null;
   occurrenceId: string | null;
   preparation: SupperPreparation | null;
-  nonCooking: NonCookingPlanDto | null;
   status: 0 | 2 | 3;
   skipCookedCelebration: boolean;
   calendar: CalendarContext | null;
@@ -201,7 +211,8 @@ export interface WeekState {
   applySnapshot: (schedule: ScheduleDays) => void;
   applySlotUpdate: (update: {
     date: string;
-    recipe: any;
+    plan?: SupperPlan | SupperPlanDto | null;
+    recipe?: any;
     status: number;
     nonCooking?: NonCookingPlanDto | null;
     occurrenceId?: string | null;
@@ -259,15 +270,14 @@ function buildPinnedDays(
   if (!scheduleData.days) return [];
   return scheduleData.days.map((day: any, index: number) => {
     const stableUiId = existingDays?.[index]?._uiId ?? generateUiId();
-    const recipe = normalizeScheduleRecipe(day.recipe);
-    if (recipe) {
-      return { ...day, recipe, _uiId: stableUiId, _isPending: false };
-    }
+    const plan = resolveDayPlan(day);
+    const recipe = headlineDish(plan)?.recipe ?? undefined;
     return {
       ...day,
-      recipe: undefined,
-      _isPending: false,
+      plan,
+      recipe,
       _uiId: stableUiId,
+      _isPending: false,
     };
   });
 }
@@ -276,24 +286,26 @@ function updateSlotInDays(
   days: UILocalScheduleDay[],
   update: {
     date: string;
-    recipe: any;
+    plan?: SupperPlan | SupperPlanDto | null;
+    recipe?: any;
     status: number;
     nonCooking?: NonCookingPlanDto | null;
     occurrenceId?: string | null;
     preparation?: SupperPreparation | null;
   }
 ): UILocalScheduleDay[] {
-  const { date, recipe, status, nonCooking, occurrenceId, preparation } = update;
-  const normalizedRecipe = recipe ? normalizeScheduleRecipe(recipe) : null;
+  const { date, occurrenceId, preparation, status } = update;
+  const plan = resolveDayPlan(update);
+  const recipe = headlineDish(plan)?.recipe ?? undefined;
   return days.map((d) =>
     String(d.date) === date
       ? {
           ...d,
-          recipe: normalizedRecipe ?? undefined,
+          plan,
+          recipe,
           occurrenceId: (occurrenceId as any) ?? null,
           preparation: preparation ?? null,
           status,
-          nonCooking: status === 3 ? (nonCooking ?? null) : null,
           _isPending: false,
         }
       : d
@@ -305,7 +317,8 @@ function upsertTodaySlotInPinned(
   weekStartDate: string | null,
   update: {
     date: string;
-    recipe: any;
+    plan?: SupperPlan | SupperPlanDto | null;
+    recipe?: any;
     status: number;
     nonCooking?: NonCookingPlanDto | null;
     occurrenceId?: string | null;
@@ -315,22 +328,23 @@ function upsertTodaySlotInPinned(
 ): PinnedCurrentWeek | null {
   const monday = pinned?.weekStartDate ?? weekStartDate ?? mondayOfDate(update.date);
   if (!monday) return pinned;
-  const normalizedRecipe = update.recipe ? normalizeScheduleRecipe(update.recipe) : null;
+  const plan = resolveDayPlan(update);
+  const recipe = headlineDish(plan)?.recipe ?? undefined;
   const existing = pinned?.days ?? [];
   const hasDate = existing.some((d) => String(d.date) === update.date);
   const nextDays = hasDate
-    ? updateSlotInDays(existing, update)
+    ? updateSlotInDays(existing, { ...update, plan })
     : [
         ...existing,
         {
           date: update.date as any,
           day: '',
           _uiId: generateUiId(),
-          recipe: normalizedRecipe ?? undefined,
+          plan,
+          recipe,
           occurrenceId: (update.occurrenceId as any) ?? null,
           preparation: update.preparation ?? null,
           status: update.status,
-          nonCooking: update.status === 3 ? (update.nonCooking ?? null) : null,
           _isPending: false,
         } as UILocalScheduleDay,
       ];
@@ -343,6 +357,11 @@ function upsertTodaySlotInPinned(
     revision,
   };
 }
+
+const fallbackTodayPlanCache = new WeakMap<
+  UILocalScheduleDay,
+  { plan: SupperPlan; currentRecipe: ScheduleRecipeDto | null }
+>();
 
 export function selectTodayState(state: WeekState): TodayProjection {
   const today = state.calendar?.today ?? null;
@@ -360,14 +379,32 @@ export function selectTodayState(state: WeekState): TodayProjection {
     }
   }
   const status: 0 | 2 | 3 = todayDay?.status === 2 ? 2 : todayDay?.status === 3 ? 3 : 0;
-  const currentRecipe =
-    todayDay && !todayDay._isPending ? normalizeScheduleRecipe(todayDay.recipe) : null;
+  let plan: SupperPlan = emptyPlan();
+  let currentRecipe: ScheduleRecipeDto | null = null;
+  if (todayDay && !todayDay._isPending) {
+    if (todayDay.plan) {
+      plan = todayDay.plan;
+      currentRecipe = todayDay.recipe ?? headlineDish(todayDay.plan)?.recipe ?? null;
+    } else {
+      let cached = fallbackTodayPlanCache.get(todayDay);
+      if (!cached) {
+        const resolved = resolveDayPlan(todayDay);
+        cached = {
+          plan: resolved,
+          currentRecipe: headlineDish(resolved)?.recipe ?? null,
+        };
+        fallbackTodayPlanCache.set(todayDay, cached);
+      }
+      plan = cached.plan;
+      currentRecipe = cached.currentRecipe;
+    }
+  }
 
   return {
+    plan,
     currentRecipe,
     occurrenceId: todayDay?.occurrenceId ? String(todayDay.occurrenceId) : null,
     preparation: todayDay?.preparation ?? null,
-    nonCooking: status === 3 ? (todayDay?.nonCooking ?? null) : null,
     status,
     skipCookedCelebration: state.skipCookedCelebration,
     calendar: state.calendar,
@@ -454,24 +491,35 @@ function buildScheduleDays(
 
   return scheduleData.days.map((day: any, index: number) => {
     const stableUiId = existingDays?.[index]?._uiId ?? generateUiId();
-    const recipe = normalizeScheduleRecipe(day.recipe);
+    const plan = resolveDayPlan(day);
+    const dish = headlineDish(plan);
 
-    if (recipe) {
-      return { ...day, recipe, _uiId: stableUiId };
+    if (dish) {
+      return { ...day, plan, recipe: dish.recipe, _uiId: stableUiId };
     }
 
-    if (day.status === 3)
-      return { ...day, recipe: undefined, _isPending: false, _uiId: stableUiId };
-    const smartDefault = defaultsByDayIndex.get(index);
-    if (smartDefault) {
+    if (plan.kind === 'notCooking' || plan.kind === 'mystery') {
       return {
         ...day,
-        recipe: {
-          id: smartDefault.recipeId ?? '',
-          name: smartDefault.name ?? '',
-          image: smartDefault.heroImageUrl ?? '',
-          voteCount: smartDefault.voteCount ?? 0,
-        },
+        plan,
+        recipe: undefined,
+        _isPending: false,
+        _uiId: stableUiId,
+      };
+    }
+
+    const smartDefault = defaultsByDayIndex.get(index);
+    if (smartDefault) {
+      const defaultRecipe: ScheduleRecipeDto = {
+        id: smartDefault.recipeId ?? '',
+        name: smartDefault.name ?? '',
+        image: smartDefault.heroImageUrl ?? '',
+        voteCount: smartDefault.voteCount ?? 0,
+      };
+      return {
+        ...day,
+        plan: mealPlan(defaultRecipe),
+        recipe: defaultRecipe,
         _uiId: stableUiId,
         _isPending: true,
         _voteCount: smartDefault.voteCount,
@@ -479,7 +527,7 @@ function buildScheduleDays(
       };
     }
 
-    return { ...day, recipe: undefined, _uiId: stableUiId };
+    return { ...day, plan: emptyPlan(), recipe: undefined, _uiId: stableUiId };
   });
 }
 
@@ -1001,17 +1049,20 @@ export const useWeekStore = create<WeekState>((set, get) => {
         .slice(0, 10);
       const mutationId = beginSlotWrite('assign', weekStartDate);
       const prev = get().schedule;
+      const optimisticRecipe: ScheduleRecipeDto = {
+        id: recipe.id,
+        name: recipe.name ?? '',
+        image: recipe.image,
+      };
+      const optimisticPlan = mealPlan(optimisticRecipe);
       const next = prev.map((d, i) =>
         i === dayIndex
           ? {
               ...d,
               status: 0,
+              plan: optimisticPlan,
               nonCooking: null,
-              recipe: {
-                id: recipe.id,
-                name: recipe.name ?? '',
-                image: recipe.image,
-              } as ScheduleRecipeDto,
+              recipe: optimisticRecipe,
             }
           : d
       );
@@ -1025,7 +1076,13 @@ export const useWeekStore = create<WeekState>((set, get) => {
           pinnedCurrentWeek: upsertTodaySlotInPinned(
             state.pinnedCurrentWeek,
             weekStartDate,
-            { date: String(targetDate), recipe, status: 0, nonCooking: null },
+            {
+              date: String(targetDate),
+              plan: optimisticPlan,
+              recipe: optimisticRecipe,
+              status: 0,
+              nonCooking: null,
+            },
             state.acceptedRevision
           ),
         }));
@@ -1076,13 +1133,15 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const prev = get().schedule;
       const prevPinned = get().pinnedCurrentWeek;
       const prevGroceryItems = get().groceryItems;
-      const recipeId = prev[dayIndex]?.recipe?.id;
+      const prevDay = prev[dayIndex];
+      const recipeId = prevDay ? headlineDish(resolveDayPlan(prevDay))?.recipe.id : undefined;
       const removedRecipeId = typeof recipeId === 'string' ? recipeId : undefined;
       const next = prev.map((d, i) =>
         i === dayIndex
           ? {
               ...d,
               status: 0,
+              plan: emptyPlan(),
               nonCooking: null,
               recipe: undefined,
               _isPending: false,
@@ -1099,6 +1158,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
                 ...prevPinned,
                 days: updateSlotInDays(prevPinned.days, {
                   date,
+                  plan: emptyPlan(),
                   recipe: null,
                   status: 0,
                   nonCooking: null,
@@ -1153,7 +1213,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
     commitMove(from, to, preDragSnapshot) {
       if (from === to || from < 0 || to < 0) return;
 
-      const recipeToMove = preDragSnapshot[from]?.recipe;
+      const fromDay = preDragSnapshot[from];
+      const recipeToMove = fromDay ? headlineDish(resolveDayPlan(fromDay))?.recipe : undefined;
       if (!recipeToMove?.id) return;
 
       const { weekOffset, weekStartDate, calendar, schedule: ownedPreview } = get();
@@ -1214,7 +1275,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const prev = get().schedule;
       if (from === to || from < 0 || to < 0) return;
 
-      const recipeToMove = prev[from]?.recipe;
+      const fromDay = prev[from];
+      const recipeToMove = fromDay ? headlineDish(resolveDayPlan(fromDay))?.recipe : undefined;
       if (!recipeToMove?.id) return;
 
       get().reorderLocally(from, to, prev);
@@ -1294,25 +1356,30 @@ export const useWeekStore = create<WeekState>((set, get) => {
 
       const pendingSlots = schedule
         .map((slot, index) => ({ slot, index }))
-        .filter(
-          ({ slot }) =>
+        .filter(({ slot }) => {
+          const slotPlan = resolveDayPlan(slot);
+          const dish = headlineDish(slotPlan);
+          return (
+            slotPlan.kind === 'meal' &&
             slot.status !== 3 &&
             slot._isPending &&
-            slot.recipe?.id &&
+            dish?.recipe.id &&
             (!calendar.today || !slot.date || slot.date >= calendar.today)
-        );
+          );
+        });
 
       set({ status: 2 });
 
       try {
         for (const { slot, index } of pendingSlots) {
+          const dish = headlineDish(resolveDayPlan(slot))!;
           await assignRecipeToDay(
             weekOffset,
             index,
             {
-              id: slot.recipe!.id!,
-              name: slot.recipe!.name ?? null,
-              image: slot.recipe!.image ?? '',
+              id: dish.recipe.id!,
+              name: dish.recipe.name ?? null,
+              image: dish.recipe.image ?? '',
             },
             reference,
             true
@@ -1640,6 +1707,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
         name: recipe.name ?? '',
         image: recipe.image,
       };
+      const optimisticPlan = mealPlan(optimistic);
       const prevPinned = get().pinnedCurrentWeek;
       const prevSchedule = get().schedule;
       const mutationId = beginMutation('today_assign', weekMonday);
@@ -1651,6 +1719,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
             weekMonday,
             {
               date: actionDate,
+              plan: optimisticPlan,
               recipe: optimistic,
               status: 0,
               nonCooking: null,
@@ -1663,6 +1732,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
             ? {
                 schedule: updateSlotInDays(state.schedule, {
                   date: actionDate,
+                  plan: optimisticPlan,
                   recipe: optimistic,
                   status: 0,
                   nonCooking: null,
@@ -1696,25 +1766,24 @@ export const useWeekStore = create<WeekState>((set, get) => {
           if (!full) return;
           const current = get();
           const currentToday = selectTodayState(current);
-          if (
-            currentToday.currentRecipe?.id === recipe.id &&
-            current.calendar?.today === actionDate
-          ) {
+          const currentRecipe = headlineDish(currentToday.plan)?.recipe ?? null;
+          if (currentRecipe?.id === recipe.id && current.calendar?.today === actionDate) {
             const hydrated: ScheduleRecipeDto = {
-              ...currentToday.currentRecipe,
+              ...currentRecipe,
               description: full.description,
               ingredients: full.ingredients,
               totalTime: full.totalTime,
             };
+            const hydratedPlan = mealPlan(hydrated);
             set((state) => ({
               pinnedCurrentWeek: upsertTodaySlotInPinned(
                 state.pinnedCurrentWeek,
                 weekMonday,
                 {
                   date: actionDate,
+                  plan: hydratedPlan,
                   recipe: hydrated,
                   status: currentToday.status,
-                  nonCooking: currentToday.nonCooking,
                   occurrenceId: currentToday.occurrenceId,
                   preparation: currentToday.preparation,
                 },
@@ -1724,9 +1793,9 @@ export const useWeekStore = create<WeekState>((set, get) => {
                 ? {
                     schedule: updateSlotInDays(state.schedule, {
                       date: actionDate,
+                      plan: hydratedPlan,
                       recipe: hydrated,
                       status: currentToday.status,
-                      nonCooking: currentToday.nonCooking,
                       occurrenceId: currentToday.occurrenceId,
                       preparation: currentToday.preparation,
                     }),
@@ -1765,9 +1834,10 @@ export const useWeekStore = create<WeekState>((set, get) => {
           .validate.post({ status: 2, recipeId: recipeId as Guid });
 
         const latestToday = selectTodayState(get());
+        const latestRecipe = headlineDish(latestToday.plan)?.recipe ?? null;
         if (
           result?.data?.mealMarkedCooked &&
-          latestToday.currentRecipe?.id === recipeId &&
+          latestRecipe?.id === recipeId &&
           get().calendar?.today === calendar.today
         ) {
           set((state) => ({
@@ -1777,7 +1847,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
               calendar.currentWeekStartDate,
               {
                 date: calendar.today,
-                recipe: latestToday.currentRecipe,
+                plan: latestToday.plan,
+                recipe: latestRecipe,
                 status: 2,
                 nonCooking: null,
                 occurrenceId: latestToday.occurrenceId,
@@ -1789,7 +1860,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
               ? {
                   schedule: updateSlotInDays(state.schedule, {
                     date: calendar.today,
-                    recipe: latestToday.currentRecipe,
+                    plan: latestToday.plan,
+                    recipe: latestRecipe,
                     status: 2,
                     nonCooking: null,
                     occurrenceId: latestToday.occurrenceId,
@@ -1807,12 +1879,13 @@ export const useWeekStore = create<WeekState>((set, get) => {
     confirmPreparation(outcome) {
       const state = get();
       const today = selectTodayState(state);
+      const todayRecipe = headlineDish(today.plan)?.recipe ?? null;
       if (
         !outcome.preparation ||
         !state.calendar ||
         outcome.supperDate?.toString() !== state.calendar.today ||
         String(outcome.occurrenceId) !== today.occurrenceId ||
-        String(outcome.recipeId) !== today.currentRecipe?.id
+        String(outcome.recipeId) !== todayRecipe?.id
       )
         return;
 
@@ -1825,7 +1898,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
           weekMonday,
           {
             date,
-            recipe: today.currentRecipe,
+            plan: today.plan,
+            recipe: todayRecipe,
             status: 2,
             nonCooking: null,
             occurrenceId: today.occurrenceId,
@@ -1837,7 +1911,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
           ? {
               schedule: updateSlotInDays(latest.schedule, {
                 date,
-                recipe: today.currentRecipe,
+                plan: today.plan,
+                recipe: todayRecipe,
                 status: 2,
                 nonCooking: null,
                 occurrenceId: today.occurrenceId,
@@ -1860,10 +1935,11 @@ export const useWeekStore = create<WeekState>((set, get) => {
       }
       set({ calendarError: null, pendingCalendarAction: null, skipCookedCelebration: false });
       const currentToday = selectTodayState(get());
-      const nextPlan: NonCookingPlanDto = currentToday.nonCooking ?? {
-        kind: 'order_in',
-        customLabel: null,
-      };
+      const nextSupperPlan =
+        currentToday.plan.kind === 'notCooking' || currentToday.plan.kind === 'mystery'
+          ? currentToday.plan
+          : notCookingPlan({ kind: 'order_in', customLabel: null });
+      const nextPlan = planToLegacyNonCooking(nextSupperPlan);
       if (get().calendar?.today === calendar.today) {
         set((state) => ({
           pinnedCurrentWeek: upsertTodaySlotInPinned(
@@ -1871,6 +1947,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
             calendar.currentWeekStartDate,
             {
               date: calendar.today,
+              plan: nextSupperPlan,
               recipe: null,
               status: 3,
               nonCooking: nextPlan,
@@ -1883,6 +1960,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
             ? {
                 schedule: updateSlotInDays(state.schedule, {
                   date: calendar.today,
+                  plan: nextSupperPlan,
                   recipe: null,
                   status: 3,
                   nonCooking: nextPlan,
@@ -2111,7 +2189,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const prev = get().schedule;
 
       const preserved = mergedDays.map((day) => {
-        if (day.recipe || day.status === 3) return day;
+        const dayPlan = resolveDayPlan(day);
+        if (dayPlan.kind !== 'empty') return day;
         const prevDay = prev.find((p) => p.date === day.date);
         if (
           prevDay?._isPending &&
@@ -2120,6 +2199,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
         ) {
           return {
             ...day,
+            plan: prevDay.plan,
             recipe: prevDay.recipe,
             _isPending: prevDay._isPending,
             _voteCount: prevDay._voteCount,
@@ -2141,7 +2221,16 @@ export const useWeekStore = create<WeekState>((set, get) => {
     },
 
     // ── applySlotUpdate ───────────────────────────────────────────────────────
-    applySlotUpdate({ date, recipe, status, nonCooking, occurrenceId, preparation, revision }) {
+    applySlotUpdate({
+      date,
+      plan,
+      recipe,
+      status,
+      nonCooking,
+      occurrenceId,
+      preparation,
+      revision,
+    }) {
       if (isStaleRevision(revision, get().acceptedRevision)) return;
 
       const state = get();
@@ -2149,6 +2238,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const prevTodayStatus = selectTodayState(state).status;
       const today = state.calendar?.today;
       const isToday = Boolean(today && date === today);
+
+      const resolvedPlan = resolveDayPlan({ plan, recipe, status, nonCooking });
 
       const inDisplayedWeek = state.schedule.some((d) => String(d.date) === date);
       const inPinnedWeek = Boolean(
@@ -2160,7 +2251,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
         nextPinned = upsertTodaySlotInPinned(
           state.pinnedCurrentWeek,
           state.calendar?.currentWeekStartDate ?? state.weekStartDate,
-          { date, recipe, status, nonCooking, occurrenceId, preparation },
+          { date, plan: resolvedPlan, recipe, status, nonCooking, occurrenceId, preparation },
           nextRev
         );
       }
@@ -2179,6 +2270,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
           ? {
               schedule: updateSlotInDays(state.schedule, {
                 date,
+                plan: resolvedPlan,
                 recipe,
                 status,
                 nonCooking,
@@ -2195,9 +2287,33 @@ export const useWeekStore = create<WeekState>((set, get) => {
     // ── applyVoteUpdate ───────────────────────────────────────────────────────
     applyVoteUpdate({ recipeId, voteCount }) {
       const prev = get().schedule;
-      const next = prev.map((d) =>
-        d.recipe?.id === recipeId ? { ...d, recipe: { ...d.recipe, voteCount } } : d
-      );
+      const next = prev.map((d) => {
+        const currentPlan = d.plan;
+        const nextPlan =
+          currentPlan?.kind === 'meal'
+            ? {
+                ...currentPlan,
+                dishes: currentPlan.dishes.map((dish) =>
+                  dish.recipe.id === recipeId
+                    ? { ...dish, recipe: { ...dish.recipe, voteCount } }
+                    : dish
+                ),
+              }
+            : currentPlan;
+        const headline = nextPlan ? headlineDish(nextPlan)?.recipe : undefined;
+        if (nextPlan !== currentPlan || d.recipe?.id === recipeId) {
+          return {
+            ...d,
+            ...(nextPlan !== undefined ? { plan: nextPlan } : {}),
+            ...(d.recipe?.id === recipeId
+              ? { recipe: { ...d.recipe, voteCount } }
+              : headline
+                ? { recipe: headline }
+                : {}),
+          };
+        }
+        return d;
+      });
       set({ schedule: next });
     },
 
@@ -2220,18 +2336,26 @@ export const useWeekStore = create<WeekState>((set, get) => {
       );
 
       const next = prev.map((d, index) => {
-        if (d.status === 3 || (d.recipe && !d._isPending)) return d;
+        const currentPlan = resolveDayPlan(d);
+        if (
+          currentPlan.kind === 'notCooking' ||
+          currentPlan.kind === 'mystery' ||
+          (currentPlan.kind === 'meal' && !d._isPending)
+        )
+          return d;
 
         const smartDefault = defaultsByDayIndex.get(index);
         if (smartDefault) {
+          const defaultRecipe: ScheduleRecipeDto = {
+            id: smartDefault.recipeId ?? '',
+            name: smartDefault.name ?? '',
+            image: smartDefault.heroImageUrl ?? '',
+            voteCount: smartDefault.voteCount ?? 0,
+          };
           return {
             ...d,
-            recipe: {
-              id: smartDefault.recipeId ?? '',
-              name: smartDefault.name ?? '',
-              image: smartDefault.heroImageUrl ?? '',
-              voteCount: smartDefault.voteCount ?? 0,
-            },
+            plan: mealPlan(defaultRecipe),
+            recipe: defaultRecipe,
             _isPending: true,
             _voteCount: smartDefault.voteCount,
             _unanimousVote: smartDefault.unanimousVote,
@@ -2242,6 +2366,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
         if (d._isPending) {
           return {
             ...d,
+            plan: emptyPlan(),
             recipe: undefined,
             _isPending: false,
             _voteCount: null,

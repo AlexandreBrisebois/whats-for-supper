@@ -386,7 +386,11 @@ describe('rejected movement recovery', () => {
         planner.getState().setWeekOffset(1);
         week.setState({ weekOffset: 1, weekStartDate: '2026-05-11', schedule: days(11) });
       } else if (change === 'slot')
-        week.getState().applySlotUpdate({ date: dayDate(4), recipe: { id: 'remote' }, status: 0 });
+        week.getState().applySlotUpdate({
+          date: dayDate(4),
+          plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: 'remote' } }] },
+          status: 0,
+        });
       else {
         vi.mocked(api.getSchedule).mockResolvedValueOnce(response(days()));
         move(2, 3);

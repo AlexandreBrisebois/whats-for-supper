@@ -944,21 +944,71 @@ components:
         kind: { type: string, enum: [order_in, eating_out, mystery, custom] }
         customLabel: { type: [string, 'null'], maxLength: 80 }
 
+    SupperDishDto:
+      type: object
+      required: [role, recipe]
+      properties:
+        role:
+          type: string
+          enum: [main, side, dessert, appetizer, beverage]
+        recipe: { $ref: '#/components/schemas/ScheduleRecipeDto' }
+
+    SupperPlanDto:
+      type: object
+      required: [kind]
+      discriminator:
+        propertyName: kind
+        mapping:
+          empty: '#/components/schemas/EmptyPlan'
+          meal: '#/components/schemas/MealPlan'
+          notCooking: '#/components/schemas/NotCookingPlan'
+          mystery: '#/components/schemas/MysteryPlan'
+      properties:
+        kind:
+          type: string
+          enum: [empty, meal, notCooking, mystery]
+
+    EmptyPlan:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+
+    MealPlan:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+        - type: object
+          required: [dishes]
+          properties:
+            dishes:
+              type: array
+              minItems: 1
+              maxItems: 1
+              items: { $ref: '#/components/schemas/SupperDishDto' }
+
+    NotCookingPlan:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+        - type: object
+          required: [notCooking]
+          properties:
+            notCooking:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [order_in, eating_out, custom] }
+                customLabel: { type: [string, 'null'], maxLength: 80 }
+
+    MysteryPlan:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+
     ScheduleDayDto:
       type: object
-      required: [day, date]
+      required: [day, date, plan]
       properties:
         day: { type: string }
         date: { type: string }
-        recipe:
-          nullable: true
-          oneOf:
-            - { $ref: '#/components/schemas/ScheduleRecipeDto' }
-            - { type: 'null' }
+        plan: { $ref: '#/components/schemas/SupperPlanDto' }
         status: { type: integer, description: '0: Planned, 1: Locked, 2: Cooked, 3: Skipped, 4: AwaitingConsensus' }
-        nonCooking:
-          nullable: true
-          allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
         occurrenceId:
           type: [string, 'null']
           format: uuid
@@ -1381,18 +1431,12 @@ components:
       allOf:
         - $ref: '#/components/schemas/ScheduleStreamEvent'
         - type: object
-          required: [date, status, revision]
+          required: [date, status, revision, plan]
           properties:
             date: { type: string, format: date }
             occurrenceId: { type: [string, 'null'], format: uuid, description: Persisted supper identity; null for an empty date. }
-            recipe:
-              oneOf:
-                - $ref: '#/components/schemas/ScheduleRecipeDto'
-                - type: 'null'
+            plan: { $ref: '#/components/schemas/SupperPlanDto' }
             status: { type: integer, description: '0: Planned, 1: Locked, 2: Cooked, 3: Skipped' }
-            nonCooking:
-              nullable: true
-              allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
             revision: { type: integer, format: int64, minimum: 0, description: Persisted monotonic household schedule revision committed by this slot mutation. }
 
     WeekUpdatedEvent:
@@ -2266,7 +2310,7 @@ paths:
                   value: "event: connected\ndata: {\"type\":\"connected\",\"schedule\":{\"weekOffset\":0,\"locked\":false,\"status\":0,\"revision\":1,\"days\":[]}}\n\n"
                 slot_updated:
                   summary: A single slot was mutated
-                  value: "event: slot_updated\ndata: {\"type\":\"slot_updated\",\"date\":\"2026-05-05\",\"recipe\":null,\"status\":3,\"revision\":2}\n\n"
+                  value: "event: slot_updated\ndata: {\"type\":\"slot_updated\",\"date\":\"2026-05-05\",\"status\":3,\"revision\":2,\"plan\":{\"kind\":\"notCooking\",\"notCooking\":{\"kind\":\"order_in\",\"customLabel\":null}}}\n\n"
                 week_updated:
                   summary: A week-level mutation (lock, voting open, move)
                   value: "event: week_updated\ndata: {\"type\":\"week_updated\",\"schedule\":{\"weekOffset\":0,\"locked\":true,\"status\":2,\"revision\":3,\"days\":[]}}\n\n"
@@ -4016,41 +4060,61 @@ paths:
                     days:
                       - day: Monday
                         date: '2026-04-27'
-                        recipe:
-                          id: '550e8400-e29b-41d4-a716-446655440000'
-                          name: 'Zesty Lemon Chicken'
-                          image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435'
-                          voteCount: 3
+                        plan:
+                          kind: meal
+                          dishes:
+                            - role: main
+                              recipe:
+                                id: '550e8400-e29b-41d4-a716-446655440000'
+                                name: 'Zesty Lemon Chicken'
+                                image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435'
+                                voteCount: 3
                       - day: Tuesday
                         date: '2026-04-28'
-                        recipe: null
+                        plan: { kind: empty }
                       - day: Wednesday
                         date: '2026-04-29'
-                        recipe:
-                          id: '550e8400-e29b-41d4-a716-446655440000'
-                          name: 'Zesty Lemon Chicken'
-                          image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435'
+                        plan:
+                          kind: meal
+                          dishes:
+                            - role: main
+                              recipe:
+                                id: '550e8400-e29b-41d4-a716-446655440000'
+                                name: 'Zesty Lemon Chicken'
+                                image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435'
                       - day: Thursday
                         date: '2026-04-30'
-                        recipe: null
+                        plan: { kind: empty }
                       - day: Friday
                         date: '2026-05-01'
-                        recipe:
-                          id: '550e8400-e29b-41d4-a716-446655440000'
-                          name: 'Zesty Lemon Chicken'
-                          image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435'
+                        plan:
+                          kind: meal
+                          dishes:
+                            - role: main
+                              recipe:
+                                id: '550e8400-e29b-41d4-a716-446655440000'
+                                name: 'Zesty Lemon Chicken'
+                                image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435'
                       - day: Saturday
                         date: '2026-05-02'
-                        recipe:
-                          id: '550e8400-e29b-41d4-a716-446655440001'
-                          name: 'Gorgonzola Gnocchi'
-                          image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141'
+                        plan:
+                          kind: meal
+                          dishes:
+                            - role: main
+                              recipe:
+                                id: '550e8400-e29b-41d4-a716-446655440001'
+                                name: 'Gorgonzola Gnocchi'
+                                image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141'
                       - day: Sunday
                         date: '2026-05-03'
-                        recipe:
-                          id: '550e8400-e29b-41d4-a716-446655440002'
-                          name: 'Homemade Lasagna'
-                          image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c'
+                        plan:
+                          kind: meal
+                          dishes:
+                            - role: main
+                              recipe:
+                                id: '550e8400-e29b-41d4-a716-446655440002'
+                                name: 'Homemade Lasagna'
+                                image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c'
 
   /api/schedule/voting/open:
     post:

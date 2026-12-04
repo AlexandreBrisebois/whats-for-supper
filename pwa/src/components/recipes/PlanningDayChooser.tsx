@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getSchedule, normalizeScheduleRecipe } from '@/lib/api/planner';
+import { getSchedule } from '@/lib/api/planner';
 import { readCalendar } from '@/lib/deployment-calendar';
 import type { ScheduleDayDto } from '@/lib/api/generated/models';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { formatSupperPlanDate, nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { Button } from '@/components/ui/button';
 import { getLocale, t } from '@/locales';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
@@ -157,38 +158,42 @@ export function PlanningDayChooser({
           </div>
         )}
         <div className="space-y-2">
-          {current?.days?.map((day, index) => (
-            <button
-              key={day.date}
-              type="button"
-              data-testid={`planning-day-${index}`}
-              onClick={() =>
-                onSelect({
-                  referenceWeekStartDate: reference,
-                  weekOffset: week,
-                  dayIndex: index,
-                  date: day.date!,
-                  recipe: normalizeScheduleRecipe(day.recipe),
-                  status: day.status ?? undefined,
-                  removalToken: day.removalToken,
-                  nonCooking: day.nonCooking?.kind ? day.nonCooking : null,
-                })
-              }
-              className="flex min-h-16 w-full flex-col rounded-2xl border border-chrome-line bg-white p-3 text-left text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
-            >
-              <span className="font-bold text-ink-body">{formatSupperPlanDate(day.date!)}</span>
-              <span className="text-ink-muted">
-                {day.nonCooking?.kind
-                  ? [nonCookingLabel(day.nonCooking), nonCookingNote(day.nonCooking)]
-                      .filter(Boolean)
-                      .join(' · ')
-                  : normalizeScheduleRecipe(day.recipe)?.name ||
-                    (day.removalToken || day.status !== 0
-                      ? t('recipes.reviewPlan', 'Review plan')
-                      : t('recipes.emptySupper', 'No supper planned'))}
-              </span>
-            </button>
-          ))}
+          {current?.days?.map((day, index) => {
+            const plan = resolveDayPlan(day);
+            const dish = headlineDish(plan);
+            const daySummary =
+              plan.kind === 'notCooking' || plan.kind === 'mystery'
+                ? [nonCookingLabel(plan), nonCookingNote(plan)].filter(Boolean).join(' · ')
+                : dish?.recipe.name ||
+                  (day.removalToken || day.status !== 0
+                    ? t('recipes.reviewPlan', 'Review plan')
+                    : t('recipes.emptySupper', 'No supper planned'));
+
+            return (
+              <button
+                key={day.date}
+                type="button"
+                data-testid={`planning-day-${index}`}
+                onClick={() =>
+                  onSelect({
+                    referenceWeekStartDate: reference,
+                    weekOffset: week,
+                    dayIndex: index,
+                    date: day.date!,
+                    plan,
+                    occurrenceId: day.occurrenceId ? String(day.occurrenceId) : null,
+                    recipe: dish?.recipe ?? null,
+                    status: day.status ?? undefined,
+                    removalToken: day.removalToken,
+                  })
+                }
+                className="flex min-h-16 w-full flex-col rounded-2xl border border-chrome-line bg-white p-3 text-left text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+              >
+                <span className="font-bold text-ink-body">{formatSupperPlanDate(day.date!)}</span>
+                <span className="text-ink-muted">{daySummary}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
     </div>

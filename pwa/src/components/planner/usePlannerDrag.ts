@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { usePlannerStore } from '@/store/plannerStore';
 
@@ -24,7 +25,9 @@ export function usePlannerDrag(weekOffset: number, activeTab: string) {
     retire.current?.();
     const week = useWeekStore.getState();
     const snapshot = week.schedule;
-    if (!snapshot[from]?.recipe?.id) return;
+    const sourceDay = snapshot[from];
+    const sourcePlan = sourceDay ? (sourceDay.plan ?? resolveDayPlan(sourceDay)) : null;
+    if (sourcePlan?.kind !== 'meal' || !headlineDish(sourcePlan)?.recipe?.id) return;
     const offset = week.weekOffset;
     const weekStart = week.weekStartDate;
     const sameWeek = () =>

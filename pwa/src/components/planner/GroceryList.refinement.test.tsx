@@ -2,6 +2,7 @@ import enCommon from '@/locales/en/common.json';
 import frCommon from '@/locales/fr/common.json';
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
+import { mealPlan } from '@/lib/planner/supperPlan';
 /**
  * Unit tests for GroceryList — section completion UI (task 7.5).
  *
@@ -39,7 +40,10 @@ const {
   mockAddToast: vi.fn(),
 }));
 
-vi.mock('@/lib/api/planner', () => ({ getSchedule: mockReadSchedule }));
+vi.mock('@/lib/api/planner', () => ({
+  getSchedule: mockReadSchedule,
+  normalizeScheduleRecipe: (recipe: unknown) => recipe ?? null,
+}));
 vi.mock('@/lib/api/recipes', () => ({ getRecipe: mockGetSourceRecipe }));
 
 // ── Store mock ────────────────────────────────────────────────────────────────
@@ -179,7 +183,9 @@ beforeEach(() => {
     weekOffset: 0,
     weekStartDate: '2026-10-12',
     groceryItems: [item],
-    schedule: [{ _uiId: 'source-date', date: '2026-10-14', recipe: { id, name: 'Family pasta' } }],
+    schedule: [
+      { _uiId: 'source-date', date: '2026-10-14', plan: mealPlan({ id, name: 'Family pasta' }) },
+    ],
     groceryRefresh: undefined,
     groceryExtras: [],
     pendingGroceryExtraIds: new Set(),

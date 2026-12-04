@@ -56,7 +56,7 @@ public class DeploymentCalendarIntegrationTests
         var data = body.RootElement.GetProperty("data");
         Assert.Equal(monday, data.GetProperty("days")[0].GetProperty("date").GetString());
         Assert.Equal(sunday, data.GetProperty("days")[6].GetProperty("date").GetString());
-        Assert.Equal(offset == 0 ? first.Id : second.Id, data.GetProperty("days")[6].GetProperty("recipe").GetProperty("id").GetGuid());
+        Assert.Equal(offset == 0 ? first.Id : second.Id, data.GetProperty("days")[6].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
         Assert.Equal(monday, data.GetProperty("weekStartDate").GetString());
         var calendar = data.GetProperty("calendar");
         Assert.Equal("America/Toronto", calendar.GetProperty("timeZone").GetString());
@@ -95,7 +95,7 @@ public class DeploymentCalendarIntegrationTests
             e => { Assert.Equal(new DateOnly(2026, 10, 11), e.Date); Assert.Equal(selected.Id, e.RecipeId); },
             e => { Assert.Equal(new DateOnly(2026, 10, 18), e.Date); Assert.Equal(sentinel.Id, e.RecipeId); });
         using var read = JsonDocument.Parse(await client.GetStringAsync("/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-05"));
-        Assert.Equal(selected.Id, read.RootElement.GetProperty("data").GetProperty("days")[6].GetProperty("recipe").GetProperty("id").GetGuid());
+        Assert.Equal(selected.Id, read.RootElement.GetProperty("data").GetProperty("days")[6].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
     }
 
     [Theory]

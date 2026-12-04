@@ -43,7 +43,7 @@ public partial class PreparedSupperPostgresTests
                         Interlocked.Increment(ref publications);
                         if (failPublication) throw new IOException("Controlled post-commit publication failure");
                     }
-                    mock.Setup(x => x.PublishSlotUpdatedAsync(It.IsAny<DateOnly>(), It.IsAny<ScheduleRecipeDto?>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<NonCookingPlanDto?>(), It.IsAny<Guid?>(), It.IsAny<long>())).Returns(Published);
+                    mock.Setup(x => x.PublishSlotUpdatedAsync(It.IsAny<DateOnly>(), It.IsAny<int>(), It.IsAny<SupperPlanDto>(), It.IsAny<string?>(), It.IsAny<Guid?>(), It.IsAny<long>())).Returns(Published);
                     mock.Setup(x => x.PublishFillTheGapInvalidatedAsync(It.IsAny<int>(), It.IsAny<DateOnly>(), It.IsAny<string?>())).Returns(Published);
                     return mock.Object;
                 }));

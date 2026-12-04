@@ -80,9 +80,9 @@ test('real Home conserves a four-week chain and two clients receive all week sna
       .poll(() => observer.evaluate(() => (window as any).__tomorrowEvents.map((e: any) => e.week)))
       .toEqual(['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26']);
     const events = await observer.evaluate(() => (window as any).__tomorrowEvents);
-    expect(events[0].days[6]).toMatchObject({ recipe: null, status: 3 });
-    expect(events[1].days[0].recipe.id).toBe('660e8400-e29b-41d4-a716-446655440011');
-    expect(events[3].days[0].recipe.id).toBe('660e8400-e29b-41d4-a716-446655440012');
+    expect(events[0].days[6]).toMatchObject({ status: 3, plan: { kind: 'notCooking' } });
+    expect(events[1].days[0].plan.dishes[0].recipe.id).toBe('660e8400-e29b-41d4-a716-446655440011');
+    expect(events[3].days[0].plan.dishes[0].recipe.id).toBe('660e8400-e29b-41d4-a716-446655440012');
     expect(JSON.stringify(events[1].groceryItems)).toContain('carrot');
     expect(JSON.stringify(events[3].groceryItems)).toContain('potato');
     await context.close();
@@ -101,7 +101,7 @@ test('real Home conserves a four-week chain and two clients receive all week sna
     )
   );
   const ids = schedules.flatMap((s) =>
-    s.days.filter((d: any) => d.recipe).map((d: any) => d.recipe.id)
+    s.days.filter((d: any) => d.plan?.kind === 'meal').map((d: any) => d.plan.dishes[0].recipe.id)
   );
   expect(ids).toHaveLength(15);
   expect(ids.filter((id) => id === '660e8400-e29b-41d4-a716-446655440011')).toHaveLength(2);

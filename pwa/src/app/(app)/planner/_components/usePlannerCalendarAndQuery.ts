@@ -11,6 +11,7 @@ import {
 } from '@/lib/deployment-calendar';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { readPlanningResult } from '@/lib/planner/planningResult';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 
@@ -98,13 +99,15 @@ export function usePlannerCalendarAndQuery({
     Boolean(votingRoundId && votingSession.roundId === votingRoundId) &&
     absoluteMonday(votingSession.weekStartDate) === weekStartDate;
   const promotionCutoffToday = authoritativeToday ?? calendar?.today ?? null;
-  const hasPendingSuggestions = schedule.some(
-    (day) =>
-      day.status !== 3 &&
+  const hasPendingSuggestions = schedule.some((day) => {
+    const plan = day.plan ?? resolveDayPlan(day);
+    return (
+      plan.kind === 'meal' &&
       day._isPending &&
-      Boolean(day.recipe?.id) &&
+      Boolean(headlineDish(plan)?.recipe?.id) &&
       (!promotionCutoffToday || !day.date || day.date >= promotionCutoffToday)
-  );
+    );
+  });
 
   const portionEntry = searchParams.get('portions') === 'true' ? searchParams.toString() : null;
   const enteredPortions = useRef<string | null>(null);
@@ -229,7 +232,8 @@ export function usePlannerCalendarAndQuery({
     }
     if (isLoading || currentWeekOffset !== 0 || openedPlanDate.current === planDate) return;
     const day = schedule.find((item) => item.date === planDate);
-    if (!day || day.status !== 3 || day.recipe?.id) return;
+    const plan = day ? (day.plan ?? resolveDayPlan(day)) : null;
+    if (!day || (plan?.kind !== 'notCooking' && plan?.kind !== 'mystery')) return;
     openedPlanDate.current = planDate;
     setActiveTab('planner');
     openPivot(schedule.indexOf(day));

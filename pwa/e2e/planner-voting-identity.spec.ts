@@ -73,7 +73,11 @@ for (const demoMode of [false, true]) {
       expect(identities.schedule.weekStartDate).toBe(identities.session.weekStartDate);
       expect(identities.schedule.votingRoundId).toBe(identities.session.roundId);
       expect(identities.schedule.status).toBe(1);
-      expect(identities.schedule.days.every((day: { recipe: unknown }) => !day.recipe)).toBe(true);
+      expect(
+        identities.schedule.days.every(
+          (day: { plan?: { kind?: string } }) => day.plan?.kind === 'empty'
+        )
+      ).toBe(true);
       await page.screenshot({
         path: info.outputPath('planner-voting.png'),
         fullPage: true,

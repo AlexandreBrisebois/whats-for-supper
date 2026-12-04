@@ -133,21 +133,71 @@
         kind: { type: string, enum: [order_in, eating_out, mystery, custom] }
         customLabel: { type: [string, 'null'], maxLength: 80 }
 
+    SupperDishDto:
+      type: object
+      required: [role, recipe]
+      properties:
+        role:
+          type: string
+          enum: [main, side, dessert, appetizer, beverage]
+        recipe: { $ref: '#/components/schemas/ScheduleRecipeDto' }
+
+    SupperPlanDto:
+      type: object
+      required: [kind]
+      discriminator:
+        propertyName: kind
+        mapping:
+          empty: '#/components/schemas/EmptyPlan'
+          meal: '#/components/schemas/MealPlan'
+          notCooking: '#/components/schemas/NotCookingPlan'
+          mystery: '#/components/schemas/MysteryPlan'
+      properties:
+        kind:
+          type: string
+          enum: [empty, meal, notCooking, mystery]
+
+    EmptyPlan:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+
+    MealPlan:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+        - type: object
+          required: [dishes]
+          properties:
+            dishes:
+              type: array
+              minItems: 1
+              maxItems: 1
+              items: { $ref: '#/components/schemas/SupperDishDto' }
+
+    NotCookingPlan:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+        - type: object
+          required: [notCooking]
+          properties:
+            notCooking:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [order_in, eating_out, custom] }
+                customLabel: { type: [string, 'null'], maxLength: 80 }
+
+    MysteryPlan:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+
     ScheduleDayDto:
       type: object
-      required: [day, date]
+      required: [day, date, plan]
       properties:
         day: { type: string }
         date: { type: string }
-        recipe:
-          nullable: true
-          oneOf:
-            - { $ref: '#/components/schemas/ScheduleRecipeDto' }
-            - { type: 'null' }
+        plan: { $ref: '#/components/schemas/SupperPlanDto' }
         status: { type: integer, description: '0: Planned, 1: Locked, 2: Cooked, 3: Skipped, 4: AwaitingConsensus' }
-        nonCooking:
-          nullable: true
-          allOf: [{ $ref: '#/components/schemas/NonCookingPlanDto' }]
         occurrenceId:
           type: [string, 'null']
           format: uuid

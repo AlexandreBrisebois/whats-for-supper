@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { formatSupperPlanDate, nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
+import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t, tWithVars } from '@/locales';
 
 const action = 'max-w-full whitespace-normal break-words text-center';
@@ -25,6 +26,7 @@ export function NonCookingReplacementConfirmation({
 }) {
   const recovery = useReplacementRecovery({ slot, recipe, onClosed: onClose, onSaved, onReview });
   const { panelRef, onKeyDown } = useDialogFocus(recovery.close);
+  const slotPlan = resolveDayPlan(slot);
   const phase = recovery.feedback?.phase;
   const canRetry =
     phase === 'retry' ||
@@ -46,8 +48,7 @@ export function NonCookingReplacementConfirmation({
           {t('recipes.replaceNonCooking', 'Replace this supper plan?')}
         </h2>
         <p className="my-3">
-          {formatSupperPlanDate(slot.date)} · {nonCookingLabel(slot.nonCooking)}{' '}
-          {nonCookingNote(slot.nonCooking)}
+          {formatSupperPlanDate(slot.date)} · {nonCookingLabel(slotPlan)} {nonCookingNote(slotPlan)}
         </p>
         <p>
           {tWithVars(

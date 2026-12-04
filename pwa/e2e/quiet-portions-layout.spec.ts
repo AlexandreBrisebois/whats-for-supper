@@ -291,8 +291,11 @@ for (const locale of ['en', 'fr'] as const) {
       const id = MOCK_IDS.RECIPE_SPAGHETTI;
       const common = await setupCommonRoutes(page);
       const schedule = builders.scheduleDays() as any;
-      schedule.days[2].recipe = builders.scheduleRecipe({ id, name: 'Prepared pasta' });
       schedule.days[2].status = 2;
+      schedule.days[2].plan = builders.supperPlan({
+        recipe: builders.scheduleRecipe({ id, name: 'Prepared pasta' }),
+        status: 2,
+      });
       schedule.days[2].occurrenceId = MOCK_IDS.SUPPER_OCCURRENCE;
       schedule.days[2].preparation = {
         servings: 7,

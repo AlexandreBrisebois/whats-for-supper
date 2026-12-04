@@ -2,6 +2,7 @@ import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary';
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { normalizeGroceryItems } from './grocery-quantities';
 import { normalizeSupperPreparation } from './supper-servings';
+import { normalizeSupperPlan } from '@/lib/planner/supperPlan';
 import { apiClient } from './api-client';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import type {
@@ -71,6 +72,7 @@ export const getSchedule = async (
         groceryItems: normalizeGroceryItems(data.groceryItems),
         days: data.days?.map((day) => ({
           ...day,
+          ...(day.plan !== undefined ? { plan: normalizeSupperPlan(day.plan) } : {}),
           preparation: normalizeSupperPreparation(day.preparation),
         })),
       }

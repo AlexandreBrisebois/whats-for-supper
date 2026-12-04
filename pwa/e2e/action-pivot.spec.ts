@@ -101,10 +101,13 @@ test.describe('Recipe Action Pivot', () => {
         const days = Array.from({ length: 7 }, (_, dayIndex) => ({
           day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][dayIndex],
           date: `2026-05-${String(11 + dayIndex).padStart(2, '0')}`,
-          recipe:
-            dayIndex === todayIndex
-              ? builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN })
-              : null,
+          plan: builders.supperPlan({
+            recipe:
+              dayIndex === todayIndex
+                ? builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN })
+                : null,
+            status: 0,
+          }),
           status: 0,
         }));
 

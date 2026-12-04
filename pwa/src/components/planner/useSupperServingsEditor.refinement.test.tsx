@@ -3,6 +3,7 @@ import { DateOnly } from '@microsoft/kiota-abstractions';
 import { useLayoutEffect, useRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupperServings } from '@/lib/api/generated/models';
+import { emptyPlan, notCookingPlan } from '@/lib/planner/supperPlan';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 
 const { read, save } = vi.hoisted(() => ({ read: vi.fn(), save: vi.fn() }));
@@ -17,7 +18,11 @@ const monday = '2026-10-12';
 const sunday = '2026-10-18';
 const storageKey = `wfs-portions-draft:${monday}`;
 const dates = Array.from({ length: 7 }, (_, index) => `2026-10-${12 + index}`);
-const schedule = dates.map((date) => ({ date, _uiId: date })) as UILocalScheduleDay[];
+const schedule = dates.map((date) => ({
+  date,
+  _uiId: date,
+  plan: emptyPlan(),
+})) as UILocalScheduleDay[];
 
 function snapshot(override: number | null = 5, usual: number | null = 4): SupperServings {
   return {
@@ -189,7 +194,7 @@ it('keeps frozen dates and non-cooking dates protected', async () => {
   await openEditor(
     schedule.map((day) =>
       day.date === monday
-        ? { ...day, status: 3 }
+        ? { ...day, status: 3, plan: notCookingPlan({ kind: 'order_in' }) }
         : day.date === sunday
           ? { ...day, status: 2 }
           : day

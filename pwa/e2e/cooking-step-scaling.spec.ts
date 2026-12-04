@@ -76,7 +76,7 @@ test('finite SSE fixture delivers one native snapshot and later mutation on the 
         same: probe.source === (window as any).__sseSource,
         connected: probe.connected.length,
         state: probe.source.readyState,
-        recipeId: probe.weeks[0].schedule.days[0].recipe.id,
+        recipeId: probe.weeks[0].schedule.days[0].plan.dishes[0].recipe.id,
       };
     })
   ).toEqual({ same: true, connected: 1, state: 2, recipeId: MOCK_IDS.RECIPE_CHICKEN });

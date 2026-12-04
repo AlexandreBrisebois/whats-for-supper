@@ -9,6 +9,7 @@ import { useWeekStore } from '@/store/weekStore';
 import { formatSupperPlanDate } from './nonCooking';
 import { readPlanningResult, retirePlanningResult } from './planningResult';
 import { describeOriginalDisposition } from './replacementCopy';
+import { headlineDish, resolveDayPlan } from './supperPlan';
 
 /**
  * The post-planning receipt on the Planner page and the day-card success ring.
@@ -109,7 +110,13 @@ export function usePlanningConfirmation({
         useWeekStore.getState().applySnapshot(fresh);
         if (document.activeElement?.getAttribute('data-testid') === 'planner-confirmation-refresh')
           document.getElementById(`day-card-${result.dayIndex}`)?.focus();
-        if (day.date !== result.date || day.recipe?.id !== result.recipeId) {
+        const plan = resolveDayPlan(day);
+        const dish = headlineDish(plan);
+        if (
+          day.date !== result.date ||
+          plan.kind !== 'meal' ||
+          dish?.recipe.id !== result.recipeId
+        ) {
           retirePlanningResult(result);
           confirm(
             'changed',
@@ -121,7 +128,7 @@ export function usePlanningConfirmation({
           return;
         }
         const message = tWithVars('planner.recipePlanned', '{{recipe}} is planned for {{date}}.', {
-          recipe: day.recipe.name ?? result.recipeName,
+          recipe: dish.recipe.name ?? result.recipeName,
           date: formatSupperPlanDate(result.date),
         });
         // Delivery consumes this receipt. Renders, reloads and old URLs cannot replay it.

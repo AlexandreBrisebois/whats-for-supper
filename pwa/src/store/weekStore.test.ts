@@ -110,7 +110,11 @@ function makeScheduleDays(days: Partial<UILocalScheduleDay>[] = [], revision = 0
     days: days.map((d, i) => ({
       date: d.date ?? `2025-01-0${i + 6}`,
       day: d.day ?? dayNames[i % 7],
-      recipe: d.recipe ?? null,
+      plan:
+        d.plan ??
+        (d.recipe
+          ? { kind: 'meal', dishes: [{ role: 'main', recipe: d.recipe }] }
+          : { kind: 'empty' }),
       ...(d.status !== undefined ? { status: d.status } : {}),
       ...(d.occurrenceId !== undefined ? { occurrenceId: d.occurrenceId } : {}),
     })),
@@ -564,7 +568,10 @@ describe('weekStore — applySnapshot', () => {
       empty.status = 1;
       empty.votingRoundId = round;
       empty.days[2].status = 3;
-      empty.days[2].nonCooking = { kind: 'custom', customLabel: 'Family dinner out' };
+      empty.days[2].plan = {
+        kind: 'notCooking',
+        notCooking: { kind: 'custom', customLabel: 'Family dinner out' },
+      };
       useWeekStore.getState().applySnapshot(empty);
       useWeekStore.getState().applySlotUpdate({
         date: '2025-01-06',
@@ -605,7 +612,10 @@ describe('weekStore — applySnapshot', () => {
       }
       expect(days[2]).toMatchObject({
         status: 3,
-        nonCooking: { kind: 'custom', customLabel: 'Family dinner out' },
+        plan: {
+          kind: 'notCooking',
+          notCooking: { kind: 'custom', customLabel: 'Family dinner out' },
+        },
       });
     }
   );
@@ -1325,8 +1335,10 @@ it('keeps a skipped day occupied when stale smart defaults and snapshots arrive'
         date,
         day: 'Mon',
         status: 3,
-        recipe: null,
-        nonCooking: { kind: 'custom', customLabel: 'Supper at Grandma’s' },
+        plan: {
+          kind: 'notCooking',
+          notCooking: { kind: 'custom', customLabel: 'Supper at Grandma’s' },
+        } as any,
       },
     ],
   });
@@ -2511,14 +2523,14 @@ describe('weekStore — fixed-date swap preview and commit', () => {
       ...original[1]!,
       recipe: undefined,
       status: 3,
-      nonCooking: { kind: 'custom', customLabel: 'Grandma' },
+      plan: { kind: 'notCooking', notCooking: { kind: 'custom', customLabel: 'Grandma' } },
     };
     useWeekStore.setState({ schedule: original });
     useWeekStore.getState().reorderLocally(0, 1, original);
     const preview = useWeekStore.getState().schedule;
     expect(preview[0]).toMatchObject({
       status: 3,
-      nonCooking: { kind: 'custom', customLabel: 'Grandma' },
+      plan: { kind: 'notCooking', notCooking: { kind: 'custom', customLabel: 'Grandma' } },
       date: original[0]!.date,
     });
     expect(preview[1]).toMatchObject({
@@ -2535,5 +2547,255 @@ describe('weekStore — fixed-date swap preview and commit', () => {
     useWeekStore.getState().reorderLocally(2, 5, repeated);
     useWeekStore.getState().commitMove(2, 5, repeated);
     expect(moveRecipe).toHaveBeenCalledExactlyOnceWith(0, 'recipe-0', 5, 2, '2025-01-06');
+  });
+});
+
+describe('weekStore — explicit SupperPlan state and optimistic overlays', () => {
+  it('keeps plan from a schedule read (init and applySnapshot) and projects Today plan', async () => {
+    const mondayRecipe = { id: 'r-mon', name: 'Monday Curry', image: '/curry.jpg' };
+    const snapshot = {
+      calendar,
+      weekStartDate: '2025-01-06',
+      votingRoundId: null,
+      weekOffset: 0,
+      groceryListVersion: '1',
+      locked: false,
+      status: 0,
+      revision: 10,
+      days: [
+        {
+          date: '2025-01-06',
+          day: 'Mon',
+          status: 0,
+          occurrenceId: 'occ-mon',
+          plan: { kind: 'meal', dishes: [{ role: 'main', recipe: mondayRecipe }] },
+          recipe: mondayRecipe,
+        },
+        {
+          date: '2025-01-07',
+          day: 'Tue',
+          status: 3,
+          plan: {
+            kind: 'notCooking',
+            notCooking: { kind: 'custom', customLabel: 'Leftover night' },
+          },
+          recipe: null,
+        },
+        {
+          date: '2025-01-08',
+          day: 'Wed',
+          status: 3,
+          plan: { kind: 'mystery' },
+          recipe: null,
+        },
+        {
+          date: '2025-01-09',
+          day: 'Thu',
+          status: 0,
+          plan: { kind: 'empty' },
+          recipe: null,
+        },
+      ],
+    } as any;
+
+    vi.mocked(getSchedule).mockResolvedValueOnce(snapshot);
+    await useWeekStore.getState().init(0);
+
+    const state = useWeekStore.getState();
+    expect(state.schedule[0]?.plan).toEqual({
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: mondayRecipe }],
+    });
+    expect(state.schedule[1]?.plan).toEqual({
+      kind: 'notCooking',
+      notCooking: { kind: 'custom', customLabel: 'Leftover night' },
+    });
+    expect(state.schedule[2]?.plan).toEqual({ kind: 'mystery' });
+    expect(state.schedule[3]?.plan).toEqual({ kind: 'empty' });
+    expect(selectTodayState(state).plan).toEqual({
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: mondayRecipe }],
+    });
+
+    const tuesdayRecipe = { id: 'r-tue', name: 'Tuesday Soup', image: '/soup.jpg' };
+    useWeekStore.getState().applySnapshot({
+      ...snapshot,
+      revision: 11,
+      days: [
+        {
+          date: '2025-01-06',
+          day: 'Mon',
+          status: 3,
+          plan: { kind: 'mystery' },
+        },
+        {
+          date: '2025-01-07',
+          day: 'Tue',
+          status: 0,
+          plan: { kind: 'meal', dishes: [{ role: 'main', recipe: tuesdayRecipe }] },
+        },
+      ],
+    } as any);
+
+    const afterSnapshot = useWeekStore.getState();
+    expect(afterSnapshot.schedule[0]?.plan).toEqual({ kind: 'mystery' });
+    expect(afterSnapshot.schedule[1]?.plan).toEqual({
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: tuesdayRecipe }],
+    });
+    expect(selectTodayState(afterSnapshot).plan).toEqual({ kind: 'mystery' });
+  });
+
+  it('keeps plan from applySlotUpdate on both schedule and pinnedCurrentWeek', () => {
+    useWeekStore.setState({
+      schedule: [makeDay({ date: '2025-01-06', day: 'Mon' })],
+      pinnedCurrentWeek: {
+        weekStartDate: '2025-01-06',
+        status: 0,
+        locked: false,
+        votingRoundId: null,
+        revision: 1,
+        days: [makeDay({ date: '2025-01-06', day: 'Mon' })],
+      },
+    });
+
+    const updatedRecipe = { id: 'r-sse', name: 'SSE Pasta', image: '/pasta.jpg' };
+    useWeekStore.getState().applySlotUpdate({
+      date: '2025-01-06',
+      plan: { kind: 'meal', dishes: [{ role: 'main', recipe: updatedRecipe }] } as any,
+      recipe: updatedRecipe,
+      status: 0,
+      occurrenceId: 'occ-sse',
+      revision: 5,
+    });
+
+    const afterMeal = useWeekStore.getState();
+    expect(afterMeal.schedule[0]?.plan).toEqual({
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: updatedRecipe }],
+    });
+    expect(selectTodayState(afterMeal).plan).toEqual({
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: updatedRecipe }],
+    });
+
+    useWeekStore.getState().applySlotUpdate({
+      date: '2025-01-06',
+      plan: {
+        kind: 'notCooking',
+        notCooking: { kind: 'eating_out', customLabel: 'Taco spot' },
+      } as any,
+      recipe: null,
+      status: 3,
+      revision: 6,
+    });
+
+    const afterNonCooking = useWeekStore.getState();
+    expect(afterNonCooking.schedule[0]?.plan).toEqual({
+      kind: 'notCooking',
+      notCooking: { kind: 'eating_out', customLabel: 'Taco spot' },
+    });
+    expect(selectTodayState(afterNonCooking).plan).toEqual({
+      kind: 'notCooking',
+      notCooking: { kind: 'eating_out', customLabel: 'Taco spot' },
+    });
+  });
+
+  it('sets plan to one-dish meal on optimistic recipe assignment, empty on remove, and notCooking on markOrderedIn', async () => {
+    const initialSchedule = [makeDay({ date: '2025-01-06', day: 'Mon' })];
+    useWeekStore.setState({
+      schedule: initialSchedule,
+      pinnedCurrentWeek: {
+        weekStartDate: '2025-01-06',
+        status: 0,
+        locked: false,
+        votingRoundId: null,
+        revision: 1,
+        days: initialSchedule,
+      },
+    });
+
+    let resolveAssign!: () => void;
+    vi.mocked(assignRecipeToDay).mockImplementationOnce(
+      () =>
+        new Promise<any>((resolve) => {
+          resolveAssign = () => resolve(undefined);
+        })
+    );
+
+    const assigned = { id: 'r-opt', name: 'Optimistic Ramen', image: '/ramen.jpg' };
+    const assignPromise = useWeekStore.getState().assignRecipe(0, assigned);
+
+    expect(useWeekStore.getState().schedule[0]?.plan).toEqual({
+      kind: 'meal',
+      dishes: [
+        {
+          role: 'main',
+          recipe: { id: 'r-opt', name: 'Optimistic Ramen', image: '/ramen.jpg' },
+        },
+      ],
+    });
+    expect(selectTodayState(useWeekStore.getState()).plan).toEqual({
+      kind: 'meal',
+      dishes: [
+        {
+          role: 'main',
+          recipe: { id: 'r-opt', name: 'Optimistic Ramen', image: '/ramen.jpg' },
+        },
+      ],
+    });
+
+    resolveAssign();
+    await assignPromise;
+
+    useWeekStore.getState().removeRecipe(0, '2025-01-06');
+    expect(useWeekStore.getState().schedule[0]?.plan).toEqual({ kind: 'empty' });
+    expect(selectTodayState(useWeekStore.getState()).plan).toEqual({ kind: 'empty' });
+
+    useWeekStore.getState().markOrderedIn(calendar);
+    expect(useWeekStore.getState().schedule[0]?.plan).toEqual({
+      kind: 'notCooking',
+      notCooking: { kind: 'order_in', customLabel: null },
+    });
+    expect(selectTodayState(useWeekStore.getState()).plan).toEqual({
+      kind: 'notCooking',
+      notCooking: { kind: 'order_in', customLabel: null },
+    });
+  });
+
+  it('returns referentially stable plan and nonCooking from selectTodayState for useShallow subscribers', () => {
+    const scenarios: Array<Partial<UILocalScheduleDay>> = [
+      { date: '2025-01-06', day: 'Mon', status: 0 },
+      {
+        date: '2025-01-06',
+        day: 'Mon',
+        status: 0,
+        recipe: { id: 'r1', name: 'Soup', image: '/soup.jpg' } as any,
+        plan: {
+          kind: 'meal',
+          dishes: [{ role: 'main', recipe: { id: 'r1', name: 'Soup', image: '/soup.jpg' } }],
+        },
+      },
+      {
+        date: '2025-01-06',
+        day: 'Mon',
+        status: 3,
+        plan: { kind: 'notCooking', notCooking: { kind: 'order_in', customLabel: 'Thai' } },
+      },
+      {
+        date: '2025-01-06',
+        day: 'Mon',
+        status: 3,
+        plan: { kind: 'mystery' },
+      },
+    ];
+
+    for (const day of scenarios) {
+      useWeekStore.setState({ schedule: [makeDay(day)], pinnedCurrentWeek: null });
+      const first = selectTodayState(useWeekStore.getState());
+      const second = selectTodayState(useWeekStore.getState());
+      expect(Object.is(first.plan, second.plan)).toBe(true);
+      expect(Object.is(first.currentRecipe, second.currentRecipe)).toBe(true);
+    }
   });
 });

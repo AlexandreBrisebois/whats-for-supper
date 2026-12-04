@@ -17,6 +17,7 @@ import {
   type PlannerOverlay,
 } from '@/lib/planner/plannerOverlay';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
+import { headlineDish, planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
 import type { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { PlannerDetailSheetOverlay } from './PlannerDetailSheetOverlay';
@@ -85,6 +86,10 @@ export function PlannerOverlays({
   const pendingRecovery = overlay.kind === 'replaceRecovery' ? overlay : null;
   const chooseDayTarget = overlay.kind === 'chooseDay' ? overlay : null;
   const nonCookingReplacement = overlay.kind === 'nonCookingReplacement' ? overlay : null;
+  const pivotDay = pivot !== null ? schedule[pivot.dayIndex] : undefined;
+  const pivotPlan = pivotDay ? (pivotDay.plan ?? resolveDayPlan(pivotDay)) : null;
+  const pivotRecipe = pivotPlan?.kind === 'meal' ? (headlineDish(pivotPlan)?.recipe ?? null) : null;
+  const pivotIsNonCooking = pivotPlan?.kind === 'notCooking' || pivotPlan?.kind === 'mystery';
 
   return (
     <>
@@ -132,27 +137,22 @@ export function PlannerOverlays({
       )}
 
       <PlanningPivotSheet
-        date={pivot !== null ? (schedule[pivot.dayIndex]?.date ?? undefined) : undefined}
-        recipeName={
-          pivot !== null && schedule[pivot.dayIndex]?.status !== 3
-            ? (schedule[pivot.dayIndex]?.recipe?.name ?? null)
-            : null
-        }
-        isNonCooking={pivot !== null && schedule[pivot.dayIndex]?.status === 3}
+        date={pivotDay?.date ?? undefined}
+        recipeName={pivotRecipe?.name ?? null}
+        isNonCooking={pivotIsNonCooking}
         onNoCooking={
-          pivot !== null &&
-          currentWeekOffset >= 0 &&
-          (!schedule[pivot.dayIndex]?.recipe?.id || schedule[pivot.dayIndex]?._isPending)
+          pivot !== null && currentWeekOffset >= 0 && (!pivotRecipe?.id || pivotDay?._isPending)
             ? () => {
                 const pivotDayIndex = pivot.dayIndex;
                 const day = schedule[pivotDayIndex];
                 if (!day?.date) return;
+                const dayPlan = day.plan ?? resolveDayPlan(day);
                 openNonCooking({
                   date: day.date,
                   weekOffset: currentWeekOffset,
                   referenceWeekStartDate: useWeekStore.getState().calendar?.referenceWeekStartDate,
-                  plan: day.nonCooking,
-                  existing: day.status === 3,
+                  plan: planToLegacyNonCooking(dayPlan),
+                  existing: dayPlan.kind === 'notCooking' || dayPlan.kind === 'mystery',
                   fromPivotDayIndex: pivotDayIndex,
                 });
               }
@@ -168,22 +168,20 @@ export function PlannerOverlays({
         onSearchLibrary={onSearchLibrary}
         onRemoveRecipe={onRemoveRecipe}
         onPlanLater={
-          pivot !== null && schedule[pivot.dayIndex]?.status !== 3
-            ? () => void onPlanLater(pivot.dayIndex)
-            : undefined
+          pivot !== null && !pivotIsNonCooking ? () => void onPlanLater(pivot.dayIndex) : undefined
         }
-        hasRecipe={
-          !!(
-            pivot !== null &&
-            (schedule[pivot.dayIndex]?.recipe?.id || schedule[pivot.dayIndex]?.status === 3)
-          )
-        }
+        hasRecipe={!!(pivot !== null && (pivotRecipe?.id || pivotIsNonCooking))}
       />
 
       <CookedDeferConfirmSheet
         isOpen={pendingCookedDefer !== null}
         date={pendingCookedDefer?.date}
-        recipeName={pendingCookedDefer?.recipe?.name ?? null}
+        recipeName={
+          pendingCookedDefer
+            ? (headlineDish(pendingCookedDefer.plan ?? resolveDayPlan(pendingCookedDefer))?.recipe
+                ?.name ?? null)
+            : null
+        }
         pending={cookedDeferSubmitting}
         onClose={closeOverlay}
         onSelect={async (disposition) => {

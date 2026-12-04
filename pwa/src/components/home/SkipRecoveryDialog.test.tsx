@@ -22,6 +22,7 @@ vi.mock('framer-motion', () => ({
 }));
 
 import { SkipRecoveryDialog } from './SkipRecoveryDialog';
+import { mealPlan, notCookingPlan } from '@/lib/planner/supperPlan';
 
 describe('SkipRecoveryDialog', () => {
   it('fires the expected step 1 actions including Eating out and inline Made plans validation', () => {
@@ -156,11 +157,12 @@ describe('SkipRecoveryDialog', () => {
           dayIndex: 2,
           date: '2026-09-23',
           referenceWeekStartDate: '2026-09-21',
+          plan: mealPlan({ id: 'r1', name: 'Grilled Cilantro Lime Chicken', image: '' }),
           recipe: { id: 'r1', name: 'Grilled Cilantro Lime Chicken', image: '' },
         }}
         backupIntent={{
           kind: 'non_cooking',
-          nonCooking: { kind: 'custom', customLabel: "Supper at Grandma's" },
+          plan: notCookingPlan({ kind: 'custom', customLabel: "Supper at Grandma's" }),
         }}
         onClose={vi.fn()}
         onBack={vi.fn()}
@@ -375,6 +377,7 @@ it('shows dated unsaved pre-commit conflict details, Not saved yet label, and me
         dayIndex: 3,
         date: '2026-11-26',
         referenceWeekStartDate: '2026-11-23',
+        plan: mealPlan({ id: 'orig', name: 'Tacos', image: '' }),
         recipe: { id: 'orig', name: 'Tacos', image: '' },
       }}
       replacement={{
@@ -418,6 +421,7 @@ it('keeps original disposition details and hides Choose a day for post-dispositi
         dayIndex: 3,
         date: '2026-11-26',
         referenceWeekStartDate: '2026-11-23',
+        plan: mealPlan({ id: 'orig', name: 'Tacos', image: '' }),
         recipe: { id: 'orig', name: 'Tacos', image: '' },
       }}
       replacement={{

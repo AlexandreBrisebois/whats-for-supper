@@ -109,7 +109,7 @@ test('reconnect reconciles raw grocery checks and Plan later refreshes the other
     );
     const destination = (await read.json()).data;
     expect(destination.weekStartDate).toBe('2026-10-19');
-    expect(destination.days[0].recipe.name).toBe('Live carrot supper');
+    expect(destination.days[0].plan.dishes[0].recipe.name).toBe('Live carrot supper');
     expect(destination.groceryItems[0].displayName).toBe('carrots');
 
     // A new round revises future choices without changing recorded meals or reviving a removed recipe.
@@ -181,7 +181,10 @@ test('reconnect reconciles raw grocery checks and Plan later refreshes the other
         second.evaluate(() => {
           const snapshots = (
             window as Window & {
-              __uxSnapshots?: { status: number; days: { status: number; recipe?: unknown }[] }[];
+              __uxSnapshots?: {
+                status: number;
+                days: { status: number; plan?: { kind?: string } }[];
+              }[];
             }
           ).__uxSnapshots;
           const schedule = snapshots?.at(-1);
@@ -190,12 +193,12 @@ test('reconnect reconciles raw grocery checks and Plan later refreshes the other
               schedule.status,
               schedule.days[0]?.status,
               schedule.days[3]?.status,
-              schedule.days[4]?.recipe ?? null,
+              schedule.days[4]?.plan?.kind ?? null,
             ]
           );
         })
       )
-      .toEqual([2, 2, 1, null]);
+      .toEqual([2, 2, 1, 'empty']);
   } finally {
     await Promise.allSettled([firstContext.close(), secondContext.close()]);
   }

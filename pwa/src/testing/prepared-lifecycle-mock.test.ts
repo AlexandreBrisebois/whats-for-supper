@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { Page, Route } from '@playwright/test';
+import { headlineDish } from '../lib/planner/supperPlan';
 import { builders, MOCK_IDS, setupCommonRoutes } from '../../e2e/mock-api';
 
 it('keeps preparation with swapped content and clears Sunday replacement receipts using existing date identities', async () => {
@@ -100,7 +101,8 @@ it('keeps preparation with swapped content and clears Sunday replacement receipt
   ).data.days[0];
   expect(next.status).toBe(0);
   expect(next.preparation).toBeFalsy();
-  expect(next.recipe.id).toBe(MOCK_IDS.RECIPE_SPAGHETTI);
+  expect(next.plan.kind).toBe('meal');
+  expect(headlineDish(next.plan)?.recipe.id).toBe(MOCK_IDS.RECIPE_SPAGHETTI);
   const deferredProjection = await call(
     projectionKey,
     'GET',

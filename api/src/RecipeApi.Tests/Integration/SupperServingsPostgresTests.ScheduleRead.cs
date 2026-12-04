@@ -49,16 +49,16 @@ public partial class SupperServingsPostgresTests
             var service = reader.ServiceProvider.GetRequiredService<ScheduleService>();
             var during = await service.GetScheduleAsync(0, new(2026, 10, 12));
             Assert.True(race.Ran);
-            Assert.Equal("Old recipe", during.Days[2].Recipe!.Name);
-            Assert.Equal(2, during.Days[2].Recipe!.VoteCount);
+            Assert.Equal("Old recipe", Assert.IsType<MealPlan>(during.Days[2].Plan).Dishes[0].Recipe.Name);
+            Assert.Equal(2, Assert.IsType<MealPlan>(during.Days[2].Plan).Dishes[0].Recipe.VoteCount);
             Assert.Equal(200, during.GroceryItems![0].Quantity);
             Assert.True(during.GroceryState![ScheduleReadRow]);
             Assert.Equal("current", during.GroceryRefresh!.Status);
             Assert.Equal(ScheduleReadRound, during.VotingRoundId);
             Assert.False(Assert.Single(during.GroceryExtras!).Checked);
             var after = await service.GetScheduleAsync(0, new(2026, 10, 12));
-            Assert.Equal("New recipe", after.Days[2].Recipe!.Name);
-            Assert.Equal(9, after.Days[2].Recipe!.VoteCount);
+            Assert.Equal("New recipe", Assert.IsType<MealPlan>(after.Days[2].Plan).Dishes[0].Recipe.Name);
+            Assert.Equal(9, Assert.IsType<MealPlan>(after.Days[2].Plan).Dishes[0].Recipe.VoteCount);
             Assert.Equal(600, after.GroceryItems![0].Quantity);
             Assert.False(after.GroceryState![ScheduleReadRow]);
             Assert.Equal("updating", after.GroceryRefresh!.Status);
@@ -86,8 +86,8 @@ public partial class SupperServingsPostgresTests
                 await db.SaveChangesAsync();
             }
             var fresh = await reader.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, new(2026, 10, 12));
-            Assert.Equal("New recipe", fresh.Days[2].Recipe!.Name);
-            Assert.Equal(9, fresh.Days[2].Recipe!.VoteCount);
+            Assert.Equal("New recipe", Assert.IsType<MealPlan>(fresh.Days[2].Plan).Dishes[0].Recipe.Name);
+            Assert.Equal(9, Assert.IsType<MealPlan>(fresh.Days[2].Plan).Dishes[0].Recipe.VoteCount);
             Assert.False(fresh.GroceryState![ScheduleReadRow]);
             // Snapshot reads must not clear or overwrite the caller's tracked write state.
             Assert.Equal("Old recipe", tracked.Recipes.Local.Single().Name);

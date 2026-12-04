@@ -48,10 +48,11 @@ test('known unitless amounts preserve shopping rows and source disclosure withou
   };
   const firstDay = snapshot.days[0];
   if (!firstDay) throw new Error('Expected first schedule day');
-  firstDay.recipe = builders.scheduleRecipe({
+  const recipe = builders.scheduleRecipe({
     id: MOCK_IDS.RECIPE_LASAGNA,
     name: 'Family lasagna',
   });
+  firstDay.plan = builders.supperPlan({ recipe, status: 0 });
   groceryRows.decorate(snapshot);
   const weekStartDate = snapshot.weekStartDate;
   if (!weekStartDate) throw new Error('Expected snapshot weekStartDate');

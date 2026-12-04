@@ -63,8 +63,7 @@ test('real dated detail saves through generated client and a second client prese
         (day) =>
           day.date >= openWeeks[0].data.calendar.today &&
           day.status === 0 &&
-          !day.recipe &&
-          !day.nonCooking?.kind &&
+          day.plan?.kind === 'empty' &&
           !day.removalToken
       );
     expect(eligible).toBeTruthy();
@@ -149,7 +148,10 @@ test('real dated detail saves through generated client and a second client prese
         ).json()
       ).data;
     const saved = await read();
-    expect(saved.days[2]).toMatchObject({ date: '2026-10-07', recipe: { id: recipeId } });
+    expect(saved.days[2]).toMatchObject({
+      date: '2026-10-07',
+      plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: recipeId } }] },
+    });
     expect(JSON.stringify(saved.groceryItems).toLowerCase()).toContain('potato');
     console.log(
       `Persisted date=${saved.days[2].date} recipe=${recipeId} groceries=${JSON.stringify(saved.groceryItems)}`
@@ -176,7 +178,7 @@ test('real dated detail saves through generated client and a second client prese
       'Your plan changed'
     );
     const conflict = await read();
-    expect(conflict.days[3].recipe.id).toBe(other);
+    expect(conflict.days[3].plan.dishes[0].recipe.id).toBe(other);
     await observer.reload();
     await expect(observer.locator('#day-card-3')).toContainText('Sunday Chicken');
     console.log(
@@ -229,7 +231,9 @@ test('real dated detail saves through generated client and a second client prese
           observer.evaluate(
             ({ date, recipe }) =>
               (window as any).__planningEvents.some((event: any) =>
-                event.days.some((day: any) => day.date === date && day.recipe?.id === recipe)
+                event.days.some(
+                  (day: any) => day.date === date && day.plan?.dishes?.[0]?.recipe?.id === recipe
+                )
               ),
             { date, recipe }
           )
@@ -240,7 +244,7 @@ test('real dated detail saves through generated client and a second client prese
       );
       await observer.goto(`/planner?weekOffset=${offset}&referenceWeekStartDate=2026-10-05`);
       await expect(observer.locator(`#day-card-${index}`)).toContainText(
-        (await readWeek(offset)).days[index].recipe.name
+        (await readWeek(offset)).days[index].plan.dishes[0].recipe.name
       );
     };
 
@@ -259,8 +263,8 @@ test('real dated detail saves through generated client and a second client prese
     const after = await counts();
     expect((after.defer ?? 0) - (before.defer ?? 0)).toBe(1);
     expect((after.assign ?? 0) - (before.assign ?? 0)).toBe(2);
-    expect((await readWeek(1)).days[0].recipe.id).toBe(other);
-    expect((await readWeek(3)).days[0].recipe.id).toBe(recipeId);
+    expect((await readWeek(1)).days[0].plan.dishes[0].recipe.id).toBe(other);
+    expect((await readWeek(3)).days[0].plan.dishes[0].recipe.id).toBe(recipeId);
     expect(JSON.stringify((await readWeek(3)).groceryItems).toLowerCase()).toContain('potato');
     await proveObserver('2026-10-12', other, 1, 0);
 
@@ -309,9 +313,9 @@ test('real dated detail saves through generated client and a second client prese
         expect(updated.assign ?? 0).toBe(baseline.assign ?? 0);
         const destinationOffset = stage === 'defer' ? 3 : 1;
         const destinationIndex = stage === 'defer' ? 1 : 5;
-        expect((await readWeek(destinationOffset)).days[destinationIndex].recipe.id).toBe(
-          stage === 'move' ? recipeId : other
-        );
+        expect(
+          (await readWeek(destinationOffset)).days[destinationIndex].plan.dishes[0].recipe.id
+        ).toBe(stage === 'move' ? recipeId : other);
         await proveObserver(
           stage === 'defer' ? '2026-10-27' : '2026-10-17',
           stage === 'move' ? recipeId : other,
@@ -320,7 +324,7 @@ test('real dated detail saves through generated client and a second client prese
         );
       } else {
         await expect(page.getByTestId('toast')).toBeVisible();
-        expect((await readWeek(1)).days[index].recipe.id).toBe(other);
+        expect((await readWeek(1)).days[index].plan.dishes[0].recipe.id).toBe(other);
         const date = `2026-10-${12 + index}`;
         await proveObserver(date, other, 1, index);
       }
@@ -359,18 +363,19 @@ test('real dated detail saves through generated client and a second client prese
     await page.getByTestId('recovery-action-next-week').click();
     const disposition = (await (await acknowledged).json()).data;
     await expect(page.getByTestId('replacement-feedback')).toContainText('Your plan changed');
-    expect((await readWeek(1)).days[5].recipe.id).toBe(recipeId);
+    expect((await readWeek(1)).days[5].plan.dishes[0].recipe.id).toBe(recipeId);
     const destinationIndex =
       (new Date(disposition.destinationDate + 'T00:00:00Z').getUTCDay() + 6) % 7;
-    expect((await readWeek(disposition.scheduledWeekOffset)).days[destinationIndex].recipe.id).toBe(
-      recipeId
-    );
+    expect(
+      (await readWeek(disposition.scheduledWeekOffset)).days[destinationIndex].plan.dishes[0].recipe
+        .id
+    ).toBe(recipeId);
     expect(((await counts()).move ?? 0) - (beforeConflict.move ?? 0)).toBe(1);
     await proveObserver('2026-10-17', recipeId, 1, 5);
     await page.getByTestId('recovery-review-plan').click();
     await page.getByTestId('recovery-abandon').click();
     await expect(page.locator('#day-card-5')).toContainText(
-      (await readWeek(1)).days[5].recipe.name
+      (await readWeek(1)).days[5].plan.dishes[0].recipe.name
     );
     console.log(
       `Second-client conflict after disposition: source winner=${recipeId}, original actual destination=${disposition.destinationDate}, counts=${JSON.stringify(await counts())}`
@@ -391,8 +396,7 @@ test('real dated detail saves through generated client and a second client prese
         (day: any, index: number) =>
           index >= (offset === 0 ? todayIndex : 0) &&
           day.status === 0 &&
-          !day.recipe &&
-          !day.nonCooking &&
+          day.plan?.kind === 'empty' &&
           !day.removalToken
       );
       if (index >= 0) proposed = { offset, index, date: week.days[index].date };
@@ -408,7 +412,9 @@ test('real dated detail saves through generated client and a second client prese
     expect((await counts()).assign).toBe(beforeProposal.assign);
     await page.getByTestId('action-add-to-day').click();
     await expect(page.getByTestId('toast')).toContainText(displayDate(proposed!.date));
-    expect((await readWeek(proposed!.offset)).days[proposed!.index].recipe.id).toBe(other);
+    expect((await readWeek(proposed!.offset)).days[proposed!.index].plan.dishes[0].recipe.id).toBe(
+      other
+    );
     expect(((await counts()).assign ?? 0) - (beforeProposal.assign ?? 0)).toBe(1);
     console.log(`Real recommendation persisted date=${proposed!.date} recipe=${other}`);
 
@@ -424,7 +430,7 @@ test('real dated detail saves through generated client and a second client prese
     expect((await counts()).assign).toBe(beforeAlternate.assign);
     await page.getByTestId('action-add-to-day').click();
     await expect(page.getByTestId('toast')).toContainText('November 11');
-    expect((await readWeek(5)).days[2].recipe.id).toBe(recipeId);
+    expect((await readWeek(5)).days[2].plan.dishes[0].recipe.id).toBe(recipeId);
     expect(JSON.stringify((await readWeek(5)).groceryItems).toLowerCase()).toContain('potato');
     // A captured future occurrence remains navigable after the entry reference
     // changes. Observe every API write, not just the schedule operations counted
@@ -508,7 +514,7 @@ test('real dated detail saves through generated client and a second client prese
     );
     await expect(page.getByTestId('recipe-detail-name')).toBeVisible();
     await expect(page.getByTestId('action-planned')).toHaveCount(0);
-    expect((await readWeek(5)).days[2].recipe.id).toBe(other);
+    expect((await readWeek(5)).days[2].plan.dishes[0].recipe.id).toBe(other);
     console.log(`Changed occurrence date=2026-11-11 now recipe=${other}; stale Planned hidden`);
 
     const nonCookingSeed = await request.post(`${api}/api/schedule/day/2026-11-12/validate`, {
@@ -537,8 +543,10 @@ test('real dated detail saves through generated client and a second client prese
     );
     await expect(page.getByTestId('toast')).toContainText('November 12');
     const replacedNonCooking = (await readWeek(5)).days[3];
-    expect(replacedNonCooking.recipe.id).toBe(recipeId);
-    expect(replacedNonCooking.nonCooking ?? null).toBeNull();
+    expect(replacedNonCooking.plan).toMatchObject({
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: { id: recipeId } }],
+    });
     expect(((await counts()).remove ?? 0) - (beforeConsent.remove ?? 0)).toBe(1);
     expect(((await counts()).assign ?? 0) - (beforeConsent.assign ?? 0)).toBe(1);
     await observer.goto('/planner?weekOffset=5&referenceWeekStartDate=2026-10-05');

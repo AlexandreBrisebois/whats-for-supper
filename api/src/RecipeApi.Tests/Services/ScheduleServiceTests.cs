@@ -437,9 +437,9 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         Assert.Equal(1, result.ScheduledWeekOffset);
         Assert.Equal(new[] { sourceMonday, targetMonday }, result.AffectedWeekStartDates);
         Assert.Equal(new[] { 0, 1 }, snapshots.Select(x => x.WeekOffset));
-        Assert.DoesNotContain(snapshots[0].Days, x => x.Recipe != null);
+        Assert.DoesNotContain(snapshots[0].Days, x => x.Plan is MealPlan);
         Assert.Empty(snapshots[0].GroceryItems!);
-        Assert.Contains(snapshots[1].Days, x => x.Recipe?.Id == recipe.Id);
+        Assert.Contains(snapshots[1].Days, x => x.Plan is MealPlan meal && meal.Dishes[0].Recipe.Id == recipe.Id);
         Assert.Equal(new[] { "carrots", "onions" }, snapshots[1].GroceryItems!.Select(x => x.DisplayName).Order());
         Assert.Equal(targetMonday.AddDays(1), _db.CalendarEvents.Single(x => x.RecipeId == recipe.Id).Date);
     }
@@ -615,7 +615,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
             Assert.Equal(CalendarEventStatus.Planned, _db.CalendarEvents.Single(e => e.Date == date).Status);
         else
             Assert.Empty(_db.CalendarEvents.Where(e => e.Date == date));
-        _publisherMock.Verify(p => p.PublishSlotUpdatedAsync(It.IsAny<DateOnly>(), It.IsAny<ScheduleRecipeDto>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<NonCookingPlanDto?>(), It.IsAny<Guid?>(), It.IsAny<long>()), Times.Never);
+        _publisherMock.Verify(p => p.PublishSlotUpdatedAsync(It.IsAny<DateOnly>(), It.IsAny<int>(), It.IsAny<SupperPlanDto>(), It.IsAny<string?>(), It.IsAny<Guid?>(), It.IsAny<long>()), Times.Never);
     }
 
     [Fact]
@@ -632,7 +632,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
 
         Assert.Equal(CalendarEventStatus.Cooked, _db.CalendarEvents.Single(e => e.Date == date).Status);
         Assert.Equal(clock.UtcNow, _db.Recipes.Single(r => r.Id == recipeId).LastCookedDate);
-        _publisherMock.Verify(p => p.PublishSlotUpdatedAsync(date, It.Is<ScheduleRecipeDto>(r => r.Id == recipeId), 2, null, null, It.Is<Guid?>(id => id != null), It.Is<long>(r => r > 0)), Times.Once);
+        _publisherMock.Verify(p => p.PublishSlotUpdatedAsync(date, 2, It.Is<SupperPlanDto>(plan => plan is MealPlan && ((MealPlan)plan).Dishes[0].Recipe.Id == recipeId), null, It.Is<Guid?>(id => id != null), It.Is<long>(r => r > 0)), Times.Once);
     }
 
     [Fact]

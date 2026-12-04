@@ -2306,7 +2306,7 @@ for (const appLocale of ['en', 'fr'] as const) {
           configured ? '400 g pasta' : '200 g pasta'
         );
         expect(writes).toEqual([]);
-        expect((await read()).days[4].recipe).toBeNull();
+        expect((await read()).days[4].plan.kind).toBe('empty');
         await page.getByTestId('action-add-to-day').click();
         await expect(page).toHaveURL(/planner\?(?:success=1&)?dayIndex=4/);
         await expect(page.getByTestId('day-card-4')).toContainText(candidate.name!);

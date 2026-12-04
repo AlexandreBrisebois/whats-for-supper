@@ -147,7 +147,7 @@ test('common calendar move Wednesday six to Thursday four recomputes groceries a
   page,
 }) => {
   await openMovement(page);
-  const name = (await readWeek(page)).days[2].recipe.name;
+  const name = (await readWeek(page)).days[2].plan.dishes[0].recipe.name;
   const handle = page.getByTestId('day-card-2').getByTestId('planner-drag-handle');
   await handle.focus();
   await page.keyboard.press('ArrowDown');
@@ -206,9 +206,11 @@ test('common Tomorrow Sunday chain conserves occurrences and recomputes every da
     affectedWeekStartDates: [reference, '2026-05-11', '2026-05-18', '2026-05-25'],
   });
   const weeks = await Promise.all([0, 1, 2, 3].map((offset) => readWeek(page, offset)));
-  expect(weeks.flatMap((week) => week.days).filter((day) => day.recipe?.id === pasta)).toHaveLength(
-    16
-  );
+  expect(
+    weeks
+      .flatMap((week) => week.days)
+      .filter((day) => day.plan?.kind === 'meal' && day.plan.dishes?.[0]?.recipe?.id === pasta)
+  ).toHaveLength(16);
   expect(
     weeks.map(
       (week) => week.groceryItems?.find((line: any) => line.normalizedKey === 'pasta')?.quantity
@@ -277,8 +279,8 @@ test('common occupied swap uses destination counts and selectively unchecks a kn
     )
     .toEqual(scalarQuantity(600));
   const week = await readWeek(page);
-  expect(week.days[2].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
-  expect(week.days[3].recipe.id).toBe(pasta);
+  expect(week.days[2].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+  expect(week.days[3].plan.dishes[0].recipe.id).toBe(pasta);
   expect(groceryChecked(week)).toBe(false);
   expect(week.groceryExtras).toEqual(
     expect.arrayContaining([expect.objectContaining({ name: 'unrelated', checked: true })])
@@ -472,8 +474,8 @@ test('common lost Tomorrow receipt keeps UI recovery and never replays movement 
   await page.getByTestId('recovery-abandon').click();
   await expect(page).toHaveURL(/planner/);
   const week = await readWeek(page);
-  expect(week.days[2].recipe).toBeNull();
-  expect(week.days[3].recipe.id).toBe(pasta);
+  expect(week.days[2].plan.kind).toBe('empty');
+  expect(week.days[3].plan.dishes[0].recipe.id).toBe(pasta);
   expect(week.groceryItems.find((line: any) => line.normalizedKey === 'pasta').quantity).toEqual(
     scalarQuantity(400)
   );

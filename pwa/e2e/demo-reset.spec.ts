@@ -145,7 +145,9 @@ test('shared demo matches require explicit saving, then groceries and cooking cl
   const before = await page.evaluate(
     async () => (await (await fetch('/api/schedule?weekOffset=0')).json()).data
   );
-  expect(before.days.filter((day: { recipe?: unknown }) => day.recipe)).toHaveLength(0);
+  expect(
+    before.days.filter((day: { plan?: { kind?: string } }) => day.plan?.kind === 'meal')
+  ).toHaveLength(0);
   await page.getByTestId('close-voting-btn').click();
   await expect(page.getByTestId('ask-family-cta')).toBeVisible();
   await page.getByTestId('grocery-tab').click();
@@ -185,7 +187,7 @@ test('shared demo matches require explicit saving, then groceries and cooking cl
   expect(prepared.occurrenceId).toBeTruthy();
   expect(prepared.preparation.preparedOn).toBe('2026-05-04');
   expect(prepared.occurrenceId).toBe(captured.occurrenceId);
-  expect(prepared.recipe.id).toBe(captured.recipe.id);
+  expect(prepared.plan.dishes[0].recipe.id).toBe(captured.plan.dishes[0].recipe.id);
   generation = MOCK_IDS.MEMBER_ALEX;
   await setupCommonRoutes(page, undefined, { demoMode: true, demoGeneration: () => generation });
   await expect(page.getByTestId('demo-reset-notice')).toBeVisible({ timeout: 15000 });

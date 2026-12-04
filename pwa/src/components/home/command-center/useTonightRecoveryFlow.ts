@@ -4,9 +4,10 @@ import { DateOnly } from '@microsoft/kiota-abstractions';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
 import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
+import { headlineDish, mealPlan, notCookingPlan } from '@/lib/planner/supperPlan';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
-import type { NonCookingPlanDto, ScheduleRecipeDto } from '@/lib/api/generated/models/index';
+import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import type { SkipRecoveryBackupIntent } from '@/components/home/SkipRecoveryDialog';
 import { executeRecoveryDisposition, runPlannedSearchNavigation } from './recoveryMutations';
 import type { QuickFindSelection, RecoveryAction, RecoveryFlowState } from './types';
@@ -58,7 +59,7 @@ export function useTonightRecoveryFlow({
         const context = state.calendarIsFresh() ? state.calendar! : await state.ensureCalendar();
         tomorrowSourceRef.current = null;
         const today = selectTodayState(useWeekStore.getState());
-        const capturedRecipe = today.currentRecipe;
+        const capturedRecipe = headlineDish(today.plan)?.recipe ?? null;
         replacement.resetForOpening(kind, context, capturedRecipe);
         setActionContext(context);
         setActionRecipe(capturedRecipe);
@@ -145,18 +146,20 @@ export function useTonightRecoveryFlow({
         if (!todayDate) return;
 
         if (action === 'order_in' || action === 'eating_out') {
-          const selectedPlan: NonCookingPlanDto = { kind: action, customLabel: null };
+          const selectedPlan = notCookingPlan({ kind: action, customLabel: null });
           if (!actionRecipe) {
             if (action === 'order_in') {
               markOrderedIn(context);
-              useWeekStore.getState().applySlotUpdate({ date: todayStr, recipe: null, status: 3 });
+              useWeekStore
+                .getState()
+                .applySlotUpdate({ date: todayStr, plan: selectedPlan, status: 3 });
             }
             return;
           }
           setRecoveryFlow({
             kind: 'step2',
             intent: 'non_cooking',
-            nonCooking: selectedPlan,
+            plan: selectedPlan,
             pendingRecipe: actionRecipe,
           });
         } else if (action === 'pick_else') {
@@ -236,7 +239,7 @@ export function useTonightRecoveryFlow({
       setRecoveryFlow({
         kind: 'step2',
         intent: 'non_cooking',
-        nonCooking: { kind: 'custom', customLabel },
+        plan: notCookingPlan({ kind: 'custom', customLabel }),
         pendingRecipe: actionRecipe,
       });
     },
@@ -246,7 +249,7 @@ export function useTonightRecoveryFlow({
   const backupIntent: SkipRecoveryBackupIntent | null =
     recoveryFlow.kind === 'step2'
       ? recoveryFlow.intent === 'non_cooking'
-        ? { kind: 'non_cooking', nonCooking: recoveryFlow.nonCooking }
+        ? { kind: 'non_cooking', plan: recoveryFlow.plan }
         : { kind: 'pick_else' }
       : null;
 
@@ -257,6 +260,7 @@ export function useTonightRecoveryFlow({
           dayIndex: calendarDayIndex(actionContext),
           date: actionContext.today,
           referenceWeekStartDate: actionContext.referenceWeekStartDate,
+          plan: mealPlan(actionRecipe),
           recipe: actionRecipe,
         }
       : undefined;

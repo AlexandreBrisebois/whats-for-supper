@@ -1,9 +1,14 @@
 import { fixtureGroceryId } from './grocery-fixtures';
 import {
+  type EmptyPlan,
+  type MealPlan,
+  type MysteryPlan,
+  type NotCookingPlan,
   type RecipeDto,
   type RecipeShareBundleDto,
   RecipeDto_sourceTypeObject,
   type ScheduleRecipeDto,
+  type SupperPlanDto,
   type GroceryExtraDto,
   type GroceryLineItemDto,
   type VotingSessionSnapshot,
@@ -23,6 +28,42 @@ export const currentMonday = () => {
 };
 
 export const toDateStr = (d: Date): string => d.toISOString().slice(0, 10);
+
+type NotCookingKind = 'order_in' | 'eating_out' | 'custom';
+
+function normalizeNotCookingKind(kind: unknown): NotCookingKind {
+  if (kind === 'eating_out' || kind === 'custom' || kind === 'order_in') return kind;
+  return 'order_in';
+}
+
+/**
+ * Derives an explicit SupperPlanDto following Decision 3 of unify-supper-plan-model.
+ */
+export function deriveSupperPlan(input: {
+  recipe?: ScheduleRecipeDto | null;
+  status?: number | null;
+  nonCooking?: { kind?: string | null; customLabel?: string | null } | null;
+}): EmptyPlan | MealPlan | NotCookingPlan | MysteryPlan {
+  if (input.recipe) {
+    return {
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: input.recipe }],
+    };
+  }
+  if (input.status === 3) {
+    if (input.nonCooking?.kind === 'mystery') {
+      return { kind: 'mystery' };
+    }
+    return {
+      kind: 'notCooking',
+      notCooking: {
+        kind: normalizeNotCookingKind(input.nonCooking?.kind),
+        customLabel: input.nonCooking?.customLabel ?? null,
+      },
+    };
+  }
+  return { kind: 'empty' };
+}
 
 /**
  * Schema-compliant builders for mock data.
@@ -67,6 +108,7 @@ export const builders = {
   }),
 
   deploymentCalendar,
+  supperPlan: deriveSupperPlan,
   scheduleDays: (weekOffset = 0, calendar = deploymentCalendar(), revision = 0) => {
     const monday = new Date(`${calendar.referenceWeekStartDate}T00:00:00Z`);
     monday.setUTCDate(monday.getUTCDate() + 7 * weekOffset);
@@ -84,7 +126,7 @@ export const builders = {
         return {
           day,
           date: toDateStr(date),
-          recipe: null as ScheduleRecipeDto | null,
+          plan: { kind: 'empty' } as SupperPlanDto,
           status: 0,
           removalToken: null as string | null,
           occurrenceId: null as any,

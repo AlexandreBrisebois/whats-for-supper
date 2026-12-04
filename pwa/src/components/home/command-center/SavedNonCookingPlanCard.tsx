@@ -4,17 +4,23 @@ import { Check } from 'lucide-react';
 import { NonCookingVignette } from '@/components/home/NonCookingVignette';
 import { TonightCardBase } from '@/components/home/TonightMenuCard';
 import { nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
+import type { SupperPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
-import type { NonCookingPlanDto } from '@/lib/api/generated/models/index';
 
 interface SavedNonCookingPlanCardProps {
-  nonCooking: NonCookingPlanDto | null | undefined;
+  plan: SupperPlan | null | undefined;
   onEditPlan: () => void;
 }
 
-export function SavedNonCookingPlanCard({ nonCooking, onEditPlan }: SavedNonCookingPlanCardProps) {
-  const label = nonCookingLabel(nonCooking);
-  const note = nonCookingNote(nonCooking);
+export function SavedNonCookingPlanCard({ plan, onEditPlan }: SavedNonCookingPlanCardProps) {
+  const label = nonCookingLabel(plan);
+  const note = nonCookingNote(plan);
+  const contentKind =
+    plan?.kind === 'notCooking'
+      ? plan.notCooking.kind
+      : plan?.kind === 'mystery'
+        ? ('mystery' as const)
+        : null;
 
   return (
     <TonightCardBase
@@ -30,12 +36,12 @@ export function SavedNonCookingPlanCard({ nonCooking, onEditPlan }: SavedNonCook
           className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-garden-line bg-sage-50 px-3 py-1 text-xs font-semibold text-garden-ink"
         >
           <Check size={14} strokeWidth={2.5} aria-hidden="true" className="shrink-0" />
-          {nonCooking?.kind === 'custom'
+          {contentKind === 'custom'
             ? t('planner.otherPlans', 'We made plans')
             : t('home.planSet', 'Plan set')}
         </span>
       </div>
-      <NonCookingVignette kind={nonCooking?.kind} testId="saved-plan-illustration" />
+      <NonCookingVignette kind={contentKind} testId="saved-plan-illustration" />
       <div className="space-y-3 px-1">
         <h3
           data-testid="today-non-cooking-label"
@@ -53,16 +59,16 @@ export function SavedNonCookingPlanCard({ nonCooking, onEditPlan }: SavedNonCook
                 {note}
               </p>
               <p className="text-xs leading-normal text-ink-muted">
-                {nonCooking?.kind === 'eating_out'
+                {contentKind === 'eating_out'
                   ? t('home.noCookingTonight', 'No cooking tonight')
                   : t('home.takeoutNoCooking', 'Takeout or delivery · no cooking')}
               </p>
             </>
           ) : (
             <p className="text-sm leading-relaxed text-ink-muted">
-              {nonCooking?.kind === 'custom'
+              {contentKind === 'custom'
                 ? t('home.noCookingPlanSaved', 'No cooking tonight · plan saved')
-                : nonCooking?.kind === 'eating_out'
+                : contentKind === 'eating_out'
                   ? t('home.noCookingTonight', 'No cooking tonight')
                   : t('home.takeoutNoCooking', 'Takeout or delivery · no cooking')}
             </p>

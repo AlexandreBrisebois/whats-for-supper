@@ -87,7 +87,9 @@ test('two real members converge next week, receive late suggestions, reconnect a
     const beforeClose = (
       await (await request.get(`${api}/api/schedule?weekOffset=1`, { headers })).json()
     ).data;
-    expect(beforeClose.days.filter((day: { recipe?: unknown }) => day.recipe)).toHaveLength(0);
+    expect(
+      beforeClose.days.filter((day: { plan?: { kind?: string } }) => day.plan?.kind === 'meal')
+    ).toHaveLength(0);
 
     await first.getByTestId('discovery-see-matches').click();
     await expect(first).toHaveURL('/planner?weekOffset=0&referenceWeekStartDate=2026-10-19');
@@ -100,7 +102,9 @@ test('two real members converge next week, receive late suggestions, reconnect a
       ).json()
     ).data;
     expect(afterHandoff.status).toBe(1);
-    expect(afterHandoff.days.filter((day: { recipe?: unknown }) => day.recipe)).toHaveLength(0);
+    expect(
+      afterHandoff.days.filter((day: { plan?: { kind?: string } }) => day.plan?.kind === 'meal')
+    ).toHaveLength(0);
     // Direct /discovery keeps the celebration card while the medallion carries the converged signal.
     await expect(first.getByTestId('nav-item-discovery')).toContainText("Menu's in");
     await first.goto('/discovery');
@@ -182,14 +186,16 @@ test('two real members converge next week, receive late suggestions, reconnect a
     const afterClose = (
       await (await request.get(`${api}/api/schedule?weekOffset=1`, { headers })).json()
     ).data;
-    const assigned = afterClose.days.filter((day: { recipe?: unknown }) => day.recipe);
+    const assigned = afterClose.days.filter(
+      (day: { plan?: { kind?: string } }) => day.plan?.kind === 'meal'
+    );
     expect(assigned).toHaveLength(3);
     for (const day of assigned) {
       const dayIndex = afterClose.days.findIndex(
         (candidate: { date: string }) => candidate.date === day.date
       );
       const card = planner.getByTestId(`day-card-${dayIndex}`);
-      await expect(card).toContainText(day.recipe.name);
+      await expect(card).toContainText(day.plan.dishes[0].recipe.name);
       await expect(card.getByTestId('change-recipe-button')).toBeVisible();
     }
     const removed = assigned.at(-1);
@@ -204,8 +210,8 @@ test('two real members converge next week, receive late suggestions, reconnect a
     expect(reopened.requiredSlots).toBe(1);
     expect(reopened.phase).toBe('collecting');
     // Existing selected meals are excluded; the removed meal supplies exactly one new match.
-    await vote(member0, removed.recipe.id);
-    await vote(member1, removed.recipe.id);
+    await vote(member0, removed.plan.dishes[0].recipe.id);
+    await vote(member1, removed.plan.dishes[0].recipe.id);
     await expect(first.getByTestId('discovery-converged')).toBeVisible();
     await expect(second.getByTestId('discovery-converged')).toBeVisible();
     const final = await session();

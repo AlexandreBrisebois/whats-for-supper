@@ -167,17 +167,17 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
             using var destinationSnapshot = await ReadEvent(reader, "week_updated");
             Assert.Equal("2026-10-19", sourceSnapshot.RootElement.GetProperty("schedule").GetProperty("weekStartDate").GetString());
             Assert.Equal("2026-10-26", destinationSnapshot.RootElement.GetProperty("schedule").GetProperty("weekStartDate").GetString());
-            Assert.Equal(SelectedId, destinationSnapshot.RootElement.GetProperty("schedule").GetProperty("days")[0].GetProperty("recipe").GetProperty("id").GetGuid());
+            Assert.Equal(SelectedId, destinationSnapshot.RootElement.GetProperty("schedule").GetProperty("days")[0].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
 
             (await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12",
                 new { weekOffset = 1, dayIndex = 2, recipeId = SentinelId })).EnsureSuccessStatusCode();
             using var source = JsonDocument.Parse(await client.GetStringAsync("/api/schedule?weekOffset=1&referenceWeekStartDate=2026-10-12"));
             using var destination = JsonDocument.Parse(await client.GetStringAsync("/api/schedule?weekOffset=2&referenceWeekStartDate=2026-10-12"));
             var days = source.RootElement.GetProperty("data").GetProperty("days");
-            Assert.Equal(JsonValueKind.Null, days[0].GetProperty("recipe").ValueKind);
-            Assert.Equal(JsonValueKind.Null, days[1].GetProperty("recipe").ValueKind);
-            Assert.Equal(SentinelId, days[2].GetProperty("recipe").GetProperty("id").GetGuid());
-            Assert.Equal(SelectedId, destination.RootElement.GetProperty("data").GetProperty("days")[0].GetProperty("recipe").GetProperty("id").GetGuid());
+            Assert.Equal("empty", days[0].GetProperty("plan").GetProperty("kind").GetString());
+            Assert.Equal("empty", days[1].GetProperty("plan").GetProperty("kind").GetString());
+            Assert.Equal(SentinelId, days[2].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
+            Assert.Equal(SelectedId, destination.RootElement.GetProperty("data").GetProperty("days")[0].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
             Assert.Contains("carrot", destination.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText());
             Assert.DoesNotContain("carrot", source.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText());
             using var scope = factory.Services.CreateScope();
@@ -203,7 +203,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
             AssertWeek(read.RootElement.GetProperty("data"), "2026-10-05", "2026-10-11", SelectedId, "carrot", "potato");
             using var next = JsonDocument.Parse(await client.GetStringAsync("/api/schedule?weekOffset=1&referenceWeekStartDate=2026-10-05"));
             Assert.Equal("2026-10-18", next.RootElement.GetProperty("data").GetProperty("days")[6].GetProperty("date").GetString());
-            Assert.Equal(SentinelId, next.RootElement.GetProperty("data").GetProperty("days")[6].GetProperty("recipe").GetProperty("id").GetGuid());
+            Assert.Equal(SentinelId, next.RootElement.GetProperty("data").GetProperty("days")[6].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var events = await db.CalendarEvents.AsNoTracking().OrderBy(e => e.Date).ToListAsync();
@@ -543,7 +543,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
     {
         Assert.Equal(monday, data.GetProperty("weekStartDate").GetString());
         Assert.Equal(sunday, data.GetProperty("days")[6].GetProperty("date").GetString());
-        Assert.Equal(id, data.GetProperty("days")[6].GetProperty("recipe").GetProperty("id").GetGuid());
+        Assert.Equal(id, data.GetProperty("days")[6].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
         Assert.Contains(present, data.GetProperty("groceryItems").GetRawText());
         Assert.DoesNotContain(absent, data.GetProperty("groceryItems").GetRawText());
     }

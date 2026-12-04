@@ -80,9 +80,9 @@ test('Home Take Out plus Tomorrow commits a full following week without prior va
       )
     )
   );
-  expect(weeks[0].days[6]).toMatchObject({ status: 3, recipe: null });
-  expect(weeks[1].days[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
-  expect(weeks[3].days[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+  expect(weeks[0].days[6]).toMatchObject({ status: 3, plan: { kind: 'notCooking' } });
+  expect(weeks[1].days[0].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+  expect(weeks[3].days[0].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
   // The move response precedes its notifications. Await the final affected week
   // while retaining the fixture's page routes for any resulting API reads.
   await expect
@@ -218,7 +218,10 @@ for (const entry of ['Home', 'Planner', 'Search', 'Browse'] as const) {
       const response = await fetch('/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-05');
       return (await response.json()).data.days[6];
     });
-    expect(source).toMatchObject({ date: '2026-10-11', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } });
+    expect(source).toMatchObject({
+      date: '2026-10-11',
+      plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
+    });
   });
 }
 

@@ -51,18 +51,12 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         {
             var date = monday.AddDays(i);
             var @event = events.FirstOrDefault(e => e.Date == date && e.MealSlot == 0);
-            var recipe = @event?.Recipe != null
-                ? new ScheduleRecipeDto(
-                    @event.Recipe.Id,
-                    @event.Recipe.Name,
-                    $"/api/recipes/{@event.Recipe.Id}/hero",
-                    @event.VoteCount,
-                    RecipeService.DeserializeIngredients(@event.Recipe.Ingredients),
-                    @event.Recipe.Description,
-                    @event.Recipe.TotalTime)
-                : null;
+            var dayPlan = SupperPlan.From(@event);
 
-            days.Add(new ScheduleDayDto(dayNames[i], date.ToString("yyyy-MM-dd"), recipe, (int)(@event?.Status ?? CalendarEventStatus.Planned), GetNonCookingPlan(@event), @event is null ? null : PlanToken(@event), @event?.Id, Preparation(@event)));
+            days.Add(new ScheduleDayDto(dayNames[i], date.ToString("yyyy-MM-dd"), (int)(@event?.Status ?? CalendarEventStatus.Planned), @event is null ? null : PlanToken(@event), @event?.Id, Preparation(@event))
+            {
+                Plan = dayPlan,
+            });
         }
 
         var groceryState = plan?.GroceryState != null
@@ -730,7 +724,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                 if (@event.PreparedAtUtc is not null || @event.Status is CalendarEventStatus.Cooked or CalendarEventStatus.AwaitingConsensus)
                     throw new NonCookingPlanConflictException("This day’s plan changed. Refresh it before marking it as non-cooking.");
             }
-            else if (@event.RecipeId != null || @event.Status != CalendarEventStatus.Skipped)
+            else if (@event.RecipeId != null || SupperPlan.From(@event) is not (NotCookingPlan or MysteryPlan))
             {
                 throw new NonCookingPlanConflictException("This day’s plan changed. Refresh it before marking it as non-cooking.");
             }
@@ -779,7 +773,8 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                 }
                 _logger.LogInformation("Created ordered-in CalendarEvent for date {Date} with no recipe", date);
 
-                await _publisher.PublishSlotUpdatedAsync(date, null, dto.Status, excludeConnectionId, GetNonCookingPlan(newEvent), newEvent.Id, createdRevision);
+                var createdPlan = SupperPlan.From(newEvent);
+                await _publisher.PublishSlotUpdatedAsync(date, dto.Status, createdPlan, excludeConnectionId, newEvent.Id, createdRevision);
                 return false;
             }
             throw new Exception("No meal planned for this date");
@@ -839,21 +834,9 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             throw new NonCookingPlanConflictException("This day’s plan changed. Refresh it before retrying.");
         }
 
-        // Build ScheduleRecipeDto for the slot (may be null for ordered-in)
-        ScheduleRecipeDto? recipeDto = null;
-        if (@event.Recipe != null && @event.RecipeId != null)
-        {
-            recipeDto = new ScheduleRecipeDto(
-                @event.Recipe.Id,
-                @event.Recipe.Name,
-                $"/api/recipes/{@event.Recipe.Id}/hero",
-                @event.VoteCount,
-                RecipeService.DeserializeIngredients(@event.Recipe.Ingredients),
-                @event.Recipe.Description,
-                @event.Recipe.TotalTime);
-        }
+        var updatedPlan = SupperPlan.From(@event);
 
-        await _publisher.PublishSlotUpdatedAsync(date, recipeDto, dto.Status, excludeConnectionId, GetNonCookingPlan(@event), @event.Id, updatedRevision);
+        await _publisher.PublishSlotUpdatedAsync(date, dto.Status, updatedPlan, excludeConnectionId, @event.Id, updatedRevision);
         if (replacedRecipe)
         {
             var monday = GetMonday(date);
@@ -873,11 +856,6 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             throw new ArgumentException("Choose a valid non-cooking plan; messages must contain at most 80 characters and custom messages are required.");
         return plan with { CustomLabel = string.IsNullOrWhiteSpace(label) ? null : label };
     }
-
-    private static NonCookingPlanDto? GetNonCookingPlan(CalendarEvent? entry) =>
-        entry is { Status: CalendarEventStatus.Skipped, RecipeId: null }
-            ? new NonCookingPlanDto(entry.NonCookingKind ?? "order_in", entry.NonCookingLabel)
-            : null;
 
     public Task<Dictionary<string, bool>> UpdateGroceryStateAsync(
         int weekOffset,

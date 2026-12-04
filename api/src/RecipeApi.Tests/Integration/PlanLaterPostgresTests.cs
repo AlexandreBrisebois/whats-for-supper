@@ -107,7 +107,7 @@ public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper
                     Assert.Empty(schedules[0].GetProperty("groceryItems").EnumerateArray());
                     Assert.Equal(new[] { "carrots", "onions" }, schedules[1].GetProperty("groceryItems").EnumerateArray().Select(x => x.GetProperty("displayName").GetString()).Order());
                     Assert.Contains(schedules[1].GetProperty("days").EnumerateArray(), x =>
-                        x.GetProperty("date").GetString() == "2026-10-20" && x.GetProperty("recipe").GetProperty("id").GetGuid() == source.Id);
+                        x.GetProperty("date").GetString() == "2026-10-20" && x.GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid() == source.Id);
                 }
                 finally { foreach (var frame in frames) frame.Dispose(); }
             }

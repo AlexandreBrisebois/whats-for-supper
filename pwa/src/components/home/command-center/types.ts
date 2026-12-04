@@ -1,6 +1,7 @@
-import type { NonCookingPlanDto, ScheduleRecipeDto } from '@/lib/api/generated/models/index';
+import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import type { AssignmentRecipe } from '@/lib/planner/slotAssignment';
 import type { ReplacementSession } from '@/lib/planner/replacementSession';
+import type { NotCookingPlan, SupperPlan } from '@/lib/planner/supperPlan';
 
 export interface HomeCommandCenterProps {
   todaysRecipe: ScheduleRecipeDto | null;
@@ -17,7 +18,7 @@ export type RecoveryFlowState =
   | {
       kind: 'step2';
       intent: 'non_cooking';
-      nonCooking: NonCookingPlanDto;
+      plan: NotCookingPlan;
       pendingRecipe: ScheduleRecipeDto;
     }
   | { kind: 'step2'; intent: 'pick_else'; pendingRecipe: AssignmentRecipe };
@@ -31,7 +32,7 @@ export interface QuickFindSelection {
 export interface TakeOutSaveError {
   date?: string;
   recipe: ScheduleRecipeDto | null;
-  kind?: string | null;
+  planKind?: SupperPlan['kind'] | null;
 }
 
 export interface DayChooserState {

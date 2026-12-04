@@ -15,6 +15,7 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { usePlannerStore } from '@/store/plannerStore';
 import { t } from '@/locales';
 import { buildDetailSheetPlanningProps } from './recipesDetailPlanningProps';
@@ -146,7 +147,9 @@ export function useRecipesSlotAssignment({
         throw new Error(
           t('recipes.checkPlanFailed', 'Could not confirm this meal. Retry check before saving.')
         );
-      if (checked.recipe?.id === previous.recipe.id) {
+      const checkedPlan = resolveDayPlan(checked);
+      const checkedDish = headlineDish(checkedPlan);
+      if (checkedPlan.kind === 'meal' && checkedDish?.recipe.id === previous.recipe.id) {
         rememberPlanningResult({
           ...checked,
           referenceWeekStartDate: checked.referenceWeekStartDate!,
@@ -162,15 +165,14 @@ export function useRecipesSlotAssignment({
       setUncertainAssignment(null);
       if (
         automaticTarget &&
-        !checked.recipe &&
+        checkedPlan.kind === 'empty' &&
         checked.status === 0 &&
-        !checked.nonCooking &&
         !checked.removalToken
       )
         refreshDetailTarget();
       else setTargetRead({ key, slot: checked });
       throw new Error(
-        checked.recipe || checked.status !== 0
+        checkedPlan.kind !== 'empty' || checked.status !== 0
           ? t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
           : t('recipes.notSaved', 'This meal was not saved. Try saving again.')
       );
@@ -232,12 +234,18 @@ export function useRecipesSlotAssignment({
       });
       return;
     }
-    if (slot.status === 2 || slot.status === 4 || slot.recipe?.id === recipe.id) {
+    const slotPlan = resolveDayPlan(slot);
+    const slotDish = headlineDish(slotPlan);
+    if (
+      slot.status === 2 ||
+      slot.status === 4 ||
+      (slotPlan.kind === 'meal' && slotDish?.recipe.id === recipe.id)
+    ) {
       setTargetRead({ key, slot });
       return;
     }
     const assignmentRecipe = toAssignmentRecipe(recipe);
-    if (slot.nonCooking) {
+    if (slotPlan.kind === 'notCooking' || slotPlan.kind === 'mystery') {
       setNonCookingConfirmation({ key, slot, recipe: assignmentRecipe });
       return;
     }
@@ -245,7 +253,7 @@ export function useRecipesSlotAssignment({
       throw new Error(
         t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
       );
-    if (slot.recipe) {
+    if (slotPlan.kind === 'meal') {
       setDetailRecipeId(null);
       setPendingRecovery({ slot, recipe: assignmentRecipe });
       return;

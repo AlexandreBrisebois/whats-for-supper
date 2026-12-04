@@ -499,6 +499,17 @@ export function createDisplacedRecipeDtoFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {EmptyPlan}
+ */
+// @ts-ignore
+export function createEmptyPlanFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoEmptyPlan;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {FamilyMemberDto}
  */
 // @ts-ignore
@@ -1041,6 +1052,17 @@ export function createManagementTaskStatusResponseFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {MealPlan}
+ */
+// @ts-ignore
+export function createMealPlanFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoMealPlan;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {MoveScheduleDto}
  */
 // @ts-ignore
@@ -1063,6 +1085,17 @@ export function createMoveScheduleResultDtoFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {MysteryPlan}
+ */
+// @ts-ignore
+export function createMysteryPlanFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoMysteryPlan;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {NonCookingPlanDto}
  */
 // @ts-ignore
@@ -1070,6 +1103,28 @@ export function createNonCookingPlanDtoFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoNonCookingPlanDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {NotCookingPlan_notCooking}
+ */
+// @ts-ignore
+export function createNotCookingPlan_notCookingFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoNotCookingPlan_notCooking;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {NotCookingPlan}
+ */
+// @ts-ignore
+export function createNotCookingPlanFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoNotCookingPlan;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1818,6 +1873,45 @@ export function createSmartDefaultsDtoFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoSmartDefaultsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SupperDishDto}
+ */
+// @ts-ignore
+export function createSupperDishDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoSupperDishDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SupperPlanDto}
+ */
+// @ts-ignore
+export function createSupperPlanDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  if (!parseNode) throw new Error('parseNode cannot be undefined');
+  const mappingValueNode = parseNode?.getChildNode('kind');
+  if (mappingValueNode) {
+    const mappingValue = mappingValueNode.getStringValue();
+    if (mappingValue) {
+      switch (mappingValue) {
+        case 'empty':
+          return deserializeIntoEmptyPlan;
+        case 'meal':
+          return deserializeIntoMealPlan;
+        case 'mystery':
+          return deserializeIntoMysteryPlan;
+        case 'notCooking':
+          return deserializeIntoNotCookingPlan;
+      }
+    }
+  }
+  return deserializeIntoSupperPlanDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2646,6 +2740,19 @@ export function deserializeIntoDisplacedRecipeDto(
     name: (n) => {
       displacedRecipeDto.name = n.getStringValue();
     },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param EmptyPlan The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoEmptyPlan(
+  emptyPlan: Partial<EmptyPlan> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    ...deserializeIntoSupperPlanDto(emptyPlan),
   };
 }
 /**
@@ -3993,6 +4100,24 @@ export function deserializeIntoManagementTaskStatusResponse_result(
 }
 /**
  * The deserialization information for the current model
+ * @param MealPlan The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoMealPlan(
+  mealPlan: Partial<MealPlan> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    ...deserializeIntoSupperPlanDto(mealPlan),
+    dishes: (n) => {
+      mealPlan.dishes = n.getCollectionOfObjectValues<SupperDishDto>(
+        createSupperDishDtoFromDiscriminatorValue
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param MoveScheduleDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -4077,6 +4202,19 @@ export function deserializeIntoMoveScheduleResultDto(
 }
 /**
  * The deserialization information for the current model
+ * @param MysteryPlan The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoMysteryPlan(
+  mysteryPlan: Partial<MysteryPlan> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    ...deserializeIntoSupperPlanDto(mysteryPlan),
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param NonCookingPlanDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -4090,6 +4228,44 @@ export function deserializeIntoNonCookingPlanDto(
     },
     kind: (n) => {
       nonCookingPlanDto.kind = n.getEnumValue<NonCookingPlanDto_kind>(NonCookingPlanDto_kindObject);
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param NotCookingPlan The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoNotCookingPlan(
+  notCookingPlan: Partial<NotCookingPlan> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    ...deserializeIntoSupperPlanDto(notCookingPlan),
+    notCooking: (n) => {
+      notCookingPlan.notCooking = n.getObjectValue<NotCookingPlan_notCooking>(
+        createNotCookingPlan_notCookingFromDiscriminatorValue
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param NotCookingPlan_notCooking The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoNotCookingPlan_notCooking(
+  notCookingPlan_notCooking: Partial<NotCookingPlan_notCooking> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    customLabel: (n) => {
+      notCookingPlan_notCooking.customLabel = n.getStringValue();
+    },
+    kind: (n) => {
+      notCookingPlan_notCooking.kind = n.getEnumValue<NotCookingPlan_notCooking_kind>(
+        NotCookingPlan_notCooking_kindObject
+      );
     },
   };
 }
@@ -5609,22 +5785,17 @@ export function deserializeIntoScheduleDayDto(
     day: (n) => {
       scheduleDayDto.day = n.getStringValue();
     },
-    nonCooking: (n) => {
-      scheduleDayDto.nonCooking = n.getObjectValue<NonCookingPlanDto>(
-        createNonCookingPlanDtoFromDiscriminatorValue
-      );
-    },
     occurrenceId: (n) => {
       scheduleDayDto.occurrenceId = n.getGuidValue();
+    },
+    plan: (n) => {
+      scheduleDayDto.plan = n.getObjectValue<SupperPlanDto>(
+        createSupperPlanDtoFromDiscriminatorValue
+      );
     },
     preparation: (n) => {
       scheduleDayDto.preparation = n.getObjectValue<SupperPreparation>(
         createSupperPreparationFromDiscriminatorValue
-      );
-    },
-    recipe: (n) => {
-      scheduleDayDto.recipe = n.getObjectValue<ScheduleRecipeDto>(
-        createScheduleRecipeDtoFromDiscriminatorValue
       );
     },
     removalToken: (n) => {
@@ -5875,6 +6046,41 @@ export function deserializeIntoSmartDefaultsDto_openSlots(
   return {
     dayIndex: (n) => {
       smartDefaultsDto_openSlots.dayIndex = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param SupperDishDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSupperDishDto(
+  supperDishDto: Partial<SupperDishDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    recipe: (n) => {
+      supperDishDto.recipe = n.getObjectValue<ScheduleRecipeDto>(
+        createScheduleRecipeDtoFromDiscriminatorValue
+      );
+    },
+    role: (n) => {
+      supperDishDto.role = n.getEnumValue<SupperDishDto_role>(SupperDishDto_roleObject);
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param SupperPlanDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSupperPlanDto(
+  supperPlanDto: Partial<SupperPlanDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    kind: (n) => {
+      supperPlanDto.kind = n.getEnumValue<SupperPlanDto_kind>(SupperPlanDto_kindObject);
     },
   };
 }
@@ -6498,6 +6704,7 @@ export interface DisplacedRecipeDto extends AdditionalDataHolder, Parsable {
    */
   name?: string | null;
 }
+export interface EmptyPlan extends Parsable, SupperPlanDto {}
 export interface FamilyMemberDto extends AdditionalDataHolder, Parsable {
   /**
    * The browseViewMode property
@@ -7506,6 +7713,12 @@ export type ManagementTaskStatusResponse_demoRecoveryState =
 export interface ManagementTaskStatusResponse_result extends AdditionalDataHolder, Parsable {}
 export type ManagementTaskStatusResponse_status =
   (typeof ManagementTaskStatusResponse_statusObject)[keyof typeof ManagementTaskStatusResponse_statusObject];
+export interface MealPlan extends Parsable, SupperPlanDto {
+  /**
+   * The dishes property
+   */
+  dishes?: SupperDishDto[] | null;
+}
 export interface MoveScheduleDto extends AdditionalDataHolder, Parsable {
   /**
    * Defer only. Controls how a Cooked source meal moves (reset default clears Cooked status and preparation receipt and recalculates LastCookedDate; preserve keeps Cooked status, preparation receipt, and LastCookedDate). Rejected with 400 on other intents or unrecognized values.
@@ -7587,6 +7800,7 @@ export interface MoveScheduleResultDto extends AdditionalDataHolder, Parsable {
    */
   sourceDate?: DateOnly | null;
 }
+export interface MysteryPlan extends Parsable, SupperPlanDto {}
 /**
  * Recipe-free supper plan. customLabel is required for custom and optional for order_in/eating_out; trimmed to 1-80 Unicode scalar values when present. Blank optional notes normalize to null. Mystery requires null or absent customLabel.
  */
@@ -7602,6 +7816,24 @@ export interface NonCookingPlanDto extends AdditionalDataHolder, Parsable {
 }
 export type NonCookingPlanDto_kind =
   (typeof NonCookingPlanDto_kindObject)[keyof typeof NonCookingPlanDto_kindObject];
+export interface NotCookingPlan extends Parsable, SupperPlanDto {
+  /**
+   * The notCooking property
+   */
+  notCooking?: NotCookingPlan_notCooking | null;
+}
+export interface NotCookingPlan_notCooking extends AdditionalDataHolder, Parsable {
+  /**
+   * The customLabel property
+   */
+  customLabel?: string | null;
+  /**
+   * The kind property
+   */
+  kind?: NotCookingPlan_notCooking_kind | null;
+}
+export type NotCookingPlan_notCooking_kind =
+  (typeof NotCookingPlan_notCooking_kindObject)[keyof typeof NotCookingPlan_notCooking_kindObject];
 export interface PaginationDto extends AdditionalDataHolder, Parsable {
   /**
    * The limit property
@@ -8669,21 +8901,17 @@ export interface ScheduleDayDto extends AdditionalDataHolder, Parsable {
    */
   day?: string | null;
   /**
-   * The nonCooking property
-   */
-  nonCooking?: NonCookingPlanDto | null;
-  /**
    * Persisted supper CalendarEvent identity. Null for an empty date; a recreated same-recipe assignment has a new identity. Capture with date and recipe for assigned ingredient reads.
    */
   occurrenceId?: Guid | null;
   /**
+   * The plan property
+   */
+  plan?: SupperPlanDto | null;
+  /**
    * The preparation property
    */
   preparation?: SupperPreparation | null;
-  /**
-   * The recipe property
-   */
-  recipe?: ScheduleRecipeDto | null;
   /**
    * Opaque fingerprint of the persisted supper entry and its plan state. Null when no supper entry exists; unrelated meal slots do not supply a token. Capture from an authoritative schedule read and pass unchanged to guarded removal.
    */
@@ -9217,6 +9445,23 @@ export function serializeDisplacedRecipeDto(
   writer.writeNumberValue('movedToWeekOffset', displacedRecipeDto.movedToWeekOffset);
   writer.writeStringValue('name', displacedRecipeDto.name);
   writer.writeAdditionalData(displacedRecipeDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param EmptyPlan The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeEmptyPlan(
+  writer: SerializationWriter,
+  emptyPlan: Partial<EmptyPlan> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!emptyPlan || isSerializingDerivedType) {
+    return;
+  }
+  serializeSupperPlanDto(writer, emptyPlan, isSerializingDerivedType);
 }
 /**
  * Serializes information the current object
@@ -10423,6 +10668,28 @@ export function serializeManagementTaskStatusResponse_result(
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param MealPlan The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeMealPlan(
+  writer: SerializationWriter,
+  mealPlan: Partial<MealPlan> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!mealPlan || isSerializingDerivedType) {
+    return;
+  }
+  serializeSupperPlanDto(writer, mealPlan, isSerializingDerivedType);
+  writer.writeCollectionOfObjectValues<SupperDishDto>(
+    'dishes',
+    mealPlan.dishes,
+    serializeSupperDishDto
+  );
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param MoveScheduleDto The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -10490,6 +10757,23 @@ export function serializeMoveScheduleResultDto(
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param MysteryPlan The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeMysteryPlan(
+  writer: SerializationWriter,
+  mysteryPlan: Partial<MysteryPlan> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!mysteryPlan || isSerializingDerivedType) {
+    return;
+  }
+  serializeSupperPlanDto(writer, mysteryPlan, isSerializingDerivedType);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param NonCookingPlanDto The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -10505,6 +10789,47 @@ export function serializeNonCookingPlanDto(
   writer.writeStringValue('customLabel', nonCookingPlanDto.customLabel);
   writer.writeEnumValue<NonCookingPlanDto_kind>('kind', nonCookingPlanDto.kind);
   writer.writeAdditionalData(nonCookingPlanDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param NotCookingPlan The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeNotCookingPlan(
+  writer: SerializationWriter,
+  notCookingPlan: Partial<NotCookingPlan> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!notCookingPlan || isSerializingDerivedType) {
+    return;
+  }
+  serializeSupperPlanDto(writer, notCookingPlan, isSerializingDerivedType);
+  writer.writeObjectValue<NotCookingPlan_notCooking>(
+    'notCooking',
+    notCookingPlan.notCooking,
+    serializeNotCookingPlan_notCooking
+  );
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param NotCookingPlan_notCooking The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeNotCookingPlan_notCooking(
+  writer: SerializationWriter,
+  notCookingPlan_notCooking: Partial<NotCookingPlan_notCooking> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!notCookingPlan_notCooking || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('customLabel', notCookingPlan_notCooking.customLabel);
+  writer.writeEnumValue<NotCookingPlan_notCooking_kind>('kind', notCookingPlan_notCooking.kind);
+  writer.writeAdditionalData(notCookingPlan_notCooking.additionalData);
 }
 /**
  * Serializes information the current object
@@ -11939,21 +12264,12 @@ export function serializeScheduleDayDto(
   }
   writer.writeStringValue('date', scheduleDayDto.date);
   writer.writeStringValue('day', scheduleDayDto.day);
-  writer.writeObjectValue<NonCookingPlanDto>(
-    'nonCooking',
-    scheduleDayDto.nonCooking,
-    serializeNonCookingPlanDto
-  );
   writer.writeGuidValue('occurrenceId', scheduleDayDto.occurrenceId);
+  writer.writeObjectValue<SupperPlanDto>('plan', scheduleDayDto.plan, serializeSupperPlanDto);
   writer.writeObjectValue<SupperPreparation>(
     'preparation',
     scheduleDayDto.preparation,
     serializeSupperPreparation
-  );
-  writer.writeObjectValue<ScheduleRecipeDto>(
-    'recipe',
-    scheduleDayDto.recipe,
-    serializeScheduleRecipeDto
   );
   writer.writeStringValue('removalToken', scheduleDayDto.removalToken);
   writer.writeNumberValue('status', scheduleDayDto.status);
@@ -12186,6 +12502,61 @@ export function serializeSmartDefaultsDto_openSlots(
   }
   writer.writeNumberValue('dayIndex', smartDefaultsDto_openSlots.dayIndex);
   writer.writeAdditionalData(smartDefaultsDto_openSlots.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SupperDishDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSupperDishDto(
+  writer: SerializationWriter,
+  supperDishDto: Partial<SupperDishDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!supperDishDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeObjectValue<ScheduleRecipeDto>(
+    'recipe',
+    supperDishDto.recipe,
+    serializeScheduleRecipeDto
+  );
+  writer.writeEnumValue<SupperDishDto_role>('role', supperDishDto.role);
+  writer.writeAdditionalData(supperDishDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SupperPlanDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSupperPlanDto(
+  writer: SerializationWriter,
+  supperPlanDto: Partial<SupperPlanDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!supperPlanDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<SupperPlanDto_kind>('kind', supperPlanDto.kind);
+  writer.writeAdditionalData(supperPlanDto.additionalData);
+  switch (supperPlanDto.kind) {
+    case 'empty':
+      serializeEmptyPlan(writer, supperPlanDto, true);
+      break;
+    case 'meal':
+      serializeMealPlan(writer, supperPlanDto, true);
+      break;
+    case 'mystery':
+      serializeMysteryPlan(writer, supperPlanDto, true);
+      break;
+    case 'notCooking':
+      serializeNotCookingPlan(writer, supperPlanDto, true);
+      break;
+  }
 }
 /**
  * Serializes information the current object
@@ -12797,6 +13168,26 @@ export interface SmartDefaultsDto_openSlots extends AdditionalDataHolder, Parsab
    */
   dayIndex?: number | null;
 }
+export interface SupperDishDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The recipe property
+   */
+  recipe?: ScheduleRecipeDto | null;
+  /**
+   * The role property
+   */
+  role?: SupperDishDto_role | null;
+}
+export type SupperDishDto_role =
+  (typeof SupperDishDto_roleObject)[keyof typeof SupperDishDto_roleObject];
+export interface SupperPlanDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The kind property
+   */
+  kind?: SupperPlanDto_kind | null;
+}
+export type SupperPlanDto_kind =
+  (typeof SupperPlanDto_kindObject)[keyof typeof SupperPlanDto_kindObject];
 /**
  * Stored preparation outcome. Null metadata on legacy Cooked entries does not imply an observed preparation date.
  */
@@ -13482,6 +13873,11 @@ export const NonCookingPlanDto_kindObject = {
   Mystery: 'mystery',
   Custom: 'custom',
 } as const;
+export const NotCookingPlan_notCooking_kindObject = {
+  Order_in: 'order_in',
+  Eating_out: 'eating_out',
+  Custom: 'custom',
+} as const;
 export const RecipeDto_mealTypesObject = {
   Breakfast: 'Breakfast',
   Brunch: 'Brunch',
@@ -13591,6 +13987,19 @@ export const ServingGroceryRefresh_statusObject = {
   Current: 'current',
   Updating: 'updating',
   Failed: 'failed',
+} as const;
+export const SupperDishDto_roleObject = {
+  Main: 'main',
+  Side: 'side',
+  Dessert: 'dessert',
+  Appetizer: 'appetizer',
+  Beverage: 'beverage',
+} as const;
+export const SupperPlanDto_kindObject = {
+  Empty: 'empty',
+  Meal: 'meal',
+  NotCooking: 'notCooking',
+  Mystery: 'mystery',
 } as const;
 /**
  * Original explicitly freezes the unconfigured original-basis context; a later household default cannot supply portions.

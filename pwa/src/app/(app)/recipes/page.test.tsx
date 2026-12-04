@@ -284,6 +284,13 @@ function makeSearchResponse(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function mealDayPlan(recipe: Record<string, unknown>) {
+  return {
+    kind: 'meal' as const,
+    dishes: [{ role: 'main' as const, recipe }],
+  };
+}
+
 function makeRecipeDetail(overrides: Record<string, unknown> = {}) {
   return {
     id: '11111111-1111-1111-1111-111111111111',
@@ -357,7 +364,8 @@ describe('RecipesPage', () => {
       days: Array.from({ length: 7 }, (_, index) => ({
         day: `Day ${index + 1}`,
         date: `2026-05-${String(4 + index).padStart(2, '0')}`,
-        recipe: null,
+        plan: { kind: 'empty' },
+        occurrenceId: null,
         status: 0,
       })),
     });
@@ -1090,7 +1098,7 @@ describe('RecipesPage', () => {
     mocks.getSchedule.mockResolvedValue({
       ...snapshot,
       days: snapshot.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, recipe: makeRecipeDetail() } : day
+        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
       ),
     });
     fireEvent.click(action);
@@ -1107,7 +1115,13 @@ describe('RecipesPage', () => {
     mocks.getSchedule.mockResolvedValue({
       ...base,
       days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, recipe: { id: 'original', name: 'Lasagna' } } : day
+        i === 2
+          ? {
+              ...day,
+              plan: mealDayPlan({ id: 'original', name: 'Lasagna' }),
+              occurrenceId: 'occ-2',
+            }
+          : day
       ),
     });
     mocks.setSearchParams(
@@ -1128,7 +1142,13 @@ describe('RecipesPage', () => {
     mocks.getSchedule.mockResolvedValue({
       ...base,
       days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, recipe: { id: 'original', name: 'Lasagna' } } : day
+        i === 2
+          ? {
+              ...day,
+              plan: mealDayPlan({ id: 'original', name: 'Lasagna' }),
+              occurrenceId: 'occ-2',
+            }
+          : day
       ),
     });
     mocks.movePost.mockImplementation(async () => {
@@ -1195,10 +1215,11 @@ describe('RecipesPage', () => {
             ? {
                 ...day,
                 status,
-                recipe:
-                  status === 3
-                    ? null
-                    : { id: '22222222-2222-2222-2222-222222222222', name: 'Original supper' },
+                occurrenceId: 'occ-2',
+                plan: mealDayPlan({
+                  id: '22222222-2222-2222-2222-222222222222',
+                  name: 'Original supper',
+                }),
               }
             : day
         ),
@@ -1329,7 +1350,7 @@ describe('RecipesPage', () => {
     mocks.getSchedule.mockResolvedValue({
       ...base,
       days: base.days.map((day: any, i: number) =>
-        i === 0 ? { ...day, recipe: { id: 'original' } } : day
+        i === 0 ? { ...day, plan: mealDayPlan({ id: 'original' }), occurrenceId: 'occ-0' } : day
       ),
     });
     mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
@@ -1357,7 +1378,7 @@ describe('RecipesPage', () => {
     mocks.getSchedule.mockResolvedValue({
       ...base,
       days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, recipe: makeRecipeDetail() } : day
+        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
       ),
     });
     mocks.setSearchParams(
@@ -1387,7 +1408,8 @@ describe('RecipesPage', () => {
           i === 2
             ? {
                 ...day,
-                recipe: makeRecipeDetail(),
+                plan: mealDayPlan(makeRecipeDetail()),
+                occurrenceId: 'occ-2',
                 status: mealStatus,
                 ...(mealStatus === 2 ? { preparation: { preparedOn: '2026-05-05' } } : {}),
               }
@@ -1441,7 +1463,8 @@ describe('RecipesPage', () => {
         i === 2
           ? {
               ...day,
-              recipe: makeRecipeDetail(),
+              plan: mealDayPlan(makeRecipeDetail()),
+              occurrenceId: 'occ-2',
               status: 2,
               preparation: { preparedOn: '2026-05-05', preparedAtUtc: '2026-05-05T22:00:00Z' },
             }
@@ -1467,7 +1490,7 @@ describe('RecipesPage', () => {
     const assigned = {
       ...base,
       days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, recipe: makeRecipeDetail() } : day
+        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
       ),
     };
     mocks.getSchedule.mockResolvedValue(assigned);
@@ -1482,7 +1505,14 @@ describe('RecipesPage', () => {
       ...assigned,
       days: assigned.days.map((day: any, i: number) =>
         i === 2
-          ? { ...day, recipe: { id: '22222222-2222-2222-2222-222222222222', name: 'Replacement' } }
+          ? {
+              ...day,
+              plan: mealDayPlan({
+                id: '22222222-2222-2222-2222-222222222222',
+                name: 'Replacement',
+              }),
+              occurrenceId: 'occ-2',
+            }
           : day
       ),
     };
@@ -1510,7 +1540,7 @@ describe('RecipesPage', () => {
     const assigned = {
       ...base,
       days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, recipe: makeRecipeDetail() } : day
+        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
       ),
     };
     mocks.getSchedule.mockResolvedValue(assigned);
@@ -1538,7 +1568,14 @@ describe('RecipesPage', () => {
       ...assigned,
       days: assigned.days.map((day: any, i: number) =>
         i === 2
-          ? { ...day, recipe: { id: '22222222-2222-2222-2222-222222222222', name: 'Replacement' } }
+          ? {
+              ...day,
+              plan: mealDayPlan({
+                id: '22222222-2222-2222-2222-222222222222',
+                name: 'Replacement',
+              }),
+              occurrenceId: 'occ-2',
+            }
           : day
       ),
     };
@@ -1558,7 +1595,7 @@ describe('RecipesPage', () => {
     const assigned = {
       ...base,
       days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, recipe: makeRecipeDetail() } : day
+        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
       ),
     };
     mocks.getSchedule.mockResolvedValue(assigned);
@@ -1573,7 +1610,14 @@ describe('RecipesPage', () => {
       ...assigned,
       days: assigned.days.map((day: any, i: number) =>
         i === 2
-          ? { ...day, recipe: { id: '22222222-2222-2222-2222-222222222222', name: 'Replacement' } }
+          ? {
+              ...day,
+              plan: mealDayPlan({
+                id: '22222222-2222-2222-2222-222222222222',
+                name: 'Replacement',
+              }),
+              occurrenceId: 'occ-2',
+            }
           : day
       ),
     };
@@ -1601,7 +1645,11 @@ describe('RecipesPage', () => {
           ? {
               ...day,
               status: 3,
-              nonCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
+              plan: {
+                kind: 'notCooking',
+                notCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
+              },
+              occurrenceId: 'occ-2',
               removalToken: 'saved',
             }
           : day
@@ -1692,7 +1740,7 @@ describe('RecipesPage', () => {
     mocks.getSchedule.mockResolvedValue({
       ...base,
       days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, recipe: makeRecipeDetail() } : day
+        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
       ),
     });
     mocks.getRecipe.mockResolvedValue(
@@ -1738,7 +1786,11 @@ describe('RecipesPage', () => {
           ? {
               ...day,
               status: 3,
-              nonCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
+              plan: {
+                kind: 'notCooking',
+                notCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
+              },
+              occurrenceId: 'occ-2',
               removalToken: 'saved',
             }
           : day
@@ -2259,7 +2311,14 @@ describe('RecipesPage', () => {
       mocks.getSchedule.mockResolvedValue({
         ...base,
         days: base.days.map((day: any, i: number) =>
-          i === 2 ? { ...day, status, recipe: { id: 'other', name: 'Existing supper' } } : day
+          i === 2
+            ? {
+                ...day,
+                status,
+                plan: mealDayPlan({ id: 'other', name: 'Existing supper' }),
+                occurrenceId: 'occ-2',
+              }
+            : day
         ),
       });
       mocks.setSearchParams(groceryEntry);
@@ -2299,7 +2358,11 @@ describe('RecipesPage', () => {
           ? {
               ...day,
               status: 3,
-              nonCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
+              plan: {
+                kind: 'notCooking',
+                notCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
+              },
+              occurrenceId: 'occ-2',
               removalToken: 'saved',
             }
           : day
@@ -2382,7 +2445,13 @@ describe('RecipesPage', () => {
     mocks.getSchedule.mockResolvedValue({
       ...base,
       days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, recipe: { id: 'original', name: 'Existing supper' } } : day
+        i === 2
+          ? {
+              ...day,
+              plan: mealDayPlan({ id: 'original', name: 'Existing supper' }),
+              occurrenceId: 'occ-2',
+            }
+          : day
       ),
     });
     mocks.setSearchParams(groceryEntry);
@@ -2669,7 +2738,7 @@ describe('RecipesPage', () => {
           nextDayAtUtc: '2026-05-06T00:00:00Z',
         },
         days: base.days.map((day: any, i: number) =>
-          i === 0 ? { ...day, recipe: makeRecipeDetail() } : day
+          i === 0 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-0' } : day
         ),
       });
       await act(async () => {
@@ -2748,7 +2817,11 @@ describe('RecipesPage', () => {
           index === 2
             ? {
                 ...day,
-                recipe: { id: '22222222-2222-2222-2222-222222222222', name: 'Existing supper' },
+                plan: mealDayPlan({
+                  id: '22222222-2222-2222-2222-222222222222',
+                  name: 'Existing supper',
+                }),
+                occurrenceId: 'occ-2',
                 status: 0,
               }
             : day
@@ -2797,7 +2870,11 @@ describe('RecipesPage', () => {
               ? {
                   ...day,
                   status: mealStatus,
-                  recipe: { id: '22222222-2222-2222-2222-222222222222', name: 'Locked supper' },
+                  plan: mealDayPlan({
+                    id: '22222222-2222-2222-2222-222222222222',
+                    name: 'Locked supper',
+                  }),
+                  occurrenceId: 'occ-2',
                 }
               : day
           ),

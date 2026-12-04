@@ -28,11 +28,14 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
           test.setTimeout(60_000);
           const schedule = builders.scheduleDays();
           const today = schedule.days.find((day) => day.date === toDateStr(currentMonday()))!;
-          today.recipe = builders.scheduleRecipe({
-            id: MOCK_IDS.RECIPE_LASAGNA,
-            name: 'Planned Supper',
-          });
           today.status = 0;
+          today.plan = builders.supperPlan({
+            recipe: builders.scheduleRecipe({
+              id: MOCK_IDS.RECIPE_LASAGNA,
+              name: 'Planned Supper',
+            }),
+            status: 0,
+          });
           await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
           await page.route(
             (url) => url.pathname === '/api/schedule',
@@ -58,9 +61,11 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
           await page.goto('/home');
           await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
           // Transition Today from planned to Mystery without a loaded active Go-To check
-          today.recipe = null;
           today.status = 3;
-          Object.assign(today, { nonCooking: { kind: 'mystery', customLabel: null } });
+          today.plan = builders.supperPlan({
+            status: 3,
+            nonCooking: { kind: 'mystery', customLabel: null },
+          });
           await page.evaluate((date) => {
             const source = (window as unknown as { __sseSource?: EventSource }).__sseSource;
             source?.dispatchEvent(
@@ -68,9 +73,8 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
                 data: JSON.stringify({
                   type: 'slot_updated',
                   date,
-                  recipe: null,
                   status: 3,
-                  nonCooking: { kind: 'mystery', customLabel: null },
+                  plan: { kind: 'mystery' },
                 }),
               })
             );
@@ -171,8 +175,8 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
           );
           const schedule = builders.scheduleDays();
           const today = schedule.days.find((day) => day.date === toDateStr(currentMonday()))!;
-          today.recipe = null;
           today.status = 0;
+          today.plan = { kind: 'empty' };
           await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
           await page.route(
             (url) => url.pathname.endsWith('/api/schedule'),
@@ -186,11 +190,13 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
             if (route.request().method() !== 'POST') return route.fallback();
             assignments.push(route.request().postDataJSON());
             today.status = 0;
-            Object.assign(today, { nonCooking: null });
-            today.recipe = builders.scheduleRecipe({
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              name,
-              image: source,
+            today.plan = builders.supperPlan({
+              recipe: builders.scheduleRecipe({
+                id: MOCK_IDS.RECIPE_LASAGNA,
+                name,
+                image: source,
+              }),
+              status: 0,
             });
             await route.fulfill({ json: { data: { message: 'Recipe assigned' } } });
           });
@@ -225,7 +231,10 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
               };
             });
           today.status = 3;
-          Object.assign(today, { nonCooking: { kind: 'mystery', customLabel: null } });
+          today.plan = builders.supperPlan({
+            status: 3,
+            nonCooking: { kind: 'mystery', customLabel: null },
+          });
           await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
           await page.reload();
           const label = appLocale === 'fr' ? 'Souper mystère' : 'Mystery night';
@@ -276,7 +285,7 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
           await page.getByTestId('quick-find-close').click();
           await expect(header).toHaveText(label);
           expect(today.status).toBe(3);
-          expect(today.recipe).toBeNull();
+          expect(today.plan.kind).toBe('mystery');
           await pivot.getByTestId('confirm-goto-btn').focus();
           await page.keyboard.press('Tab');
           await expect(pivot.getByTestId('discover-btn')).toBeFocused();
@@ -362,9 +371,11 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
             if (context === 'mystery') {
               const schedule = builders.scheduleDays();
               const today = schedule.days.find((day) => day.date === toDateStr(currentMonday()))!;
-              today.recipe = null;
               today.status = 3;
-              Object.assign(today, { nonCooking: { kind: 'mystery', customLabel: null } });
+              today.plan = builders.supperPlan({
+                status: 3,
+                nonCooking: { kind: 'mystery', customLabel: null },
+              });
               await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
               await page.route(
                 (url) => url.pathname.endsWith('/api/schedule'),
@@ -704,15 +715,18 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
       date: '2026-05-04',
       status: 0,
       preparation: null,
-      recipe: { id: MOCK_IDS.RECIPE_LASAGNA, name: 'Family Lasagna' },
+      plan: {
+        kind: 'meal',
+        dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_LASAGNA, name: 'Family Lasagna' } }],
+      },
     });
-    expect(today.nonCooking ?? null).toBeNull();
     expect(today.occurrenceId).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     );
     expect(
       planned.days.filter(
-        (day: { recipe?: { id: string } }) => day.recipe?.id === MOCK_IDS.RECIPE_LASAGNA
+        (day: { plan?: { kind?: string; dishes?: Array<{ recipe?: { id?: string } }> } }) =>
+          day.plan?.kind === 'meal' && day.plan.dishes?.[0]?.recipe?.id === MOCK_IDS.RECIPE_LASAGNA
       )
     ).toHaveLength(1);
     expect(projectionQueries.length).toBeGreaterThan(0);
@@ -1160,10 +1174,13 @@ test.describe('Home Command Center — todayStore (Group C)', () => {
       (url) => url.pathname.includes('/api/schedule/assign'),
       async (route) => {
         assignBody = route.request().postDataJSON();
-        savedSchedule.days.find((day) => day.date === today)!.recipe = builders.scheduleRecipe({
-          id: MOCK_IDS.RECIPE_LASAGNA,
-          name: 'Family GOTO',
-          image: '',
+        savedSchedule.days.find((day) => day.date === today)!.plan = builders.supperPlan({
+          recipe: builders.scheduleRecipe({
+            id: MOCK_IDS.RECIPE_LASAGNA,
+            name: 'Family GOTO',
+            image: '',
+          }),
+          status: 0,
         });
         assignDone = true;
         await route.fulfill({

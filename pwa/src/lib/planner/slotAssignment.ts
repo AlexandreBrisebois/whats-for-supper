@@ -2,6 +2,7 @@ import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary';
 import type { OriginalDisposition, ReplacementAction } from './replacementSession';
 import { t } from '@/locales';
 import { nonCookingLabel } from './nonCooking';
+import { headlineDish, resolveDayPlan, type SupperPlan } from './supperPlan';
 import { useUiStore } from '@/store/uiStore';
 import type {
   NonCookingPlanDto,
@@ -29,13 +30,20 @@ export type PlannerSlot = {
   weekOffset: number;
   dayIndex: number;
   date: string;
+  plan?: SupperPlan;
+  occurrenceId?: string | null;
   recipe: ReturnType<typeof normalizeScheduleRecipe>;
   status?: number;
   isPast?: boolean;
   preparation?: SupperPreparation | null;
-  nonCooking?: NonCookingPlanDto | null;
   removalToken?: string | null;
 };
+
+function slotHeadlineRecipe(slot: Pick<PlannerSlot, 'plan' | 'recipe'>) {
+  return slot.plan
+    ? (headlineDish(slot.plan)?.recipe ?? null)
+    : normalizeScheduleRecipe(slot.recipe);
+}
 
 export async function getPlannerSlot(
   weekOffset: number,
@@ -60,17 +68,21 @@ export async function getPlannerSlot(
       t('recipes.selectedDateInvalid', 'Could not confirm the selected date. Refresh your plan.')
     );
 
+  const plan = resolveDayPlan(day);
+  const recipe = headlineDish(plan)?.recipe ?? null;
+
   return {
     referenceWeekStartDate: calendar.referenceWeekStartDate,
     weekOffset,
     dayIndex,
     date: day.date,
-    recipe: normalizeScheduleRecipe(day.recipe),
+    plan,
+    occurrenceId: day.occurrenceId ? String(day.occurrenceId) : null,
+    recipe,
     status: day.status ?? undefined,
     isPast: day.date < calendar.today,
     preparation: day.preparation ?? null,
     removalToken: day.removalToken,
-    nonCooking: day.nonCooking?.kind ? day.nonCooking : null,
   };
 }
 
@@ -125,15 +137,16 @@ export async function findFirstOpenPlannerSlot(
       );
 
     const startIndex = weekOffset === startWeekOffset ? startDayIndex : 0;
-    const dayIndex = schedule.days.findIndex(
-      (day, index) =>
+    const dayIndex = schedule.days.findIndex((day, index) => {
+      const plan = resolveDayPlan(day);
+      return (
         index >= startIndex &&
         day.date! >= calendar.today &&
         day.status === 0 &&
         !day.removalToken &&
-        !day.nonCooking?.kind &&
-        !normalizeScheduleRecipe(day.recipe)
-    );
+        plan.kind === 'empty'
+      );
+    });
 
     const matchedDay = dayIndex >= 0 ? schedule.days[dayIndex] : undefined;
     if (matchedDay) {
@@ -180,7 +193,7 @@ export async function resolveOccupiedSlot(
 
 type DeferSource = Pick<
   PlannerSlot,
-  'weekOffset' | 'dayIndex' | 'date' | 'recipe' | 'referenceWeekStartDate'
+  'weekOffset' | 'dayIndex' | 'date' | 'plan' | 'recipe' | 'referenceWeekStartDate'
 >;
 export type DeferOptions = {
   cookedDisposition?: 'reset' | 'preserve';
@@ -221,7 +234,8 @@ export async function deferToFollowingWeek(
       'The original meal could not be confirmed. Review your plan before choosing again.'
     );
   }
-  if (!source.recipe?.id || !source.referenceWeekStartDate)
+  const sourceRecipe = slotHeadlineRecipe(source);
+  if (!sourceRecipe?.id || !source.referenceWeekStartDate)
     throw new Error('Refresh your plan before moving this meal.');
   const sourceDate = DateOnly.parse(source.date);
   if (!sourceDate) throw new Error('Refresh your plan before moving this meal.');
@@ -234,7 +248,7 @@ export async function deferToFollowingWeek(
           weekOffset: source.weekOffset,
           fromIndex: source.dayIndex,
           sourceDate,
-          recipeId: source.recipe!.id!,
+          recipeId: sourceRecipe.id!,
           intent: 'defer',
           targetWeekOffset: source.weekOffset + 1,
           ...(sourceNonCooking ? { sourceNonCooking } : {}),
@@ -293,9 +307,13 @@ export async function disposeReplacementOriginal(
   slot: PlannerSlot,
   action: ReplacementAction
 ): Promise<OriginalDisposition> {
+  const plan = slot.plan ?? resolveDayPlan(slot);
+  const recipe = headlineDish(plan)?.recipe ?? slot.recipe;
   const base = {
     action,
-    recipeName: slot.recipe?.name ?? (slot.nonCooking ? nonCookingLabel(slot.nonCooking) : ''),
+    recipeName:
+      recipe?.name ??
+      (plan.kind === 'notCooking' || plan.kind === 'mystery' ? nonCookingLabel(plan) : ''),
     sourceDate: slot.date,
   };
   if (action === 'drop') {
@@ -327,7 +345,7 @@ export class TomorrowMoveError extends Error {
 
 type TomorrowSource = Pick<
   PlannerSlot,
-  'weekOffset' | 'dayIndex' | 'date' | 'recipe' | 'referenceWeekStartDate'
+  'weekOffset' | 'dayIndex' | 'date' | 'plan' | 'recipe' | 'referenceWeekStartDate'
 >;
 type TomorrowAttempt = {
   result?: MoveScheduleResultDto;
@@ -367,7 +385,8 @@ export async function moveTomorrow(
       'The move could not be confirmed. Review the refreshed plan before choosing again.'
     );
   }
-  if (!source.recipe?.id || !source.referenceWeekStartDate)
+  const sourceRecipe = slotHeadlineRecipe(source);
+  if (!sourceRecipe?.id || !source.referenceWeekStartDate)
     throw new TomorrowMoveError('Refresh your plan before moving this meal.');
   const attempt: TomorrowAttempt = {};
   tomorrowAttempts.set(source, attempt);
@@ -386,7 +405,7 @@ export async function moveTomorrow(
           fromIndex: source.dayIndex,
           toIndex: target <= 6 ? target : 0,
           targetWeekOffset: target <= 6 ? source.weekOffset : source.weekOffset + 1,
-          recipeId: source.recipe!.id!,
+          recipeId: sourceRecipe.id!,
           intent: 'tomorrow',
           ...sourceDispositionPayload,
         },

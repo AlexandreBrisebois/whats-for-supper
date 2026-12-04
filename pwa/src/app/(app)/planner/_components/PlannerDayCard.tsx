@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { getLocale, t } from '@/locales';
 import { usePlannerStore } from '@/store/plannerStore';
@@ -59,7 +60,16 @@ export const PlannerDayCard = memo(function PlannerDayCard({
       const snapshot = useWeekStore.getState().schedule;
       const from = snapshot.findIndex((item) => item._uiId === day._uiId);
       const to = from + direction;
-      if (from < 0 || to < 0 || to >= snapshot.length || !snapshot[from]?.recipe?.id) return;
+      const fromDay = snapshot[from];
+      const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
+      if (
+        from < 0 ||
+        to < 0 ||
+        to >= snapshot.length ||
+        fromPlan?.kind !== 'meal' ||
+        !headlineDish(fromPlan)?.recipe?.id
+      )
+        return;
       const focusOwner = document.activeElement;
       useWeekStore.getState().reorderLocally(from, to, snapshot);
       useWeekStore.getState().commitMove(from, to, snapshot);

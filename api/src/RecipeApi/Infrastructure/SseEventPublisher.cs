@@ -21,13 +21,12 @@ public class SseEventPublisher : IScheduleEventPublisher
         _presentation = presentation;
     }
 
-    public Task PublishSlotUpdatedAsync(DateOnly date, ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null, long revision = 0)
+    public Task PublishSlotUpdatedAsync(DateOnly date, int status, SupperPlanDto plan, string? excludeConnectionId = null, Guid? occurrenceId = null, long revision = 0)
         => PublishAndRefreshAsync("slot_updated", new
         {
             date = date.ToString("yyyy-MM-dd"),
-            recipe,
+            plan,
             status,
-            nonCooking,
             occurrenceId,
             revision
         }, excludeConnectionId, DeploymentCalendar.Monday(date));

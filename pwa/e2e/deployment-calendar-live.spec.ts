@@ -78,7 +78,7 @@ test('real Home assigns deployment Sunday and persists the correct groceries on 
     '2026-10-10',
     '2026-10-11',
   ]);
-  expect(schedule.data.days[6].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+  expect(schedule.data.days[6].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
   expect(JSON.stringify(schedule.data.groceryItems)).toContain('carrot');
   expect(JSON.stringify(schedule.data.groceryItems)).not.toContain('potato');
   const next = await (
@@ -88,7 +88,7 @@ test('real Home assigns deployment Sunday and persists the correct groceries on 
   ).json();
   expect(next.data.days[6]).toMatchObject({
     date: '2026-10-18',
-    recipe: { id: MOCK_IDS.RECIPE_LASAGNA },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_LASAGNA } }] },
   });
   await page.goto('/home');
   await page.reload();
@@ -142,7 +142,7 @@ async function assertTarget(
       )
     ).json()
   ).data;
-  expect(schedule.days[index].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+  expect(schedule.days[index].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
   const next = (
     await (
       await request.get(`${api}/api/schedule?weekOffset=1&referenceWeekStartDate=2026-10-05`, {
@@ -150,7 +150,7 @@ async function assertTarget(
       })
     ).json()
   ).data;
-  expect(next.days[6].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+  expect(next.days[6].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
 }
 
 test('real Planner Quick Find and Search keep their loaded October reference', async ({
@@ -285,7 +285,7 @@ test('real cooking retains the viewed recipe through failed refresh and retry', 
   expect(afterOther.days[6]).toMatchObject({
     date: '2026-10-11',
     status: 0,
-    recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
   });
   await page.evaluate(
     (id) => (window as any).__weekStore.getState().markCooked(id),
@@ -297,7 +297,7 @@ test('real cooking retains the viewed recipe through failed refresh and retry', 
   expect(matching.days[6]).toMatchObject({
     date: '2026-10-11',
     status: 2,
-    recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
   });
   expect(validations).toEqual([
     '/api/schedule/day/2026-10-11/validate',
@@ -507,7 +507,7 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
     expect(yesterday.days[6]).toMatchObject({
       date: '2026-10-11',
       status: 2,
-      recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+      plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
     });
     const today = (
       await (await request.get(`${api}/api/schedule?weekOffset=0`, { headers })).json()
@@ -515,10 +515,10 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
     expect(today.days[0]).toMatchObject({
       date: '2026-10-12',
       status: 0,
-      recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+      plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
     });
     expect(JSON.stringify(today.groceryItems)).toContain('carrot');
-    expect(today.days[6].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+    expect(today.days[6].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
   } finally {
     await control('completion-gate', { hold: false });
     await tokyo.close();

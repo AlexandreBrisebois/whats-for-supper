@@ -85,7 +85,7 @@ test('real Home retries only replacement and two clients receive its saved state
         observer.evaluate(
           (id) =>
             (window as any).__tomorrowEvents.some(
-              (e: any) => e.week === '2026-10-05' && e.days[6].recipe?.id === id
+              (e: any) => e.week === '2026-10-05' && e.days[6].plan?.dishes?.[0]?.recipe?.id === id
             ),
           recipeId
         )
@@ -104,8 +104,10 @@ test('real Home retries only replacement and two clients receive its saved state
         )
       ).json()
     ).data;
-  expect((await read(0)).days[6].recipe.id).toBe(recipeId);
-  expect((await read(1)).days[0].recipe.id).toBe('660e8400-e29b-41d4-a716-446655440011');
+  expect((await read(0)).days[6].plan.dishes[0].recipe.id).toBe(recipeId);
+  expect((await read(1)).days[0].plan.dishes[0].recipe.id).toBe(
+    '660e8400-e29b-41d4-a716-446655440011'
+  );
   await page.goto('/home');
   await page.reload();
   await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
@@ -129,7 +131,7 @@ test('real Home retries only replacement and two clients receive its saved state
   expect(new URL(rollover.url()).searchParams.get('referenceWeekStartDate')).toBe('2026-10-05');
   expect(rollover.postDataJSON().dayIndex).toBe(6);
   await expect(page.getByTestId('recovery-dialog-title')).not.toBeVisible();
-  const mondayRecipe = (await read(1)).days[0].recipe;
+  const mondayRecipe = (await read(1)).days[0].plan.dishes[0].recipe;
   await page.goto('/home');
   await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
   // The new Monday view must show its persisted meal, never Sunday's late replacement.
@@ -137,7 +139,7 @@ test('real Home retries only replacement and two clients receive its saved state
   const mondayRead = await request.get(`${api}/api/schedule`, { headers });
   const mondayBody = await mondayRead.text();
   expect(mondayRead.status(), `Real post-rollover schedule response: ${mondayBody}`).toBe(200);
-  expect(JSON.parse(mondayBody).data.days[0].recipe.id).toBe(mondayRecipe.id);
+  expect(JSON.parse(mondayBody).data.days[0].plan.dishes[0].recipe.id).toBe(mondayRecipe.id);
 
   // Return test clock to Sunday. A remote insertion between move and retry wins the slot.
   await request.post(`${api}/_test/tonight/clock`, {
@@ -159,7 +161,7 @@ test('real Home retries only replacement and two clients receive its saved state
   });
   await page.getByTestId('recovery-retry-save').click();
   await expect(page.getByTestId('recovery-review-plan')).toBeVisible();
-  expect((await read(0)).days[6].recipe.id).toBe(remoteRecipe);
+  expect((await read(0)).days[6].plan.dishes[0].recipe.id).toBe(remoteRecipe);
 
   await page.getByTestId('recovery-close').click();
   await page.getByTestId('recovery-abandon').click();
@@ -176,7 +178,9 @@ test('real Home retries only replacement and two clients receive its saved state
   const afterLoss = await (await request.get(`${api}/_test/tonight/requests`, { headers })).json();
   expect(afterLoss.assignments).toBe(beforeLoss.assignments + 1);
   expect(afterLoss.moves).toBe(beforeLoss.moves + 1);
-  expect((await read(0)).days[6].recipe.id).toBe('660e8400-e29b-41d4-a716-446655440012');
+  expect((await read(0)).days[6].plan.dishes[0].recipe.id).toBe(
+    '660e8400-e29b-41d4-a716-446655440012'
+  );
 
   // Fail a real grocery follow-up after the replacement calendar row commits.
   await page.goto('/home');
@@ -207,7 +211,9 @@ test('real Home retries only replacement and two clients receive its saved state
   await expect(page.getByTestId('planner-planning-confirmation')).toContainText('was removed');
   await expect(page.getByTestId('recovery-dialog-title')).not.toBeVisible();
   const savedAfterFollowupFailure = await read(0);
-  expect(savedAfterFollowupFailure.days[6].recipe.id).toBe('660e8400-e29b-41d4-a716-446655440011');
+  expect(savedAfterFollowupFailure.days[6].plan.dishes[0].recipe.id).toBe(
+    '660e8400-e29b-41d4-a716-446655440011'
+  );
   expect(savedAfterFollowupFailure.groceryRefresh.status).toBe('failed');
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
   const afterFollowup = await (

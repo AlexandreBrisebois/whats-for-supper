@@ -16,6 +16,7 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useRecipesUrlPlanningContext } from './useRecipesUrlPlanningContext';
 
@@ -132,7 +133,12 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   const targetCompleted = !targetChecking && visibleTarget?.status === 2;
   const targetVoting = !targetChecking && visibleTarget?.status === 4;
   const targetReview = targetCompleted || targetVoting;
-  const identicalTarget = !!visibleTarget?.recipe?.id && visibleTarget.recipe.id === detailRecipeId;
+  const targetPlan = visibleTarget ? resolveDayPlan(visibleTarget) : null;
+  const targetDish = targetPlan ? headlineDish(targetPlan) : null;
+  const identicalTarget =
+    targetPlan?.kind === 'meal' &&
+    !!targetDish?.recipe.id &&
+    targetDish.recipe.id === detailRecipeId;
   const confirmedPlannedTarget =
     identicalTarget &&
     !targetChecking &&

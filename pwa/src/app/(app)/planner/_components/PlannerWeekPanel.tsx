@@ -10,6 +10,7 @@ import { SolarLoader } from '@/components/ui/SolarLoader';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import { civilDate } from '@/lib/deployment-calendar';
 import type { DetailSource } from '@/lib/planner/plannerOverlay';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
@@ -228,16 +229,28 @@ export function PlannerWeekPanel({
                   className="fixed z-[999] pointer-events-none rounded-2xl border-2 border-sage-700 bg-white p-4 shadow-xl text-ink-body font-bold"
                   style={{ left: dragPreview.x, top: dragPreview.y, width: dragPreview.width }}
                 >
-                  {dragPreview.snapshot[dragPreview.from]?.recipe?.name}
+                  {(() => {
+                    const fromDay = dragPreview.snapshot[dragPreview.from];
+                    const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
+                    return fromPlan?.kind === 'meal' ? headlineDish(fromPlan)?.recipe?.name : null;
+                  })()}
                   {dragPreview.target !== null && dragPreview.target !== dragPreview.from && (
                     <span
                       data-testid="planner-drop-feedback"
                       className="block mt-2 text-xs font-bold text-garden-ink"
                     >
-                      {dragPreview.snapshot[dragPreview.target]?.recipe?.id ||
-                      dragPreview.snapshot[dragPreview.target]?.status === 3
-                        ? t('planner.swapMeals', 'Swap meals')
-                        : t('planner.moveHere', 'Move here')}
+                      {(() => {
+                        const targetDay = dragPreview.snapshot[dragPreview.target];
+                        const targetPlan = targetDay
+                          ? (targetDay.plan ?? resolveDayPlan(targetDay))
+                          : null;
+                        return (targetPlan?.kind === 'meal' &&
+                          Boolean(headlineDish(targetPlan)?.recipe?.id)) ||
+                          targetPlan?.kind === 'notCooking' ||
+                          targetPlan?.kind === 'mystery'
+                          ? t('planner.swapMeals', 'Swap meals')
+                          : t('planner.moveHere', 'Move here');
+                      })()}
                     </span>
                   )}
                 </div>,

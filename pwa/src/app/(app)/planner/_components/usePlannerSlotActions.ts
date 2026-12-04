@@ -8,6 +8,7 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
@@ -74,18 +75,24 @@ export function usePlannerSlotActions({
       image: recipe.image ?? '',
     };
 
-    if (selectedDay?.recipe?.id && selectedDay.date) {
-      openReplaceRecovery(
-        {
-          weekOffset: currentWeekOffset,
-          referenceWeekStartDate: useWeekStore.getState().calendar?.referenceWeekStartDate,
-          dayIndex: selectedDayIndex,
-          date: selectedDay.date,
-          recipe: selectedDay.recipe,
-          removalToken: selectedDay.removalToken,
-        },
-        nextRecipe
-      );
+    const selectedPlan = selectedDay ? (selectedDay.plan ?? resolveDayPlan(selectedDay)) : null;
+    const selectedRecipe =
+      selectedPlan?.kind === 'meal' ? (headlineDish(selectedPlan)?.recipe ?? null) : null;
+
+    if (selectedDay && selectedRecipe?.id && selectedDay.date) {
+      const recoverySlot: PlannerSlot = {
+        weekOffset: currentWeekOffset,
+        referenceWeekStartDate: useWeekStore.getState().calendar?.referenceWeekStartDate,
+        dayIndex: selectedDayIndex,
+        date: selectedDay.date,
+        plan: selectedPlan ?? undefined,
+        occurrenceId: selectedDay.occurrenceId ? String(selectedDay.occurrenceId) : null,
+        recipe: selectedRecipe,
+        status: selectedDay.status,
+        preparation: selectedDay.preparation ?? null,
+        removalToken: selectedDay.removalToken,
+      };
+      openReplaceRecovery(recoverySlot, nextRecipe);
       return;
     }
 
@@ -188,8 +195,9 @@ export function usePlannerSlotActions({
 
   const handlePlanLater = async (dayIndex: number) => {
     const day = schedule[dayIndex];
-    const recipeId = day?.recipe?.id;
-    if (!recipeId || !day?.date) return;
+    const plan = day ? (day.plan ?? resolveDayPlan(day)) : null;
+    const recipe = plan?.kind === 'meal' ? (headlineDish(plan)?.recipe ?? null) : null;
+    if (!recipe?.id || !day?.date || !plan) return;
 
     closeOverlay();
 
@@ -198,10 +206,12 @@ export function usePlannerSlotActions({
       referenceWeekStartDate: useWeekStore.getState().calendar?.referenceWeekStartDate,
       dayIndex,
       date: day.date,
-      recipe: day.recipe ?? null,
+      plan,
+      occurrenceId: day.occurrenceId ? String(day.occurrenceId) : null,
+      recipe,
       status: day.status,
+      preparation: day.preparation ?? null,
       removalToken: day.removalToken,
-      nonCooking: day.nonCooking,
     };
 
     if (day.status === 2) {

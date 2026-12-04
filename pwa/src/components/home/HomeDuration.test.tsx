@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { setLocale } from '@/locales';
+import { mealPlan } from '@/lib/planner/supperPlan';
 
 const fixture = vi.hoisted(() => ({
   recipe: {
@@ -29,7 +30,7 @@ vi.mock('@/components/planner/QuickFindModal', () => ({ QuickFindModal: () => nu
 vi.mock('@/components/planner/CooksMode', () => ({ CooksMode: () => null }));
 vi.mock('@/store/weekStore', () => ({
   useTodayPlan: () => ({
-    currentRecipe: fixture.recipe,
+    plan: mealPlan(fixture.recipe),
     status: 0,
     isLoading: false,
   }),
