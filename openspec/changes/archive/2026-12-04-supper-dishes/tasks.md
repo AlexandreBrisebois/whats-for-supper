@@ -27,8 +27,8 @@
 
 **Acceptance boundary:** `task test:database`, `task test:api`, `task gen:client:check`, `task check:contracts`, `task typecheck`, `task test:unit`, `task test:e2e`.
 
-- [ ] 1.1 Define the OpenAPI contract (`PUT` with `{ occurrenceId, headline? }`, `DELETE` with `?occurrenceId=`, `DishPreparationDto` `{ preparedOn, preparedAtUtc }`, lifted `maxItems`), bundle and run `task gen:client`, and confirm `task gen:client:check` and `task check:contracts`.
-- [ ] 1.2 Add failing database and API tests:
+- [x] 1.1 Define the OpenAPI contract (`PUT` with `{ occurrenceId, headline? }`, `DELETE` with `?occurrenceId=`, `DishPreparationDto` `{ preparedOn, preparedAtUtc }`, lifted `maxItems`), bundle and run `task gen:client`, and confirm `task gen:client:check` and `task check:contracts`.
+- [x] 1.2 Add failing database and API tests:
   - `supper_dishes` creation, reconciling backfill (including roll-forward reconciliation when `recipe_id` changed or became null), and `ON DELETE CASCADE`;
   - adding Caesar Salad (`Sides`) and Tiramisu (`Dessert`) to Lasagna returns `[Lasagna, Caesar Salad, Tiramisu]`; Bruschetta (`Appetizer`) orders as `[Lasagna, Bruschetta, Caesar Salad, Tiramisu]`;
   - Eggs Benedict (`Breakfast` → `main`) + Shakshuka (`Supper` → `main`) keeps Eggs Benedict first; Caesar Salad (`side`) + Curry (`main`) promotes Curry to headline; `headline: true` promotes Shakshuka to headline;
@@ -37,8 +37,8 @@
   - week groceries scale all three dishes to the date's portions.
 
   Run `task test:database` and `task test:api` and observe red.
-- [ ] 1.3 Implement the table, reconciling backfill, `SupperServingsService.BeginAsync` lock inclusion, `SupperDishes` writer, `PUT`/`DELETE` endpoints with `RefreshCommittedWeekAsync` + `PublishFillTheGapInvalidatedAsync`, `PlanToken` dish fingerprint, and grocery dish iteration. Run `task test:database`, `task test:api` and `task check:contracts` until green.
-- [ ] 1.4 Add failing PWA unit and Playwright tests (plus stateful `mock-api.ts` dish handlers):
+- [x] 1.3 Implement the table, reconciling backfill, `SupperServingsService.BeginAsync` lock inclusion, `SupperDishes` writer, `PUT`/`DELETE` endpoints with `RefreshCommittedWeekAsync` + `PublishFillTheGapInvalidatedAsync`, `PlanToken` dish fingerprint, and grocery dish iteration. Run `task test:database`, `task test:api` and `task check:contracts` until green.
+- [x] 1.4 Add failing PWA unit and Playwright tests (plus stateful `mock-api.ts` dish handlers):
   - collapsed `with …` / `avec …` disclosure row (`>= 48 CSS px`, 1-line clamp, `aria-expanded`, hidden for 1-dish days);
   - flat expanded list (headline marked `Shown first`, no role headings or pills, one day expanded at a time, read-only on past/prepared days, `Show first` and `Remove` with dish-named labels);
   - removing the second dish of a 2-dish day collapses the card and returns focus to `edit-recipe-button`;
@@ -63,7 +63,7 @@
 
 **Acceptance boundary:** `task typecheck`, `task test:unit`, `task test:e2e`, `task check:contracts`.
 
-- [ ] 2.1 Add failing unit and Playwright tests:
+- [x] 2.1 Add failing unit and Playwright tests:
   - Recipe Detail / `PlanningDayChooser` onto an occupied `meal` day: Tiramisu (`Dessert`) shows `Add to Saturday's supper` primary / `Replace Saturday's supper` secondary; Roast Chicken (`Supper` → `main`) shows `Replace Saturday's supper` primary / `Add to Saturday's supper` secondary;
   - Planner `Options → Search` and `Options → Suggestions` on an occupied day: Roast Chicken (`main`) goes straight to replacement recovery with zero extra sheet; Caesar Salad (`Sides`) opens `Add to Saturday's supper` primary / `Replace Saturday's supper` secondary;
   - `PlanningDayChooser` shows `Lasagna · with Caesar Salad` on multi-dish days and does not offer `Add` on past or fully prepared days;
@@ -71,7 +71,7 @@
   - 320 CSS px and 200% text wrapping on French `Ajouter au souper de mercredi` / `Remplacer le souper de mercredi`.
 
   Observe red with `task test:unit`.
-- [ ] 2.2 Implement the role-smart add-or-replace sheet and wire Recipe Detail, `PlanningDayChooser`, Planner Search/Suggestions and Home replacement. Run `task typecheck`, `task test:unit`, `task check:contracts` and `task test:e2e` until green.
+- [x] 2.2 Implement the role-smart add-or-replace sheet and wire Recipe Detail, `PlanningDayChooser`, Planner Search/Suggestions and Home replacement. Run `task typecheck`, `task test:unit`, `task check:contracts` and `task test:e2e` until green.
 
 ## 3. Whole-Meal Moves, Swaps, Non-Cooking Overwrites and Partly Prepared Defer
 
@@ -86,7 +86,7 @@
 
 **Acceptance boundary:** `task test:api`, `task typecheck`, `task test:unit`, `task test:e2e`, `task check:contracts`.
 
-- [ ] 3.1 Add failing API, unit and Playwright tests:
+- [x] 3.1 Add failing API, unit and Playwright tests:
   - same-week drag/swap of a 3-dish supper onto an empty day, onto Tacos, and onto Order In carries all 3 dishes and leaves no orphaned dishes on Order In;
   - Move to Tomorrow (both in-place shift and leaving Order In behind) and Save for Next Week (both in-place and leaving Order In behind) carry all 3 dishes;
   - Sunday `AssignRecipeAsync` carry-forward moves all dishes to Monday, and `ValidateDayAsync` (`replaceRecipe: true`) clears all dishes and recalculates `LastCookedDate` for any prepared dish;
@@ -94,7 +94,7 @@
   - move confirmations and drag labels read `Lasagna + 2 dishes` (`Lasagna + 2 plats`).
 
   Observe red with `task test:api` and `task test:unit`.
-- [ ] 3.2 Implement `SupperDishes` integration across swap, Tomorrow, Defer, `ValidateDayAsync`, `RemoveRecipeAsync` and `AssignRecipeAsync`, plus the PWA labels, partly-prepared defer trigger and mock-API move parity. Run `task test:api`, `task typecheck`, `task test:unit`, `task check:contracts` and `task test:e2e` until green.
+- [x] 3.2 Implement `SupperDishes` integration across swap, Tomorrow, Defer, `ValidateDayAsync`, `RemoveRecipeAsync` and `AssignRecipeAsync`, plus the PWA labels, partly-prepared defer trigger and mock-API move parity. Run `task test:api`, `task typecheck`, `task test:unit`, `task check:contracts` and `task test:e2e` until green.
 
 ## 4. Tonight, Parallel Cook Mode, Dish Completion and Overnight Finalization
 
@@ -112,8 +112,8 @@
 
 **Acceptance boundary:** `task gen:client:check`, `task check:contracts`, `task test:api`, `task typecheck`, `task test:unit`, `task test:e2e`.
 
-- [ ] 4.1 Extend `IngredientProjection` and `PrepareSupperResult` in `specs/openapi/schemas/recipes.yaml`, run `task gen:client`, and confirm `task gen:client:check` and `task check:contracts`.
-- [ ] 4.2 Add failing API tests:
+- [x] 4.1 Extend `IngredientProjection` and `PrepareSupperResult` in `specs/openapi/schemas/recipes.yaml`, run `task gen:client`, and confirm `task gen:client:check` and `task check:contracts`.
+- [x] 4.2 Add failing API tests:
   - `IngredientProjectionService` returns scaled lines and `dishPreparation` for a non-headline side/dessert;
   - three cooks open Lasagna, Caesar Salad and Tiramisu simultaneously; completing Caesar Salad (or adding Garlic Bread) does not invalidate Lasagna's or Tiramisu's completion;
   - completing Tiramisu on Friday sets `Tiramisu.LastCookedDate = Friday`, returns `preparation = null` and `dishPreparation.preparedOn = Friday`, and completing Lasagna on Saturday writes the supper's `Cooked` status and `SupperPreparation`;
@@ -121,7 +121,7 @@
   - `FinalizeOverdueMealsAsync` after Saturday records unmarked Lasagna and Caesar Salad on Saturday, preserves Tiramisu's Friday preparation, and updates `LastCookedDate` and `ReconcileRecipeRotationProcessor` cooldown for sides and mains alike.
 
   Observe red with `task test:api`, then implement the server changes until `task test:api` is green.
-- [ ] 4.3 Add failing PWA unit and Playwright tests (and update `mock-api.ts` projection/prepare handlers):
+- [x] 4.3 Add failing PWA unit and Playwright tests (and update `mock-api.ts` projection/prepare handlers):
   - Tonight shows dish rows in course order with `Prepared <Day>`, and `Cook` opens the first unprepared dish;
   - `Dishes · <n>` (`Plats · <n>`, hidden for 1-dish and undated cooking) marks the open dish with `aria-current="true"` and text, preserves step position (`plannerStore.cookProgress`) and per-recipe ingredient checks (`gathered`) across switches, keeps member `cookingViewMode`, and reflows at 320 CSS px / 200% text alongside `Edit step` and `View Original`;
   - completing a dish with siblings remaining opens what-is-left + `Leave for now`; `alreadyPrepared: true` shows `<Dish> is already cooked`;
@@ -143,7 +143,7 @@
 
 **Acceptance boundary:** `task test:database`, `task test:api`, `task check:contracts`.
 
-- [ ] 5.1 Add failing API and database tests:
+- [x] 5.1 Add failing API and database tests:
   - soft-deleting a side planned on deployment-local today (including late evening when UTC is already tomorrow) returns `409` `RECIPE_ASSIGNED_TO_PLANNER`;
   - purging Caesar Salad (a side on Saturday, sole dish on Monday) keeps Saturday, recomputes Saturday's groceries without Caesar Salad, and removes Monday's supper;
   - Close Voting, `SmartDefaultsReader`, `DiscoveryService`, `VotingSession`, `FillTheGapAsync` and `RecipeSearchService` treat any planned dish as planned that week while writing only headlines;
@@ -151,7 +151,7 @@
   - `RecoverySnapshotService` capture/restore and Demo reset handle `supper_dishes`; `ManagementBackupService` / `ManagementRestoreService` round-trip multi-dish suppers and restore a legacy pre-dish `calendar-events.json` backup as single `main` dishes.
 
   Observe red with `task test:api` and `task test:database`.
-- [ ] 5.2 Migrate all listed readers/services onto `supper_dishes` and update `docs/user-guide.md` (matching EN/FR locale strings). Confirm with `if command -v rg >/dev/null 2>&1; then rg -n "\.RecipeId\b" api/src/RecipeApi --glob '*.cs'; else grep -rn -E "\.RecipeId\b" api/src/RecipeApi --include='*.cs'; fi` that only `CalendarEvent.cs`, `RecipeDbContext.cs`, `SupperDishes` dual-write and legacy restore DTOs still reference `CalendarEvent.RecipeId`. Run `task test:api`, `task test:database` and `task check:contracts` until green.
+- [x] 5.2 Migrate all listed readers/services onto `supper_dishes` and update `docs/user-guide.md` (matching EN/FR locale strings). Confirm with `if command -v rg >/dev/null 2>&1; then rg -n "\.RecipeId\b" api/src/RecipeApi --glob '*.cs'; else grep -rn -E "\.RecipeId\b" api/src/RecipeApi --include='*.cs'; fi` that only `CalendarEvent.cs`, `RecipeDbContext.cs`, `SupperDishes` dual-write and legacy restore DTOs still reference `CalendarEvent.RecipeId`. Run `task test:api`, `task test:database` and `task check:contracts` until green.
 
 ## 6. Retire `calendar_events.recipe_id`
 
@@ -165,12 +165,12 @@
 
 **Acceptance boundary:** `task test:database`, `task test:api`, `task typecheck`, `task test:unit`, `task check:contracts`.
 
-- [ ] 6.1 Add a database migration test in `test:database` verifying: (a) an un-backfilled `calendar_events` row causes the pre-drop guard to fail cleanly rather than silently lose data, and (b) migrating a populated pre-change schema rewrites `calendar_events_non_cooking_check`, preserves all backfilled dishes, and drops `calendar_events.recipe_id`.
-- [ ] 6.2 Remove `CalendarEvent.RecipeId`, its dual-write, and `schema.sql`'s `recipe_id` column and index. Build and fix any compiler error. Run `task test:database`, `task test:api`, `task check:contracts`, `task typecheck` and `task test:unit` until all are green with zero contract drift.
+- [x] 6.1 Add a database migration test in `test:database` verifying: (a) an un-backfilled `calendar_events` row causes the pre-drop guard to fail cleanly rather than silently lose data, and (b) migrating a populated pre-change schema rewrites `calendar_events_non_cooking_check`, preserves all backfilled dishes, and drops `calendar_events.recipe_id`.
+- [x] 6.2 Remove `CalendarEvent.RecipeId`, its dual-write, and `schema.sql`'s `recipe_id` column and index. Build and fix any compiler error. Run `task test:database`, `task test:api`, `task check:contracts`, `task typecheck` and `task test:unit` until all are green with zero contract drift.
 
 ## 7. Final Integration, Verification and Commit Checkpoint
 
-- [ ] 7.1 Run `task test:smoke -- --isolated` (isolated fresh Docker stack: migration including backfill, constraint rewrite and column drop, health, live endpoint drift) and `task test:e2e`. Reconcile each scenario in `specs/` with its passing test, run `task prepare -- <paths>` if needed, review the complete task-owned diff, and run `task verify` on the reviewed changed-path set. Report actual check statuses and `record_path`.
+- [x] 7.1 Run `task test:smoke -- --isolated` (isolated fresh Docker stack: migration including backfill, constraint rewrite and column drop, health, live endpoint drift) and `task test:e2e`. Reconcile each scenario in `specs/` with its passing test, run `task prepare -- <paths>` if needed, review the complete task-owned diff, and run `task verify` on the reviewed changed-path set. Report actual check statuses and `record_path`.
 
 ## Workflow follow-up
 

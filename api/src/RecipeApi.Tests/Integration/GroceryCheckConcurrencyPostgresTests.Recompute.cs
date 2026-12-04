@@ -103,7 +103,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 RawMetadata = """{"recipeIngredient":["1 ml huile d'olive","1 ml huile d’olive"],"supply":[{"name":"huile d'olive","quantity":1,"unitText":"ml"},{"name":"huile d’olive","quantity":1,"unitText":"ml"}]}""",
                 StructuredContent = BuildCanonicalContent([("huile d'olive", "1", "ml"), ("huile d’olive", "1", "ml")]) };
             db.Recipes.Add(recipe);
-            db.CalendarEvents.Add(new CalendarEvent { Date = Monday, RecipeId = recipe.Id });
+            db.CalendarEvents.Add(new CalendarEvent { Date = Monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient();
             Assert.Equal(HttpStatusCode.Conflict, (await client.PatchAsJsonAsync("/api/schedule/0/grocery/item", new { ingredientName = "huile d'olive", @checked = true })).StatusCode);

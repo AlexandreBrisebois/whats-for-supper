@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { Ban, Check, Share2, Users } from 'lucide-react';
@@ -12,7 +12,7 @@ import { civilDate } from '@/lib/deployment-calendar';
 import type { DetailSource } from '@/lib/planner/plannerOverlay';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { PlannerDayCard } from './PlannerDayCard';
 
@@ -81,6 +81,14 @@ export function PlannerWeekPanel({
   authoritativeToday,
   showSuccess,
 }: PlannerWeekPanelProps) {
+  const [expandedDate, setExpandedDate] = useState<string | null>(null);
+  const [expandedWeekOffset, setExpandedWeekOffset] = useState(currentWeekOffset);
+  if (expandedWeekOffset !== currentWeekOffset) {
+    setExpandedWeekOffset(currentWeekOffset);
+    setExpandedDate(null);
+  }
+  const collapseExpandedDay = useCallback(() => setExpandedDate(null), []);
+
   return (
     <>
       <main
@@ -217,6 +225,13 @@ export function PlannerWeekPanel({
                       civilDate(day.date) !== null &&
                       day.date! < authoritativeToday
                     }
+                    isExpanded={Boolean(day.date && expandedDate === day.date)}
+                    onToggleExpand={
+                      day.date
+                        ? () => setExpandedDate((prev) => (prev === day.date ? null : day.date!))
+                        : undefined
+                    }
+                    onCollapse={collapseExpandedDay}
                   />
                 ))}
               </div>
@@ -232,7 +247,20 @@ export function PlannerWeekPanel({
                   {(() => {
                     const fromDay = dragPreview.snapshot[dragPreview.from];
                     const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
-                    return fromPlan?.kind === 'meal' ? headlineDish(fromPlan)?.recipe?.name : null;
+                    if (fromPlan?.kind !== 'meal') return null;
+                    const headlineName = headlineDish(fromPlan)?.recipe?.name ?? null;
+                    if (!headlineName) return null;
+                    if (fromPlan.dishes.length > 1) {
+                      const extraCount = fromPlan.dishes.length - 1;
+                      return tWithVars(
+                        extraCount === 1
+                          ? 'planner.mealWithOneDish'
+                          : 'planner.mealWithOtherDishes',
+                        extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+                        { name: headlineName, count: extraCount }
+                      );
+                    }
+                    return headlineName;
                   })()}
                   {dragPreview.target !== null && dragPreview.target !== dragPreview.from && (
                     <span

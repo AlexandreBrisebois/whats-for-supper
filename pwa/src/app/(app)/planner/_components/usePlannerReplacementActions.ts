@@ -9,6 +9,12 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
+import { getRecipe } from '@/lib/api/recipes';
+import {
+  decideOccupiedMealPlanning,
+  mealIncludesRecipe,
+  type AddOrReplacePrimary,
+} from '@/components/recipes/addOrReplace';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { t, tWithVars } from '@/locales';
@@ -23,6 +29,11 @@ interface UsePlannerReplacementActionsParams {
   openChooseDay: (recipe: AssignmentRecipe, reference: string, weekOffset: number) => void;
   openNonCookingReplacement: (slot: PlannerSlot, recipe: AssignmentRecipe) => void;
   openReplaceRecovery: (slot: RecoverySlot, recipe: AssignmentRecipe) => void;
+  openAddOrReplace?: (
+    slot: PlannerSlot,
+    recipe: AssignmentRecipe,
+    options: { primary: AddOrReplacePrimary; alreadyInMeal: boolean }
+  ) => void;
   closeIfCurrent: (isCurrent: (overlay: PlannerOverlay) => boolean) => void;
   router: ReturnType<typeof useRouter>;
 }
@@ -35,6 +46,7 @@ export function usePlannerReplacementActions({
   openChooseDay,
   openNonCookingReplacement,
   openReplaceRecovery,
+  openAddOrReplace,
   closeIfCurrent,
   router,
 }: UsePlannerReplacementActionsParams) {
@@ -109,7 +121,14 @@ export function usePlannerReplacementActions({
       openNonCookingReplacement(slot, retainedRecipe);
       return;
     }
-    if (slotRecipe?.id === retainedRecipe.id) {
+    if (mealIncludesRecipe(slotPlan, retainedRecipe.id)) {
+      if (openAddOrReplace) {
+        openAddOrReplace({ ...slot, plan: slotPlan }, retainedRecipe, {
+          primary: 'add',
+          alreadyInMeal: true,
+        });
+        return;
+      }
       closeIfCurrent((current) => current.kind === 'chooseDay');
       router.push(
         `/planner?dayIndex=${slot.dayIndex}&weekOffset=${slot.weekOffset}&referenceWeekStartDate=${slot.referenceWeekStartDate}`
@@ -126,9 +145,25 @@ export function usePlannerReplacementActions({
         occurrenceId: slot.occurrenceId ?? null,
         recipe: slotRecipe,
         status: slot.status,
+        isPast: slot.isPast,
         preparation: slot.preparation,
         removalToken: slot.removalToken,
       };
+      const mealTypes = (await getRecipe(retainedRecipe.id).catch(() => null))?.mealTypes ?? null;
+      const decision = decideOccupiedMealPlanning({
+        slot: recoverySlot,
+        recipeId: retainedRecipe.id,
+        mealTypes,
+        origin: 'dayChoice',
+        today: useWeekStore.getState().calendar?.today,
+      });
+      if (decision.kind === 'choose' && openAddOrReplace) {
+        openAddOrReplace(recoverySlot, retainedRecipe, {
+          primary: decision.primary,
+          alreadyInMeal: false,
+        });
+        return;
+      }
       openReplaceRecovery(recoverySlot, retainedRecipe);
       return;
     }

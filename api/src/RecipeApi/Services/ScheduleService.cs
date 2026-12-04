@@ -36,7 +36,8 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         await using var transaction = _dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction is null
             ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead) : null;
         var events = await _dbContext.CalendarEvents.AsNoTracking()
-            .Include(e => e.Recipe)
+            .Include(e => e.Dishes)
+            .ThenInclude(d => d.Recipe)
             .Where(e => e.Date >= monday && e.Date <= sunday)
             .ToListAsync();
 
@@ -45,18 +46,11 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         var status = (int)(plan?.Status ?? WeeklyPlanStatus.Draft);
 
         var days = new List<ScheduleDayDto>();
-        var dayNames = new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
-
         for (int i = 0; i < 7; i++)
         {
             var date = monday.AddDays(i);
             var @event = events.FirstOrDefault(e => e.Date == date && e.MealSlot == 0);
-            var dayPlan = SupperPlan.From(@event);
-
-            days.Add(new ScheduleDayDto(dayNames[i], date.ToString("yyyy-MM-dd"), (int)(@event?.Status ?? CalendarEventStatus.Planned), @event is null ? null : PlanToken(@event), @event?.Id, Preparation(@event))
-            {
-                Plan = dayPlan,
-            });
+            days.Add(BuildScheduleDayDto(date, @event));
         }
 
         var groceryState = plan?.GroceryState != null
@@ -186,11 +180,15 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
     private async Task CloseRoundInTransactionAsync(WeeklyPlan plan, VotingRoundState state, DateOnly monday, CancellationToken ct = default)
     {
         var sunday = monday.AddDays(6);
-        var events = await _dbContext.CalendarEvents.Where(e => e.Date >= monday && e.Date <= sunday).ToListAsync(ct);
+        var events = await _dbContext.CalendarEvents
+            .Include(e => e.Dishes)
+            .Where(e => e.Date >= monday && e.Date <= sunday)
+            .ToListAsync(ct);
         var votes = await _dbContext.RecipeVotes.ToListAsync(ct);
-        var selected = events.Where(e => e.RecipeId != null &&
+        var selected = events.Where(e =>
             e.Status is CalendarEventStatus.Planned or CalendarEventStatus.Locked or CalendarEventStatus.Cooked)
-            .Select(e => e.RecipeId!.Value).ToHashSet();
+            .SelectMany(e => e.Dishes)
+            .Select(d => d.RecipeId).ToHashSet();
         var history = await _dbContext.WeeklyHouseholdInterests.Where(x => x.WeekStartDate == monday).ToDictionaryAsync(x => x.RecipeId, ct);
         foreach (var group in votes.GroupBy(v => v.RecipeId))
         {
@@ -215,8 +213,9 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         // Retire the materialized live contribution with the round. Preserve cooked
         // affinity; legacy facts lack a decomposition, so rebuild that component.
         var facts = await _dbContext.RecipeSearchAffinityFacts.ToListAsync(ct);
-        var cookedCounts = await _dbContext.CalendarEvents.Where(e => e.RecipeId != null && e.Status == CalendarEventStatus.Cooked)
-            .GroupBy(e => e.RecipeId!.Value).Select(g => new { Id = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Id, x => x.Count, ct);
+        var cookedCounts = await _dbContext.SupperDishes
+            .Where(d => d.Occurrence != null && (d.Occurrence.Status == CalendarEventStatus.Cooked || d.PreparedOn != null))
+            .GroupBy(d => d.RecipeId).Select(g => new { Id = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Id, x => x.Count, ct);
         foreach (var fact in facts)
         {
             fact.Affinity = fact.LiveVoteContribution is { } live ? fact.Affinity - live : cookedCounts.GetValueOrDefault(fact.RecipeId);
@@ -226,7 +225,8 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         {
             if (entry.Status is not (CalendarEventStatus.Cooked or CalendarEventStatus.Skipped))
                 entry.Status = CalendarEventStatus.Locked;
-            if (entry.RecipeId is { } id && counts.TryGetValue(id, out var count)) entry.VoteCount = count;
+            var headline = entry.Dishes.OrderBy(d => d.Position).ThenBy(d => d.RecipeId).FirstOrDefault();
+            if (headline is not null && counts.TryGetValue(headline.RecipeId, out var count)) entry.VoteCount = count;
         }
         plan.Status = WeeklyPlanStatus.Locked;
         plan.LastClosedRoundId = state.RoundId;
@@ -319,18 +319,25 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         // Prefer the explicit source slot when the client knows it. This avoids moving the wrong
         // event when the same recipe appears multiple times in a week.
         var fromEvent = fromDate is { } explicitFromDate
-            ? await _dbContext.CalendarEvents.FirstOrDefaultAsync(e => e.Date == explicitFromDate, ct)
+            ? await _dbContext.CalendarEvents
+                .Include(e => e.Dishes)
+                .FirstOrDefaultAsync(e => e.Date == explicitFromDate, ct)
             : null;
 
         // Fallback to recipeId for older clients that do not send fromIndex.
-        fromEvent ??= await _dbContext.CalendarEvents.FirstOrDefaultAsync(e => e.RecipeId == dto.RecipeId, ct);
+        fromEvent ??= await _dbContext.CalendarEvents
+            .Include(e => e.Dishes)
+            .FirstOrDefaultAsync(
+                e => e.Dishes.Any(d => d.RecipeId == dto.RecipeId && d.Position == 0),
+                ct);
         if (fromEvent == null)
         {
             _logger.LogWarning("Move ignored: Recipe {RecipeId} not found in schedule.", dto.RecipeId);
             return null;
         }
 
-        if (fromEvent.RecipeId != dto.RecipeId)
+        var headlineRecipeId = SupperDishes.Order(fromEvent.Dishes).FirstOrDefault()?.RecipeId;
+        if (headlineRecipeId != dto.RecipeId)
         {
             _logger.LogWarning(
                 "Move ignored: source slot {FromDate} does not contain recipe {RecipeId}.",
@@ -339,7 +346,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             return null;
         }
 
-        await SwapInternalAsync(fromEvent.Date, toDate);
+        await SwapInternalAsync(fromEvent.Date, toDate, ct);
 
         var affected = _dbContext.ChangeTracker.Entries<CalendarEvent>()
             .Where(x => x.State != EntityState.Unchanged)
@@ -396,13 +403,28 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         var context = _calendar.Capture(_clock.UtcNow);
         var today = context.Today;
         var overdue = await _dbContext.CalendarEvents
-            .Where(e => e.Date < today && e.RecipeId != null &&
-                (e.Status == CalendarEventStatus.Planned || e.Status == CalendarEventStatus.Locked))
+            .Include(e => e.Dishes)
+            .Where(e => e.Date < today
+                && e.Dishes.Any()
+                && (e.Status == CalendarEventStatus.Planned || e.Status == CalendarEventStatus.Locked))
             .ToListAsync(ct);
         if (overdue.Count == 0) return;
 
-        var recipeIds = overdue.Select(e => e.RecipeId!.Value).Distinct().ToArray();
-        foreach (var @event in overdue) @event.Status = CalendarEventStatus.Cooked;
+        var recipeIds = new HashSet<Guid>();
+        foreach (var @event in overdue)
+        {
+            @event.Status = CalendarEventStatus.Cooked;
+            var supperMidnightUtc = new DateTimeOffset(@event.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            foreach (var dish in @event.Dishes)
+            {
+                if (dish.PreparedOn is null)
+                {
+                    dish.PreparedOn = @event.Date;
+                    dish.PreparedAtUtc = supperMidnightUtc;
+                }
+                recipeIds.Add(dish.RecipeId);
+            }
+        }
         await SaveChangesAndRecalculateLastCookedDatesAsync(recipeIds, ct);
 
         foreach (var monday in overdue.Select(e => GetMonday(e.Date)).Distinct())
@@ -422,9 +444,12 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
     {
         var recipe = await _dbContext.Recipes.FindAsync([recipeId], ct);
         if (recipe is null) return;
-        var latest = await _dbContext.CalendarEvents
-            .Where(e => e.RecipeId == recipeId && e.Status == CalendarEventStatus.Cooked)
-            .Select(e => new { e.Date, e.PreparedAtUtc })
+        var latest = await _dbContext.SupperDishes
+            .Where(d => d.RecipeId == recipeId
+                && d.Occurrence!.Status != CalendarEventStatus.Skipped
+                && (d.Occurrence.Status == CalendarEventStatus.Cooked
+                    || (d.PreparedAtUtc != null && d.Occurrence.Dishes.Count > 1)))
+            .Select(d => new { Date = d.PreparedOn ?? d.Occurrence!.Date, d.PreparedAtUtc })
             .ToListAsync(ct);
         // An explicit legacy action still means its captured instant, not a calendar-date
         // inference. Only a later observed preparation may protect newer history from it.
@@ -450,16 +475,22 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         }
     }
 
-    private async Task SwapInternalAsync(DateOnly fromDate, DateOnly toDate)
+    private async Task SwapInternalAsync(DateOnly fromDate, DateOnly toDate, CancellationToken ct = default)
     {
-        var fromEvent = await _dbContext.CalendarEvents.FirstOrDefaultAsync(e => e.Date == fromDate);
-        var toEvent = await _dbContext.CalendarEvents.FirstOrDefaultAsync(e => e.Date == toDate);
+        var fromEvent = await _dbContext.CalendarEvents
+            .Include(e => e.Dishes)
+            .ThenInclude(d => d.Recipe)
+            .FirstOrDefaultAsync(e => e.Date == fromDate, ct);
+        var toEvent = await _dbContext.CalendarEvents
+            .Include(e => e.Dishes)
+            .ThenInclude(d => d.Recipe)
+            .FirstOrDefaultAsync(e => e.Date == toDate, ct);
 
         if (fromEvent != null && toEvent != null)
         {
             _logger.LogInformation("Swapping recipes between {From} and {To}", fromDate, toDate);
+            await SupperDishes.SwapDishesAsync(_dbContext, fromEvent, toEvent, ct);
             SwapPreparation(fromEvent, toEvent);
-            (fromEvent.RecipeId, toEvent.RecipeId) = (toEvent.RecipeId, fromEvent.RecipeId);
             (fromEvent.VoteCount, toEvent.VoteCount) = (toEvent.VoteCount, fromEvent.VoteCount);
             (fromEvent.Status, toEvent.Status) = (toEvent.Status, fromEvent.Status);
             (fromEvent.NonCookingKind, toEvent.NonCookingKind) = (toEvent.NonCookingKind, fromEvent.NonCookingKind);
@@ -494,68 +525,107 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         {
             await EnsureWeekPlanExistsAsync(monday);
 
+            var assignedRecipe = await _dbContext.Recipes.SingleOrDefaultAsync(r => r.Id == dto.RecipeId);
             var existingEvent = await _dbContext.CalendarEvents
-                .Include(e => e.Recipe)
+                .Include(e => e.Dishes)
+                .ThenInclude(d => d.Recipe)
                 .FirstOrDefaultAsync(e => e.Date == date);
 
             if (existingEvent != null)
             {
-                if (existingEvent.PreparedAtUtc is not null && existingEvent.RecipeId is { } preparedRecipe)
-                    lostPreparedRecipes.Add(preparedRecipe);
+                foreach (var dish in existingEvent.Dishes.Where(d => d.PreparedAtUtc is not null || existingEvent.Status == CalendarEventStatus.Cooked))
+                    lostPreparedRecipes.Add(dish.RecipeId);
                 ClearPreparation(existingEvent);
-                // Sunday (dayIndex 6) displacement: carry the evicted recipe forward to next week Monday
+                // Sunday (dayIndex 6) displacement: carry the evicted supper (all dishes) forward to next week Monday
                 // rather than silently dropping it.
-                if (existingEvent.RecipeId.HasValue && dto.DayIndex == 6)
+                var existingHeadline = SupperDishes.Order(existingEvent.Dishes).FirstOrDefault();
+                if (existingHeadline is not null && dto.DayIndex == 6)
                 {
                     var nextWeekOffset = dto.WeekOffset + 1;
                     var nextMonday = context.WeekStart(nextWeekOffset);
                     await EnsureWeekPlanExistsAsync(nextMonday);
 
                     var nextMonday_slot = await _dbContext.CalendarEvents
+                        .Include(e => e.Dishes)
                         .FirstOrDefaultAsync(e => e.Date == nextMonday);
 
                     if (nextMonday_slot != null)
                     {
-                        if (nextMonday_slot.PreparedAtUtc is not null && nextMonday_slot.RecipeId is { } preparedTarget)
-                            lostPreparedRecipes.Add(preparedTarget);
+                        var clearedTargetPrepared = SupperDishes.ClearDishes(_dbContext, nextMonday_slot);
+                        foreach (var id in clearedTargetPrepared) lostPreparedRecipes.Add(id);
                         ClearPreparation(nextMonday_slot);
-                        nextMonday_slot.RecipeId = existingEvent.RecipeId;
+                        await _dbContext.SaveChangesAsync();
+                        SupperDishes.MoveDishesToNewEntry(_dbContext, existingEvent, nextMonday_slot, preservePrepared: false);
                         nextMonday_slot.Status = CalendarEventStatus.Planned;
                         nextMonday_slot.NonCookingKind = null;
                         nextMonday_slot.NonCookingLabel = null;
                     }
                     else
                     {
-                        _dbContext.CalendarEvents.Add(new CalendarEvent
+                        var carriedEvent = new CalendarEvent
                         {
                             Id = Guid.NewGuid(),
-                            RecipeId = existingEvent.RecipeId,
                             Date = nextMonday,
                             Status = CalendarEventStatus.Planned
-                        });
+                        };
+                        _dbContext.CalendarEvents.Add(carriedEvent);
+                        SupperDishes.MoveDishesToNewEntry(_dbContext, existingEvent, carriedEvent, preservePrepared: false);
                     }
 
                     displaced = new DisplacedRecipeDto(
-                        existingEvent.RecipeId.Value,
-                        existingEvent.Recipe?.Name,
+                        existingHeadline.RecipeId,
+                        existingHeadline.Recipe?.Name,
                         nextWeekOffset,
                         0);
                 }
 
-                existingEvent.RecipeId = dto.RecipeId;
+                SupperDishes.ClearDishes(_dbContext, existingEvent);
+                await _dbContext.SaveChangesAsync();
                 existingEvent.Status = CalendarEventStatus.Planned;
                 existingEvent.NonCookingKind = null;
                 existingEvent.NonCookingLabel = null;
+                if (assignedRecipe is not null)
+                {
+                    await SupperDishes.SetSingleDishAsync(_dbContext, existingEvent, assignedRecipe, CancellationToken.None);
+                }
+                else
+                {
+                    var fallbackDish = new SupperDish
+                    {
+                        OccurrenceId = existingEvent.Id,
+                        RecipeId = dto.RecipeId,
+                        Role = "main",
+                        Position = 0,
+                    };
+                    existingEvent.Dishes.Add(fallbackDish);
+                    _dbContext.SupperDishes.Add(fallbackDish);
+                }
             }
             else
             {
-                _dbContext.CalendarEvents.Add(new CalendarEvent
+                var createdEvent = new CalendarEvent
                 {
                     Id = Guid.NewGuid(),
-                    RecipeId = dto.RecipeId,
                     Date = date,
                     Status = CalendarEventStatus.Planned
-                });
+                };
+                _dbContext.CalendarEvents.Add(createdEvent);
+                if (assignedRecipe is not null)
+                {
+                    await SupperDishes.SetSingleDishAsync(_dbContext, createdEvent, assignedRecipe, CancellationToken.None);
+                }
+                else
+                {
+                    var fallbackDish = new SupperDish
+                    {
+                        OccurrenceId = createdEvent.Id,
+                        RecipeId = dto.RecipeId,
+                        Role = "main",
+                        Position = 0,
+                    };
+                    createdEvent.Dishes.Add(fallbackDish);
+                    _dbContext.SupperDishes.Add(fallbackDish);
+                }
             }
 
             await SaveChangesAndRecalculateLastCookedDatesAsync(lostPreparedRecipes, CancellationToken.None);
@@ -581,10 +651,9 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         var monday = context.WeekStart(weekOffset);
         var sunday = monday.AddDays(6);
 
-        var assignedIds = await _dbContext.CalendarEvents
-            .Where(e => e.Date >= monday && e.Date <= sunday)
-            .Where(e => e.RecipeId != null)
-            .Select(e => e.RecipeId!.Value)
+        var assignedIds = await _dbContext.SupperDishes
+            .Where(d => d.Occurrence != null && d.Occurrence.Date >= monday && d.Occurrence.Date <= sunday)
+            .Select(d => d.RecipeId)
             .ToHashSetAsync();
 
         var results = await _dbContext.RecipeMatches
@@ -654,7 +723,9 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         var context = _calendar.Capture(_clock.UtcNow);
         await using var transaction = await SupperServingsService.BeginAsync(_dbContext, CancellationToken.None);
         var @event = expectedPlanToken is null
-            ? await _dbContext.CalendarEvents.FirstOrDefaultAsync(e => e.Date == date)
+            ? await _dbContext.CalendarEvents
+                .Include(e => e.Dishes)
+                .FirstOrDefaultAsync(e => e.Date == date)
             : await RemoveExpectedSupperAsync(date, expectedPlanToken);
         if (@event != null)
         {
@@ -664,9 +735,15 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
 
             if (expectedPlanToken is null)
             {
+                var recalcIds = @event.Dishes
+                    .Where(d => @event.Status == CalendarEventStatus.Cooked || d.PreparedAtUtc is not null)
+                    .Select(d => d.RecipeId)
+                    .ToHashSet();
+                if (@event.Dishes.Count > 0)
+                    _dbContext.SupperDishes.RemoveRange(@event.Dishes.ToArray());
                 _dbContext.CalendarEvents.Remove(@event);
-                if (@event.Status == CalendarEventStatus.Cooked && @event.RecipeId is { } cookedRecipeId)
-                    await SaveChangesAndRecalculateLastCookedDatesAsync([cookedRecipeId], CancellationToken.None);
+                if (recalcIds.Count > 0)
+                    await SaveChangesAndRecalculateLastCookedDatesAsync(recalcIds, CancellationToken.None);
                 else
                     await _dbContext.SaveChangesAsync();
             }
@@ -714,7 +791,8 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         }
         var date = DateOnly.Parse(dateStr);
         var @event = await _dbContext.CalendarEvents
-            .Include(e => e.Recipe)
+            .Include(e => e.Dishes)
+            .ThenInclude(d => d.Recipe)
             .FirstOrDefaultAsync(e => e.Date == date);
 
         if (plan != null && @event != null)
@@ -724,7 +802,7 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                 if (@event.PreparedAtUtc is not null || @event.Status is CalendarEventStatus.Cooked or CalendarEventStatus.AwaitingConsensus)
                     throw new NonCookingPlanConflictException("This day’s plan changed. Refresh it before marking it as non-cooking.");
             }
-            else if (@event.RecipeId != null || SupperPlan.From(@event) is not (NotCookingPlan or MysteryPlan))
+            else if (@event.Dishes.Count > 0 || SupperPlan.From(@event) is not (NotCookingPlan or MysteryPlan))
             {
                 throw new NonCookingPlanConflictException("This day’s plan changed. Refresh it before marking it as non-cooking.");
             }
@@ -735,7 +813,8 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             var cookedRecipe = await _dbContext.Recipes.FirstOrDefaultAsync(r => r.Id == cookedRecipeId && r.DeletedAt == null)
                 ?? throw new KeyNotFoundException("Recipe not found");
             // Cooking an unscheduled recipe must not complete another recipe's meal.
-            if (@event?.RecipeId != cookedRecipeId)
+            var matchesScheduledDish = @event is not null && @event.Dishes.Any(d => d.RecipeId == cookedRecipeId);
+            if (!matchesScheduledDish)
             {
                 await RecalculateLastCookedDateAsync(cookedRecipe.Id, CancellationToken.None, context.CapturedAtUtc);
                 await _dbContext.SaveChangesAsync();
@@ -752,7 +831,6 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                 var newEvent = new CalendarEvent
                 {
                     Id = Guid.NewGuid(),
-                    RecipeId = null,
                     Date = date,
                     Status = CalendarEventStatus.Skipped,
                     NonCookingKind = plan?.Kind,
@@ -782,18 +860,19 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
 
         if (@event.PreparedAtUtc is not null)
         {
-            if (dto.Status == 2 && (dto.RecipeId is null || dto.RecipeId == @event.RecipeId)) return true;
+            var matchesPreparedDish = dto.RecipeId is null || @event.Dishes.Any(d => d.RecipeId == dto.RecipeId);
+            if (dto.Status == 2 && matchesPreparedDish) return true;
             throw new NonCookingPlanConflictException("An already prepared supper cannot be changed through legacy completion.");
         }
         var oldStatus = @event.Status;
-        var replacedRecipe = dto.ReplaceRecipe == true && plan != null && @event.RecipeId != null;
+        var replacedRecipe = dto.ReplaceRecipe == true && plan != null && @event.Dishes.Count > 0;
+        IReadOnlyList<Guid> clearedPreparedRecipes = [];
         @event.Status = (CalendarEventStatus)dto.Status;
         if (plan != null)
         {
             if (dto.ReplaceRecipe == true)
             {
-                @event.RecipeId = null;
-                @event.Recipe = null;
+                clearedPreparedRecipes = SupperDishes.ClearDishes(_dbContext, @event);
                 @event.VoteCount = 0;
             }
             @event.NonCookingKind = plan.Kind;
@@ -808,24 +887,35 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         // Consensus Purge (Global Purge #2)
         if (oldStatus == CalendarEventStatus.AwaitingConsensus && @event.Status == CalendarEventStatus.Locked)
         {
-            _logger.LogInformation("Consensus Purge #2: Recipe {RecipeId} reached consensus, purging votes", @event.RecipeId);
-            if (@event.RecipeId is { } recipeId)
+            var consensusHeadlineId = SupperDishes.Order(@event.Dishes).FirstOrDefault()?.RecipeId;
+            _logger.LogInformation("Consensus Purge #2: Recipe {RecipeId} reached consensus, purging votes", consensusHeadlineId);
+            if (consensusHeadlineId is { } recipeId)
             {
                 var votesToPurge = await _dbContext.RecipeVotes.Where(v => v.RecipeId == recipeId).ToListAsync();
                 _dbContext.RecipeVotes.RemoveRange(votesToPurge);
             }
         }
 
-        if (dto.Status == 2 && @event.Recipe != null) // 2 = Cooked
+        if (dto.Status == 2) // 2 = Cooked
         {
-            await RecalculateLastCookedDateAsync(@event.Recipe.Id, CancellationToken.None, context.CapturedAtUtc);
-            _logger.LogInformation("Updated LastCookedDate for recipe {RecipeId}", @event.RecipeId);
+            var cookedDishIds = @event.Dishes.Select(d => d.RecipeId).Distinct().ToList();
+            foreach (var cookedDishId in cookedDishIds)
+            {
+                await RecalculateLastCookedDateAsync(cookedDishId, CancellationToken.None, context.CapturedAtUtc);
+                _logger.LogInformation("Updated LastCookedDate for recipe {RecipeId}", cookedDishId);
+            }
         }
 
         long updatedRevision;
         try
         {
             await _dbContext.SaveChangesAsync();
+            if (clearedPreparedRecipes.Count > 0)
+            {
+                foreach (var clearedRecipeId in clearedPreparedRecipes)
+                    await RecalculateLastCookedDateAsync(clearedRecipeId, CancellationToken.None);
+                await _dbContext.SaveChangesAsync();
+            }
             updatedRevision = await ScheduleRevisionClock.BumpAsync(_dbContext);
             await CommitPrimaryAsync();
         }
@@ -922,6 +1012,20 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             await _dbContext.SaveChangesAsync();
         }
     }
+
+    private static readonly string[] DayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    internal static ScheduleDayDto BuildScheduleDayDto(DateOnly date, CalendarEvent? @event) =>
+        new(
+            DayNames[((int)date.DayOfWeek + 6) % 7],
+            date.ToString("yyyy-MM-dd"),
+            (int)(@event?.Status ?? CalendarEventStatus.Planned),
+            @event is null ? null : PlanToken(@event),
+            @event?.Id,
+            Preparation(@event))
+        {
+            Plan = SupperPlan.From(@event),
+        };
 
     private static DateOnly GetMonday(DateOnly date) => date.AddDays(-((int)date.DayOfWeek + 6) % 7);
 

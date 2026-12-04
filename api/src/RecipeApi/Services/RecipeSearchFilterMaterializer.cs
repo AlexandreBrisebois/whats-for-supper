@@ -29,11 +29,11 @@ public class RecipeSearchFilterMaterializer(RecipeDbContext db, IClock clock)
             .Where(vote => recipeIds.Contains(vote.RecipeId))
             .Select(vote => new VoteEvidence(vote.RecipeId, vote.Vote))
             .ToListAsync(ct);
-        var cookedEvents = await db.CalendarEvents
-            .Where(@event => @event.RecipeId != null
-                && recipeIds.Contains(@event.RecipeId.Value)
-                && @event.Status == CalendarEventStatus.Cooked)
-            .Select(@event => new CookEvidence(@event.RecipeId!.Value, @event.Date))
+        var cookedEvents = await db.SupperDishes
+            .Where(dish => recipeIds.Contains(dish.RecipeId)
+                && dish.Occurrence != null
+                && (dish.Occurrence.Status == CalendarEventStatus.Cooked || dish.PreparedOn != null))
+            .Select(dish => new CookEvidence(dish.RecipeId, dish.PreparedOn ?? dish.Occurrence!.Date))
             .ToListAsync(ct);
 
         var facts = eligibleRecipes

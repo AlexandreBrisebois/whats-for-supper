@@ -121,8 +121,13 @@ export function useHomeTonightActions({
     };
   }, [activeGoto?.status, gotoRecipeId, gotoReady, loadActiveGoTo]);
 
-  const handleCookMode = () => {
+  const handleCookMode = (targetRecipeId?: string) => {
     const saved = selectTodayState(useWeekStore.getState());
+    const dishes = saved.plan.kind === 'meal' ? saved.plan.dishes : [];
+    const targetDish =
+      (targetRecipeId ? dishes.find((d) => d.recipe.id === targetRecipeId) : undefined) ??
+      dishes.find((d) => !d.preparation) ??
+      dishes[0];
     setCookingContext(
       saved.calendar
         ? {
@@ -132,7 +137,7 @@ export function useHomeTonightActions({
           }
         : undefined
     );
-    setCookingRecipe(currentRecipe);
+    setCookingRecipe(targetDish?.recipe ?? currentRecipe);
     setShowCooksMode(true);
   };
 

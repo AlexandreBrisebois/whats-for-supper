@@ -8,6 +8,11 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
+import {
+  decideOccupiedMealPlanning,
+  mealIncludesRecipe,
+  type AddOrReplacePrimary,
+} from '@/components/recipes/addOrReplace';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
@@ -17,6 +22,7 @@ export interface QuickFindSelection {
   id: string;
   name?: string | null;
   image?: string | null;
+  mealTypes?: readonly string[] | null;
 }
 
 interface UsePlannerSlotActionsParams {
@@ -26,6 +32,11 @@ interface UsePlannerSlotActionsParams {
   pivotDayIndex: number | null;
   quickFindDayIndex: number | null;
   openReplaceRecovery: (slot: RecoverySlot, recipe: AssignmentRecipe) => void;
+  openAddOrReplace?: (
+    slot: PlannerSlot,
+    recipe: AssignmentRecipe,
+    options: { primary: AddOrReplacePrimary; alreadyInMeal: boolean }
+  ) => void;
   openCookedDefer: (slot: PlannerSlot) => void;
   closeOverlay: () => void;
   closeIfCurrent: (isCurrent: (overlay: PlannerOverlay) => boolean) => void;
@@ -39,6 +50,7 @@ export function usePlannerSlotActions({
   pivotDayIndex,
   quickFindDayIndex,
   openReplaceRecovery,
+  openAddOrReplace,
   openCookedDefer,
   closeOverlay,
   closeIfCurrent,
@@ -80,6 +92,7 @@ export function usePlannerSlotActions({
       selectedPlan?.kind === 'meal' ? (headlineDish(selectedPlan)?.recipe ?? null) : null;
 
     if (selectedDay && selectedRecipe?.id && selectedDay.date) {
+      const today = useWeekStore.getState().calendar?.today;
       const recoverySlot: PlannerSlot = {
         weekOffset: currentWeekOffset,
         referenceWeekStartDate: useWeekStore.getState().calendar?.referenceWeekStartDate,
@@ -89,9 +102,32 @@ export function usePlannerSlotActions({
         occurrenceId: selectedDay.occurrenceId ? String(selectedDay.occurrenceId) : null,
         recipe: selectedRecipe,
         status: selectedDay.status,
+        isPast: Boolean(today && selectedDay.date < today),
         preparation: selectedDay.preparation ?? null,
         removalToken: selectedDay.removalToken,
       };
+      if (mealIncludesRecipe(selectedPlan, nextRecipe.id) && openAddOrReplace) {
+        openAddOrReplace(recoverySlot, nextRecipe, { primary: 'add', alreadyInMeal: true });
+        return;
+      }
+      const decision = decideOccupiedMealPlanning({
+        slot: recoverySlot,
+        recipeId: nextRecipe.id,
+        mealTypes: recipe.mealTypes ?? null,
+        origin: 'plannerPick',
+        today,
+      });
+      if (decision.kind === 'alreadyInMeal' && openAddOrReplace) {
+        openAddOrReplace(recoverySlot, nextRecipe, { primary: 'add', alreadyInMeal: true });
+        return;
+      }
+      if (decision.kind === 'choose' && openAddOrReplace) {
+        openAddOrReplace(recoverySlot, nextRecipe, {
+          primary: decision.primary,
+          alreadyInMeal: false,
+        });
+        return;
+      }
       openReplaceRecovery(recoverySlot, nextRecipe);
       return;
     }
@@ -214,7 +250,9 @@ export function usePlannerSlotActions({
       removalToken: day.removalToken,
     };
 
-    if (day.status === 2) {
+    const hasPreparedDish =
+      plan.kind === 'meal' && plan.dishes.some((dish) => dish.preparation != null);
+    if (day.status === 2 || hasPreparedDish) {
       openCookedDefer(slot);
       return;
     }

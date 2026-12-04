@@ -18,7 +18,7 @@ The home screen brings your household's shared table into focus for tonight — 
 
 If a recipe is set for tonight, you'll see it front and centre with a **Cook** button. Tap it to open Cook's Mode, check ingredients, and read the instructions. Use the **Step by step** or **All steps** view controls in the recipe header; **All steps** is the default until you save a preference. The app remembers a successfully saved choice for the selected family member. Switching views keeps your ingredient checks and reading position; if saving fails, your current view stays available and you can choose **Retry**.
 
-Finishing Cook's Mode records the recipe you cooked. It completes tonight's planned meal only when that same recipe is scheduled for tonight; cooking a different recipe leaves the planned meal unchanged.
+Finishing Cook's Mode records the recipe you cooked. It completes tonight's planned meal only when that same recipe is scheduled for tonight; cooking a different recipe leaves the planned meal unchanged. When a supper includes multiple dishes, tap **Dishes · n** in Cook's Mode to switch between dishes and see which ones are already prepared—including make-ahead dishes prepared on an earlier day. Different family members can cook separate dishes on their own phones at the same time; finishing one dish while others remain shows the remaining dishes along with **Leave for now**, and finishing the last dish completes the supper.
 
 If tonight's plan changes, tap **Change plan**, choose **Take Out** or another backup, then decide what to do with the planned recipe: move it to tomorrow, save it for next week, or drop it. **Save for Next Week** finds the first open day starting next Monday. If next week is full, the app saves it on the next available later date and tells you where it went. You stay on the page you were using.
 
@@ -52,9 +52,19 @@ Tap a saved supper plan to edit it, clear the day, or choose a recipe instead. T
 
 Drag a recipe to a different day if plans change. Dragging it onto a saved supper plan swaps the two days, carrying the plan and its message to the recipe's previous day. When saving or moving a meal that is already marked cooked to next week, choose whether to **Cook it next week** (clear cooked status) or mark it **Already cooked** (for example, prepped ahead or frozen).
 
+### Multiple dishes per supper
+
+A supper can hold a main dish alongside sides, desserts, appetizers, beverages, or a second main. When a day has more than one dish, the planner card shows a **with …** line below the headline recipe. Tap that line to expand the dish list, where the current lead shows **Shown first** and each other dish offers **Show first** to make it the headline, or **Remove** to drop a single dish without clearing the whole meal.
+
+Choosing a recipe for a day that already has a supper adapts to the recipe's role:
+- Selecting a **side, dessert, appetizer, or beverage** opens a quick choice with **Add to \<Day\>'s supper** first and **Replace \<Day\>'s supper** second.
+- Selecting a **main** recipe from a recipe's detail page or the day chooser offers **Replace \<Day\>'s supper** first and **Add to \<Day\>'s supper** second. Choosing a main from the planner's **Options → Suggestions / Search** or Home's **Change plan** goes straight into replacement recovery.
+
+You can also prep individual dishes ahead of time on an earlier day. Each dish keeps its own prepared date while the rest of the supper stays planned until every dish is finished.
+
 ### Portions and scaling
 
-Set your household's default supper size in **Settings → Usual portions** (either automatic based on household size or a custom count). You can also override portions for any individual day in the Planner; ingredient quantities on the **grocery list** and in **Cook's Mode** scale automatically to match.
+Set your household's default supper size in **Settings → Usual portions** (either automatic based on household size or a custom count). You can also override portions for any individual day in the Planner; ingredient quantities for every dish on that day scale automatically on the **grocery list** and in **Cook's Mode**.
 
 The **grocery list** lives here too. Check items off as you shop — your partner's phone updates live, so you won't both come home with two bags of onions.
 

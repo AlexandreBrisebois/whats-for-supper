@@ -3,7 +3,7 @@ import { DateOnly, createUntypedNodeFromDiscriminatorValue } from '@microsoft/ki
 import { JsonParseNode } from '@microsoft/kiota-serialization-json';
 import { normalizeGroceryQuantity } from './grocery-quantities';
 import { structuredIngredientLinesForTransport } from './structured-edit-wire';
-import { normalizeSupperPreparation } from './supper-servings';
+import { normalizeDishPreparationResult, normalizeSupperPreparation } from './supper-servings';
 import { civilDate } from '@/lib/deployment-calendar';
 import { demoFetch } from './demo-session';
 import { apiClient, requestAdapter } from './api-client';
@@ -283,6 +283,7 @@ export async function getIngredientProjection(
   return {
     ...result,
     preparation: normalizeSupperPreparation(result.preparation),
+    dishPreparation: normalizeDishPreparationResult(result.dishPreparation),
     instructionProjection: Array.isArray(result.instructionProjection?.sections)
       ? result.instructionProjection
       : null,

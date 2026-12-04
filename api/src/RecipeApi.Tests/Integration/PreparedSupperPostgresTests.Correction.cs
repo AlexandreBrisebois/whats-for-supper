@@ -30,7 +30,7 @@ public partial class PreparedSupperPostgresTests
             db.FamilySettings.RemoveRange(db.FamilySettings);
             if (!configured) db.FamilyMembers.RemoveRange(db.FamilyMembers);
             await db.SaveChangesAsync();
-            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = Friday, RecipeId = recipe });
+            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = Friday, Dishes = SupperDishTestHelpers.SingleDish(recipe) });
             if (configured) db.FamilySettings.Add(new FamilySetting { Key = SupperServingsService.DefaultKey,
                 Value = JsonSerializer.SerializeToElement(new { servings = 6, version = Guid.NewGuid() }) });
             await db.SaveChangesAsync();

@@ -141,6 +141,7 @@ test.describe('Recipe Action Pivot', () => {
     await page.getByTestId('action-change-day').click();
     await page.getByTestId('planning-day-2').click();
     await page.getByTestId('action-add-to-day').click();
+    await page.getByTestId('add-or-replace-replace').click();
 
     await expect(page.getByTestId('recipe-detail-sheet')).not.toBeVisible();
     await expect(page.getByTestId('recovery-dialog-title')).toBeVisible();

@@ -16,6 +16,7 @@ public record IngredientProjectionDto
     public string? PreparationPlanToken { get; set; }
     public string? PreparationServingVersion { get; set; }
     public SupperPreparationDto? Preparation { get; set; }
+    public DishPreparationDto? DishPreparation { get; set; }
     public required string Version { get; set; }
     public required bool Editable { get; set; }
     public required string Status { get; set; }

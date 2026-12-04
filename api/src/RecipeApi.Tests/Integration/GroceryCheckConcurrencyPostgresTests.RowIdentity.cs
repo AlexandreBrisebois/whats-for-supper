@@ -28,7 +28,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { normalized }, supply = new[] { new { name = normalized, quantity = 1 } } }),
                 StructuredContent = BuildCanonicalContent([(normalized, "1", null)], 4) };
             db.Recipes.Add(recipe);
-            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = Monday.AddDays(offset), RecipeId = recipe.Id });
+            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = Monday.AddDays(offset), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             rows.Add(new(name, normalized, "Produce", 1, null, [recipe.Id], true)
             {
                 RowId = id, RowVersion = "1", WeekStartDate = Monday,
@@ -64,7 +64,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                         StructuredContent = BuildCanonicalContent([("Water", null, units[index])]),
                     };
                     db.Recipes.Add(recipe);
-                    db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), RecipeId = recipe.Id, Date = Monday.AddDays(index) });
+                    db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Date = Monday.AddDays(index) });
                 }
                 db.GroceryExtraOccurrences.Add(GroceryExtraOccurrence.Create(extraId, Guid.NewGuid(), Monday, "Water", "water", "Grocery", DateTimeOffset.UtcNow));
                 await db.SaveChangesAsync();

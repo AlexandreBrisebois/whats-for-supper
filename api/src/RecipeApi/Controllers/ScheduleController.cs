@@ -125,6 +125,36 @@ public class ScheduleController(ScheduleService scheduleService) : ControllerBas
         return Ok(new { message = "Voting opened" });
     }
 
+    [HttpPut("day/{date}/dishes/{recipeId}")]
+    public async Task<IActionResult> UpsertSupperDish(string date, string recipeId, [FromBody] UpsertSupperDishDto body)
+    {
+        if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day)
+            || !Guid.TryParse(recipeId, out var parsedRecipeId) || parsedRecipeId == Guid.Empty
+            || body is null || body.OccurrenceId == Guid.Empty)
+            return BadRequest(new { message = "Capture a valid supper date, recipe, and occurrenceId." });
+        try
+        {
+            return Ok(new { data = await _scheduleService.UpsertSupperDishAsync(day, parsedRecipeId, body, GetConnectionId(), HttpContext.RequestAborted) });
+        }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+        catch (DishConflictException ex) { return Conflict(new { message = ex.Message }); }
+    }
+
+    [HttpDelete("day/{date}/dishes/{recipeId}")]
+    public async Task<IActionResult> RemoveSupperDish(string date, string recipeId, [FromQuery] string? occurrenceId = null)
+    {
+        if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day)
+            || !Guid.TryParse(recipeId, out var parsedRecipeId) || parsedRecipeId == Guid.Empty
+            || !Guid.TryParse(occurrenceId, out var parsedOccurrenceId) || parsedOccurrenceId == Guid.Empty)
+            return BadRequest(new { message = "Capture a valid supper date, recipe, and occurrenceId." });
+        try
+        {
+            return Ok(new { data = await _scheduleService.RemoveSupperDishAsync(day, parsedRecipeId, parsedOccurrenceId, GetConnectionId(), HttpContext.RequestAborted) });
+        }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+        catch (DishConflictException ex) { return Conflict(new { message = ex.Message }); }
+    }
+
     [HttpDelete("day/{date}/remove")]
     public async Task<IActionResult> RemoveRecipe(string date, [FromQuery] string? expectedPlanToken = null)
     {

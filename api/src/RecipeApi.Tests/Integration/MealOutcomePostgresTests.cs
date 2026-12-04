@@ -74,10 +74,15 @@ public class MealOutcomePostgresTests : IAsyncLifetime, IDisposable
         var skipped = new Recipe { Id = Guid.NewGuid(), Name = "Legacy skipped", Ingredients = "[]" };
         var removed = new Recipe { Id = Guid.NewGuid(), Name = "Free the slot", Ingredients = "[]" };
         db.Recipes.AddRange(cooked, planned, skipped, removed);
-        db.CalendarEvents.AddRange(new CalendarEvent { Date = new(2026, 10, 12), RecipeId = cooked.Id, Status = CalendarEventStatus.Cooked },
-            new CalendarEvent { Date = new(2026, 10, 16), RecipeId = planned.Id },
-            new CalendarEvent { Date = new(2026, 10, 15), RecipeId = skipped.Id, Status = CalendarEventStatus.Skipped },
-            new CalendarEvent { Date = new(2026, 10, 18), RecipeId = removed.Id },
+        var cookedEvtId = Guid.NewGuid();
+        var plannedEvtId = Guid.NewGuid();
+        var skippedEvtId = Guid.NewGuid();
+        var removedEvtId = Guid.NewGuid();
+        db.CalendarEvents.AddRange(
+            new CalendarEvent { Id = cookedEvtId, Date = new(2026, 10, 12), Status = CalendarEventStatus.Cooked, Dishes = [new SupperDish { OccurrenceId = cookedEvtId, RecipeId = cooked.Id, Role = "main", Position = 0 }] },
+            new CalendarEvent { Id = plannedEvtId, Date = new(2026, 10, 16), Dishes = [new SupperDish { OccurrenceId = plannedEvtId, RecipeId = planned.Id, Role = "main", Position = 0 }] },
+            new CalendarEvent { Id = skippedEvtId, Date = new(2026, 10, 15), Status = CalendarEventStatus.Skipped, Dishes = [new SupperDish { OccurrenceId = skippedEvtId, RecipeId = skipped.Id, Role = "main", Position = 0 }] },
+            new CalendarEvent { Id = removedEvtId, Date = new(2026, 10, 18), Dishes = [new SupperDish { OccurrenceId = removedEvtId, RecipeId = removed.Id, Role = "main", Position = 0 }] },
             new CalendarEvent { Date = new(2026, 10, 17), Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" });
         await db.SaveChangesAsync();
         (await client.PostAsync("/api/schedule/voting/open?weekOffset=0", null)).EnsureSuccessStatusCode();
@@ -94,11 +99,11 @@ public class MealOutcomePostgresTests : IAsyncLifetime, IDisposable
         Assert.Single(await db.RecipeVotes.ToListAsync());
         (await client.PostAsync($"/api/schedule/lock?weekOffset=0&votingRoundId={second}", null)).EnsureSuccessStatusCode();
         db.ChangeTracker.Clear();
-        Assert.Equal(CalendarEventStatus.Cooked, (await db.CalendarEvents.SingleAsync(x => x.RecipeId == cooked.Id)).Status);
-        Assert.Equal(CalendarEventStatus.Skipped, (await db.CalendarEvents.SingleAsync(x => x.RecipeId == skipped.Id)).Status);
-        Assert.DoesNotContain(await db.CalendarEvents.ToListAsync(), x => x.RecipeId == removed.Id || x.Date == new DateOnly(2026, 10, 18));
-        Assert.Equal(CalendarEventStatus.Locked, (await db.CalendarEvents.SingleAsync(x => x.RecipeId == planned.Id)).Status);
-        Assert.Equal(CalendarEventStatus.Skipped, (await db.CalendarEvents.SingleAsync(x => x.RecipeId == null)).Status);
+        Assert.Equal(CalendarEventStatus.Cooked, (await db.CalendarEvents.SingleAsync(x => x.Dishes.Any(d => d.RecipeId == cooked.Id))).Status);
+        Assert.Equal(CalendarEventStatus.Skipped, (await db.CalendarEvents.SingleAsync(x => x.Dishes.Any(d => d.RecipeId == skipped.Id))).Status);
+        Assert.DoesNotContain(await db.CalendarEvents.ToListAsync(), x => x.Dishes.Any(d => d.RecipeId == removed.Id) || x.Date == new DateOnly(2026, 10, 18));
+        Assert.Equal(CalendarEventStatus.Locked, (await db.CalendarEvents.SingleAsync(x => x.Dishes.Any(d => d.RecipeId == planned.Id))).Status);
+        Assert.Equal(CalendarEventStatus.Skipped, (await db.CalendarEvents.SingleAsync(x => !x.Dishes.Any())).Status);
         Assert.True((await db.WeeklyHouseholdInterests.SingleAsync(x => x.RecipeId == cooked.Id)).Selected);
         Assert.Equal(new DateTimeOffset(2026, 10, 12, 0, 0, 0, TimeSpan.Zero), (await db.Recipes.FindAsync(cooked.Id))!.LastCookedDate);
         db.RecipeVotes.Add(new RecipeVote { RecipeId = planned.Id, FamilyMemberId = app.DefaultFamilyMemberId, Vote = VoteType.Like });
@@ -120,8 +125,8 @@ public class MealOutcomePostgresTests : IAsyncLifetime, IDisposable
         var original = new Recipe { Id = Guid.NewGuid(), Name = "Wrong recorded meal", Ingredients = "[]", LastCookedDate = new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero) };
         var replacement = new Recipe { Id = Guid.NewGuid(), Name = "Actual meal", Ingredients = "[]" };
         db.Recipes.AddRange(original, replacement);
-        if (earlierExists) db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 5), RecipeId = original.Id, Status = CalendarEventStatus.Cooked });
-        db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 12), RecipeId = original.Id, Status = CalendarEventStatus.Cooked });
+        if (earlierExists) db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 5), Dishes = SupperDishTestHelpers.SingleDish(original.Id), Status = CalendarEventStatus.Cooked });
+        db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 12), Dishes = SupperDishTestHelpers.SingleDish(original.Id), Status = CalendarEventStatus.Cooked });
         await db.SaveChangesAsync();
 
         var deleted = await client.DeleteAsync("/api/schedule/day/2026-10-12/remove");
@@ -134,7 +139,7 @@ public class MealOutcomePostgresTests : IAsyncLifetime, IDisposable
             new { weekOffset = 0, dayIndex = 0, recipeId = replacement.Id })).EnsureSuccessStatusCode();
         (await client.PostAsJsonAsync("/api/schedule/day/2026-10-12/validate", new { status = 2, recipeId = replacement.Id })).EnsureSuccessStatusCode();
         db.ChangeTracker.Clear();
-        Assert.Equal(CalendarEventStatus.Cooked, (await db.CalendarEvents.SingleAsync(x => x.RecipeId == replacement.Id)).Status);
+        Assert.Equal(CalendarEventStatus.Cooked, (await db.CalendarEvents.SingleAsync(x => x.Dishes.Any(d => d.RecipeId == replacement.Id))).Status);
         Assert.Equal(new DateTimeOffset(2026, 10, 14, 12, 0, 0, TimeSpan.Zero), (await db.Recipes.FindAsync(replacement.Id))!.LastCookedDate);
         Assert.Equal(expected, (await db.Recipes.FindAsync(original.Id))!.LastCookedDate);
     }

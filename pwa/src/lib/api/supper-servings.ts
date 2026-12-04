@@ -1,12 +1,18 @@
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary';
 import { apiClient } from './api-client';
-import type { SupperPreparation, SupperServingsSave } from './generated/models';
+import type { DishPreparationDto, SupperPreparation, SupperServingsSave } from './generated/models';
 
 // Kiota's nullable object reader can produce an empty object for JSON null.
 export function normalizeSupperPreparation(
   preparation: SupperPreparation | null | undefined
 ): SupperPreparation | null {
+  return preparation?.preparedOn && preparation.preparedAtUtc ? preparation : null;
+}
+
+export function normalizeDishPreparationResult(
+  preparation: DishPreparationDto | null | undefined
+): DishPreparationDto | null {
   return preparation?.preparedOn && preparation.preparedAtUtc ? preparation : null;
 }
 
@@ -44,12 +50,23 @@ export async function prepareSupper(
     .byDate(DateOnly.parse(date)!)
     .prepare.post(body, noReplay);
   const outcome = result?.data;
+  const dishPreparation = normalizeDishPreparationResult(outcome?.dishPreparation);
+  const preparation = normalizeSupperPreparation(outcome?.preparation);
   if (
-    !outcome?.preparation ||
-    String(outcome.occurrenceId) !== String(body.expectedOccurrenceId) ||
-    String(outcome.recipeId) !== String(body.recipeId) ||
-    outcome.supperDate?.toString() !== date
+    (!dishPreparation && !preparation) ||
+    String(outcome?.occurrenceId) !== String(body.expectedOccurrenceId) ||
+    String(outcome?.recipeId) !== String(body.recipeId) ||
+    outcome?.supperDate?.toString() !== date
   )
     throw new Error('Preparation acknowledgement unavailable');
-  return outcome;
+  return {
+    ...outcome,
+    dishPreparation:
+      dishPreparation ??
+      (preparation
+        ? { preparedOn: preparation.preparedOn, preparedAtUtc: preparation.preparedAtUtc }
+        : undefined),
+    alreadyPrepared: Boolean(outcome.alreadyPrepared),
+    preparation,
+  };
 }

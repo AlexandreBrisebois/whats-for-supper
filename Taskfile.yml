@@ -495,6 +495,21 @@ tasks:
       - 'docker exec -it whats-for-supper-postgres psql -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}}'
 
   # ============================================================================
+  # DESIGN ITERATION
+  # ============================================================================
+
+  design:check:
+    desc: "🎨 Check design SVGs (tokens, type floor, banned copy) + OpenSpec strict"
+    cmds:
+      - python3 scripts/design/check_svgs.py {{.CLI_ARGS}}
+      - openspec validate hosting-occasion-voting --strict
+
+  design:render:
+    desc: "Render design SVGs to PNG slices (-- --refs adds reference boards, -- --out DIR)"
+    cmds:
+      - node scripts/design/render_svgs.cjs {{.CLI_ARGS}}
+
+  # ============================================================================
   # CODE QUALITY
   # ============================================================================
 

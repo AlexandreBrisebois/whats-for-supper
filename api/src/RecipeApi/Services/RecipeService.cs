@@ -51,7 +51,8 @@ public class RecipeService(
         images,
         orchestrator,
         logger,
-        recipesRoot);
+        recipesRoot,
+        projectionInvalidation.Calendar);
     private readonly RecipeMediaService _media = new(
         clock,
         db,

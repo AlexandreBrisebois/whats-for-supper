@@ -244,6 +244,11 @@ function RecipesContent() {
           );
         }}
         onReviewNonCookingSlot={(slot) => slotAssignment.reviewDetailTarget(slot)}
+        addOrReplace={slotAssignment.addOrReplace}
+        onCloseAddOrReplace={() => slotAssignment.setAddOrReplace(null)}
+        onConfirmAddDish={() => void slotAssignment.handleConfirmAddDish()}
+        onConfirmReplaceMeal={slotAssignment.handleConfirmReplaceMeal}
+        onOpenAddOrReplaceDay={(slot) => slotAssignment.reviewDetailTarget(slot)}
         detailRecipeId={planningTarget.detailRecipeId}
         detailSheetPlanningProps={slotAssignment.detailSheetPlanningProps}
         onCloseDetailSheet={slotAssignment.handleDetailSheetClose}

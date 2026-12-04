@@ -230,6 +230,63 @@ describe('PlanningPivotSheet', () => {
     expect(screen.getByText('Saturday, November 21')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('h-12', 'w-12');
   });
+
+  it('uses meal-level multi-dish copy and Clear <Day> meal (<n> dishes) in English and French', () => {
+    setLocale('en');
+    const enView = render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-11-21"
+        recipeName="Homemade Lasagna"
+        dishCount={3}
+        hasRecipe
+        onPlanLater={vi.fn()}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onRemoveRecipe={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Change supper plans')).toBeInTheDocument();
+    expect(screen.getByText('Choose how to replace or clear this meal')).toBeInTheDocument();
+    expect(screen.getByTestId('pivot-meal-context')).toHaveTextContent(
+      'Homemade Lasagna + 2 dishes'
+    );
+    expect(screen.getByTestId('pivot-remove-recipe')).toHaveTextContent(
+      "Clear Saturday's meal (3 dishes)"
+    );
+    enView.unmount();
+
+    setLocale('fr');
+    render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-11-21"
+        recipeName="Homemade Lasagna"
+        dishCount={3}
+        hasRecipe
+        onPlanLater={vi.fn()}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onRemoveRecipe={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Changer les plans du souper')).toBeInTheDocument();
+    expect(
+      screen.getByText('Choisissez comment remplacer ou effacer ce souper')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('pivot-meal-context')).toHaveTextContent(
+      'Homemade Lasagna + 2 plats'
+    );
+    expect(screen.getByTestId('pivot-remove-recipe')).toHaveTextContent(
+      'Effacer le souper de samedi (3 plats)'
+    );
+  });
 });
 
 // Run the real declaration/coordinator path rather than mocking the observation hook.

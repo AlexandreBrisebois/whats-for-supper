@@ -105,7 +105,7 @@ export function PlannerDayMealBody({
                   onViewRecipe(recipe.id);
                 }
               }}
-              className="flex flex-1 min-w-0 items-center text-left rounded-2xl px-1 py-0.5 active:bg-ochre/5 transition-colors"
+              className="flex min-h-12 flex-1 min-w-0 items-center text-left rounded-2xl px-1 py-0.5 active:bg-ochre/5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
               data-testid="edit-recipe-button"
             >
               <div className="flex w-full flex-col justify-center gap-0.5">
@@ -195,12 +195,17 @@ export function PlannerDayMealBody({
                 e.stopPropagation();
                 onPivot();
               }}
-              className="h-9 w-9 rounded-xl bg-ochre-50 text-sunlight-ink flex items-center justify-center active:scale-90 transition-transform"
+              className="flex min-h-12 min-w-12 items-center justify-center rounded-xl active:scale-90 transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
               data-testid="change-recipe-button"
               title={t('planner.choosePathTitle', 'Change this recipe')}
               aria-label={t('planner.choosePathTitle', 'Change this recipe')}
             >
-              <ArrowRightLeft size={18} />
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
+              >
+                <ArrowRightLeft size={18} />
+              </span>
             </motion.button>
           )}
           <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />

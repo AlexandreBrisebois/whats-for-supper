@@ -144,6 +144,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
                 }
                 imageUrl={currentRecipe.image || undefined}
                 ingredients={currentRecipe.ingredients || []}
+                dishes={plan.dishes}
                 ingredientContext={
                   calendar && occurrenceId
                     ? {
@@ -188,6 +189,11 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
         actionContext={recovery.actionContext}
         onCloseQuickFind={recovery.onCloseQuickFind}
         onSelectQuickFind={recovery.onSelectQuickFind}
+        addOrReplaceState={recovery.addOrReplaceState}
+        onConfirmAddDish={recovery.onConfirmAddDish}
+        onConfirmReplaceMeal={recovery.onConfirmReplaceMeal}
+        onOpenAddOrReplaceDay={recovery.onOpenAddOrReplaceDay}
+        onCloseAddOrReplace={recovery.onCloseAddOrReplace}
         dayChooserState={recovery.dayChooserState}
         onCloseDayChooser={recovery.onCloseDayChooser}
         onSelectDayChooserSlot={recovery.onSelectDayChooserSlot}

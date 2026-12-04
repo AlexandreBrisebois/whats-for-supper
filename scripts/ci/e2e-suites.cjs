@@ -3,16 +3,16 @@ const path = require('node:path');
 
 const suites = {
   tonight: [
-    'action-pivot', 'home-goto', 'home-race', 'home-recipe', 'cook-mode-steps',
+    'action-pivot', 'cooking-dishes', 'home-goto', 'home-race', 'home-recipe', 'cook-mode-steps',
     'cooking-instruction-recovery', 'cooking-step-scaling', 'meal-outcome-close', 'tomorrow-push',
     'tonight-replacement-recovery',
   ],
   planning: [
     'bilingual-grocery',
-    'deployment-calendar', 'grocery', 'grocery-recipe-sources', 'plan-later', 'planner', 'planner-full-cycle',
+    'deployment-calendar', 'grocery', 'grocery-recipe-sources', 'plan-later', 'planner', 'planner-dishes', 'planner-dishes-moves', 'planner-full-cycle',
     'planner-non-cooking-days', 'planner-reconciliation',
     'planner-smart-defaults-week-offset', 'planner-voting-identity', 'planner-portions-refinement',
-    'prepared-supper', 'supper-servings', 'supper-servings-context', 'supper-servings-movement',
+    'prepared-supper', 'role-smart-add-or-replace', 'supper-servings', 'supper-servings-context', 'supper-servings-movement',
   ],
   recipes: [
     'structured-package',

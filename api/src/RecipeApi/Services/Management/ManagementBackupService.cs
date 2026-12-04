@@ -17,6 +17,7 @@ internal sealed class ManagementBackupService(
     private string DataRoot => dataRoot.Root;
     private string RecipeImportReportsBackupPath => Path.Combine(DataRoot, "recipe-import-reports.json");
     private string GroceryExtrasBackupPath => Path.Combine(DataRoot, "grocery-extras.json");
+    private string SupperDishesBackupPath => Path.Combine(DataRoot, "supper-dishes.json");
 
     public async Task<object> BackupAsync(
         Func<CancellationToken, Task> exportSupperServingsAsync,
@@ -151,6 +152,18 @@ internal sealed class ManagementBackupService(
             logger.LogInformation("Backed up {Count} calendar events to {Path}", calendarEvents.Count, eventsPath);
         }
 
+        // 4a. Backup Supper Dishes
+        var supperDishes = (await db.SupperDishes
+                .AsNoTracking()
+                .OrderBy(d => d.OccurrenceId)
+                .ThenBy(d => d.Position)
+                .ThenBy(d => d.RecipeId)
+                .ToListAsync())
+            .Select(SupperDishBackupDto.FromEntity)
+            .ToList();
+        await ManagementSharedHelpers.WriteJsonAsync(SupperDishesBackupPath, supperDishes, CancellationToken.None);
+        logger.LogInformation("Backed up {Count} supper dishes to {Path}", supperDishes.Count, SupperDishesBackupPath);
+
         // 5. Backup Ingredient Categories
         var ingredientCategories = await db.IngredientCategories.AsNoTracking().ToListAsync();
         var categoriesPath = Path.Combine(DataRoot, "ingredient-categories.csv");
@@ -197,4 +210,21 @@ internal sealed class ManagementBackupService(
         logger.LogInformation("Backed up {Count} recipes", backedUpCount);
         return new { Message = $"Updated/Created {backedUpCount} metadata files. Weekly plans and calendar events also backed up.", FilesProcessed = backedUpCount };
     }
+}
+
+internal sealed record SupperDishBackupDto(
+    Guid OccurrenceId,
+    Guid RecipeId,
+    string Role,
+    short Position,
+    DateOnly? PreparedOn,
+    DateTimeOffset? PreparedAtUtc)
+{
+    public static SupperDishBackupDto FromEntity(SupperDish dish) => new(
+        dish.OccurrenceId,
+        dish.RecipeId,
+        dish.Role,
+        dish.Position,
+        dish.PreparedOn,
+        dish.PreparedAtUtc);
 }

@@ -258,13 +258,14 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var eventId = Guid.NewGuid();
         db.CalendarEvents.Add(new CalendarEvent
         {
-            Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Id = eventId,
             Date = date,
             MealSlot = 0,
-            Status = CalendarEventStatus.Planned
+            Status = CalendarEventStatus.Planned,
+            Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = recipeId, Role = "main", Position = 0 }]
         });
         await db.SaveChangesAsync();
     }

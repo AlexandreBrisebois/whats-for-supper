@@ -15,6 +15,8 @@ vi.mock('@/lib/api/planner', () => ({
 vi.mock('@/locales', () => ({
   getLocale: () => 'en',
   t: (_key: string, fallback: string) => fallback,
+  tWithVars: (_key: string, fallback: string, vars: Record<string, string | number>) =>
+    fallback.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? '')),
 }));
 
 import { PlanningDayChooser } from './PlanningDayChooser';
@@ -162,6 +164,133 @@ describe('PlanningDayChooser', () => {
       date: '2026-05-07',
       occurrenceId: null,
       plan: { kind: 'empty' },
+    });
+  });
+
+  it('shows multi-dish secondary text and Add or replace cue on editable meal days, but omits Add on past or fully prepared days', async () => {
+    mocks.getSchedule.mockResolvedValue({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-05-06',
+        capturedAtUtc: '2026-05-06T12:00:00Z',
+        currentWeekStartDate: '2026-05-04',
+        referenceWeekStartDate: '2026-05-04',
+        nextDayAtUtc: '2026-05-07T00:00:00Z',
+      },
+      days: [
+        // Monday (past meal day)
+        {
+          date: '2026-05-04',
+          status: 0,
+          occurrenceId: 'occ-past',
+          removalToken: 'tok-past',
+          plan: {
+            kind: 'meal',
+            dishes: [{ role: 'main', recipe: { id: 'r-past', name: 'Past Stew', image: '' } }],
+          },
+        },
+        // Tuesday (past cooked)
+        {
+          date: '2026-05-05',
+          status: 2,
+          occurrenceId: 'occ-past-cooked',
+          removalToken: 'tok-pc',
+          plan: {
+            kind: 'meal',
+            dishes: [{ role: 'main', recipe: { id: 'r-pc', name: 'Tacos', image: '' } }],
+          },
+        },
+        // Wednesday (today, editable single-dish meal)
+        {
+          date: '2026-05-06',
+          status: 0,
+          occurrenceId: 'occ-today',
+          removalToken: 'tok-today',
+          plan: {
+            kind: 'meal',
+            dishes: [{ role: 'main', recipe: { id: 'r-curry', name: 'Curry', image: '' } }],
+          },
+        },
+        // Thursday (future, fully prepared meal via status 2 / preparation)
+        {
+          date: '2026-05-07',
+          status: 2,
+          occurrenceId: 'occ-prep',
+          removalToken: 'tok-prep',
+          preparation: { preparedOn: '2026-05-06', preparedAtUtc: '2026-05-06T11:00:00Z' },
+          plan: {
+            kind: 'meal',
+            dishes: [{ role: 'main', recipe: { id: 'r-prep', name: 'Baked Ziti', image: '' } }],
+          },
+        },
+        // Friday (future, empty)
+        {
+          date: '2026-05-08',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        // Saturday (future, multi-dish editable meal)
+        {
+          date: '2026-05-09',
+          status: 0,
+          occurrenceId: 'occ-sat',
+          removalToken: 'tok-sat',
+          plan: {
+            kind: 'meal',
+            dishes: [
+              { role: 'main', recipe: { id: 'r-lasagna', name: 'Lasagna', image: '' } },
+              { role: 'side', recipe: { id: 'r-salad', name: 'Caesar Salad', image: '' } },
+            ],
+          },
+        },
+        // Sunday (future, empty)
+        {
+          date: '2026-05-10',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+      ],
+    });
+
+    const selected: PlannerSlot[] = [];
+    render(
+      <PlanningDayChooser
+        reference="2026-05-04"
+        weekOffset={0}
+        onSelect={(slot) => selected.push(slot)}
+        onClose={vi.fn()}
+      />
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('planning-day-5')).toHaveTextContent('Lasagna · with Caesar Salad')
+    );
+
+    // Editable current/future meal rows show "Add or replace"
+    expect(screen.getByTestId('planning-day-2')).toHaveTextContent('Add or replace');
+    expect(screen.getByTestId('planning-day-5')).toHaveTextContent('Add or replace');
+
+    // Past meal row and upcoming fully prepared meal row do NOT offer Add
+    expect(screen.getByTestId('planning-day-0')).not.toHaveTextContent(/Add or replace|\bAdd\b/);
+    expect(screen.getByTestId('planning-day-1')).not.toHaveTextContent(/Add or replace|\bAdd\b/);
+    expect(screen.getByTestId('planning-day-3')).not.toHaveTextContent(/Add or replace|\bAdd\b/);
+
+    // Selecting Saturday passes isPast: false and full dishes
+    fireEvent.click(screen.getByTestId('planning-day-5'));
+    expect(selected[0]).toMatchObject({
+      date: '2026-05-09',
+      isPast: false,
+      occurrenceId: 'occ-sat',
+    });
+    // Selecting Monday passes isPast: true
+    fireEvent.click(screen.getByTestId('planning-day-0'));
+    expect(selected[1]).toMatchObject({
+      date: '2026-05-04',
+      isPast: true,
     });
   });
 });

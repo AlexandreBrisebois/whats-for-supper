@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Let households host a single-evening supper vote for a specific date. The host builds a recipe shortlist from scratch, chooses which household members take part, and shares a personal link with each guest. Guests vote Like/Pass without anyone seeing their picks, can check ingredients, can tell the hosts what they can't eat, can pass the phone to another guest or a plus-one, and see a read-only "Menu's in!" Menu Reveal once the household picks the dish. A hosting day stays on its date unless someone deliberately chooses a new one. Guest links expire after supper and never grant household access.
+Let households host a single-evening supper vote for a specific date. The host builds a recipe shortlist from scratch, chooses which household members take part, and shares a personal link with each guest. Guests vote Like/Pass without anyone seeing their picks, can check ingredients, can share their dietary restrictions with the hosts, can pass the phone to another guest or a plus-one, and see a read-only "Menu's in!" Menu Reveal once the household picks the dish. A hosting day stays on its date unless someone deliberately chooses a new one. Guest links expire after supper and never grant household access.
 
 Design references use panel IDs from two files: `host §` means `docs/design/visual-language/designs/hosting-occasion-voting-suite.svg`, and `guest §` means `docs/design/visual-language/designs/hosting-occasion-voting-guest-suite.svg`. The end-to-end journeys are in `docs/design/visual-language/designs/hosting-occasion-voting-journeys.svg`.
 
@@ -12,7 +12,7 @@ OCCASION LIFECYCLE
 
   [create] --> OPEN --(pick winner)--> CHOSEN ("Menu's in!")
                 |                        |
-                |                        +-- guests, links, portions, food needs stay live
+                |                        +-- guests, links, portions, dietary restrictions stay live
                 |                        +-- shortlist and votes locked; no reopen
                 |                        +-- wrong dish: Change dish (same date)
                 |
@@ -41,8 +41,7 @@ Terms used below:
 - **Borrowed turn**: another guest voting on the link owner's device after Pass the phone.
 - **Voted** (participant status): the participant has a Like or Pass recorded for every current shortlist dish. **Opened**: the guest has opened their link at least once but is not Voted. **Not yet**: neither.
 - **Guest name rule**: a trimmed display name of 1–60 Unicode scalar values that is unique, case-insensitively, among the occasion's active participants.
-- **Food needs**: an optional free-text note of at most 200 Unicode scalar values in which one participant says what they can't eat for this occasion. The app shows it as written and does not interpret it.
-- **Table needs**: the food needs of the occasion's active participants.
+- **Dietary restrictions**: an optional free-text note of at most 200 Unicode scalar values in which one participant shares their dietary restrictions for this occasion. The app shows it as written and does not interpret it.
 
 ## ADDED Requirements
 
@@ -65,7 +64,7 @@ Design: host §1A, host §2A.
 
 ### Requirement: Keep the Setup sheet free of invite links
 
-The Setup sheet SHALL collect the title, shortlist, household participation, guest names and food needs, and SHALL NOT offer invite links. Guest rows in Setup SHALL show the guest's name, their food needs and a remove control only. Saving Setup SHALL open the Overview, which owns all invite actions.
+The Setup sheet SHALL collect the title, household participation, guest names and dietary restrictions, list the chosen dishes with `+ Add dishes`, and SHALL NOT offer invite links. Guest rows in Setup SHALL show the guest's name, their dietary restrictions and a remove control only. Saving Setup SHALL open the Overview, which owns all invite actions.
 
 Design: host §2A.
 
@@ -85,46 +84,67 @@ Hosting occasions SHALL NOT read or change the household's weekly voting round, 
 
 ### Requirement: Build the candidate shortlist from scratch
 
-An occasion SHALL start with an empty shortlist. While Open, members SHALL add ready, undeleted household recipes through a dedicated picker with search and `All`/`Favorites` filters, and remove dishes. There is no maximum. The shortlist keeps the order dishes were added. Removing a dish with votes SHALL first confirm how many votes will be cleared, then delete only that dish's occasion votes.
+An occasion SHALL start with an empty shortlist. While Open, `+ Add dishes` in Setup and under the Overview's tally SHALL open the Recipes page in hosting mode, with no separate picker. In Setup it SHALL first save the occasion under `Save occasion`'s title rules. There is no maximum, and the shortlist keeps the order dishes were added. Removing a dish with votes SHALL first confirm how many votes will be cleared, then delete only that dish's votes.
 
-Design: host §2B.
+Design: host §2A, host §2B, host §3A.
 
 #### Scenario: Add recipes to an empty shortlist
 
-- **WHEN** a member searches and adds three ready recipes to `Grandma's Birthday`
-- **THEN** the shortlist contains exactly those three recipes in the order added
+- **WHEN** a member taps `+ Add dishes`, opens three ready recipes on the Recipes page and taps `Add to Grandma's Birthday` on each
+- **THEN** the shortlist contains exactly those three recipes in the order added and the banner reads `3 added`
 
-#### Scenario: Picker has no matching recipes
+#### Scenario: Add dishes from Setup saves the occasion first
 
-- **WHEN** a member's search matches no ready recipe
-- **THEN** the picker shows `No ready recipes match` with a `Clear search` action
+- **WHEN** a member enters `Grandma's Birthday` in Setup and taps `+ Add dishes` before saving
+- **THEN** the occasion is created with the entered values, the Recipes page opens in hosting mode, and `Done` opens the Overview
 
-#### Scenario: Household has fewer than 2 ready recipes
+#### Scenario: Add dishes with a blank title
 
-- **WHEN** the household has fewer than 2 ready recipes and a member opens the picker
-- **THEN** the picker shows `You need at least 2 planning-ready recipes to start a hosting vote.` with `Browse recipes`
+- **WHEN** a member taps `+ Add dishes` in Setup with a blank title
+- **THEN** nothing is saved, the Recipes page does not open, and the inline message reads `Enter a title (1-80 characters)`
 
 #### Scenario: Remove a dish that has votes
 
-- **WHEN** a member removes `Lemon Berry Tart`, which has 3 votes
+- **WHEN** a member taps `Remove` on `Lemon Berry Tart`, which has 3 votes, in recipe detail
 - **THEN** a confirmation reads `Remove Lemon Berry Tart? 3 votes on it will be cleared.`
 - **AND** confirming removes the dish and its 3 votes, leaves votes on other dishes intact, and guests no longer see that dish
 
 #### Scenario: Shortlist is locked once the winner is chosen
 
 - **WHEN** an occasion is Chosen
-- **THEN** the shortlist cannot be changed and Setup shows it read-only
+- **THEN** the shortlist cannot be changed, `+ Add dishes` is not offered, and Setup shows the dishes read-only
+
+### Requirement: Choose dishes on the Recipes page in hosting mode
+
+In hosting mode the Recipes page SHALL keep its usual search, filters, Discovery and views, and SHALL add a banner `Dishes for <Title> · <Day, Mon D> · <n> added` with `Done`, which returns to the Overview, an `Added · <n>` filter showing only the shortlist, and an `Added` tag on shortlisted recipes. Recipe detail SHALL offer `Add to <Title>` for a ready, undeleted recipe, `Added` with `Remove` for a shortlisted one, and `Not ready yet` for any other recipe.
+
+Design: host §2B.
+
+#### Scenario: Shortlisted recipes are marked
+
+- **WHEN** `Homemade Lasagna` is on the shortlist and a member taps `Added · 1`
+- **THEN** only `Homemade Lasagna` is listed, tagged `Added`, and its detail offers `Added` with `Remove`
+
+#### Scenario: Household has fewer than 2 ready recipes
+
+- **WHEN** the household has fewer than 2 ready recipes and a member opens the Recipes page in hosting mode
+- **THEN** the banner shows `You need at least 2 planning-ready recipes to start a hosting vote.` and `Done` stays available
+
+#### Scenario: Menu set while adding dishes
+
+- **WHEN** another member sets the menu or cancels the occasion while a member is adding dishes on the Recipes page
+- **THEN** the banner explains that the dishes for `<Title>` are locked, `Add to <Title>` is no longer offered, and `Done` returns to the Overview
 
 ### Requirement: Allow sharing only when there is a real choice
 
-Invite actions SHALL be enabled only while the occasion's shortlist has 2 or more dishes. With fewer than 2 dishes, the Overview SHALL show invite actions disabled with the hint `Add at least 2 dishes to share invites`. Links already shared stay valid if the shortlist later drops below 2; a guest whose ballot has no dishes sees the empty-shortlist state.
+Invite actions SHALL be enabled only while the occasion's shortlist has 2 or more dishes. With fewer than 2 dishes, the Overview SHALL show invite actions disabled alongside the hint `Add at least 2 dishes to share invites` and a direct `+ Add dishes` action that opens the Recipes page in hosting mode. Links already shared stay valid if the shortlist later drops below 2; a guest whose ballot has no dishes sees the empty-shortlist state.
 
 Design: host §3A, guest §1B.
 
 #### Scenario: One dish is not enough to share
 
 - **WHEN** an Open occasion has exactly 1 dish
-- **THEN** every `Invite link` action in the Overview is disabled and the hint `Add at least 2 dishes to share invites` is shown
+- **THEN** every `Invite link` action in the Overview is disabled, the hint `Add at least 2 dishes to share invites` is shown alongside `+ Add dishes`, and activating `+ Add dishes` opens the Recipes page in hosting mode
 
 #### Scenario: Two dishes enable sharing
 
@@ -133,7 +153,7 @@ Design: host §3A, guest §1B.
 
 ### Requirement: Manage household participation and named guests
 
-On creation, every household member SHALL be included and togglable without changing household membership. Members SHALL be able to add guests (guest name rule, no limit) and remove them while Open or Chosen. Removing a guest SHALL revoke their link immediately and drop their votes and food needs. A member added to the household later SHALL NOT join existing occasions automatically.
+On creation, every household member SHALL be included and togglable without changing household membership. Members SHALL be able to add guests (guest name rule, no limit) and remove them while Open or Chosen. Removing a guest SHALL revoke their link immediately and drop their votes and dietary restrictions. A member added to the household later SHALL NOT join existing occasions automatically.
 
 Design: host §2A, host §3A, host §3D.
 
@@ -180,7 +200,7 @@ Design: host §2C.
 
 ### Requirement: Add brought-back guests as new invitations without a contact list
 
-Each brought-back name SHALL become a new external guest with a new link and the food needs remembered with that name; links from past occasions SHALL stay expired. The app SHALL NOT keep a contact list separate from past occasions.
+Each brought-back name SHALL become a new external guest with a new link and the dietary restrictions remembered with that name; links from past occasions SHALL stay expired. The app SHALL NOT keep a contact list separate from past occasions.
 
 Design: host §2C.
 
@@ -191,14 +211,14 @@ Design: host §2C.
 
 ### Requirement: Forget a past guest
 
-The past-supper tick list SHALL offer `Forget <Name>` for each name. Forgetting SHALL stop offering that name from every past occasion and clear the food needs remembered with it, without changing any active occasion.
+The past-supper tick list SHALL offer `Forget <Name>` for each name. Forgetting SHALL stop offering that name from every past occasion and clear the dietary restrictions remembered with it, without changing any active occasion.
 
 Design: host §2C.
 
 #### Scenario: Forget a name
 
 - **WHEN** a member chooses `Forget Uncle Sam`
-- **THEN** `Uncle Sam` no longer appears when bringing back guests from any past supper, and his remembered food needs are cleared
+- **THEN** `Uncle Sam` no longer appears when bringing back guests from any past supper, and his remembered dietary restrictions are cleared
 
 ### Requirement: Show an anonymous vote tally in the Overview
 
@@ -280,14 +300,14 @@ Design: guest §1A.
 
 ### Requirement: Welcome a guest once before the ballot
 
-On a guest's first visit while the occasion is Open, the page SHALL show a welcome card: `You're invited`, the occasion title and date, `Hi <Guest>!`, the number of dishes to vote on, `Only you see your picks.`, the optional `Anything you can't eat?` field, and `Start voting`. The welcome card SHALL be skipped once the guest has voted on at least one dish, and SHALL NOT list other guests.
+On a guest's first visit while the occasion is Open, the page SHALL show a welcome card: `Hi <Guest>!`, the occasion title and date, `<n> dishes · only you see your picks`, and `Start voting`. It SHALL NOT ask for anything before voting. The welcome card SHALL be skipped once the guest has voted on at least one dish, and SHALL NOT list other guests.
 
 Design: guest §1A.
 
 #### Scenario: First visit shows the welcome card
 
 - **WHEN** `Grandma` opens her link for the first time
-- **THEN** she sees the welcome card for `Grandma's Birthday` with `3 dishes to vote on` and `Start voting`
+- **THEN** she sees the welcome card for `Grandma's Birthday` with `3 dishes · only you see your picks` and `Start voting`
 
 #### Scenario: Returning mid-ballot skips the welcome
 
@@ -305,16 +325,21 @@ Design: guest §1B.
 - **WHEN** the guest ballot request fails with a network error
 - **THEN** the error card with `Try again` is shown and retrying reloads the ballot
 
-### Requirement: Present blind Like/Pass ballots with an ingredient peek
+### Requirement: Present blind Like/Pass ballots as Discovery voting cards
 
-An Open guest ballot SHALL present dishes one at a time with `Like` and `Pass`, the dish photo (or the existing recipe image fallback), title, description, `Ready in` time, the position (`1 of 3`), and an expandable read-only `Ingredients` list of the recipe's own ingredient lines. It SHALL NOT expose household notes, ratings, instructions, other participants' food needs, or anyone else's votes or counts.
+An Open guest ballot SHALL work like a Discovery Pass the phone turn: a card stack, one dish at a time, with swipe right or ♥ for `Like`, swipe left or ✕ for `Pass`, and no other controls. Each card SHALL show the photo (or image fallback), title, description and `Ready in`, with `<k> of <n>` above and the occasion and date below the ✕ and ♥ buttons. The ballot SHALL NOT show ingredients, notes, ratings, instructions, others' dietary restrictions, or anyone's votes or counts.
 
 Design: guest §1C.
 
-#### Scenario: Guest votes blind with ingredient check
+#### Scenario: Guest swipes blind
 
-- **WHEN** `Grandma` expands `Ingredients` on `Homemade Lasagna` and taps `Like`
-- **THEN** she sees the ingredient lines without notes or ratings, sees no counts from others, and the next dish appears
+- **WHEN** `Grandma` swipes `Homemade Lasagna` to the right
+- **THEN** a Like is recorded, she sees no counts from others, and the next dish appears with `2 of 3` above it and `Grandma's Birthday · Sat, Dec 19` under the buttons
+
+#### Scenario: Guest votes without swiping
+
+- **WHEN** `Grandma` taps the ✕ button on `Herb Roast Chicken`
+- **THEN** a Pass is recorded and the next dish appears
 
 ### Requirement: Make guest votes idempotent and editable until the menu is set
 
@@ -334,7 +359,7 @@ Design: guest §2A, guest §2B.
 
 ### Requirement: Save guest actions without interrupting voting
 
-Like and Pass SHALL advance to the next dish immediately while the vote saves in the background. Votes, food needs and plus-ones SHALL be applied one at a time per occasion, never overwrite another participant's data, and be retried quietly until saved. Only after saving has failed for a while SHALL the page show `Saving your picks… we'll keep trying`. A guest SHALL never be asked to resolve a conflict.
+Like and Pass SHALL advance to the next dish immediately while the vote saves in the background. Votes, dietary restrictions and plus-ones SHALL be applied one at a time per occasion, never overwrite another participant's data, and be retried quietly until saved. Only after saving has failed for a while SHALL the page show `Saving your picks… we'll keep trying`. A guest SHALL never be asked to resolve a conflict.
 
 Design: guest §1C, guest §2A.
 
@@ -355,9 +380,14 @@ Design: guest §1C, guest §2A.
 
 ### Requirement: Wrap up the ballot and offer review
 
-After a guest has voted on every dish, the page SHALL show `Thanks, <Guest>!`, `You liked <n> of <m> dishes. You can update your picks anytime until the menu is set.`, `Review & edit my votes`, their food needs line, and a `Pass the phone` card (`Anyone else at the table?`). The review list SHALL show each dish with pressed-state `Like`/`Pass` toggles and `Done`.
+After a guest has voted on every dish, the page SHALL show `Thanks, <Guest>!`, `The hosts will pick the menu. Check back on this link to see it.`, `Review & edit my votes`, the dietary restrictions prompt or line, and `Pass the phone`. The review list SHALL show each dish with pressed-state `Like`/`Pass` toggles, a `View ingredients` / `Hide ingredients` disclosure of the recipe's own ingredient lines, and `Done`.
 
 Design: guest §2A, guest §2B.
+
+#### Scenario: Check ingredients from the review list
+
+- **WHEN** `Grandma` taps `View ingredients` on `Homemade Lasagna` in the review list
+- **THEN** she sees the recipe's ingredient lines without notes or ratings
 
 #### Scenario: Change a vote from the review list
 
@@ -388,19 +418,14 @@ Design: guest §3A.
 
 ### Requirement: Hand off behind a curtain and return to the link owner
 
-Choosing a guest SHALL show a full-screen curtain `Hand the phone to <Name>` hiding the previous picks, with `Let's vote, <Name>!` and `Cancel`. A borrowed turn SHALL show `<Name>'s turn · ← Back to <Owner>`, SHALL only cast that guest's votes, and SHALL NOT review votes, pass the phone or add plus-ones. The URL SHALL keep the owner's token; the borrowed turn SHALL live in page memory only and end after 30 minutes.
+Choosing a guest SHALL show a full-screen curtain `Hand the phone to <Name>` hiding the previous picks, with `Let's go, <Name>!` and `Cancel`, as in the Discovery kids' turn. A borrowed turn SHALL show the dock `<Name>'s turn · ← Back to <Owner>`, SHALL only cast that guest's votes, and SHALL NOT review votes, pass the phone or add plus-ones. The URL SHALL keep the owner's token; the borrowed turn SHALL live in page memory only and end after 30 minutes.
 
 Design: guest §3B, guest §3C.
 
 #### Scenario: Hand the phone to another invited guest
 
-- **WHEN** `Grandma` finishes, taps `Pass the phone`, chooses `Grandpa` and taps `Let's vote, Grandpa!`
+- **WHEN** `Grandma` finishes, taps `Pass the phone`, chooses `Grandpa` and taps `Let's go, Grandpa!`
 - **THEN** `Grandpa`'s blind ballot opens on the same page and the dock reads `Grandpa's turn · ← Back to Grandma`
-
-#### Scenario: Return to the link owner
-
-- **WHEN** `Grandpa` finishes, or someone taps `← Back to Grandma`
-- **THEN** the page returns directly to `Grandma`'s wrap-up and `Grandpa`'s picks are hidden
 
 #### Scenario: Reload during a handoff
 
@@ -415,11 +440,27 @@ Design: guest §3B, guest §3C.
 #### Scenario: Handoff fails
 
 - **WHEN** switching to `Grandpa` fails
-- **THEN** the curtain shows `Couldn't switch right now — tap Let's vote to try again` and `Grandma` stays the active voter
+- **THEN** the curtain shows `Couldn't switch to Grandpa just now. Grandma is still selected.` with `Try again`, and `Grandma` stays the active voter
+
+### Requirement: End a borrowed turn as in the Discovery kids' turn
+
+After the last dish, a borrowed turn SHALL show `Nice picks, <Name>!` with only the dock. Tapping `← Back to <Owner>` earlier SHALL ask `Return to <Owner>?` (`<Name>'s votes so far are saved.`) with `Back to <Owner>` and `Keep voting`. Returning SHALL show the owner's wrap-up with the toast `Welcome back, <Owner> — <Name>'s votes are saved.`
+
+Design: guest §3C.
+
+#### Scenario: Return to the link owner after a finished turn
+
+- **WHEN** `Grandpa` votes on the last dish, sees `Nice picks, Grandpa!` and taps `← Back to Grandma`
+- **THEN** the page shows `Grandma`'s wrap-up with `Welcome back, Grandma — Grandpa's votes are saved.` and `Grandpa`'s picks are hidden
+
+#### Scenario: Leave a borrowed turn early
+
+- **WHEN** someone taps `← Back to Grandma` before `Grandpa` has voted on every dish
+- **THEN** the page asks `Return to Grandma?` with `Back to Grandma` and `Keep voting`; choosing `Back to Grandma` returns to `Grandma`'s wrap-up and keeps `Grandpa`'s submitted votes
 
 ### Requirement: Add a plus-one from a guest's phone
 
-The chooser SHALL offer `Add a plus-one` with a name field (guest name rule), the optional `Anything you can't eat?` field and `Add & pass phone to <Name>`. There is no limit on plus-ones. A created plus-one SHALL be added to the guests (tagged `+1 via <Owner>`), counted in headcount, given their own link (shared only by the household), and shown the curtain and then their blind ballot.
+The chooser SHALL offer `Add a plus-one` with a name field (guest name rule), the optional `Any dietary restrictions?` field and `Add & pass phone to <Name>`. There is no limit on plus-ones. A created plus-one SHALL be added to the guests (tagged `+1 via <Owner>`), counted in headcount, given their own link (shared only by the household), and shown the curtain and then their blind ballot.
 
 Design: guest §3A, host §3A.
 
@@ -446,7 +487,7 @@ Design: guest §3A.
 
 ### Requirement: Let included household members vote in the app
 
-Included household members SHALL vote Like/Pass inside the authenticated app as their active member, with the same ballot and review behavior as guests, through `Cast your vote` in the Overview. With no active member selected, `Cast your vote` SHALL first ask who is voting among included members who haven't voted, choosing automatically when only one remains. Finishing SHALL return to the Overview.
+Included household members SHALL vote Like/Pass inside the authenticated app as their active member, with the same ballot and review behavior as guests, through `Cast your vote` in the Overview. The line above the card SHALL read `Voting as <Name> · <k> of <n>`. With no active member selected, `Cast your vote` SHALL first ask who is voting among included members who haven't voted, choosing automatically when only one remains. Finishing SHALL return to the Overview.
 
 Design: host §3B.
 
@@ -494,7 +535,7 @@ Design: host §3C.
 
 ### Requirement: Keep guests, links and portions live after the winner is chosen
 
-A Chosen occasion SHALL keep its title, guest list, invite links, food needs, headcount and portions sync, and SHALL NOT return to Open. Its tally SHALL be read-only. The Overview SHALL keep `Edit`, which opens Setup with the shortlist read-only and title, household toggles, guests and food needs editable, and `Add a late guest`.
+A Chosen occasion SHALL keep its title, guest list, invite links, dietary restrictions, headcount and portions sync, and SHALL NOT return to Open. Its tally SHALL be read-only. The Overview SHALL keep `Edit`, which opens Setup with the shortlist read-only and title, household toggles, guests and dietary restrictions editable, and an inline `Add a late guest` form accepting the guest's name and optional dietary restrictions.
 
 Design: host §3D.
 
@@ -505,12 +546,12 @@ Design: host §3D.
 
 #### Scenario: Add a late guest after the winner is chosen
 
-- **WHEN** a member adds guest `Aunt May` to a Chosen occasion
-- **THEN** `Aunt May` is added, counted in headcount, and her link opens the Menu Reveal
+- **WHEN** a member adds guest `Aunt May` with optional dietary restrictions `no dairy` via `Add a late guest` on a Chosen occasion
+- **THEN** `Aunt May` is added with `no dairy` in `Dietary restrictions`, counted in headcount, and her link opens the Menu Reveal
 
 ### Requirement: Show the Menu's in Menu Reveal to guests
 
-When the occasion is Chosen and the guest link is active, the guest page SHALL show the Menu Reveal: `Menu's in!`, the occasion title, `We're having <Recipe>!`, the dish photo, the date, `Voting is closed. See you at supper!`, a read-only `Ingredients` list of the recipe's own ingredient lines, and `Valid until <Day Mon D> ends`. The dish shown SHALL be the hosting day's headline dish. Other dishes SHALL follow under `Also on the table` with photo, title and `Ingredients`.
+When the occasion is Chosen and the guest link is active, the guest page SHALL show the Menu Reveal as a photo-led card: the dish photo with a `Menu's in!` label on it, `We're having <Recipe>!`, the occasion title, the date, `See you at supper!`, `View ingredients`, and, below the card, the link owner's editable dietary restrictions row. It SHALL show the headline dish only; other dishes on the hosting day are not listed.
 
 Design: guest §4A.
 
@@ -527,11 +568,11 @@ Design: guest §4A.
 #### Scenario: Hosts add a side and a dessert
 
 - **WHEN** the hosts add `Caesar Salad` and `Tiramisu` to the Chosen hosting day
-- **THEN** guests' Menu Reveal shows `Homemade Lasagna` first and lists `Caesar Salad` and `Tiramisu` under `Also on the table`
+- **THEN** guests' Menu Reveal still shows only `Homemade Lasagna`, and the sides stay on the Planner and the grocery list
 
 ### Requirement: Find a new date for an occasion
 
-`Find a new date` (Overview, hosting-day pivot, Home) SHALL open a picker of non-past dates showing what each holds; another occasion's date SHALL NOT be selectable. A date with a recipe or non-cooking plan SHALL first ask what happens to that supper using the existing displaced-supper choices; cancelling changes nothing. Votes, guests, food needs, portions, dishes and expiry SHALL move in one commit.
+`Find a new date` (Overview, hosting-day pivot, Home) SHALL open a picker of non-past dates showing what each holds; another occasion's date SHALL NOT be selectable. A date with a recipe or non-cooking plan SHALL first ask what happens to that supper using the existing displaced-supper choices; cancelling changes nothing. Votes, guests, dietary restrictions, portions, dishes and expiry SHALL move in one commit.
 
 Design: host §4B, guest §4A.
 
@@ -568,14 +609,14 @@ Design: host §4B.
 
 ### Requirement: Tell guests when the date changed
 
-Each guest SHALL keep the date their link was first shared or opened for, recorded once. When the occasion's date differs from it, the welcome card, ballot header and Menu Reveal SHALL show `Date changed · now <Day Mon D>`. Moving the date before a guest's link was shared or opened SHALL NOT show the note to that guest.
+Each guest SHALL keep the date their link was first shared or opened for, recorded once. When the occasion's date differs from it, the welcome card, the ballot's occasion line and the Menu Reveal SHALL show `Date changed` next to the new date. Moving the date before a guest's link was shared or opened SHALL NOT show the note to that guest.
 
 Design: guest §1A, guest §4A.
 
 #### Scenario: Guests see the date change
 
 - **WHEN** `Grandma`, whose link was opened for Dec 19, opens it after the occasion moved to Dec 26
-- **THEN** she sees `Date changed · now Sat, Dec 26`
+- **THEN** she sees `Date changed` next to `Sat, Dec 26`
 
 #### Scenario: Moved before sharing
 
@@ -616,7 +657,7 @@ Design: host §4C.
 
 ### Requirement: Expire guest links after supper or revocation
 
-Guest links SHALL expire once deployment-local today is after the supper date, and immediately when the guest is removed or the occasion is cancelled. Expired links SHALL accept no votes, food needs or plus-ones and SHALL NOT redirect to `/welcome`.
+Guest links SHALL expire once deployment-local today is after the supper date, and immediately when the guest is removed or the occasion is cancelled. Expired links SHALL accept no votes, dietary restrictions or plus-ones and SHALL NOT redirect to `/welcome`.
 
 Design: guest §4B.
 
@@ -680,73 +721,78 @@ When deleting a recipe is refused because it is assigned to an upcoming hosting 
 - **WHEN** a member deletes `Caesar Salad`, added as a side to Chosen `Grandma's Birthday` on Sat Dec 19
 - **THEN** the deletion is refused with `Used for Grandma's Birthday on Sat, Dec 19 — remove it in Planner first.`
 
-### Requirement: Let guests tell the hosts what they can't eat
+### Requirement: Let guests tell the hosts their dietary restrictions
 
-The welcome card SHALL include an optional `Anything you can't eat?` text field with the line `Only the hosts see this.` Voting SHALL NOT require it. The link owner SHALL be able to add or change it from the wrap-up (`Food needs: <text> · Edit`, or `Add food needs`) until the supper date passes. Saving SHALL replace that participant's food needs for this occasion.
+Until the link owner has recorded dietary restrictions, the wrap-up SHALL ask `Any dietary restrictions?` with an optional field and `Only the hosts see this.` Voting SHALL NOT wait for it. The link owner SHALL be able to change them from the wrap-up and the Menu Reveal (`Dietary restrictions: <text> · Edit`, or `Add dietary restrictions`) until the supper date passes. Saving SHALL replace that participant's dietary restrictions for this occasion.
 
-Design: guest §1A, guest §2A (food-needs field to be added).
+Design: guest §2A, guest §4A.
 
-#### Scenario: Guest records an allergy before voting
+#### Scenario: Guest records an allergy after voting
 
-- **WHEN** `Grandma` types `no peanuts, easy on the spice` and taps `Start voting`
-- **THEN** her food needs are saved for `Grandma's Birthday` and her ballot opens at the first dish
+- **WHEN** `Grandma` finishes her ballot, types `no peanuts, easy on the spice` under `Any dietary restrictions?` on the wrap-up and saves
+- **THEN** her dietary restrictions are saved for `Grandma's Birthday` and the wrap-up shows `Dietary restrictions: no peanuts, easy on the spice · Edit`
 
-#### Scenario: Guest skips food needs
+#### Scenario: Voting never waits for dietary restrictions
 
-- **WHEN** `Grandpa` taps `Start voting` with the field empty
-- **THEN** his ballot opens and his food needs stay empty
+- **WHEN** `Grandpa` opens his link and taps `Start voting`
+- **THEN** his ballot opens without asking about dietary restrictions, and they stay empty until he adds some
 
-#### Scenario: Guest changes food needs after voting
+#### Scenario: Guest changes dietary restrictions after voting
 
-- **WHEN** `Grandma` taps `Edit` next to her food needs on the wrap-up and adds `no sesame`
-- **THEN** her food needs are updated and the Overview shows the new text live
+- **WHEN** `Grandma` taps `Edit` next to her dietary restrictions on the wrap-up and adds `no sesame`
+- **THEN** her dietary restrictions are updated and the Overview shows the new text live
 
-### Requirement: Collect food needs during a borrowed turn without exposing them
+#### Scenario: Late guest adds dietary restrictions on Menu Reveal
 
-During a borrowed turn, a guest with no recorded food needs SHALL be offered the optional field before their first dish. A guest whose food needs are already recorded SHALL see neither their text nor an edit control on the borrowed device.
+- **WHEN** late guest `Aunt May` opens her Menu Reveal link before the supper date passes, taps `Add dietary restrictions`, enters `no shellfish`, and saves
+- **THEN** her dietary restrictions are saved and shown in the Overview under `Dietary restrictions`
+
+### Requirement: Collect dietary restrictions during a borrowed turn without exposing them
+
+During a borrowed turn, a guest with no recorded dietary restrictions SHALL be offered the optional field before their first dish. A guest whose dietary restrictions are already recorded SHALL see neither their text nor an edit control on the borrowed device.
 
 Design: guest §3B.
 
-#### Scenario: Borrowed device cannot read another guest's needs
+#### Scenario: Borrowed device cannot read another guest's restrictions
 
 - **WHEN** `Grandpa`, who recorded `shellfish` on his own phone, takes a borrowed turn on `Grandma`'s phone
-- **THEN** no food-needs text or edit control is shown for `Grandpa`, and he votes as usual
+- **THEN** no dietary-restrictions text or edit control is shown for `Grandpa`, and he votes as usual
 
-### Requirement: Record household participants' food needs in Setup
+### Requirement: Record household participants' dietary restrictions in Setup
 
-Each included household member's row in Setup SHALL offer the same optional field. A household member's or brought-back guest's food needs SHALL be prefilled from their most recent other occasion and labelled `From <Title>`; members SHALL be able to change or clear them before saving. The app SHALL NOT keep food needs outside occasion participants.
+Each included household member's row in Setup SHALL offer the same optional field. A household member's or brought-back guest's dietary restrictions SHALL be prefilled from their most recent other occasion and labelled `From <Title>`; members SHALL be able to change or clear them before saving. The app SHALL NOT keep dietary restrictions outside occasion participants.
 
-Design: host §2A, host §2C (food-needs field to be added).
+Design: host §2A, host §2C.
 
 #### Scenario: Remembered from the last supper
 
 - **WHEN** a member creates a new occasion and `Sam` wrote `no dairy` for `Christmas Eve`
 - **THEN** `Sam`'s Setup row shows `no dairy · From Christmas Eve`, and saving keeps it for the new occasion
 
-#### Scenario: Brought-back guest keeps their needs
+#### Scenario: Brought-back guest keeps their restrictions
 
 - **WHEN** a member brings back `Grandma` from `Grandma's Birthday`, where she wrote `no peanuts`
-- **THEN** the new `Grandma` guest starts with `no peanuts`, prefilled on her welcome card for her to confirm or change
+- **THEN** the new `Grandma` guest starts with `no peanuts`, shown on her wrap-up as `Dietary restrictions: no peanuts · Edit` for her to confirm or change
 
-### Requirement: Show the table's food needs in the Overview
+### Requirement: Show the table's dietary restrictions in the Overview
 
-The Overview SHALL show `Table needs`, listing each active participant who shared food needs with their text as written (for example `Grandma — no peanuts, easy on the spice`), or `No food needs shared yet`. It SHALL update live and SHALL NOT interpret, group or match the text against dishes.
+The Overview SHALL show `Dietary restrictions`, listing each active participant who shared dietary restrictions with their text as written (for example `Grandma — no peanuts, easy on the spice`), or `No dietary restrictions shared yet`. It SHALL update live and SHALL NOT interpret, group or match the text against dishes.
 
-Design: host §3A, host §3D (Table needs to be added).
+Design: host §3A, host §3D.
 
-#### Scenario: Several people share needs
+#### Scenario: Several people share restrictions
 
 - **WHEN** `Grandma` wrote `no peanuts` and `Sam` wrote `no cilantro`
-- **THEN** `Table needs` lists `Grandma — no peanuts` and `Sam — no cilantro`
+- **THEN** `Dietary restrictions` lists `Grandma — no peanuts` and `Sam — no cilantro`
 
-### Requirement: Keep food needs private and removable
+### Requirement: Keep dietary restrictions private and removable
 
-Food needs SHALL be visible only to the household and to the participant on their own link, and SHALL be excluded from every other guest's responses. Removing a guest SHALL remove their food needs from the occasion. Backup and restore SHALL keep food needs with their occasions, and Demo reset SHALL clear them.
+Dietary restrictions SHALL be visible only to the household and to the participant on their own link, and SHALL be excluded from every other guest's responses. Removing a guest SHALL remove their dietary restrictions from the occasion. Backup and restore SHALL keep dietary restrictions with their occasions, and Demo reset SHALL clear them.
 
-#### Scenario: Another guest's response carries no food needs
+#### Scenario: Another guest's response carries no dietary restrictions
 
 - **WHEN** `Grandpa`'s link loads the ballot
-- **THEN** the response contains no other participant's food needs
+- **THEN** the response contains no other participant's dietary restrictions
 
 ### Requirement: Meet accessibility and localization targets on hosting surfaces
 
@@ -761,9 +807,9 @@ Design: guest §4C, host §4C.
 
 ### Requirement: Document hosting and remote guest link HTTPS requirements in the user guide
 
-`docs/user-guide.md` SHALL document how `We're hosting` works, including bringing back and forgetting past guests, food needs (hosts read them and check recipes themselves), Pass the phone, picking the winner and finding a new date, and SHALL explain that remote guest links need an HTTPS-reachable public or tunnel origin rather than a LAN-only or `localhost` address, while Pass the phone works on one device.
+`docs/user-guide.md` SHALL document how `We're hosting` works, including bringing back and forgetting past guests, dietary restrictions (hosts read them and check recipes themselves), Pass the phone, picking the winner and finding a new date, and SHALL explain that remote guest links need an HTTPS-reachable public or tunnel origin rather than a LAN-only or `localhost` address, while Pass the phone works on one device.
 
 #### Scenario: User guide covers remote guest link reachability
 
 - **WHEN** a self-hoster reads `docs/user-guide.md` about hosting
-- **THEN** they find the hosting workflow, how food needs are handled and the HTTPS reachability requirement for guest links
+- **THEN** they find the hosting workflow, how dietary restrictions are handled and the HTTPS reachability requirement for guest links

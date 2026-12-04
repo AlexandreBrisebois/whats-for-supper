@@ -93,7 +93,7 @@ public sealed partial class RecipeShareCanonicalTests
         var pasta = Assert.Single(rows, row => row.GetProperty("normalizedKey").GetString() == "pasta");
         Assert.Equal("500", pasta.GetProperty("quantity").GetProperty("value").GetProperty("n").GetString());
         Assert.Equal("1", pasta.GetProperty("quantity").GetProperty("value").GetProperty("d").GetString());
-        var occurrence = await db.CalendarEvents.AsNoTracking().SingleAsync(x => x.RecipeId == id);
+        var occurrence = await db.CalendarEvents.AsNoTracking().SingleAsync(x => x.Dishes.Any(d => d.RecipeId == id));
 
         using var cleared = await client.PatchAsJsonAsync($"/api/recipes/{id}", Edit(corrected, clear: true));
         Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
@@ -106,7 +106,7 @@ public sealed partial class RecipeShareCanonicalTests
         Assert.Contains("amount", current.IngredientLines[0].Provenance.ProtectedFields);
         Assert.Equal(originalLines, current.IngredientLines.Select(x => x.Id));
         Assert.Equal(originalRaw, after.RawMetadata);
-        Assert.Equal(occurrence.Id, (await db.CalendarEvents.SingleAsync(x => x.RecipeId == id)).Id);
+        Assert.Equal(occurrence.Id, (await db.CalendarEvents.SingleAsync(x => x.Dishes.Any(d => d.RecipeId == id))).Id);
         var finalSchedule = (await client.GetFromJsonAsync<JsonElement>($"/api/schedule?weekOffset=0&referenceWeekStartDate={week}")).GetProperty("data");
         var finalPasta = Assert.Single(finalSchedule.GetProperty("groceryItems").EnumerateArray(), row => row.GetProperty("normalizedKey").GetString() == "pasta");
         Assert.Equal(JsonValueKind.Null, finalPasta.GetProperty("quantity").ValueKind);

@@ -33,9 +33,10 @@ public sealed class ReconcileRecipeRotationProcessor(
                     // ScheduleService encodes civil dates as UTC midnight. Matching event
                     // evidence preserves that date; midnight alone cannot identify legacy
                     // imported timestamps, which retain deployment-local interpretation.
-                    var latestEvent = await db.CalendarEvents
-                        .Where(e => e.RecipeId == id && e.Status == CalendarEventStatus.Cooked)
-                        .Select(e => (DateOnly?)e.Date).MaxAsync(ct);
+                    var latestEvent = await db.SupperDishes
+                        .Where(d => d.RecipeId == id && (d.PreparedOn != null || d.Occurrence!.Status == CalendarEventStatus.Cooked))
+                        .Select(d => (DateOnly?)(d.PreparedOn ?? d.Occurrence!.Date))
+                        .MaxAsync(ct);
                     cookedDate = latestEvent is { } date &&
                         cooked == new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
                         ? date : calendar.Capture(cooked).Today;

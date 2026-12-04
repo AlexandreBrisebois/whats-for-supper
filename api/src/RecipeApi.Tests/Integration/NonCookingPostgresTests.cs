@@ -45,7 +45,7 @@ public class NonCookingPostgresTests
             {
                 await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
                 // Simulate an existing installation with the previous constraint that prohibited preset notes.
-                const string oldConstraint = "CONSTRAINT calendar_events_non_cooking_check CHECK ((non_cooking_kind IS NULL AND non_cooking_label IS NULL) OR (non_cooking_kind IS NOT NULL AND status = 3 AND recipe_id IS NULL AND ((non_cooking_kind IN ('order_in', 'eating_out', 'mystery') AND non_cooking_label IS NULL) OR (non_cooking_kind = 'custom' AND non_cooking_label IS NOT NULL AND char_length(btrim(non_cooking_label)) >= 1 AND char_length(btrim(non_cooking_label)) <= 80))))";
+                const string oldConstraint = "CONSTRAINT calendar_events_non_cooking_check CHECK ((non_cooking_kind IS NULL AND non_cooking_label IS NULL) OR (non_cooking_kind IS NOT NULL AND status = 3 AND ((non_cooking_kind IN ('order_in', 'eating_out', 'mystery') AND non_cooking_label IS NULL) OR (non_cooking_kind = 'custom' AND non_cooking_label IS NOT NULL AND char_length(btrim(non_cooking_label)) >= 1 AND char_length(btrim(non_cooking_label)) <= 80))))";
                 const string downgradeSql = "ALTER TABLE calendar_events DROP CONSTRAINT calendar_events_non_cooking_check; ALTER TABLE calendar_events ADD " + oldConstraint + "; COMMENT ON COLUMN calendar_events.non_cooking_label IS NULL";
                 await using (var downgradeCmd = new NpgsqlCommand(downgradeSql, connection))
                     await downgradeCmd.ExecuteNonQueryAsync();
@@ -78,7 +78,7 @@ public class NonCookingPostgresTests
             Assert.Equal("Supper at Grandma’s", plan.NonCookingLabel);
             var recipeId = Guid.NewGuid();
             db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta", Ingredients = "[]" });
-            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday, RecipeId = recipeId, Status = CalendarEventStatus.Planned });
+            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipeId), Status = CalendarEventStatus.Planned });
             await db.SaveChangesAsync();
             await service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, FromIndex: 0));
             db.ChangeTracker.Clear();
@@ -88,10 +88,10 @@ public class NonCookingPostgresTests
             Assert.Equal("order_in", Assert.IsType<NotCookingPlan>(schedule.Days[2].Plan).NotCooking.Kind);
             await service.ValidateDayAsync("2026-10-18", new ValidationDto(3, NonCooking: new NonCookingPlanDto("mystery")));
             db.ChangeTracker.Clear();
-            var mystery = await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(6));
+            var mystery = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == monday.AddDays(6));
             Assert.Equal("mystery", mystery.NonCookingKind);
             Assert.Null(mystery.NonCookingLabel);
-            Assert.Null(mystery.RecipeId);
+            Assert.Empty(mystery.Dishes);
             await using var invalidCustomCmd = new NpgsqlCommand("INSERT INTO calendar_events (date,status,non_cooking_kind,non_cooking_label) VALUES ('2026-10-15',3,'custom','')", connection);
             var failure = await Assert.ThrowsAsync<PostgresException>(() => invalidCustomCmd.ExecuteNonQueryAsync());
             Assert.Equal("23514", failure.SqlState);
@@ -220,7 +220,7 @@ public class NonCookingPostgresTests
                 {
                     Id = Guid.NewGuid(),
                     Date = monday,
-                    RecipeId = plannedRecipeId,
+                    Dishes = SupperDishTestHelpers.SingleDish(plannedRecipeId),
                     Status = CalendarEventStatus.Planned,
                     VoteCount = 3,
                 },
@@ -228,7 +228,7 @@ public class NonCookingPostgresTests
                 {
                     Id = Guid.NewGuid(),
                     Date = monday.AddDays(1),
-                    RecipeId = skippedRecipeId,
+                    Dishes = SupperDishTestHelpers.SingleDish(skippedRecipeId),
                     Status = CalendarEventStatus.Skipped,
                     VoteCount = 1,
                 },
@@ -236,7 +236,6 @@ public class NonCookingPostgresTests
                 {
                     Id = Guid.NewGuid(),
                     Date = monday.AddDays(2),
-                    RecipeId = null,
                     Status = CalendarEventStatus.Skipped,
                     NonCookingKind = null,
                     NonCookingLabel = null,
@@ -245,7 +244,6 @@ public class NonCookingPostgresTests
                 {
                     Id = Guid.NewGuid(),
                     Date = monday.AddDays(3),
-                    RecipeId = null,
                     Status = CalendarEventStatus.Skipped,
                     NonCookingKind = "mystery",
                     NonCookingLabel = null,

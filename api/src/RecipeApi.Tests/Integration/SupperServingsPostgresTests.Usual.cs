@@ -90,10 +90,10 @@ public partial class SupperServingsPostgresTests
             var recipe = new Recipe { Name = "Pasta", Servings = 2, Ingredients = "[\"200 g pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) };
             db.Recipes.Add(recipe);
             var past = new DateOnly(2026,10,10); var prepared = Wednesday.AddDays(1); var skipped = Wednesday.AddDays(2); var overridden = Wednesday.AddDays(3); var otherMeal = Wednesday.AddDays(4);
-            db.CalendarEvents.AddRange(new CalendarEvent { Date = past, RecipeId = recipe.Id }, new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id },
-                new CalendarEvent { Date = prepared, RecipeId = recipe.Id, PreparedAtUtc = DateTimeOffset.Parse("2026-10-14T10:00:00Z"), PreparedServings = null },
-                new CalendarEvent { Date = skipped, RecipeId = recipe.Id, Status = CalendarEventStatus.Skipped }, new CalendarEvent { Date = overridden, RecipeId = recipe.Id },
-                new CalendarEvent { Date = otherMeal, RecipeId = recipe.Id, MealSlot = 1 });
+            db.CalendarEvents.AddRange(new CalendarEvent { Date = past, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) },
+                new CalendarEvent { Date = prepared, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), PreparedAtUtc = DateTimeOffset.Parse("2026-10-14T10:00:00Z"), PreparedServings = null },
+                new CalendarEvent { Date = skipped, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Skipped }, new CalendarEvent { Date = overridden, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) },
+                new CalendarEvent { Date = otherMeal, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), MealSlot = 1 });
             foreach (var date in new[] {past, prepared, skipped}) db.SupperServings.Add(new() { Date = date, InheritedServings = null });
             db.SupperServings.Add(new() { Date = overridden, OverrideServings = 8, InheritedServings = 3 });
             await db.SaveChangesAsync();
@@ -118,7 +118,7 @@ public partial class SupperServingsPostgresTests
         await WithLifecycle(async (app, root) => {
             using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = new Recipe { Name = "Restored automatic", Servings = 2, Ingredients = "[\"200 g pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) };
-            db.Recipes.Add(recipe); db.CalendarEvents.Add(new() { Date = Wednesday, RecipeId = recipe.Id });
+            db.Recipes.Add(recipe); db.CalendarEvents.Add(new() { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             db.WeeklyPlans.Add(new() { WeekStartDate = new(2026,10,12), ServingInputVersion = "old-current-derivation", ServingAppliedVersion = "old-current-derivation", GroceryItems = "[]" }); await db.SaveChangesAsync();
             var recovery = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>(); var snapshot = await recovery.CaptureAsync(default);
             await recovery.RestoreExactAsync(snapshot.SnapshotId!.Value, default); db.ChangeTracker.Clear();
@@ -146,7 +146,7 @@ public partial class SupperServingsPostgresTests
     {
         using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = new Recipe { Name = "Activation", Servings = 2, Ingredients = "[\"200 g pasta\"]", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) }; db.Recipes.Add(recipe);
-        db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id }, new CalendarEvent { Date = Wednesday.AddDays(7), RecipeId = recipe.Id });
+        db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Date = Wednesday.AddDays(7), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
         db.WeeklyPlans.Add(new() { WeekStartDate = new(2026,10,12), ServingInputVersion = "old-current", ServingAppliedVersion = "old-current" }); await db.SaveChangesAsync();
         var owner = scope.ServiceProvider.GetRequiredService<SupperProjectionInvalidation>();
         var boundary = scope.ServiceProvider.GetRequiredService<RecoveryBoundary>(); var recovery = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>();
@@ -166,7 +166,7 @@ public partial class SupperServingsPostgresTests
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var recipe = new Recipe { Name = "Preparation usual", Servings = 2, Ingredients = "[\"200 g pasta\"]", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) }; var evt = new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id };
+            var recipe = new Recipe { Name = "Preparation usual", Servings = 2, Ingredients = "[\"200 g pasta\"]", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) }; var evt = new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) };
             db.Recipes.Add(recipe); db.CalendarEvents.Add(evt); await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient();
             async Task<JsonElement> Project() => JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{recipe.Id}/ingredient-projection?supperDate=2026-10-14&context=assigned&occurrenceId={evt.Id}")).RootElement.Clone();
@@ -191,7 +191,7 @@ public partial class SupperServingsPostgresTests
     {
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock());
         using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = CorrectionRecipe(); db.Recipes.Add(recipe); db.CalendarEvents.Add(new() { Date = Wednesday, RecipeId = recipe.Id });
+        var recipe = CorrectionRecipe(); db.Recipes.Add(recipe); db.CalendarEvents.Add(new() { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
         // A restored future snapshot may already equal tomorrow's new count, while today's effective usual is one.
         db.SupperServings.Add(new() { Date = Wednesday, InheritedServings = 2 }); await db.SaveChangesAsync();
         await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12), default);

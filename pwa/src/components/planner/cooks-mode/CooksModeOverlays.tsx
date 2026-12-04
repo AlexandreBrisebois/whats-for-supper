@@ -1,16 +1,22 @@
 import type { RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { Check, Sparkles, Utensils, X } from 'lucide-react';
 import { OriginalPhotosViewer } from '@/components/recipes/OriginalPhotosViewer';
 import { RecipeDetailSheet } from '@/components/recipes/RecipeDetailSheet';
 import { RecipeImportIssueSheet } from '@/components/recipes/RecipeImportIssueSheet';
+import { Button } from '@/components/ui/button';
 import type {
   IngredientContext,
   Recipe,
   RecipeImportIssueDraft,
   RecipeImportIssueReason,
 } from '@/lib/api/recipes';
+import { getImageUrl } from '@/lib/imageUtils';
+import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
+import type { SupperDish } from '@/lib/planner/supperPlan';
+import { t, tWithVars } from '@/locales';
+import type { PostDishState } from './types';
 
 export function CooksModeCelebrationOverlay({ showCelebration }: { showCelebration: boolean }) {
   return (
@@ -36,11 +42,18 @@ export function CooksModeCelebrationOverlay({ showCelebration }: { showCelebrati
 export interface CooksModeOverlaysProps {
   ingredientContext?: IngredientContext;
   recipeDetails: Recipe | null;
+  activeRecipeId: string;
+  supperDishes: SupperDish[];
+  showDishesSheet: boolean;
+  postDishState: PostDishState;
   showDetailId: string | null;
   editAnnouncement: string;
   reportContext: RecipeImportIssueReason | null;
   showOriginals: boolean;
   originalActionRef: RefObject<HTMLButtonElement | null>;
+  onSelectDish: (dish: SupperDish) => void;
+  onCloseDishesSheet: () => void;
+  onLeaveForNow: () => void;
   onCloseDetail: () => void;
   onFindSimilar: (recipeId: string) => void;
   onCloseReport: () => void;
@@ -52,11 +65,18 @@ export interface CooksModeOverlaysProps {
 export function CooksModeOverlays({
   ingredientContext,
   recipeDetails,
+  activeRecipeId,
+  supperDishes,
+  showDishesSheet,
+  postDishState,
   showDetailId,
   editAnnouncement,
   reportContext,
   showOriginals,
   originalActionRef,
+  onSelectDish,
+  onCloseDishesSheet,
+  onLeaveForNow,
   onCloseDetail,
   onFindSimilar,
   onCloseReport,
@@ -64,8 +84,193 @@ export function CooksModeOverlays({
   onResolveImportIssue,
   onCloseOriginals,
 }: CooksModeOverlaysProps) {
+  const remainingUnprepared = supperDishes.filter(
+    (d) => d.recipe.id !== activeRecipeId && !d.preparation
+  );
+
   return (
     <>
+      {showDishesSheet && supperDishes.length > 1 && (
+        <div
+          className="fixed inset-0 z-[130] flex items-end justify-center bg-charcoal/50 p-4 sm:items-center"
+          onClick={onCloseDishesSheet}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cooks-mode-dishes-title"
+            data-testid="cooks-mode-dishes-sheet"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-chrome-line bg-cream p-5 shadow-xl"
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3
+                id="cooks-mode-dishes-title"
+                className="font-heading text-xl font-bold text-ink-body"
+              >
+                {t('cook.dishesSheetTitle', 'Dishes in this supper')}
+              </h3>
+              <button
+                type="button"
+                aria-label={t('common.close', 'Close')}
+                onClick={onCloseDishesSheet}
+                className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <ul className="flex flex-col gap-2">
+              {supperDishes.map((dish, idx) => {
+                const dishId = dish.recipe.id ?? `dish-${idx}`;
+                const isCurrent = dish.recipe.id === activeRecipeId;
+                const prepDate = dish.preparation?.preparedOn?.toString() ?? '';
+                return (
+                  <li key={dishId}>
+                    <button
+                      type="button"
+                      data-testid={`cooks-mode-dish-option-${dishId}`}
+                      aria-current={isCurrent ? 'true' : undefined}
+                      onClick={() => {
+                        onSelectDish(dish);
+                        onCloseDishesSheet();
+                      }}
+                      className={`flex min-h-12 w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${
+                        isCurrent
+                          ? 'border-hearth-line bg-terracotta-50 text-ink-body'
+                          : 'border-chrome-line bg-white text-ink-body hover:bg-cream'
+                      }`}
+                    >
+                      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-charcoal/5">
+                        {dish.recipe.image ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={getImageUrl(dish.recipe.image)}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <Utensils size={16} aria-hidden="true" className="text-ink-muted" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-heading text-base font-bold text-ink-body break-words">
+                          {dish.recipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
+                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                          {isCurrent && (
+                            <span className="text-hearth-ink">
+                              {t('cook.cookingNow', 'Cooking now')}
+                            </span>
+                          )}
+                          {prepDate && (
+                            <span className="inline-flex items-center gap-1 text-garden-ink">
+                              <Check size={12} aria-hidden="true" />
+                              {tWithVars('cook.preparedOn', 'Prepared {{date}}', {
+                                date: formatSupperPlanDate(prepDate),
+                              })}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {postDishState && (
+        <div className="fixed inset-0 z-[130] flex items-end justify-center bg-charcoal/50 p-4 sm:items-center">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cooks-mode-post-dish-title"
+            data-testid="cooks-mode-post-dish-sheet"
+            className="w-full max-w-md rounded-3xl border border-chrome-line bg-cream p-5 shadow-xl"
+          >
+            <h3
+              id="cooks-mode-post-dish-title"
+              className="font-heading text-xl font-bold text-ink-body break-words"
+            >
+              {postDishState.kind === 'already-prepared'
+                ? tWithVars('cook.dishAlreadyCooked', '{{dish}} is already cooked', {
+                    dish: postDishState.dishName,
+                  })
+                : postDishState.kind === 'removed'
+                  ? tWithVars(
+                      'cook.dishRemovedFromSupper',
+                      "{{dish}} was removed from {{day}}'s supper",
+                      {
+                        dish: postDishState.dishName,
+                        day: postDishState.supperDate
+                          ? formatSupperPlanDate(postDishState.supperDate)
+                          : '',
+                      }
+                    )
+                  : tWithVars('cook.dishCompletedTitle', '{{dish}} is done', {
+                      dish: postDishState.dishName,
+                    })}
+            </h3>
+            {postDishState.kind === 'removed' && (
+              <p className="mt-1 text-sm text-ink-muted">
+                {t('cook.dishRemovedSavedHistory', 'We still saved that you cooked it.')}
+              </p>
+            )}
+            {remainingUnprepared.length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 text-sm font-semibold text-ink-muted">
+                  {t('cook.whatsLeftTitle', "What's left for this supper")}
+                </p>
+                <ul className="flex flex-col gap-2">
+                  {remainingUnprepared.map((dish, idx) => {
+                    const dishId = dish.recipe.id ?? `remaining-${idx}`;
+                    return (
+                      <li key={dishId}>
+                        <button
+                          type="button"
+                          data-testid={`cooks-mode-remaining-dish-${dishId}`}
+                          onClick={() => onSelectDish(dish)}
+                          className="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-chrome-line bg-white px-3 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                        >
+                          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-charcoal/5">
+                            {dish.recipe.image ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={getImageUrl(dish.recipe.image)}
+                                alt=""
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <Utensils size={16} aria-hidden="true" className="text-ink-muted" />
+                            )}
+                          </div>
+                          <span className="min-w-0 flex-1 font-heading text-base font-bold text-ink-body break-words">
+                            {dish.recipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+            <div className="mt-5">
+              <Button
+                type="button"
+                variant="secondary"
+                data-testid="cooks-mode-leave-for-now"
+                onClick={onLeaveForNow}
+                className="min-h-12 w-full rounded-xl text-base font-semibold"
+              >
+                {t('cook.leaveForNow', 'Leave for now')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showDetailId && (
         <RecipeDetailSheet
           ingredientContext={ingredientContext}

@@ -76,7 +76,7 @@ public partial class SupperServingsPostgresTests
             await SeedScheduleRead(factory);
             using var reader = factory.Services.CreateScope();
             var tracked = reader.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            await tracked.CalendarEvents.Include(x => x.Recipe).LoadAsync();
+            await tracked.CalendarEvents.Include(x => x.Dishes).ThenInclude(d => d.Recipe).LoadAsync();
             await tracked.WeeklyPlans.LoadAsync();
             using (var writer = factory.Services.CreateScope()) {
                 var db = writer.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -135,7 +135,7 @@ public partial class SupperServingsPostgresTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = CorrectionRecipe(); recipe.Name = "Old recipe"; db.Recipes.Add(recipe);
-        db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id, VoteCount = 2 });
+        db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), VoteCount = 2 });
         db.WeeklyPlans.Add(new WeeklyPlan { WeekStartDate = new(2026, 10, 12), GroceryItems = ScheduleReadItems(200), GroceryState = JsonSerializer.Serialize(new Dictionary<string,bool>{[ScheduleReadRow]=true}), ServingInputVersion = "old", ServingAppliedVersion = "old" });
         var round = await db.VotingRoundStates.SingleOrDefaultAsync();
         if (round is null) { round = new VotingRoundState(); db.VotingRoundStates.Add(round); }

@@ -89,7 +89,7 @@ public partial class GroceryRecomputeService(
         var inputs = await SupperProjectionInputs.ReadWeekAsync(db, monday, calendar.Capture(clock.UtcNow).Today, ct);
         // A saved UUID is usable only with its exact retained mapping authority.
         // Validate before any grocery row/check/baseline write; never rematch aliases.
-        var savedRecipes = inputs.Select(input => input.Event.Recipe!).DistinctBy(recipe => recipe.Id).ToArray();
+        var savedRecipes = inputs.Select(input => input.EffectiveRecipe).DistinctBy(recipe => recipe.Id).ToArray();
         var presentation = vocabulary is null ? null : await vocabulary.CapturePresentationAsync(savedRecipes.Select(recipe => recipe.FoodMappingEvidence), ct);
         foreach (var recipe in savedRecipes)
         {
@@ -103,17 +103,17 @@ public partial class GroceryRecomputeService(
         var supplyEntries = new List<(string DisplayName, double? Quantity, string? UnitText, Guid RecipeId, bool QuantityComplete, GroceryQuantity? ExactQuantity, string Member, string InputFingerprint, GroceryContributor? Contributor, RecipePackageDto? Package, Guid? FoodId)>();
         foreach (var input in inputs)
         {
-            var supplies = input.Lines.Select(line => (DisplayName: line.Name, line.Quantity, line.UnitText, RecipeId: input.Event.RecipeId!.Value,
+            var supplies = input.Lines.Select(line => (DisplayName: line.Name, line.Quantity, line.UnitText, RecipeId: input.EffectiveRecipeId,
                 // Canonical null is an independently unknown amount, including
                 // when it shares a bucket with a measured contribution. Legacy
                 // qualitative classification retains its existing compatibility.
                 QuantityComplete: line.GroceryObservation.Quantity is not null || line.Status == "unquantified" && line.SavedIngredientLineId is null,
                 ExactQuantity: line.GroceryObservation.Quantity,
-                Member: $"{input.Event.Id:D}:{input.Event.RecipeId:D}:{IngredientNormalizer.Normalize(line.Name)}",
+                Member: $"{input.Event.Id:D}:{input.EffectiveRecipeId:D}:{IngredientNormalizer.Normalize(line.Name)}",
                 InputFingerprint: GroceryDemandEvidence.Fingerprint(new
                 {
                     input.Event.Id,
-                    input.Event.RecipeId,
+                    RecipeId = input.EffectiveRecipeId,
                     input.Basis,
                     input.Target,
                     line.OriginalText,
@@ -122,7 +122,7 @@ public partial class GroceryRecomputeService(
                     GroceryRecordedNumberToken = (string?)null
                 }),
                 Contributor: line.SavedIngredientLineId is { } lineId && line.GroceryPurchaseIdentity is { } purchase
-                    ? new GroceryContributor(input.Event.Id, input.Event.RecipeId!.Value, lineId, purchase) : null,
+                    ? new GroceryContributor(input.Event.Id, input.EffectiveRecipeId, lineId, purchase) : null,
                 Package: line.GroceryPackage,
                 FoodId: line.GroceryFoodId));
             supplyEntries.AddRange(supplies
@@ -459,8 +459,11 @@ public partial class GroceryRecomputeService(
         var recipes = await db.Recipes.AsNoTracking().Where(recipe => recipe.StructuredContent != null).ToArrayAsync(ct);
         var ids = recipes.Where(recipe => StructuredRecipeContentStore.Read(recipe)!.IngredientLines.Any(line => line.Shopping.FoodId == foodId))
             .Select(recipe => recipe.Id).ToArray();
-        var dates = await db.CalendarEvents.AsNoTracking().Where(occurrence => occurrence.RecipeId != null && ids.Contains(occurrence.RecipeId.Value))
-            .Select(occurrence => occurrence.Date).ToArrayAsync(ct);
+        var dates = await db.SupperDishes.AsNoTracking()
+            .Where(dish => ids.Contains(dish.RecipeId) && dish.Occurrence != null)
+            .Select(dish => dish.Occurrence!.Date)
+            .Distinct()
+            .ToArrayAsync(ct);
         var plans = await db.WeeklyPlans.AsNoTracking().ToArrayAsync(ct);
         var weeks = dates.Select(DeploymentCalendar.Monday)
             .Concat(plans.Where(plan => GroceryRowState.Rows(plan).Any(row => row.FoodId == foodId)).Select(plan => plan.WeekStartDate))

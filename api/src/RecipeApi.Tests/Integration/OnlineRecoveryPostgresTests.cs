@@ -448,7 +448,8 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
         db.WeeklyPlans.Add(new WeeklyPlan { WeekStartDate = new(2026, 5, 4), Status = WeeklyPlanStatus.VotingOpen, VotingRoundId = oldRound, GroceryState = "{\"water\":true}", GroceryItems = "[]" });
         db.VotingRoundStates.Add(new VotingRoundState { RoundId = oldRound, HistoryGeneration = Guid.NewGuid(), WeekStartDate = new(2026, 5, 4) });
         db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id, FamilyMemberId = member.Id, Vote = VoteType.Like });
-        db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), RecipeId = recipe.Id, Date = new(2026, 5, 4), Status = CalendarEventStatus.Cooked });
+        var cookedEvtId = Guid.NewGuid();
+        db.CalendarEvents.Add(new CalendarEvent { Id = cookedEvtId, Date = new(2026, 5, 4), Status = CalendarEventStatus.Cooked, Dishes = [new SupperDish { OccurrenceId = cookedEvtId, RecipeId = recipe.Id, Role = "main", Position = 0 }] });
         db.IngredientCategories.Add(new IngredientCategory { NormalizedKey = "pepper,\nred", GrocerySection = "Produce", Confidence = 0.875, Source = "manual" });
         db.FamilySettings.Add(new FamilySetting { Key = "recovery-fixture", Value = JsonSerializer.SerializeToElement(new { preference = "family" }) });
         db.FeatureFlagOverrides.Add(new FeatureFlagOverride { MemberId = member.Id, FlagKey = "fixture", Enabled = true });

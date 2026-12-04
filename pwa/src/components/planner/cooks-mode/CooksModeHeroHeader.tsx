@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from 'react';
 import { ExternalLink, File, Flag, Images, Layers3, UtensilsCrossed, X } from 'lucide-react';
 import type { Recipe, RecipeImportIssueReason } from '@/lib/api/recipes';
 import { getImageUrl } from '@/lib/imageUtils';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import type { CookingViewMode, CooksModeRecipeSummary } from './types';
 
 export interface CooksModeHeroHeaderProps {
@@ -19,6 +19,8 @@ export interface CooksModeHeroHeaderProps {
   originalPending: boolean;
   originalActionRef: RefObject<HTMLButtonElement | null>;
   showDetailId: string | null;
+  supperDishCount?: number;
+  onOpenDishes?: () => void;
   onOpenDetails: () => void;
   onChooseCookingView: (mode: CookingViewMode) => void;
   onOpenOriginals: () => void;
@@ -39,6 +41,8 @@ export function CooksModeHeroHeader({
   originalPending,
   originalActionRef,
   showDetailId,
+  supperDishCount = 0,
+  onOpenDishes,
   onOpenDetails,
   onChooseCookingView,
   onOpenOriginals,
@@ -137,8 +141,27 @@ export function CooksModeHeroHeader({
           })}
         </div>
 
-        {((stackedLayout && focusedEdit) || hasOriginal) && (
+        {(supperDishCount > 1 || (stackedLayout && focusedEdit) || hasOriginal) && (
           <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 md:ml-0 md:justify-start">
+            {supperDishCount > 1 && onOpenDishes && (
+              <button
+                type="button"
+                data-testid="cooks-mode-dishes-btn"
+                disabled={isEditing || isCompleting}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpenDishes();
+                }}
+                className="relative z-20 inline-flex min-h-[48px] min-w-[48px] max-w-full items-center justify-center gap-2 rounded-full border border-chrome-line bg-white px-3 py-2 text-sm font-semibold text-ink-body shadow-sm hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <UtensilsCrossed size={16} aria-hidden="true" className="shrink-0" />
+                <span className="min-w-0 break-words">
+                  {tWithVars('cook.dishesCount', 'Dishes · {{count}}', {
+                    count: supperDishCount,
+                  })}
+                </span>
+              </button>
+            )}
             {stackedLayout && focusedEdit}
             {hasOriginal && (
               <button

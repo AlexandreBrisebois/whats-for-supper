@@ -113,12 +113,21 @@ export function CooksModeContextBanners({
               ? ` · ${tWithVars('recipes.portionCount', '{{count}} portions', { count: projection.targetServings })}`
               : ''}
           </p>
-          {projection?.preparation && (
+          {projection?.preparation ? (
             <PreparationStatus
               preparation={projection.preparation}
               supperDate={ingredientContext.supperDate}
             />
-          )}
+          ) : projection?.dishPreparation?.preparedOn ? (
+            <p
+              data-testid="dish-preparation-status"
+              className="mt-1 text-sm font-semibold text-garden-ink"
+            >
+              {tWithVars('cook.preparedOn', 'Prepared {{date}}', {
+                date: formatSupperPlanDate(projection.dishPreparation.preparedOn.toString()),
+              })}
+            </p>
+          ) : null}
           {!projection && !projectionError && (
             <p role="status">
               {t('recipes.projectionLoading', 'Loading ingredients for this date…')}

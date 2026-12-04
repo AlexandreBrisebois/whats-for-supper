@@ -227,9 +227,10 @@ it('returns an exact stored retry before current source/default checks without a
     ingredients: ['Changed source'],
   });
   f.page.evaluate.mockClear();
-  expect((await f.call('POST', '/api/schedule/day/2026-05-08/prepare', request)).json).toEqual(
-    first.json
-  );
+  expect((await f.call('POST', '/api/schedule/day/2026-05-08/prepare', request)).json).toEqual({
+    ...first.json,
+    data: { ...first.json.data, alreadyPrepared: true },
+  });
   expect(f.page.evaluate).not.toHaveBeenCalled();
 });
 

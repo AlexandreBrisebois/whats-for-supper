@@ -69,9 +69,9 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
                 recipeId = recipe.Id;
                 db.Recipes.Add(recipe);
                 var unrelated = new Recipe { Name = "Unrelated lunch", Ingredients = "[\"1 g salt\"]", RawMetadata = "{\"recipeIngredient\":[\"1 g salt\"],\"supply\":[{\"name\":\"salt\",\"quantity\":1,\"unitText\":\"g\"}]}", StructuredContent = BuildCanonicalContent([("salt", "1", "g")], null) };
-                db.Recipes.Add(unrelated); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, MealSlot = 1, RecipeId = unrelated.Id });
+                db.Recipes.Add(unrelated); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, MealSlot = 1, Dishes = SupperDishTestHelpers.SingleDish(unrelated.Id) });
                 db.FamilySettings.Add(new() { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 2 }) });
-                db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id, Status = CalendarEventStatus.Planned, VoteCount = 7 });
+                db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Planned, VoteCount = 7 });
                 await db.SaveChangesAsync();
                 await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12), default);
                 using var client = factory.CreateAuthenticatedClient();
@@ -185,7 +185,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
             using (var setup = factory.Services.CreateScope()) {
                 var seeded = setup.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 var recipe = CorrectionRecipe(); seeded.Recipes.Add(recipe);
-                seeded.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id });
+                seeded.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
                 await seeded.SaveChangesAsync();
                 await setup.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12),default);
             }

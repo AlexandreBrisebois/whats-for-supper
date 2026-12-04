@@ -109,13 +109,14 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
         var eligibleRecipes = await db.DiscoveryRecipes
             .AsNoTracking()
             .Where(r =>
-                !db.CalendarEvents.Any(e =>
-                    e.RecipeId == r.Id
-                    && e.Date >= monday
-                    && e.Date <= sunday
-                    && (e.Status == Models.CalendarEventStatus.Planned
-                        || e.Status == Models.CalendarEventStatus.Locked
-                        || e.Status == Models.CalendarEventStatus.Cooked)))
+                !db.SupperDishes.Any(d =>
+                    d.RecipeId == r.Id
+                    && d.Occurrence != null
+                    && d.Occurrence.Date >= monday
+                    && d.Occurrence.Date <= sunday
+                    && (d.Occurrence.Status == Models.CalendarEventStatus.Planned
+                        || d.Occurrence.Status == Models.CalendarEventStatus.Locked
+                        || d.Occurrence.Status == Models.CalendarEventStatus.Cooked)))
             .Select(r => new { r.Id, r.SupperSuitable, r.MealTypes })
             .ToListAsync(cancellationToken);
 

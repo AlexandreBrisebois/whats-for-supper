@@ -15,7 +15,14 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
-import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { upsertSupperDish } from '@/lib/api/planner';
+import {
+  addOrReplacePrimary,
+  decideOccupiedMealPlanning,
+  mealIncludesRecipe,
+  type AddOrReplacePrimary,
+} from '@/components/recipes/addOrReplace';
+import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { usePlannerStore } from '@/store/plannerStore';
 import { t } from '@/locales';
 import { buildDetailSheetPlanningProps } from './recipesDetailPlanningProps';
@@ -39,6 +46,8 @@ export function useRecipesSlotAssignment({
 }: UseRecipesSlotAssignmentParams) {
   const router = useRouter();
   const {
+    hasPlanningTarget,
+    chosenTarget,
     openRecipeId,
     sourceGroceryReturn,
     grocerySourceEntry,
@@ -79,6 +88,16 @@ export function useRecipesSlotAssignment({
     recipe: AssignmentRecipe;
   } | null>(null);
 
+  const [addOrReplace, setAddOrReplace] = useState<{
+    key: string;
+    slot: PlannerSlot;
+    recipe: AssignmentRecipe;
+    primary: AddOrReplacePrimary;
+    alreadyInMeal: boolean;
+    submitting?: boolean;
+    error?: string | null;
+  } | null>(null);
+
   const {
     pendingRecovery,
     setPendingRecovery,
@@ -96,6 +115,7 @@ export function useRecipesSlotAssignment({
     setSourcePlanningEntry(null);
     setShowDayChooser(null);
     setNonCookingConfirmation(null);
+    setAddOrReplace(null);
     if (grocerySourceEntry && detailRecipeId === openRecipeId && sourceGroceryReturn) {
       usePlannerStore.getState().setActiveTab('grocery');
       router.replace(sourceGroceryReturn);
@@ -148,8 +168,7 @@ export function useRecipesSlotAssignment({
           t('recipes.checkPlanFailed', 'Could not confirm this meal. Retry check before saving.')
         );
       const checkedPlan = resolveDayPlan(checked);
-      const checkedDish = headlineDish(checkedPlan);
-      if (checkedPlan.kind === 'meal' && checkedDish?.recipe.id === previous.recipe.id) {
+      if (mealIncludesRecipe(checkedPlan, previous.recipe.id)) {
         rememberPlanningResult({
           ...checked,
           referenceWeekStartDate: checked.referenceWeekStartDate!,
@@ -235,16 +254,22 @@ export function useRecipesSlotAssignment({
       return;
     }
     const slotPlan = resolveDayPlan(slot);
-    const slotDish = headlineDish(slotPlan);
-    if (
-      slot.status === 2 ||
-      slot.status === 4 ||
-      (slotPlan.kind === 'meal' && slotDish?.recipe.id === recipe.id)
-    ) {
+    if (slot.status === 2 || slot.status === 4) {
       setTargetRead({ key, slot });
       return;
     }
     const assignmentRecipe = toAssignmentRecipe(recipe);
+    if (mealIncludesRecipe(slotPlan, recipe.id)) {
+      setTargetRead({ key, slot });
+      setAddOrReplace({
+        key,
+        slot: { ...slot, plan: slotPlan },
+        recipe: assignmentRecipe,
+        primary: addOrReplacePrimary(recipe.mealTypes),
+        alreadyInMeal: true,
+      });
+      return;
+    }
     if (slotPlan.kind === 'notCooking' || slotPlan.kind === 'mystery') {
       setNonCookingConfirmation({ key, slot, recipe: assignmentRecipe });
       return;
@@ -254,6 +279,34 @@ export function useRecipesSlotAssignment({
         t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
       );
     if (slotPlan.kind === 'meal') {
+      const origin = hasPlanningTarget && !chosenTarget ? 'plannerPick' : 'dayChoice';
+      const decision = decideOccupiedMealPlanning({
+        slot: { ...slot, plan: slotPlan },
+        recipeId: recipe.id,
+        mealTypes: recipe.mealTypes,
+        origin,
+      });
+      if (decision.kind === 'alreadyInMeal') {
+        setTargetRead({ key, slot });
+        setAddOrReplace({
+          key,
+          slot: { ...slot, plan: slotPlan },
+          recipe: assignmentRecipe,
+          primary: addOrReplacePrimary(recipe.mealTypes),
+          alreadyInMeal: true,
+        });
+        return;
+      }
+      if (decision.kind === 'choose') {
+        setAddOrReplace({
+          key,
+          slot: { ...slot, plan: slotPlan },
+          recipe: assignmentRecipe,
+          primary: decision.primary,
+          alreadyInMeal: false,
+        });
+        return;
+      }
       setDetailRecipeId(null);
       setPendingRecovery({ slot, recipe: assignmentRecipe });
       return;
@@ -326,10 +379,65 @@ export function useRecipesSlotAssignment({
     reviewDetailTarget,
   });
 
+  const handleConfirmAddDish = useCallback(async () => {
+    const current = addOrReplace;
+    if (!current || current.alreadyInMeal || current.submitting) return;
+    if (!current.slot.occurrenceId) {
+      setAddOrReplace({
+        ...current,
+        error: t(
+          'recipes.addDishFailed',
+          'Could not add this dish. Review the selected day in Planner.'
+        ),
+      });
+      return;
+    }
+    setAddOrReplace({ ...current, submitting: true, error: null });
+    try {
+      await upsertSupperDish(current.slot.date, current.recipe.id, {
+        occurrenceId: current.slot.occurrenceId,
+      });
+      if (current.slot.referenceWeekStartDate) {
+        rememberPlanningResult({
+          ...current.slot,
+          referenceWeekStartDate: current.slot.referenceWeekStartDate,
+          recipeId: current.recipe.id,
+          recipeName: current.recipe.name ?? '',
+        });
+      }
+      setAddOrReplace(null);
+      setDetailRecipeId(null);
+      router.push(
+        `/planner?success=1&dayIndex=${current.slot.dayIndex}&weekOffset=${current.slot.weekOffset}&referenceWeekStartDate=${current.slot.referenceWeekStartDate}`
+      );
+    } catch {
+      setAddOrReplace({
+        ...current,
+        submitting: false,
+        error: t(
+          'recipes.addDishFailed',
+          'Could not add this dish. Review the selected day in Planner.'
+        ),
+      });
+    }
+  }, [addOrReplace, router, setDetailRecipeId]);
+
+  const handleConfirmReplaceMeal = useCallback(() => {
+    const current = addOrReplace;
+    if (!current || current.alreadyInMeal || current.submitting) return;
+    setAddOrReplace(null);
+    setDetailRecipeId(null);
+    setPendingRecovery({ slot: current.slot, recipe: current.recipe });
+  }, [addOrReplace, setDetailRecipeId, setPendingRecovery]);
+
   return {
     router,
     nonCookingConfirmation,
     setNonCookingConfirmation,
+    addOrReplace,
+    setAddOrReplace,
+    handleConfirmAddDish,
+    handleConfirmReplaceMeal,
     pendingRecovery,
     recoveryDayChooser,
     setRecoveryDayChooser,

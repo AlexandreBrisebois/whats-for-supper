@@ -2465,6 +2465,7 @@ describe('RecipesPage', () => {
     await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
     expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('action-add-to-day'));
+    fireEvent.click(await screen.findByTestId('add-or-replace-replace'));
     expect(await screen.findByTestId('recovery-dialog-title')).toBeVisible();
     expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
   });

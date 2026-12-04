@@ -21,4 +21,4 @@ Design: host §1E.
 #### Scenario: Find a new date from Home
 
 - **WHEN** a member chooses `Find a new date` and picks Sunday, which is free
-- **THEN** the occasion and its dish move to Sunday and guests see `Date changed · now <Sunday>`
+- **THEN** the occasion and its dish move to Sunday and guests see `Date changed` next to Sunday's date

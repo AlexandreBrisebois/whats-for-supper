@@ -55,8 +55,9 @@ public partial class PreparedSupperPostgresTests
         var recipe = await Seed(app); using var client = app.CreateAuthenticatedClient();
         var request = await Capture(client, recipe); var receipt = await Prepare(client, request);
         using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var entry = await db.CalendarEvents.SingleAsync(x => x.Date == Friday);
-        var id = entry.Id; var other = await db.CalendarEvents.SingleAsync(x => x.Date == Friday.AddDays(-3));
+        var entry = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Date == Friday);
+        var id = entry.Id; var other = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Date == Friday.AddDays(-3));
+        var otherRecipeId = other.HeadlineRecipeId()!.Value;
         HttpResponseMessage response;
         if (operation == "defer")
             response = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, sourceDate = "2026-10-16", recipeId = recipe, intent = "defer", targetWeekOffset = 1 });
@@ -65,19 +66,19 @@ public partial class PreparedSupperPostgresTests
         else if (operation == "sunday") {
             // Exercise both the replaced Sunday receipt and a different prepared Monday target.
             entry.Date = Friday.AddDays(2);
-            var target = new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(3), RecipeId = other.RecipeId, Status = CalendarEventStatus.Cooked,
+            var target = new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(3), Dishes = SupperDishTestHelpers.SingleDish(otherRecipeId, preparedOn: entry.PreparedOn, preparedAtUtc: entry.PreparedAtUtc), Status = CalendarEventStatus.Cooked,
                 PreparedOn = entry.PreparedOn, PreparedAtUtc = entry.PreparedAtUtc, PreparedServings = 3, PreparedOriginalServings = 1,
                 PreparationPlanToken = entry.PreparationPlanToken, PreparationServingVersion = entry.PreparationServingVersion };
-            db.CalendarEvents.Add(target); (await db.Recipes.FindAsync(other.RecipeId))!.LastCookedDate = Tuesday; await db.SaveChangesAsync();
-            response = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, dayIndex = 6, recipeId = other.RecipeId });
+            db.CalendarEvents.Add(target); (await db.Recipes.FindAsync(otherRecipeId))!.LastCookedDate = Tuesday; await db.SaveChangesAsync();
+            response = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, dayIndex = 6, recipeId = otherRecipeId });
         }
-        else response = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, dayIndex = 4, recipeId = other.RecipeId });
+        else response = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, dayIndex = 4, recipeId = otherRecipeId });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode); db.ChangeTracker.Clear();
-        var saved = await db.CalendarEvents.SingleAsync(x => x.Id == id);
+        var saved = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Id == id);
         if (operation == "swap") {
-            Assert.Equal(other.RecipeId, saved.RecipeId); Assert.Null(saved.PreparedAtUtc);
-            var destination = await db.CalendarEvents.SingleAsync(x => x.Id == other.Id);
-            Assert.Equal(recipe, destination.RecipeId); Assert.Equal(CalendarEventStatus.Cooked, destination.Status);
+            Assert.Equal(otherRecipeId, saved.HeadlineRecipeId()); Assert.Null(saved.PreparedAtUtc);
+            var destination = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Id == other.Id);
+            Assert.Equal(recipe, destination.HeadlineRecipeId()); Assert.Equal(CalendarEventStatus.Cooked, destination.Status);
             Assert.Equal(Tuesday, destination.PreparedAtUtc); Assert.Equal(6, destination.PreparedServings);
             Assert.Equal(receipt.GetProperty("preparation").GetProperty("planToken").GetString(), destination.PreparationPlanToken);
             Assert.Equal(Tuesday, (await db.Recipes.FindAsync(recipe))!.LastCookedDate);
@@ -87,9 +88,9 @@ public partial class PreparedSupperPostgresTests
             Assert.Null(saved.PreparedOriginalServings); Assert.Null(saved.PreparationPlanToken); Assert.Null(saved.PreparationServingVersion);
             Assert.Null((await db.Recipes.FindAsync(recipe))!.LastCookedDate);
             if (operation == "sunday") {
-                var monday = await db.CalendarEvents.SingleAsync(x => x.Date == Friday.AddDays(3));
-                Assert.Equal(recipe, monday.RecipeId); Assert.Equal(CalendarEventStatus.Planned, monday.Status); Assert.Null(monday.PreparedAtUtc);
-                Assert.Null((await db.Recipes.FindAsync(other.RecipeId))!.LastCookedDate);
+                var monday = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Date == Friday.AddDays(3));
+                Assert.Equal(recipe, monday.HeadlineRecipeId()); Assert.Equal(CalendarEventStatus.Planned, monday.Status); Assert.Null(monday.PreparedAtUtc);
+                Assert.Null((await db.Recipes.FindAsync(otherRecipeId))!.LastCookedDate);
             }
         }
     }

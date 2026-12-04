@@ -273,7 +273,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
             { Name = $"{zone} {monday} {offset}", MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true }).ToArray();
             db.Recipes.AddRange(rows);
             for (var i = 0; i < rows.Length; i++)
-                db.CalendarEvents.Add(new CalendarEvent { RecipeId = rows[i].Id, Date = cutoff.AddDays(i - 1), Status = CalendarEventStatus.Planned });
+                db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(rows[i].Id), Date = cutoff.AddDays(i - 1), Status = CalendarEventStatus.Planned });
             await db.SaveChangesAsync();
             var schedule = new ScheduleService(db, NullLogger<ScheduleService>.Instance, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), new SupperProjectionInvalidation(db,calendarClock,localCalendar));
             await schedule.FinalizeOverdueMealsAsync();
@@ -314,7 +314,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
             new(new ConfigurationBuilder().Build()), Mock.Of<IScheduleEventPublisher>(), NullLogger<ReconcileRecipeRotationProcessor>.Instance);
         await processor.ExecuteAsync(new WorkflowTask(), default);
         Assert.False(row.CookedSuppressed); // Imported midnight is still Sunday locally.
-        db.CalendarEvents.Add(new CalendarEvent { RecipeId = row.Id, Date = new(2026, 9, 15), Status = CalendarEventStatus.Cooked });
+        db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(row.Id), Date = new(2026, 9, 15), Status = CalendarEventStatus.Cooked });
         await db.SaveChangesAsync();
         await processor.ExecuteAsync(new WorkflowTask(), default);
         Assert.False(row.CookedSuppressed); // Unmatched event must not replace imported value.

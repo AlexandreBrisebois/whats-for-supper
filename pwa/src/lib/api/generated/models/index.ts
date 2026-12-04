@@ -488,6 +488,17 @@ export function createDescribeRecipeDtoFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {DishPreparationDto}
+ */
+// @ts-ignore
+export function createDishPreparationDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoDishPreparationDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {DisplacedRecipeDto}
  */
 // @ts-ignore
@@ -2026,6 +2037,17 @@ export function createUpdateRecipeDtoFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {UpsertSupperDishDto}
+ */
+// @ts-ignore
+export function createUpsertSupperDishDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoUpsertSupperDishDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ValidationDto}
  */
 // @ts-ignore
@@ -2715,6 +2737,24 @@ export function deserializeIntoDescribeRecipeDto(
     },
     name: (n) => {
       describeRecipeDto.name = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param DishPreparationDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoDishPreparationDto(
+  dishPreparationDto: Partial<DishPreparationDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    preparedAtUtc: (n) => {
+      dishPreparationDto.preparedAtUtc = n.getDateValue();
+    },
+    preparedOn: (n) => {
+      dishPreparationDto.preparedOn = n.getDateOnlyValue();
     },
   };
 }
@@ -3695,6 +3735,11 @@ export function deserializeIntoIngredientProjection(
     contextKey: (n) => {
       ingredientProjection.contextKey = n.getStringValue();
     },
+    dishPreparation: (n) => {
+      ingredientProjection.dishPreparation = n.getObjectValue<DishPreparationDto>(
+        createDishPreparationDtoFromDiscriminatorValue
+      );
+    },
     editable: (n) => {
       ingredientProjection.editable = n.getBooleanValue();
     },
@@ -4374,6 +4419,14 @@ export function deserializeIntoPrepareSupperResult(
   prepareSupperResult: Partial<PrepareSupperResult> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    alreadyPrepared: (n) => {
+      prepareSupperResult.alreadyPrepared = n.getBooleanValue();
+    },
+    dishPreparation: (n) => {
+      prepareSupperResult.dishPreparation = n.getObjectValue<DishPreparationDto>(
+        createDishPreparationDtoFromDiscriminatorValue
+      );
+    },
     occurrenceId: (n) => {
       prepareSupperResult.occurrenceId = n.getGuidValue();
     },
@@ -6059,6 +6112,11 @@ export function deserializeIntoSupperDishDto(
   supperDishDto: Partial<SupperDishDto> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    preparation: (n) => {
+      supperDishDto.preparation = n.getObjectValue<DishPreparationDto>(
+        createDishPreparationDtoFromDiscriminatorValue
+      );
+    },
     recipe: (n) => {
       supperDishDto.recipe = n.getObjectValue<ScheduleRecipeDto>(
         createScheduleRecipeDtoFromDiscriminatorValue
@@ -6386,6 +6444,24 @@ export function deserializeIntoUpdateRecipeDto(
 }
 /**
  * The deserialization information for the current model
+ * @param UpsertSupperDishDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoUpsertSupperDishDto(
+  upsertSupperDishDto: Partial<UpsertSupperDishDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    headline: (n) => {
+      upsertSupperDishDto.headline = n.getBooleanValue();
+    },
+    occurrenceId: (n) => {
+      upsertSupperDishDto.occurrenceId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param ValidationDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -6685,6 +6761,16 @@ export function deserializeIntoWorkflowTriggerResponseDto(
       workflowTriggerResponseDto.instanceId = n.getGuidValue();
     },
   };
+}
+export interface DishPreparationDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The preparedAtUtc property
+   */
+  preparedAtUtc?: Date | null;
+  /**
+   * The preparedOn property
+   */
+  preparedOn?: DateOnly | null;
 }
 export interface DisplacedRecipeDto extends AdditionalDataHolder, Parsable {
   /**
@@ -7392,6 +7478,10 @@ export interface IngredientProjection extends AdditionalDataHolder, Parsable {
    */
   contextKey?: string | null;
   /**
+   * The dishPreparation property
+   */
+  dishPreparation?: DishPreparationDto | null;
+  /**
    * Whether portions may be edited: ordinary unprepared current or future dates and deployment-local today when Cooked without a preparation receipt. Past, future Cooked, non-cooking and explicitly prepared dates are read-only.
    */
   editable?: boolean | null;
@@ -7890,11 +7980,19 @@ export interface PrepareSupperRequest extends AdditionalDataHolder, Parsable {
 }
 export interface PrepareSupperResult extends AdditionalDataHolder, Parsable {
   /**
+   * The alreadyPrepared property
+   */
+  alreadyPrepared?: boolean | null;
+  /**
+   * The dishPreparation property
+   */
+  dishPreparation?: DishPreparationDto | null;
+  /**
    * The occurrenceId property
    */
   occurrenceId?: Guid | null;
   /**
-   * Stored preparation outcome. Null metadata on legacy Cooked entries does not imply an observed preparation date.
+   * The preparation property
    */
   preparation?: SupperPreparation | null;
   /**
@@ -9427,6 +9525,25 @@ export function serializeDescribeRecipeDto(
 }
 /**
  * Serializes information the current object
+ * @param DishPreparationDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeDishPreparationDto(
+  writer: SerializationWriter,
+  dishPreparationDto: Partial<DishPreparationDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!dishPreparationDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeDateValue('preparedAtUtc', dishPreparationDto.preparedAtUtc);
+  writer.writeDateOnlyValue('preparedOn', dishPreparationDto.preparedOn);
+  writer.writeAdditionalData(dishPreparationDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param DisplacedRecipeDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -10304,6 +10421,11 @@ export function serializeIngredientProjection(
   writer.writeStringValue('contentRevision', ingredientProjection.contentRevision);
   writer.writeEnumValue<IngredientProjection_context>('context', ingredientProjection.context);
   writer.writeStringValue('contextKey', ingredientProjection.contextKey);
+  writer.writeObjectValue<DishPreparationDto>(
+    'dishPreparation',
+    ingredientProjection.dishPreparation,
+    serializeDishPreparationDto
+  );
   writer.writeBooleanValue('editable', ingredientProjection.editable);
   writer.writeNumberValue('factor', ingredientProjection.factor);
   writer.writeObjectValue<InstructionProjection>(
@@ -10946,6 +11068,12 @@ export function serializePrepareSupperResult(
   if (!prepareSupperResult || isSerializingDerivedType) {
     return;
   }
+  writer.writeBooleanValue('alreadyPrepared', prepareSupperResult.alreadyPrepared);
+  writer.writeObjectValue<DishPreparationDto>(
+    'dishPreparation',
+    prepareSupperResult.dishPreparation,
+    serializeDishPreparationDto
+  );
   writer.writeGuidValue('occurrenceId', prepareSupperResult.occurrenceId);
   writer.writeObjectValue<SupperPreparation>(
     'preparation',
@@ -12518,6 +12646,11 @@ export function serializeSupperDishDto(
   if (!supperDishDto || isSerializingDerivedType) {
     return;
   }
+  writer.writeObjectValue<DishPreparationDto>(
+    'preparation',
+    supperDishDto.preparation,
+    serializeDishPreparationDto
+  );
   writer.writeObjectValue<ScheduleRecipeDto>(
     'recipe',
     supperDishDto.recipe,
@@ -12814,6 +12947,25 @@ export function serializeUpdateRecipeDto(
   writer.writeNumberValue('servings', updateRecipeDto.servings);
   writer.writeStringValue('totalTime', updateRecipeDto.totalTime);
   writer.writeAdditionalData(updateRecipeDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param UpsertSupperDishDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeUpsertSupperDishDto(
+  writer: SerializationWriter,
+  upsertSupperDishDto: Partial<UpsertSupperDishDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!upsertSupperDishDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeBooleanValue('headline', upsertSupperDishDto.headline);
+  writer.writeGuidValue('occurrenceId', upsertSupperDishDto.occurrenceId);
+  writer.writeAdditionalData(upsertSupperDishDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -13170,6 +13322,10 @@ export interface SmartDefaultsDto_openSlots extends AdditionalDataHolder, Parsab
 }
 export interface SupperDishDto extends AdditionalDataHolder, Parsable {
   /**
+   * The preparation property
+   */
+  preparation?: DishPreparationDto | null;
+  /**
    * The recipe property
    */
   recipe?: ScheduleRecipeDto | null;
@@ -13435,6 +13591,16 @@ export interface UpdateRecipeDto extends AdditionalDataHolder, Parsable {
 }
 export type UpdateRecipeDto_mealTypes =
   (typeof UpdateRecipeDto_mealTypesObject)[keyof typeof UpdateRecipeDto_mealTypesObject];
+export interface UpsertSupperDishDto extends AdditionalDataHolder, Parsable {
+  /**
+   * When true, promotes this dish to headline (position 0). Omit or false preserves existing headline selection rules.
+   */
+  headline?: boolean | null;
+  /**
+   * The occurrenceId property
+   */
+  occurrenceId?: Guid | null;
+}
 export interface ValidationDto extends AdditionalDataHolder, Parsable {
   /**
    * Only valid with status 3. Cannot overwrite a persisted recipe unless replaceRecipe is true; legacy status-only requests remain supported.

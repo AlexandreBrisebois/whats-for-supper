@@ -43,8 +43,9 @@ internal sealed class SmartDefaultsReader(RecipeDbContext db)
         var recipeDict = recipes.ToDictionary(r => r.Id);
 
         var existingEvents = await _dbContext.CalendarEvents
+            .Include(e => e.Dishes)
             .Where(e => e.Date >= monday && e.Date <= sunday).ToListAsync();
-        var selectedIds = existingEvents.Where(e => e.RecipeId.HasValue).Select(e => e.RecipeId!.Value).ToHashSet();
+        var selectedIds = existingEvents.SelectMany(e => e.Dishes).Select(d => d.RecipeId).ToHashSet();
 
         var filteredVotes = likeVotes
             .Where(x => x.VoteCount >= consensusThreshold && recipeDict.ContainsKey(x.RecipeId) && !selectedIds.Contains(x.RecipeId))

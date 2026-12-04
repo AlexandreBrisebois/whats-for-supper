@@ -7,6 +7,7 @@ namespace RecipeApi.Services;
 /// <summary>Enlists effective ingredient changes in the existing durable supper-grocery refresh lifecycle.</summary>
 public sealed class SupperProjectionInvalidation(RecipeDbContext db, IClock clock, DeploymentCalendar calendar)
 {
+    internal DeploymentCalendar Calendar => calendar;
     // Awaited by Program before the host starts accepting requests or running workers.
     public async Task ReconcileActivationAsync(RecoveryBoundary boundary, RecoverySnapshotService recovery, CancellationToken ct)
     {
@@ -39,14 +40,22 @@ public sealed class SupperProjectionInvalidation(RecipeDbContext db, IClock cloc
     {
         var now = clock.UtcNow;
         var today = calendar.Capture(now).Today;
-        var dates = await db.CalendarEvents.Where(x => x.RecipeId == recipeId && x.Date >= today).Select(x => x.Date).ToListAsync(ct);
+        var dates = await db.SupperDishes
+            .Where(x => x.RecipeId == recipeId && x.Occurrence != null && x.Occurrence.Date >= today)
+            .Select(x => x.Occurrence!.Date)
+            .Distinct()
+            .ToListAsync(ct);
         return await EnlistWeeksAsync(dates.Select(DeploymentCalendar.Monday), ct);
     }
 
     public async Task<IReadOnlyList<DateOnly>> AffectedWeeksAsync(Guid recipeId, CancellationToken ct = default)
     {
         var today = calendar.Capture(clock.UtcNow).Today;
-        var dates = await db.CalendarEvents.Where(x => x.RecipeId == recipeId && x.Date >= today).Select(x => x.Date).ToListAsync(ct);
+        var dates = await db.SupperDishes
+            .Where(x => x.RecipeId == recipeId && x.Occurrence != null && x.Occurrence.Date >= today)
+            .Select(x => x.Occurrence!.Date)
+            .Distinct()
+            .ToListAsync(ct);
         return dates.Select(DeploymentCalendar.Monday).Distinct().Order().ToArray();
     }
 

@@ -4,9 +4,18 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Dto;
 
+public record DishPreparationDto(
+    [property: JsonPropertyName("preparedOn")] DateOnly PreparedOn,
+    [property: JsonPropertyName("preparedAtUtc")] DateTimeOffset PreparedAtUtc);
+
+public record UpsertSupperDishDto(
+    [property: JsonPropertyName("occurrenceId")] Guid OccurrenceId,
+    [property: JsonPropertyName("headline")] bool? Headline = null);
+
 public record SupperDishDto(
     [property: JsonPropertyName("role")] string Role,
-    [property: JsonPropertyName("recipe")] ScheduleRecipeDto Recipe);
+    [property: JsonPropertyName("recipe")] ScheduleRecipeDto Recipe,
+    [property: JsonPropertyName("preparation")] DishPreparationDto? Preparation = null);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(EmptyPlan), "empty")]
@@ -70,8 +79,18 @@ public static class SupperPlan
 
     public static SupperPlanDto From(CalendarEvent? entry)
     {
-        if (entry?.Recipe is { } recipe)
-            return new MealPlan([new SupperDishDto("main", ToRecipeDto(recipe, entry.VoteCount))]);
+        if (entry is not null)
+        {
+            var orderedDishes = SupperDishes.Order(entry.Dishes)
+                .Where(d => d.Recipe is not null)
+                .Select(d => new SupperDishDto(
+                    d.Role,
+                    ToRecipeDto(d.Recipe!, d.Position == 0 ? entry.VoteCount : null),
+                    d.PreparedOn is { } on && d.PreparedAtUtc is { } at ? new DishPreparationDto(on, at) : null))
+                .ToList();
+            if (orderedDishes.Count > 0)
+                return new MealPlan(orderedDishes);
+        }
 
         if (entry?.Status == CalendarEventStatus.Skipped)
         {

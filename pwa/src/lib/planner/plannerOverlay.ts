@@ -1,5 +1,6 @@
 import { useMemo, useReducer } from 'react';
 import type { NonCookingPlanDto } from '@/lib/api/generated/models';
+import type { AddOrReplacePrimary } from '@/components/recipes/addOrReplace';
 import type { AssignmentRecipe, PlannerSlot } from './slotAssignment';
 
 export type NonCookingTarget = {
@@ -40,7 +41,16 @@ export type PlannerOverlay =
   | { kind: 'detail'; recipeId: string; source: DetailSource | null }
   | { kind: 'replaceRecovery'; slot: RecoverySlot; recipe: AssignmentRecipe }
   | { kind: 'chooseDay'; recipe: AssignmentRecipe; reference: string; weekOffset: number }
-  | { kind: 'nonCookingReplacement'; slot: PlannerSlot; recipe: AssignmentRecipe };
+  | { kind: 'nonCookingReplacement'; slot: PlannerSlot; recipe: AssignmentRecipe }
+  | {
+      kind: 'addOrReplace';
+      slot: PlannerSlot;
+      recipe: AssignmentRecipe;
+      primary: AddOrReplacePrimary;
+      alreadyInMeal: boolean;
+      submitting?: boolean;
+      error?: string | null;
+    };
 
 export type PlannerOverlayAction =
   | { type: 'openPivot'; dayIndex: number }
@@ -54,6 +64,14 @@ export type PlannerOverlayAction =
   | { type: 'openReplaceRecovery'; slot: RecoverySlot; recipe: AssignmentRecipe }
   | { type: 'openChooseDay'; recipe: AssignmentRecipe; reference: string; weekOffset: number }
   | { type: 'openNonCookingReplacement'; slot: PlannerSlot; recipe: AssignmentRecipe }
+  | {
+      type: 'openAddOrReplace';
+      slot: PlannerSlot;
+      recipe: AssignmentRecipe;
+      primary: AddOrReplacePrimary;
+      alreadyInMeal: boolean;
+    }
+  | { type: 'setAddOrReplaceStatus'; submitting?: boolean; error?: string | null }
   | { type: 'close' }
   | { type: 'closeIfCurrent'; isCurrent: (overlay: PlannerOverlay) => boolean };
 
@@ -99,6 +117,24 @@ export function plannerOverlayReducer(
       };
     case 'openNonCookingReplacement':
       return { kind: 'nonCookingReplacement', slot: action.slot, recipe: action.recipe };
+    case 'openAddOrReplace':
+      return {
+        kind: 'addOrReplace',
+        slot: action.slot,
+        recipe: action.recipe,
+        primary: action.primary,
+        alreadyInMeal: action.alreadyInMeal,
+        submitting: false,
+        error: null,
+      };
+    case 'setAddOrReplaceStatus':
+      return state.kind === 'addOrReplace'
+        ? {
+            ...state,
+            ...(action.submitting !== undefined ? { submitting: action.submitting } : {}),
+            ...(action.error !== undefined ? { error: action.error } : {}),
+          }
+        : state;
     case 'close':
       if (state.kind === 'cookedDefer' && state.submitting) return state;
       return state.kind === 'none' ? state : closedOverlay;
@@ -128,6 +164,20 @@ export function usePlannerOverlay() {
         dispatch({ type: 'openChooseDay', recipe, reference, weekOffset }),
       openNonCookingReplacement: (slot: PlannerSlot, recipe: AssignmentRecipe) =>
         dispatch({ type: 'openNonCookingReplacement', slot, recipe }),
+      openAddOrReplace: (
+        slot: PlannerSlot,
+        recipe: AssignmentRecipe,
+        options: { primary: AddOrReplacePrimary; alreadyInMeal: boolean }
+      ) =>
+        dispatch({
+          type: 'openAddOrReplace',
+          slot,
+          recipe,
+          primary: options.primary,
+          alreadyInMeal: options.alreadyInMeal,
+        }),
+      setAddOrReplaceStatus: (status: { submitting?: boolean; error?: string | null }) =>
+        dispatch({ type: 'setAddOrReplaceStatus', ...status }),
       close: () => dispatch({ type: 'close' }),
       closeIfCurrent: (isCurrent: (overlay: PlannerOverlay) => boolean) =>
         dispatch({ type: 'closeIfCurrent', isCurrent }),

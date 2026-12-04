@@ -10,9 +10,6 @@ public class CalendarEvent
     [Column("id")]
     public Guid Id { get; set; }
 
-    [Column("recipe_id")]
-    public Guid? RecipeId { get; set; }
-
     [Column("date")]
     public DateOnly Date { get; set; }
 
@@ -21,9 +18,6 @@ public class CalendarEvent
 
     [Column("meal_slot")]
     public short MealSlot { get; set; }
-
-    [ForeignKey(nameof(RecipeId))]
-    public Recipe? Recipe { get; set; }
 
     [Column("non_cooking_kind")]
     public string? NonCookingKind { get; set; }
@@ -49,6 +43,8 @@ public class CalendarEvent
 
     [Column("candidate_ids")]
     public Guid[]? CandidateIds { get; set; }
+
+    public List<SupperDish> Dishes { get; set; } = [];
 }
 
 public enum CalendarEventStatus : short

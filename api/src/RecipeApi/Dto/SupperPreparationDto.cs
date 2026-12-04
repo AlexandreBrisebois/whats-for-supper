@@ -12,4 +12,10 @@ public record SupperPreparationDto
     [JsonPropertyName("servingVersion")] public required string ServingVersion { get; init; }
 }
 public record PrepareSupperRequestDto(Guid ExpectedOccurrenceId, Guid RecipeId, string ExpectedPlanToken, string ExpectedServingVersion);
-public record PrepareSupperResultDto(Guid OccurrenceId, Guid RecipeId, DateOnly SupperDate, SupperPreparationDto Preparation);
+public record PrepareSupperResultDto(
+    Guid OccurrenceId,
+    Guid RecipeId,
+    DateOnly SupperDate,
+    DishPreparationDto DishPreparation,
+    bool AlreadyPrepared,
+    SupperPreparationDto? Preparation);

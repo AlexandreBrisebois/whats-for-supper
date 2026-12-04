@@ -62,7 +62,8 @@ public class RecipeSearchFilterMaterializerPostgresTests : IAsyncLifetime, IDisp
         _db.Recipes.Add(recipe);
         _db.FamilyMembers.Add(member);
         _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id, FamilyMemberId = member.Id, Vote = VoteType.Like });
-        _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), RecipeId = recipe.Id, Date = new DateOnly(2026, 8, 1), Status = CalendarEventStatus.Cooked });
+        var cookedEvtId = Guid.NewGuid();
+        _db.CalendarEvents.Add(new CalendarEvent { Id = cookedEvtId, Date = new DateOnly(2026, 8, 1), Status = CalendarEventStatus.Cooked, Dishes = [new SupperDish { OccurrenceId = cookedEvtId, RecipeId = recipe.Id, Role = "main", Position = 0 }] });
         await _db.SaveChangesAsync();
         var clock = new FixedClock(new DateTimeOffset(2026, 9, 19, 0, 0, 0, TimeSpan.Zero));
 

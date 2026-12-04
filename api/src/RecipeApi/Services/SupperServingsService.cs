@@ -24,7 +24,7 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         try
         {
             // Same leading table order as calendar writers; keeps input read, totals and checks coherent.
-            await db.Database.ExecuteSqlRawAsync("LOCK TABLE weekly_plans, calendar_events, supper_servings, family_settings, family_members IN SHARE ROW EXCLUSIVE MODE", ct);
+            await db.Database.ExecuteSqlRawAsync("LOCK TABLE weekly_plans, calendar_events, supper_dishes, supper_servings, family_settings, family_members IN SHARE ROW EXCLUSIVE MODE", ct);
             return transaction;
         }
         catch { await transaction.DisposeAsync(); throw; }
@@ -46,7 +46,7 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(usual.Identity + "|" + usual.Source + ":" + usual.Count + "|"
             + string.Join('|', rows.OrderBy(x => x.Date).Select(x => $"{x.Date:yyyy-MM-dd}:{x.Version}:{x.OverrideServings}:{x.InheritedServings}")) + "|"
             + string.Join('|', events.Where(x => x.PreparedAtUtc is not null || x.Status is CalendarEventStatus.Cooked or CalendarEventStatus.Skipped)
-                .OrderBy(x => x.Date).Select(x => $"{x.Date:yyyy-MM-dd}:{x.Status}:{x.Id}:{x.RecipeId}:{x.PreparedAtUtc:O}:{x.PreparedServings}")))));
+                .OrderBy(x => x.Date).Select(x => $"{x.Date:yyyy-MM-dd}:{x.Status}:{x.Id}:{string.Join(',', SupperDishes.Order(x.Dishes).Select(d => d.RecipeId))}:{x.PreparedAtUtc:O}:{x.PreparedServings}")))));
 
     // Updates only editable inherited snapshots; historical original/null, preparation and overrides are facts.
     // An empty date with a saved portions row remains editable before food is selected.
@@ -109,7 +109,7 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         var sunday = monday.AddDays(6);
         var rows = await db.SupperServings.AsNoTracking().Where(x => x.Date >= monday && x.Date <= sunday).ToListAsync(ct);
         var usualSnapshot = await ReadUsualAsync(db, ct);
-        var events = await db.CalendarEvents.AsNoTracking().Where(x => x.Date >= monday && x.Date <= sunday && x.MealSlot == 0).ToListAsync(ct);
+        var events = await db.CalendarEvents.AsNoTracking().Include(x => x.Dishes).Where(x => x.Date >= monday && x.Date <= sunday && x.MealSlot == 0).ToListAsync(ct);
         var usual = usualSnapshot.Count;
         var version = Version(usualSnapshot, rows, events);
         var days = Enumerable.Range(0, 7).Select(index =>

@@ -578,10 +578,19 @@ function SkipRecoveryDialogContent({
                   ? `${t('home.originalMeal', 'Original meal')} · ${sourceDate}`
                   : t('home.originalMeal', 'Original meal')
               }
-              title={
-                (source ? headlineDish(resolveDayPlan(source))?.recipe.name : null) ||
-                t('home.tonightRecipeTitle', "What about tonight's recipe?")
-              }
+              title={(() => {
+                const sourcePlan = source ? resolveDayPlan(source) : null;
+                const headlineName = sourcePlan ? headlineDish(sourcePlan)?.recipe.name : null;
+                if (headlineName && sourcePlan?.kind === 'meal' && sourcePlan.dishes.length > 1) {
+                  const extraCount = sourcePlan.dishes.length - 1;
+                  return tWithVars(
+                    extraCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
+                    extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+                    { name: headlineName, count: extraCount }
+                  );
+                }
+                return headlineName || t('home.tonightRecipeTitle', "What about tonight's recipe?");
+              })()}
               subtitle={step2Subtitle}
             />
 

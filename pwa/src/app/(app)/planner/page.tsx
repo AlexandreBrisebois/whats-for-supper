@@ -55,6 +55,8 @@ export default function PlannerPage() {
     openReplaceRecovery,
     openChooseDay,
     openNonCookingReplacement,
+    openAddOrReplace,
+    setAddOrReplaceStatus,
     close: closeOverlay,
     closeIfCurrent,
   } = usePlannerOverlay();
@@ -145,6 +147,7 @@ export default function PlannerPage() {
     pivotDayIndex,
     quickFindDayIndex,
     openReplaceRecovery,
+    openAddOrReplace,
     openCookedDefer,
     closeOverlay,
     closeIfCurrent,
@@ -159,6 +162,7 @@ export default function PlannerPage() {
     openChooseDay,
     openNonCookingReplacement,
     openReplaceRecovery,
+    openAddOrReplace,
     closeIfCurrent,
     router,
   });
@@ -236,6 +240,8 @@ export default function PlannerPage() {
         backToPivot={backToPivot}
         setCookedDeferSubmitting={setCookedDeferSubmitting}
         openChooseDay={openChooseDay}
+        openReplaceRecovery={openReplaceRecovery}
+        setAddOrReplaceStatus={setAddOrReplaceStatus}
         closeOverlay={closeOverlay}
         closeIfCurrent={closeIfCurrent}
         closeNudgeDialog={closeNudgeDialog}

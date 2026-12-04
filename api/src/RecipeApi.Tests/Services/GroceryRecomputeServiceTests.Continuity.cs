@@ -67,7 +67,7 @@ public partial class GroceryRecomputeServiceTests
         var before = Assert.Single(await GetGroceryItemsAsync(TestMonday));
         var occurrence = await _db.CalendarEvents.SingleAsync();
         _db.CalendarEvents.Remove(occurrence);
-        _db.CalendarEvents.Add(new() { Id = Guid.NewGuid(), Date = TestMonday, RecipeId = recipe });
+        _db.CalendarEvents.Add(new() { Id = Guid.NewGuid(), Date = TestMonday, Dishes = SupperDishTestHelpers.SingleDish(recipe) });
         await _db.SaveChangesAsync();
         await SetRangeAsync(recipe, "2", "cup");
         var after = Assert.Single(await GetGroceryItemsAsync(TestMonday));

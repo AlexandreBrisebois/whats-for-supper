@@ -158,6 +158,7 @@ for (const entry of ['Home', 'Planner', 'Search', 'Browse'] as const) {
       await expect(page.getByTestId('planning-day-6')).toContainText('October 11');
       await page.getByTestId('planning-day-6').click();
       await page.getByTestId('action-add-to-day').click();
+      await page.getByTestId('add-or-replace-replace').click();
     }
     await expect(page.getByTestId('recovery-dialog-title')).toBeVisible();
     let moves = 0,

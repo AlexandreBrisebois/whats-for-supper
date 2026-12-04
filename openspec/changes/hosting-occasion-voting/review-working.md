@@ -17,7 +17,7 @@
 | **Track 5** | Concurrency, Lifecycle Integrity & API Contracts     | `W-18` – `W-22`     | 2 Mechanical · 3 UX/Product       | `5 / 5`      |
 | **Track 6** | EN/FR Copy Table, Empty/Busy States & Focus/Keyboard | `W-23`              | 0 Mechanical · 1 UX/Product       | `1 / 1`      |
 | **Track 7** | Slice Sequencing & Test Plan Hardening               | `W-24`              | 1 Mechanical · 0 UX/Product       | `1 / 1`      |
-| **Track 8** | Food Needs ("Can't eat")                             | `W-25` – `W-28`     | 0 Mechanical · 4 UX/Product       | `4 / 4`      |
+| **Track 8** | Dietary Restrictions                                 | `W-25` – `W-28`     | 0 Mechanical · 4 UX/Product       | `4 / 4`      |
 | **Total**   | **All Review Findings & Guess-List Items**           | **`W-01` – `W-28`** | **11 Mechanical · 17 UX/Product** | **`28 / 28`** |
 
 ---
@@ -38,8 +38,8 @@
   - **Refs:** [design.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/design.md#L61-L65), [design.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/design.md#L124-L125), [spec.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/specs/hosting-occasion-voting/spec.md#L199-L202), [spec.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/specs/hosting-occasion-voting/spec.md#L332-L377)
   - **Problem:** Returning a permanent ballot token from `POST /handoff` or `POST /plus-ones` lets a guest hijack another guest's link (breaking Decisions #3 and #4) and lets a caller chain-mint `12 -> 144 -> 1,728` plus-ones per minute across returned tokens.
   - **Proposal:** Return a short-lived, vote-only handoff grant (`h_...`, 30-minute TTL, bound to `(occasionId, targetParticipantId, ownerParticipantId)`) accepted only on `PUT /api/hosting/guest/{grant}/votes/{candidateId}` (forbidding `GET` review, `/handoff`, and `/plus-ones`). Key the `12/min` sliding-window limit to `(occasionId, rootOwnerParticipantId)` with expired-entry eviction.
-  - **Smart default (for review):** **Accept as proposed.** One addition from food needs: a handoff grant may also `PUT /food-needs` for its target only when the target has none recorded, and it can never read recorded needs.
-  - **Decision:** **Vote-only grant (accepted).** 30-minute in-memory grant bound to `(occasionId, targetParticipantId, ownerParticipantId)`, valid only for vote writes (plus `PUT /food-needs` when the target has none recorded). Plus-one throttle keyed to `(occasionId, rootOwnerParticipantId)`.
+  - **Smart default (for review):** **Accept as proposed.** One addition from dietary restrictions: a handoff grant may also `PUT /dietary-restrictions` for its target only when the target has none recorded, and it can never read recorded restrictions.
+  - **Decision:** **Vote-only grant (accepted).** 30-minute in-memory grant bound to `(occasionId, targetParticipantId, ownerParticipantId)`, valid only for vote writes (plus `PUT /dietary-restrictions` when the target has none recorded). Plus-one throttle keyed to `(occasionId, rootOwnerParticipantId)`.
   - **Target artifacts:** `design.md`, `specs/openapi/paths/hosting.yaml`, `specs/hosting-occasion-voting/spec.md`
 
 - [x] **W-03** (`MAJ-09` · Mechanical Fix) — Scrub internal `Recipe.Id` GUIDs from guest images & redact token paths in logs
@@ -69,8 +69,8 @@
   - **Options:**
     - **Option A (Recommended):** Exclude unvoted plus-ones from `Cancelled` occasions in `GET /api/hosting/past-guests`; allow removing a past name (`DELETE /api/hosting/past-guests?name=...`) from `Bring back guests from a past supper`; sort most-recent `supperDate` descending (counting only non-cancelled or previously voted dates, case-insensitive trim dedupe, max 50 items); validate guest names (`1..60` trimmed chars, reject case-insensitive duplicate guest names on the same occasion); and disambiguate colliding Overview chips as `<Name> (guest)` / `<Name> (invité)` only when a household member shares that name.
     - **Option B:** Keep `past-guests` strictly read-only without a delete action while still excluding unvoted cancelled plus-ones, validating `1..60` chars, and disambiguating colliding names in Overview.
-  - **Smart default (for review):** **Option A.** Food needs now travel with past names, so the remove path (`Forget <Name>`) is also the privacy control: it removes the name from recall and clears the food needs remembered with it. The guest name rule (1–60, case-insensitive unique) is already in the spec; keep the `(guest)` / `(invité)` chip suffix only on a real collision.
-  - **Decision:** **Add 'Forget' (accepted).** Exclude unvoted plus-ones from cancelled occasions; newest `supperDate` first, case-insensitive trimmed dedupe, max 50; `Forget <Name>` removes the name from recall and clears its remembered food needs; `(guest)` / `(invité)` suffix only on a collision with a household member's name.
+  - **Smart default (for review):** **Option A.** Dietary restrictions now travel with past names, so the remove path (`Forget <Name>`) is also the privacy control: it removes the name from recall and clears the dietary restrictions remembered with it. The guest name rule (1–60, case-insensitive unique) is already in the spec; keep the `(guest)` / `(invité)` chip suffix only on a real collision.
+  - **Decision:** **Add 'Forget' (accepted).** Exclude unvoted plus-ones from cancelled occasions; newest `supperDate` first, case-insensitive trimmed dedupe, max 50; `Forget <Name>` removes the name from recall and clears its remembered dietary restrictions; `(guest)` / `(invité)` suffix only on a collision with a household member's name.
   - **Target artifacts:** `specs/hosting-occasion-voting/spec.md`, `design.md`, `specs/openapi/paths/hosting.yaml`
 
 ---
@@ -128,8 +128,8 @@
   - **Options:**
     - **Option A (Recommended):** Update guest copy to `"Vote on each dish — other guests won't see your picks."` / `« Votez pour chaque plat — les autres invités ne verront pas vos choix. »` and `host §3B` helper copy to `"Tap heart or pass for each dish."`
     - **Option B:** Keep `"only you see your picks"` and change `host §3A` / Overview to show anonymous numeric Like/Pass counts without voter names.
-  - **Smart default (for review):** **Option A.** It's honest and keeps names on the household tally, which the host needs. The welcome card also adds `Only the hosts see this.` for food needs (W-26).
-  - **Decision:** **Anonymous tally (user choice, 2026-12-03).** Keep `only you see your picks` / `vos choix restent privés` (guest welcome and family vote) and make it true: the Overview tally shows counts only (`4 Likes · 1 Pass`) with no voter names for guests or household members. Ties stay in shortlist order for the host to decide. `At the table` still shows who has voted (`Voted` / `Opened` / `Not yet`), which reveals no picks. Food needs keep names (W-26), since the guest is told `Only the hosts see this.` Requires rewording `Show the vote tally in the Overview` and its tie scenario.
+  - **Smart default (for review):** **Option A.** It's honest and keeps names on the household tally, which the host needs. The welcome card also adds `Only the hosts see this.` for dietary restrictions (W-26).
+  - **Decision:** **Anonymous tally (user choice, 2026-12-03).** Keep `only you see your picks` / `vos choix restent privés` (guest welcome and family vote) and make it true: the Overview tally shows counts only (`4 Likes · 1 Pass`) with no voter names for guests or household members. Ties stay in shortlist order for the host to decide. `At the table` still shows who has voted (`Voted` / `Opened` / `Not yet`), which reveals no picks. Dietary restrictions keep names (W-26), since the guest is told `Only the hosts see this.` Requires rewording `Show the vote tally in the Overview` and its tie scenario.
   - **Target artifacts:** `specs/hosting-occasion-voting/spec.md`, `hosting-occasion-voting-guest-suite.svg` (`guest §1A`), `hosting-occasion-voting-suite.svg` (`host §3B`)
 
 - [x] **W-11** (`MAJ-04` · UX / Product Call) — `48 × 48 CSS px` touch targets & replacing `host §4B`'s 7-column calendar at `320 CSS px`
@@ -150,8 +150,8 @@
   - **Options:**
     - **Option A (Recommended):** Retain `Edit` in `Chosen` `HostingOverviewSheet` (e.g., compact header `Edit` action or 2x2 footer buttons `Change dish` / `Edit details` / `Change date` / `Cancel occasion`) opening `HostingSetupSheet` in its Chosen mode (shortlist read-only; title, household toggles, and guest add/remove active) alongside Overview's inline `Add a late guest`.
     - **Option B:** Add inline remove `×` buttons and household member toggles directly inside `HostingOverviewSheet` (`host §3D`) instead of keeping an `Edit` path to Setup.
-  - **Smart default (for review):** **Option A.** One `Edit` path, so Setup stays the only editor (it now also owns food needs).
-  - **Decision:** **Keep Edit → Setup (accepted).** The Chosen Overview keeps `Edit`, which opens Setup in Chosen mode (shortlist read-only; title, family toggles, guests and food needs editable). `Add a late guest` stays inline in the Overview.
+  - **Smart default (for review):** **Option A.** One `Edit` path, so Setup stays the only editor (it now also owns dietary restrictions).
+  - **Decision:** **Keep Edit → Setup (accepted).** The Chosen Overview keeps `Edit`, which opens Setup in Chosen mode (shortlist read-only; title, family toggles, guests and dietary restrictions editable). `Add a late guest` stays inline in the Overview.
   - **Target artifacts:** `hosting-occasion-voting-suite.svg` (`host §3D`), `specs/hosting-occasion-voting/spec.md`
 
 - [x] **W-13** (`MIN-01` + `Q-01` + Guess #12 · UX / Product Call) — Reconciling 8 spec-vs-SVG copy, anatomy & state discrepancies
@@ -169,6 +169,7 @@
     - `13h` (`guest §1A, §4A, §4B` + `host §4B`): Standardize dates to `<Day, Mon D>` (`Sat, Dec 19` / `sam. 19 déc.`) and use gender-neutral French welcome copy (`Vous êtes convié·e` or `Invitation pour le sam. 19 déc.`).
   - **Smart default (for review):** **Option A, accept all 8.** For 13h use `Invitation pour le sam. 19 déc.` rather than `convié·e`: screen readers read the midpoint poorly.
   - **Decision:** **Accept all 8 (accepted)**, with 13h using `Invitation pour le sam. 19 déc.`
+  - **Superseded (2026-12-03):** `13f` is reversed by Post-Review reconciliation item 6: borrowed turns end on `Nice picks, <Name>!`, as in the Discovery kids' turn.
   - **Target artifacts:** `hosting-occasion-voting-suite.svg`, `hosting-occasion-voting-guest-suite.svg`, `specs/hosting-occasion-voting/spec.md`, `specs/meal-planning/spec.md`
 
 ---
@@ -191,8 +192,8 @@
   - **Options:**
     - **Option A (Recommended):** Register all 4 `hosting_*` tables in FK order in `CurrentTables` (restored on exact backup, pre-cleared on legacy v1–v4 restore) with Demo disposition `"clear"` (`DemoClearTables`) so Demo resets start empty like `weekly_plans` and `calendar_events`.
     - **Option B:** Register all 4 tables in `CurrentTables` with Demo disposition `"restore"` if a seeded demo hosting occasion should survive Demo resets.
-  - **Smart default (for review):** **Option A (clear on Demo reset).** Demo households shouldn't keep fake guests or their food needs.
-  - **Decision:** **Clear on reset (accepted).** Register the hosting tables (2 after W-18: `hosting_occasions`, `hosting_guest_tokens`) in FK order in `CurrentTables` (restored on exact backup, pre-cleared on legacy restore) with Demo disposition `clear` (`DemoClearTables`): demos start with no occasions, guests or food needs.
+  - **Smart default (for review):** **Option A (clear on Demo reset).** Demo households shouldn't keep fake guests or their dietary restrictions.
+  - **Decision:** **Clear on reset (accepted).** Register the hosting tables (2 after W-18: `hosting_occasions`, `hosting_guest_tokens`) in FK order in `CurrentTables` (restored on exact backup, pre-cleared on legacy restore) with Demo disposition `clear` (`DemoClearTables`): demos start with no occasions, guests or dietary restrictions.
   - **Target artifacts:** `design.md`, `tasks.md`
 
 - [x] **W-16** (`MAJ-06` · Mechanical Fix) — Specify `hosting_updated` in OpenAPI SSE schema, `household-live-updates`, and `useScheduleStream.ts`
@@ -210,7 +211,7 @@
   - **Problem:** `RecoveryBoundaryMiddleware` rejects every non-GET `/api/*` request without `X-Demo-Generation` (`412`) when Demo Mode runs on PostgreSQL, and `/hosting/[token]` lacks `DemoResetBoundary`.
   - **Proposal:** Store the latest `X-Demo-Generation` header returned by `GET /api/hosting/guest/{token}` in memory on the guest page and attach it to `PUT /votes`, `POST /handoff`, and `POST /plus-ones` (on `412`, re-fetch `GET /api/hosting/guest/{token}` cleanly); document `DemoGeneration` / `412` / `503` in `specs/openapi/paths/hosting.yaml`.
   - **Smart default (for review):** **Accept as proposed.**
-  - **Decision:** **Carry header (accepted).** The guest page keeps the `X-Demo-Generation` from its `GET` in memory, sends it on every write (votes, handoff, plus-ones, food needs), and on `412` reloads the invitation; document `DemoGeneration` / `412` / `503` in `hosting.yaml`.
+  - **Decision:** **Carry header (accepted).** The guest page keeps the `X-Demo-Generation` from its `GET` in memory, sends it on every write (votes, handoff, plus-ones, dietary restrictions), and on `412` reloads the invitation; document `DemoGeneration` / `412` / `503` in `hosting.yaml`.
   - **Target artifacts:** `specs/openapi/paths/hosting.yaml`, `design.md`, `tasks.md`
 
 ---
@@ -234,7 +235,7 @@
   - **Problem:** `household-identity/spec.md:16` says `"SHALL reject"` expired tokens while `GET /guest/{token}` returns `200 { state: "expired" }`; `/handoff` & `/plus-ones` omit `409`/`410`; full-replace `PUT /{id}` can clobber live guest plus-ones; and concurrent `Open -> Chosen` vs `Cancel` races are unguarded.
   - **Proposal:** Specify `404` for unknown/revoked tokens, `200 { state: "expired" | "chosen" }` on `GET` vs `410` (expired/cancelled) and `409` (`Chosen`) on `PUT`/`POST` (mid-handoff revocation returns borrowed phone cleanly to owner wrap-up); guard `PUT /{id}`, `POST /choose`, and `POST /cancel` with `FOR UPDATE` + `version` / `expectedStatus` (`409` on mismatch); add `POST /api/hosting/{id}/participants` and `DELETE /api/hosting/{id}/participants/{pid}` (for `Add a late guest` & safe removal) and merge guests non-destructively in `PUT /{id}`.
   - **Smart default (for review):** **Accept as proposed.**
-  - **Decision:** **Per-occasion write coordinator (user direction, 2026-12-03).** Reuse the `GroceryCheckCoordinator` pattern: in-process gate + `pg_advisory_xact_lock` keyed on the occasion; writes apply one at a time in order. Writes are single intents (`vote`, `set food needs`, `add plus-one`, `add guest`, `remove guest`, `toggle member`, `rename`), never whole-list replaces, so guests can't conflict and a plus-one is never wiped. Every write carries a `mutationId` (idempotent replay); the guest page retries silently with the same id while the guest keeps voting, shows `Saving your picks… we'll keep trying` only after a sustained outage, and turns 409 (Chosen) / 410 (expired, cancelled) / 404 (unknown token) into the matching screen, never an error. `GET /guest/{token}` returns 200 with `state` (`ballot | menuReveal | expired`). Only `choose` and `cancel` carry the status the host saw (`expectedStatus`); a mismatch refreshes that host's sheet with an explanation. Add `POST` / `DELETE /{id}/participants`. Fix `household-identity` wording ("rejects writes", not "rejects" reads).
+  - **Decision:** **Per-occasion write coordinator (user direction, 2026-12-03).** Reuse the `GroceryCheckCoordinator` pattern: in-process gate + `pg_advisory_xact_lock` keyed on the occasion; writes apply one at a time in order. Writes are single intents (`vote`, `set dietary restrictions`, `add plus-one`, `add guest`, `remove guest`, `toggle member`, `rename`), never whole-list replaces, so guests can't conflict and a plus-one is never wiped. Every write carries a `mutationId` (idempotent replay); the guest page retries silently with the same id while the guest keeps voting, shows `Saving your picks… we'll keep trying` only after a sustained outage, and turns 409 (Chosen) / 410 (expired, cancelled) / 404 (unknown token) into the matching screen, never an error. `GET /guest/{token}` returns 200 with `state` (`ballot | menuReveal | expired`). Only `choose` and `cancel` carry the status the host saw (`expectedStatus`); a mismatch refreshes that host's sheet with an explanation. Add `POST` / `DELETE /{id}/participants`. Fix `household-identity` wording ("rejects writes", not "rejects" reads).
   - **Target artifacts:** `specs/household-identity/spec.md`, `specs/hosting-occasion-voting/spec.md`, `design.md`, `specs/openapi/paths/hosting.yaml`
 
 - [x] **W-20** (Guess #1 & #2 · Mechanical Fix) — `{ data }` response envelope & full OpenAPI DTO field specification
@@ -253,8 +254,8 @@
   - **Options:**
     - **Option A (Recommended):** Project via `SupperIngredientProjection.Read(recipe, targetServings)` using the occasion's active portion count (`SupperServing.OverrideServings ?? familySettingsDefault`), rendering formatted scaled text when scalable and original line text when unscaled/partial.
     - **Option B:** Show unscaled original recipe ingredient lines regardless of guest headcount.
-  - **Smart default (for review):** **Change to Option B: unscaled lines, same projection as the ballot peek.** Guests don't cook from the Menu Reveal; one projection serves the ballot, the reveal and food-need matching; there's less to build. Scaled quantities already live in Planner and Cook for the household.
-  - **Decision:** **Recipe's own lines (accepted smart default).** The Menu Reveal shows the same unscaled ingredient lines as the ballot peek; food-need matching uses the same lines.
+  - **Smart default (for review):** **Change to Option B: unscaled lines, same projection as the ballot peek.** Guests don't cook from the Menu Reveal; one projection serves the ballot and the reveal; there's less to build. Scaled quantities already live in Planner and Cook for the household.
+  - **Decision:** **Recipe's own lines (accepted smart default).** The Menu Reveal shows the same unscaled ingredient lines as the ballot peek.
   - **Target artifacts:** `design.md`, `specs/hosting-occasion-voting/spec.md`, `specs/openapi/schemas/hosting.yaml`
 
 - [x] **W-22** (Guess #5, #6, #7 · UX / Product Call) — Planner deep-link, new household member joins & unidentifed `Cast your vote`
@@ -293,8 +294,8 @@
       - `Set by hand` / `Follow guest count` -> `Réglé à la main` / `Suivre le nombre de convives`
       - `Pass the phone` / `← Back to <Name>` -> `Passer le téléphone` / `← Retour à <Name>`
       - Plus-one `429` error -> `Too many guests added right now — try again in a minute.` / `Trop d'invités ajoutés pour l'instant — réessayez dans une minute.`
-  - **Smart default (for review):** **Option A, plus food-needs strings:** `Anything you can't eat?` / `Quelque chose que vous ne mangez pas ?`; `Only the hosts see this.` / `Seuls les hôtes voient ceci.`; `Anything else?` / `Autre chose ?`; `Table needs` / `Besoins de la tablée`; `No food needs shared yet` / `Aucun besoin alimentaire partagé pour l'instant`; `Mentions <x>` / `Mentionne <x>`; `Not marked vegetarian` / `Non indiqué végétarien`; `<names> may not be able to eat this.` / `<names> pourrai(en)t ne pas pouvoir en manger.` (singular and plural keys); `Based on the recipe's ingredient text. Always check labels and ask your guests.` / `D'après le texte des ingrédients de la recette. Vérifiez toujours les étiquettes et demandez à vos invités.`
-  - **Decision:** **Accept (accepted), with optimistic guest voting.** (1) Setup with < 2 ready recipes: `You need at least 2 planning-ready recipes to start a hosting vote.` / `Il faut au moins 2 recettes prêtes pour lancer un vote d'accueil.` + `Browse recipes`. (2) Host confirm buttons disable while in flight; guest Like/Pass never lock or wait (the next dish appears immediately; W-19 saves quietly). (3) Sheets trap focus, focus heading or first field, return focus on close; Escape closes a nested confirmation first. (4) The EN/FR table above plus the food-needs strings in the smart default.
+  - **Smart default (for review):** **Option A, plus dietary-restrictions strings:** `Any dietary restrictions?` / `Des restrictions alimentaires ?`; `Only the hosts see this.` / `Seuls les hôtes voient ceci.`; `Dietary restrictions` / `Restrictions alimentaires`; `No dietary restrictions shared yet` / `Aucune restriction alimentaire partagée pour l'instant`; `Add dietary restrictions` / `Ajouter des restrictions alimentaires`.
+  - **Decision:** **Accept (accepted), with optimistic guest voting.** (1) Setup with < 2 ready recipes: `You need at least 2 planning-ready recipes to start a hosting vote.` / `Il faut au moins 2 recettes prêtes pour lancer un vote d'accueil.` + `Browse recipes`. (2) Host confirm buttons disable while in flight; guest Like/Pass never lock or wait (the next dish appears immediately; W-19 saves quietly). (3) Sheets trap focus, focus heading or first field, return focus on close; Escape closes a nested confirmation first. (4) The EN/FR table above plus the dietary-restrictions strings.
   - **Target artifacts:** `design.md`, `specs/hosting-occasion-voting/spec.md`, `tasks.md`
 
 ---
@@ -306,36 +307,36 @@
   - **Refs:** [tasks.md](file:///Users/alex/Code/whats-for-supper/openspec/changes/hosting-occasion-voting/tasks.md#L47-L259)
   - **Problem:** Slice 1 currently omits `RecoverySnapshotService` (`W-15`) and `IdentityValidator.tsx`/`LocaleProvider.tsx` (`W-14`), defers `IssuedForSupperDate` to Slice 4 (forcing a second EF migration), waits until Slice 6 to run `task check:contracts`, and lacks tests for key concurrency and move edge cases.
   - **Proposal:** Move `IssuedForSupperDate`, `RecoverySnapshotService`, and `IdentityValidator.tsx`/`LocaleProvider.tsx` into Slice 1; run `task check:contracts` (`agent:drift:routes`, `agent:drift:schemas`, `agent:drift:mocks`) at the end of Slices 1, 2, 3, 4, and 6; and add explicit tests for concurrent `choose`/`cancel`, `MoveTomorrowAsync` through an `Open` occasion into a `Planned` day, `DeferCookedSupperAsync` spillover past an `Open` occasion, two-occasion swap, recipe soft-delete guard, and Demo Mode `X-Demo-Generation` on guest POSTs.
-  - **Smart default (for review):** **Accept, plus food needs:** the participant `food_needs` columns go in slice 1's DDL (no second migration), and tasks 2.5 and 3.5 carry the food-needs tests.
-  - **Decision:** **Accept (accepted), updated for decisions.** (1) The prerequisite `unify-supper-plan-model` change lands before slice 1. (2) Slice 1 creates both hosting tables with every document field (food needs, `issuedForDate`), registers them for backup/Demo, and adds the `IdentityValidator` / `LocaleProvider` exemptions. (3) `task check:contracts` at the end of slices 1, 2, 3, 4 and 6. (4) Explicit tests: Tomorrow chain jumping over a no-cook day and a hosting day; Save for Next Week skipping a hosting date; `Find a new date` onto an occupied date running the recovery pivot; concurrent guest votes through the coordinator; `mutationId` replay counted once; choose-vs-cancel collision; deleted shortlist recipe and deleted member healing with portions resync; chosen-dish delete refused naming the occasion; `X-Demo-Generation` on guest writes.
+  - **Smart default (for review):** **Accept, plus dietary restrictions:** the participant `dietaryRestrictions` document fields go in slice 1's DDL (no second migration), and tasks 2.2/2.4 and 3.2/3.4 carry the dietary-restrictions tests.
+  - **Decision:** **Accept (accepted), updated for decisions.** (1) The prerequisite `unify-supper-plan-model` change lands before slice 1. (2) Slice 1 creates both hosting tables with every document field (dietary restrictions, `issuedForDate`), registers them for backup/Demo, and adds the `IdentityValidator` / `LocaleProvider` exemptions. (3) `task check:contracts` at the end of slices 1, 2, 3, 4 and 6. (4) Explicit tests: Tomorrow chain jumping over a no-cook day and a hosting day; Save for Next Week skipping a hosting date; `Find a new date` onto an occupied date running the recovery pivot; concurrent guest votes through the coordinator; `mutationId` replay counted once; choose-vs-cancel collision; deleted shortlist recipe and deleted member healing with portions resync; chosen-dish delete refused naming the occasion; `X-Demo-Generation` on guest writes.
   - **Target artifacts:** `tasks.md`
 
 ---
 
-## Track 8 — Food Needs ("Can't eat") (`W-25`–`W-28`)
+## Track 8 — Dietary Restrictions (`W-25`–`W-28`)
 
-> Added 2026-12-03. The spec, design and tasks were drafted with chips and matching; W-27 and W-28 replace that with a single free-text field, so those drafts must be revised when decisions are folded in.
+> Added 2026-12-03. Updated 2026-12-03 (post-review): terminology standardized to `Dietary restrictions` (`Restrictions alimentaires`), with Menu Reveal editing, direct `Add dishes` on `< 2` dish Overview, and inline optional dietary restrictions on `Add a late guest`.
 
-- [x] **W-25** (`NEW` · UX / Product Call) — Where food needs are stored and remembered
+- [x] **W-25** (`NEW` · UX / Product Call) — Where dietary restrictions are stored and remembered
   - **Status:** Decided
-  - **Refs:** `specs/hosting-occasion-voting/spec.md` (`Record household participants' food needs in Setup`), `design.md` decision 16
+  - **Refs:** `specs/hosting-occasion-voting/spec.md` (`Record household participants' dietary restrictions in Setup`), `design.md` decision 16
   - **Problem:** Re-entering everyone's allergies for every supper is tedious, but a household health profile widens scope and creates sensitive data outside hosting.
   - **Options:**
-    - **Option A (Recommended):** Store food needs only on occasion participants. Setup prefills a household member from their most recent other occasion, and a brought-back guest from the recalled participant, labelled `From <Title>`. No `FamilyMember` schema change and no contact list, consistent with decision 10.
-    - **Option B:** Add a `Food needs` section to Profile (a `member-preferences` delta), reusable later in Discovery and Tonight.
+    - **Option A (Recommended):** Store dietary restrictions only on occasion participants. Setup prefills a household member from their most recent other occasion, and a brought-back guest from the recalled participant, labelled `From <Title>`. No `FamilyMember` schema change and no contact list, consistent with decision 10.
+    - **Option B:** Add a `Dietary restrictions` section to Profile (a `member-preferences` delta), reusable later in Discovery and Tonight.
   - **Smart default (for review):** **Option A.** It delivers the value for hosting now without a new profile surface; Option B can follow in its own change if everyday use proves useful.
-  - **Decision:** **On participants (accepted).** Food needs are a field on each participant in the occasion document (W-18). Setup prefills a household member from their most recent other occasion and a brought-back guest from the recalled one (`From <Title>`). No profile field, no contact list; `Forget <Name>` (W-05) clears them.
+  - **Decision:** **On participants (accepted).** Dietary restrictions are a field on each participant in the occasion document (W-18). Setup prefills a household member from their most recent other occasion and a brought-back guest from the recalled one (`From <Title>`). No profile field, no contact list; `Forget <Name>` (W-05) clears them.
   - **Target artifacts:** `specs/hosting-occasion-voting/spec.md`, `design.md`, `tasks.md`
 
-- [x] **W-26** (`NEW` · UX / Product Call) — Who sees a guest's food needs
+- [x] **W-26** (`NEW` · UX / Product Call) — Who sees a guest's dietary restrictions
   - **Status:** Decided
-  - **Refs:** `specs/hosting-occasion-voting/spec.md` (`Keep food needs private and removable`, `Show the table's food needs in the Overview`)
-  - **Problem:** Hosts need names to plan, but food needs can reveal health information, and Pass the phone puts one guest's device in another's hands.
+  - **Refs:** `specs/hosting-occasion-voting/spec.md` (`Keep dietary restrictions private and removable`, `Show the table's dietary restrictions in the Overview`)
+  - **Problem:** Hosts need names to plan, but dietary restrictions can reveal health information, and Pass the phone puts one guest's device in another's hands.
   - **Options:**
-    - **Option A (Recommended):** Visible to the household with names, and to the owner on their own link. Never in another guest's response. A handoff turn can add needs only for a target with none recorded and can never read them.
+    - **Option A (Recommended):** Visible to the household with names, and to the owner on their own link. Never in another guest's response. A handoff turn can add restrictions only for a target with none recorded and can never read them.
     - **Option B:** The household sees only anonymous counts (`2 guests: peanuts`).
   - **Smart default (for review):** **Option A.** Anonymous counts stop the host from asking the person or planning a side dish, and the guest is told `Only the hosts see this.`
-  - **Decision:** **Names to household (accepted).** The household sees each person's food needs by name in `Table needs`; a guest sees only their own; other guests never see anyone's; a handoff turn can add needs for a target with none recorded but never read them. Guest copy: `Only the hosts see this.`
+  - **Decision:** **Names to household (accepted).** The household sees each person's dietary restrictions by name in `Dietary restrictions`; a guest sees only their own; other guests never see anyone's; a handoff turn can add restrictions for a target with none recorded but never read them. Guest copy: `Only the hosts see this.`
   - **Target artifacts:** `specs/hosting-occasion-voting/spec.md`, `design.md`
 
 - [x] **W-27** (`NEW` · UX / Product Call) — How dishes are flagged
@@ -343,19 +344,30 @@
   - **Refs:** `design.md` decision 16, `api/src/RecipeApi/Resources/base-household-vocabulary.json` (142 foods; no peanut, tree-nut or wheat entries, and no hidden sources such as mayonnaise or pesto)
   - **Problem:** The validated food vocabulary can't detect allergens, and AI at read time would break the deterministic-read rule that groceries follow.
   - **Options:**
-    - **Option A (Recommended):** A reviewed, versioned bilingual term list per food group, matched deterministically on dish title and ingredient lines; `Vegetarian` uses `isVegetarian`; free-text notes are shown verbatim and never matched. Flags read `Mentions <x>`, never `safe`, and each surface carries one honesty line. The choose warning never blocks.
-    - **Option B:** No matching. Show `Table needs` only and let people read ingredients.
+    - **Option A (Recommended):** A reviewed, versioned bilingual term list per food group, matched deterministically on dish title and ingredient lines; `Vegetarian` uses `isVegetarian`; free-text notes are shown verbatim and never matched (note: rejected in W-27 decision below).
+    - **Option B:** No matching. Show `Dietary restrictions` only and let people read ingredients.
   - **Smart default (for review):** **Option A.** The warning at `Set the menu?` is the moment that prevents a bad evening; the wording keeps it honest about what text matching can miss.
-  - **Decision:** **No matching (user choice, 2026-12-03).** No dish flags, no `Mentions` lines, no term list, no warning at `Set the menu?`. The household reads `Table needs` and checks recipes themselves. Remove from the drafted artifacts: the **Mention** term, `Flag dishes that mention a recorded food need`, `Show a voter only their own food-need flags`, `Warn before setting a menu that mentions a table need`, `Keep food-need flags honest` (keep a single line in the guest guide that hosts check recipes themselves), task 3.5's matcher and `hosting-food-need-terms.json`, and the design decision 16 matching text.
+  - **Decision:** **No matching (user choice, 2026-12-03).** No dish flags, no `Mentions` lines, no term list, no warning at `Set the menu?`. The household reads `Dietary restrictions` and checks recipes themselves.
   - **Target artifacts:** `specs/hosting-occasion-voting/spec.md`, `design.md`, `tasks.md`
 
 - [x] **W-28** (`NEW` · UX / Product Call) — Which food groups to offer
   - **Status:** Decided
-  - **Refs:** `specs/hosting-occasion-voting/spec.md` (Terms: **Food needs**)
+  - **Refs:** `specs/hosting-occasion-voting/spec.md` (Terms: **Dietary restrictions**)
   - **Problem:** Too few groups miss real needs; too many turn the welcome card into a form.
   - **Options:**
     - **Option A (Recommended):** Canada's priority food allergens (`Peanuts`, `Tree nuts`, `Sesame`, `Milk`, `Eggs`, `Fish`, `Crustaceans and molluscs`, `Soy`, `Wheat`, `Mustard`, `Sulphites`) plus `Gluten` and `Vegetarian`. Everything else goes in `Anything else?`. Show `Crustaceans and molluscs` as `Shellfish` / `Fruits de mer` on chips.
     - **Option B:** Option A plus `Pork` and `Vegan` chips (common for extended-family and cultural or religious needs, and easy to match: `pork`, `bacon`, `ham`, `porc`, `jambon`, `lard`).
   - **Smart default (for review):** **Option A**, with **Option B's `Pork` worth serious consideration** if your extended family or friends often need it. It costs one chip and a short term list.
-  - **Decision:** **Free text only (user choice, 2026-12-03).** No chips: guests, plus-ones and household rows get one optional `Anything you can't eat?` / `Quelque chose que vous ne mangez pas ?` text field (≤ 200 Unicode scalar values), shown verbatim to the household; `Table needs` lists people with their note (`Grandma — no peanuts, easy on the spice`) or `No food needs shared yet`. Replace the **Food needs** term (food groups, `Vegetarian`) with the free-text definition.
-  - **Target artifacts:** `specs/hosting-occasion-voting/spec.md`, `design.md`
+  - **Decision:** **Free text only (user choice, 2026-12-03).** No chips: guests, plus-ones and household rows get one optional `Any dietary restrictions?` / `Des restrictions alimentaires ?` text field (≤ 200 Unicode scalar values), shown verbatim to the household; `Dietary restrictions` lists people with their note (`Grandma — no peanuts, easy on the spice`) or `No dietary restrictions shared yet`.
+
+---
+
+## Post-Review UX & Design Reconciliation (2026-12-03)
+
+1. **Terminology (`Dietary restrictions` everywhere):** Standardized on `Dietary restrictions` / `Restrictions alimentaires` (and `Any dietary restrictions?` / `Des restrictions alimentaires ?`) across host and guest surfaces, specs, contracts (`dietaryRestrictions`), and SVGs.
+2. **Menu Reveal editable dietary restrictions (`guest §4A`):** Guests (including late guests added after `Menu's in!`) see and can edit their `Dietary restrictions: <text> · Edit` / `Add dietary restrictions` row (`Only the hosts see this.`) on Menu Reveal until the supper date passes (`PUT /dietary-restrictions` remains open in `Chosen`).
+3. **Direct `Add dishes` on `< 2` dish Overview (`host §3A`):** Overview displays a direct `Add dishes` (`Ajouter des plats`) action beside `Add at least 2 dishes to share invites`, opening `HostingShortlistPickerSheet` directly.
+4. **Inline `Add a late guest` optional dietary restrictions (`host §3D`):** Expanding `Add a late guest` in `Chosen` Overview presents Name + optional Dietary restrictions + Add.
+5. **Prefill clarity (`host §2A`):** Keep `From <Title>` on prefilled dietary restrictions in Setup with no extra helper text.
+6. **Guest voting copies the Discovery kids' Pass the phone turn (user choice, 2026-12-03; supersedes `13f`):** The guest ballot (`guest §1C`), borrowed turns (`guest §3B`/`§3C`) and the household family vote (`host §3B`) use the Discovery voting screen from a kid's turn: a swipe stack with round ✕/♥ buttons and no other controls. Ingredients move off the ballot into `Review & edit my votes` (expandable) and the Menu Reveal. The curtain says `Let's go, <Name>!`; a finished borrowed turn shows `Nice picks, <Name>!` with only the dock; leaving early asks `Return to <Owner>?` with `Keep voting`; returning shows the `Welcome back, <Owner> — <Name>'s votes are saved.` toast. The Hosting chooser keeps `Who's voting next?`, the Voted chips and plus-ones.
+7. **Guest copy pass and dietary restrictions after voting (user choice, 2026-12-03; refines `W-25`–`W-28` placement only):** A designer review against the North Star found the guest screens repeated themselves. The welcome card is now `Hi <Guest>!`, title and date, `<n> dishes · only you see your picks`, `Start voting`, and asks nothing before voting. The wrap-up says what happens next (`The hosts will pick the menu. Check back on this link to see it.`), asks `Any dietary restrictions?` until recorded, and shows a single `Pass the phone` button. Removed: the liked count, `Voting is closed.`, `Valid until …`, `Grandma's picks are hidden.`, `Guests on this occasion`, `Not voted` chips, and the plus-one subline. `Date changed` sits next to the new date. The curtain failure uses the shipped Discovery copy. Borrowed turns still offer the field before the first dish (unchanged).

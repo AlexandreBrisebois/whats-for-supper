@@ -554,7 +554,7 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
         db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = CurrentMonday(),
             MealSlot = 0,
             Status = CalendarEventStatus.Planned

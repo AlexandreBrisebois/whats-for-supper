@@ -25,8 +25,14 @@ public partial class ScheduleService
         await using var transaction = await SupperServingsService.BeginAsync(_dbContext, ct);
         try
         {
-            var source = await _dbContext.CalendarEvents.SingleOrDefaultAsync(e => e.Date == sourceDate && e.MealSlot == 0, ct);
-            if (source is null || source.RecipeId != dto.RecipeId)
+            var source = await _dbContext.CalendarEvents
+                .Include(e => e.Dishes)
+                .ThenInclude(d => d.Recipe)
+                .SingleOrDefaultAsync(e => e.Date == sourceDate && e.MealSlot == 0, ct);
+            var sourceHeadlineId = source is null
+                ? (Guid?)null
+                : SupperDishes.Order(source.Dishes).FirstOrDefault()?.RecipeId;
+            if (source is null || sourceHeadlineId != dto.RecipeId)
                 throw new TomorrowMoveConflictException("That meal changed. Refresh your plan before moving it.");
             static void CheckMovable(CalendarEvent entry)
             {
@@ -63,16 +69,17 @@ public partial class ScheduleService
             }
             if (sourceNonCooking is not null || source.Status == CalendarEventStatus.Skipped)
             {
-                _dbContext.CalendarEvents.Add(new CalendarEvent
+                var destinationEvent = new CalendarEvent
                 {
                     Id = Guid.NewGuid(),
                     Date = destination,
-                    RecipeId = source.RecipeId,
                     Status = CalendarEventStatus.Planned,
                     MealSlot = source.MealSlot,
                     VoteCount = source.VoteCount,
-                });
-                source.RecipeId = null;
+                };
+                _dbContext.CalendarEvents.Add(destinationEvent);
+                SupperDishes.MoveDishesToNewEntry(_dbContext, source, destinationEvent, preservePrepared: true);
+                SupperDishes.ClearDishes(_dbContext, source);
                 source.VoteCount = 0;
                 source.Status = CalendarEventStatus.Skipped;
                 if (sourceNonCooking is not null)

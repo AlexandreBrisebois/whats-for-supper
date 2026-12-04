@@ -1,4 +1,5 @@
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
+import type { AddOrReplacePrimary } from '@/components/recipes/addOrReplace';
 import type { AssignmentRecipe } from '@/lib/planner/slotAssignment';
 import type { ReplacementSession } from '@/lib/planner/replacementSession';
 import type { NotCookingPlan, SupperPlan } from '@/lib/planner/supperPlan';
@@ -11,10 +12,22 @@ export interface HomeCommandCenterProps {
 export type RecoveryAction =
   'order_in' | 'eating_out' | 'pick_else' | 'search' | 'tomorrow' | 'next_week' | 'drop';
 
+export interface TonightAddOrReplaceState {
+  date: string;
+  occurrenceId: string | null;
+  plan: SupperPlan;
+  recipe: AssignmentRecipe;
+  primary: AddOrReplacePrimary;
+  alreadyInMeal: boolean;
+  submitting?: boolean;
+  error?: string | null;
+}
+
 export type RecoveryFlowState =
   | { kind: 'closed' }
   | { kind: 'step1' }
   | { kind: 'quick_find'; intent: 'pick_else' | null }
+  | { kind: 'add_or_replace'; state: TonightAddOrReplaceState }
   | {
       kind: 'step2';
       intent: 'non_cooking';
@@ -27,6 +40,7 @@ export interface QuickFindSelection {
   id?: string | null;
   name?: string | null;
   image?: string | null;
+  mealTypes?: readonly string[] | null;
 }
 
 export interface TakeOutSaveError {

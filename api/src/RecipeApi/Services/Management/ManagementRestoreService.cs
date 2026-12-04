@@ -25,7 +25,7 @@ internal sealed class ManagementRestoreService(
         Func<CancellationToken, Task> readSupperServingsAsync,
         Func<CancellationToken, Task> restoreSupperServingsAsync,
         Func<string, bool, CancellationToken, Task> restoreInterestAsync,
-        Func<string, CancellationToken, Task<List<CalendarEvent>>> readCalendarEventsAsync,
+        Func<string, CancellationToken, Task<List<CalendarEventBackupEntry>>> readCalendarEventsAsync,
         CancellationToken ct = default)
     {
         demoMode.EnsureManagementAvailable();
@@ -134,15 +134,17 @@ internal sealed class ManagementRestoreService(
         logger.LogInformation("Restored {Count} weekly plans.", result.WeeklyPlansRestored);
     }
 
+    private static readonly HashSet<string> ValidDishRoles = ["main", "side", "dessert", "appetizer", "beverage"];
+
     private async Task RestoreCalendarEventsAsync(
         SeedResult result,
-        Func<string, CancellationToken, Task<List<CalendarEvent>>> readCalendarEventsAsync,
+        Func<string, CancellationToken, Task<List<CalendarEventBackupEntry>>> readCalendarEventsAsync,
         CancellationToken ct)
     {
         var eventsPath = Path.Combine(DataRoot, "calendar-events.json");
         if (File.Exists(eventsPath))
         {
-            List<CalendarEvent> events;
+            List<CalendarEventBackupEntry> events;
             try { events = await readCalendarEventsAsync(eventsPath, ct); }
             catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException)
             {
@@ -150,29 +152,113 @@ internal sealed class ManagementRestoreService(
                 logger.LogWarning("Skipping invalid calendar preparation artifact: {Reason}", ex.Message);
                 events = [];
             }
-            foreach (var @event in events)
+
+            Dictionary<Guid, List<SupperDishBackupDto>> dishesByOccurrence = [];
+            var dishesPath = Path.Combine(DataRoot, "supper-dishes.json");
+            if (events.Count > 0 && File.Exists(dishesPath))
+            {
+                try
+                {
+                    var dishDtos = await ReadSupperDishesAsync(dishesPath, ct);
+                    dishesByOccurrence = dishDtos
+                        .GroupBy(d => d.OccurrenceId)
+                        .ToDictionary(g => g.Key, g => g.ToList());
+                    foreach (var entry in events)
+                    {
+                        if (entry.Event.PreparedOn is not null
+                            && !dishesByOccurrence.ContainsKey(entry.Event.Id)
+                            && (entry.LegacyRecipeId is null || entry.LegacyRecipeId == Guid.Empty))
+                        {
+                            throw new InvalidDataException("Prepared calendar event has no dishes in supper-dishes.json.");
+                        }
+                    }
+                }
+                catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException)
+                {
+                    result.Errors++;
+                    logger.LogWarning("Skipping invalid supper-dishes artifact: {Reason}", ex.Message);
+                    events = [];
+                    dishesByOccurrence = [];
+                }
+            }
+
+            foreach (var entry in events)
             {
                 if (ct.IsCancellationRequested) break;
-                if (@event.RecipeId == null)
+                var @event = entry.Event;
+
+                if (dishesByOccurrence.TryGetValue(@event.Id, out var rawDishes) && rawDishes.Count > 0)
                 {
-                    var existingOrderedIn = await db.CalendarEvents.FindAsync(new object[] { @event.Id }, ct);
-                    if (existingOrderedIn == null) db.CalendarEvents.Add(@event);
-                    else db.Entry(existingOrderedIn).CurrentValues.SetValues(@event);
+                    var validDishes = new List<SupperDishBackupDto>(rawDishes.Count);
+                    var seenRecipes = new HashSet<Guid>();
+                    foreach (var dish in rawDishes.OrderBy(d => d.Position).ThenBy(d => d.RecipeId))
+                    {
+                        if (!seenRecipes.Add(dish.RecipeId)) continue;
+                        var recipeExists = await db.Recipes.AnyAsync(r => r.Id == dish.RecipeId, ct);
+                        if (!recipeExists)
+                        {
+                            logger.LogWarning("Skipping supper dish for event {EventId} because recipe {RecipeId} is missing.", @event.Id, dish.RecipeId);
+                            continue;
+                        }
+                        validDishes.Add(dish);
+                    }
+
+                    if (validDishes.Count == 0)
+                    {
+                        logger.LogWarning("Skipping calendar event {EventId} because all of its dish recipes are missing.", @event.Id);
+                        continue;
+                    }
+
+                    var needsHeadlinePromotion = validDishes.All(d => d.Position != 0);
+                    await UpsertCalendarEventAsync(@event, ct);
+                    await ReplaceOccurrenceDishesAsync(
+                        @event.Id,
+                        validDishes.Select((dish, index) => new SupperDish
+                        {
+                            OccurrenceId = @event.Id,
+                            RecipeId = dish.RecipeId,
+                            Role = dish.Role,
+                            Position = needsHeadlinePromotion ? (short)index : dish.Position,
+                            PreparedOn = dish.PreparedOn,
+                            PreparedAtUtc = dish.PreparedAtUtc
+                        }),
+                        ct);
                     result.CalendarEventsRestored++;
                     continue;
                 }
 
-                // Verify recipe exists before adding event
-                var recipeExists = await db.Recipes.AnyAsync(r => r.Id == @event.RecipeId, ct);
-                if (!recipeExists)
+                if (entry.LegacyRecipeId is { } legacyRecipeId && legacyRecipeId != Guid.Empty)
                 {
-                    logger.LogWarning("Skipping calendar event {EventId} because recipe {RecipeId} is missing.", @event.Id, @event.RecipeId);
+                    // Legacy pre-dish backup fallback: restore recipe-bearing event as a single main dish.
+                    var recipeExists = await db.Recipes.AnyAsync(r => r.Id == legacyRecipeId, ct);
+                    if (!recipeExists)
+                    {
+                        logger.LogWarning("Skipping calendar event {EventId} because recipe {RecipeId} is missing.", @event.Id, legacyRecipeId);
+                        continue;
+                    }
+
+                    await UpsertCalendarEventAsync(@event, ct);
+                    await ReplaceOccurrenceDishesAsync(
+                        @event.Id,
+                        [
+                            new SupperDish
+                            {
+                                OccurrenceId = @event.Id,
+                                RecipeId = legacyRecipeId,
+                                Role = "main",
+                                Position = 0,
+                                PreparedOn = @event.PreparedOn,
+                                PreparedAtUtc = @event.PreparedAtUtc
+                            }
+                        ],
+                        ct);
+                    result.CalendarEventsRestored++;
                     continue;
                 }
 
-                var existing = await db.CalendarEvents.FindAsync(new object[] { @event.Id }, ct);
-                if (existing == null) db.CalendarEvents.Add(@event);
-                else db.Entry(existing).CurrentValues.SetValues(@event);
+                // Recipe-free / non-cooking event
+                await UpsertCalendarEventAsync(@event, ct);
+                await ReplaceOccurrenceDishesAsync(@event.Id, [], ct);
                 result.CalendarEventsRestored++;
             }
             await db.SaveChangesAsync(ct);
@@ -180,6 +266,45 @@ internal sealed class ManagementRestoreService(
         }
 
         logger.LogInformation("Restored {Count} calendar events.", result.CalendarEventsRestored);
+    }
+
+    private async Task UpsertCalendarEventAsync(CalendarEvent @event, CancellationToken ct)
+    {
+        var existing = await db.CalendarEvents.FindAsync(new object[] { @event.Id }, ct);
+        if (existing == null) db.CalendarEvents.Add(@event);
+        else db.Entry(existing).CurrentValues.SetValues(@event);
+    }
+
+    private async Task ReplaceOccurrenceDishesAsync(Guid occurrenceId, IEnumerable<SupperDish> dishes, CancellationToken ct)
+    {
+        var existing = await db.SupperDishes.Where(d => d.OccurrenceId == occurrenceId).ToListAsync(ct);
+        if (existing.Count > 0) db.SupperDishes.RemoveRange(existing);
+        foreach (var dish in dishes)
+        {
+            db.SupperDishes.Add(dish);
+        }
+    }
+
+    private static async Task<List<SupperDishBackupDto>> ReadSupperDishesAsync(string path, CancellationToken ct)
+    {
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, ct));
+        if (document.RootElement.ValueKind == JsonValueKind.Null) return [];
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("supper-dishes.json must be a JSON array.");
+        var dishes = document.RootElement.Deserialize<List<SupperDishBackupDto>>(JsonDefaults.CamelCase) ?? [];
+        foreach (var dish in dishes)
+        {
+            if (dish.OccurrenceId == Guid.Empty
+                || dish.RecipeId == Guid.Empty
+                || string.IsNullOrWhiteSpace(dish.Role)
+                || !ValidDishRoles.Contains(dish.Role)
+                || dish.Position < 0
+                || (dish.PreparedOn is null) != (dish.PreparedAtUtc is null))
+            {
+                throw new InvalidDataException("supper-dishes.json contains an invalid dish entry.");
+            }
+        }
+        return dishes;
     }
 
     private async Task InitializeMissingWeeklyPlansAsync(CancellationToken ct)

@@ -2199,14 +2199,20 @@ for (const appLocale of ['en', 'fr'] as const) {
         if (!configured) {
           // Original/unavailable quantities require an honestly empty persisted roster now.
           // Retain the existing identity cookie, as a client can after the last member is deleted.
-          const membersLeft = await page.evaluate(async () => {
-            const members = (await (await fetch('/api/family')).json()).data;
-            for (const member of members) {
+          const membersLeft = await page.evaluate(async (selectedId) => {
+            const members = (await (await fetch('/api/family')).json()).data as Array<{
+              id: string;
+            }>;
+            const ordered = [
+              ...members.filter((m) => m.id !== selectedId),
+              ...members.filter((m) => m.id === selectedId),
+            ];
+            for (const member of ordered) {
               const response = await fetch(`/api/family/${member.id}`, { method: 'DELETE' });
               if (!response.ok) throw new Error('Could not establish empty-family fixture');
             }
             return (await (await fetch('/api/family')).json()).data;
-          });
+          }, MOCK_IDS.MEMBER_ALEX);
           expect(membersLeft).toEqual([]);
           await page.reload();
         }

@@ -1,11 +1,12 @@
 'use client';
 
-import { memo, useCallback, useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
+import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
-import { getLocale, t } from '@/locales';
+import { getLocale, t, tWithVars } from '@/locales';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { PlannerDayMealBody } from './PlannerDayMealBody';
@@ -25,6 +26,9 @@ interface PlannerDayCardProps {
   isWide: boolean;
   isToday: boolean;
   isPast: boolean;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+  onCollapse?: () => void;
 }
 
 export const PlannerDayCard = memo(function PlannerDayCard({
@@ -42,14 +46,60 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   isWide,
   isToday,
   isPast,
+  isExpanded,
+  onToggleExpand,
+  onCollapse,
 }: PlannerDayCardProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
   const focusFrame = useRef<number | null>(null);
+  const [localExpanded, setLocalExpanded] = useState(false);
+  const dishListId = useId();
   useEffect(
     () => () => {
       if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
     },
     []
   );
+
+  const plan = day.plan ?? resolveDayPlan(day);
+  const dishes = plan.kind === 'meal' ? plan.dishes : [];
+  const hasMultipleDishes = dishes.length > 1 && !day._isPending;
+  const effectiveExpanded = hasMultipleDishes && (isExpanded ?? localExpanded);
+  const isReadOnly =
+    isPast ||
+    day.status === 2 ||
+    day.status === 4 ||
+    Boolean(day.preparation) ||
+    Boolean(day._isPending) ||
+    (dishes.length > 0 && dishes.every((dish) => Boolean(dish.preparation)));
+
+  const prevDishStateRef = useRef<{ date?: string | null; expanded: boolean; count: number }>({
+    date: day.date,
+    expanded: effectiveExpanded,
+    count: dishes.length,
+  });
+
+  useEffect(() => {
+    const prev = prevDishStateRef.current;
+    if (prev.date === day.date && prev.expanded && prev.count > 1 && dishes.length === 1) {
+      cardRef.current?.querySelector<HTMLElement>('[data-testid="edit-recipe-button"]')?.focus();
+      onCollapse?.();
+      setLocalExpanded(false);
+    }
+    prevDishStateRef.current = {
+      date: day.date,
+      expanded: effectiveExpanded,
+      count: dishes.length,
+    };
+  }, [day.date, dishes.length, effectiveExpanded, onCollapse]);
+
+  const handleToggleExpand = useCallback(() => {
+    if (onToggleExpand) {
+      onToggleExpand();
+    } else {
+      setLocalExpanded((prev) => !prev);
+    }
+  }, [onToggleExpand]);
   const startRecipeDrag = useCallback(
     (event: PointerEvent) => startDrag(index, event),
     [startDrag, index]
@@ -95,6 +145,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
 
   return (
     <div
+      ref={cardRef}
       className="w-full"
       data-temporal={isToday ? 'today' : isPast ? 'past' : 'neutral'}
       data-testid={`day-card-${index}`}
@@ -215,6 +266,132 @@ export const PlannerDayCard = memo(function PlannerDayCard({
               moveBySlot={moveBySlot}
             />
           </motion.div>
+          {hasMultipleDishes && (
+            <>
+              <button
+                type="button"
+                data-testid="dish-line-toggle"
+                aria-expanded={effectiveExpanded}
+                aria-controls={dishListId}
+                onClick={handleToggleExpand}
+                className={cn(
+                  'flex min-h-12 w-full items-center border-t border-chrome-line px-4 py-2 text-left text-xs font-medium text-ink-muted transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body',
+                  effectiveExpanded ? 'rounded-none' : 'rounded-b-2xl'
+                )}
+              >
+                <span className="line-clamp-1 min-w-0 flex-1 break-words">
+                  {tWithVars('planner.withDishes', 'with {{dishes}}', {
+                    dishes: dishes
+                      .slice(1)
+                      .map(
+                        (dish) => dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe')
+                      )
+                      .join(', '),
+                  })}
+                </span>
+              </button>
+              {effectiveExpanded && (
+                <ul
+                  id={dishListId}
+                  data-testid="planner-dish-list"
+                  aria-label={tWithVars('planner.dishesForDay', 'Dishes for {{day}}', {
+                    day: day.date ? formatSupperPlanDate(day.date) : (day.day ?? ''),
+                  })}
+                  className="divide-y divide-chrome-line border-t border-chrome-line rounded-b-2xl"
+                >
+                  {dishes.map((dish, dishIndex) => {
+                    const dishId = dish.recipe.id;
+                    const dishName =
+                      dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe');
+                    const dishPrep =
+                      dish.preparation ?? (day.status === 2 ? day.preparation : null);
+                    const prepDate = dishPrep?.preparedOn?.toString() ?? '';
+                    const prepLabel = prepDate
+                      ? tWithVars('cook.preparedOn', 'Prepared {{date}}', {
+                          date: formatSupperPlanDate(prepDate),
+                        })
+                      : null;
+
+                    return (
+                      <li
+                        key={dishId ?? dishIndex}
+                        data-testid={dishId ? `dish-row-${dishId}` : undefined}
+                        className="flex flex-col gap-2 px-3 py-2.5 max-[360px]:px-2"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (dishId) onViewRecipe(dishId);
+                          }}
+                          className="flex min-h-12 w-full max-w-full flex-wrap items-center justify-between gap-2 rounded-xl px-1 py-1 text-left transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                        >
+                          <span className="min-w-0 flex-1 break-words text-sm font-bold text-ink-body">
+                            {dishName}
+                          </span>
+                          {dishIndex === 0 && (
+                            <span
+                              data-testid="dish-shown-first"
+                              className="max-w-full whitespace-normal break-words rounded-full border border-garden-line bg-sage-50 px-2.5 py-0.5 text-center text-xs font-semibold text-garden-ink"
+                            >
+                              {t('planner.shownFirst', 'Shown first')}
+                            </span>
+                          )}
+                          {prepLabel && (
+                            <span
+                              data-testid="dish-prepared-status"
+                              className="max-w-full whitespace-normal break-words text-xs font-semibold text-garden-ink"
+                            >
+                              {prepLabel}
+                            </span>
+                          )}
+                        </button>
+                        {!isReadOnly && dishId && (
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            {dishIndex > 0 && (
+                              <button
+                                type="button"
+                                data-testid={`show-first-dish-${dishId}`}
+                                aria-label={tWithVars(
+                                  'planner.showFirstDishAria',
+                                  'Show {{name}} first',
+                                  { name: dishName }
+                                )}
+                                onClick={() => {
+                                  if (day.date) {
+                                    void useWeekStore
+                                      .getState()
+                                      .showDishFirst(index, day.date, dishId);
+                                  }
+                                }}
+                                className="flex min-h-12 min-w-12 max-w-full items-center justify-center whitespace-normal break-words rounded-xl border border-chrome-line bg-white px-2.5 py-2 text-center text-xs font-semibold text-ink-body transition-colors hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                              >
+                                {t('planner.showFirst', 'Show first')}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              data-testid={`remove-dish-${dishId}`}
+                              aria-label={tWithVars('planner.removeDishAria', 'Remove {{name}}', {
+                                name: dishName,
+                              })}
+                              onClick={() => {
+                                if (day.date) {
+                                  void useWeekStore.getState().removeDish(index, day.date, dishId);
+                                }
+                              }}
+                              className="flex min-h-12 min-w-12 max-w-full items-center justify-center whitespace-normal break-words rounded-xl border border-hearth-line bg-terracotta-50 px-2.5 py-2 text-center text-xs font-semibold text-hearth-ink transition-colors hover:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                            >
+                              {t('planner.removeDish', 'Remove')}
+                            </button>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -16,18 +16,46 @@ public partial class ScheduleService
 
     internal static string PlanToken(CalendarEvent entry)
     {
-        // Stable field order and persisted values only; no recipe details or transient view state.
+        var dishes = SupperDishes.Order(entry.Dishes)
+            .Select(d => new { d.RecipeId, d.Role, IsHeadline = d.Position == 0 })
+            .ToArray();
+
+        // Stable field order and persisted values only; no recipe details or dish preparation timestamps.
         var snapshot = JsonSerializer.SerializeToUtf8Bytes(new
         {
             entry.Id,
             entry.Date,
             entry.MealSlot,
-            entry.RecipeId,
             entry.Status,
             entry.NonCookingKind,
             entry.NonCookingLabel,
             entry.VoteCount,
             entry.CandidateIds,
+            entry.PreparedOn,
+            entry.PreparedAtUtc,
+            entry.PreparedServings,
+            entry.PreparedOriginalServings,
+            entry.PreparationPlanToken,
+            entry.PreparationServingVersion,
+            Dishes = dishes,
+        });
+        return "v1." + WebEncoders.Base64UrlEncode(SHA256.HashData(snapshot));
+    }
+
+    /// <summary>
+    /// Dish-independent occurrence state token for cooking preparation: rejects occurrence status or
+    /// non-cooking changes (such as Planned -> Locked) without invalidating sibling dish additions.
+    /// </summary>
+    internal static string PreparationPlanToken(CalendarEvent entry)
+    {
+        var snapshot = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            entry.Id,
+            entry.Date,
+            entry.MealSlot,
+            entry.Status,
+            entry.NonCookingKind,
+            entry.NonCookingLabel,
             entry.PreparedOn,
             entry.PreparedAtUtc,
             entry.PreparedServings,
@@ -42,18 +70,29 @@ public partial class ScheduleService
     {
         try
         {
-            var entry = await _dbContext.CalendarEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Date == date && e.MealSlot == 0);
+            var entry = await _dbContext.CalendarEvents.AsNoTracking()
+                .Include(e => e.Dishes)
+                .SingleOrDefaultAsync(e => e.Date == date && e.MealSlot == 0);
             if (entry is null || PlanToken(entry) != token)
                 throw new RemovalConflictException("That supper plan changed. Refresh it before removing it.");
             // A scoped service may already track an older read. Compare persisted fields,
             // then replace only that tracked instance before deleting the matching entry.
             var tracked = _dbContext.CalendarEvents.Local.FirstOrDefault(e => e.Id == entry.Id);
             if (tracked is not null) _dbContext.Entry(tracked).State = EntityState.Detached;
+            foreach (var trackedDish in _dbContext.SupperDishes.Local.Where(d => d.OccurrenceId == entry.Id).ToArray())
+                _dbContext.Entry(trackedDish).State = EntityState.Detached;
+            var recalcIds = entry.Dishes
+                .Where(d => entry.Status == CalendarEventStatus.Cooked || d.PreparedAtUtc is not null)
+                .Select(d => d.RecipeId)
+                .ToHashSet();
+            if (entry.Dishes.Count > 0)
+                _dbContext.SupperDishes.RemoveRange(entry.Dishes.ToArray());
             _dbContext.CalendarEvents.Remove(entry);
             await _dbContext.SaveChangesAsync();
-            if (entry.Status == CalendarEventStatus.Cooked && entry.RecipeId is { } recipeId)
+            if (recalcIds.Count > 0)
             {
-                await RecalculateLastCookedDateAsync(recipeId, CancellationToken.None);
+                foreach (var recipeId in recalcIds)
+                    await RecalculateLastCookedDateAsync(recipeId, CancellationToken.None);
                 await _dbContext.SaveChangesAsync();
             }
             return entry;

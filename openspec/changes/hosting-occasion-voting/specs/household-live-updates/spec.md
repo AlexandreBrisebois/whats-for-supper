@@ -4,16 +4,16 @@
 
 ### Requirement: Publish hosting_updated after every hosting commit
 
-Every committed hosting change (occasion, participants, votes, food needs, portions, date or status) SHALL emit `hosting_updated` post-commit without acquiring voting-round table locks. Changes that alter schedule-visible state (the hosting day's badge, title, vote counts, headcount, portions or assigned dish) SHALL also advance persisted household schedule `revision` before commit and emit `week_updated`.
+Every committed hosting change (occasion, participants, votes, dietary restrictions, portions, date or status) SHALL emit `hosting_updated` post-commit without acquiring voting-round table locks. Changes that alter schedule-visible state (the hosting day's badge, title, vote counts, headcount, portions or assigned dish) SHALL also advance persisted household schedule `revision` before commit and emit `week_updated`.
 
 #### Scenario: Guest vote updates the Overview and the Planner card
 
 - **WHEN** a guest's vote commits
 - **THEN** `hosting_updated` is emitted, schedule `revision` advances, and `week_updated` is emitted for the hosting day's week
 
-#### Scenario: Food-needs change refreshes the Overview only
+#### Scenario: Dietary-restrictions change refreshes the Overview only
 
-- **WHEN** a guest saves food needs
+- **WHEN** a guest saves dietary restrictions
 - **THEN** `hosting_updated` is emitted and schedule `revision` is unchanged
 
 ### Requirement: Refresh active hosting surfaces through the mounted shell stream

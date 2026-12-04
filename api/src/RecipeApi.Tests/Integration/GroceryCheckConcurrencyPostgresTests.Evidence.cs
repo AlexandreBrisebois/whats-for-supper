@@ -33,7 +33,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 {
                     recipe = new() { Id = recipeId, Name = "Measured race" };
                     db.Recipes.Add(recipe);
-                    db.CalendarEvents.Add(new() { Date = Monday, RecipeId = recipeId });
+                    db.CalendarEvents.Add(new() { Date = Monday, Dishes = SupperDishTestHelpers.SingleDish(recipeId) });
                 }
                 recipe.Ingredients = "[\"pasta\",\"sauce\"]";
                 recipe.RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "pasta", "sauce" }, supply = new[] { new { name = "pasta", quantity = amount, unitText = "g" }, new { name = "sauce", quantity = 100, unitText = "ml" } } });
@@ -107,7 +107,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                         StructuredContent = BuildCanonicalContent([("pasta", "2", unit)])
                     };
                     db.Recipes.Add(recipe);
-                    db.CalendarEvents.Add(new() { Date = Monday.AddDays(dateOffset++), RecipeId = recipe.Id });
+                    db.CalendarEvents.Add(new() { Date = Monday.AddDays(dateOffset++), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
                 }
                 foreach (var id in extras) db.GroceryExtraOccurrences.Add(GroceryExtraOccurrence.Create(id, Guid.NewGuid(), Monday, "pasta", "pasta", "Pantry", DateTimeOffset.UtcNow));
                 await db.SaveChangesAsync();
@@ -151,7 +151,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 {
                     recipe = new() { Id = ids[index], Name = "Membership fixture" };
                     db.Recipes.Add(recipe);
-                    db.CalendarEvents.Add(new() { Date = Monday.AddDays(index), RecipeId = recipe.Id });
+                    db.CalendarEvents.Add(new() { Date = Monday.AddDays(index), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
                 }
                 var text = $"2 {unit} pasta";
                 recipe.Ingredients = JsonSerializer.Serialize(new[] { text });
@@ -203,7 +203,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 db.Recipes.Add(new() { Id = id, Name = "Source fixture", Ingredients = "[\"1/3 cup pasta\"]",
                     RawMetadata = "{\"recipeIngredient\":[\"1/3 cup pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":0.33,\"unitText\":\"cup\"}]}",
                     StructuredContent = BuildCanonicalContent([("pasta", "1/3", "cup")]) });
-                db.CalendarEvents.Add(new() { Date = Monday, RecipeId = id });
+                db.CalendarEvents.Add(new() { Date = Monday, Dishes = SupperDishTestHelpers.SingleDish(id) });
                 await db.SaveChangesAsync();
                 await seed.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(Monday, default);
                 db.ChangeTracker.Clear();

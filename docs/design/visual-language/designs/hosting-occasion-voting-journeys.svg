@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1542" viewBox="0 0 1440 1542" role="img" aria-labelledby="jr-title jr-desc">
   <title id="jr-title">We're Hosting — Occasion Voting Journeys (Era 3)</title>
-  <desc id="jr-desc">End-to-end journeys for hosting-occasion-voting: setup and sharing, blind guest ballot, vote-only Pass the phone with plus-ones, Menu's in and after, and moves, cancel and expiry. Each step cites its panel ID.</desc>
+  <desc id="jr-desc">End-to-end journeys for hosting-occasion-voting: setup and sharing, blind guest ballot, vote-only Pass the phone with plus-ones, Menu's in and after, and anchored hosting days, Find a new date, cancel and expiry. Each step cites its panel ID.</desc>
   <!-- Icon outlines reused from Lucide (lucide-react 1.76.0, as shipped in pwa/). ISC License.
        Copyright (c) Lucide Icons and Contributors. Some icons derive from Feather (MIT, Copyright (c) 2013-present Cole Bemis). -->
   <defs>
@@ -32,7 +32,7 @@
   <text x="220.0" y="201.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Journey 1 · Setup, past guests &amp; sharing</text>
   <text x="1380" y="201.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Any household member · no host-only role</text>
   <rect x="60.0" y="224" width="240.0" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="74.0" y="238" width="36" height="36" rx="12" fill="#FFF3B0"/>
+  <rect x="74.0" y="238" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(82.0,246.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></g>
   <text x="120.0" y="254" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">1. PLANNER PIVOT</text>
   <text x="120.0" y="272" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">+ Plan supper -&gt; We're</text>
@@ -48,8 +48,8 @@
   <text x="390.0" y="254" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">2. SETUP (NO LINKS)</text>
   <text x="390.0" y="272" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Title, dishes, family,</text>
   <text x="390.0" y="290" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">guests</text>
-  <text x="346.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Shortlist from scratch</text>
-  <text x="346.0" y="339" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Plain form · Save</text>
+  <text x="346.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">+ Add a dish · Dietary notes</text>
+  <text x="346.0" y="339" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">From &lt;Title&gt; prefill · Save</text>
   <text x="346.0" y="358" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §2A · §2B</text>
   <line x1="574.0" y1="304" x2="596.0" y2="304" stroke="#4E6E52" stroke-width="2"/>
   <polygon points="596.0,304 587.0,299 587.0,309" fill="#4E6E52"/>
@@ -58,7 +58,7 @@
   <g transform="translate(622.0,246.0) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></g>
   <text x="660.0" y="254" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">3. BRING BACK GUESTS</text>
   <text x="660.0" y="272" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Pick a past supper</text>
-  <text x="616.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">All ticked · untick</text>
+  <text x="616.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">All ticked · Forget &lt;Name&gt;</text>
   <text x="616.0" y="339" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">New guests, new links</text>
   <text x="616.0" y="358" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §2C</text>
   <line x1="844.0" y1="304" x2="866.0" y2="304" stroke="#4E6E52" stroke-width="2"/>
@@ -69,21 +69,21 @@
   <text x="930.0" y="254" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">4. OVERVIEW -&gt; INVITE</text>
   <text x="930.0" y="272" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">At the table + Invite</text>
   <text x="930.0" y="290" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">link</text>
-  <text x="886.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Needs 2+ dishes</text>
+  <text x="886.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">2+ dishes (Add a dish if &lt;2)</text>
   <text x="886.0" y="339" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Copy · Share · no LAN text</text>
   <text x="886.0" y="358" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §3A · §4A</text>
   <line x1="1114.0" y1="304" x2="1136.0" y2="304" stroke="#4E6E52" stroke-width="2"/>
   <polygon points="1136.0,304 1127.0,299 1127.0,309" fill="#4E6E52"/>
   <rect x="1140.0" y="224" width="240.0" height="160" rx="20" fill="#F1F3EB" stroke="#4E6E52" stroke-width="2"/>
-  <rect x="1154.0" y="238" width="36" height="36" rx="12" fill="#FFF3B0"/>
+  <rect x="1154.0" y="238" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(1162.0,246.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
   <text x="1200.0" y="254" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">5. FAMILY VOTES IN-APP</text>
   <text x="1200.0" y="272" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Cast your vote</text>
-  <text x="1156.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Active member context</text>
-  <text x="1156.0" y="339" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Tally updates live (SSE)</text>
+  <text x="1156.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Active or Who's voting?</text>
+  <text x="1156.0" y="339" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Anonymous tally (SSE)</text>
   <text x="1156.0" y="358" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §3B</text>
   <rect x="40" y="420" width="1360" height="232" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="60" y="436" width="250" height="26" rx="13" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
+  <rect x="60" y="436" width="250" height="26" rx="13" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
   <text x="185.0" y="453.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">Journey 2 · Blind guest ballot</text>
   <text x="1380" y="453.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">No h_access · no passphrase · EN | FR</text>
   <rect x="60.0" y="476" width="307.5" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
@@ -97,12 +97,12 @@
   <line x1="371.5" y1="556" x2="393.5" y2="556" stroke="#4E6E52" stroke-width="2"/>
   <polygon points="393.5,556 384.5,551 384.5,561" fill="#4E6E52"/>
   <rect x="397.5" y="476" width="307.5" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="411.5" y="490" width="36" height="36" rx="12" fill="#FFF3B0"/>
+  <rect x="411.5" y="490" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(419.5,498.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></g>
   <text x="457.5" y="506" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">2. WELCOME (ONCE)</text>
   <text x="457.5" y="524" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma! 3 dishes</text>
-  <text x="413.5" y="572" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Skipped after a vote</text>
-  <text x="413.5" y="591" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Loading/error/empty</text>
+  <text x="413.5" y="572" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Asks nothing · restrictions after voting</text>
+  <text x="413.5" y="591" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Skipped after the first vote</text>
   <text x="413.5" y="610" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">guest §1A · §1B</text>
   <line x1="709.0" y1="556" x2="731.0" y2="556" stroke="#4E6E52" stroke-width="2"/>
   <polygon points="731.0,556 722.0,551 722.0,561" fill="#4E6E52"/>
@@ -111,7 +111,7 @@
   <g transform="translate(757.0,498.0) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
   <text x="795.0" y="506" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">3. LIKE / PASS</text>
   <text x="795.0" y="524" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">One dish at a time</text>
-  <text x="751.0" y="572" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Ingredients peek</text>
+  <text x="751.0" y="572" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Swipe or ✕ / ♥, kids' turn UI</text>
   <text x="751.0" y="591" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">No counts, notes, ratings</text>
   <text x="751.0" y="610" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">guest §1C</text>
   <line x1="1046.5" y1="556" x2="1068.5" y2="556" stroke="#4E6E52" stroke-width="2"/>
@@ -121,15 +121,15 @@
   <g transform="translate(1094.5,498.0) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
   <text x="1132.5" y="506" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">4. WRAP-UP &amp; REVIEW</text>
   <text x="1132.5" y="524" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Thanks, Grandma!</text>
-  <text x="1088.5" y="572" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Edit until menu is set</text>
+  <text x="1088.5" y="572" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Edit votes &amp; restrictions</text>
   <text x="1088.5" y="591" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">N new dishes -&gt; Vote</text>
   <text x="1088.5" y="610" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">guest §2A · §2B</text>
   <rect x="40" y="672" width="1360" height="232" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="60" y="688" width="306" height="26" rx="13" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
+  <rect x="60" y="688" width="306" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
   <text x="213.0" y="705.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Journey 3 · Pass the phone &amp; plus-ones</text>
   <text x="1380" y="705.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Vote-only · URL stays the owner's</text>
   <rect x="60.0" y="728" width="240.0" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="74.0" y="742" width="36" height="36" rx="12" fill="#FFF3B0"/>
+  <rect x="74.0" y="742" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(82.0,750.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
   <text x="120.0" y="758" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">1. WHO'S VOTING NEXT?</text>
   <text x="120.0" y="776" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Other guests only</text>
@@ -139,22 +139,22 @@
   <line x1="304.0" y1="808" x2="326.0" y2="808" stroke="#A44A37" stroke-width="2"/>
   <polygon points="326.0,808 317.0,803 317.0,813" fill="#A44A37"/>
   <rect x="330.0" y="728" width="240.0" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="344.0" y="742" width="36" height="36" rx="12" fill="#FFF3B0"/>
+  <rect x="344.0" y="742" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(352.0,750.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></g>
   <text x="390.0" y="758" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">2. ADD A PLUS-ONE</text>
   <text x="390.0" y="776" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Cousin Alex</text>
-  <text x="346.0" y="824" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Name rule · no cap</text>
+  <text x="346.0" y="824" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Name rule · dietary field</text>
   <text x="346.0" y="843" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">12/min per link guard</text>
   <text x="346.0" y="862" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">guest §3A</text>
   <line x1="574.0" y1="808" x2="596.0" y2="808" stroke="#A44A37" stroke-width="2"/>
   <polygon points="596.0,808 587.0,803 587.0,813" fill="#A44A37"/>
   <rect x="600.0" y="728" width="240.0" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="614.0" y="742" width="36" height="36" rx="12" fill="#FFF3B0"/>
+  <rect x="614.0" y="742" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(622.0,750.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
   <text x="660.0" y="758" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">3. CURTAIN</text>
   <text x="660.0" y="776" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hand the phone to Alex</text>
   <text x="616.0" y="824" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Hides Grandma's picks</text>
-  <text x="616.0" y="843" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Retry on failure</text>
+  <text x="616.0" y="843" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Asks restrictions if none</text>
   <text x="616.0" y="862" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">guest §3B</text>
   <line x1="844.0" y1="808" x2="866.0" y2="808" stroke="#A44A37" stroke-width="2"/>
   <polygon points="866.0,808 857.0,803 857.0,813" fill="#A44A37"/>
@@ -164,7 +164,7 @@
   <text x="930.0" y="758" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">4. DOCK &amp; RETURN</text>
   <text x="930.0" y="776" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Alex's turn · Back to</text>
   <text x="930.0" y="794" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Grandma</text>
-  <text x="886.0" y="824" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Memory-only identity</text>
+  <text x="886.0" y="824" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Nice picks, then Welcome back</text>
   <text x="886.0" y="843" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Reload shows Grandma</text>
   <text x="886.0" y="862" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">guest §3C</text>
   <line x1="1114.0" y1="808" x2="1136.0" y2="808" stroke="#A44A37" stroke-width="2"/>
@@ -182,11 +182,11 @@
   <text x="181.5" y="957.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">Journey 4 · Menu's in &amp; after</text>
   <text x="1380" y="957.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Same Menu's in! the family knows · menu locked, guests live</text>
   <rect x="60.0" y="980" width="307.5" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="74.0" y="994" width="36" height="36" rx="12" fill="#FFF3B0"/>
+  <rect x="74.0" y="994" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(82.0,1002.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
   <text x="120.0" y="1010" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">1. CHOOSE</text>
   <text x="120.0" y="1028" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Choose for Sat Dec 19</text>
-  <text x="76.0" y="1076" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Ties show names</text>
+  <text x="76.0" y="1076" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Anonymous tally · ties kept</text>
   <text x="76.0" y="1095" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Not-voted count</text>
   <text x="76.0" y="1114" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §3A · §3C</text>
   <line x1="371.5" y1="1060" x2="393.5" y2="1060" stroke="#4E6E52" stroke-width="2"/>
@@ -216,25 +216,25 @@
   <g transform="translate(1094.5,1002.0) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></g>
   <text x="1132.5" y="1010" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">4. GUESTS SEE REVEAL</text>
   <text x="1132.5" y="1028" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">We're having Lasagna!</text>
-  <text x="1088.5" y="1076" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Late guests too</text>
-  <text x="1088.5" y="1095" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Change dish updates it</text>
+  <text x="1088.5" y="1076" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Late guests + restrictions</text>
+  <text x="1088.5" y="1095" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Editable until supper ends</text>
   <text x="1088.5" y="1114" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">guest §4A · host §3D</text>
   <rect x="40" y="1176" width="1360" height="232" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="60" y="1192" width="278" height="26" rx="13" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <text x="199.0" y="1209.5" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">Journey 5 · Moves, cancel &amp; expiry</text>
-  <text x="1380" y="1209.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Occasions travel with their supper slot</text>
+  <text x="1380" y="1209.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Hosting days are anchored · quick moves jump over them</text>
   <rect x="60.0" y="1232" width="307.5" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="74.0" y="1246" width="36" height="36" rx="12" fill="#F1F3EB"/>
   <g transform="translate(82.0,1254.0) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></g>
   <text x="120.0" y="1262" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">1. MOVE THE EVENING</text>
-  <text x="120.0" y="1280" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Drag · Tomorrow · Next Week</text>
-  <text x="76.0" y="1328" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Or Change date</text>
-  <text x="76.0" y="1347" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Open counts as taken</text>
+  <text x="120.0" y="1280" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Find a new date · Drag</text>
+  <text x="76.0" y="1328" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Quick moves skip hosting</text>
+  <text x="76.0" y="1347" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Displaced-supper confirm</text>
   <text x="76.0" y="1366" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §4B · §1B</text>
   <line x1="371.5" y1="1312" x2="393.5" y2="1312" stroke="#4E6E52" stroke-width="2"/>
   <polygon points="393.5,1312 384.5,1307 384.5,1317" fill="#4E6E52"/>
   <rect x="397.5" y="1232" width="307.5" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="411.5" y="1246" width="36" height="36" rx="12" fill="#FFF3B0"/>
+  <rect x="411.5" y="1246" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(419.5,1254.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></g>
   <text x="457.5" y="1262" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">2. GUESTS TOLD</text>
   <text x="457.5" y="1280" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Date changed · now Dec 26</text>
@@ -244,7 +244,7 @@
   <line x1="709.0" y1="1312" x2="731.0" y2="1312" stroke="#4E6E52" stroke-width="2"/>
   <polygon points="731.0,1312 722.0,1307 722.0,1317" fill="#4E6E52"/>
   <rect x="735.0" y="1232" width="307.5" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="749.0" y="1246" width="36" height="36" rx="12" fill="#FDECE8"/>
+  <rect x="749.0" y="1246" width="36" height="36" rx="12" fill="#F9ECE9"/>
   <g transform="translate(757.0,1254.0) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m14 13-4 4"/><path d="m10 13 4 4"/></g>
   <text x="795.0" y="1262" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">3. CANCEL</text>
   <text x="795.0" y="1280" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Keep the dish or clear</text>

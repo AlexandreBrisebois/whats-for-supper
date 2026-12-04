@@ -3,7 +3,7 @@
 import React from 'react';
 import { CalendarPlus, CheckCircle2 } from 'lucide-react';
 import { PivotSheetShell, SheetMealContext } from '@/components/ui/PivotSheetShell';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 
 export interface CookedDeferConfirmSheetProps {
@@ -11,6 +11,8 @@ export interface CookedDeferConfirmSheetProps {
   onClose: () => void;
   date?: string;
   recipeName?: string | null;
+  dishCount?: number;
+  partlyPrepared?: boolean;
   pending?: boolean;
   onSelect: (disposition: 'reset' | 'preserve') => void;
 }
@@ -20,10 +22,22 @@ export const CookedDeferConfirmSheet: React.FC<CookedDeferConfirmSheetProps> = (
   onClose,
   date,
   recipeName,
+  dishCount,
+  partlyPrepared = false,
   pending = false,
   onSelect,
 }) => {
   if (!isOpen) return null;
+
+  const extraDishCount = Math.max(0, (dishCount ?? 1) - 1);
+  const mealTitle =
+    recipeName && extraDishCount > 0
+      ? tWithVars(
+          extraDishCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
+          extraDishCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+          { name: recipeName, count: extraDishCount }
+        )
+      : (recipeName ?? t('home.saveForNextWeek', 'Save for Next Week'));
 
   return (
     <PivotSheetShell
@@ -39,11 +53,15 @@ export const CookedDeferConfirmSheet: React.FC<CookedDeferConfirmSheetProps> = (
     >
       <SheetMealContext
         testId="cooked-defer-meal-context"
-        title={recipeName ?? t('home.saveForNextWeek', 'Save for Next Week')}
-        subtitle={t(
-          'planner.cookedDeferSubtitle',
-          'This meal is marked cooked. How should we move it?'
-        )}
+        title={mealTitle}
+        subtitle={
+          partlyPrepared
+            ? t(
+                'planner.partlyPreparedDeferSubtitle',
+                'Some dishes are already prepared. Keep them prepared or reset all dishes to planned?'
+              )
+            : t('planner.cookedDeferSubtitle', 'This meal is marked cooked. How should we move it?')
+        }
       />
 
       <div className="grid grid-cols-1 gap-2.5">
@@ -62,7 +80,12 @@ export const CookedDeferConfirmSheet: React.FC<CookedDeferConfirmSheetProps> = (
               {t('planner.cookedDeferResetTitle', 'Cook it next week')}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-              {t('planner.cookedDeferResetDesc', 'Move as planned and clear cooked status')}
+              {partlyPrepared
+                ? t(
+                    'planner.partlyPreparedDeferResetDesc',
+                    'Move all dishes as planned and clear prepared status'
+                  )
+                : t('planner.cookedDeferResetDesc', 'Move as planned and clear cooked status')}
             </span>
           </span>
         </button>
@@ -79,13 +102,20 @@ export const CookedDeferConfirmSheet: React.FC<CookedDeferConfirmSheetProps> = (
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-              {t('planner.cookedDeferPreserveTitle', 'Already cooked')}
+              {partlyPrepared
+                ? t('planner.partlyPreparedDeferPreserveTitle', 'Keep prepared dishes')
+                : t('planner.cookedDeferPreserveTitle', 'Already cooked')}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-              {t(
-                'planner.cookedDeferPreserveDesc',
-                'Keep it marked cooked (prepped ahead or frozen)'
-              )}
+              {partlyPrepared
+                ? t(
+                    'planner.partlyPreparedDeferPreserveDesc',
+                    'Keep prepared dishes marked prepared'
+                  )
+                : t(
+                    'planner.cookedDeferPreserveDesc',
+                    'Keep it marked cooked (prepped ahead or frozen)'
+                  )}
             </span>
           </span>
         </button>

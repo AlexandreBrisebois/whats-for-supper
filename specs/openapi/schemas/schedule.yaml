@@ -133,6 +133,22 @@
         kind: { type: string, enum: [order_in, eating_out, mystery, custom] }
         customLabel: { type: [string, 'null'], maxLength: 80 }
 
+    DishPreparationDto:
+      type: object
+      required: [preparedOn, preparedAtUtc]
+      properties:
+        preparedOn: { type: string, format: date }
+        preparedAtUtc: { type: string, format: date-time }
+
+    UpsertSupperDishDto:
+      type: object
+      required: [occurrenceId]
+      properties:
+        occurrenceId: { type: string, format: uuid }
+        headline:
+          type: [boolean, 'null']
+          description: When true, promotes this dish to headline (position 0). Omit or false preserves existing headline selection rules.
+
     SupperDishDto:
       type: object
       required: [role, recipe]
@@ -141,6 +157,9 @@
           type: string
           enum: [main, side, dessert, appetizer, beverage]
         recipe: { $ref: '#/components/schemas/ScheduleRecipeDto' }
+        preparation:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/DishPreparationDto' }]
 
     SupperPlanDto:
       type: object
@@ -170,7 +189,6 @@
             dishes:
               type: array
               minItems: 1
-              maxItems: 1
               items: { $ref: '#/components/schemas/SupperDishDto' }
 
     NotCookingPlan:

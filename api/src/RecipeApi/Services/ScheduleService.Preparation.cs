@@ -15,6 +15,11 @@ public partial class ScheduleService
         entry.PreparedOriginalServings = null;
         entry.PreparationPlanToken = null;
         entry.PreparationServingVersion = null;
+        foreach (var dish in entry.Dishes)
+        {
+            dish.PreparedOn = null;
+            dish.PreparedAtUtc = null;
+        }
     }
 
     private static void SwapPreparation(CalendarEvent left, CalendarEvent right)
@@ -49,32 +54,54 @@ public partial class ScheduleService
         PrepareSupperResultDto result;
         await using (var transaction = await SupperServingsService.BeginAsync(_dbContext, ct))
         {
-            var entry = await _dbContext.CalendarEvents.SingleOrDefaultAsync(x => x.Date == date && x.MealSlot == 0, ct);
-            if (entry is null || entry.Id != body.ExpectedOccurrenceId || entry.RecipeId != body.RecipeId) throw new PreparationConflictException();
-            // A lost reply belongs to the original request, independent of subsequent defaults or source edits.
-            if (Preparation(entry) is { } stored)
+            var entry = await _dbContext.CalendarEvents
+                .Include(x => x.Dishes)
+                .SingleOrDefaultAsync(x => x.Date == date && x.MealSlot == 0, ct);
+            if (entry is null || entry.Id != body.ExpectedOccurrenceId) throw new PreparationConflictException();
+
+            var dish = entry.Dishes.SingleOrDefault(d => d.RecipeId == body.RecipeId)
+                ?? throw new PreparationConflictException();
+
+            var storedSupperPrep = Preparation(entry);
+            var existingDishPrep = dish is { PreparedOn: { } dOn, PreparedAtUtc: { } dAt }
+                ? new DishPreparationDto(dOn, dAt)
+                : null;
+
+            // Already-prepared dish: idempotent reply without writing, bumping revision, or publishing.
+            if (existingDishPrep is not null)
             {
-                if (stored.PlanToken != body.ExpectedPlanToken || stored.ServingVersion != body.ExpectedServingVersion) throw new PreparationConflictException();
-                return new(entry.Id, body.RecipeId, date, stored);
+                if (entry.Dishes.Count <= 1 && storedSupperPrep is not null && storedSupperPrep.ServingVersion != body.ExpectedServingVersion)
+                    throw new PreparationConflictException();
+                return new(entry.Id, body.RecipeId, date, existingDishPrep, true, storedSupperPrep);
             }
-            if (entry.Status is not (CalendarEventStatus.Planned or CalendarEventStatus.Locked) || PlanToken(entry) != body.ExpectedPlanToken) throw new PreparationConflictException();
+
+            if (entry.Status is not (CalendarEventStatus.Planned or CalendarEventStatus.Locked)) throw new PreparationConflictException();
+            if (PreparationPlanToken(entry) != body.ExpectedPlanToken) throw new PreparationConflictException();
             var recipe = await _dbContext.Recipes.SingleOrDefaultAsync(x => x.Id == body.RecipeId && x.DeletedAt == null, ct) ?? throw new PreparationConflictException();
             var row = await _dbContext.SupperServings.AsNoTracking().SingleOrDefaultAsync(x => x.Date == date, ct);
             var usual = (await SupperServingsService.ReadUsualAsync(_dbContext, ct)).Count;
             var target = SupperServingsService.Effective(row, usual, date, context.Today, entry);
             var lines = SupperIngredientProjection.Read(recipe, target);
             if (SupperProjectionInputs.DatedVersion(recipe, date, "assigned", entry.Id, target, lines) != body.ExpectedServingVersion) throw new PreparationConflictException();
-            entry.PreparedOn = context.Today;
-            entry.PreparedAtUtc = context.CapturedAtUtc;
-            entry.PreparedServings = target;
-            entry.PreparedOriginalServings = recipe.Servings;
-            entry.PreparationPlanToken = body.ExpectedPlanToken;
-            entry.PreparationServingVersion = body.ExpectedServingVersion;
-            entry.Status = CalendarEventStatus.Cooked;
+
+            dish.PreparedOn = context.Today;
+            dish.PreparedAtUtc = context.CapturedAtUtc;
+
+            if (entry.Dishes.All(d => d.PreparedOn is not null && d.PreparedAtUtc is not null))
+            {
+                entry.PreparedOn = context.Today;
+                entry.PreparedAtUtc = context.CapturedAtUtc;
+                entry.PreparedServings = target;
+                entry.PreparedOriginalServings = recipe.Servings;
+                entry.PreparationPlanToken = body.ExpectedPlanToken;
+                entry.PreparationServingVersion = body.ExpectedServingVersion;
+                entry.Status = CalendarEventStatus.Cooked;
+            }
+
             await SaveChangesAndRecalculateLastCookedDatesAsync([recipe.Id], ct);
             await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
             if (transaction is not null) await transaction.CommitAsync(ct);
-            result = new(entry.Id, recipe.Id, date, Preparation(entry)!);
+            result = new(entry.Id, recipe.Id, date, new DishPreparationDto(dish.PreparedOn.Value, dish.PreparedAtUtc.Value), false, Preparation(entry));
         }
         // The persisted receipt is authoritative; a publication failure cannot undo it.
         try { await _publisher.PublishWeekUpdatedAsync(await ReadScheduleAsync(GetWeekOffset(GetMonday(date), context), context), excludeConnectionId); }

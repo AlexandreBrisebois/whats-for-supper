@@ -42,7 +42,12 @@ export async function qualifyCookingReportRefresh(page: Page, id: string, info: 
     });
     const gate = {
       ready: false,
+      holding: true,
+      stopHolding: () => {
+        gate.holding = false;
+      },
       release: () => {
+        gate.holding = false;
         window.fetch = originalFetch;
         release();
       },
@@ -54,7 +59,7 @@ export async function qualifyCookingReportRefresh(page: Page, id: string, info: 
       const response = await originalFetch(...args);
       if (
         new URL(url, location.href).pathname === `/api/recipes/${recipeId}/ingredient-projection` &&
-        !gate.ready
+        gate.holding
       ) {
         // Capture bytes before later guarded edits, including real PostgreSQL reads.
         const body = await response.arrayBuffer();
@@ -75,6 +80,7 @@ export async function qualifyCookingReportRefresh(page: Page, id: string, info: 
   await page.getByTestId('import-issue-reason-duplicate').click();
   await page.getByTestId('import-issue-save').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.evaluate(() => (window as any).__cookingInitialRead.stopHolding());
   await page.getByRole('button', { name: 'Refresh quantities', exact: true }).click();
   const initialIngredient = page
     .getByTestId('ingredient-toggle')

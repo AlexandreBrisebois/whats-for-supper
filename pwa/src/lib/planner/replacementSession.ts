@@ -8,7 +8,7 @@ import {
   resolveDayPlan,
   type SupperPlan,
 } from './supperPlan';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 
 export type ReplacementAction = 'tomorrow' | 'next_week' | 'drop';
 export type ReplacementFeedback = {
@@ -69,7 +69,17 @@ const empty = (day: ScheduleDayDto) => readPlan(day).kind === 'empty' && day.sta
 function slotDisplayName(slot: PlannerSlot): string {
   const plan = readPlan(slot);
   const dish = headlineDish(plan);
-  if (dish?.recipe.name) return dish.recipe.name;
+  if (dish?.recipe.name) {
+    if (plan.kind === 'meal' && plan.dishes.length > 1) {
+      const extraCount = plan.dishes.length - 1;
+      return tWithVars(
+        extraCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
+        extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+        { name: dish.recipe.name, count: extraCount }
+      );
+    }
+    return dish.recipe.name;
+  }
   if (plan.kind === 'notCooking' || plan.kind === 'mystery') return nonCookingLabel(plan);
   return '';
 }

@@ -126,9 +126,9 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
             AssertConvergedFrame(secondBody, session);
 
             db.ChangeTracker.Clear();
-            var persistedPlans = await db.CalendarEvents.OrderBy(e => e.Date).ToListAsync();
+            var persistedPlans = await db.CalendarEvents.Include(e => e.Dishes).OrderBy(e => e.Date).ToListAsync();
             Assert.Equal(otherPlans.Select(e => e.Id), persistedPlans.Select(e => e.Id));
-            Assert.All(persistedPlans, e => { Assert.Null(e.RecipeId); Assert.Equal(CalendarEventStatus.Skipped, e.Status); Assert.Equal("eating_out", e.NonCookingKind); });
+            Assert.All(persistedPlans, e => { Assert.Empty(e.Dishes); Assert.Equal(CalendarEventStatus.Skipped, e.Status); Assert.Equal("eating_out", e.NonCookingKind); });
             Assert.Empty(await db.WeeklyHouseholdInterests.ToListAsync());
             Assert.Equal(9, await db.RecipeVotes.CountAsync());
             Assert.Equal(WeeklyPlanStatus.VotingOpen, (await db.WeeklyPlans.SingleAsync()).Status);
@@ -216,7 +216,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         Assert.Equal(new[] { 4, 5, 6 }, suggestions.Select(s => s.GetProperty("dayIndex").GetInt32()));
         db.ChangeTracker.Clear();
         Assert.Equal(4, await db.CalendarEvents.CountAsync());
-        Assert.All(await db.CalendarEvents.ToListAsync(), e => Assert.Null(e.RecipeId));
+        Assert.All(await db.CalendarEvents.Include(e => e.Dishes).ToListAsync(), e => Assert.Empty(e.Dishes));
         Assert.Equal(8, await db.RecipeVotes.CountAsync());
         Assert.Empty(await db.WeeklyHouseholdInterests.ToListAsync());
     }
@@ -252,8 +252,8 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         });
         Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
         db.ChangeTracker.Clear();
-        Assert.Equal(first.GetProperty("recipeId").GetGuid(), (await db.CalendarEvents.SingleAsync(e => e.Date == new DateOnly(2026, 10, 23))).RecipeId);
-        Assert.Null((await db.CalendarEvents.SingleAsync(e => e.Date == blockedDate)).RecipeId);
+        Assert.Equal(first.GetProperty("recipeId").GetGuid(), (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026, 10, 23))).HeadlineRecipeId());
+        Assert.Empty((await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == blockedDate)).Dishes);
         Assert.Equal(WeeklyPlanStatus.VotingOpen, (await db.WeeklyPlans.SingleAsync()).Status);
         Assert.Empty(await db.WeeklyHouseholdInterests.ToListAsync());
 
@@ -313,11 +313,11 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         try { outcomes = await Task.WhenAll(writes); }
         catch (Exception error) { output.WriteLine(error.ToString()); throw; }
         Assert.Contains(true, outcomes);
-        Assert.Equal(outcomes.Count(success => success), await db.CalendarEvents.CountAsync(e => e.RecipeId != null));
+        Assert.Equal(outcomes.Count(success => success), await db.CalendarEvents.CountAsync(e => e.Dishes.Any()));
         Assert.Equal(4, await db.CalendarEvents.CountAsync(e => e.NonCookingKind != null));
         db.ChangeTracker.Clear();
-        var meals = await db.CalendarEvents.Where(e => e.RecipeId != null).ToListAsync();
-        Assert.All(meals, meal => Assert.Equal(recipes[meal.Date.DayNumber - new DateOnly(2026, 10, 23).DayNumber].Id, meal.RecipeId));
+        var meals = await db.CalendarEvents.Include(e => e.Dishes).Where(e => e.Dishes.Any()).ToListAsync();
+        Assert.All(meals, meal => Assert.Equal(recipes[meal.Date.DayNumber - new DateOnly(2026, 10, 23).DayNumber].Id, meal.HeadlineRecipeId()));
     }
 
     private async Task<(Guid[] Members, Recipe[] Recipes)> Seed(Guid firstMember, int otherCount = 4)
@@ -467,7 +467,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
                 Assert.Equal(0, browser.ExitCode);
                 db.ChangeTracker.Clear();
                 Assert.Equal(6, await db.CalendarEvents.CountAsync());
-                Assert.Equal(2, await db.CalendarEvents.CountAsync(e => e.RecipeId != null));
+                Assert.Equal(2, await db.CalendarEvents.CountAsync(e => e.Dishes.Any()));
                 Assert.Equal(4, await db.CalendarEvents.CountAsync(e => e.NonCookingKind == "eating_out"));
                 Assert.Equal(4, await db.WeeklyHouseholdInterests.CountAsync());
                 Assert.Equal(3, await db.WeeklyHouseholdInterests.CountAsync(e => e.Selected));

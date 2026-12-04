@@ -1,8 +1,8 @@
 import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary';
-import { DateOnly } from '@microsoft/kiota-abstractions';
+import { DateOnly, type Guid } from '@microsoft/kiota-abstractions';
 import { normalizeGroceryItems } from './grocery-quantities';
 import { normalizeSupperPreparation } from './supper-servings';
-import { normalizeSupperPlan } from '@/lib/planner/supperPlan';
+import { normalizeDishPreparation, normalizeSupperPlan } from '@/lib/planner/supperPlan';
 import { apiClient } from './api-client';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import type {
@@ -12,6 +12,8 @@ import type {
   ScheduleRecipeDto,
   SmartDefaultsDto,
 } from './generated/models';
+
+export { normalizeDishPreparation };
 
 export type ScheduleDay = ScheduleDayDto;
 export type ScheduleResponse = ScheduleDays;
@@ -51,6 +53,14 @@ export function referenceRequest(referenceWeekStartDate?: string) {
     : undefined;
 }
 
+function normalizeScheduleDay(day: ScheduleDayDto): ScheduleDay {
+  return {
+    ...day,
+    ...(day.plan !== undefined ? { plan: normalizeSupperPlan(day.plan) } : {}),
+    preparation: normalizeSupperPreparation(day.preparation),
+  };
+}
+
 export const getSchedule = async (
   weekOffset: number,
   referenceWeekStartDate?: string,
@@ -70,11 +80,7 @@ export const getSchedule = async (
     ? {
         ...data,
         groceryItems: normalizeGroceryItems(data.groceryItems),
-        days: data.days?.map((day) => ({
-          ...day,
-          ...(day.plan !== undefined ? { plan: normalizeSupperPlan(day.plan) } : {}),
-          preparation: normalizeSupperPreparation(day.preparation),
-        })),
+        days: data.days?.map(normalizeScheduleDay),
       }
     : undefined;
 };
@@ -155,6 +161,41 @@ export const removeRecipeFromDay = async (date: string) => {
   const result = await apiClient.api.schedule.day.byDate(DateOnly.parse(date)!).remove.delete();
   void useDiscoveryStore.getState().refreshSession();
   return result;
+};
+
+export const upsertSupperDish = async (
+  date: string,
+  recipeId: string,
+  body: { occurrenceId: string; headline?: boolean }
+): Promise<ScheduleDay | undefined> => {
+  const parsedDate = DateOnly.parse(date);
+  if (!parsedDate) throw new Error('Invalid date');
+  const result = await apiClient.api.schedule.day
+    .byDate(parsedDate)
+    .dishes.byRecipeId(recipeId as Guid)
+    .put({
+      occurrenceId: body.occurrenceId as Guid,
+      ...(body.headline !== undefined ? { headline: body.headline } : {}),
+    });
+  void useDiscoveryStore.getState().refreshSession();
+  return result?.data ? normalizeScheduleDay(result.data) : undefined;
+};
+
+export const removeSupperDish = async (
+  date: string,
+  recipeId: string,
+  occurrenceId: string
+): Promise<ScheduleDay | undefined> => {
+  const parsedDate = DateOnly.parse(date);
+  if (!parsedDate) throw new Error('Invalid date');
+  const result = await apiClient.api.schedule.day
+    .byDate(parsedDate)
+    .dishes.byRecipeId(recipeId as Guid)
+    .delete({
+      queryParameters: { occurrenceId: occurrenceId as Guid },
+    });
+  void useDiscoveryStore.getState().refreshSession();
+  return result?.data ? normalizeScheduleDay(result.data) : undefined;
 };
 
 export const getSmartDefaults = async (

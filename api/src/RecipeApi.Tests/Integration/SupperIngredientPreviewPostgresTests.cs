@@ -231,7 +231,7 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = LegacyShells(); var date = new DateOnly(2026, 10, 14);
-            var occurrence = new CalendarEvent { Date = date, RecipeId = recipe.Id, Status = CalendarEventStatus.Planned };
+            var occurrence = new CalendarEvent { Date = date, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Planned };
             db.Recipes.Add(recipe); db.CalendarEvents.Add(occurrence);
             db.FamilySettings.Add(new FamilySetting { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 6 }) });
             await db.SaveChangesAsync();
@@ -265,7 +265,7 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
             var recipe = Recipe(); db.Recipes.Add(recipe);
             var date = new DateOnly(2026, 10, 16);
             db.CalendarEvents.Add(new CalendarEvent {
-                Date = date, RecipeId = recipe.Id, Status = CalendarEventStatus.Cooked,
+                Date = date, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Cooked,
                 PreparedOn = date.AddDays(-3), PreparedAtUtc = new DateTimeOffset(2026, 10, 13, 12, 0, 0, TimeSpan.Zero),
                 PreparedServings = 7, PreparedOriginalServings = 2,
                 PreparationPlanToken = "prepared-plan", PreparationServingVersion = "prepared-ingredients"
@@ -278,7 +278,7 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
                 db.ChangeTracker.Clear();
                 return JsonSerializer.Serialize(new {
                     recipes = await db.Recipes.AsNoTracking().Select(x => new { x.Id, x.Servings, x.Ingredients, x.RawMetadata, x.StructuredContent, x.LastCookedDate, x.UpdatedAt }).ToListAsync(),
-                    events = await db.CalendarEvents.AsNoTracking().Select(x => new { x.Id, x.Date, x.RecipeId, x.Status, x.PreparedOn, x.PreparedAtUtc, x.PreparedServings, x.PreparedOriginalServings, x.PreparationPlanToken, x.PreparationServingVersion }).ToListAsync(),
+                    events = await db.CalendarEvents.AsNoTracking().Select(x => new { x.Id, x.Date, RecipeId = x.Dishes.OrderBy(d => d.Position).Select(d => (Guid?)d.RecipeId).FirstOrDefault(), x.Status, x.PreparedOn, x.PreparedAtUtc, x.PreparedServings, x.PreparedOriginalServings, x.PreparationPlanToken, x.PreparationServingVersion }).ToListAsync(),
                     counts = await db.SupperServings.AsNoTracking().ToListAsync(),
                     defaults = await db.FamilySettings.AsNoTracking().ToListAsync(),
                     groceries = await db.WeeklyPlans.AsNoTracking().Select(x => new { x.GroceryItems, x.GroceryState, x.ServingRefreshStatus, x.ServingInputVersion, x.ServingAppliedVersion }).ToListAsync(),

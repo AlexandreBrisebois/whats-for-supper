@@ -79,7 +79,7 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
         };
         var other = new Recipe { Name = "Tuesday soup", Ingredients = "[]" };
         db.Recipes.AddRange(recipe, other);
-        db.CalendarEvents.AddRange(new CalendarEvent { Id = Guid.NewGuid(), Date = Friday, RecipeId = recipe.Id }, new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(-2), RecipeId = recipe.Id }, new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(-3), RecipeId = other.Id, Status = CalendarEventStatus.Locked });
+        db.CalendarEvents.AddRange(new CalendarEvent { Id = Guid.NewGuid(), Date = Friday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(-2), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(-3), Dishes = SupperDishTestHelpers.SingleDish(other.Id), Status = CalendarEventStatus.Locked });
         if (configured) {
             db.FamilySettings.Add(new FamilySetting { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });
             db.SupperServings.Add(new SupperServing { Date = Friday, OverrideServings = 6, InheritedServings = 4, CreatedAt = Tuesday, UpdatedAt = Tuesday });
@@ -167,7 +167,7 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
             await db.SaveChangesAsync();
             Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(PrepareUrl, captured)).StatusCode);
             var entry = await db.CalendarEvents.SingleAsync(x => x.Date == Friday); db.CalendarEvents.Remove(entry); await db.SaveChangesAsync();
-            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = Friday, RecipeId = recipe }); await db.SaveChangesAsync();
+            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = Friday, Dishes = SupperDishTestHelpers.SingleDish(recipe) }); await db.SaveChangesAsync();
             Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(PrepareUrl, captured)).StatusCode);
             db.ChangeTracker.Clear(); Assert.All(await db.CalendarEvents.ToListAsync(), x => Assert.NotEqual(CalendarEventStatus.Cooked, x.Status)); Assert.Null((await db.Recipes.FindAsync(recipe))!.LastCookedDate);
         });

@@ -501,6 +501,117 @@
                     description: 'Rich, creamy, and sophisticated—perfect for a quick gourmet weeknight dinner.'
                     ingredients: ['Potato gnocchi', 'Gorgonzola cheese', 'Heavy cream', 'Walnuts', 'Sage']
 
+  /api/schedule/day/{date}/dishes/{recipeId}:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        schema: { type: string, format: date }
+      - name: recipeId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      operationId: upsertSupperDish
+      summary: Add a dish or promote a dish to headline on a scheduled supper
+      description: >
+        Adds the recipe as a dish of the saved recipe-bearing supper on or after deployment-local today
+        (deriving its course role from recipe meal types and automatically promoting the first main when
+        the current headline is not main), or promotes an existing/added dish to headline when headline
+        is true. Idempotent no-ops succeed without bumping revision or publishing. Refuses stale
+        occurrenceId, past, Cooked, fully prepared, empty, or recipe-free dates with 409.
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpsertSupperDishDto' }
+      responses:
+        '200':
+          description: Updated authoritative schedule day
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ScheduleDayDto' }
+        '400':
+          description: Invalid date, recipeId, or request body
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string } } }
+        '404':
+          description: Recipe not found or soft-deleted
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string } } }
+        '409':
+          description: Stale occurrenceId, past date, Cooked or fully prepared supper, or empty/recipe-free date
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string } } }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+    delete:
+      operationId: removeSupperDish
+      summary: Remove a dish from a scheduled supper
+      description: >
+        Removes the specified dish from the saved recipe-bearing supper on or after deployment-local today
+        and promotes the next main (or next dish in course order) when removing the headline. Refuses
+        removing the last dish of a supper, stale occurrenceId, past, Cooked, fully prepared, empty,
+        or recipe-free dates with 409.
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: occurrenceId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Updated authoritative schedule day
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ScheduleDayDto' }
+        '400':
+          description: Invalid date, recipeId, or occurrenceId
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string } } }
+        '404':
+          description: Recipe or dish not found on occurrence
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string } } }
+        '409':
+          description: Stale occurrenceId, past date, Cooked or fully prepared supper, empty/recipe-free date, or last dish of a supper
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string } } }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
   /api/schedule/day/{date}/prepare:
     post:
       operationId: prepareSupper

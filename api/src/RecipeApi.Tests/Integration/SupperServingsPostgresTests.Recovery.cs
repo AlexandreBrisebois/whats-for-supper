@@ -19,7 +19,7 @@ public partial class SupperServingsPostgresTests
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = CorrectionRecipe(); db.Recipes.Add(recipe);
-            db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id });
+            db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             db.FamilySettings.Add(new FamilySetting { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });
             db.SupperServings.Add(new SupperServing { Date = Wednesday, OverrideServings = 6 });
             await db.SaveChangesAsync();
