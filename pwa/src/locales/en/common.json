@@ -312,6 +312,8 @@
   },
   "planner": {
     "savedPlanChanged": "The saved plan has changed. Review this day before making another change.",
+    "savedPlanChangedForDay": "The saved plan for {{date}} has changed. Review this day before making another change.",
+    "reviewDay": "Review day",
     "recipePlanned": "{{recipe}} is planned for {{date}}.",
     "savedRefreshFailed": "{{recipe}} was saved for {{date}}, but the plan could not refresh. Retry refresh.",
     "chosen": "Chosen",

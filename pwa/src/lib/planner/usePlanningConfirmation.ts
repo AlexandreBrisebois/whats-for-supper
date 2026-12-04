@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { ReadonlyURLSearchParams, useRouter } from 'next/navigation';
+import { mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { getSchedule } from '@/lib/api/planner';
 import { t, tWithVars } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
@@ -48,6 +49,7 @@ export function usePlanningConfirmation({
     message: string;
     kind: 'replacement' | 'changed' | 'refresh-failed' | 'refreshing';
     persistent?: boolean;
+    dayIndex?: number;
   } | null>(null);
   const [confirmationRetry, setConfirmationRetry] = useState(0);
   const successParam = searchParams.get('success');
@@ -93,7 +95,8 @@ export function usePlanningConfirmation({
     const confirm = (
       kind: NonNullable<typeof planningConfirmation>['kind'],
       message: string,
-      persistent = true
+      persistent = true,
+      dayIndex?: number
     ) =>
       setPlanningConfirmation({
         context: confirmationContext,
@@ -101,6 +104,7 @@ export function usePlanningConfirmation({
         kind,
         message,
         persistent,
+        ...(dayIndex !== undefined ? { dayIndex } : {}),
       });
     void getSchedule(result.weekOffset, result.referenceWeekStartDate, true)
       .then((fresh) => {
@@ -112,23 +116,26 @@ export function usePlanningConfirmation({
           document.getElementById(`day-card-${result.dayIndex}`)?.focus();
         const plan = resolveDayPlan(day);
         const dish = headlineDish(plan);
-        if (
-          day.date !== result.date ||
-          plan.kind !== 'meal' ||
-          dish?.recipe.id !== result.recipeId
-        ) {
+        if (day.date !== result.date || !mealIncludesRecipe(plan, result.recipeId)) {
           retirePlanningResult(result);
           confirm(
             'changed',
-            t(
-              'planner.savedPlanChanged',
-              'The saved plan has changed. Review this day before making another change.'
-            )
+            tWithVars(
+              'planner.savedPlanChangedForDay',
+              'The saved plan for {{date}} has changed. Review this day before making another change.',
+              { date: formatSupperPlanDate(result.date) }
+            ),
+            true,
+            result.dayIndex
           );
           return;
         }
+        const plannedDish =
+          plan.kind === 'meal'
+            ? (plan.dishes.find((entry) => entry.recipe.id === result.recipeId) ?? dish)
+            : dish;
         const message = tWithVars('planner.recipePlanned', '{{recipe}} is planned for {{date}}.', {
-          recipe: dish.recipe.name ?? result.recipeName,
+          recipe: plannedDish?.recipe.name ?? result.recipeName,
           date: formatSupperPlanDate(result.date),
         });
         // Delivery consumes this receipt. Renders, reloads and old URLs cannot replay it.
@@ -211,5 +218,30 @@ export function usePlanningConfirmation({
     document.getElementById(`day-card-${confirmationDay}`)?.focus();
   };
 
-  return { visibleConfirmation, pendingResult, successDay, successFading, retry, dismiss };
+  const reviewDay = () => {
+    const targetDay =
+      visibleConfirmation?.dayIndex !== undefined
+        ? String(visibleConfirmation.dayIndex)
+        : confirmationDay;
+    setPlanningConfirmation(null);
+    clearSuccessUrl();
+    const card = targetDay ? document.getElementById(`day-card-${targetDay}`) : null;
+    if (card) {
+      card.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      });
+      card.focus();
+    }
+  };
+
+  return {
+    visibleConfirmation,
+    pendingResult,
+    successDay,
+    successFading,
+    retry,
+    dismiss,
+    reviewDay,
+  };
 }

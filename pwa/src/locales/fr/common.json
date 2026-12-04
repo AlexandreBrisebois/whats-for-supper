@@ -312,6 +312,8 @@
   },
   "planner": {
     "savedPlanChanged": "Le plan enregistré a changé. Consultez ce jour avant de le modifier.",
+    "savedPlanChangedForDay": "Le plan enregistré pour le {{date}} a changé. Consultez ce jour avant de le modifier.",
+    "reviewDay": "Voir ce jour",
     "recipePlanned": "{{recipe}} est prévu pour le {{date}}.",
     "savedRefreshFailed": "{{recipe}} a été enregistré pour le {{date}}, mais le plan n’a pas pu être actualisé. Réessayez l’actualisation.",
     "chosen": "Choisie",

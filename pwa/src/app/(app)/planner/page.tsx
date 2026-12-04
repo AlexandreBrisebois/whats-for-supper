@@ -118,6 +118,7 @@ export default function PlannerPage() {
     successFading,
     retry: retryConfirmation,
     dismiss: dismissConfirmation,
+    reviewDay: reviewConfirmationDay,
   } = usePlanningConfirmation({
     searchParams,
     currentWeekOffset,
@@ -195,6 +196,7 @@ export default function PlannerPage() {
         visibleConfirmation={visibleConfirmation}
         onRetry={retryConfirmation}
         onDismiss={dismissConfirmation}
+        onReviewDay={reviewConfirmationDay}
       />
 
       <PlannerWeekPanel

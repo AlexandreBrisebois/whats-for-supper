@@ -938,6 +938,67 @@ describe('Planner result trust', () => {
     expect(sessionStorage.getItem('wfs.planning-result')).toBeNull();
     noWrites();
   });
+  it('treats adding a secondary dish to an existing meal as confirmed without a changed-plan warning', async () => {
+    const multiDish = makeSchedule('2026-05-17');
+    const firstDay = multiDish[0];
+    const primaryDish = headlineDish(firstDay?.plan)?.recipe;
+    expect(primaryDish).toBeTruthy();
+    if (!firstDay || !primaryDish) return;
+    const sideId = '33333333-3333-3333-3333-333333333333';
+    firstDay.plan = {
+      kind: 'meal',
+      dishes: [
+        { role: 'main', recipe: primaryDish },
+        {
+          role: 'side',
+          recipe: {
+            ...primaryDish,
+            id: sideId,
+            name: 'Garlic Bread',
+          },
+        },
+      ],
+    };
+    mocks.getSchedule.mockResolvedValue({ days: multiDish });
+    remember({ recipeId: sideId, recipeName: 'Garlic Bread' });
+    renderPlanner(0);
+    await waitFor(() =>
+      expect(within(screen.getByTestId('day-card-0')).getByTestId('planner-meal')).toHaveClass(
+        'ring-4'
+      )
+    );
+    expect(screen.queryByTestId('planner-planning-confirmation')).not.toBeInTheDocument();
+    expect(sessionStorage.getItem('wfs.planning-result')).toBeNull();
+    noWrites();
+  });
+  it('names the affected date and offers Review day recovery when the saved plan genuinely changed', async () => {
+    remember();
+    const changed = makeSchedule('2026-05-17');
+    const changedFirst = changed[0];
+    const firstDish = headlineDish(changedFirst?.plan)?.recipe;
+    expect(firstDish).toBeTruthy();
+    if (!changedFirst || !firstDish) return;
+    changedFirst.plan = mealPlan({
+      ...firstDish,
+      id: '22222222-2222-2222-2222-222222222222',
+    });
+    mocks.getSchedule.mockResolvedValue({ days: changed });
+    renderPlanner(0);
+    const banner = await screen.findByTestId('planner-planning-confirmation');
+    expect(banner).toHaveTextContent('Monday, May 11');
+    expect(banner).toHaveTextContent('has changed');
+    const reviewBtn = screen.getByTestId('planner-confirmation-review');
+    expect(reviewBtn).toHaveAccessibleName('Review day');
+    const dayCard = screen.getByTestId('day-card-0');
+    const focusSpy = vi.spyOn(dayCard, 'focus');
+    fireEvent.click(reviewBtn);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+      behavior: 'auto',
+      block: 'center',
+    });
+    expect(focusSpy).toHaveBeenCalled();
+    expect(screen.queryByTestId('planner-planning-confirmation')).not.toBeInTheDocument();
+  });
   it.each(['week', 'reference', 'receipt'])(
     'rejects a late reconciliation after changing %s',
     async (departure) => {
