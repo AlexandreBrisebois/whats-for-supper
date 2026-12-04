@@ -33,12 +33,13 @@ Design: host §1B.
 
 ### Requirement: Preserve the Tomorrow supper chain across weeks
 
-Tomorrow SHALL move the exact source supper to the next date that is not anchored. Anchored dates are those holding a recipe-free entry (a non-cooking plan, including Mystery) or a hosting day; they keep their content and are skipped. Each contiguous recipe-bearing supper on the following non-anchored dates SHALL move to the next non-anchored date until the first empty supper slot, across as many weeks as required. No two-week cap, swap fallback or silent no-op success SHALL apply. Other meal slots SHALL remain unchanged.
+Tomorrow SHALL move the exact source supper to the next non-anchored date, and each contiguous recipe-bearing supper after it SHALL move to the next non-anchored date until the first empty supper slot, across as many weeks as required. Anchored dates (a non-cooking plan, including Mystery, or a hosting day) SHALL keep their content and be skipped. Other meal slots SHALL remain unchanged.
 
 #### Scenario: Sunday and two following weeks are occupied
 
 - **WHEN** Sunday contains A and every supper date in the next two weeks holds a recipe, with the following Monday empty
 - **THEN** A moves to the first Monday, each displaced entry moves exactly one day and the last entry reaches the third Monday without loss
+- **AND** no two-week cap, swap fallback or silent no-op success applies
 
 #### Scenario: First gap ends the chain
 

@@ -108,7 +108,7 @@ Design: host §1E.
 
 ### Requirement: Switch Planner rows into At the table inline
 
-Planner SHALL expose Portions as a quiet plate-and-label control aligned with Ask the Family, using Meals view's date column, Today divider and card surfaces. Editable rows SHALL right-align a joined minus/value/plus stepper without per-row reset buttons, except `Follow guest count` on a hosting day whose portions are set by hand; past rows SHALL show photo-only with no portions or Cooked label, and upcoming prepared rows SHALL show quiet plain-text Already prepared and portions without an input, keeping Week, Grocery and voting available.
+Planner SHALL expose Portions as a quiet plate-and-label control aligned with Ask the Family that switches the loaded week's rows inline into portions editing. Portions SHALL reuse Meals view's date column, Today divider and card surfaces, and SHALL keep Week, Grocery and voting available.
 
 #### Scenario: Enter portions mode on a phone
 
@@ -126,6 +126,7 @@ Planner SHALL expose Portions as a quiet plate-and-label control aligned with As
 
 - **WHEN** Portions renders an editable day, a past day, or a current/future read-only prepared day
 - **THEN** an editable day right-aligns its joined minus/value/plus stepper in the card's trailing thumb zone without a per-row reset button shifting the controls
+- **AND** the only per-row reset is `Follow guest count` on a hosting day whose portions are set by hand
 - **AND** past days show photo-only (or neutral fallback) on their quiet cream surface with no portions control, no portions count, and no `Cooked` badge
 - **AND** current or future read-only prepared days omit the stepper and input box and show quiet plain-text `Already prepared` (`Déjà préparé`) alongside subtle plain-text portions when a count is saved, matching Recipes view without greying out the row
 

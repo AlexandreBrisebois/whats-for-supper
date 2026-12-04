@@ -38,7 +38,7 @@ Design: host §1D.
 
 ### Requirement: Keep serving intent attached to dates through meal changes
 
-Recipe swaps, Tomorrow chains, deferral, removal and replacement SHALL leave date counts in place. Each recipe at a new date SHALL use that destination's effective count. A source date SHALL retain its count after its recipe leaves. Non-cooking days SHALL retain their count without contributing recipe-free grocery needs. When a hosting occasion moves to a new date, its portions state (following the guest count, or its hand-set count) SHALL move with it and the vacated date's override SHALL be cleared. Movement and its existing rejection rules SHALL otherwise be unchanged.
+Recipe swaps, Tomorrow chains, deferral, removal and replacement SHALL leave date counts in place: each recipe at a new date SHALL use that destination's effective count, and every date, including non-cooking days, SHALL retain its own count. A moved hosting occasion SHALL carry its portions state to its new date. Movement and its existing rejection rules SHALL otherwise be unchanged.
 
 #### Scenario: Tomorrow shifts several recipes
 
@@ -54,3 +54,15 @@ Recipe swaps, Tomorrow chains, deferral, removal and replacement SHALL leave dat
 
 - **WHEN** `Grandma's Birthday`, set by hand to 10 portions on Saturday, moves to Sunday through `Find a new date`
 - **THEN** Sunday has 10 hand-set portions and Saturday returns to the household default
+- **AND** Saturday's portions override is cleared
+
+#### Scenario: Hosting occasion that follows its guest count moves
+
+- **WHEN** a hosting occasion that follows its guest count moves to a new date
+- **THEN** the new date keeps following that guest count and the vacated date's override is cleared
+
+#### Scenario: Recipe leaves its source date or a non-cooking day
+
+- **WHEN** a recipe moves away from its date, or a date holds a non-cooking plan
+- **THEN** that date retains its count
+- **AND** a non-cooking day contributes no recipe-free grocery needs
