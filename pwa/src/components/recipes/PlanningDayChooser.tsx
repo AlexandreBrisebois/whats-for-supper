@@ -12,16 +12,19 @@ import { formatMealDishLine, mealAcceptsAddedDish } from './addOrReplace';
 import { Button } from '@/components/ui/button';
 import { getLocale, t } from '@/locales';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { RecipeThumb } from './RecipeThumb';
 
 /** Read-only dated choice. The caller retains the recipe and prior destination. */
 export function PlanningDayChooser({
   reference,
   weekOffset,
+  selectedRecipeId,
   onSelect,
   onClose,
 }: {
   reference: string;
   weekOffset: number;
+  selectedRecipeId?: string | null;
   onSelect: (slot: PlannerSlot) => void;
   onClose: () => void;
 }) {
@@ -164,6 +167,9 @@ export function PlanningDayChooser({
             const plan = resolveDayPlan(day);
             const dish = headlineDish(plan);
             const isPast = Boolean(current.today && day.date && day.date < current.today);
+            const isPrepared = day.status === 2 || Boolean(day.preparation);
+            const isVoting = day.status === 4;
+            const isReadOnly = isPast || isPrepared || isVoting;
             const canAddOrReplace = mealAcceptsAddedDish(
               {
                 date: day.date ?? undefined,
@@ -174,6 +180,11 @@ export function PlanningDayChooser({
               },
               current.today
             );
+            const alreadyInMeal =
+              Boolean(selectedRecipeId) &&
+              plan.kind === 'meal' &&
+              plan.dishes.some((entry) => entry.recipe.id === selectedRecipeId);
+            const isEditableEmpty = !isReadOnly && plan.kind === 'empty' && !day.removalToken;
             const daySummary =
               plan.kind === 'notCooking' || plan.kind === 'mystery'
                 ? [nonCookingLabel(plan), nonCookingNote(plan)].filter(Boolean).join(' · ')
@@ -202,17 +213,53 @@ export function PlanningDayChooser({
                     removalToken: day.removalToken,
                   })
                 }
-                className="flex min-h-16 w-full flex-col rounded-2xl border border-chrome-line bg-white p-3 text-left text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                className={`flex min-h-16 w-full flex-col gap-1.5 rounded-2xl border p-3 text-left text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body ${
+                  isReadOnly
+                    ? 'border-chrome-line bg-cream shadow-none'
+                    : canAddOrReplace
+                      ? 'border-hearth-line bg-white shadow-sm'
+                      : 'border-chrome-line bg-white shadow-sm'
+                }`}
               >
-                <span className="flex w-full items-baseline justify-between gap-2">
-                  <span className="font-bold text-ink-body">{formatSupperPlanDate(day.date!)}</span>
-                  {canAddOrReplace && (
-                    <span className="shrink-0 text-xs font-semibold text-hearth-ink">
-                      {t('recipes.addOrReplaceCue', 'Add or replace')}
+                <span className="flex w-full flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                  <span className={`font-bold ${isReadOnly ? 'text-ink-muted' : 'text-ink-body'}`}>
+                    {formatSupperPlanDate(day.date!)}
+                  </span>
+                  {alreadyInMeal ? (
+                    <span className="shrink-0 rounded-full border border-garden-line bg-sage-50 px-2.5 py-0.5 text-xs font-semibold text-garden-ink">
+                      {t('recipes.alreadyPlannedBadge', 'Already planned')}
                     </span>
-                  )}
+                  ) : isEditableEmpty ? (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-hearth-ink">
+                      {t('recipes.planCue', 'Plan')}
+                      <ChevronRight size={14} aria-hidden="true" />
+                    </span>
+                  ) : isReadOnly ? (
+                    <span className="shrink-0 text-xs font-semibold text-ink-muted">
+                      {day.removalToken || day.status !== 0
+                        ? t('recipes.reviewPlan', 'Review plan')
+                        : t('recipes.pastDay', 'Past')}
+                    </span>
+                  ) : null}
                 </span>
-                <span className="text-ink-muted">{daySummary}</span>
+
+                {plan.kind === 'meal' ? (
+                  <span className="flex w-full items-center gap-2.5">
+                    <RecipeThumb image={dish?.recipe.image} size="sm" />
+                    <span className="min-w-0 flex-1 text-sm text-ink-muted line-clamp-2">
+                      {daySummary}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-sm text-ink-muted">{daySummary}</span>
+                )}
+
+                {canAddOrReplace && !alreadyInMeal && (
+                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-hearth-ink">
+                    {t('recipes.addOrReplaceCue', 'Add or replace')}
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </span>
+                )}
               </button>
             );
           })}

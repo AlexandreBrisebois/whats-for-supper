@@ -1,16 +1,19 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import { t, tWithVars } from '@/locales';
 import { formatWeekdayForSupper, type AddOrReplacePrimary } from './addOrReplace';
+import { RecipeThumb } from './RecipeThumb';
 
 export interface AddOrReplaceSheetProps {
   date: string;
   recipeName: string;
+  recipeImage?: string | null;
   mealSummary: string;
+  mealImage?: string | null;
   primary: AddOrReplacePrimary;
   alreadyInMeal?: boolean;
   submitting?: boolean;
@@ -18,13 +21,16 @@ export interface AddOrReplaceSheetProps {
   onAdd: () => void;
   onReplace: () => void;
   onOpenDay: () => void;
+  onChooseAnotherDay?: () => void;
   onClose: () => void;
 }
 
 export function AddOrReplaceSheet({
   date,
   recipeName,
+  recipeImage,
   mealSummary,
+  mealImage,
   primary,
   alreadyInMeal = false,
   submitting = false,
@@ -32,6 +38,7 @@ export function AddOrReplaceSheet({
   onAdd,
   onReplace,
   onOpenDay,
+  onChooseAnotherDay,
   onClose,
 }: AddOrReplaceSheetProps) {
   const { panelRef, onKeyDown } = useDialogFocus(onClose);
@@ -39,9 +46,7 @@ export function AddOrReplaceSheet({
   const fullDate = formatSupperPlanDate(date);
   const displayName = recipeName.trim() || t('recipes.unknownRecipe', 'Unknown Recipe');
 
-  const addLabel = tWithVars('recipes.addToDaySupper', "Add to {{day}}'s supper", {
-    day: weekday,
-  });
+  const addLabel = t('recipes.addToDaySupper', 'Add to the meal');
   const replaceLabel = tWithVars('recipes.replaceDaySupper', "Replace {{day}}'s supper", {
     day: weekday,
   });
@@ -66,7 +71,8 @@ export function AddOrReplaceSheet({
       onClick={onAdd}
       className={actionButtonClass}
     >
-      {addLabel}
+      <Plus size={18} className="shrink-0" aria-hidden="true" />
+      <span>{addLabel}</span>
     </Button>
   );
 
@@ -84,7 +90,8 @@ export function AddOrReplaceSheet({
       onClick={onReplace}
       className={actionButtonClass}
     >
-      {replaceLabel}
+      <ArrowRightLeft size={16} className="shrink-0" aria-hidden="true" />
+      <span>{replaceLabel}</span>
     </Button>
   );
 
@@ -108,14 +115,17 @@ export function AddOrReplaceSheet({
         className="max-h-[90dvh] w-full max-w-md min-w-0 overflow-y-auto rounded-3xl border border-chrome-line bg-cream p-5 text-ink-body shadow-xl"
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h2
-              id="add-or-replace-title"
-              className="min-w-0 break-words font-heading text-xl font-bold text-ink-body"
-            >
-              {tWithVars('recipes.addOrReplaceTitle', 'Plan {{recipe}}', { recipe: displayName })}
-            </h2>
-            <p className="mt-1 break-words text-sm font-medium text-ink-muted">{fullDate}</p>
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <RecipeThumb image={recipeImage} size="md" className="mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <h2
+                id="add-or-replace-title"
+                className="min-w-0 break-words font-heading text-xl font-bold text-ink-body"
+              >
+                {tWithVars('recipes.addOrReplaceTitle', 'Plan {{recipe}}', { recipe: displayName })}
+              </h2>
+              <p className="mt-1 break-words text-sm font-medium text-ink-muted">{fullDate}</p>
+            </div>
           </div>
           <button
             type="button"
@@ -129,9 +139,17 @@ export function AddOrReplaceSheet({
         </div>
 
         {mealSummary && (
-          <p className="mt-3 break-words rounded-2xl border border-chrome-line bg-white px-3.5 py-2.5 text-sm text-ink-body">
-            {mealSummary}
-          </p>
+          <div className="mt-3 rounded-2xl border border-chrome-line bg-white px-3.5 py-2.5">
+            <p className="text-xs font-semibold text-ink-muted">
+              {t('recipes.currentlyPlanned', 'Currently planned')}
+            </p>
+            <div className="mt-1.5 flex items-center gap-2.5">
+              <RecipeThumb image={mealImage} size="sm" />
+              <p className="min-w-0 flex-1 break-words text-sm font-medium text-ink-body">
+                {mealSummary}
+              </p>
+            </div>
+          </div>
         )}
 
         {alreadyInMeal && (
@@ -172,6 +190,18 @@ export function AddOrReplaceSheet({
             </Button>
           ) : (
             orderedButtons
+          )}
+          {onChooseAnotherDay && (
+            <button
+              type="button"
+              data-testid="add-or-replace-choose-day"
+              onClick={onChooseAnotherDay}
+              disabled={submitting}
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-semibold text-ink-muted hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-60"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>{t('recipes.chooseAnotherDay', 'Choose another day')}</span>
+            </button>
           )}
         </div>
       </section>

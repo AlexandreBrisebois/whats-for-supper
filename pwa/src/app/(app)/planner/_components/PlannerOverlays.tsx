@@ -290,7 +290,9 @@ export function PlannerOverlays({
         <AddOrReplaceSheet
           date={addOrReplace.slot.date}
           recipeName={addOrReplace.recipe.name ?? ''}
+          recipeImage={addOrReplace.recipe.image}
           mealSummary={formatMealDishLine(addOrReplace.slot.plan)}
+          mealImage={headlineDish(addOrReplace.slot.plan)?.recipe.image}
           primary={addOrReplace.primary}
           alreadyInMeal={addOrReplace.alreadyInMeal}
           submitting={addOrReplace.submitting}

@@ -31,15 +31,16 @@ describe('AddOrReplaceSheet', () => {
   beforeEach(() => setLocale('en'));
   afterEach(() => setLocale('en'));
 
-  it('shows Add to Saturday’s supper first and primary for a dessert, Replace as secondary', () => {
+  it('shows Add to the meal first and primary for a dessert, Replace as secondary', () => {
     const handlers = renderSheet({ primary: 'add' });
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog).toHaveTextContent('Currently planned');
     expect(dialog).toHaveTextContent('Lasagna · with Caesar Salad');
 
     const add = screen.getByTestId('add-or-replace-add');
     const replace = screen.getByTestId('add-or-replace-replace');
-    expect(add).toHaveTextContent("Add to Saturday's supper");
+    expect(add).toHaveTextContent('Add to the meal');
     expect(replace).toHaveTextContent("Replace Saturday's supper");
     expect(add).toHaveAttribute('data-emphasis', 'primary');
     expect(replace).toHaveAttribute('data-emphasis', 'secondary');
@@ -86,12 +87,17 @@ describe('AddOrReplaceSheet', () => {
   it('uses French souper wording with a lowercase weekday', () => {
     setLocale('fr');
     renderSheet({ date: WEDNESDAY });
-    expect(screen.getByTestId('add-or-replace-add')).toHaveTextContent(
-      'Ajouter au souper de mercredi'
-    );
+    expect(screen.getByTestId('add-or-replace-add')).toHaveTextContent('Ajouter au repas');
     expect(screen.getByTestId('add-or-replace-replace')).toHaveTextContent(
       'Remplacer le souper de mercredi'
     );
+  });
+
+  it('calls onChooseAnotherDay when Choose another day is activated', () => {
+    const onChooseAnotherDay = vi.fn();
+    renderSheet({ onChooseAnotherDay });
+    fireEvent.click(screen.getByTestId('add-or-replace-choose-day'));
+    expect(onChooseAnotherDay).toHaveBeenCalledTimes(1);
   });
 
   it('shows an error without closing when a choice fails', () => {

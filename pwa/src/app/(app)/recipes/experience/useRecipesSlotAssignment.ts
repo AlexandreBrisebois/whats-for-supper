@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Recipe } from '@/lib/api/recipes';
+import { getRecipe, type Recipe } from '@/lib/api/recipes';
 import {
   calendarAnchorIsFresh,
   CalendarUnavailableError,
@@ -19,6 +19,7 @@ import { upsertSupperDish } from '@/lib/api/planner';
 import {
   addOrReplacePrimary,
   decideOccupiedMealPlanning,
+  mealAcceptsAddedDish,
   mealIncludesRecipe,
   type AddOrReplacePrimary,
 } from '@/components/recipes/addOrReplace';
@@ -459,6 +460,96 @@ export function useRecipesSlotAssignment({
     setPendingRecovery({ slot: current.slot, recipe: current.recipe });
   }, [addOrReplace, setDetailRecipeId, setPendingRecovery]);
 
+  const handleDayChooserSelect = useCallback(
+    async (
+      slot: PlannerSlot,
+      knownRecipe?: {
+        id?: string | null;
+        name?: string | null;
+        imageUrl?: string | null;
+        mealTypes?: string[] | null;
+      } | null
+    ) => {
+      setChosenDetailTarget({
+        entry: planningTarget.entryContextKey,
+        slot,
+      });
+      setShowDayChooser(null);
+
+      if (!detailRecipeId || originalSourceReview) return;
+      if (slot.status === 2 || slot.status === 4 || slot.isPast) return;
+
+      const slotPlan = slot.plan ?? resolveDayPlan(slot);
+      const isNonCooking = slotPlan.kind === 'notCooking' || slotPlan.kind === 'mystery';
+      const isOccupiedMeal = slotPlan.kind === 'meal';
+      if (!isNonCooking && !isOccupiedMeal) return;
+
+      const key = detailTargetKey;
+      let resolved: {
+        id: string;
+        name?: string | null;
+        imageUrl?: string | null;
+        mealTypes?: string[] | null;
+      } | null =
+        knownRecipe?.id === detailRecipeId
+          ? {
+              id: detailRecipeId,
+              name: knownRecipe.name,
+              imageUrl: knownRecipe.imageUrl,
+              mealTypes: knownRecipe.mealTypes,
+            }
+          : null;
+      if (!resolved) {
+        try {
+          resolved = await getRecipe(detailRecipeId);
+        } catch {
+          return;
+        }
+      }
+      if (!isCurrentDetailContext(key) || !resolved) return;
+
+      const assignmentRecipe: AssignmentRecipe = {
+        id: resolved.id,
+        name: resolved.name ?? null,
+        image: resolved.imageUrl ?? '',
+      };
+      if (isNonCooking) {
+        setNonCookingConfirmation({ key, slot, recipe: assignmentRecipe });
+        return;
+      }
+
+      if (mealIncludesRecipe(slotPlan, detailRecipeId)) {
+        setAddOrReplace({
+          key,
+          slot: { ...slot, plan: slotPlan },
+          recipe: assignmentRecipe,
+          primary: addOrReplacePrimary(resolved.mealTypes),
+          alreadyInMeal: true,
+        });
+        return;
+      }
+
+      if (mealAcceptsAddedDish({ ...slot, plan: slotPlan })) {
+        setAddOrReplace({
+          key,
+          slot: { ...slot, plan: slotPlan },
+          recipe: assignmentRecipe,
+          primary: addOrReplacePrimary(resolved.mealTypes),
+          alreadyInMeal: false,
+        });
+      }
+    },
+    [
+      detailRecipeId,
+      detailTargetKey,
+      isCurrentDetailContext,
+      originalSourceReview,
+      planningTarget.entryContextKey,
+      setChosenDetailTarget,
+      setShowDayChooser,
+    ]
+  );
+
   return {
     router,
     nonCookingConfirmation,
@@ -467,6 +558,7 @@ export function useRecipesSlotAssignment({
     setAddOrReplace,
     handleConfirmAddDish,
     handleConfirmReplaceMeal,
+    handleDayChooserSelect,
     pendingRecovery,
     recoveryDayChooser,
     setRecoveryDayChooser,

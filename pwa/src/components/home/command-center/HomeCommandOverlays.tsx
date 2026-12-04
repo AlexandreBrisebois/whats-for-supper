@@ -11,6 +11,7 @@ import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calenda
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import { formatMealDishLine } from '@/components/recipes/addOrReplace';
+import { headlineDish } from '@/lib/planner/supperPlan';
 import type {
   DayChooserState,
   QuickFindSelection,
@@ -181,7 +182,9 @@ export function HomeCommandOverlays({
         <AddOrReplaceSheet
           date={addOrReplaceState.date}
           recipeName={addOrReplaceState.recipe.name ?? ''}
+          recipeImage={addOrReplaceState.recipe.image}
           mealSummary={formatMealDishLine(addOrReplaceState.plan)}
+          mealImage={headlineDish(addOrReplaceState.plan)?.recipe.image}
           primary={addOrReplaceState.primary}
           alreadyInMeal={addOrReplaceState.alreadyInMeal}
           submitting={addOrReplaceState.submitting}

@@ -171,7 +171,7 @@ export function RecipePlanningActionsDock({
               // chooser's return-focus trigger connected and focusable.
               if (!changeDayDisabled) onChangeDay();
             }}
-            className="inline-flex min-h-[48px] w-[48px] min-w-[48px] flex-none items-center justify-center rounded-xl text-icon-affordance hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+            className="inline-flex min-h-[48px] w-[48px] min-w-[48px] flex-none items-center justify-center rounded-xl border border-chrome-line bg-white text-ink-body shadow-sm hover:bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
           >
             <ArrowRightLeft
               data-testid="change-day-icon"

@@ -230,11 +230,9 @@ function RecipesContent() {
         }
         onCloseDayChooser={() => planningTarget.setShowDayChooser(null)}
         onSelectDayChooser={(slot) => {
-          planningTarget.setChosenDetailTarget({
-            entry: planningTarget.entryContextKey,
-            slot,
-          });
-          planningTarget.setShowDayChooser(null);
+          const knownRecipe =
+            browse.visibleRecipes.find((r) => r.id === planningTarget.detailRecipeId) ?? null;
+          void slotAssignment.handleDayChooserSelect(slot, knownRecipe);
         }}
         nonCookingConfirmation={slotAssignment.nonCookingConfirmation}
         onCloseNonCookingConfirmation={() => slotAssignment.setNonCookingConfirmation(null)}
@@ -249,6 +247,7 @@ function RecipesContent() {
         onConfirmAddDish={() => void slotAssignment.handleConfirmAddDish()}
         onConfirmReplaceMeal={slotAssignment.handleConfirmReplaceMeal}
         onOpenAddOrReplaceDay={(slot) => slotAssignment.reviewDetailTarget(slot)}
+        onReopenDayChooser={() => planningTarget.setShowDayChooser(planningTarget.detailTargetKey)}
         detailRecipeId={planningTarget.detailRecipeId}
         detailSheetPlanningProps={slotAssignment.detailSheetPlanningProps}
         onCloseDetailSheet={slotAssignment.handleDetailSheetClose}
