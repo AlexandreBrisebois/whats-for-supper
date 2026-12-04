@@ -273,7 +273,7 @@ CREATE TABLE supper_dishes (
     prepared_on     date,
     prepared_at_utc timestamptz,
     PRIMARY KEY (occurrence_id, recipe_id),
-    CONSTRAINT supper_dishes_prepared_pair_check CHECK ((prepared_on IS NULL) = (prepared_at_utc IS NULL))
+    CONSTRAINT supper_dishes_prepared_pair_check CHECK ((prepared_on IS NULL AND prepared_at_utc IS NULL) OR (prepared_on IS NOT NULL AND prepared_at_utc IS NOT NULL))
 );
 CREATE INDEX supper_dishes_recipe_id_idx ON supper_dishes (recipe_id);
 

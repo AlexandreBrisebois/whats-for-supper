@@ -340,7 +340,7 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
             entity.ToTable("supper_dishes", table =>
             {
                 table.HasCheckConstraint("supper_dishes_role_check", "role IN ('main','side','dessert','appetizer','beverage')");
-                table.HasCheckConstraint("supper_dishes_prepared_pair_check", "(prepared_on IS NULL) = (prepared_at_utc IS NULL)");
+                table.HasCheckConstraint("supper_dishes_prepared_pair_check", "(prepared_on IS NULL AND prepared_at_utc IS NULL) OR (prepared_on IS NOT NULL AND prepared_at_utc IS NOT NULL)");
             });
         });
 

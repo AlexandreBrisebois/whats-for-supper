@@ -530,6 +530,81 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
         });
     }
 
+    [PostgresFact]
+    public async Task PreparedPairCheck_AcceptsPairedValues_RejectsMismatchedNulls_AndAvoidsParenthesisDependentEquality()
+    {
+        var schemaSql = ReadSql("schema.sql");
+        var compatibilitySql = ReadSql("compatibility.sql");
+        Assert.DoesNotContain("IS NULL) = (", schemaSql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("IS NULL) = (", compatibilitySql, StringComparison.OrdinalIgnoreCase);
+
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
+            await using var conn = new NpgsqlConnection(settings.ConnectionString);
+            await conn.OpenAsync();
+            await PostgresScript.ExecuteAsync(conn, schemaSql);
+
+            var recipeUnprepared = Guid.NewGuid();
+            var recipePaired = Guid.NewGuid();
+            var recipeDateOnly = Guid.NewGuid();
+            var recipeUtcOnly = Guid.NewGuid();
+            var occId = Guid.NewGuid();
+
+            await using (var seed = new NpgsqlCommand("""
+                INSERT INTO recipes (id, rating, is_discoverable, is_ready, name, meal_types) VALUES
+                    (@r1, 2, true, true, 'Soup', ARRAY['Supper']),
+                    (@r2, 2, true, true, 'Salad', ARRAY['Sides']),
+                    (@r3, 2, true, true, 'Bread', ARRAY['Sides']),
+                    (@r4, 2, true, true, 'Fruit', ARRAY['Dessert']);
+                INSERT INTO calendar_events (id, date, status) VALUES (@occ, '2026-10-16', 0);
+                """, conn))
+            {
+                seed.Parameters.AddWithValue("r1", recipeUnprepared);
+                seed.Parameters.AddWithValue("r2", recipePaired);
+                seed.Parameters.AddWithValue("r3", recipeDateOnly);
+                seed.Parameters.AddWithValue("r4", recipeUtcOnly);
+                seed.Parameters.AddWithValue("occ", occId);
+                await seed.ExecuteNonQueryAsync();
+            }
+
+            await using (var validCmd = new NpgsqlCommand("""
+                INSERT INTO supper_dishes (occurrence_id, recipe_id, role, position, prepared_on, prepared_at_utc) VALUES
+                    (@occ, @r1, 'main', 0, NULL, NULL),
+                    (@occ, @r2, 'side', 1, '2026-10-16', '2026-10-16T17:00:00Z');
+                """, conn))
+            {
+                validCmd.Parameters.AddWithValue("occ", occId);
+                validCmd.Parameters.AddWithValue("r1", recipeUnprepared);
+                validCmd.Parameters.AddWithValue("r2", recipePaired);
+                await validCmd.ExecuteNonQueryAsync();
+            }
+
+            await using (var dateOnlyCmd = new NpgsqlCommand("""
+                INSERT INTO supper_dishes (occurrence_id, recipe_id, role, position, prepared_on, prepared_at_utc)
+                VALUES (@occ, @r3, 'side', 2, '2026-10-16', NULL);
+                """, conn))
+            {
+                dateOnlyCmd.Parameters.AddWithValue("occ", occId);
+                dateOnlyCmd.Parameters.AddWithValue("r3", recipeDateOnly);
+                var ex = await Assert.ThrowsAsync<PostgresException>(() => dateOnlyCmd.ExecuteNonQueryAsync());
+                Assert.Equal(PostgresErrorCodes.CheckViolation, ex.SqlState);
+                Assert.Equal("supper_dishes_prepared_pair_check", ex.ConstraintName);
+            }
+
+            await using (var utcOnlyCmd = new NpgsqlCommand("""
+                INSERT INTO supper_dishes (occurrence_id, recipe_id, role, position, prepared_on, prepared_at_utc)
+                VALUES (@occ, @r4, 'dessert', 3, NULL, '2026-10-16T17:00:00Z');
+                """, conn))
+            {
+                utcOnlyCmd.Parameters.AddWithValue("occ", occId);
+                utcOnlyCmd.Parameters.AddWithValue("r4", recipeUtcOnly);
+                var ex = await Assert.ThrowsAsync<PostgresException>(() => utcOnlyCmd.ExecuteNonQueryAsync());
+                Assert.Equal(PostgresErrorCodes.CheckViolation, ex.SqlState);
+                Assert.Equal("supper_dishes_prepared_pair_check", ex.ConstraintName);
+            }
+        });
+    }
+
     private static Recipe BuildRecipe(Guid id, string name, string[] mealTypes, int servings, (string name, string amount, string? unit)[] lines)
     {
         return new Recipe
