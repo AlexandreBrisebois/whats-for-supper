@@ -82,7 +82,7 @@ vi.mock('@/components/home/HomeSections', async (importOriginal) => ({
       Capture a Recipe
     </a>
   ),
-  CookedSuccessCard: () => null,
+  CookedSuccessCard: () => <div data-testid="cooked-success-card" />,
   BrowseLibraryTrigger: () => null,
 }));
 
@@ -1760,4 +1760,47 @@ it('does not call sync or loadActiveGoTo on mount when bootstrap already hydrate
 
   expect(mocks.sync).not.toHaveBeenCalled();
   expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
+});
+
+it('shows TonightMenuCard while any dish is unprepared and switches to cooked state once all dishes are prepared', () => {
+  const lasagna = { id: 'dish-lasagna', name: 'Lasagna', image: '' };
+  const salad = { id: 'dish-salad', name: 'Caesar Salad', image: '' };
+  const prepDate = DateOnly.parse('2026-05-07')!;
+
+  mocks.todayStatus = 0;
+  mocks.plan = {
+    kind: 'meal',
+    dishes: [
+      {
+        role: 'main',
+        recipe: lasagna,
+        preparation: { preparedOn: prepDate, preparedAtUtc: new Date('2026-05-07T17:00:00Z') },
+      },
+      { role: 'side', recipe: salad, preparation: null },
+    ],
+  };
+
+  const view = render(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
+  expect(screen.getByTestId('cook-mode-btn')).toBeInTheDocument();
+  expect(screen.queryByTestId('cooked-success-card')).not.toBeInTheDocument();
+
+  mocks.plan = {
+    kind: 'meal',
+    dishes: [
+      {
+        role: 'main',
+        recipe: lasagna,
+        preparation: { preparedOn: prepDate, preparedAtUtc: new Date('2026-05-07T17:00:00Z') },
+      },
+      {
+        role: 'side',
+        recipe: salad,
+        preparation: { preparedOn: prepDate, preparedAtUtc: new Date('2026-05-07T18:00:00Z') },
+      },
+    ],
+  };
+
+  view.rerender(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
+  expect(screen.queryByTestId('cook-mode-btn')).not.toBeInTheDocument();
+  expect(screen.getByTestId('cooked-success-card')).toBeInTheDocument();
 });

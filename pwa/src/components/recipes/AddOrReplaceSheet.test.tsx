@@ -98,4 +98,14 @@ describe('AddOrReplaceSheet', () => {
     renderSheet({ error: 'Your plan changed. Review the selected day in Planner.' });
     expect(screen.getByRole('alert')).toHaveTextContent('Your plan changed');
   });
+
+  it('announces pending state and marks buttons busy while submitting', () => {
+    renderSheet({ submitting: true });
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Saving');
+    expect(screen.getByTestId('add-or-replace-add')).toBeDisabled();
+    expect(screen.getByTestId('add-or-replace-add')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByTestId('add-or-replace-replace')).toBeDisabled();
+    expect(screen.getByTestId('add-or-replace-replace')).toHaveAttribute('aria-busy', 'true');
+  });
 });

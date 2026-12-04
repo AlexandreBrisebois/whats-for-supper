@@ -152,7 +152,7 @@ export function CooksModeHeroHeader({
                   event.stopPropagation();
                   onOpenDishes();
                 }}
-                className="relative z-20 inline-flex min-h-[48px] min-w-[48px] max-w-full items-center justify-center gap-2 rounded-full border border-chrome-line bg-white px-3 py-2 text-sm font-semibold text-ink-body shadow-sm hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-60"
+                className="relative z-20 inline-flex min-h-[48px] min-w-[48px] max-w-full items-center justify-center gap-2 rounded-full border border-chrome-line bg-white px-3 py-2 text-sm font-semibold text-ink-body shadow-sm hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <UtensilsCrossed size={16} aria-hidden="true" className="shrink-0" />
                 <span className="min-w-0 break-words">

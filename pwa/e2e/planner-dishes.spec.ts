@@ -2,9 +2,6 @@ import { test, expect } from './fixtures';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import { MOCK_IDS, currentMonday, setupCommonRoutes, toDateStr } from './mock-api';
 
-const CONVERSATION_SCREENSHOT_PATH =
-  '/Users/alex/.gemini/antigravity/brain/a971b1e3-7faa-443c-b8c8-d04ec21be6ad/planner-dishes-expanded.png';
-
 function saturdayDateStr(): string {
   const monday = currentMonday();
   const sat = new Date(monday);
@@ -131,11 +128,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     await expect(dishList).toBeVisible();
     await expect(dishList).toContainText('Shown first');
     await expect(dishList.getByText(/^(main|side|dessert)$/i)).toHaveCount(0);
-
-    // Save a visual screenshot of the expanded multi-dish Planner UI
-    await saturday.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(350);
-    await saturday.screenshot({ path: CONVERSATION_SCREENSHOT_PATH, animations: 'disabled' });
 
     // Remove Caesar Salad (side) -> stays expanded, updates dish line & groceries
     const deleteSide = page.waitForResponse(

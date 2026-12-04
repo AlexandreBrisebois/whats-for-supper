@@ -2,11 +2,6 @@ import { test, expect } from './fixtures';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import { MOCK_IDS, setupCommonRoutes } from './mock-api';
 
-const SCREENSHOT_TONIGHT =
-  '/Users/alex/.gemini/antigravity/brain/23515464-9085-42f8-8882-070e26e8c5a1/tonight-multi-dish.png';
-const SCREENSHOT_COOK_MODE =
-  '/Users/alex/.gemini/antigravity/brain/23515464-9085-42f8-8882-070e26e8c5a1/cooks-mode-dishes-switcher.png';
-
 test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => {
   test('shows Tonight dish rows in course order, switches dishes preserving progress, completes one dish with Leave for now, and checks 320px reflow', async ({
     page,
@@ -104,8 +99,6 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await expect(dishRows.nth(1)).toContainText('Tiramisu');
     await dishRows.nth(1).scrollIntoViewIfNeeded();
 
-    await page.screenshot({ path: SCREENSHOT_TONIGHT, fullPage: false });
-
     // Clicking Caesar Salad row opens Cook Mode directly on Caesar Salad
     await dishRows.nth(0).click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
@@ -128,8 +121,6 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await expect(
       page.getByTestId(`cooks-mode-dish-option-${MOCK_IDS.RECIPE_LIST_01}`)
     ).toHaveAttribute('aria-current', 'true');
-
-    await page.screenshot({ path: SCREENSHOT_COOK_MODE, fullPage: false });
 
     // Switch to Lasagna, check an ingredient and advance to step 1
     await page.getByTestId(`cooks-mode-dish-option-${MOCK_IDS.RECIPE_LASAGNA}`).click();

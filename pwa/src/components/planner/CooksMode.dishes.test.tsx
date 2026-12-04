@@ -297,4 +297,44 @@ describe('CooksMode multi-dish cooking', () => {
     expect(sheet).toHaveTextContent('Homemade Lasagna');
     expect(screen.queryByTestId('preparation-review')).not.toBeInTheDocument();
   });
+
+  it('traps/returns focus, dismisses Dishes sheet on Escape, and falls back on broken dish thumbnails', async () => {
+    const dishesWithImages: SupperDish[] = [
+      {
+        role: 'main',
+        recipe: { id: LASAGNA_ID, name: 'Homemade Lasagna', image: '/lasagna.jpg' },
+        preparation: null,
+      },
+      {
+        role: 'side',
+        recipe: { id: CAESAR_ID, name: 'Caesar Salad', image: '/broken-caesar.jpg' },
+        preparation: null,
+      },
+    ];
+    seedSupper(dishesWithImages);
+
+    render(
+      <CooksMode
+        recipe={{ id: LASAGNA_ID, name: 'Homemade Lasagna', image: '/lasagna.jpg' }}
+        ingredientContext={{ context: 'assigned', supperDate: SUPPER_DATE, occurrenceId: OCC_ID }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const trigger = await screen.findByTestId('cooks-mode-dishes-btn');
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const sheet = screen.getByTestId('cooks-mode-dishes-sheet');
+    const caesarOption = screen.getByTestId(`cooks-mode-dish-option-${CAESAR_ID}`);
+    const brokenImg = caesarOption.querySelector('img');
+    expect(brokenImg).not.toBeNull();
+    fireEvent.error(brokenImg!);
+    expect(caesarOption.querySelector('img')).toBeNull();
+    expect(caesarOption.querySelector('svg')).not.toBeNull();
+
+    fireEvent.keyDown(sheet, { key: 'Escape' });
+    expect(screen.queryByTestId('cooks-mode-dishes-sheet')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger);
+  });
 });

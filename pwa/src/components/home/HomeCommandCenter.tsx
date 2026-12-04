@@ -34,7 +34,11 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
   const sync = useWeekStore((s) => s.syncToday);
 
   const currentRecipe = headlineDish(plan)?.recipe ?? null;
-  const isCooked = status === 2;
+  const allDishesPrepared =
+    plan.kind === 'meal' &&
+    plan.dishes.length > 0 &&
+    plan.dishes.every((dish) => Boolean(dish.preparation));
+  const isCooked = status === 2 || allDishesPrepared;
   const isMysteryNight = plan.kind === 'mystery';
   const showSupperChoices = !isCooked && (plan.kind === 'empty' || isMysteryNight);
 

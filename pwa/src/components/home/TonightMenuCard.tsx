@@ -46,6 +46,27 @@ export function TonightCardBase({ children, className, ...rest }: TonightCardBas
 
 // ---------------------------------------------------------------------------
 
+function DishRowThumbnail({ image }: { image?: string | null }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = image ? getImageUrl(image) : null;
+  const showImage = Boolean(src) && failedSrc !== src;
+  return (
+    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-cream text-garden-ink flex items-center justify-center">
+      {showImage && src ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={src}
+          alt=""
+          onError={() => setFailedSrc(src)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <Utensils size={16} aria-hidden="true" />
+      )}
+    </div>
+  );
+}
+
 interface TonightMenuCardProps {
   recipeId: string;
   recipeName: string;
@@ -209,20 +230,9 @@ export function TonightMenuCard({
                     onClick={() => {
                       if (dish.recipe.id) onCookMode?.(dish.recipe.id);
                     }}
-                    className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1 py-2 text-left transition-colors hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                    className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1 py-2 text-left transition-colors hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
                   >
-                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-charcoal/5 flex items-center justify-center">
-                      {dish.recipe.image ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={getImageUrl(dish.recipe.image)}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <Utensils size={16} aria-hidden="true" className="text-ink-muted" />
-                      )}
-                    </div>
+                    <DishRowThumbnail image={dish.recipe.image} />
                     <div className="min-w-0 flex-1">
                       <p className="font-heading text-base font-bold text-ink-body leading-snug break-words">
                         {dishName}

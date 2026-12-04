@@ -59,6 +59,8 @@ export function AddOrReplaceSheet({
       variant={primary === 'add' ? 'primary' : 'secondary'}
       size="md"
       disabled={submitting}
+      isLoading={submitting}
+      loadingText={addLabel}
       data-testid="add-or-replace-add"
       data-emphasis={primary === 'add' ? 'primary' : 'secondary'}
       onClick={onAdd}
@@ -75,6 +77,8 @@ export function AddOrReplaceSheet({
       variant={primary === 'replace' ? 'primary' : 'secondary'}
       size="md"
       disabled={submitting}
+      isLoading={submitting}
+      loadingText={replaceLabel}
       data-testid="add-or-replace-replace"
       data-emphasis={primary === 'replace' ? 'primary' : 'secondary'}
       onClick={onReplace}
@@ -98,6 +102,7 @@ export function AddOrReplaceSheet({
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-busy={submitting}
         aria-labelledby="add-or-replace-title"
         data-testid="add-or-replace-sheet"
         className="max-h-[90dvh] w-full max-w-md min-w-0 overflow-y-auto rounded-3xl border border-chrome-line bg-cream p-5 text-ink-body shadow-xl"
@@ -144,6 +149,12 @@ export function AddOrReplaceSheet({
             className="mt-3 break-words rounded-2xl border border-hearth-line bg-terracotta-50 px-3.5 py-2.5 text-sm text-ink-body"
           >
             {error}
+          </p>
+        )}
+
+        {submitting && (
+          <p role="status" className="mt-3 text-sm font-medium text-ink-muted">
+            {t('common.saving', 'Saving')}
           </p>
         )}
 

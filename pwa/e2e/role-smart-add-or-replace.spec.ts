@@ -2,9 +2,6 @@ import { test, expect, type Page } from './fixtures';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import { MOCK_IDS, builders, currentMonday, setupCommonRoutes, toDateStr } from './mock-api';
 
-const SCREENSHOT_SHEET =
-  '/Users/alex/.gemini/antigravity/brain/e673839c-0afc-44f9-ab96-1ec58a95d27f/add-or-replace-sheet.png';
-
 function dateOffset(daysFromMonday: number): string {
   const monday = currentMonday();
   const target = new Date(monday);
@@ -136,7 +133,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
       rootSelector: '[data-testid="add-or-replace-sheet"]',
       contrastLevel: 'aa',
     });
-    await page.screenshot({ path: SCREENSHOT_SHEET });
 
     // Activate Add -> adds Tiramisu without recovery, Lasagna stays headline
     await page.getByTestId('add-or-replace-add').click();

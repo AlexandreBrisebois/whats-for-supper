@@ -93,4 +93,21 @@ describe('TonightMenuCard multi-dish supper', () => {
 
     expect(screen.queryAllByTestId(/^tonight-dish-row-/)).toHaveLength(0);
   });
+
+  it('falls back to the warm cream utensil icon when a side dish image fails to load', () => {
+    const { container } = render(
+      <TonightMenuCard
+        recipeId={lasagnaDish.recipe.id!}
+        recipeName={lasagnaDish.recipe.name!}
+        dishes={[lasagnaDish, caesarDish]}
+      />
+    );
+
+    const sideRow = screen.getByTestId(`tonight-dish-row-${caesarDish.recipe.id}`);
+    const img = container.querySelector('img[src="/caesar.jpg"]');
+    expect(img).not.toBeNull();
+    fireEvent.error(img!);
+    expect(sideRow.querySelector('img')).toBeNull();
+    expect(sideRow.querySelector('svg')).not.toBeNull();
+  });
 });
