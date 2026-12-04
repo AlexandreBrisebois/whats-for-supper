@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
   const loadSetting = vi.fn();
   const saveSetting = vi.fn();
   const assignRecipeToDay = vi.fn();
+  const upsertSupperDish = vi.fn();
   const getSchedule = vi.fn();
   const getFillTheGap = vi.fn();
   const getTrashItems = vi.fn();
@@ -47,6 +48,7 @@ const mocks = vi.hoisted(() => {
     loadSetting,
     saveSetting,
     assignRecipeToDay,
+    upsertSupperDish,
     getSchedule,
     getFillTheGap,
     getTrashItems,
@@ -237,6 +239,7 @@ vi.mock('@/lib/api/api-client', () => ({
 
 vi.mock('@/lib/api/planner', () => ({
   assignRecipeToDay: (...args: unknown[]) => mocks.assignRecipeToDay(...args),
+  upsertSupperDish: (...args: unknown[]) => mocks.upsertSupperDish(...args),
   getSchedule: (...args: unknown[]) => mocks.getSchedule(...args),
   getFillTheGap: (...args: unknown[]) => mocks.getFillTheGap(...args),
   normalizeScheduleRecipe: (recipe: unknown) => recipe ?? null,
@@ -350,6 +353,7 @@ describe('RecipesPage', () => {
       mocks.setFamilySettings({ ...mocks.getFamilySettings(), [key]: value });
     });
     mocks.assignRecipeToDay.mockResolvedValue(undefined);
+    mocks.upsertSupperDish.mockResolvedValue(undefined);
     mocks.getSchedule.mockResolvedValue({
       weekOffset: 0,
       weekStartDate: '2026-05-04',
@@ -2902,5 +2906,46 @@ describe('RecipesPage', () => {
         expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
       }
     );
+
+    it('adds a recipe directly to an occupied meal day via upsertSupperDish when intent=addDish', async () => {
+      const base = await mocks.getSchedule();
+      mocks.getSchedule.mockResolvedValue({
+        ...base,
+        days: base.days.map((day: any, i: number) =>
+          i === 2
+            ? {
+                ...day,
+                plan: mealDayPlan({
+                  id: '22222222-2222-2222-2222-222222222222',
+                  name: 'Existing Supper',
+                }),
+                occurrenceId: 'occ-2',
+              }
+            : day
+        ),
+      });
+      mocks.setSearchParams(
+        'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&intent=addDish&open=11111111-1111-1111-1111-111111111111'
+      );
+      await act(async () => {
+        render(<UnifiedRecipesPage />);
+      });
+
+      const addToDay = await screen.findByTestId('action-add-to-day');
+      await waitFor(() => expect(addToDay).toHaveTextContent('May 6'));
+      fireEvent.click(addToDay);
+
+      await waitFor(() =>
+        expect(mocks.upsertSupperDish).toHaveBeenCalledWith(
+          '2026-05-06',
+          '11111111-1111-1111-1111-111111111111',
+          { occurrenceId: 'occ-2' }
+        )
+      );
+      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+      );
+    });
   });
 });

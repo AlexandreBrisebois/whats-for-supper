@@ -53,6 +53,7 @@ interface PlannerOverlaysProps {
   closeQuickFind: () => void;
   onQuickFindSelect: (recipe: QuickFindSelection) => Promise<void>;
   onSearchLibrary: () => void;
+  onAddDish?: () => void;
   onRemoveRecipe: () => Promise<void>;
   onPlanLater: (dayIndex: number) => Promise<void>;
   onExecutePlanLater: (
@@ -83,6 +84,7 @@ export function PlannerOverlays({
   closeQuickFind,
   onQuickFindSelect,
   onSearchLibrary,
+  onAddDish,
   onRemoveRecipe,
   onPlanLater,
   onExecutePlanLater,
@@ -182,6 +184,9 @@ export function PlannerOverlays({
           openQuickFind(pivot.dayIndex);
         }}
         onSearchLibrary={onSearchLibrary}
+        onAddDish={
+          pivot !== null && !pivotIsNonCooking && Boolean(pivotRecipe?.id) ? onAddDish : undefined
+        }
         onRemoveRecipe={onRemoveRecipe}
         onPlanLater={
           pivot !== null && !pivotIsNonCooking ? () => void onPlanLater(pivot.dayIndex) : undefined

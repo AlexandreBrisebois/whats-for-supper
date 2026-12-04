@@ -47,6 +47,7 @@ export function useRecipesSlotAssignment({
   const router = useRouter();
   const {
     hasPlanningTarget,
+    addDishIntent,
     chosenTarget,
     openRecipeId,
     sourceGroceryReturn,
@@ -279,6 +280,34 @@ export function useRecipesSlotAssignment({
         t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
       );
     if (slotPlan.kind === 'meal') {
+      if (addDishIntent && !chosenTarget && slot.occurrenceId && !slot.isPast) {
+        try {
+          await upsertSupperDish(slot.date, recipe.id, {
+            occurrenceId: slot.occurrenceId,
+          });
+        } catch {
+          throw new Error(
+            t(
+              'recipes.addDishFailed',
+              'Could not add this dish. Review the selected day in Planner.'
+            )
+          );
+        }
+        if (!active()) return;
+        if (slot.referenceWeekStartDate) {
+          rememberPlanningResult({
+            ...slot,
+            referenceWeekStartDate: slot.referenceWeekStartDate,
+            recipeId: recipe.id,
+            recipeName: recipe.name ?? '',
+          });
+        }
+        setDetailRecipeId(null);
+        router.push(
+          `/planner?success=1&dayIndex=${slot.dayIndex}&weekOffset=${slot.weekOffset}&referenceWeekStartDate=${slot.referenceWeekStartDate}`
+        );
+        return;
+      }
       const origin = hasPlanningTarget && !chosenTarget ? 'plannerPick' : 'dayChoice';
       const decision = decideOccupiedMealPlanning({
         slot: { ...slot, plan: slotPlan },

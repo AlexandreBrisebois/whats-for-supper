@@ -162,7 +162,7 @@ export function PlannerDayMealBody({
             <button
               onClick={onPivot}
               data-testid="plan-meal-button"
-              className="flex items-center flex-1 min-h-[44px] text-left group rounded-2xl px-1 py-0.5 active:bg-terracotta/10 transition-colors"
+              className="flex items-center flex-1 min-h-12 text-left group rounded-2xl px-1 py-0.5 active:bg-terracotta/10 transition-colors"
             >
               <div className="h-10 w-10 rounded-xl border border-dashed border-hearth-line flex items-center justify-center mr-3 group-hover:bg-terracotta/10 group-hover:border-hearth-line transition-colors">
                 <Plus
@@ -185,7 +185,7 @@ export function PlannerDayMealBody({
         )}
       </div>
       {((!isNonCooking && recipe?.id) || isDragSource) && (
-        <div className="ml-2 pl-2 border-l border-charcoal/8 flex items-center gap-2 self-stretch max-[360px]:self-end max-[360px]:border-l-0">
+        <div className="ml-2 pl-2 border-l border-chrome-line flex items-center gap-2 self-stretch max-[360px]:self-end max-[360px]:border-l-0">
           {recipe?.id && !day._isPending && (
             <motion.button
               initial={{ opacity: 0, scale: 0.8 }}

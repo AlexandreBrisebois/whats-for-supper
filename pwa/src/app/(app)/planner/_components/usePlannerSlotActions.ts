@@ -156,6 +156,17 @@ export function usePlannerSlotActions({
     );
   };
 
+  const handleAddDishForDay = (dayIndex: number) => {
+    router.push(
+      `/recipes?addToDay=${dayIndex}&weekOffset=${currentWeekOffset}&referenceWeekStartDate=${useWeekStore.getState().calendar?.referenceWeekStartDate ?? ''}&intent=addDish`
+    );
+  };
+
+  const handlePivotAddDish = () => {
+    if (pivotDayIndex === null) return;
+    handleAddDishForDay(pivotDayIndex);
+  };
+
   const handleAskFamily = async () => {
     try {
       await useWeekStore.getState().openVoting();
@@ -267,6 +278,8 @@ export function usePlannerSlotActions({
     closeQuickFind,
     handleQuickFindSelect,
     handleSearchPath,
+    handleAddDishForDay,
+    handlePivotAddDish,
     handleAskFamily,
     handleRemoveRecipe,
     executePlanLater,

@@ -1,8 +1,18 @@
 'use client';
 
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronRight } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Plus,
+  Trash2,
+  UtensilsCrossed,
+} from 'lucide-react';
+import { DragHandle } from '@/components/ui/DragHandle';
+import { getImageUrl } from '@/lib/imageUtils';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
@@ -10,6 +20,7 @@ import { getLocale, t, tWithVars } from '@/locales';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { PlannerDayMealBody } from './PlannerDayMealBody';
+import { reorderDishIds, useDishOrderDrag } from './useDishOrderDrag';
 
 interface PlannerDayCardProps {
   day: UILocalScheduleDay;
@@ -19,6 +30,7 @@ interface PlannerDayCardProps {
   reviewDay: number | null;
   reviewFading: boolean;
   onPivot: () => void;
+  onAddDish?: () => void;
   onViewRecipe: (recipeId: string) => void;
   startDrag: (from: number, event: PointerEvent) => void;
   isDragSource: boolean;
@@ -39,6 +51,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   reviewDay,
   reviewFading,
   onPivot,
+  onAddDish,
   onViewRecipe,
   startDrag,
   isDragSource,
@@ -51,8 +64,10 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   onCollapse,
 }: PlannerDayCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const dishRowRefs = useRef<Partial<Record<string, HTMLLIElement | null>>>({});
   const focusFrame = useRef<number | null>(null);
   const [localExpanded, setLocalExpanded] = useState(false);
+  const [erroredImages, setErroredImages] = useState<Record<string, boolean>>({});
   const dishListId = useId();
   useEffect(
     () => () => {
@@ -62,16 +77,66 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   );
 
   const plan = day.plan ?? resolveDayPlan(day);
-  const dishes = plan.kind === 'meal' ? plan.dishes : [];
+  const dishes = useMemo(() => (plan.kind === 'meal' ? plan.dishes : []), [plan]);
   const hasMultipleDishes = dishes.length > 1 && !day._isPending;
   const effectiveExpanded = hasMultipleDishes && (isExpanded ?? localExpanded);
-  const isReadOnly =
-    isPast ||
-    day.status === 2 ||
-    day.status === 4 ||
-    Boolean(day.preparation) ||
-    Boolean(day._isPending) ||
-    (dishes.length > 0 && dishes.every((dish) => Boolean(dish.preparation)));
+  const isReadOnly = isPast || Boolean(day._isPending);
+  const dishIds = useMemo(
+    () => dishes.map((dish, dishIndex) => dish.recipe.id ?? `__idx_${dishIndex}`),
+    [dishes]
+  );
+
+  const commitDishOrder = useCallback(
+    (nextIds: string[]) => {
+      const nextFirstId = nextIds[0];
+      const currentFirstId = dishes[0]?.recipe.id;
+      if (
+        !isReadOnly &&
+        day.date &&
+        nextFirstId &&
+        !nextFirstId.startsWith('__idx_') &&
+        nextFirstId !== currentFirstId
+      ) {
+        void useWeekStore.getState().showDishFirst(index, day.date, nextFirstId);
+      }
+    },
+    [day.date, dishes, index, isReadOnly]
+  );
+
+  const { dragState: dishDragState, startDrag: startDishDrag } = useDishOrderDrag({
+    dishIds,
+    rowRefs: dishRowRefs,
+    onCommit: commitDishOrder,
+  });
+
+  const displayDishes = useMemo(() => {
+    if (!dishDragState) return dishes;
+    const byId = new Map(
+      dishes.map((dish, dishIndex) => [dish.recipe.id ?? `__idx_${dishIndex}`, dish] as const)
+    );
+    return dishDragState.previewOrder
+      .map((id) => byId.get(id))
+      .filter((dish): dish is (typeof dishes)[number] => Boolean(dish));
+  }, [dishDragState, dishes]);
+
+  const moveDishBySlot = useCallback(
+    (dishId: string, direction: -1 | 1) => {
+      if (isReadOnly) return;
+      const fromIndex = dishIds.indexOf(dishId);
+      const toIndex = fromIndex + direction;
+      if (fromIndex < 0 || toIndex < 0 || toIndex >= dishIds.length) return;
+      const nextIds = reorderDishIds(dishIds, fromIndex, toIndex);
+      commitDishOrder(nextIds);
+      if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
+      focusFrame.current = requestAnimationFrame(() => {
+        focusFrame.current = null;
+        cardRef.current
+          ?.querySelector<HTMLElement>(`[data-testid="dish-drag-handle-${dishId}"]`)
+          ?.focus();
+      });
+    },
+    [commitDishOrder, dishIds, isReadOnly]
+  );
 
   const prevDishStateRef = useRef<{ date?: string | null; expanded: boolean; count: number }>({
     date: day.date,
@@ -224,10 +289,10 @@ export const PlannerDayCard = memo(function PlannerDayCard({
         <div
           className={cn(
             'flex-1 min-w-0 rounded-2xl relative group border',
-            isPast ? 'bg-cream shadow-none' : 'glass shadow-sm',
+            isPast ? 'bg-cream shadow-none' : 'bg-white shadow-sm',
             isDragSource
-              ? 'outline outline-1 outline-dashed outline-ink-body/70'
-              : 'border-white/20',
+              ? 'outline outline-1 outline-dashed outline-ink-body/70 border-chrome-line'
+              : 'border-chrome-line',
             isDropTarget && 'outline outline-2 outline-sage-700',
             successDay === index &&
               cn(
@@ -248,147 +313,247 @@ export const PlannerDayCard = memo(function PlannerDayCard({
               {t('planner.moveSource', 'Moving from this day')}
             </span>
           )}
-          <motion.div
-            whileTap={{ scale: 0.98 }}
-            className={cn(
-              'flex items-stretch px-4 relative z-10 max-[360px]:flex-col max-[360px]:gap-2',
-              isWide ? 'py-2 min-h-[64px]' : 'py-2.5 min-h-[72px]'
-            )}
-          >
-            <PlannerDayMealBody
-              day={day}
-              isWide={isWide}
-              isPast={isPast}
-              isDragSource={isDragSource}
-              onPivot={onPivot}
-              onViewRecipe={onViewRecipe}
-              startRecipeDrag={startRecipeDrag}
-              moveBySlot={moveBySlot}
-            />
-          </motion.div>
+          {!effectiveExpanded && (
+            <motion.div
+              whileTap={{ scale: 0.98 }}
+              className={cn(
+                'flex items-stretch px-4 relative z-10 max-[360px]:flex-col max-[360px]:gap-2',
+                isWide ? 'py-2 min-h-[64px]' : 'py-2.5 min-h-[72px]'
+              )}
+            >
+              <PlannerDayMealBody
+                day={day}
+                isWide={isWide}
+                isPast={isPast}
+                isDragSource={isDragSource}
+                onPivot={onPivot}
+                onViewRecipe={onViewRecipe}
+                startRecipeDrag={startRecipeDrag}
+                moveBySlot={moveBySlot}
+              />
+            </motion.div>
+          )}
           {hasMultipleDishes && (
             <>
-              <button
-                type="button"
-                data-testid="dish-line-toggle"
-                aria-expanded={effectiveExpanded}
-                aria-controls={dishListId}
-                onClick={handleToggleExpand}
-                className={cn(
-                  'flex min-h-12 w-full items-center border-t border-chrome-line px-4 py-2 text-left text-xs font-medium text-ink-muted transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body',
-                  effectiveExpanded ? 'rounded-none' : 'rounded-b-2xl'
-                )}
-              >
-                <span className="line-clamp-1 min-w-0 flex-1 break-words">
-                  {tWithVars('planner.withDishes', 'with {{dishes}}', {
-                    dishes: dishes
-                      .slice(1)
-                      .map(
-                        (dish) => dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe')
-                      )
-                      .join(', '),
-                  })}
-                </span>
-              </button>
-              {effectiveExpanded && (
-                <ul
-                  id={dishListId}
-                  data-testid="planner-dish-list"
-                  aria-label={tWithVars('planner.dishesForDay', 'Dishes for {{day}}', {
-                    day: day.date ? formatSupperPlanDate(day.date) : (day.day ?? ''),
-                  })}
-                  className="divide-y divide-chrome-line border-t border-chrome-line rounded-b-2xl"
+              {effectiveExpanded ? (
+                <div
+                  className={cn(
+                    'flex min-h-12 items-stretch rounded-t-2xl overflow-hidden',
+                    isPast ? 'bg-cream' : 'bg-charcoal-50'
+                  )}
                 >
-                  {dishes.map((dish, dishIndex) => {
-                    const dishId = dish.recipe.id;
-                    const dishName =
-                      dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe');
-                    const dishPrep =
-                      dish.preparation ?? (day.status === 2 ? day.preparation : null);
-                    const prepDate = dishPrep?.preparedOn?.toString() ?? '';
-                    const prepLabel = prepDate
-                      ? tWithVars('cook.preparedOn', 'Prepared {{date}}', {
-                          date: formatSupperPlanDate(prepDate),
-                        })
-                      : null;
-
-                    return (
-                      <li
-                        key={dishId ?? dishIndex}
-                        data-testid={dishId ? `dish-row-${dishId}` : undefined}
-                        className="flex flex-col gap-2 px-3 py-2.5 max-[360px]:px-2"
+                  <button
+                    type="button"
+                    data-testid="dish-line-toggle"
+                    aria-expanded={true}
+                    aria-controls={dishListId}
+                    onClick={handleToggleExpand}
+                    className="flex min-h-12 flex-1 items-center gap-2 px-4 py-2 text-left text-xs font-bold text-ink-body transition-colors hover:bg-charcoal-100/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                  >
+                    <span className="min-w-0 truncate">
+                      {tWithVars('planner.dishesHide', '{{count}} dishes · Hide', {
+                        count: dishes.length,
+                      })}
+                    </span>
+                    <ChevronUp
+                      size={18}
+                      aria-hidden="true"
+                      className="shrink-0 text-icon-affordance"
+                    />
+                  </button>
+                  {!isReadOnly && headlineDish(plan)?.recipe?.id && (
+                    <div className="flex items-center border-l border-chrome-line px-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPivot();
+                        }}
+                        className="flex min-h-12 min-w-12 items-center justify-center rounded-xl transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                        data-testid="change-recipe-button"
+                        title={t('planner.choosePathTitle', 'Change this recipe')}
+                        aria-label={t('planner.choosePathTitle', 'Change this recipe')}
                       >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (dishId) onViewRecipe(dishId);
-                          }}
-                          className="flex min-h-12 w-full max-w-full flex-wrap items-center justify-between gap-2 rounded-xl px-1 py-1 text-left transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                        <span
+                          aria-hidden="true"
+                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
                         >
-                          <span className="min-w-0 flex-1 break-words text-sm font-bold text-ink-body">
-                            {dishName}
-                          </span>
-                          {dishIndex === 0 && (
-                            <span
-                              data-testid="dish-shown-first"
-                              className="max-w-full whitespace-normal break-words rounded-full border border-garden-line bg-sage-50 px-2.5 py-0.5 text-center text-xs font-semibold text-garden-ink"
-                            >
-                              {t('planner.shownFirst', 'Shown first')}
-                            </span>
+                          <ArrowRightLeft size={18} />
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="dish-line-toggle"
+                  aria-expanded={false}
+                  aria-controls={dishListId}
+                  onClick={handleToggleExpand}
+                  className="flex min-h-12 w-full items-center justify-between gap-2 border-t border-chrome-line px-4 py-2 text-left text-xs font-medium text-ink-muted transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body rounded-b-2xl"
+                >
+                  <span className="line-clamp-1 min-w-0 flex-1 break-words">
+                    {tWithVars('planner.withDishes', 'with {{dishes}}', {
+                      dishes: dishes
+                        .slice(1)
+                        .map(
+                          (dish) => dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe')
+                        )
+                        .join(', '),
+                    })}
+                  </span>
+                  <ChevronDown
+                    size={18}
+                    aria-hidden="true"
+                    className="shrink-0 text-icon-affordance"
+                  />
+                </button>
+              )}
+              {effectiveExpanded && (
+                <>
+                  <ul
+                    id={dishListId}
+                    data-testid="planner-dish-list"
+                    aria-label={tWithVars('planner.dishesForDay', 'Dishes for {{day}}', {
+                      day: day.date ? formatSupperPlanDate(day.date) : (day.day ?? ''),
+                    })}
+                    className={cn(
+                      'divide-y divide-chrome-line border-t border-chrome-line',
+                      (isReadOnly || !onAddDish) && 'rounded-b-2xl overflow-hidden'
+                    )}
+                  >
+                    {displayDishes.map((dish, dishIndex) => {
+                      const dishId = dish.recipe.id;
+                      const dishKey = dishId ?? `__idx_${dishIndex}`;
+                      const dishName =
+                        dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe');
+                      const dishPrep =
+                        dish.preparation ?? (day.status === 2 ? day.preparation : null);
+                      const prepDate = dishPrep?.preparedOn?.toString() ?? '';
+                      const prepLabel = prepDate
+                        ? tWithVars('cook.preparedOn', 'Prepared {{date}}', {
+                            date: formatSupperPlanDate(prepDate),
+                          })
+                        : null;
+                      const showImage = Boolean(dish.recipe.image) && !erroredImages[dishKey];
+
+                      return (
+                        <li
+                          key={dishKey}
+                          ref={(node) => {
+                            dishRowRefs.current[dishKey] = node;
+                          }}
+                          data-testid={dishId ? `dish-row-${dishId}` : undefined}
+                          className={cn(
+                            'flex items-center gap-1.5 px-3 py-2 max-[360px]:px-2',
+                            dishIndex === 0 && 'border-l-[3px] border-l-garden-fill bg-sage-50/50',
+                            dishDragState?.draggingId === dishId &&
+                              'bg-white shadow-sm ring-1 ring-chrome-line'
                           )}
-                          {prepLabel && (
-                            <span
-                              data-testid="dish-prepared-status"
-                              className="max-w-full whitespace-normal break-words text-xs font-semibold text-garden-ink"
-                            >
-                              {prepLabel}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (dishId) onViewRecipe(dishId);
+                            }}
+                            className="flex min-h-12 flex-1 min-w-0 items-center gap-2.5 rounded-xl px-1 py-1 text-left transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                          >
+                            {showImage ? (
+                              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-charcoal-50">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={getImageUrl(dish.recipe.image)}
+                                  alt=""
+                                  aria-hidden="true"
+                                  className="h-full w-full object-cover"
+                                  onError={() =>
+                                    setErroredImages((prev) => ({ ...prev, [dishKey]: true }))
+                                  }
+                                />
+                              </div>
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-chrome-line bg-cream text-garden-ink"
+                              >
+                                <UtensilsCrossed size={16} />
+                              </span>
+                            )}
+                            <span className="min-w-0 flex-1">
+                              <span className="block break-words text-sm font-bold leading-snug text-ink-body">
+                                {dishName}
+                              </span>
+                              {prepLabel && (
+                                <span
+                                  data-testid="dish-prepared-status"
+                                  className="mt-0.5 block break-words text-xs font-semibold text-garden-ink"
+                                >
+                                  {prepLabel}
+                                </span>
+                              )}
                             </span>
-                          )}
-                        </button>
-                        {!isReadOnly && dishId && (
-                          <div className="flex flex-wrap items-center justify-end gap-2">
-                            {dishIndex > 0 && (
+                          </button>
+                          {!isReadOnly && dishId && (
+                            <div className="flex shrink-0 items-center gap-0.5">
                               <button
                                 type="button"
-                                data-testid={`show-first-dish-${dishId}`}
-                                aria-label={tWithVars(
-                                  'planner.showFirstDishAria',
-                                  'Show {{name}} first',
-                                  { name: dishName }
-                                )}
+                                data-testid={`remove-dish-${dishId}`}
+                                aria-label={tWithVars('planner.removeDishAria', 'Remove {{name}}', {
+                                  name: dishName,
+                                })}
                                 onClick={() => {
                                   if (day.date) {
                                     void useWeekStore
                                       .getState()
-                                      .showDishFirst(index, day.date, dishId);
+                                      .removeDish(index, day.date, dishId);
                                   }
                                 }}
-                                className="flex min-h-12 min-w-12 max-w-full items-center justify-center whitespace-normal break-words rounded-xl border border-chrome-line bg-white px-2.5 py-2 text-center text-xs font-semibold text-ink-body transition-colors hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                                className="flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl text-icon-affordance transition-colors hover:bg-terracotta-50 hover:text-hearth-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
                               >
-                                {t('planner.showFirst', 'Show first')}
+                                <Trash2 size={18} aria-hidden="true" />
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              data-testid={`remove-dish-${dishId}`}
-                              aria-label={tWithVars('planner.removeDishAria', 'Remove {{name}}', {
-                                name: dishName,
-                              })}
-                              onClick={() => {
-                                if (day.date) {
-                                  void useWeekStore.getState().removeDish(index, day.date, dishId);
-                                }
-                              }}
-                              className="flex min-h-12 min-w-12 max-w-full items-center justify-center whitespace-normal break-words rounded-xl border border-hearth-line bg-terracotta-50 px-2.5 py-2 text-center text-xs font-semibold text-hearth-ink transition-colors hover:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
-                            >
-                              {t('planner.removeDish', 'Remove')}
-                            </button>
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                              <DragHandle
+                                testId={`dish-drag-handle-${dishId}`}
+                                start={(event) => startDishDrag(dishId, event)}
+                                moveBySlot={(direction) => moveDishBySlot(dishId, direction)}
+                                label={tWithVars(
+                                  'planner.holdToReorderDish',
+                                  'Hold to reorder {{name}}',
+                                  { name: dishName }
+                                )}
+                                instructions={t(
+                                  'planner.reorderDishInstructions',
+                                  'Hold to reorder. Use the Up and Down arrow keys to move this dish.'
+                                )}
+                              />
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {!isReadOnly && onAddDish && (
+                    <div className="border-t border-chrome-line">
+                      <button
+                        type="button"
+                        data-testid="add-dish-button"
+                        onClick={onAddDish}
+                        className="flex min-h-12 w-full items-center gap-3 rounded-b-2xl px-3 py-2 text-left transition-colors hover:bg-terracotta-50/60 active:bg-terracotta/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-dashed border-hearth-line text-hearth-ink"
+                        >
+                          <Plus size={18} />
+                        </span>
+                        <span className="text-sm font-bold text-hearth-ink">
+                          {t('planner.addDish', 'Add a dish')}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}

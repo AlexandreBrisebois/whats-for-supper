@@ -40,6 +40,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   const {
     addToDay,
     weekOffset,
+    addDishIntent,
     hasPlanningTarget,
     entryContext,
     entryContextKey,
@@ -284,6 +285,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   return {
     addToDay,
     weekOffset,
+    addDishIntent,
     hasPlanningTarget,
     chosenTarget,
     entryContext,

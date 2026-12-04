@@ -42,6 +42,7 @@ interface PlannerWeekPanelProps {
   reviewDay: number | null;
   reviewFading: boolean;
   onOpenPivot: (index: number) => void;
+  onAddDish?: (index: number) => void;
   onOpenDetail: (recipeId: string, source: DetailSource | null) => void;
   dragPreview: ReturnType<typeof usePlannerDrag>['preview'];
   startDrag: ReturnType<typeof usePlannerDrag>['start'];
@@ -75,6 +76,7 @@ export function PlannerWeekPanel({
   reviewDay,
   reviewFading,
   onOpenPivot,
+  onAddDish,
   onOpenDetail,
   dragPreview,
   startDrag,
@@ -197,6 +199,7 @@ export function PlannerWeekPanel({
                     reviewDay={hasPendingResult ? null : reviewDay}
                     reviewFading={reviewFading}
                     onPivot={() => onOpenPivot(index)}
+                    onAddDish={onAddDish ? () => onAddDish(index) : undefined}
                     onViewRecipe={(recipeId) => {
                       const reference = useWeekStore.getState().calendar?.referenceWeekStartDate;
                       onOpenDetail(

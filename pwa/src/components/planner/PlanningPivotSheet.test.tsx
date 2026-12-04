@@ -111,6 +111,69 @@ describe('PlanningPivotSheet', () => {
     expect(screen.getByText('Remove recipe')).toBeInTheDocument();
   });
 
+  it('renders Add a dish option for occupied cooking meals in EN and FR and omits it for empty/non-cooking days', () => {
+    const onAddDish = vi.fn();
+    setLocale('en');
+    const { rerender } = render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={2}
+        hasRecipe
+        onAddDish={onAddDish}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+      />
+    );
+
+    const addDishBtn = screen.getByTestId('pivot-add-dish');
+    expect(addDishBtn).toHaveTextContent('Add a dish');
+    expect(addDishBtn).toHaveTextContent('Add a side, salad, dessert, or another dish');
+    fireEvent.click(addDishBtn);
+    expect(onAddDish).toHaveBeenCalledTimes(1);
+
+    setLocale('fr');
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={2}
+        hasRecipe
+        onAddDish={onAddDish}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('pivot-add-dish')).toHaveTextContent('Ajouter un plat');
+
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={2}
+        hasRecipe={false}
+        onAddDish={onAddDish}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('pivot-add-dish')).toBeNull();
+
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={2}
+        hasRecipe
+        isNonCooking
+        onAddDish={onAddDish}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('pivot-add-dish')).toBeNull();
+  });
+
   it('renders explicit recipe-change copy in French', () => {
     setLocale('fr');
     renderSheet();

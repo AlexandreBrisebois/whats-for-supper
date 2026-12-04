@@ -1,7 +1,15 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, Search, Trash2, ChevronRight, RefreshCw, CalendarCheck } from 'lucide-react';
+import {
+  Sparkles,
+  Search,
+  Trash2,
+  ChevronRight,
+  RefreshCw,
+  CalendarCheck,
+  Plus,
+} from 'lucide-react';
 import { PivotSheetShell, SheetMealContext } from '@/components/ui/PivotSheetShell';
 import { getLocale, t, tWithVars } from '@/locales';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
@@ -15,6 +23,7 @@ interface PlanningPivotSheetProps {
   dishCount?: number;
   onQuickFind: () => void;
   onSearchLibrary: () => void;
+  onAddDish?: () => void;
   onRemoveRecipe?: () => void;
   onPlanLater?: () => void;
   hasRecipe: boolean;
@@ -37,6 +46,7 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
   dishCount,
   onQuickFind,
   onSearchLibrary,
+  onAddDish,
   onRemoveRecipe,
   onPlanLater,
   hasRecipe,
@@ -128,6 +138,27 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
       )}
 
       <div className="grid grid-cols-1 gap-2">
+        {hasRecipe && !isNonCooking && onAddDish && (
+          <button
+            type="button"
+            onClick={onAddDish}
+            data-testid="pivot-add-dish"
+            className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-hearth-line bg-white px-3.5 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-hearth-ink">
+              <Plus size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                {t('planner.addDish', 'Add a dish')}
+              </span>
+              <p className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                {t('planner.addDishSubtitle', 'Add a side, salad, dessert, or another dish')}
+              </p>
+            </div>
+            <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
+          </button>
+        )}
         {hasRecipe && onPlanLater && (
           <button
             type="button"
