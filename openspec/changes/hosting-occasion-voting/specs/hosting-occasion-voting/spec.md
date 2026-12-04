@@ -64,7 +64,7 @@ Design: host §1A, host §2A.
 
 ### Requirement: Keep the Setup sheet free of invite links
 
-The Setup sheet SHALL collect the title, household participation, guest names and dietary restrictions, list the chosen dishes with `+ Add dishes`, and SHALL NOT offer invite links. Guest rows in Setup SHALL show the guest's name, their dietary restrictions and a remove control only. Saving Setup SHALL open the Overview, which owns all invite actions.
+The Setup sheet SHALL collect the title, household participation, guest names and dietary restrictions, list the chosen dishes with `+ Add a dish`, and SHALL NOT offer invite links. Guest rows in Setup SHALL show the guest's name, their dietary restrictions and a remove control only. Saving Setup SHALL open the Overview, which owns all invite actions.
 
 Design: host §2A.
 
@@ -84,67 +84,74 @@ Hosting occasions SHALL NOT read or change the household's weekly voting round, 
 
 ### Requirement: Build the candidate shortlist from scratch
 
-An occasion SHALL start with an empty shortlist. While Open, `+ Add dishes` in Setup and under the Overview's tally SHALL open the Recipes page in hosting mode, with no separate picker. In Setup it SHALL first save the occasion under `Save occasion`'s title rules. There is no maximum, and the shortlist keeps the order dishes were added. Removing a dish with votes SHALL first confirm how many votes will be cleared, then delete only that dish's votes.
+An occasion SHALL start with an empty shortlist. While Open, `+ Add a dish` in Setup and under the Overview's tally SHALL open the Recipes page for one dish, and `Add to <Title>` or `Cancel` SHALL return to that sheet. In Setup it SHALL first save the occasion under `Save occasion`'s title rules. There is no maximum; dishes keep the order added. Setup's dish rows SHALL own removal, confirming first how many votes will be cleared.
 
 Design: host §2A, host §2B, host §3A.
 
 #### Scenario: Add recipes to an empty shortlist
 
-- **WHEN** a member taps `+ Add dishes`, opens three ready recipes on the Recipes page and taps `Add to Grandma's Birthday` on each
-- **THEN** the shortlist contains exactly those three recipes in the order added and the banner reads `3 added`
+- **WHEN** a member taps `+ Add a dish` in the Overview, opens `Homemade Lasagna` on the Recipes page and taps `Add to Grandma's Birthday`, then does the same for `Herb Roast Chicken`
+- **THEN** the member is back in the Overview after each add, and the shortlist lists `Homemade Lasagna` then `Herb Roast Chicken`
 
-#### Scenario: Add dishes from Setup saves the occasion first
+#### Scenario: Add a dish from Setup saves the occasion first
 
-- **WHEN** a member enters `Grandma's Birthday` in Setup and taps `+ Add dishes` before saving
-- **THEN** the occasion is created with the entered values, the Recipes page opens in hosting mode, and `Done` opens the Overview
+- **WHEN** a member enters `Grandma's Birthday` in Setup and taps `+ Add a dish` before saving
+- **THEN** the occasion is created with the entered values and the Recipes page opens choosing for it
+- **AND** `Add to Grandma's Birthday` returns to Setup with the dish listed and the other entries kept
 
-#### Scenario: Add dishes with a blank title
+#### Scenario: Add a dish with a blank title
 
-- **WHEN** a member taps `+ Add dishes` in Setup with a blank title
+- **WHEN** a member taps `+ Add a dish` in Setup with a blank title
 - **THEN** nothing is saved, the Recipes page does not open, and the inline message reads `Enter a title (1-80 characters)`
 
 #### Scenario: Remove a dish that has votes
 
-- **WHEN** a member taps `Remove` on `Lemon Berry Tart`, which has 3 votes, in recipe detail
+- **WHEN** a member taps remove on `Lemon Berry Tart`, which has 3 votes, in Setup
 - **THEN** a confirmation reads `Remove Lemon Berry Tart? 3 votes on it will be cleared.`
 - **AND** confirming removes the dish and its 3 votes, leaves votes on other dishes intact, and guests no longer see that dish
 
 #### Scenario: Shortlist is locked once the winner is chosen
 
 - **WHEN** an occasion is Chosen
-- **THEN** the shortlist cannot be changed, `+ Add dishes` is not offered, and Setup shows the dishes read-only
+- **THEN** the shortlist cannot be changed, `+ Add a dish` is not offered, and Setup shows the dishes read-only without remove controls
 
-### Requirement: Choose dishes on the Recipes page in hosting mode
+### Requirement: Choose each dish on the Recipes page like planning a day
 
-In hosting mode the Recipes page SHALL keep its usual search, filters, Discovery and views, and SHALL add a banner `Dishes for <Title> · <Day, Mon D> · <n> added` with `Done`, which returns to the Overview, an `Added · <n>` filter showing only the shortlist, and an `Added` tag on shortlisted recipes. Recipe detail SHALL offer `Add to <Title>` for a ready, undeleted recipe, `Added` with `Remove` for a shortlisted one, and `Not ready yet` for any other recipe.
+Choosing a dish SHALL work like choosing for a day. The Recipes page SHALL stay unchanged apart from the banner `Choosing for <Title> · <Day, Mon D>` with `Cancel`; recipe detail SHALL show `Add to <Title>` where `Plan for <day>` sits, or `Not ready yet`. A recipe only on the shortlist SHALL NOT count as planned, and adding it again SHALL keep one copy. Day planning SHALL be unchanged.
 
 Design: host §2B.
 
-#### Scenario: Shortlisted recipes are marked
+#### Scenario: Cancel leaves the shortlist unchanged
 
-- **WHEN** `Homemade Lasagna` is on the shortlist and a member taps `Added · 1`
-- **THEN** only `Homemade Lasagna` is listed, tagged `Added`, and its detail offers `Added` with `Remove`
+- **WHEN** a member opens the Recipes page from `+ Add a dish` in the Overview and taps `Cancel`
+- **THEN** the Overview opens and the shortlist is unchanged
 
-#### Scenario: Household has fewer than 2 ready recipes
+#### Scenario: A shortlisted recipe is not planned
 
-- **WHEN** the household has fewer than 2 ready recipes and a member opens the Recipes page in hosting mode
-- **THEN** the banner shows `You need at least 2 planning-ready recipes to start a hosting vote.` and `Done` stays available
+- **WHEN** `Homemade Lasagna` is on the shortlist and a member opens it on the Recipes page choosing for `Grandma's Birthday`
+- **THEN** Recipes shows no tag, filter or count for it, and its detail still offers `Add to Grandma's Birthday`
+- **AND** tapping it returns to the sheet with `Homemade Lasagna` listed once
 
-#### Scenario: Menu set while adding dishes
+#### Scenario: The winner shows as planned
 
-- **WHEN** another member sets the menu or cancels the occasion while a member is adding dishes on the Recipes page
-- **THEN** the banner explains that the dishes for `<Title>` are locked, `Add to <Title>` is no longer offered, and `Done` returns to the Overview
+- **WHEN** `Homemade Lasagna` is chosen as the menu for Sat, Dec 19
+- **THEN** its recipe detail shows `Planned for <day>` as for any planned day
+
+#### Scenario: Menu set while choosing a dish
+
+- **WHEN** another member sets the menu or cancels the occasion while a member is choosing a dish on the Recipes page
+- **THEN** recipe detail says the dishes for `<Title>` are locked, `Add to <Title>` is not offered, and `Back to the occasion` opens the Overview, or the Planner if the occasion was cancelled
 
 ### Requirement: Allow sharing only when there is a real choice
 
-Invite actions SHALL be enabled only while the occasion's shortlist has 2 or more dishes. With fewer than 2 dishes, the Overview SHALL show invite actions disabled alongside the hint `Add at least 2 dishes to share invites` and a direct `+ Add dishes` action that opens the Recipes page in hosting mode. Links already shared stay valid if the shortlist later drops below 2; a guest whose ballot has no dishes sees the empty-shortlist state.
+Invite actions SHALL be enabled only while the occasion's shortlist has 2 or more dishes. With fewer than 2 dishes, the Overview SHALL show invite actions disabled alongside the hint `Add at least 2 dishes to share invites` and a direct `+ Add a dish` action that opens the Recipes page for one dish. Links already shared stay valid if the shortlist later drops below 2; a guest whose ballot has no dishes sees the empty-shortlist state.
 
 Design: host §3A, guest §1B.
 
 #### Scenario: One dish is not enough to share
 
 - **WHEN** an Open occasion has exactly 1 dish
-- **THEN** every `Invite link` action in the Overview is disabled, the hint `Add at least 2 dishes to share invites` is shown alongside `+ Add dishes`, and activating `+ Add dishes` opens the Recipes page in hosting mode
+- **THEN** every `Invite link` action in the Overview is disabled, the hint `Add at least 2 dishes to share invites` is shown alongside `+ Add a dish`, and activating `+ Add a dish` opens the Recipes page for one dish
 
 #### Scenario: Two dishes enable sharing
 

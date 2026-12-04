@@ -38,11 +38,11 @@ HOST SUITE (host §)                         GUEST SUITE (guest §)
 1D Portions: synced / Set by hand           2A Wrap-up (+ "N new dishes", dietary restrictions line)
 1E Home Tonight: chosen / unchosen          2B Review & edit
 2A Setup (no links, dietary restrictions)   3A Chooser (vote-only) + plus-one
-2B Recipes hosting mode (+ Add to, remove)  3B Curtain (+ dietary restrictions if none)
+2B Recipes: Choosing for <Title> (Add to)   3B Curtain (+ dietary restrictions if none)
 2C Bring back guests (+ Forget)             3C Handoff dock
 3A Overview Open (anonymous tally,          4A Menu Reveal "Menu's in!" (photo, headline only,
    At the table, Dietary restrictions,         dietary restrictions, date changed)
-   + Add dishes, direct if < 2)             4B Expired x3
+   + Add a dish, direct if < 2)             4B Expired x3
 3B Family vote (+ who's voting picker)      4C FR 320px / AAA + inventory
 3C Pick winner confirm -> Menu's in!
 3D Overview Chosen (Edit, Add a late guest + dietary restrictions)
@@ -51,7 +51,7 @@ HOST SUITE (host §)                         GUEST SUITE (guest §)
 4C Cancel (Open / Chosen keep-or-clear)
 ```
 
-The SVGs are the visual contract for layout, copy and states and reflect the settled decisions (including anonymous tally, `Dietary restrictions`, `Forget <Name>`, `Find a new date`, Home's two-choice recovery, `48 × 48` CSS px targets, `W-13` fixes, `+ Add dishes` opening the Recipes page in hosting mode (direct on a `< 2` dish Overview), the ballot's position line above the card and occasion line below it, the photo-led headline-only Menu Reveal, inline `Add a late guest` with optional dietary restrictions, and editable dietary restrictions on Menu Reveal). Where an SVG and a spec disagree, the spec wins and the SVG is corrected.
+The SVGs are the visual contract for layout, copy and states and reflect the settled decisions (including anonymous tally, `Dietary restrictions`, `Forget <Name>`, `Find a new date`, Home's two-choice recovery, `48 × 48` CSS px targets, `W-13` fixes, `+ Add a dish` opening the Recipes page one dish per trip, like planning a day (direct on a `< 2` dish Overview), dish removal on Setup's dish rows, the ballot's position line above the card and occasion line below it, the photo-led headline-only Menu Reveal, inline `Add a late guest` with optional dietary restrictions, and editable dietary restrictions on Menu Reveal). Where an SVG and a spec disagree, the spec wins and the SVG is corrected.
 
 ## Decisions and Tradeoffs
 
@@ -65,9 +65,9 @@ The SVGs are the visual contract for layout, copy and states and reflect the set
 
 5. **Menu's in as the Chosen signature.** The family's phrase appears on the host's `Menu's in!` card, the guest Menu Reveal headline and the Planner badge. The confirm button reads `Set the menu` / `Valider le menu`. The hosting card always shows the assigned dish and date, so the outcome stays explicit.
 
-6. **Sharing gated on a real choice.** Invite actions are enabled only with ≥ 2 dishes. When `< 2` dishes exist, Overview shows `+ Add dishes` directly beside `Add at least 2 dishes to share invites`, opening the Recipes page in hosting mode (decision 18). Links already shared stay valid if the count drops; guests then see the empty state when there are 0 dishes.
+6. **Sharing gated on a real choice.** Invite actions are enabled only with ≥ 2 dishes. When `< 2` dishes exist, Overview shows `+ Add a dish` directly beside `Add at least 2 dishes to share invites`, opening the Recipes page for one dish (decision 18). Links already shared stay valid if the count drops; guests then see the empty state when there are 0 dishes.
 
-7. **Setup holds no links; Overview owns sharing.** `Save occasion` opens the Overview, whose `At the table` list owns every `Invite link` in Open and Chosen. Setup's `+ Add dishes` saves the occasion first (same title rules), then opens the Recipes page in hosting mode; its `Done` returns to the Overview. In Chosen, `Edit` reopens Setup with the shortlist read-only, and `Add a late guest` accepts the guest name and optional dietary restrictions inline. Status `Opened` needs `firstOpenedAt`, set by the first successful guest read.
+7. **Setup holds no links; Overview owns sharing.** `Save occasion` opens the Overview, whose `At the table` list owns every `Invite link` in Open and Chosen. Setup's `+ Add a dish` saves the occasion first (same title rules), then opens the Recipes page; `Add to <Title>` or `Cancel` returns to Setup, whose dish rows own removal. In Chosen, `Edit` reopens Setup with the shortlist read-only, and `Add a late guest` accepts the guest name and optional dietary restrictions inline. Status `Opened` needs `firstOpenedAt`, set by the first successful guest read.
 
 8. **Pass the phone hands out a vote-only grant.** `POST /handoff` and `POST /plus-ones` return a 30-minute grant bound to `(occasionId, targetParticipantId, ownerParticipantId)`, held in React state only. It can cast the target's votes and, when the target has no dietary restrictions, set them; it cannot read the ballot review, hand off, add plus-ones or read dietary restrictions. Reload always shows the owner. Revoking the target mid-turn returns the page to the owner's wrap-up.
 
@@ -114,14 +114,14 @@ The SVGs are the visual contract for layout, copy and states and reflect the set
     - `weekStore.ts`: the `hosting` supper-plan kind through `UILocalScheduleDay`, `pinnedCurrentWeek` and `selectTodayState`.
     - `useScheduleStream.ts`: handle `hosting_updated`.
     - `proxy.ts`, `IdentityValidator.tsx`, `LocaleProvider.tsx`: the `/hosting` exemptions.
-    - Recipes page (`RecipesExperience.tsx`, `useRecipesUrlPlanningContext.ts`, `RecipesToolbarAndSearch.tsx`, `RecipePlanningActionsDock.tsx`): the hosting mode (decision 18).
+    - Recipes page (`RecipesExperience.tsx`, `useRecipesUrlPlanningContext.ts`, `RecipesToolbarAndSearch.tsx`, `RecipePlanningActionsDock.tsx`): choosing a dish for an occasion (decision 18).
     - API: `ScheduleService` (hosting-entry guards; Tomorrow anchored-date skip), `FamilyService` (member deletion calls the portions resync), `RecipeController` delete conflict message, Serilog request logging (token masking), `RecoverySnapshotService` (2 tables).
 
 16. **Dietary restrictions are one free-text note per participant.** Stored in the document on each participant (≤ 200 Unicode scalar values) with `dietaryRestrictionsUpdatedAt`. Setup prefills a household member from their most recent other occasion (by `familyMemberId`) and a brought-back guest from the recalled participant, labelled `From <Title>`. The household sees each person's note by name in `Dietary restrictions`; a guest sees only their own (editable on welcome, wrap-up and Menu Reveal until the supper date passes); no other guest response carries them. The app does not interpret or match the text against dishes, so it never implies a dish is safe; hosts read the notes and check recipes themselves. No household health profile.
 
 17. **One writer per occasion; guests never see conflicts.** `HostingWriteCoordinator` follows `GroceryCheckCoordinator`: an in-process gate plus `pg_advisory_xact_lock` keyed on the occasion, applying writes one at a time in order. Writes are single intents (vote, set dietary restrictions, add plus-one, add or remove guest, toggle member, rename, add or remove dish), never whole-list replaces, each carrying a client `mutationId` for idempotent replay. Only `choose` and `cancel` carry `expectedStatus`; a mismatch returns `409` and the host's sheet refreshes with an explanation.
 
-18. **Dishes come from the Recipes page, not a picker.** `+ Add dishes` (Setup, after saving; Overview while Open) navigates to `/recipes?hostingOccasion=<id>`, a URL context that cannot be combined with `addToDay`/`weekOffset`. The page keeps search, filters, Discovery, GOTO and Stack/List, and adds the blush banner `Dishes for <Title> · <Day, Mon D> · <n> added` with `Done` (back to the Overview), an `Added · <n>` filter over the shortlist, and an `Added` tag on shortlisted cards. `RecipePlanningActionsDock` shows `Add to <Title>`, or `Added` + `Remove` (with the vote-count confirmation when the dish has votes), or `Not ready yet`. Writes are the existing single intents `POST`/`DELETE /{id}/candidates` with a `mutationId`; a `409` (Chosen or Cancelled) locks the banner with an explanation and removes `Add to <Title>`. Day planning (`Plan for <day>`) and the `recipe-search` / `meal-assignment` rules for `addToDay` are unchanged. Tradeoff: hosting reaches into Recipes page files, which the original decoupling avoided; in return dish choice keeps the full library experience instead of a reduced picker.
+18. **Dishes come from the Recipes page, one per trip, like planning a day.** `+ Add a dish` (Setup, after saving; Overview while Open) navigates to `/recipes?hostingOccasion=<id>`, a URL context that cannot be combined with `addToDay`/`weekOffset`. It mirrors `addToDay`: the blush banner reads `Choosing for <Title> · <Day, Mon D>` with `Cancel`, and `RecipePlanningActionsDock` shows `Add to <Title>` where `Plan for <day>` sits (no change-day button), or `Not ready yet`. `Add to <Title>` writes the existing single intent `POST /{id}/candidates` with a `mutationId`, idempotent for a recipe already on the shortlist, then returns to the sheet it came from, where the dish joins the end of the list; `Cancel` returns with nothing changed. Recipes adds no tags, filters or counts, and a recipe that is only on the shortlist is not treated as planned; once the menu is set, the winner shows the usual `Planned for <day>`. Removal (`DELETE /{id}/candidates/{recipeId}`, with the vote-count confirmation) lives on Setup's dish rows. A `409` (Chosen or Cancelled) replaces `Add to <Title>` with a locked message and `Back to the occasion`, which opens the Overview, or the Planner if the occasion was cancelled. Day planning and the `recipe-search` / `meal-assignment` rules for `addToDay` are unchanged. Tradeoff: one round trip per dish, accepted so that choosing a dish is the same full experience as planning a day; hosting also reaches into Recipes page files, which the original decoupling avoided.
 
 ## Data Shapes
 

@@ -9,7 +9,7 @@
   - **Inside each slice**, once `x.1` (`specs/openapi/` + `task gen:client`) lands, work splits cleanly across non-overlapping worker shares:
     1. **API & DB share:** `api/database/*`, `api/src/RecipeApi/*`, `api/src/RecipeApi.Tests/*`.
     2. **Mock API share:** `pwa/e2e/mock-api.ts` (and `fixtures.ts` where needed).
-    3. **Host PWA share:** `pwa/src/components/hosting/Hosting{Setup,PastGuests,Overview,FamilyVote,ChooseWinner,GuestInvite,FindDate,CancelConfirm}*`, Planner/Home seams, the Recipes page hosting mode, and unit tests.
+    3. **Host PWA share:** `pwa/src/components/hosting/Hosting{Setup,PastGuests,Overview,FamilyVote,ChooseWinner,GuestInvite,FindDate,CancelConfirm}*`, Planner/Home seams, the Recipes page choosing for an occasion, and unit tests.
     4. **Guest PWA share:** `pwa/src/app/hosting/[token]/*`, `pwa/src/components/hosting/Hosting{GuestShell,WelcomeCard,BallotCard,BallotReview,PassThePhone,MenuRevealCard,ExpiredCard}*`, auth exemptions, and unit tests.
     *(Coordinate `pwa/src/locales/{en,fr}/common.json` and `HostingDietaryRestrictionsField.tsx` via a single owner per wave before running integrated `task typecheck`, `task test:unit`, `task check:contracts`, and Playwright.)*
   - **Slice 5** (`docs/user-guide.md`) runs once Slice 1–4 labels are final, followed by **Slice 6** (`task verify` + commit & archive).
@@ -24,8 +24,8 @@ Each slice ends with `task typecheck` and `task check:contracts` (route, schema 
 
 - `Create a hosting occasion on an unplanned Planner date`
 - `Keep the Setup sheet free of invite links`
-- `Build the candidate shortlist from scratch` (add only, including `+ Add dishes` from Setup)
-- `Choose dishes on the Recipes page in hosting mode`
+- `Build the candidate shortlist from scratch` (add only, including `+ Add a dish` from Setup)
+- `Choose each dish on the Recipes page like planning a day`
 - `Allow sharing only when there is a real choice`
 - `Show who is at the table in the Overview` (status only)
 - `Issue personalized scoped invite links` (including the same link every time)
@@ -45,7 +45,7 @@ Each slice ends with `task typecheck` and `task check:contracts` (route, schema 
 - Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `specs/openapi/schemas/schedule.yaml` (`hosting` kind), `specs/openapi/schemas/sse-stream-events.yaml`, `specs/openapi/manifest.yaml`, `pwa/src/lib/api/generated/`
 - Mocks: `pwa/e2e/mock-api.ts` (and `fixtures.ts` override delegation; surface the `hosting` kind in `GET /api/bootstrap` `currentWeek`)
 - API: `api/database/schema.sql`, `api/database/compatibility.sql` (both tables with every document field, so later slices need no migration), `RecipeDbContext.cs`, `RecoverySnapshotService.cs` and `RecoverySnapshotService.Demo.cs` (2 tables in `Tables`, `DemoClearTables` and `CurrentDemoDispositions`), `HostingController.cs`, `HostingService.cs`, `HostingWriteCoordinator.cs`, `ScheduleService.cs` and `ScheduleService.Dishes.cs` (hosting entry and guards, including `409` on dish operations for Open hosting entries), `ScheduleRevisionClock.cs`, `Program.cs` (request-log token masking)
-- PWA seams: `pwa/src/proxy.ts`, `IdentityValidator.tsx`, `LocaleProvider.tsx`, `PlanningPivotSheet.tsx` (`onHosting`), `PlannerOverlays.tsx`, `useScheduleStream.ts`, Recipes page hosting mode (`RecipesExperience.tsx`, `useRecipesUrlPlanningContext.ts`, `RecipesToolbarAndSearch.tsx`, `RecipePlanningActionsDock.tsx`)
+- PWA seams: `pwa/src/proxy.ts`, `IdentityValidator.tsx`, `LocaleProvider.tsx`, `PlanningPivotSheet.tsx` (`onHosting`), `PlannerOverlays.tsx`, `useScheduleStream.ts`, Recipes page choosing for an occasion (`RecipesExperience.tsx`, `useRecipesUrlPlanningContext.ts`, `RecipesToolbarAndSearch.tsx`, `RecipePlanningActionsDock.tsx`)
 - New PWA files: `pwa/src/components/hosting/{HostingSetupSheet,HostingOverviewSheet,HostingGuestInviteDialog,HostingGuestShell,HostingWelcomeCard,HostingBallotCard}.tsx`, `pwa/src/app/hosting/[token]/page.tsx`
 - Strings: `pwa/src/locales/{en,fr}/common.json`
 
@@ -54,7 +54,7 @@ Each slice ends with `task typecheck` and `task check:contracts` (route, schema 
 
 - `task test:api`, `task test:database`, and `task test:smoke -- --isolated`.
 - `task gen:client:check` and `task check:contracts`.
-- Unit tests for the pivot, `proxy.ts`, the `IdentityValidator` / `LocaleProvider` exemptions, Setup, the Recipes hosting mode, invite dialog, guest shell (locale resolution, zero `/api/bootstrap`, `/api/stream` or `/api/family/me` requests) and ballot.
+- Unit tests for the pivot, `proxy.ts`, the `IdentityValidator` / `LocaleProvider` exemptions, Setup, Recipes choosing for an occasion, invite dialog, guest shell (locale resolution, zero `/api/bootstrap`, `/api/stream` or `/api/family/me` requests) and ballot.
 - Playwright against stateful mocks for the slice's routes.
 
 - [ ] 1.1 Define the contract partials (`{ data }` envelope; `mutationId` on writes; create, overview with `canShare` and participant status, link, guest `GET` with `state`, guest `PUT /votes/{recipeId}`; the `hosting` supper-plan kind; `HostingUpdatedEvent`; `X-Demo-Generation`, `412`, `503`), bundle `specs/openapi.yaml`, run `task gen:client`, and confirm `task check:contracts` and `task gen:client:check`.
@@ -76,9 +76,9 @@ Each slice ends with `task typecheck` and `task check:contracts` (route, schema 
 - [ ] 1.5 Add failing tests:
   - **Unit:**
     - the pivot shows `We're hosting` between `Search library` and `Other plans`, and not on past or planned dates
-    - Setup title validation; guest rows have no invite action; Save opens the Overview; `+ Add dishes` saves first, then opens Recipes, and refuses a blank title
-    - Recipes hosting mode: banner `Dishes for <Title> · <Date> · <n> added` with `Done` returning to the Overview, `Added · <n>` filter, `Added` tags, recipe detail `Add to <Title>` / `Added` + `Remove` / `Not ready yet`, the fewer-than-2-ready-recipes banner, order kept, `409` locking the banner, and `addToDay` day planning unchanged
-    - Overview `Invite link` disabled with the `Add at least 2 dishes to share invites` hint and direct `+ Add dishes` button opening the Recipes page in hosting mode
+    - Setup title validation; guest rows have no invite action; Save opens the Overview; `+ Add a dish` saves first, then opens Recipes, and refuses a blank title; `Add to <Title>` and `Cancel` return to Setup with entries kept
+    - Recipes choosing for an occasion: banner `Choosing for <Title> · <Date>` with `Cancel` returning unchanged, recipe detail `Add to <Title>` (no change-day button) returning to its sheet with the dish at the end, one copy on re-add, `Not ready yet`, no tags, filters or counts, a shortlisted recipe not treated as planned and the winner shown as `Planned for <day>`, the `409` locked message with `Back to the occasion`, and `addToDay` day planning unchanged
+    - Overview `Invite link` disabled with the `Add at least 2 dishes to share invites` hint and direct `+ Add a dish` button opening the Recipes page for one dish
     - invite dialog `Generating`/`Ready`/`Copied`/`Try again`, the same link on reopening, no LAN text, share text format
     - `proxy.ts`, `IdentityValidator` and `LocaleProvider` leave `/hosting/*` alone
     - guest shell locale (saved, then `fr*` browser, then `en`), `EN | FR` persisting, and zero app-shell requests
@@ -115,14 +115,14 @@ Each slice ends with `task typecheck` and `task check:contracts` (route, schema 
 - `supper-servings`: `Synchronize hosting occasion headcount with dated portions`, `Preserve manual portions overrides and allow returning to sync`
 - `meal-planning`: `Switch Planner rows into At the table inline` (Follow guest count)
 
-**Panels:** host §1D, §2A, §2B (remove confirm), §2C; guest §1A (dietary restrictions), §2A, §2B, §3A, §3B, §3C.
+**Panels:** host §1D, §2A (dish remove confirm), §2C; guest §1A (dietary restrictions), §2A, §2B, §3A, §3B, §3C.
 **Owners and boundaries:**
 
 - Contract and client: `specs/openapi/paths/hosting.yaml`, `specs/openapi/schemas/hosting.yaml`, `pwa/src/lib/api/generated/`
 - Mocks: `pwa/e2e/mock-api.ts`
 - API: `HostingService.cs`, `HostingWriteCoordinator.cs`, `SupperServingsService.cs`
 - PWA seam: `useSupperServingsEditor.tsx`
-- New PWA files: `pwa/src/components/hosting/{HostingPastGuestsSheet,HostingBallotReview,HostingPassThePhone,HostingDietaryRestrictionsField}.tsx`, plus updates to Setup, the Recipes hosting mode and Overview
+- New PWA files: `pwa/src/components/hosting/{HostingPastGuestsSheet,HostingBallotReview,HostingPassThePhone,HostingDietaryRestrictionsField}.tsx`, plus updates to Setup (dish rows with remove), Recipes and Overview
 
 `pwa/src/components/discovery/PassThePhone.tsx` stays untouched.
 **Dependencies:** slice 1 green.
@@ -147,7 +147,7 @@ Each slice ends with `task typecheck` and `task check:contracts` (route, schema 
 - [ ] 2.4 Add failing tests, then implement:
   - **Unit:**
     - Setup toggles, guest add/remove with inline errors, dietary-restrictions field with `From <Title>` prefill
-    - remove-dish confirmation copy
+    - Setup dish rows: remove, with the vote-count confirmation copy when the dish has votes
     - past-supper sheet: list, search, multi-select, merged tick list, `Forget <Name>`, `No past suppers yet`
     - Portions `Synced from`, `Set by hand · <n> at the table` and `Follow guest count` keeping other dates' unsaved edits
     - no dietary-restrictions field on the welcome card; wrap-up `Any dietary restrictions?` prompt (`Only the hosts see this.`) until recorded, then `Dietary restrictions: … · Edit`, save failure keeps the text

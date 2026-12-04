@@ -17,10 +17,10 @@ END-TO-END JOURNEY
 
 2. SETUP (any household member)
    Title, family toggles, guest names
-   [+ Add dishes] -> saves, then opens the Recipes page in hosting mode -> Add to <Title> -> Done
+   [+ Add a dish] -> saves, then Recipes (Choosing for <Title>) -> Add to <Title> -> back to Setup
    Dietary restrictions per person (free text, remembered from their last supper)
    [Bring back guests from a past supper] -> tick list (or Forget a name)
-   Save -> Overview (all invite links live here; need >= 2 dishes; + Add dishes here too)
+   Save -> Overview (all invite links live here; need >= 2 dishes; + Add a dish here too)
    Portions follow headcount until edited by hand ("Follow guest count")
 
 3. INVITE & VOTE
@@ -66,8 +66,8 @@ END-TO-END JOURNEY
   - Portions `Synced from <Title>` and `Set by hand · Follow guest count`.
   - Hosting days are taken: suggestions, Close Voting and direct assignment never place a recipe there; meals can't be dropped onto them.
 - **Hosting sheets** (new, under `pwa/src/components/hosting/`):
-  - Setup without links, with per-person dietary restrictions and `+ Add dishes` (saves first); past-supper recall with `Forget`.
-  - Overview with anonymous tally, `+ Add dishes` (direct, with the hint, when `< 2` dishes), `At the table` (status, invite links, and inline `Add a late guest` with optional dietary restrictions) and `Dietary restrictions`.
+  - Setup without links, with per-person dietary restrictions, a dish list with remove, and `+ Add a dish` (saves first); past-supper recall with `Forget`.
+  - Overview with anonymous tally, `+ Add a dish` (direct, with the hint, when `< 2` dishes), `At the table` (status, invite links, and inline `Add a late guest` with optional dietary restrictions) and `Dietary restrictions`.
   - In-app family vote (with a who's-voting picker on shared devices); choose-winner confirmation and `Menu's in!` card.
   - Invite dialog, `Find a new date` (month grid ≥ 375 px, week list below, with displaced-supper choices), cancel dialog.
 - **Guest route `/hosting/[token]`**:
@@ -75,7 +75,7 @@ END-TO-END JOURNEY
   - Loading, error and empty states; blind swipe ballot with no extra controls (Ingredients in review); optimistic voting with quiet retries; wrap-up, review/edit and a new-dish prompt.
   - Vote-only Pass the phone with plus-ones, copied from the Discovery kids' turn: curtain, `Back to <Owner>` dock, `Nice picks, <Name>!`, `Return to <Owner>?` and the `Welcome back` toast.
   - Photo-led `Menu's in!` Menu Reveal of the headline dish (with editable dietary restrictions and a date-changed note) and three expired states.
-- **Recipes page**: a hosting mode opened by `+ Add dishes`, with the banner `Dishes for <Title> · <Date> · <n> added` and `Done`, an `Added · <n>` filter, `Added` tags, and `Add to <Title>` / `Added` + `Remove` in recipe detail. Dishes are chosen with the full library instead of a separate picker.
+- **Recipes page**: `+ Add a dish` opens it exactly as planning a day does, one dish per trip: the banner `Choosing for <Title> · <Date>` with `Cancel`, and `Add to <Title>` in recipe detail where `Plan for <day>` sits, which returns to the sheet. Recipes is otherwise unchanged (no tags, filters or counts), so dishes are chosen with the full library instead of a separate picker.
 - **Movement**: Tomorrow chains skip anchored dates (non-cooking, Mystery and hosting days) and land each recipe on the next free date; this also changes existing behaviour for non-cooking days. Save for Next Week already skips them. Home on a hosting day offers `Cook something else` and `Find a new date`.
 - **Portions**: headcount sync with a manual override and an explicit way back; portions move with the occasion.
 - **Deletions heal**: deleted shortlist recipes and household members drop out of occasions; the chosen dish stays protected by the existing recycle-bin rule, with a message naming the occasion.
