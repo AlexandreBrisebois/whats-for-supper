@@ -542,7 +542,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
         {
             await using var conn = new NpgsqlConnection(settings.ConnectionString);
             await conn.OpenAsync();
-            await PostgresScript.ExecuteAsync(conn, schemaSql);
 
             var recipeUnprepared = Guid.NewGuid();
             var recipePaired = Guid.NewGuid();
