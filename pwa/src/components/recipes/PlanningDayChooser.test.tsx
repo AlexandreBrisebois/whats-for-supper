@@ -270,14 +270,20 @@ describe('PlanningDayChooser', () => {
       expect(screen.getByTestId('planning-day-5')).toHaveTextContent('Lasagna · with Caesar Salad')
     );
 
-    // Editable current/future meal rows show "Add or replace"
-    expect(screen.getByTestId('planning-day-2')).toHaveTextContent('Add or replace');
-    expect(screen.getByTestId('planning-day-5')).toHaveTextContent('Add or replace');
+    // Editable current/future meal rows show "Tap to add as side or replace"
+    expect(screen.getByTestId('planning-day-2')).toHaveTextContent('Tap to add as side or replace');
+    expect(screen.getByTestId('planning-day-5')).toHaveTextContent('Tap to add as side or replace');
 
     // Past meal row and upcoming fully prepared meal row do NOT offer Add
-    expect(screen.getByTestId('planning-day-0')).not.toHaveTextContent(/Add or replace|\bAdd\b/);
-    expect(screen.getByTestId('planning-day-1')).not.toHaveTextContent(/Add or replace|\bAdd\b/);
-    expect(screen.getByTestId('planning-day-3')).not.toHaveTextContent(/Add or replace|\bAdd\b/);
+    expect(screen.getByTestId('planning-day-0')).not.toHaveTextContent(
+      /Tap to add as side or replace|Add or replace|\bAdd\b/
+    );
+    expect(screen.getByTestId('planning-day-1')).not.toHaveTextContent(
+      /Tap to add as side or replace|Add or replace|\bAdd\b/
+    );
+    expect(screen.getByTestId('planning-day-3')).not.toHaveTextContent(
+      /Tap to add as side or replace|Add or replace|\bAdd\b/
+    );
 
     // Selecting Saturday passes isPast: false and full dishes
     fireEvent.click(screen.getByTestId('planning-day-5'));

@@ -67,7 +67,9 @@ describe('AddOrReplaceSheet', () => {
   it('informs that the recipe is already in the meal, offers to open the day and saves nothing', () => {
     const handlers = renderSheet({ alreadyInMeal: true, recipeName: 'Caesar Salad' });
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent("Caesar Salad is already in Saturday's supper.");
+    expect(dialog).toHaveTextContent(
+      "Caesar Salad is already in Saturday's supper. Manage it in Planner, or pick another day."
+    );
     expect(screen.queryByTestId('add-or-replace-add')).toBeNull();
     expect(screen.queryByTestId('add-or-replace-replace')).toBeNull();
     fireEvent.click(within(dialog).getByTestId('add-or-replace-open-day'));

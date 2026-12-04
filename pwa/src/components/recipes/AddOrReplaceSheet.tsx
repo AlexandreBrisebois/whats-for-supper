@@ -153,11 +153,15 @@ export function AddOrReplaceSheet({
         )}
 
         {alreadyInMeal && (
-          <p className="mt-3 break-words text-sm text-ink-body">
-            {tWithVars('recipes.alreadyInDaySupper', "{{recipe}} is already in {{day}}'s supper.", {
-              recipe: displayName,
-              day: weekday,
-            })}
+          <p className="mt-3 break-words rounded-2xl border border-chrome-line bg-white px-3.5 py-2.5 text-sm text-ink-body">
+            {tWithVars(
+              'recipes.alreadyInDaySupper',
+              "{{recipe}} is already in {{day}}'s supper. Manage it in Planner, or pick another day.",
+              {
+                recipe: displayName,
+                day: weekday,
+              }
+            )}
           </p>
         )}
 
