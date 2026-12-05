@@ -134,8 +134,13 @@ export function useCooksModeProjection(
     isEditingRef.current = isEditing;
   }, [gathered, currentStep, isEditing]);
 
+  const probeRef = useRef<(() => Promise<void>) | null>(null);
+
   useEffect(() => {
-    if (!contextKey) return;
+    if (!contextKey) {
+      probeRef.current = null;
+      return;
+    }
     let active = true;
     let probeRequest = 0;
     const [id, context] = JSON.parse(contextKey) as [string, IngredientContext];
@@ -176,13 +181,19 @@ export function useCooksModeProjection(
           }));
       }
     };
+    probeRef.current = probe;
     const unsubscribe = subscribeIngredientProjectionInvalidation(context, () => void probe());
     if (quantityInvalidated.current) void probe();
     return () => {
       active = false;
+      probeRef.current = null;
       unsubscribe();
     };
-  }, [contextKey, projection, instructionScrollRef]);
+  }, [contextKey, instructionScrollRef]);
+
+  useEffect(() => {
+    if (projection && quantityInvalidated.current) void probeRef.current?.();
+  }, [projection]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
