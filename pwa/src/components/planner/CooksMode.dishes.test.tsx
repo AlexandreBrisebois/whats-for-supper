@@ -326,6 +326,8 @@ describe('CooksMode multi-dish cooking', () => {
     fireEvent.click(trigger);
 
     const sheet = screen.getByTestId('cooks-mode-dishes-sheet');
+    expect(sheet.className).toContain('pb-[calc(1.25rem+env(safe-area-inset-bottom))]');
+    expect(sheet.className).not.toContain('safe-bottom');
     const caesarOption = screen.getByTestId(`cooks-mode-dish-option-${CAESAR_ID}`);
     const brokenImg = caesarOption.querySelector('img');
     expect(brokenImg).not.toBeNull();

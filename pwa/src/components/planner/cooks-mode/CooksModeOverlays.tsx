@@ -110,7 +110,7 @@ function CooksModeDishesDialog({
         aria-labelledby="cooks-mode-dishes-title"
         data-testid="cooks-mode-dishes-sheet"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-chrome-line bg-cream p-5 shadow-xl safe-bottom"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-chrome-line bg-cream p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h3 id="cooks-mode-dishes-title" className="font-heading text-xl font-bold text-ink-body">
@@ -199,7 +199,7 @@ function CooksModePostDishDialog({
         aria-modal="true"
         aria-labelledby="cooks-mode-post-dish-title"
         data-testid="cooks-mode-post-dish-sheet"
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-chrome-line bg-cream p-5 shadow-xl safe-bottom"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-chrome-line bg-cream p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl"
       >
         <h3
           id="cooks-mode-post-dish-title"
