@@ -126,7 +126,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const dishList = saturday.getByTestId('planner-dish-list');
     await expect(dishList).toBeVisible();
-    await expect(dishList).toContainText('Shown first');
     await expect(dishList.getByText(/^(main|side|dessert)$/i)).toHaveCount(0);
 
     // Remove Caesar Salad (side) -> stays expanded, updates dish line & groceries

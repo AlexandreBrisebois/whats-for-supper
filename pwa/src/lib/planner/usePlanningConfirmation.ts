@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { ReadonlyURLSearchParams, useRouter } from 'next/navigation';
 import { mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { getSchedule } from '@/lib/api/planner';
-import { t, tWithVars } from '@/locales';
+import { tWithVars } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
 import { useWeekStore } from '@/store/weekStore';
 import { formatSupperPlanDate } from './nonCooking';

@@ -446,7 +446,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                           }}
                           data-testid={dishId ? `dish-row-${dishId}` : undefined}
                           className={cn(
-                            'flex items-center gap-1.5 px-3 py-2 max-[360px]:px-2',
+                            'flex flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-2 max-[360px]:px-2',
                             dishIndex === 0 && 'border-l-[3px] border-l-garden-fill bg-sage-50/50',
                             dishDragState?.draggingId === dishId &&
                               'bg-white shadow-sm ring-1 ring-chrome-line'
@@ -457,10 +457,10 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                             onClick={() => {
                               if (dishId) onViewRecipe(dishId);
                             }}
-                            className="flex min-h-12 flex-1 min-w-0 items-center gap-2.5 rounded-xl px-1 py-1 text-left transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                            className="flex min-h-12 flex-1 basis-[10rem] min-w-0 items-center gap-2.5 rounded-xl px-1 py-1 text-left transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
                           >
                             {showImage ? (
-                              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-charcoal-50">
+                              <div className="relative h-[40px] w-[40px] shrink-0 overflow-hidden rounded-xl bg-charcoal-50">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={getImageUrl(dish.recipe.image)}
@@ -475,7 +475,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                             ) : (
                               <span
                                 aria-hidden="true"
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-chrome-line bg-cream text-garden-ink"
+                                className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl border border-chrome-line bg-cream text-garden-ink"
                               >
                                 <UtensilsCrossed size={16} />
                               </span>
@@ -495,7 +495,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                             </span>
                           </button>
                           {!isReadOnly && dishId && (
-                            <div className="flex shrink-0 items-center gap-0.5">
+                            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-0.5">
                               <button
                                 type="button"
                                 data-testid={`remove-dish-${dishId}`}

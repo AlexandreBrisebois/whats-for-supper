@@ -105,10 +105,12 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     await page.getByTestId('action-change-day').click();
     await expect(page.getByTestId('planning-day-chooser')).toBeVisible();
     // Past day (Monday) does NOT offer Add
-    await expect(page.getByTestId('planning-day-0')).not.toContainText('Add or replace');
+    await expect(page.getByTestId('planning-day-0')).not.toContainText(
+      'Tap to add as side or replace'
+    );
     // Saturday offers Add or replace
     await expect(page.getByTestId('planning-day-5')).toContainText('Lasagna');
-    await expect(page.getByTestId('planning-day-5')).toContainText('Add or replace');
+    await expect(page.getByTestId('planning-day-5')).toContainText('Tap to add as side or replace');
 
     await page.getByTestId('planning-day-5').click();
     await page.getByTestId('action-add-to-day').click();
@@ -116,7 +118,7 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     // Tiramisu (Dessert) shows Add primary / Replace secondary
     const sheet = page.getByTestId('add-or-replace-sheet');
     await expect(sheet).toBeVisible();
-    await expect(page.getByTestId('add-or-replace-add')).toHaveText("Add to Saturday's supper");
+    await expect(page.getByTestId('add-or-replace-add')).toHaveText('Add to the meal');
     await expect(page.getByTestId('add-or-replace-add')).toHaveAttribute(
       'data-emphasis',
       'primary'
@@ -175,7 +177,7 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
       'data-emphasis',
       'primary'
     );
-    await expect(page.getByTestId('add-or-replace-add')).toHaveText("Add to Saturday's supper");
+    await expect(page.getByTestId('add-or-replace-add')).toHaveText('Add to the meal');
     await expect(page.getByTestId('add-or-replace-add')).toHaveAttribute(
       'data-emphasis',
       'secondary'
@@ -292,7 +294,7 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     await page.getByTestId('pivot-quick-find').click();
     await page.getByTestId('quick-find-select').click();
     await expect(page.getByTestId('add-or-replace-sheet')).toBeVisible();
-    await expect(page.getByTestId('add-or-replace-add')).toHaveText("Add to Saturday's supper");
+    await expect(page.getByTestId('add-or-replace-add')).toHaveText('Add to the meal');
     await expect(page.getByTestId('add-or-replace-add')).toHaveAttribute(
       'data-emphasis',
       'primary'
@@ -333,9 +335,7 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
 
     const sheet = page.getByTestId('add-or-replace-sheet');
     await expect(sheet).toBeVisible();
-    await expect(page.getByTestId('add-or-replace-add')).toHaveText(
-      'Ajouter au souper de mercredi'
-    );
+    await expect(page.getByTestId('add-or-replace-add')).toHaveText('Ajouter au repas');
     await expect(page.getByTestId('add-or-replace-replace')).toHaveText(
       'Remplacer le souper de mercredi'
     );
