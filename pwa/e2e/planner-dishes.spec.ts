@@ -137,7 +137,7 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     await dishList.getByRole('button', { name: 'Remove Caesar Salad' }).click();
     await deleteSide;
     await expect(dishList).toBeVisible();
-    await expect(toggle).toHaveText('with Roast Chicken, Tiramisu');
+    await expect(toggle).toHaveText('3 dishes · Hide');
     await expect(dishList.getByRole('button', { name: 'Remove Caesar Salad' })).toHaveCount(0);
 
     // Verify groceries no longer include Romaine lettuce
@@ -149,20 +149,20 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     expect(groceryAfterRemove).not.toContain('1 head Romaine lettuce');
     expect(groceryAfterRemove).toContain('1 whole Chicken');
 
-    // Promote Roast Chicken with Show first
+    // Promote Roast Chicken with drag handle (ArrowUp)
     const promoteChicken = page.waitForResponse(
       (res) =>
         res.request().method() === 'PUT' &&
         res.url().includes(`/api/schedule/day/${satDate}/dishes/${MOCK_IDS.RECIPE_CHICKEN}`)
     );
-    await dishList.getByRole('button', { name: 'Show Roast Chicken first' }).click();
+    await dishList.getByTestId(`dish-drag-handle-${MOCK_IDS.RECIPE_CHICKEN}`).press('ArrowUp');
     await promoteChicken;
-    await expect(saturday.getByTestId('recipe-name')).toHaveText('Roast Chicken');
-    await expect(toggle).toHaveText('with Mock Recipe, Tiramisu');
+    await expect(dishList.locator('li').first()).toContainText('Roast Chicken');
+    await expect(toggle).toHaveText('3 dishes · Hide');
 
     // Remove Tiramisu, then remove Mock Recipe (2nd dish of 2-dish day) -> collapses and focuses edit-recipe-button
     await dishList.getByRole('button', { name: 'Remove Tiramisu' }).click();
-    await expect(toggle).toHaveText('with Mock Recipe');
+    await expect(toggle).toHaveText('2 dishes · Hide');
     await dishList.getByRole('button', { name: 'Remove Mock Recipe' }).click();
 
     await expect(saturday.getByTestId('dish-line-toggle')).toHaveCount(0);
