@@ -171,7 +171,7 @@ public partial class RecoverySnapshotService
                     row["is_discoverable"] = row["is_ready"]!.GetValue<bool>() && RecipeRotation.Suitable(recipe) && !recipe.RotationHumanOff;
                 }
             }
-        if (table == "family_settings" && values.Any(row => row!["key"]!.GetValue<string>() is not ("family_goto" or SupperServingsService.DefaultKey or SettingsService.AisleOrderKey)
+        if (table == "family_settings" && values.Any(row => row!["key"]!.GetValue<string>() is not ("family_goto" or SupperServingsService.DefaultKey or SettingsService.AisleOrderKey or SettingsService.QuickVotesKey)
             && !(currentFormat && row["key"]!.GetValue<string>() == "food_vocabulary_publication")))
             throw new InvalidDataException("Unclassified household setting; declare ownership before demo capture/reset.");
         return values.ToJsonString();
@@ -253,7 +253,7 @@ public partial class RecoverySnapshotService
                 SupperServingsService.ValidateDefaultSetting(value);
                 continue;
             }
-            if (row.GetProperty("key").GetString() == SettingsService.AisleOrderKey)
+            if (row.GetProperty("key").GetString() is SettingsService.AisleOrderKey or SettingsService.QuickVotesKey)
             {
                 continue;
             }

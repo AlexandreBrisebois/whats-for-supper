@@ -96,8 +96,8 @@ public partial class RecoverySnapshotService
                 if (eligible != "1") throw new InvalidOperationException("Demo reset work was invalidated; it cannot publish into the current household.");
             }
             var allowedDemoSettings = currentSource is null
-                ? $"'family_goto','supper_servings_default','{SettingsService.AisleOrderKey}'"
-                : $"'family_goto','supper_servings_default','{SettingsService.AisleOrderKey}','food_vocabulary_publication'";
+                ? $"'family_goto','supper_servings_default','{SettingsService.AisleOrderKey}','{SettingsService.QuickVotesKey}'"
+                : $"'family_goto','supper_servings_default','{SettingsService.AisleOrderKey}','{SettingsService.QuickVotesKey}','food_vocabulary_publication'";
             if (demo && await ScalarAsync(connection, "SELECT count(*)::text FROM family_settings WHERE key NOT IN (" + allowedDemoSettings + ")", ct) != "0")
                 throw new InvalidDataException("Unclassified live setting; declare operator ownership before demo reset. Live state is unchanged.");
             using var duration = CancellationTokenSource.CreateLinkedTokenSource(ct);

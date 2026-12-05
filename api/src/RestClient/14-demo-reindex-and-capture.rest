@@ -1,0 +1,111 @@
+# DEMO REINDEX & BASELINE CAPTURE — run top-to-bottom when updating the demo instance.
+#
+# PREREQUISITE
+#   1. Pick the "demo" environment in the VS Code status bar.
+#   2. Ensure the demo API is running with DEMO_MODE=false (private preparation):
+#      - Embeddings during reindex are skipped when DEMO_MODE=true.
+#      - demo-capture and demo-restore return 403 when DEMO_MODE=true.
+#   3. Re-enable DEMO_MODE=true only after Step 12 succeeds.
+#
+# Labels (READ ONLY, START, AI, DESTRUCTIVE) are explained in README.md.
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 1. PREFLIGHT — verify API is up and DEMO_MODE=false
+# ═══════════════════════════════════════════════════════════════════════════
+
+### 1. READ ONLY — Health check (verify API is reachable)
+GET {{baseUrl}}/api/health
+Accept: application/json
+
+### 2. READ ONLY — Search index status (verify demoMode: false & see missing counts)
+# Check totalReadyRecipes vs searchableRecipes / enrichedRecipes / activeIndexingJobs.
+GET {{baseUrl}}/api/management/search-status
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 2. FINISH RECIPE REINDEX
+# ═══════════════════════════════════════════════════════════════════════════
+
+### 3. START + AI — Trigger search backfill for missing/stale recipes
+# Set "force": true to rebuild all ready recipes even if not stale.
+POST {{baseUrl}}/api/management/backfill-search
+Content-Type: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+{
+  "force": false
+}
+
+### 4. READ ONLY — Poll search index status until reindex finishes
+# Repeat until activeIndexingJobs is 0 and searchableRecipes == enrichedRecipes == totalReadyRecipes.
+GET {{baseUrl}}/api/management/search-status
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+### 5. READ ONLY — Confirm no active indexing workflows remain
+GET {{baseUrl}}/api/workflows/active
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 3. CAPTURE NEW DEMO BASELINE
+# ═══════════════════════════════════════════════════════════════════════════
+
+### 6. DESTRUCTIVE — Capture the demo baseline (replaces the saved snapshot)
+# 202 Accepted means queued, not finished. Run Step 7 & Step 8 next.
+# @name demoCapture
+POST {{baseUrl}}/api/management/demo-capture
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+### 7. READ ONLY — Check this capture job by taskId
+# Repeat until status is Completed.
+GET {{baseUrl}}/api/workflows/instances/{{demoCapture.response.body.$.taskId}}
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+### 8. READ ONLY — Verify management status & new demoBaselineId
+# Confirm demoSnapshotReady: true, demoBaselineId is updated, and demoSnapshotErrorCode: null.
+GET {{baseUrl}}/api/management/status
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 4. VERIFY RESTORE (while still DEMO_MODE=false)
+# ═══════════════════════════════════════════════════════════════════════════
+
+### 9. DESTRUCTIVE — Test one-shot restore from the new baseline
+# @name demoRestore
+POST {{baseUrl}}/api/management/demo-restore
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+### 10. READ ONLY — Check this restore job by taskId
+# Repeat until status is Completed.
+GET {{baseUrl}}/api/workflows/instances/{{demoRestore.response.body.$.taskId}}
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+### 11. READ ONLY — Verify management status after restore
+GET {{baseUrl}}/api/management/status
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+### 12. READ ONLY — Smoke-check recipe search after restore
+# After this looks good, re-enable DEMO_MODE=true for public demo access.
+POST {{baseUrl}}/api/recipes/search
+Content-Type: application/json
+X-Hearth-Secret: {{hearthSecret}}
+X-Family-Member-Id: {{familyMemberId}}
+
+{
+  "query": "",
+  "limit": 12,
+  "filters": {},
+  "preferences": {}
+}
