@@ -338,7 +338,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
               {effectiveExpanded ? (
                 <div
                   className={cn(
-                    'flex min-h-12 items-stretch rounded-t-2xl overflow-hidden',
+                    'flex min-h-12 flex-wrap items-stretch rounded-t-2xl overflow-hidden',
                     isPast ? 'bg-cream' : 'bg-charcoal-50'
                   )}
                 >
@@ -348,9 +348,9 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                     aria-expanded={true}
                     aria-controls={dishListId}
                     onClick={handleToggleExpand}
-                    className="flex min-h-12 min-w-0 flex-1 items-center gap-2 px-4 py-2 max-[360px]:px-2 text-left text-xs font-bold text-ink-body transition-colors hover:bg-charcoal-100/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                    className="flex min-h-12 min-w-0 flex-1 basis-[8rem] items-center gap-2 px-4 py-2 max-[360px]:px-2 text-left text-xs font-bold text-ink-body transition-colors hover:bg-charcoal-100/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
                   >
-                    <span className="min-w-0 truncate">
+                    <span className="min-w-0 break-words">
                       {tWithVars('planner.dishesHide', '{{count}} dishes · Hide', {
                         count: dishes.length,
                       })}
@@ -362,7 +362,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                     />
                   </button>
                   {!isReadOnly && headlineDish(plan)?.recipe?.id && (
-                    <div className="flex items-center border-l border-chrome-line px-1.5">
+                    <div className="ml-auto flex items-center border-l border-chrome-line px-1.5">
                       <button
                         type="button"
                         onClick={(e) => {
