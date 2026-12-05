@@ -101,10 +101,13 @@ test.describe('Recipe Action Pivot', () => {
         const days = Array.from({ length: 7 }, (_, dayIndex) => ({
           day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][dayIndex],
           date: `2026-05-${String(11 + dayIndex).padStart(2, '0')}`,
-          recipe:
-            dayIndex === todayIndex
-              ? builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN })
-              : null,
+          plan: builders.supperPlan({
+            recipe:
+              dayIndex === todayIndex
+                ? builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN })
+                : null,
+            status: 0,
+          }),
           status: 0,
         }));
 
@@ -138,6 +141,7 @@ test.describe('Recipe Action Pivot', () => {
     await page.getByTestId('action-change-day').click();
     await page.getByTestId('planning-day-2').click();
     await page.getByTestId('action-add-to-day').click();
+    await page.getByTestId('add-or-replace-replace').click();
 
     await expect(page.getByTestId('recipe-detail-sheet')).not.toBeVisible();
     await expect(page.getByTestId('recovery-dialog-title')).toBeVisible();

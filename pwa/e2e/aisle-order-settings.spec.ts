@@ -32,9 +32,12 @@ test.describe('Grocery List — store aisle order', () => {
     };
     const firstDay = snapshot.days[0];
     if (!firstDay) throw new Error('Expected first schedule day');
-    firstDay.recipe = builders.scheduleRecipe({
-      id: MOCK_IDS.RECIPE_LASAGNA,
-      name: 'Family lasagna',
+    firstDay.plan = builders.supperPlan({
+      recipe: builders.scheduleRecipe({
+        id: MOCK_IDS.RECIPE_LASAGNA,
+        name: 'Family lasagna',
+      }),
+      status: 0,
     });
     groceryRows.decorate(snapshot);
 

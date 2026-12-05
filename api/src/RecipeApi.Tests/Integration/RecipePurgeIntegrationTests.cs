@@ -188,7 +188,7 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
         Assert.False(Directory.Exists(recipeDirectory));
         Assert.False(await db.RecipeSearchDocuments.IgnoreQueryFilters().AnyAsync(d => d.RecipeId == recipe.Id));
         Assert.False(await db.RecipeVotes.AnyAsync(v => v.RecipeId == recipe.Id));
-        Assert.False(await db.CalendarEvents.AnyAsync(e => e.RecipeId == recipe.Id));
+        Assert.False(await db.CalendarEvents.AnyAsync(e => e.Dishes.Any(d => d.RecipeId == recipe.Id)));
     }
 
     private async Task<HttpResponseMessage> SendPurgeAsync(Guid recipeId, string pin)
@@ -256,7 +256,7 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
             Id = Guid.NewGuid(),
             WorkflowId = "SearchIndexWorkflow",
             Status = WorkflowStatus.Pending,
-            Parameters = JsonSerializer.Serialize(new { RecipeId = recipeId }),
+            Parameters = JsonSerializer.Serialize(new { Dishes = SupperDishTestHelpers.SingleDish(recipeId) }),
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
         });
@@ -290,13 +290,14 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var eventId = Guid.NewGuid();
         db.CalendarEvents.Add(new CalendarEvent
         {
-            Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Id = eventId,
             Date = date,
             MealSlot = 0,
             Status = CalendarEventStatus.Cooked,
+            Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = recipeId, Role = "main", Position = 0 }],
         });
         await db.SaveChangesAsync();
     }

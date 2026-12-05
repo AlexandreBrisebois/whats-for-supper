@@ -57,7 +57,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests
             Guid occurrence;
             using (var scope = factory.Services.CreateScope())
                 occurrence = (await scope.ServiceProvider.GetRequiredService<RecipeDbContext>().CalendarEvents.AsNoTracking()
-                    .SingleAsync(row => row.Date == date && row.MealSlot == 0 && row.RecipeId == Id)).Id;
+                    .SingleAsync(row => row.Date == date && row.MealSlot == 0 && row.Dishes.Any(d => d.RecipeId == Id))).Id;
 
             async Task<JsonElement> Get(string path)
             {

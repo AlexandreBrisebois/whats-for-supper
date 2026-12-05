@@ -96,9 +96,11 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
     public async Task InitialBackfill_FinalizesOverdueMealsThenReusesAtomicMaterializationOnRetry()
     {
         var recipe = await AddRecipeAsync("Italian");
+        var eventId = Guid.NewGuid();
         _db.CalendarEvents.Add(new CalendarEvent
         {
-            Id = Guid.NewGuid(), RecipeId = recipe.Id, Date = DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-1), Status = CalendarEventStatus.Planned
+            Id = eventId, Date = DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-1), Status = CalendarEventStatus.Planned,
+            Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = recipe.Id, Role = "main", Position = 0 }]
         });
         await _db.SaveChangesAsync();
         var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(_db));
@@ -125,10 +127,15 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
         return recipe;
     }
 
-    private static CalendarEvent Cooked(Guid recipeId, DateOnly date) => new()
+    private static CalendarEvent Cooked(Guid recipeId, DateOnly date)
     {
-        Id = Guid.NewGuid(), RecipeId = recipeId, Date = date, Status = CalendarEventStatus.Cooked
-    };
+        var id = Guid.NewGuid();
+        return new()
+        {
+            Id = id, Date = date, Status = CalendarEventStatus.Cooked,
+            Dishes = [new SupperDish { OccurrenceId = id, RecipeId = recipeId, Role = "main", Position = 0 }]
+        };
+    }
 
     private sealed class FixedClock(DateTimeOffset now) : IClock
     {

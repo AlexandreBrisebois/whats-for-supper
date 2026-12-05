@@ -707,7 +707,7 @@ for (const locale of ['en', 'fr'] as const)
       if (!targetDay) throw new Error('Expected schedule day 2');
       Object.assign(targetDay, {
         status: 3,
-        nonCooking: { kind: 'order_in', label: 'Take Out' },
+        plan: { kind: 'notCooking', notCooking: { kind: 'order_in', customLabel: null } },
         removalToken: 'v1.' + 'A'.repeat(43),
       });
       await page.route(
@@ -923,7 +923,10 @@ test.describe('automatic planning date freshness', () => {
         if (writes.length) {
           const day1 = week.days[1];
           if (!day1) throw new Error('Expected schedule day 1');
-          day1.recipe = builders.scheduleRecipe({ id: recipeId });
+          day1.plan = builders.supperPlan({
+            recipe: builders.scheduleRecipe({ id: recipeId }),
+            status: 0,
+          });
         }
         await route.fulfill({ json: { data: week } });
       }

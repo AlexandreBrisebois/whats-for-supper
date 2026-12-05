@@ -1,6 +1,8 @@
 import type React from 'react';
 import { formatShortSupperPlanDate, formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import { getPlannerSlot, type PlannerSlot } from '@/lib/planner/slotAssignment';
+import { mealIncludesRecipe } from '@/components/recipes/addOrReplace';
+import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t, tWithVars } from '@/locales';
 import type { TargetReadState } from './useRecipesPlanningTarget';
 
@@ -87,10 +89,11 @@ export function buildDetailSheetPlanningProps({
                   getTargetReadGeneration() !== generation
                 )
                   return;
+                const checkedPlan = checked ? resolveDayPlan(checked) : null;
                 if (
                   !checked ||
                   checked.date !== captured.date ||
-                  checked.recipe?.id !== detailRecipeId ||
+                  !mealIncludesRecipe(checkedPlan, detailRecipeId) ||
                   (checked.status !== 0 && checked.status !== 1)
                 ) {
                   setTargetRead({

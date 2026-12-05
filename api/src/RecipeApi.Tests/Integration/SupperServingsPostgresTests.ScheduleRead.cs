@@ -49,16 +49,16 @@ public partial class SupperServingsPostgresTests
             var service = reader.ServiceProvider.GetRequiredService<ScheduleService>();
             var during = await service.GetScheduleAsync(0, new(2026, 10, 12));
             Assert.True(race.Ran);
-            Assert.Equal("Old recipe", during.Days[2].Recipe!.Name);
-            Assert.Equal(2, during.Days[2].Recipe!.VoteCount);
+            Assert.Equal("Old recipe", Assert.IsType<MealPlan>(during.Days[2].Plan).Dishes[0].Recipe.Name);
+            Assert.Equal(2, Assert.IsType<MealPlan>(during.Days[2].Plan).Dishes[0].Recipe.VoteCount);
             Assert.Equal(200, during.GroceryItems![0].Quantity);
             Assert.True(during.GroceryState![ScheduleReadRow]);
             Assert.Equal("current", during.GroceryRefresh!.Status);
             Assert.Equal(ScheduleReadRound, during.VotingRoundId);
             Assert.False(Assert.Single(during.GroceryExtras!).Checked);
             var after = await service.GetScheduleAsync(0, new(2026, 10, 12));
-            Assert.Equal("New recipe", after.Days[2].Recipe!.Name);
-            Assert.Equal(9, after.Days[2].Recipe!.VoteCount);
+            Assert.Equal("New recipe", Assert.IsType<MealPlan>(after.Days[2].Plan).Dishes[0].Recipe.Name);
+            Assert.Equal(9, Assert.IsType<MealPlan>(after.Days[2].Plan).Dishes[0].Recipe.VoteCount);
             Assert.Equal(600, after.GroceryItems![0].Quantity);
             Assert.False(after.GroceryState![ScheduleReadRow]);
             Assert.Equal("updating", after.GroceryRefresh!.Status);
@@ -76,7 +76,7 @@ public partial class SupperServingsPostgresTests
             await SeedScheduleRead(factory);
             using var reader = factory.Services.CreateScope();
             var tracked = reader.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            await tracked.CalendarEvents.Include(x => x.Recipe).LoadAsync();
+            await tracked.CalendarEvents.Include(x => x.Dishes).ThenInclude(d => d.Recipe).LoadAsync();
             await tracked.WeeklyPlans.LoadAsync();
             using (var writer = factory.Services.CreateScope()) {
                 var db = writer.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -86,8 +86,8 @@ public partial class SupperServingsPostgresTests
                 await db.SaveChangesAsync();
             }
             var fresh = await reader.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, new(2026, 10, 12));
-            Assert.Equal("New recipe", fresh.Days[2].Recipe!.Name);
-            Assert.Equal(9, fresh.Days[2].Recipe!.VoteCount);
+            Assert.Equal("New recipe", Assert.IsType<MealPlan>(fresh.Days[2].Plan).Dishes[0].Recipe.Name);
+            Assert.Equal(9, Assert.IsType<MealPlan>(fresh.Days[2].Plan).Dishes[0].Recipe.VoteCount);
             Assert.False(fresh.GroceryState![ScheduleReadRow]);
             // Snapshot reads must not clear or overwrite the caller's tracked write state.
             Assert.Equal("Old recipe", tracked.Recipes.Local.Single().Name);
@@ -135,7 +135,7 @@ public partial class SupperServingsPostgresTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = CorrectionRecipe(); recipe.Name = "Old recipe"; db.Recipes.Add(recipe);
-        db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id, VoteCount = 2 });
+        db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), VoteCount = 2 });
         db.WeeklyPlans.Add(new WeeklyPlan { WeekStartDate = new(2026, 10, 12), GroceryItems = ScheduleReadItems(200), GroceryState = JsonSerializer.Serialize(new Dictionary<string,bool>{[ScheduleReadRow]=true}), ServingInputVersion = "old", ServingAppliedVersion = "old" });
         var round = await db.VotingRoundStates.SingleOrDefaultAsync();
         if (round is null) { round = new VotingRoundState(); db.VotingRoundStates.Add(round); }

@@ -16,7 +16,7 @@ References in preserved requirements to the former combined meal-planning owner 
 
 ### Requirement: Derive grocery needs from recipe-bearing entries in the selected week
 
-On successful recomputation, grocery needs SHALL include the canonical current ingredients of recipe-bearing calendar entries within the selected Monday-through-Sunday interval. Each occurrence SHALL apply supper-servings scaling for its own date before aggregation. Repeated assignments SHALL contribute separately; contexts without an effective positive serving count SHALL retain original quantities.
+On successful recomputation, grocery needs SHALL include the canonical current ingredients of every dish of recipe-bearing calendar entries within the selected Monday-through-Sunday interval. Each dish SHALL apply supper-servings scaling for its supper's date before aggregation. Repeated assignments SHALL contribute separately; contexts without an effective positive serving count SHALL retain original quantities.
 
 #### Scenario: Recipe is scheduled twice
 
@@ -27,6 +27,11 @@ On successful recomputation, grocery needs SHALL include the canonical current i
 
 - **WHEN** a calendar entry has no recipe association
 - **THEN** it contributes no supplies
+
+#### Scenario: Meal with a side and a dessert
+
+- **WHEN** Saturday holds Lasagna, Caesar Salad and Tiramisu for eight portions
+- **THEN** groceries include the ingredients of all three recipes, each scaled from its own recipe yield to eight portions, with each recipe listed as a contributor
 
 ### Requirement: Prefer usable structured supply over ingredient text
 

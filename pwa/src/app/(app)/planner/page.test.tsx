@@ -247,7 +247,7 @@ vi.mock('@/lib/planner/slotAssignment', async (importOriginal) => {
       return {
         action,
         sourceDate: slot.date,
-        recipeName: slot.recipe?.name ?? '',
+        recipeName: headlineDish(slot.plan)?.recipe?.name ?? '',
         destinationDate: '2026-10-26',
       };
     },
@@ -481,6 +481,13 @@ import PlannerPage from './page';
 import { useWeekStore } from '@/store/weekStore';
 import { calendarTime, type CalendarContext } from '@/lib/deployment-calendar';
 import { builders } from '@/testing/builders';
+import {
+  emptyPlan,
+  headlineDish,
+  mealPlan,
+  notCookingPlan,
+  planFromNonCooking,
+} from '@/lib/planner/supperPlan';
 
 const ensureCalendar = vi.fn();
 function setCalendar(today = '2026-05-13', lifetime = 60_000) {
@@ -535,14 +542,14 @@ function makeSchedule(sundayDate: string) {
       day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index],
       date: date.toISOString().slice(0, 10),
       status: 0,
-      recipe:
+      plan:
         index === 0
-          ? {
+          ? mealPlan({
               id: '11111111-1111-1111-1111-111111111111',
               name: 'Pasta Carbonara',
               image: '',
-            }
-          : undefined,
+            })
+          : emptyPlan(),
     };
   });
 }
@@ -550,14 +557,14 @@ function makeSchedule(sundayDate: string) {
 function makeAssignedSchedule(sundayDate: string, assignedDayIndex: number) {
   return makeSchedule(sundayDate).map((day, index) => ({
     ...day,
-    recipe:
+    plan:
       index === assignedDayIndex
-        ? {
+        ? mealPlan({
             id: '11111111-1111-1111-1111-111111111111',
             name: index === 0 ? 'Pasta Carbonara' : 'Homemade Lasagna',
             image: '',
-          }
-        : undefined,
+          })
+        : emptyPlan(),
   }));
 }
 
@@ -910,9 +917,13 @@ describe('Planner result trust', () => {
     await screen.findByTestId('planner-confirmation-refresh');
     const changed = makeSchedule('2026-05-17');
     const changedFirst = changed[0];
-    expect(changedFirst?.recipe).toBeTruthy();
-    if (!changedFirst?.recipe) return;
-    changedFirst.recipe.id = '22222222-2222-2222-2222-222222222222';
+    const firstDish = headlineDish(changedFirst?.plan)?.recipe;
+    expect(firstDish).toBeTruthy();
+    if (!changedFirst || !firstDish) return;
+    changedFirst.plan = mealPlan({
+      ...firstDish,
+      id: '22222222-2222-2222-2222-222222222222',
+    });
     mocks.getSchedule.mockResolvedValue({ days: changed });
     fireEvent.click(screen.getByTestId('planner-confirmation-refresh'));
     await waitFor(() =>
@@ -926,6 +937,67 @@ describe('Planner result trust', () => {
     );
     expect(sessionStorage.getItem('wfs.planning-result')).toBeNull();
     noWrites();
+  });
+  it('treats adding a secondary dish to an existing meal as confirmed without a changed-plan warning', async () => {
+    const multiDish = makeSchedule('2026-05-17');
+    const firstDay = multiDish[0];
+    const primaryDish = headlineDish(firstDay?.plan)?.recipe;
+    expect(primaryDish).toBeTruthy();
+    if (!firstDay || !primaryDish) return;
+    const sideId = '33333333-3333-3333-3333-333333333333';
+    firstDay.plan = {
+      kind: 'meal',
+      dishes: [
+        { role: 'main', recipe: primaryDish },
+        {
+          role: 'side',
+          recipe: {
+            ...primaryDish,
+            id: sideId,
+            name: 'Garlic Bread',
+          },
+        },
+      ],
+    };
+    mocks.getSchedule.mockResolvedValue({ days: multiDish });
+    remember({ recipeId: sideId, recipeName: 'Garlic Bread' });
+    renderPlanner(0);
+    await waitFor(() =>
+      expect(within(screen.getByTestId('day-card-0')).getByTestId('planner-meal')).toHaveClass(
+        'ring-4'
+      )
+    );
+    expect(screen.queryByTestId('planner-planning-confirmation')).not.toBeInTheDocument();
+    expect(sessionStorage.getItem('wfs.planning-result')).toBeNull();
+    noWrites();
+  });
+  it('names the affected date and offers Review day recovery when the saved plan genuinely changed', async () => {
+    remember();
+    const changed = makeSchedule('2026-05-17');
+    const changedFirst = changed[0];
+    const firstDish = headlineDish(changedFirst?.plan)?.recipe;
+    expect(firstDish).toBeTruthy();
+    if (!changedFirst || !firstDish) return;
+    changedFirst.plan = mealPlan({
+      ...firstDish,
+      id: '22222222-2222-2222-2222-222222222222',
+    });
+    mocks.getSchedule.mockResolvedValue({ days: changed });
+    renderPlanner(0);
+    const banner = await screen.findByTestId('planner-planning-confirmation');
+    expect(banner).toHaveTextContent('Monday, May 11');
+    expect(banner).toHaveTextContent('has changed');
+    const reviewBtn = screen.getByTestId('planner-confirmation-review');
+    expect(reviewBtn).toHaveAccessibleName('Review day');
+    const dayCard = screen.getByTestId('day-card-0');
+    const focusSpy = vi.spyOn(dayCard, 'focus');
+    fireEvent.click(reviewBtn);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+      behavior: 'auto',
+      block: 'center',
+    });
+    expect(focusSpy).toHaveBeenCalled();
+    expect(screen.queryByTestId('planner-planning-confirmation')).not.toBeInTheDocument();
   });
   it.each(['week', 'reference', 'receipt'])(
     'rejects a late reconciliation after changing %s',
@@ -1508,15 +1580,19 @@ describe('PlannerPage voting action row', () => {
       mocks.setLocale(locale);
       const view = renderPlanner(0);
       const state = mocks.getWeekState();
-      state.schedule[0].recipe.voteCount = count;
+      const firstDish = headlineDish(state.schedule[0].plan)?.recipe;
+      expect(firstDish).toBeTruthy();
+      state.schedule[0] = {
+        ...state.schedule[0],
+        plan: mealPlan({ ...firstDish!, voteCount: count }),
+      };
+      // Missing metadata falls back to the recipe count; missing both uses chosen.
       state.schedule[1] = {
         ...state.schedule[1],
-        recipe: { ...state.schedule[0].recipe, voteCount: 12 },
+        plan: mealPlan({ ...firstDish!, voteCount: count === undefined ? undefined : 12 }),
         _isPending: true,
         _voteCount: count,
       };
-      // Missing metadata falls back to the recipe count; missing both uses chosen.
-      if (count === undefined) state.schedule[1].recipe.voteCount = undefined;
       mocks.setWeekState({ ...state });
       view.rerender(<PlannerPage />);
       for (const index of [0, 1]) {
@@ -1633,7 +1709,11 @@ describe('PlannerPage voting action row', () => {
   it('keeps fixed dates outside recipe surfaces and gives empty/non-cooking slots no handle', () => {
     const view = renderPlanner(0);
     const state = mocks.getWeekState();
-    state.schedule[2] = { ...state.schedule[2], status: 3, nonCooking: { kind: 'order_in' } };
+    state.schedule[2] = {
+      ...state.schedule[2],
+      status: 3,
+      plan: notCookingPlan({ kind: 'order_in' }),
+    };
     view.rerender(<PlannerPage />);
     const row = screen.getByTestId('day-card-0');
     const date = within(row).getByTestId('planner-date');
@@ -1653,7 +1733,7 @@ describe('PlannerPage voting action row', () => {
     const state = mocks.getWeekState();
     mocks.setWeekState({
       ...state,
-      schedule: state.schedule.map((day: any) => ({ ...day, recipe: undefined })),
+      schedule: state.schedule.map((day: any) => ({ ...day, plan: emptyPlan() })),
     });
     view.rerender(<PlannerPage />);
     expect(screen.getAllByTestId('plan-meal-button')).toHaveLength(7);
@@ -1667,10 +1747,12 @@ describe('PlannerPage voting action row', () => {
     state.schedule[0] = {
       ...state.schedule[0],
       status: 3,
-      recipe: { id: '11111111-1111-1111-1111-111111111111', name: 'Pasta' },
+      plan: mealPlan({ id: '11111111-1111-1111-1111-111111111111', name: 'Pasta', image: '' }),
     };
     view.rerender(<PlannerPage />);
-    fireEvent.click(within(screen.getByTestId('day-card-0')).getByTestId('ordered-in-indicator'));
+    const day0 = within(screen.getByTestId('day-card-0'));
+    expect(day0.queryByTestId('ordered-in-indicator')).not.toBeInTheDocument();
+    fireEvent.click(day0.getByTestId('change-recipe-button'));
     expect(screen.getByTestId('mock-planning-pivot-sheet')).toHaveAttribute(
       'data-has-no-cooking',
       'false'
@@ -1691,9 +1773,8 @@ describe('PlannerPage voting action row', () => {
       const state = mocks.getWeekState();
       state.schedule[1] = {
         ...state.schedule[1],
-        recipe: null,
         status: 3,
-        nonCooking: { kind, customLabel: kind === 'custom' ? 'Family supper' : null },
+        plan: planFromNonCooking({ kind, customLabel: kind === 'custom' ? 'Family supper' : null }),
       };
       mocks.setWeekState({ ...state, schedule: [...state.schedule] });
       view.rerender(<PlannerPage />);
@@ -1728,9 +1809,8 @@ describe('PlannerPage voting action row', () => {
       const state = mocks.getWeekState();
       state.schedule[1] = {
         ...state.schedule[1],
-        recipe: null,
         status: 3,
-        nonCooking: { kind, customLabel: 'Try Luigi’s' },
+        plan: notCookingPlan({ kind, customLabel: 'Try Luigi’s' }),
       };
       mocks.setWeekState({ ...state, schedule: [...state.schedule] });
       view.rerender(<PlannerPage />);
@@ -1749,9 +1829,8 @@ describe('PlannerPage voting action row', () => {
     const state = mocks.getWeekState();
     state.schedule[1] = {
       ...state.schedule[1],
-      recipe: null,
       status: 3,
-      nonCooking: { kind: 'custom', customLabel: 'Supper at Grandma’s' },
+      plan: notCookingPlan({ kind: 'custom', customLabel: 'Supper at Grandma’s' }),
     };
     mocks.setWeekState({ ...state, schedule: [...state.schedule] });
     view.rerender(<PlannerPage />);
@@ -2122,11 +2201,11 @@ describe('PlannerPage voting action row', () => {
     const changedFirst = changed[0];
     expect(changedFirst).toBeDefined();
     if (!changedFirst) return;
-    changedFirst.recipe = {
+    changedFirst.plan = mealPlan({
       id: '22222222-2222-2222-2222-222222222222',
       name: 'Replacement',
       image: '',
-    };
+    });
     mocks.getSchedule.mockResolvedValue({
       calendar: {
         timeZone: 'UTC',
@@ -2239,11 +2318,11 @@ describe('PlannerPage voting action row', () => {
     const changedFirst = changed[0];
     expect(changedFirst).toBeDefined();
     if (!changedFirst) return;
-    changedFirst.recipe = {
+    changedFirst.plan = mealPlan({
       id: '22222222-2222-2222-2222-222222222222',
       name: 'Replacement',
       image: '',
-    };
+    });
     mocks.getSchedule.mockResolvedValue({
       calendar: {
         timeZone: 'UTC',
@@ -2551,7 +2630,7 @@ describe('PlannerPage voting action row', () => {
   it('shows pivot sheet for Ordered In days with remove recipe visible but plan later disabled', () => {
     const schedule = makeAssignedSchedule('2026-05-10', 0) as any[];
     schedule[0].status = 3;
-    schedule[0].recipe = null;
+    schedule[0].plan = notCookingPlan({ kind: 'order_in' });
 
     mocks.setPlannerState({
       currentWeekOffset: 0,
@@ -2662,8 +2741,7 @@ describe('PlannerPage quick replacement recovery', () => {
     mocks.getSchedule.mockReset().mockResolvedValue({
       days: makeSchedule('2026-05-17').map((day) => ({
         ...day,
-        recipe: undefined,
-        nonCooking: null,
+        plan: emptyPlan(),
       })),
     });
     mocks.resolveOccupiedSlot.mockResolvedValue(undefined);
@@ -3159,13 +3237,18 @@ describe('Planner day emphasis', () => {
       const schedule = mocks.getWeekState().schedule;
       schedule[2] = {
         ...schedule[2],
-        recipe:
+        plan:
           content === 'recipe' || content === 'pending' || content === 'cooked'
-            ? { id: '11111111-1111-1111-1111-111111111111', name: 'Wednesday supper' }
-            : null,
+            ? mealPlan({
+                id: '11111111-1111-1111-1111-111111111111',
+                name: 'Wednesday supper',
+                image: '',
+              })
+            : content === 'non-cooking'
+              ? notCookingPlan({ kind: 'order_in' })
+              : emptyPlan(),
         _isPending: content === 'pending',
         status: content === 'cooked' ? 2 : content === 'non-cooking' ? 3 : 0,
-        nonCooking: content === 'non-cooking' ? { kind: 'order_in' } : null,
       };
       view.rerender(<PlannerPage />);
       const row = screen.getByTestId('day-card-2');
@@ -3240,9 +3323,9 @@ describe('Planner day emphasis', () => {
     setCalendar();
     const view = renderPlanner(0);
     const state = mocks.getWeekState();
-    [state.schedule[0].recipe, state.schedule[2].recipe] = [
-      state.schedule[2].recipe,
-      state.schedule[0].recipe,
+    [state.schedule[0].plan, state.schedule[2].plan] = [
+      state.schedule[2].plan,
+      state.schedule[0].plan,
     ];
     mocks.setWeekState({ ...state, schedule: [...state.schedule] });
     view.rerender(<PlannerPage />);
@@ -3456,19 +3539,19 @@ describe('Planner meal-preserving PlanningDayChooser recovery', () => {
   it('routes PlanningDayChooser selection to replace, non-cooking confirmation, or locked feedback without mutation', async () => {
     setupPlannerWeek((days) => {
       days[0].status = 2; // Cooked source
-      days[1].recipe = {
+      days[1].plan = mealPlan({
         id: '33333333-3333-3333-3333-333333333333',
         name: 'Other Meal',
         image: '',
-      };
+      });
       days[2].status = 3;
-      days[2].nonCooking = { kind: 'order_in', customLabel: null };
+      days[2].plan = notCookingPlan({ kind: 'order_in', customLabel: null });
       days[4].status = 4;
-      days[4].recipe = {
+      days[4].plan = mealPlan({
         id: '44444444-4444-4444-4444-444444444444',
         name: 'Voting Meal',
         image: '',
-      };
+      });
       return days;
     });
 
@@ -3607,12 +3690,12 @@ describe('Planner compact prepared pill lifecycle', () => {
       schedule[index] = {
         ...schedule[index],
         status: 2,
-        recipe: {
+        plan: mealPlan({
           id: `00000000-0000-0000-0000-00000000000${index + 1}`,
           name: `Meal ${index}`,
           image: '',
           voteCount,
-        },
+        }),
         preparation: { preparedOn: '2026-05-12' as any, servings: 4 },
       };
     }
@@ -3651,23 +3734,23 @@ describe('Planner compact prepared pill lifecycle', () => {
         schedule[2] = {
           ...schedule[2],
           status: 2,
-          recipe: {
+          plan: mealPlan({
             id: '00000000-0000-0000-0000-000000000003',
             name: 'Today Meal',
             image: '',
             voteCount: 1,
-          },
+          }),
           preparation: { preparedOn: '2026-05-13' as any, servings: 4 },
         };
         schedule[4] = {
           ...schedule[4],
           status: 2,
-          recipe: {
+          plan: mealPlan({
             id: '00000000-0000-0000-0000-000000000005',
             name: 'Future Meal',
             image: '',
             voteCount: 2,
-          },
+          }),
           preparation: { preparedOn: '2026-05-13' as any, servings: 4 },
         };
         view.rerender(<PlannerPage />);

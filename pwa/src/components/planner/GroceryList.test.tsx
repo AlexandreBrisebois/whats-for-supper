@@ -1,6 +1,7 @@
 import enCommon from '@/locales/en/common.json';
 import frCommon from '@/locales/fr/common.json';
 import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
+import { mealPlan } from '@/lib/planner/supperPlan';
 /**
  * Unit tests for GroceryList — section completion UI (task 7.5).
  *
@@ -41,7 +42,10 @@ const {
   mockRemoveToast: vi.fn(),
 }));
 
-vi.mock('@/lib/api/planner', () => ({ getSchedule: mockReadSchedule }));
+vi.mock('@/lib/api/planner', () => ({
+  getSchedule: mockReadSchedule,
+  normalizeScheduleRecipe: (recipe: unknown) => recipe ?? null,
+}));
 vi.mock('@/lib/api/recipes', () => ({ getRecipe: mockGetSourceRecipe }));
 
 // ── Store mock ────────────────────────────────────────────────────────────────
@@ -1909,7 +1913,7 @@ describe('recipe source titles', () => {
   });
   it('discloses loaded Planner titles without another recipe GET or a shopping mutation', () => {
     useWeekStore.setState({
-      schedule: [{ date: '2025-01-08', recipe: { id, name: 'Family pasta' } }] as any,
+      schedule: [{ date: '2025-01-08', plan: mealPlan({ id, name: 'Family pasta' }) }] as any,
     });
     render(<GroceryList weekOffset={0} items={[sourceItem()]} />);
     const control = screen.getByRole('button', { name: 'Source recipes for pasta' });
@@ -1983,7 +1987,9 @@ it('resolves new live grocery contributors and prefers a later loaded Planner na
   expect(screen.queryByText('First source')).not.toBeInTheDocument();
   act(() =>
     useWeekStore.setState({
-      schedule: [{ date: '2025-01-08', recipe: { id: second, name: 'Renamed in Planner' } }] as any,
+      schedule: [
+        { date: '2025-01-08', plan: mealPlan({ id: second, name: 'Renamed in Planner' }) },
+      ] as any,
     })
   );
   expect(screen.getByRole('link', { name: 'Renamed in Planner' })).toBeVisible();

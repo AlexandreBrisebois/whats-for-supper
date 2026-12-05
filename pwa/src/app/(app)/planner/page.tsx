@@ -55,6 +55,8 @@ export default function PlannerPage() {
     openReplaceRecovery,
     openChooseDay,
     openNonCookingReplacement,
+    openAddOrReplace,
+    setAddOrReplaceStatus,
     close: closeOverlay,
     closeIfCurrent,
   } = usePlannerOverlay();
@@ -116,6 +118,7 @@ export default function PlannerPage() {
     successFading,
     retry: retryConfirmation,
     dismiss: dismissConfirmation,
+    reviewDay: reviewConfirmationDay,
   } = usePlanningConfirmation({
     searchParams,
     currentWeekOffset,
@@ -134,6 +137,8 @@ export default function PlannerPage() {
     closeQuickFind,
     handleQuickFindSelect,
     handleSearchPath,
+    handleAddDishForDay,
+    handlePivotAddDish,
     handleAskFamily,
     handleRemoveRecipe,
     executePlanLater,
@@ -145,6 +150,7 @@ export default function PlannerPage() {
     pivotDayIndex,
     quickFindDayIndex,
     openReplaceRecovery,
+    openAddOrReplace,
     openCookedDefer,
     closeOverlay,
     closeIfCurrent,
@@ -159,6 +165,7 @@ export default function PlannerPage() {
     openChooseDay,
     openNonCookingReplacement,
     openReplaceRecovery,
+    openAddOrReplace,
     closeIfCurrent,
     router,
   });
@@ -189,6 +196,7 @@ export default function PlannerPage() {
         visibleConfirmation={visibleConfirmation}
         onRetry={retryConfirmation}
         onDismiss={dismissConfirmation}
+        onReviewDay={reviewConfirmationDay}
       />
 
       <PlannerWeekPanel
@@ -217,6 +225,7 @@ export default function PlannerPage() {
         reviewDay={reviewDay}
         reviewFading={reviewFading}
         onOpenPivot={openPivot}
+        onAddDish={handleAddDishForDay}
         onOpenDetail={openDetail}
         dragPreview={dragPreview}
         startDrag={startDrag}
@@ -236,12 +245,15 @@ export default function PlannerPage() {
         backToPivot={backToPivot}
         setCookedDeferSubmitting={setCookedDeferSubmitting}
         openChooseDay={openChooseDay}
+        openReplaceRecovery={openReplaceRecovery}
+        setAddOrReplaceStatus={setAddOrReplaceStatus}
         closeOverlay={closeOverlay}
         closeIfCurrent={closeIfCurrent}
         closeNudgeDialog={closeNudgeDialog}
         closeQuickFind={closeQuickFind}
         onQuickFindSelect={handleQuickFindSelect}
         onSearchLibrary={handleSearchPath}
+        onAddDish={handlePivotAddDish}
         onRemoveRecipe={handleRemoveRecipe}
         onPlanLater={handlePlanLater}
         onExecutePlanLater={executePlanLater}

@@ -4,7 +4,7 @@ namespace RecipeApi.Infrastructure;
 
 public interface IScheduleEventPublisher
 {
-    Task PublishSlotUpdatedAsync(DateOnly date, ScheduleRecipeDto? recipe, int status, string? excludeConnectionId = null, NonCookingPlanDto? nonCooking = null, Guid? occurrenceId = null, long revision = 0);
+    Task PublishSlotUpdatedAsync(DateOnly date, int status, SupperPlanDto plan, string? excludeConnectionId = null, Guid? occurrenceId = null, long revision = 0);
     Task PublishWeekUpdatedAsync(ScheduleDays schedule, string? excludeConnectionId = null);
     Task PublishVotingSessionUpdatedAsync(VotingSessionSnapshot session) => Task.CompletedTask;
     Task PublishVoteUpdatedAsync(Guid recipeId, int voteCount, string? excludeConnectionId = null);

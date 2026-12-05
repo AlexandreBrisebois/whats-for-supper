@@ -391,24 +391,26 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
                     LastCookedOn = new DateOnly(2026, 7, 1),
                     GeneratedAt = utcMondayMorning
                 });
+            var cookedEventId = Guid.NewGuid();
+            var plannedEventId = Guid.NewGuid();
             db.CalendarEvents.AddRange(
                 // Same deployment week as Sunday 2026-09-20 (Mon 2026-09-14..Sun 2026-09-20), previous week in UTC
                 new CalendarEvent
                 {
-                    Id = Guid.NewGuid(),
-                    RecipeId = cookedThisTorontoWeek.Id,
+                    Id = cookedEventId,
                     Date = new DateOnly(2026, 9, 17),
                     Status = CalendarEventStatus.Cooked,
-                    MealSlot = 0
+                    MealSlot = 0,
+                    Dishes = [new SupperDish { OccurrenceId = cookedEventId, RecipeId = cookedThisTorontoWeek.Id, Role = "main", Position = 0 }]
                 },
                 // Today in Toronto (2026-09-20), already past in UTC (2026-09-21)
                 new CalendarEvent
                 {
-                    Id = Guid.NewGuid(),
-                    RecipeId = plannedTonightToronto.Id,
+                    Id = plannedEventId,
                     Date = new DateOnly(2026, 9, 20),
                     Status = CalendarEventStatus.Planned,
-                    MealSlot = 0
+                    MealSlot = 0,
+                    Dishes = [new SupperDish { OccurrenceId = plannedEventId, RecipeId = plannedTonightToronto.Id, Role = "main", Position = 0 }]
                 });
             await db.SaveChangesAsync();
         }
@@ -1097,7 +1099,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
             db.CalendarEvents.Add(new CalendarEvent
             {
                 Id = Guid.NewGuid(),
-                RecipeId = reported.Id,
+                Dishes = SupperDishTestHelpers.SingleDish(reported.Id),
                 Date = GetMondayForWeekOffset(0),
                 Status = CalendarEventStatus.Planned
             });
@@ -1118,7 +1120,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.False(root.GetRawText().Contains("lastWorkflowInstanceId", StringComparison.Ordinal));
 
         var schedule = await _factory.Services.GetRequiredService<ScheduleService>().GetScheduleAsync(0);
-        Assert.Contains(schedule.Days, day => day.Recipe?.Id == reported.Id);
+        Assert.Contains(schedule.Days, day => day.Plan is RecipeApi.Dto.MealPlan meal && meal.Dishes[0].Recipe.Id == reported.Id);
     }
 
     [Fact]
@@ -1162,13 +1164,17 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        db.CalendarEvents.AddRange(events.Select(@event => new CalendarEvent
+        db.CalendarEvents.AddRange(events.Select(@event =>
         {
-            Id = Guid.NewGuid(),
-            RecipeId = @event.RecipeId,
-            Date = @event.Date,
-            Status = @event.Status,
-            MealSlot = 0
+            var id = Guid.NewGuid();
+            return new CalendarEvent
+            {
+                Id = id,
+                Date = @event.Date,
+                Status = @event.Status,
+                MealSlot = 0,
+                Dishes = [new SupperDish { OccurrenceId = id, RecipeId = @event.RecipeId, Role = "main", Position = 0 }]
+            };
         }));
         await db.SaveChangesAsync();
     }
@@ -1177,7 +1183,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var events = await db.CalendarEvents.Where(@event => @event.RecipeId == recipeId && @event.Status == status).ToListAsync();
+        var events = await db.CalendarEvents.Where(@event => @event.Dishes.Any(d => d.RecipeId == recipeId) && @event.Status == status).ToListAsync();
         db.CalendarEvents.RemoveRange(events);
         await db.SaveChangesAsync();
     }
@@ -1284,7 +1290,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
             db.CalendarEvents.Add(new CalendarEvent
             {
                 Id = Guid.NewGuid(),
-                RecipeId = assignedRecipeIds[index],
+                Dishes = SupperDishTestHelpers.SingleDish(assignedRecipeIds[index]),
                 Date = monday.AddDays(index),
                 MealSlot = 0,
                 Status = CalendarEventStatus.Planned

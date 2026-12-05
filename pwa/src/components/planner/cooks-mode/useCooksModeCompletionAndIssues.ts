@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Guid } from '@microsoft/kiota-abstractions';
 import { prepareSupper } from '@/lib/api/supper-servings';
@@ -15,9 +15,11 @@ import type {
   RecipeImportIssueReason,
 } from '@/lib/api/recipes';
 import type { IngredientProjection, PrepareSupperRequest } from '@/lib/api/generated/models';
+import type { SupperDish } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useWeekStore } from '@/store/weekStore';
 import type {
+  PostDishState,
   PreparationReviewState,
   ProjectionReadState,
   QuantityGenerationControls,
@@ -26,7 +28,9 @@ import type {
 
 export interface UseCooksModeCompletionAndIssuesOptions {
   recipeId: string;
+  recipeName?: string | null;
   ingredientContext?: IngredientContext;
+  supperDishes?: SupperDish[];
   contextKey: string | null;
   contentKey: string;
   recipeDetails: Recipe | null;
@@ -41,9 +45,37 @@ export interface UseCooksModeCompletionAndIssuesOptions {
   onCooked?: () => void;
 }
 
+function isDishRemovedInStore(recipeId: string, context: IngredientContext): boolean {
+  if (context.context !== 'assigned') return false;
+  const state = useWeekStore.getState?.();
+  if (!state) return false;
+  const candidates = [...(state.schedule ?? []), ...(state.pinnedCurrentWeek?.days ?? [])];
+  const day = candidates.find((d) => d.date === context.supperDate);
+  if (!day || day.occurrenceId !== context.occurrenceId) return false;
+  if (day.plan?.kind !== 'meal') return false;
+  return !day.plan.dishes.some((d) => d.recipe.id === recipeId);
+}
+
+function getUnpreparedSiblings(
+  recipeId: string,
+  context: IngredientContext | undefined,
+  fallbackDishes: SupperDish[]
+): SupperDish[] {
+  if (context?.context !== 'assigned') return [];
+  const state = useWeekStore.getState?.();
+  const candidates = [...(state?.schedule ?? []), ...(state?.pinnedCurrentWeek?.days ?? [])];
+  const day = candidates.find(
+    (d) => d.date === context.supperDate && d.occurrenceId === context.occurrenceId
+  );
+  const dishes = day?.plan?.kind === 'meal' ? day.plan.dishes : fallbackDishes;
+  return dishes.filter((d) => d.recipe.id !== recipeId && !d.preparation);
+}
+
 export function useCooksModeCompletionAndIssues({
   recipeId,
+  recipeName,
   ingredientContext,
+  supperDishes = [],
   contextKey,
   contentKey,
   recipeDetails,
@@ -58,6 +90,7 @@ export function useCooksModeCompletionAndIssues({
   onCooked,
 }: UseCooksModeCompletionAndIssuesOptions) {
   const [showCelebration, setShowCelebration] = useState(false);
+  const [postDishState, setPostDishState] = useState<PostDishState>(null);
   const [isCompleting, setIsCompleting] = useState(false);
   const [completionError, setCompletionError] = useState<string | null>(null);
   const completionInFlight = useRef(false);
@@ -75,6 +108,21 @@ export function useCooksModeCompletionAndIssues({
   const [showOriginals, setShowOriginals] = useState(false);
   const [reportPending, setReportPending] = useState(false);
   const [reportContext, setReportContext] = useState<RecipeImportIssueReason | null>(null);
+
+  const [prevRecipeId, setPrevRecipeId] = useState(recipeId);
+  if (recipeId !== prevRecipeId) {
+    setPrevRecipeId(recipeId);
+    setIsCompleting(false);
+    setCompletionError(null);
+    setCheckingPreparation(false);
+    setPreparationReview(null);
+    setPostDishState(null);
+  }
+
+  useEffect(() => {
+    completionInFlight.current = false;
+    uncertainPreparation.current = null;
+  }, [recipeId]);
 
   const clearQuantitiesPreparationReview = () => {
     if (preparationReviewRef.current === 'quantities') {
@@ -94,7 +142,7 @@ export function useCooksModeCompletionAndIssues({
       // The captured identity stays fixed: a recreated assignment must fail this read.
       const current = await getIngredientProjection(recipeId, ingredientContext);
       if (generation !== generationControls.currentGeneration()) return;
-      if (current.preparation) {
+      if (current.preparation || current.dishPreparation) {
         setProjectionRead({ key: contextKey, data: current });
         uncertainPreparation.current = null;
         setCheckingPreparation(false);
@@ -103,7 +151,16 @@ export function useCooksModeCompletionAndIssues({
           occurrenceId: current.occurrenceId,
           recipeId: current.recipeId,
           supperDate: current.supperDate,
-          preparation: current.preparation,
+          dishPreparation:
+            current.dishPreparation ??
+            (current.preparation
+              ? {
+                  preparedOn: current.preparation.preparedOn,
+                  preparedAtUtc: current.preparation.preparedAtUtc,
+                }
+              : undefined),
+          alreadyPrepared: true,
+          preparation: current.preparation ?? null,
         });
         return;
       }
@@ -134,12 +191,39 @@ export function useCooksModeCompletionAndIssues({
   };
 
   const finishCooking = async () => {
-    if (completionInFlight.current || projection?.preparation || preparationReview) return;
+    if (
+      completionInFlight.current ||
+      projection?.preparation ||
+      projection?.dishPreparation ||
+      preparationReview
+    )
+      return;
     completionInFlight.current = true;
     setIsCompleting(true);
     setCompletionError(null);
+    const displayName =
+      recipeDetails?.name || recipeName || t('cook.untitledRecipe', 'Untitled Recipe');
     try {
       if (ingredientContext?.context === 'assigned') {
+        const handleRemovedElsewhere = async () => {
+          await useWeekStore.getState().markCooked(recipeId);
+          uncertainPreparation.current = null;
+          setCheckingPreparation(false);
+          setPreparationReview(null);
+          completionInFlight.current = false;
+          setIsCompleting(false);
+          setPostDishState({
+            kind: 'removed',
+            dishName: displayName,
+            supperDate: ingredientContext.supperDate,
+          });
+        };
+
+        if (isDishRemovedInStore(recipeId, ingredientContext)) {
+          await handleRemovedElsewhere();
+          return;
+        }
+
         const displayed = generationControls.getAppliedProjection();
         if (
           !uncertainPreparation.current &&
@@ -161,10 +245,13 @@ export function useCooksModeCompletionAndIssues({
         };
         const confirmCaptured = async () => {
           const current = await getIngredientProjection(recipeId, ingredientContext);
-          if (
-            current.preparation?.planToken !== request.expectedPlanToken ||
-            current.preparation?.servingVersion !== request.expectedServingVersion
-          ) {
+          const confirmedDish = current.dishPreparation;
+          const confirmedSupper =
+            current.preparation?.planToken === request.expectedPlanToken &&
+            current.preparation?.servingVersion === request.expectedServingVersion
+              ? current.preparation
+              : null;
+          if (!confirmedDish && !confirmedSupper) {
             setPreparationReview('required');
             throw new Error(
               t(
@@ -177,7 +264,16 @@ export function useCooksModeCompletionAndIssues({
             occurrenceId: request.expectedOccurrenceId,
             recipeId: request.recipeId,
             supperDate: current.supperDate,
-            preparation: current.preparation,
+            dishPreparation:
+              confirmedDish ??
+              (confirmedSupper
+                ? {
+                    preparedOn: confirmedSupper.preparedOn,
+                    preparedAtUtc: confirmedSupper.preparedAtUtc,
+                  }
+                : undefined),
+            alreadyPrepared: false,
+            preparation: confirmedSupper,
           };
         };
         let outcome;
@@ -187,7 +283,15 @@ export function useCooksModeCompletionAndIssues({
             outcome = await prepareSupper(ingredientContext.supperDate, request);
           } catch (error) {
             const status = (error as { responseStatusCode?: number })?.responseStatusCode;
-            if (status === 400 || status === 409 || status === 412) {
+            if (status === 409) {
+              if (isDishRemovedInStore(recipeId, ingredientContext)) {
+                await handleRemovedElsewhere();
+                return;
+              }
+              setPreparationReview('required');
+              throw error;
+            }
+            if (status === 400 || status === 412) {
               setPreparationReview('required');
               throw error;
             }
@@ -200,6 +304,32 @@ export function useCooksModeCompletionAndIssues({
         uncertainPreparation.current = null;
         setCheckingPreparation(false);
         useWeekStore.getState().confirmPreparation(outcome);
+
+        const remainingUnprepared = getUnpreparedSiblings(
+          recipeId,
+          ingredientContext,
+          supperDishes
+        );
+        if (outcome.alreadyPrepared) {
+          completionInFlight.current = false;
+          setIsCompleting(false);
+          setPostDishState({
+            kind: 'already-prepared',
+            dishName: displayName,
+            supperDate: ingredientContext.supperDate,
+          });
+          return;
+        }
+        if (!outcome.preparation && remainingUnprepared.length > 0) {
+          completionInFlight.current = false;
+          setIsCompleting(false);
+          setPostDishState({
+            kind: 'completed',
+            dishName: displayName,
+            supperDate: ingredientContext.supperDate,
+          });
+          return;
+        }
       } else await useWeekStore.getState().markCooked(recipeId);
       setShowCelebration(true);
       setTimeout(() => {
@@ -265,6 +395,8 @@ export function useCooksModeCompletionAndIssues({
 
   return {
     showCelebration,
+    postDishState,
+    setPostDishState,
     isCompleting,
     completionError,
     checkingPreparation,

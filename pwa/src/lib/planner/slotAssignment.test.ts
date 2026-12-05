@@ -621,13 +621,16 @@ describe('dated recommendation safety', () => {
         {
           date: '2026-10-12',
           status: 3,
-          nonCooking: { kind: 'Other', customLabel: 'Birthday dinner' },
+          plan: {
+            kind: 'notCooking',
+            notCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
+          },
           removalToken: 'saved',
         },
       ],
     } as any);
     expect(await getPlannerSlot(0, 0)).toMatchObject({
-      nonCooking: { kind: 'Other', customLabel: 'Birthday dinner' },
+      plan: { kind: 'notCooking', notCooking: { kind: 'custom', customLabel: 'Birthday dinner' } },
       removalToken: 'saved',
     });
   });
@@ -700,8 +703,8 @@ it('retains the named non-cooking original after a committed but lost removal re
       date: '2026-10-12',
       weekOffset: 0,
       dayIndex: 0,
+      plan: { kind: 'notCooking', notCooking: { kind: 'custom', customLabel: 'Birthday dinner' } },
       recipe: null,
-      nonCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
       removalToken: 'captured',
     },
     { id: 'replacement', name: 'Curry', image: '' },
@@ -735,11 +738,10 @@ it('treats a generated empty non-cooking DTO as absence rather than Take Out', a
     days: Array.from({ length: 7 }, (_, i) => ({
       date: `2026-10-${12 + i}`,
       status: 0,
-      recipe: null,
-      nonCooking: {},
+      plan: { kind: 'empty' },
     })),
   } as any);
-  expect((await getPlannerSlot(0, 0, '2026-10-12'))?.nonCooking).toBeNull();
+  expect((await getPlannerSlot(0, 0, '2026-10-12'))?.plan).toEqual({ kind: 'empty' });
   expect(await findFirstOpenPlannerSlot(0, 0, 1, '2026-10-12')).toMatchObject({ dayIndex: 0 });
 });
 
@@ -922,9 +924,138 @@ describe('moveTomorrow sourceNonCooking', () => {
     ).json.data;
     expect(schedule.days[5]).toMatchObject({
       status: 3,
-      recipe: null,
-      nonCooking: { kind: 'custom', customLabel: "Supper at Grandma's" },
+      plan: {
+        kind: 'notCooking',
+        notCooking: { kind: 'custom', customLabel: "Supper at Grandma's" },
+      },
     });
-    expect(schedule.days[6].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+    expect(schedule.days[6].plan).toMatchObject({
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }],
+    });
   }, 15_000);
+});
+
+describe('PlannerSlot SupperPlan and occurrenceId projection', () => {
+  it('populates plan and occurrenceId on getPlannerSlot for meal, notCooking, mystery, and empty days', async () => {
+    const { getSchedule } = await import('@/lib/api/planner');
+    const { getPlannerSlot } = await import('./slotAssignment');
+    const recipe = { id: 'r-slot', name: 'Baked Ziti', image: '/ziti.jpg' };
+
+    vi.mocked(getSchedule).mockResolvedValueOnce({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-10-12',
+        capturedAtUtc: '2026-10-12T12:00:00Z',
+        currentWeekStartDate: '2026-10-12',
+        referenceWeekStartDate: '2026-10-12',
+        nextDayAtUtc: '2026-10-13T00:00:00Z',
+      },
+      days: [
+        {
+          date: '2026-10-12',
+          status: 0,
+          occurrenceId: 'occ-1',
+          plan: { kind: 'meal', dishes: [{ role: 'main', recipe }] },
+          recipe,
+        },
+        {
+          date: '2026-10-13',
+          status: 3,
+          occurrenceId: 'occ-2',
+          plan: {
+            kind: 'notCooking',
+            notCooking: { kind: 'eating_out', customLabel: 'Bistro' },
+          },
+          recipe: null,
+        },
+        {
+          date: '2026-10-14',
+          status: 3,
+          occurrenceId: 'occ-3',
+          plan: { kind: 'mystery' },
+          recipe: null,
+        },
+        {
+          date: '2026-10-15',
+          status: 0,
+          occurrenceId: null,
+          plan: { kind: 'empty' },
+          recipe: null,
+        },
+      ],
+    } as any);
+
+    const mealSlot = await getPlannerSlot(0, 0, '2026-10-12');
+    expect(mealSlot).toMatchObject({
+      occurrenceId: 'occ-1',
+      plan: { kind: 'meal', dishes: [{ role: 'main', recipe }] },
+      recipe,
+    });
+
+    vi.mocked(getSchedule).mockResolvedValueOnce({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-10-12',
+        capturedAtUtc: '2026-10-12T12:00:00Z',
+        currentWeekStartDate: '2026-10-12',
+        referenceWeekStartDate: '2026-10-12',
+        nextDayAtUtc: '2026-10-13T00:00:00Z',
+      },
+      days: [
+        { date: '2026-10-12', status: 0, plan: { kind: 'empty' } },
+        {
+          date: '2026-10-13',
+          status: 3,
+          occurrenceId: 'occ-2',
+          plan: { kind: 'mystery' },
+        },
+      ],
+    } as any);
+    const mysterySlot = await getPlannerSlot(0, 1, '2026-10-12');
+    expect(mysterySlot).toMatchObject({
+      occurrenceId: 'occ-2',
+      plan: { kind: 'mystery' },
+      recipe: null,
+    });
+  });
+
+  it('findFirstOpenPlannerSlot checks plan.kind === empty', async () => {
+    const { getSchedule } = await import('@/lib/api/planner');
+    const { findFirstOpenPlannerSlot } = await import('./slotAssignment');
+
+    vi.mocked(getSchedule).mockResolvedValueOnce({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-10-12',
+        capturedAtUtc: '2026-10-12T12:00:00Z',
+        currentWeekStartDate: '2026-10-12',
+        referenceWeekStartDate: '2026-10-12',
+        nextDayAtUtc: '2026-10-13T00:00:00Z',
+      },
+      days: [
+        {
+          date: '2026-10-12',
+          status: 0,
+          plan: {
+            kind: 'meal',
+            dishes: [{ role: 'main', recipe: { id: 'r-1', name: 'Soup', image: '' } }],
+          },
+        },
+        { date: '2026-10-13', status: 0, plan: { kind: 'mystery' } },
+        { date: '2026-10-14', status: 0, plan: { kind: 'empty' } },
+        ...Array.from({ length: 4 }, (_, i) => ({
+          date: `2026-10-${15 + i}`,
+          status: 0,
+          plan: { kind: 'empty' },
+        })),
+      ],
+    } as any);
+
+    expect(await findFirstOpenPlannerSlot(0, 0, 1, '2026-10-12')).toEqual({
+      weekOffset: 0,
+      dayIndex: 2,
+      referenceWeekStartDate: '2026-10-12',
+    });
+  });
 });

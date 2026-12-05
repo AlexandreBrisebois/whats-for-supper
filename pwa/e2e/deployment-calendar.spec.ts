@@ -148,11 +148,11 @@ test('shared schedule handlers retain dated assignments and reject invalid refer
   expect(result.read.calendar.referenceWeekStartDate).toBe('2026-10-05');
   expect(result.read.days[6]).toMatchObject({
     date: '2026-10-11',
-    recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
   });
   expect(result.next.days[6]).toMatchObject({
     date: '2026-10-18',
-    recipe: { id: MOCK_IDS.RECIPE_LASAGNA },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_LASAGNA } }] },
   });
 });
 
@@ -264,7 +264,7 @@ test('relative mock operations share a pinned reference and state', async ({ pag
   }, MOCK_IDS.RECIPE_CHICKEN);
   expect(result.moved.days[0]).toMatchObject({
     date: '2026-10-12',
-    recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
   });
   expect(result.deferred).toMatchObject({
     moved: true,
@@ -275,7 +275,7 @@ test('relative mock operations share a pinned reference and state', async ({ pag
   expect(result.locked.status).toBe(2);
   expect(result.locked.days[1]).toMatchObject({
     date: '2026-10-13',
-    recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
     status: 1,
   });
   expect(result.invalid).toEqual([400, 400, 400, 400, 400]);
@@ -301,9 +301,12 @@ for (const action of ['cooked', 'order_in'] as const) {
         const schedule = builders.scheduleDays(0, calendar);
         const targetDay = schedule.days[6];
         if (!targetDay) throw new Error('Expected 7th schedule day');
-        if (action === 'cooked')
-          targetDay.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN });
         targetDay.status = status;
+        targetDay.plan = builders.supperPlan({
+          recipe:
+            action === 'cooked' ? builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN }) : null,
+          status,
+        });
         await route.fulfill({ json: { data: schedule } });
       }
     );
@@ -397,15 +400,14 @@ test('dated validation handlers preserve viewed identity and read-back', async (
   expect(result.afterOther.days[6]).toMatchObject({
     date: '2026-10-11',
     status: 0,
-    recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
   });
   expect(result.matching.mealMarkedCooked).toBe(true);
   expect(result.afterMatching.days[6]).toMatchObject({ date: '2026-10-11', status: 2 });
   expect(result.orderIn.days[6]).toMatchObject({
     date: '2026-10-11',
     status: 3,
-    recipe: null,
-    nonCooking: { kind: 'order_in' },
+    plan: { kind: 'notCooking', notCooking: { kind: 'order_in' } },
   });
 });
 
@@ -563,8 +565,8 @@ test('defer mock validates query and exact source before mutation with explicit 
     scheduledWeekOffset: 2,
   });
   expect(result.explicit.message).not.toContain('full');
-  expect(result.destination.days[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
-  expect(result.source.days[2].recipe).toBeNull();
+  expect(result.destination.days[0].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+  expect(result.source.days[2].plan.kind).toBe('empty');
   expect(result.legacy).toMatchObject({
     moved: true,
     destinationDate: '2026-10-19',

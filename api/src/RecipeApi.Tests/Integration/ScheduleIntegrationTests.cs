@@ -81,7 +81,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.False(savedBody.GetProperty("data").GetProperty("mealMarkedCooked").GetBoolean());
         var schedule = await client.GetFromJsonAsync<JsonElement>("/api/schedule?weekOffset=0");
         var day = schedule.GetProperty("data").GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == date);
-        Assert.Equal("Supper at Grandma’s", day.GetProperty("nonCooking").GetProperty("customLabel").GetString());
+        Assert.Equal("Supper at Grandma’s", day.GetProperty("plan").GetProperty("notCooking").GetProperty("customLabel").GetString());
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta" });
         await _db.SaveChangesAsync();
@@ -92,7 +92,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.Equal(409, conflictBody.GetProperty("status").GetInt32());
         Assert.False(conflictBody.TryGetProperty("data", out _));
         Assert.False(string.IsNullOrWhiteSpace(conflictBody.GetProperty("message").GetString()));
-        Assert.Equal(recipeId, _db.CalendarEvents.Single(e => e.Date.ToString("yyyy-MM-dd") == date).RecipeId);
+        Assert.Equal(recipeId, _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date.ToString("yyyy-MM-dd") == date).HeadlineRecipeId());
     }
 
     [Theory]
@@ -108,8 +108,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             Assert.Equal(System.Net.HttpStatusCode.OK, saved.StatusCode);
             var schedule = await client.GetFromJsonAsync<JsonElement>("/api/schedule?weekOffset=0");
             var day = schedule.GetProperty("data").GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == date);
-            Assert.Equal(kind, day.GetProperty("nonCooking").GetProperty("kind").GetString());
-            Assert.Equal(string.IsNullOrWhiteSpace(note) ? null : note.Trim(), day.GetProperty("nonCooking").GetProperty("customLabel").GetString());
+            Assert.Equal(kind, day.GetProperty("plan").GetProperty("notCooking").GetProperty("kind").GetString());
+            Assert.Equal(string.IsNullOrWhiteSpace(note) ? null : note.Trim(), day.GetProperty("plan").GetProperty("notCooking").GetProperty("customLabel").GetString());
         }
     }
 
@@ -143,9 +143,9 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var daysToMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
         var monday = today.AddDays(-daysToMonday);
 
-        var calendarEvent = _db.CalendarEvents.FirstOrDefault(e => e.RecipeId == recipeId);
+        var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Dishes.Any(d => d.RecipeId == recipeId));
         Assert.NotNull(calendarEvent);
-        Assert.Equal(recipeId, calendarEvent.RecipeId);
+        Assert.Equal(recipeId, calendarEvent.HeadlineRecipeId());
         Assert.Equal(monday, calendarEvent.Date);
     }
 
@@ -167,7 +167,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = originalRecipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(originalRecipeId),
             Date = monday,
             Status = CalendarEventStatus.Planned,
         });
@@ -177,9 +177,9 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _service.AssignRecipeAsync(new AssignScheduleDto(0, 0, newRecipeId));
 
         // Assert: still only one CalendarEvent for that date, with the new RecipeId
-        var eventsForDate = _db.CalendarEvents.Where(e => e.Date == monday).ToList();
+        var eventsForDate = _db.CalendarEvents.Include(e => e.Dishes).Where(e => e.Date == monday).ToList();
         Assert.Single(eventsForDate);
-        Assert.Equal(newRecipeId, eventsForDate[0].RecipeId);
+        Assert.Equal(newRecipeId, eventsForDate[0].HeadlineRecipeId());
     }
 
     [Fact]
@@ -196,7 +196,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = Guid.Empty,
             Date = monday,
             Status = CalendarEventStatus.Skipped,
         });
@@ -206,8 +205,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _service.AssignRecipeAsync(new AssignScheduleDto(0, 0, newRecipeId));
 
         // Assert: same slot now carries the recipe and is back to Planned
-        var calendarEvent = _db.CalendarEvents.Single(e => e.Date == monday);
-        Assert.Equal(newRecipeId, calendarEvent.RecipeId);
+        var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == monday);
+        Assert.Equal(newRecipeId, calendarEvent.HeadlineRecipeId());
         Assert.Equal(CalendarEventStatus.Planned, calendarEvent.Status);
     }
 
@@ -222,10 +221,10 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _service.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(3));
 
         // Assert: a CalendarEvent exists for today with Status == Skipped
-        var calendarEvent = _db.CalendarEvents.FirstOrDefault(e => e.Date == today);
+        var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today);
         Assert.NotNull(calendarEvent);
         Assert.Equal(CalendarEventStatus.Skipped, calendarEvent.Status);
-        Assert.Null(calendarEvent.RecipeId);
+        Assert.Empty(calendarEvent.Dishes);
     }
 
     [Fact]
@@ -240,7 +239,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = today,
             Status = CalendarEventStatus.Planned,
         });
@@ -250,10 +249,10 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _service.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(3));
 
         // Assert: the existing CalendarEvent has Status == Skipped
-        var calendarEvent = _db.CalendarEvents.FirstOrDefault(e => e.Date == today);
+        var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today);
         Assert.NotNull(calendarEvent);
         Assert.Equal(CalendarEventStatus.Skipped, calendarEvent.Status);
-        Assert.Equal(recipeId, calendarEvent.RecipeId); // original recipe preserved
+        Assert.Equal(recipeId, calendarEvent.HeadlineRecipeId()); // original recipe preserved
     }
 
     [Fact]
@@ -267,7 +266,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = today,
             Status = CalendarEventStatus.Planned,
         });
@@ -294,15 +293,15 @@ public class ScheduleIntegrationTests : IAsyncLifetime
 
         await using var assertScope = _factory.Services.CreateAsyncScope();
         var assertDb = assertScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var todayEvent = assertDb.CalendarEvents.FirstOrDefault(e => e.Date == today);
-        var tomorrowEvent = assertDb.CalendarEvents.FirstOrDefault(e => e.Date == today.AddDays(1));
+        var todayEvent = assertDb.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today);
+        var tomorrowEvent = assertDb.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today.AddDays(1));
 
         Assert.NotNull(todayEvent);
         Assert.Equal(CalendarEventStatus.Skipped, todayEvent!.Status);
-        Assert.Null(todayEvent.RecipeId);
+        Assert.Empty(todayEvent.Dishes);
 
         Assert.NotNull(tomorrowEvent);
-        Assert.Equal(recipeId, tomorrowEvent!.RecipeId);
+        Assert.Equal(recipeId, tomorrowEvent!.HeadlineRecipeId());
         Assert.Equal(CalendarEventStatus.Planned, tomorrowEvent.Status);
     }
 
@@ -318,14 +317,14 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             new CalendarEvent
             {
                 Id = Guid.NewGuid(),
-                RecipeId = recipeId,
+                Dishes = SupperDishTestHelpers.SingleDish(recipeId),
                 Date = today.AddDays(-1),
                 Status = CalendarEventStatus.Planned,
             },
             new CalendarEvent
             {
                 Id = Guid.NewGuid(),
-                RecipeId = recipeId,
+                Dishes = SupperDishTestHelpers.SingleDish(recipeId),
                 Date = today,
                 Status = CalendarEventStatus.Planned,
             });
@@ -353,19 +352,19 @@ public class ScheduleIntegrationTests : IAsyncLifetime
 
         await using var assertScope = _factory.Services.CreateAsyncScope();
         var assertDb = assertScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var previousDayEvent = assertDb.CalendarEvents.FirstOrDefault(e => e.Date == today.AddDays(-1));
-        var todayEvent = assertDb.CalendarEvents.FirstOrDefault(e => e.Date == today);
-        var tomorrowEvent = assertDb.CalendarEvents.FirstOrDefault(e => e.Date == today.AddDays(1));
+        var previousDayEvent = assertDb.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today.AddDays(-1));
+        var todayEvent = assertDb.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today);
+        var tomorrowEvent = assertDb.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today.AddDays(1));
 
         Assert.NotNull(previousDayEvent);
-        Assert.Equal(recipeId, previousDayEvent!.RecipeId);
+        Assert.Equal(recipeId, previousDayEvent!.HeadlineRecipeId());
 
         Assert.NotNull(todayEvent);
         Assert.Equal(CalendarEventStatus.Skipped, todayEvent!.Status);
-        Assert.Null(todayEvent.RecipeId);
+        Assert.Empty(todayEvent.Dishes);
 
         Assert.NotNull(tomorrowEvent);
-        Assert.Equal(recipeId, tomorrowEvent!.RecipeId);
+        Assert.Equal(recipeId, tomorrowEvent!.HeadlineRecipeId());
     }
 
     // ──────────────────────────────────────────────────────────────────────────────
@@ -441,7 +440,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             new CalendarEvent
             {
                 Id = Guid.NewGuid(),
-                RecipeId = recipeId,
+                Dishes = SupperDishTestHelpers.SingleDish(recipeId),
                 Date = date,
                 Status = CalendarEventStatus.Planned,
             }
@@ -471,7 +470,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             new CalendarEvent
             {
                 Id = Guid.NewGuid(),
-                RecipeId = recipeId,
+                Dishes = SupperDishTestHelpers.SingleDish(recipeId),
                 Date = date,
                 Status = CalendarEventStatus.Planned,
             }
@@ -588,7 +587,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = monday,
             Status = CalendarEventStatus.Planned
         });
@@ -626,7 +625,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = monday,
             Status = CalendarEventStatus.Planned
         });
@@ -663,7 +662,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = sourceMonday,
             Status = CalendarEventStatus.Planned
         });
@@ -730,7 +729,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var skipEvent = new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = date,
             Status = CalendarEventStatus.Planned,
         };
@@ -873,7 +872,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var consensusEvent = new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = date,
             Status = CalendarEventStatus.AwaitingConsensus,
         };
@@ -916,7 +915,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var calendarEvent = new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = eventDate,
             Status = CalendarEventStatus.Planned,
         };
@@ -1010,7 +1009,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = today,
             Status = CalendarEventStatus.Planned,
         });
@@ -1023,8 +1022,11 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _publisherMock.Verify(
             p => p.PublishSlotUpdatedAsync(
                 today,
-                It.IsAny<ScheduleRecipeDto?>(),
-                2, null, null, It.Is<Guid?>(id => id != null), It.Is<long>(r => r > 0)),
+                2,
+                It.Is<SupperPlanDto>(plan => plan is MealPlan && ((MealPlan)plan).Dishes[0].Recipe.Id == recipeId),
+                null,
+                It.Is<Guid?>(id => id != null),
+                It.Is<long>(r => r > 0)),
             Times.Once);
     }
 
@@ -1058,7 +1060,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = today,
             Status = CalendarEventStatus.Planned,
         });

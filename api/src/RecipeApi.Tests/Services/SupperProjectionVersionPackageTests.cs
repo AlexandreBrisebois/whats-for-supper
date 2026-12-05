@@ -41,7 +41,7 @@ public sealed class SupperProjectionVersionPackageTests
         var occurrenceType = inputs.GetNestedType("Occurrence", BindingFlags.NonPublic)!;
         var occurrences = Array.CreateInstance(occurrenceType, 1);
         occurrences.SetValue(Activator.CreateInstance(occurrenceType,
-            new CalendarEvent { Id = occurrence, Date = Date, RecipeId = recipe.Id }, lines, preview, 4, 8), 0);
+            new CalendarEvent { Id = occurrence, Date = Date, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, lines, preview, 4, 8), 0);
         var week = Invoke("WeekVersion", occurrences);
         return (preview, dated, week);
     }

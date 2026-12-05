@@ -111,6 +111,69 @@ describe('PlanningPivotSheet', () => {
     expect(screen.getByText('Remove recipe')).toBeInTheDocument();
   });
 
+  it('renders Add a dish option for occupied cooking meals in EN and FR and omits it for empty/non-cooking days', () => {
+    const onAddDish = vi.fn();
+    setLocale('en');
+    const { rerender } = render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={2}
+        hasRecipe
+        onAddDish={onAddDish}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+      />
+    );
+
+    const addDishBtn = screen.getByTestId('pivot-add-dish');
+    expect(addDishBtn).toHaveTextContent('Add a dish');
+    expect(addDishBtn).toHaveTextContent('Add a side, salad, dessert, or another dish');
+    fireEvent.click(addDishBtn);
+    expect(onAddDish).toHaveBeenCalledTimes(1);
+
+    setLocale('fr');
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={2}
+        hasRecipe
+        onAddDish={onAddDish}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('pivot-add-dish')).toHaveTextContent('Ajouter un plat');
+
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={2}
+        hasRecipe={false}
+        onAddDish={onAddDish}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('pivot-add-dish')).toBeNull();
+
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={2}
+        hasRecipe
+        isNonCooking
+        onAddDish={onAddDish}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('pivot-add-dish')).toBeNull();
+  });
+
   it('renders explicit recipe-change copy in French', () => {
     setLocale('fr');
     renderSheet();
@@ -229,6 +292,63 @@ describe('PlanningPivotSheet', () => {
     expect(context).toHaveTextContent('Grilled Cilantro Lime Chicken');
     expect(screen.getByText('Saturday, November 21')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('h-12', 'w-12');
+  });
+
+  it('uses meal-level multi-dish copy and Clear <Day> meal (<n> dishes) in English and French', () => {
+    setLocale('en');
+    const enView = render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-11-21"
+        recipeName="Homemade Lasagna"
+        dishCount={3}
+        hasRecipe
+        onPlanLater={vi.fn()}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onRemoveRecipe={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Change supper plans')).toBeInTheDocument();
+    expect(screen.getByText('Choose how to replace or clear this meal')).toBeInTheDocument();
+    expect(screen.getByTestId('pivot-meal-context')).toHaveTextContent(
+      'Homemade Lasagna + 2 dishes'
+    );
+    expect(screen.getByTestId('pivot-remove-recipe')).toHaveTextContent(
+      "Clear Saturday's meal (3 dishes)"
+    );
+    enView.unmount();
+
+    setLocale('fr');
+    render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-11-21"
+        recipeName="Homemade Lasagna"
+        dishCount={3}
+        hasRecipe
+        onPlanLater={vi.fn()}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onRemoveRecipe={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Changer les plans du souper')).toBeInTheDocument();
+    expect(
+      screen.getByText('Choisissez comment remplacer ou effacer ce souper')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('pivot-meal-context')).toHaveTextContent(
+      'Homemade Lasagna + 2 plats'
+    );
+    expect(screen.getByTestId('pivot-remove-recipe')).toHaveTextContent(
+      'Effacer le souper de samedi (3 plats)'
+    );
   });
 });
 

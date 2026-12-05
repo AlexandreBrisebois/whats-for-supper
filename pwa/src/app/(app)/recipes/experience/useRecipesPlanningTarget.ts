@@ -16,6 +16,8 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
+import { mealIncludesRecipe } from '@/components/recipes/addOrReplace';
+import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useRecipesUrlPlanningContext } from './useRecipesUrlPlanningContext';
 
@@ -38,6 +40,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   const {
     addToDay,
     weekOffset,
+    addDishIntent,
     hasPlanningTarget,
     entryContext,
     entryContextKey,
@@ -132,7 +135,8 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   const targetCompleted = !targetChecking && visibleTarget?.status === 2;
   const targetVoting = !targetChecking && visibleTarget?.status === 4;
   const targetReview = targetCompleted || targetVoting;
-  const identicalTarget = !!visibleTarget?.recipe?.id && visibleTarget.recipe.id === detailRecipeId;
+  const targetPlan = visibleTarget ? resolveDayPlan(visibleTarget) : null;
+  const identicalTarget = mealIncludesRecipe(targetPlan, detailRecipeId);
   const confirmedPlannedTarget =
     identicalTarget &&
     !targetChecking &&
@@ -281,6 +285,9 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   return {
     addToDay,
     weekOffset,
+    addDishIntent,
+    hasPlanningTarget,
+    chosenTarget,
     entryContext,
     entryContextKey,
     planningCalendarError,

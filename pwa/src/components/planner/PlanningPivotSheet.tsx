@@ -1,9 +1,17 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, Search, Trash2, ChevronRight, RefreshCw, CalendarCheck } from 'lucide-react';
+import {
+  Sparkles,
+  Search,
+  Trash2,
+  ChevronRight,
+  RefreshCw,
+  CalendarCheck,
+  Plus,
+} from 'lucide-react';
 import { PivotSheetShell, SheetMealContext } from '@/components/ui/PivotSheetShell';
-import { t } from '@/locales';
+import { getLocale, t, tWithVars } from '@/locales';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 
 interface PlanningPivotSheetProps {
@@ -12,8 +20,10 @@ interface PlanningPivotSheetProps {
   dayIndex: number;
   date?: string;
   recipeName?: string | null;
+  dishCount?: number;
   onQuickFind: () => void;
   onSearchLibrary: () => void;
+  onAddDish?: () => void;
   onRemoveRecipe?: () => void;
   onPlanLater?: () => void;
   hasRecipe: boolean;
@@ -21,19 +31,39 @@ interface PlanningPivotSheetProps {
   isNonCooking?: boolean;
 }
 
+function formatPivotWeekday(date: string | undefined, dayIndex: number): string {
+  const locale = getLocale() === 'fr' ? 'fr-CA' : 'en-CA';
+  const target = date ? new Date(`${date}T12:00:00Z`) : new Date(Date.UTC(2026, 0, 5 + dayIndex));
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(target);
+}
+
 export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
   isOpen,
   onClose,
+  dayIndex,
   date,
   recipeName,
+  dishCount,
   onQuickFind,
   onSearchLibrary,
+  onAddDish,
   onRemoveRecipe,
   onPlanLater,
   hasRecipe,
   onNoCooking,
   isNonCooking = false,
 }) => {
+  const isMultiDish = hasRecipe && !isNonCooking && (dishCount ?? 1) > 1;
+  const weekdayLabel = formatPivotWeekday(date, dayIndex);
+  const removeTitle = isNonCooking
+    ? t('planner.clearDay', 'Remove supper plan')
+    : isMultiDish
+      ? tWithVars('planner.clearMeal', "Clear {{day}}'s meal ({{count}} dishes)", {
+          day: weekdayLabel,
+          count: dishCount!,
+        })
+      : t('planner.removeRecipeAction', 'Remove recipe');
+
   const removeAction = hasRecipe && (
     <button
       type="button"
@@ -46,12 +76,10 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-          {isNonCooking
-            ? t('planner.clearDay', 'Remove supper plan')
-            : t('planner.removeRecipeAction', 'Remove recipe')}
+          {removeTitle}
         </span>{' '}
         <span className="mt-0.5 block text-xs font-medium leading-snug text-ink-muted">
-          {isNonCooking
+          {isNonCooking || isMultiDish
             ? t('planner.leaveDayUnplanned', 'Leave this day unplanned')
             : 'Clear this slot'}
         </span>
@@ -60,6 +88,18 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
   );
 
   const showRecipeContext = hasRecipe && !isNonCooking && !!recipeName;
+  const extraDishCount = Math.max(0, (dishCount ?? 1) - 1);
+  const contextTitle =
+    showRecipeContext && isMultiDish
+      ? tWithVars(
+          extraDishCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
+          extraDishCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+          { name: recipeName, count: extraDishCount }
+        )
+      : recipeName;
+  const contextSubtitle = isMultiDish
+    ? t('planner.chooseMealPathSubtitle', 'Choose how to replace or clear this meal')
+    : t('planner.choosePathSubtitle', 'Choose how to replace or remove this recipe');
 
   if (!isOpen) return null;
 
@@ -75,13 +115,14 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
       {showRecipeContext ? (
         <SheetMealContext
           testId="pivot-meal-context"
-          title={recipeName}
-          subtitle={t('planner.choosePathSubtitle', 'Choose how to replace or remove this recipe')}
+          eyebrow={isMultiDish ? t('planner.changeSupperPlans', 'Change supper plans') : undefined}
+          title={contextTitle}
+          subtitle={contextSubtitle}
         />
       ) : (
         <div>
           <h3 className="font-heading text-xl font-extrabold leading-tight tracking-tight text-ink-body">
-            {isNonCooking
+            {isNonCooking || isMultiDish
               ? t('planner.changeSupperPlans', 'Change supper plans')
               : hasRecipe
                 ? t('planner.choosePathTitle', 'Change this recipe')
@@ -90,13 +131,34 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
           <p className="mt-1 text-xs font-medium text-ink-muted">
             {!hasRecipe || isNonCooking
               ? t('planner.supperOptionsSubtitle', 'Choose what works for this day')
-              : t('planner.choosePathSubtitle', 'Choose how to replace or remove this recipe')}
+              : contextSubtitle}
           </p>
           <hr className="my-3.5 border-0 border-t border-chrome-line" />
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-2">
+        {hasRecipe && !isNonCooking && onAddDish && (
+          <button
+            type="button"
+            onClick={onAddDish}
+            data-testid="pivot-add-dish"
+            className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-hearth-line bg-white px-3.5 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-hearth-ink">
+              <Plus size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                {t('planner.addDish', 'Add a dish')}
+              </span>
+              <p className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                {t('planner.addDishSubtitle', 'Add a side, salad, dessert, or another dish')}
+              </p>
+            </div>
+            <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
+          </button>
+        )}
         {hasRecipe && onPlanLater && (
           <button
             type="button"

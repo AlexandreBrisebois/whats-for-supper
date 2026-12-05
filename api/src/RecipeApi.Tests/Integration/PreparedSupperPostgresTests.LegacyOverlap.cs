@@ -43,7 +43,7 @@ public partial class PreparedSupperPostgresTests
                         Interlocked.Increment(ref publications);
                         if (failPublication) throw new IOException("Controlled post-commit publication failure");
                     }
-                    mock.Setup(x => x.PublishSlotUpdatedAsync(It.IsAny<DateOnly>(), It.IsAny<ScheduleRecipeDto?>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<NonCookingPlanDto?>(), It.IsAny<Guid?>(), It.IsAny<long>())).Returns(Published);
+                    mock.Setup(x => x.PublishSlotUpdatedAsync(It.IsAny<DateOnly>(), It.IsAny<int>(), It.IsAny<SupperPlanDto>(), It.IsAny<string?>(), It.IsAny<Guid?>(), It.IsAny<long>())).Returns(Published);
                     mock.Setup(x => x.PublishFillTheGapInvalidatedAsync(It.IsAny<int>(), It.IsAny<DateOnly>(), It.IsAny<string?>())).Returns(Published);
                     return mock.Object;
                 }));
@@ -55,11 +55,11 @@ public partial class PreparedSupperPostgresTests
             using var completed = await client.PostAsJsonAsync("/api/schedule/day/2026-10-16/validate",new {status=2,recipeId=recipe}); Assert.Equal(HttpStatusCode.OK,completed.StatusCode);
             using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var viewed=new Recipe{Name="Viewed standalone lunch"};db.Recipes.Add(viewed);await db.SaveChangesAsync();
-            var today=await db.CalendarEvents.AsNoTracking().SingleAsync(x=>x.Date==Friday.AddDays(-3));
+            var today=await db.CalendarEvents.AsNoTracking().Include(x=>x.Dishes).SingleAsync(x=>x.Date==Friday.AddDays(-3));
             using var standalone=await client.PostAsJsonAsync("/api/schedule/day/2026-10-13/validate",new {status=2,recipeId=viewed.Id});Assert.Equal(HttpStatusCode.OK,standalone.StatusCode);
             db.ChangeTracker.Clear();Assert.Equal(Tuesday,(await db.Recipes.AsNoTracking().SingleAsync(x=>x.Id==viewed.Id)).LastCookedDate);
             Assert.Equal(today.Status,(await db.CalendarEvents.AsNoTracking().SingleAsync(x=>x.Id==today.Id)).Status);
-            Assert.Equal(today.RecipeId,(await db.CalendarEvents.AsNoTracking().SingleAsync(x=>x.Id==today.Id)).RecipeId);
+            Assert.Equal(today.HeadlineRecipeId(),(await db.CalendarEvents.AsNoTracking().Include(x=>x.Dishes).SingleAsync(x=>x.Id==today.Id)).HeadlineRecipeId());
             // A recipe-specific completion on an empty date creates no calendar entry. Losing publication cannot roll it back.
             clock.UtcNow=Tuesday.AddMinutes(2);failPublication=true;
             using var lost=await client.PostAsJsonAsync("/api/schedule/day/2026-10-19/validate",new {status=2,recipeId=viewed.Id});Assert.Equal(HttpStatusCode.InternalServerError,lost.StatusCode);
@@ -84,7 +84,7 @@ public partial class PreparedSupperPostgresTests
             var recipe=await Seed(app);using var client=app.CreateAuthenticatedClient();
             using(var scope=app.Services.CreateScope()) {
                 var db=scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                if(matchingToday) {(await db.CalendarEvents.SingleAsync(x=>x.Date==Friday.AddDays(-3))).RecipeId=recipe;await db.SaveChangesAsync();}
+                if(matchingToday) {var t=await db.CalendarEvents.Include(x=>x.Dishes).SingleAsync(x=>x.Date==Friday.AddDays(-3));SupperDishTestHelpers.SetSingleDish(db,t,recipe);await db.SaveChangesAsync();}
             }
             var captured=await Capture(client,recipe);gate.Armed=true;
             var legacy=client.PostAsJsonAsync("/api/schedule/day/2026-10-13/validate",new {status=2,recipeId=recipe});
@@ -102,9 +102,9 @@ public partial class PreparedSupperPostgresTests
             Assert.Equal(Tuesday.AddMinutes(1),friday.PreparedAtUtc);Assert.Equal(6,friday.PreparedServings);Assert.Equal(CalendarEventStatus.Cooked,friday.Status);
             Assert.Equal(receipt.GetProperty("preparation").GetProperty("planToken").GetString(),friday.PreparationPlanToken);
             Assert.Equal(Tuesday.AddMinutes(1),history);
-            var today=await saved.CalendarEvents.AsNoTracking().SingleAsync(x=>x.Date==Friday.AddDays(-3));
+            var today=await saved.CalendarEvents.AsNoTracking().Include(x=>x.Dishes).SingleAsync(x=>x.Date==Friday.AddDays(-3));
             Assert.Equal(matchingToday?CalendarEventStatus.Cooked:CalendarEventStatus.Locked,today.Status);Assert.Null(today.PreparedAtUtc);
-            if(matchingToday)Assert.Equal(recipe,today.RecipeId);else Assert.NotEqual(recipe,today.RecipeId);
+            if(matchingToday)Assert.Equal(recipe,today.HeadlineRecipeId());else Assert.NotEqual(recipe,today.HeadlineRecipeId());
             Assert.Equal(3,await saved.CalendarEvents.CountAsync());
         });
     }
@@ -224,7 +224,7 @@ public partial class PreparedSupperPostgresTests
                 await using var query = new NpgsqlCommand("""
                     SELECT EXISTS (SELECT 1 FROM pg_stat_activity a
                     WHERE a.datname=current_database() AND a.wait_event_type='Lock'
-                    AND a.query LIKE 'LOCK TABLE weekly_plans, calendar_events, supper_servings, family_settings%'
+                    AND a.query LIKE 'LOCK TABLE weekly_plans, calendar_events, supper_dishes, supper_servings, family_settings%'
                     AND @owner=ANY(pg_blocking_pids(a.pid)))
                     """, observer);
                 query.Parameters.AddWithValue("owner", owner);

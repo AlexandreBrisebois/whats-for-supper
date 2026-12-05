@@ -32,11 +32,14 @@ function buildLockedDays() {
     return {
       day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
       date: toDateStr(d),
-      recipe: builders.scheduleRecipe({
-        id: MOCK_IDS.RECIPE_CARBONARA,
-        name: 'Pasta Carbonara',
-        voteCount: 3,
-        ingredients: ['Spaghetti', 'Eggs', 'Pancetta', 'Pecorino'],
+      plan: builders.supperPlan({
+        recipe: builders.scheduleRecipe({
+          id: MOCK_IDS.RECIPE_CARBONARA,
+          name: 'Pasta Carbonara',
+          voteCount: 3,
+          ingredients: ['Spaghetti', 'Eggs', 'Pancetta', 'Pecorino'],
+        }),
+        status: 0,
       }),
     };
   });
@@ -50,7 +53,10 @@ function buildDraftDays(mondayRecipe?: object) {
     return {
       day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
       date: toDateStr(d),
-      ...(i === 0 && mondayRecipe ? { recipe: mondayRecipe } : {}),
+      plan: builders.supperPlan({
+        recipe: i === 0 && mondayRecipe ? (mondayRecipe as any) : null,
+        status: 0,
+      }),
     };
   });
 }
@@ -111,18 +117,39 @@ async function setupPlanner(page: Page, locked = false, capturedCooking = false)
   if (!mon || !tue || !wed || !thu || !fri || !sat || !sun) {
     throw new Error('Expected 7 draft days');
   }
-  mon.recipe = builders.scheduleRecipe({
-    id: MOCK_IDS.RECIPE_CARBONARA,
-    name: 'Pasta Carbonara',
+  mon.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({
+      id: MOCK_IDS.RECIPE_CARBONARA,
+      name: 'Pasta Carbonara',
+    }),
+    status: 0,
   });
-  tue.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Lasagna' });
-  wed.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Chicken' });
-  thu.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_GNOCCHI, name: 'Gnocchi' });
-  fri.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_STIR_FRY, name: 'Stir Fry' });
-  sat.recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_TACOS, name: 'Tacos' });
-  sun.recipe = builders.scheduleRecipe({
-    id: '660e8400-e29b-41d4-a716-446655440099',
-    name: 'Other',
+  tue.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Lasagna' }),
+    status: 0,
+  });
+  wed.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Chicken' }),
+    status: 0,
+  });
+  thu.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_GNOCCHI, name: 'Gnocchi' }),
+    status: 0,
+  });
+  fri.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_STIR_FRY, name: 'Stir Fry' }),
+    status: 0,
+  });
+  sat.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_TACOS, name: 'Tacos' }),
+    status: 0,
+  });
+  sun.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({
+      id: '660e8400-e29b-41d4-a716-446655440099',
+      name: 'Other',
+    }),
+    status: 0,
   });
 
   // Stateful: POST/PUT flips status/isLocked so the next GET reflects new state
@@ -298,6 +325,13 @@ test.describe('Planner — Ordered-In State', () => {
         date: dateStr,
         recipe: null,
         status: dateStr === today ? 3 : 0,
+        plan:
+          dateStr === today
+            ? {
+                kind: 'notCooking' as const,
+                notCooking: { kind: 'order_in' as const, customLabel: null },
+              }
+            : { kind: 'empty' as const },
       };
     });
     const schedule = {
@@ -317,6 +351,7 @@ test.describe('Planner — Ordered-In State', () => {
           const firstDay = days[0];
           if (!firstDay) throw new Error('Expected day 0');
           firstDay.status = 0;
+          firstDay.plan = { kind: 'empty' };
           await route.fulfill({ status: 204 });
           return;
         }

@@ -10,7 +10,19 @@ import type { IngredientContext } from '@/lib/api/recipes';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
-import type { DayChooserState, QuickFindSelection, RecoveryAction } from './types';
+import { formatMealDishLine } from '@/components/recipes/addOrReplace';
+import { headlineDish } from '@/lib/planner/supperPlan';
+import type {
+  DayChooserState,
+  QuickFindSelection,
+  RecoveryAction,
+  TonightAddOrReplaceState,
+} from './types';
+
+const AddOrReplaceSheet = dynamic(
+  () => import('@/components/recipes/AddOrReplaceSheet').then((mod) => mod.AddOrReplaceSheet),
+  { ssr: false }
+);
 
 const CooksMode = dynamic(
   () => import('@/components/planner/CooksMode').then((mod) => mod.CooksMode),
@@ -56,6 +68,11 @@ interface HomeCommandOverlaysProps {
   actionContext: CalendarContext | null;
   onCloseQuickFind: () => void;
   onSelectQuickFind: (recipe: QuickFindSelection | null | undefined) => void;
+  addOrReplaceState?: TonightAddOrReplaceState | null;
+  onConfirmAddDish?: () => void;
+  onConfirmReplaceMeal?: () => void;
+  onOpenAddOrReplaceDay?: () => void;
+  onCloseAddOrReplace?: () => void;
   dayChooserState: DayChooserState | null;
   onCloseDayChooser: () => void;
   onSelectDayChooserSlot: (slot: {
@@ -92,6 +109,11 @@ export function HomeCommandOverlays({
   actionContext,
   onCloseQuickFind,
   onSelectQuickFind,
+  addOrReplaceState,
+  onConfirmAddDish,
+  onConfirmReplaceMeal,
+  onOpenAddOrReplaceDay,
+  onCloseAddOrReplace,
   dayChooserState,
   onCloseDayChooser,
   onSelectDayChooserSlot,
@@ -153,6 +175,24 @@ export function HomeCommandOverlays({
           weekOffset={0}
           onClose={onCloseDayChooser}
           onSelect={onSelectDayChooserSlot}
+        />
+      )}
+
+      {addOrReplaceState && (
+        <AddOrReplaceSheet
+          date={addOrReplaceState.date}
+          recipeName={addOrReplaceState.recipe.name ?? ''}
+          recipeImage={addOrReplaceState.recipe.image}
+          mealSummary={formatMealDishLine(addOrReplaceState.plan)}
+          mealImage={headlineDish(addOrReplaceState.plan)?.recipe.image}
+          primary={addOrReplaceState.primary}
+          alreadyInMeal={addOrReplaceState.alreadyInMeal}
+          submitting={addOrReplaceState.submitting}
+          error={addOrReplaceState.error}
+          onAdd={() => onConfirmAddDish?.()}
+          onReplace={() => onConfirmReplaceMeal?.()}
+          onOpenDay={() => onOpenAddOrReplaceDay?.()}
+          onClose={() => onCloseAddOrReplace?.()}
         />
       )}
     </>

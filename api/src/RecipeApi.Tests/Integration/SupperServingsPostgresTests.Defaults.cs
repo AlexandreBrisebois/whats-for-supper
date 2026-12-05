@@ -28,7 +28,7 @@ public partial class SupperServingsPostgresTests
             var recipe = new Recipe { Name = "Original", Servings = 2, Ingredients = "[\"200 g pasta\"]", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) }; db.Recipes.Add(recipe);
             db.FamilySettings.Add(new() { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });
             foreach (var date in new[] { new DateOnly(2026,10,10), Wednesday, new DateOnly(2026,10,15), new DateOnly(2026,10,21), new DateOnly(2026,10,28) })
-                db.CalendarEvents.Add(new() { Date = date, RecipeId = recipe.Id, Status = date.Day == 15 ? CalendarEventStatus.Cooked : CalendarEventStatus.Planned });
+                db.CalendarEvents.Add(new() { Date = date, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = date.Day == 15 ? CalendarEventStatus.Cooked : CalendarEventStatus.Planned });
             db.SupperServings.AddRange(new SupperServing { Date = new(2026,10,10), InheritedServings = 3 }, new SupperServing { Date = new(2026,10,15), InheritedServings = 4 }, new SupperServing { Date = new(2026,10,28), OverrideServings = 8 });
             await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient();
@@ -103,7 +103,7 @@ public partial class SupperServingsPostgresTests
             var recipe = new Recipe { Name = "Reset pasta", Servings = 2, Ingredients = "[\"200 g pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) };
             db.Recipes.Add(recipe);
             db.FamilySettings.Add(new() { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });
-            db.CalendarEvents.Add(new() { Date = Wednesday, RecipeId = recipe.Id });
+            db.CalendarEvents.Add(new() { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             db.SupperServings.Add(new() { Date = Wednesday, OverrideServings = 5 });
             await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026, 10, 12), default);

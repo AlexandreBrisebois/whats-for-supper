@@ -24,15 +24,133 @@ import {
   type ScheduleRecipeDto,
   type ScheduleDays,
   type SmartDefaultsDto,
+  type MealPlan,
+  type SupperDishDto,
+  type SupperPlanDto,
   type VotingSessionSnapshot,
   WorkflowInstanceDetailDto_statusObject,
 } from '../src/lib/api/generated/models/index';
 import type { FeatureFlagDto } from '../src/lib/api/generated/models/index';
 import { MOCK_IDS } from '../src/testing/mock-ids';
 import { REALISTIC_RECIPES } from '../src/testing/realistic-recipes';
-import { builders, currentMonday, toDateStr } from '../src/testing/builders';
+import { builders, currentMonday, deriveSupperPlan, toDateStr } from '../src/testing/builders';
 
-export { MOCK_IDS, builders, currentMonday, toDateStr };
+export { MOCK_IDS, builders, currentMonday, planHeadlineRecipe, planNonCooking, toDateStr };
+
+function planHeadlineRecipe(plan?: SupperPlanDto | null): ScheduleRecipeDto | null {
+  if (!plan || plan.kind !== 'meal' || !('dishes' in plan) || !Array.isArray(plan.dishes))
+    return null;
+  return plan.dishes[0]?.recipe ?? null;
+}
+
+function dayRecipe(
+  day?: { plan?: SupperPlanDto | null; recipe?: ScheduleRecipeDto | null } | null
+): ScheduleRecipeDto | null {
+  if (!day) return null;
+  return day.recipe ?? planHeadlineRecipe(day.plan);
+}
+
+function dayAllRecipes(
+  day?: { plan?: SupperPlanDto | null; recipe?: ScheduleRecipeDto | null } | null
+): ScheduleRecipeDto[] {
+  if (!day) return [];
+  if (day.plan?.kind === 'meal' && 'dishes' in day.plan && Array.isArray(day.plan.dishes)) {
+    return day.plan.dishes
+      .map((dish) => dish.recipe)
+      .filter((recipe): recipe is ScheduleRecipeDto => Boolean(recipe));
+  }
+  const single = dayRecipe(day);
+  return single ? [single] : [];
+}
+
+type MockDishRole = 'main' | 'side' | 'dessert' | 'appetizer' | 'beverage';
+
+const MOCK_DISH_COURSE_RANK: Record<MockDishRole, number> = {
+  appetizer: 1,
+  main: 2,
+  side: 3,
+  dessert: 4,
+  beverage: 5,
+};
+
+function deriveMockDishRole(mealTypes?: readonly string[] | null): MockDishRole {
+  if (!Array.isArray(mealTypes)) return 'main';
+  if (mealTypes.includes('Sides')) return 'side';
+  if (mealTypes.includes('Dessert')) return 'dessert';
+  if (mealTypes.includes('Appetizer')) return 'appetizer';
+  if (mealTypes.includes('Beverage')) return 'beverage';
+  return 'main';
+}
+
+function sortMockDishesByCourse<T extends { role?: string | null }>(dishes: readonly T[]): T[] {
+  return [...dishes].sort(
+    (a, b) =>
+      (MOCK_DISH_COURSE_RANK[(a.role as MockDishRole) ?? 'main'] ?? 2) -
+      (MOCK_DISH_COURSE_RANK[(b.role as MockDishRole) ?? 'main'] ?? 2)
+  );
+}
+
+function planNonCooking(
+  plan?: SupperPlanDto | null
+): { kind: string; customLabel?: string | null } | null {
+  if (!plan || plan.kind !== 'notCooking') return null;
+  const nc = (plan as { notCooking?: { kind?: string | null; customLabel?: string | null } | null })
+    .notCooking;
+  if (!nc) return null;
+  return {
+    kind: nc.kind ?? 'order_in',
+    customLabel: nc.customLabel ?? null,
+  };
+}
+
+function syncDayPlan<
+  T extends {
+    plan?: SupperPlanDto | null;
+    recipe?: ScheduleRecipeDto | null;
+    status?: number | null;
+    nonCooking?: { kind?: string | null; customLabel?: string | null } | null;
+  },
+>(day: T): T {
+  let nextPlan = day.plan;
+  if (day.recipe != null) {
+    if (day.plan?.kind !== 'meal' || planHeadlineRecipe(day.plan) !== day.recipe) {
+      nextPlan = deriveSupperPlan({
+        recipe: day.recipe,
+        status: day.status,
+        nonCooking: day.nonCooking,
+      });
+    }
+  } else if (day.status === 3) {
+    if (day.nonCooking != null) {
+      nextPlan = deriveSupperPlan({
+        recipe: null,
+        status: 3,
+        nonCooking: day.nonCooking,
+      });
+    } else if (!day.plan || day.plan.kind === 'empty' || day.plan.kind === 'meal') {
+      nextPlan = deriveSupperPlan({ recipe: null, status: 3, nonCooking: null });
+    }
+  } else if (!day.plan) {
+    nextPlan = deriveSupperPlan({
+      recipe: null,
+      status: day.status,
+      nonCooking: day.nonCooking,
+    });
+  }
+  const { recipe: legacyRecipe, nonCooking: legacyNonCooking, ...rest } = day;
+  if (legacyRecipe === undefined && legacyNonCooking === undefined && nextPlan === day.plan) {
+    return day;
+  }
+  return { ...rest, plan: nextPlan } as T;
+}
+
+function syncSchedulePlans<T extends { days?: any[] | null }>(schedule: T): T {
+  if (!Array.isArray(schedule.days)) return schedule;
+  return {
+    ...schedule,
+    days: schedule.days.map((day) => (day && typeof day === 'object' ? syncDayPlan(day) : day)),
+  };
+}
 
 const FIXED_E2E_TIMESTAMP = '2026-05-04T12:00:00.000Z';
 
@@ -109,7 +227,10 @@ function buildDefaultConnectedSchedule(): ScheduleDays {
  * anchored to the fixed test Monday (2026-05-04).
  */
 function buildConnectedEvent(schedule: ScheduleDays = buildDefaultConnectedSchedule()): string {
-  return buildSseFrame('connected', { type: 'connected', schedule });
+  return buildSseFrame('connected', {
+    type: 'connected',
+    schedule: syncSchedulePlans(schedule as any),
+  });
 }
 
 export async function mockSseWithConnectedSchedule(
@@ -343,12 +464,18 @@ export async function setupCommonRoutes(
           ...(generation() ? { 'X-Demo-Generation': generation()! } : {}),
         },
       });
-    const scheduleEntries = new Map<
-      string,
-      { recipe: ScheduleRecipeDto | null; status: number; nonCooking?: any; preparation?: any }
-    >();
+    type MockScheduleEntry = {
+      plan: SupperPlanDto;
+      status: number;
+      preparation?: any;
+    };
+    const scheduleEntries = new Map<string, MockScheduleEntry>();
     const entryIds = new WeakMap<object, number>();
     let entrySequence = 0;
+    const entryOccurrenceId = (entry: object) => {
+      if (!entryIds.has(entry)) entryIds.set(entry, ++entrySequence);
+      return `${MOCK_IDS.SUPPER_OCCURRENCE.slice(0, -6)}${String(entryIds.get(entry)).padStart(6, '0')}`;
+    };
     const removalToken = (date: string, entry: object) => {
       if (!entryIds.has(entry)) entryIds.set(entry, ++entrySequence);
       return (
@@ -440,20 +567,30 @@ export async function setupCommonRoutes(
       for (const day of schedule.days) {
         const entry = scheduleEntries.get(day.date);
         if (entry)
-          Object.assign(day, entry, {
+          Object.assign(day, {
+            plan: entry.plan,
+            status: entry.status,
             preparation: entry.preparation ?? null,
             removalToken: removalToken(day.date, entry),
-            occurrenceId: `${MOCK_IDS.SUPPER_OCCURRENCE.slice(0, -6)}${String(entryIds.get(entry)).padStart(6, '0')}`,
+            occurrenceId: entryOccurrenceId(entry),
           });
       }
       schedule.groceryItems = builders
-        .groceryItems([...new Set(schedule.days.flatMap((day) => day.recipe?.ingredients ?? []))])
+        .groceryItems([
+          ...new Set(
+            schedule.days.flatMap((day) =>
+              dayAllRecipes(day).flatMap((recipe) => recipe.ingredients ?? [])
+            )
+          ),
+        ])
         .map((row) => ({
           ...row,
           recipeIds: [
             ...new Set(
-              schedule.days.flatMap(({ recipe }) =>
-                recipe?.id && recipe.ingredients?.includes(row.displayName) ? [recipe.id] : []
+              schedule.days.flatMap((day) =>
+                dayAllRecipes(day).flatMap((recipe) =>
+                  recipe.id && recipe.ingredients?.includes(row.displayName) ? [recipe.id] : []
+                )
               )
             ),
           ],
@@ -485,7 +622,7 @@ export async function setupCommonRoutes(
     ): Omit<SmartDefaultsDto, 'weekStartDate'> & { weekStartDate: string } => {
       const schedule = makeSchedule(offset, reference);
       const selected = new Set(
-        schedule.days.flatMap((day) => (day.recipe?.id ? [day.recipe.id] : []))
+        schedule.days.flatMap((day) => dayAllRecipes(day).flatMap((r) => (r.id ? [r.id] : [])))
       );
       const counts = new Map<string, number>();
       for (const vote of liveVotes.values()) {
@@ -527,8 +664,10 @@ export async function setupCommonRoutes(
       const weekEnd = addDays(weekStart, 6);
       const scheduledRecipeIds = new Set<string>();
       for (const [date, entry] of scheduleEntries.entries()) {
-        if (date >= weekStart && date <= weekEnd && entry.recipe?.id && entry.status !== 3) {
-          scheduledRecipeIds.add(entry.recipe.id.toLowerCase());
+        if (date >= weekStart && date <= weekEnd && entry.status !== 3) {
+          for (const recipe of dayAllRecipes(entry)) {
+            if (recipe.id) scheduledRecipeIds.add(recipe.id.toLowerCase());
+          }
         }
       }
       const eligibleRecipes = browseRecipes.filter(
@@ -1450,11 +1589,13 @@ export async function setupCommonRoutes(
             .request()
             .url()
             .match(/\/recipes\/([0-9a-f-]+)$/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
+        const deletedAt = new Date();
+        recipeUpdates.set(id, { ...recipeUpdates.get(id), deletedAt });
         await fulfill(route, {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
-            data: builders.recipe({ id, deletedAt: new Date() }),
+            data: builders.recipe({ id, deletedAt }),
           }),
         });
       } else if (route.request().method() === 'PATCH') {
@@ -1838,7 +1979,8 @@ export async function setupCommonRoutes(
       if (body.requireEmpty && existing)
         return fulfill(route, { status: 409, json: { message: 'That supper slot changed.' } });
       let displacedRecipe = null;
-      if (body.dayIndex === 6 && existing?.recipe) {
+      const existingRecipe = dayRecipe(existing);
+      if (body.dayIndex === 6 && existingRecipe) {
         const nextWeek = builders.scheduleDays(body.weekOffset + 1, {
           ...scheduleCalendar,
           referenceWeekStartDate: reference,
@@ -1846,26 +1988,34 @@ export async function setupCommonRoutes(
         const nextMonday = nextWeek.days[0]?.date;
         if (!nextMonday) throw new Error('Expected Monday in nextWeek schedule');
         const destination = scheduleEntries.get(nextMonday);
-        const carried = { recipe: existing.recipe, status: 0 };
+        const carried: MockScheduleEntry = {
+          plan: deriveSupperPlan({ recipe: existingRecipe, status: 0 }),
+          status: 0,
+        };
         if (destination && entryIds.has(destination))
           entryIds.set(carried, entryIds.get(destination)!);
         scheduleEntries.set(nextMonday, carried);
         displacedRecipe = {
-          id: existing.recipe.id,
-          name: existing.recipe.name,
+          id: existingRecipe.id,
+          name: existingRecipe.name,
           movedToWeekOffset: body.weekOffset + 1,
           movedToDayIndex: 0,
         };
       }
-      const replacement = {
-        recipe: builders.scheduleRecipe({
-          id: body.recipeId,
-          ingredients: builders.recipe({ id: body.recipeId, ...recipeUpdates.get(body.recipeId) })
-            .ingredients,
-          name:
-            builders.recipe({ id: body.recipeId, ...recipeUpdates.get(body.recipeId) }).name ??
-            'Planned recipe',
-        }),
+      const fullAssigned = builders.recipe({
+        id: body.recipeId,
+        ...recipeUpdates.get(body.recipeId),
+      });
+      const assignedRecipe = builders.scheduleRecipe({
+        id: body.recipeId,
+        ingredients: fullAssigned.ingredients,
+        name: fullAssigned.name ?? 'Planned recipe',
+      });
+      const replacement: MockScheduleEntry = {
+        plan: {
+          kind: 'meal',
+          dishes: [{ role: deriveMockDishRole(fullAssigned.mealTypes), recipe: assignedRecipe }],
+        } as MealPlan,
         status: 0,
       };
       if (existing && entryIds.has(existing)) entryIds.set(replacement, entryIds.get(existing)!);
@@ -1928,7 +2078,7 @@ export async function setupCommonRoutes(
               week,
               count,
               selected: schedule.days.some(
-                (day) => day.recipe?.id === recipeId && [0, 1, 2].includes(day.status)
+                (day) => dayRecipe(day)?.id === recipeId && [0, 1, 2].includes(day.status)
               ),
             });
           else history.delete(key);
@@ -1946,7 +2096,7 @@ export async function setupCommonRoutes(
       if (status === 2)
         for (const day of schedule.days) {
           const entry = scheduleEntries.get(day.date);
-          if (entry?.recipe && entry.status === 0) entry.status = 1;
+          if (entry && dayRecipe(entry) && entry.status === 0) entry.status = 1;
         }
       await fulfill(route, {
         json: { data: { message: status === 2 ? 'Schedule locked' : 'Voting opened' } },
@@ -2005,6 +2155,7 @@ export async function setupCommonRoutes(
             },
           });
         const source = scheduleEntries.get(sourceDate);
+        const sourceRecipe = dayRecipe(source);
         const chain: string[] = [];
         let empty = destination;
         while (scheduleEntries.has(empty)) {
@@ -2013,7 +2164,7 @@ export async function setupCommonRoutes(
         }
         if (
           !source ||
-          source.recipe?.id !== body.recipeId ||
+          sourceRecipe?.id !== body.recipeId ||
           [source, ...chain.map((date) => scheduleEntries.get(date)!)].some(
             (entry) => entry.status === 2 || entry.status === 4
           )
@@ -2036,13 +2187,27 @@ export async function setupCommonRoutes(
           normalizedNonCooking.value ??
           (body.sourceDisposition === 'order_in' ? { kind: 'order_in', customLabel: null } : null);
         if (resolvedNonCooking || source.status === 3) {
+          const nextNonCooking = resolvedNonCooking ?? planNonCooking(source.plan);
+          const sourceMealDishes =
+            source.plan?.kind === 'meal' && Array.isArray((source.plan as any).dishes)
+              ? ((source.plan as any).dishes as Array<Record<string, any>>)
+              : [];
+          const preservedPlan: SupperPlanDto =
+            sourceMealDishes.length > 0
+              ? ({
+                  kind: 'meal',
+                  dishes: sourceMealDishes.map((d) => ({ ...d })),
+                } as SupperPlanDto)
+              : deriveSupperPlan({ recipe: sourceRecipe, status: 0 });
           scheduleEntries.set(sourceDate, {
             ...source,
-            recipe: null,
+            plan: deriveSupperPlan({ recipe: null, status: 3, nonCooking: nextNonCooking }),
             status: 3,
-            ...(resolvedNonCooking ? { nonCooking: resolvedNonCooking } : {}),
           });
-          scheduleEntries.set(destination, { recipe: source.recipe, status: 0 });
+          scheduleEntries.set(destination, {
+            plan: preservedPlan,
+            status: 0,
+          });
         } else {
           scheduleEntries.delete(sourceDate);
           scheduleEntries.set(destination, source);
@@ -2133,7 +2298,8 @@ export async function setupCommonRoutes(
             },
           });
         const source = scheduleEntries.get(deferSourceDate);
-        if (!source || !source.recipe || source.recipe.id !== body.recipeId)
+        const sourceRecipe = dayRecipe(source);
+        if (!source || !sourceRecipe || sourceRecipe.id !== body.recipeId)
           return fulfill(route, { status: 404, json: { message: 'Scheduled recipe not found.' } });
         if (source.status === 4)
           return fulfill(route, {
@@ -2144,19 +2310,40 @@ export async function setupCommonRoutes(
         let destination = start;
         while (scheduleEntries.has(destination)) destination = addDays(destination, 1);
         const wasCooked = source.status === 2;
-        const preserveCooked = wasCooked && body.cookedDisposition === 'preserve';
-        const destinationEntry = {
-          recipe: source.recipe,
+        const sourceDishes: Array<{ role: string; recipe: any; preparation?: any }> =
+          source.plan?.kind === 'meal' &&
+          Array.isArray((source.plan as any).dishes) &&
+          (source.plan as any).dishes.length > 0
+            ? (source.plan as any).dishes
+            : [{ role: 'main', recipe: sourceRecipe, preparation: null }];
+        const hasAnyPrepared = wasCooked || sourceDishes.some((dish) => dish.preparation != null);
+        const preservePrepared = hasAnyPrepared && body.cookedDisposition === 'preserve';
+        const preserveCooked = wasCooked && preservePrepared;
+        const extraDishCount = Math.max(0, sourceDishes.length - 1);
+        const deferMealName =
+          extraDishCount === 0
+            ? (sourceRecipe.name ?? 'meal')
+            : extraDishCount === 1
+              ? `${sourceRecipe.name ?? 'meal'} + 1 dish`
+              : `${sourceRecipe.name ?? 'meal'} + ${extraDishCount} dishes`;
+        const destinationEntry: MockScheduleEntry = {
+          plan: {
+            kind: 'meal',
+            dishes: sourceDishes.map((dish) => ({
+              ...dish,
+              preparation: preservePrepared ? (dish.preparation ?? null) : null,
+            })),
+          } as SupperPlanDto,
           status: preserveCooked ? 2 : 0,
           ...(preserveCooked && source.preparation ? { preparation: source.preparation } : {}),
         };
         if (normalizedNonCooking.value || source.status === 3) {
+          const nextNonCooking = normalizedNonCooking.value ?? planNonCooking(source.plan);
           scheduleEntries.set(deferSourceDate, {
             ...source,
-            recipe: null,
+            plan: deriveSupperPlan({ recipe: null, status: 3, nonCooking: nextNonCooking }),
             status: 3,
             preparation: undefined,
-            ...(normalizedNonCooking.value ? { nonCooking: normalizedNonCooking.value } : {}),
           });
         } else {
           scheduleEntries.delete(deferSourceDate);
@@ -2189,7 +2376,7 @@ export async function setupCommonRoutes(
           await fulfill(route, {
             json: {
               data: {
-                message: `${destinationOffset > targetOffset ? 'Next week is full. ' : ''}Moved ${source.recipe.name ?? 'meal'} to ${destination}.`,
+                message: `${destinationOffset > targetOffset ? 'Next week is full. ' : ''}Moved ${deferMealName} to ${destination}.`,
                 moved: true,
                 sourceDate: deferSourceDate,
                 destinationDate: destination,
@@ -2238,11 +2425,11 @@ export async function setupCommonRoutes(
       if (!sourceDate || !scheduleEntries.has(sourceDate))
         sourceDate = [...scheduleEntries].find(
           ([date, entry]) =>
-            entry.recipe?.id === body.recipeId && date >= monday && date <= addDays(monday, 6)
+            dayRecipe(entry)?.id === body.recipeId && date >= monday && date <= addDays(monday, 6)
         )?.[0];
       const source = sourceDate ? scheduleEntries.get(sourceDate) : undefined;
       const changedDates: string[] = [];
-      if (sourceDate && source && source.recipe?.id === body.recipeId) {
+      if (sourceDate && source && dayRecipe(source)?.id === body.recipeId) {
         const destination = addDays(monday, body.toIndex);
         const occupied = scheduleEntries.get(destination);
         if (occupied) {
@@ -2276,7 +2463,9 @@ export async function setupCommonRoutes(
         Number(url.searchParams.get('weekOffset') ?? 0),
         readReference(url)!
       );
-      const assigned = new Set(schedule.days.map((day) => day.recipe?.id));
+      const assigned = new Set(
+        schedule.days.flatMap((day) => dayAllRecipes(day).flatMap((r) => (r.id ? [r.id] : [])))
+      );
       const likes = new Map<string, number>();
       for (const vote of liveVotes.values())
         if (vote.vote === 1) likes.set(vote.recipeId, (likes.get(vote.recipeId) ?? 0) + 1);
@@ -2349,6 +2538,211 @@ export async function setupCommonRoutes(
         );
     });
 
+    const knownMockRecipeIds = new Set<string>(
+      Object.entries(MOCK_IDS)
+        .filter(([key]) => key.startsWith('RECIPE_') && key !== 'RECIPE_IN_TRASH')
+        .map(([, value]) => value)
+    );
+    const isKnownRecipe = (recipeId: string): boolean => {
+      const updated = recipeUpdates.get(recipeId);
+      if (updated?.deletedAt) return false;
+      if (updated) return true;
+      if (browseRecipes.some((r) => r.id === recipeId && !r.deletedAt)) return true;
+      if (REALISTIC_RECIPES[recipeId]) return true;
+      return knownMockRecipeIds.has(recipeId);
+    };
+
+    await page.route('**/api/schedule/day/*/dishes/*', async (route) => {
+      const method = route.request().method();
+      if (method !== 'PUT' && method !== 'DELETE') return route.fallback();
+      const url = new URL(route.request().url());
+      const segments = url.pathname.split('/');
+      if (segments.length !== 7 || !segments[4] || !segments[6]) return route.fallback();
+      const date = segments[4] ?? '';
+      const recipeId = segments[6] ?? '';
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const validDate = (value: string) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const parsed = new Date(`${value}T00:00:00Z`);
+        return Number.isFinite(parsed.getTime()) && toDateStr(parsed) === value;
+      };
+      if (!validDate(date) || !uuidPattern.test(recipeId)) {
+        return fulfill(route, {
+          status: 400,
+          json: { message: 'Invalid date or recipeId.' },
+        });
+      }
+      const body =
+        method === 'PUT'
+          ? (route.request().postDataJSON() as {
+              occurrenceId?: unknown;
+              headline?: unknown;
+            } | null)
+          : null;
+      const occurrenceId =
+        method === 'PUT' ? body?.occurrenceId : url.searchParams.get('occurrenceId');
+      if (
+        typeof occurrenceId !== 'string' ||
+        !uuidPattern.test(occurrenceId) ||
+        (method === 'PUT' &&
+          body?.headline !== undefined &&
+          body?.headline !== null &&
+          typeof body?.headline !== 'boolean')
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: { message: 'Invalid occurrenceId or request body.' },
+        });
+      }
+
+      if (method === 'PUT' && !isKnownRecipe(recipeId)) {
+        return fulfill(route, {
+          status: 404,
+          json: { message: 'Recipe not found.' },
+        });
+      }
+
+      const entry = scheduleEntries.get(date);
+      const existingDishes: SupperDishDto[] | null =
+        entry?.plan?.kind === 'meal' &&
+        'dishes' in entry.plan &&
+        Array.isArray((entry.plan as MealPlan).dishes)
+          ? ((entry.plan as MealPlan).dishes ?? [])
+          : null;
+      const fullyPrepared =
+        Boolean(entry?.preparation) ||
+        entry?.status === 2 ||
+        (existingDishes !== null &&
+          existingDishes.length > 0 &&
+          existingDishes.every((dish: any) => Boolean(dish.preparation)));
+
+      if (
+        date < scheduleCalendar.today ||
+        !entry ||
+        !existingDishes ||
+        existingDishes.length === 0 ||
+        entry.status === 3 ||
+        entry.status === 4 ||
+        fullyPrepared ||
+        entryOccurrenceId(entry) !== occurrenceId
+      ) {
+        return fulfill(route, {
+          status: 409,
+          json: { message: 'That supper cannot be updated.' },
+        });
+      }
+
+      const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const buildDayDto = (targetDate: string, targetEntry: MockScheduleEntry) => ({
+        day: weekdayNames[new Date(`${targetDate}T00:00:00Z`).getUTCDay()] ?? 'Mon',
+        date: targetDate,
+        plan: targetEntry.plan,
+        status: targetEntry.status,
+        occurrenceId: entryOccurrenceId(targetEntry),
+        preparation: targetEntry.preparation ?? null,
+        removalToken: removalToken(targetDate, targetEntry),
+      });
+
+      let mutated = false;
+      if (method === 'PUT') {
+        const promoteToHeadline = body?.headline === true;
+        const existingIndex = existingDishes.findIndex((dish) => dish.recipe?.id === recipeId);
+        if (existingIndex >= 0) {
+          if (promoteToHeadline && existingIndex !== 0) {
+            const target = existingDishes[existingIndex]!;
+            const remaining = existingDishes.filter((_, i) => i !== existingIndex);
+            entry.plan = {
+              kind: 'meal',
+              dishes: [target, ...sortMockDishesByCourse(remaining)],
+            } as MealPlan;
+            mutated = true;
+          }
+        } else {
+          const fullRecipe = builders.recipe({
+            id: recipeId,
+            ...recipeUpdates.get(recipeId),
+          });
+          const scheduleRecipe = builders.scheduleRecipe({
+            id: recipeId,
+            name: fullRecipe.name ?? 'Planned recipe',
+            image: fullRecipe.imageUrl ?? `/api/recipes/${recipeId}/hero`,
+            description: fullRecipe.description ?? null,
+            ingredients: fullRecipe.ingredients ?? [],
+            totalTime: fullRecipe.totalTime ?? null,
+          });
+          const role = deriveMockDishRole(fullRecipe.mealTypes);
+          const newDish: SupperDishDto = { role, recipe: scheduleRecipe, preparation: null };
+          const currentHeadline = existingDishes[0]!;
+          const promoteAuto =
+            promoteToHeadline || (currentHeadline.role !== 'main' && role === 'main');
+          entry.plan = {
+            kind: 'meal',
+            dishes: promoteAuto
+              ? [newDish, ...sortMockDishesByCourse(existingDishes)]
+              : [currentHeadline, ...sortMockDishesByCourse([...existingDishes.slice(1), newDish])],
+          } as MealPlan;
+          mutated = true;
+        }
+      } else {
+        const existingIndex = existingDishes.findIndex((dish) => dish.recipe?.id === recipeId);
+        if (existingIndex < 0) {
+          return fulfill(route, {
+            status: 404,
+            json: { message: 'Dish not found on this supper.' },
+          });
+        }
+        if (existingDishes.length <= 1) {
+          return fulfill(route, {
+            status: 409,
+            json: { message: 'Cannot remove the last dish of a supper.' },
+          });
+        }
+        const remaining = existingDishes.filter((_, i) => i !== existingIndex);
+        if (existingIndex > 0) {
+          entry.plan = {
+            kind: 'meal',
+            dishes: [remaining[0]!, ...sortMockDishesByCourse(remaining.slice(1))],
+          } as MealPlan;
+        } else {
+          const nextMainIndex = remaining.findIndex((dish) => dish.role === 'main');
+          if (nextMainIndex >= 0) {
+            const headline = remaining[nextMainIndex]!;
+            const rest = remaining.filter((_, i) => i !== nextMainIndex);
+            entry.plan = {
+              kind: 'meal',
+              dishes: [headline, ...sortMockDishesByCourse(rest)],
+            } as MealPlan;
+          } else {
+            entry.plan = {
+              kind: 'meal',
+              dishes: sortMockDishesByCourse(remaining),
+            } as MealPlan;
+          }
+        }
+        mutated = true;
+      }
+
+      if (mutated) {
+        scheduleRevision++;
+        servingMock.calendarChanged([date], scheduleCalendar.referenceWeekStartDate);
+      }
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildDayDto(date, entry) },
+      });
+
+      if (mutated) {
+        await emitSchedule(
+          Math.floor(
+            (Date.parse(date) - Date.parse(scheduleCalendar.referenceWeekStartDate)) /
+              (7 * 86400000)
+          ),
+          scheduleCalendar.referenceWeekStartDate
+        );
+      }
+    });
+
     await page.route('**/api/schedule/day/*/prepare', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
       const date = new URL(route.request().url()).pathname.split('/')[4] ?? '';
@@ -2373,16 +2767,23 @@ export async function setupCommonRoutes(
           status: 409,
           json: { message: 'This supper or its quantities changed.' },
         });
-      if (
-        !entry ||
-        entry.recipe?.id !== body.recipeId ||
-        snapshot?.occurrenceId !== body.expectedOccurrenceId
-      )
+      const dishes = entry?.plan?.kind === 'meal' ? ((entry.plan as MealPlan).dishes ?? []) : [];
+      const targetDish = dishes.find((d) => d.recipe?.id === body.recipeId);
+      if (!entry || !targetDish || snapshot?.occurrenceId !== body.expectedOccurrenceId)
         return conflict();
-      const repeated = !!entry.preparation;
-      if (entry.preparation) {
+      const existingDishPrep =
+        targetDish.preparation ??
+        (entry.preparation
+          ? {
+              preparedOn: entry.preparation.preparedOn,
+              preparedAtUtc: entry.preparation.preparedAtUtc,
+            }
+          : null);
+      const alreadyPrepared = !!existingDishPrep;
+      if (existingDishPrep) {
         if (
-          entry.preparation.planToken !== body.expectedPlanToken ||
+          dishes.length <= 1 &&
+          entry.preparation &&
           entry.preparation.servingVersion !== body.expectedServingVersion
         )
           return conflict();
@@ -2390,20 +2791,25 @@ export async function setupCommonRoutes(
         const displayed = servingMock.preparationContext(date, body.recipeId);
         if (
           ![0, 1].includes(entry.status) ||
-          displayed.preparationPlanToken !== body.expectedPlanToken ||
           displayed.preparationServingVersion !== body.expectedServingVersion
         )
           return conflict();
-        entry.preparation = {
-          preparedOn: scheduleCalendar.today,
-          preparedAtUtc: scheduleCalendar.capturedAtUtc,
-          servings: displayed.targetServings,
-          originalServings: displayed.baseServings,
-          portionContext: displayed.targetServings == null ? 'original' : 'dated',
-          planToken: body.expectedPlanToken,
-          servingVersion: body.expectedServingVersion,
+        targetDish.preparation = {
+          preparedOn: scheduleCalendar.today as any,
+          preparedAtUtc: scheduleCalendar.capturedAtUtc as any,
         };
-        entry.status = 2;
+        if (dishes.every((d) => !!d.preparation)) {
+          entry.preparation = {
+            preparedOn: scheduleCalendar.today,
+            preparedAtUtc: scheduleCalendar.capturedAtUtc,
+            servings: displayed.targetServings,
+            originalServings: displayed.baseServings,
+            portionContext: displayed.targetServings == null ? 'original' : 'dated',
+            planToken: body.expectedPlanToken,
+            servingVersion: body.expectedServingVersion,
+          };
+          entry.status = 2;
+        }
         scheduleRevision++;
       }
       const lostReply = recoveryOptions.schedulePreparationReplyLost?.() ?? false;
@@ -2414,11 +2820,13 @@ export async function setupCommonRoutes(
             occurrenceId: body.expectedOccurrenceId,
             recipeId: body.recipeId,
             supperDate: date,
-            preparation: entry.preparation,
+            dishPreparation: targetDish.preparation ?? existingDishPrep,
+            alreadyPrepared,
+            preparation: entry.preparation ?? null,
           },
         },
       });
-      if (repeated || recoveryOptions.schedulePostCommitFailure?.('prepare')) return;
+      if (alreadyPrepared || recoveryOptions.schedulePostCommitFailure?.('prepare')) return;
       await emitSchedule(
         Math.floor(
           (Date.parse(date) - Date.parse(scheduleCalendar.referenceWeekStartDate)) / 604800000
@@ -2434,6 +2842,7 @@ export async function setupCommonRoutes(
         const date = new URL(route.request().url()).pathname.split('/')[4] ?? '';
         const body = route.request().postDataJSON();
         const previous = scheduleEntries.get(date);
+        const previousRecipe = dayRecipe(previous);
         if (body.replaceRecipe === true) {
           const kind = body.nonCooking?.kind;
           const raw = body.nonCooking?.customLabel;
@@ -2454,9 +2863,9 @@ export async function setupCommonRoutes(
             });
           if (previous && (previous.preparation || previous.status === 2 || previous.status === 4))
             return fulfill(route, { status: 409, json: { status: 409, message: 'Day occupied' } });
-        } else if (body.nonCooking && previous && (previous.recipe || previous.status !== 3))
+        } else if (body.nonCooking && previous && (previousRecipe || previous.status !== 3))
           return fulfill(route, { status: 409, json: { status: 409, message: 'Day occupied' } });
-        const viewedId = body.recipeId ?? previous?.recipe?.id;
+        const viewedId = body.recipeId ?? previousRecipe?.id;
         if (body.status === 2) {
           const knownRecipe = Object.entries(MOCK_IDS).some(
             ([key, id]) => key.startsWith('RECIPE_') && id === viewedId
@@ -2464,7 +2873,7 @@ export async function setupCommonRoutes(
           if (!knownRecipe)
             return fulfill(route, { status: 404, json: { message: 'Recipe not found' } });
         }
-        const mealMarkedCooked = body.status === 2 && previous?.recipe?.id === viewedId;
+        const mealMarkedCooked = body.status === 2 && previousRecipe?.id === viewedId;
         if (mealMarkedCooked && previous?.preparation)
           return fulfill(route, {
             json: { data: { message: 'Cooking status updated', mealMarkedCooked: true } },
@@ -2480,17 +2889,25 @@ export async function setupCommonRoutes(
                     : null,
               }
             : null;
-          const entry = {
+          const nextRecipe = replacingWithNonCooking ? null : previousRecipe;
+          const nextNonCooking =
+            body.status === 3 && (replacingWithNonCooking || !previousRecipe)
+              ? (normalizedNonCooking ??
+                planNonCooking(previous?.plan) ?? { kind: 'order_in', customLabel: null })
+              : null;
+          const entry: MockScheduleEntry = {
             ...(previous?.preparation && !replacingWithNonCooking
               ? { preparation: previous.preparation }
               : {}),
-            recipe: replacingWithNonCooking ? null : (previous?.recipe ?? null),
+            plan:
+              !replacingWithNonCooking && previous?.plan?.kind === 'meal'
+                ? previous.plan
+                : deriveSupperPlan({
+                    recipe: nextRecipe,
+                    status: body.status,
+                    nonCooking: nextNonCooking,
+                  }),
             status: body.status,
-            nonCooking:
-              body.status === 3 && (replacingWithNonCooking || !previous?.recipe)
-                ? (normalizedNonCooking ??
-                  previous?.nonCooking ?? { kind: 'order_in', customLabel: null })
-                : null,
           };
           if (previous && entryIds.has(previous)) entryIds.set(entry, entryIds.get(previous)!);
           scheduleEntries.set(date, entry);
@@ -2511,9 +2928,14 @@ export async function setupCommonRoutes(
             },
             {
               date,
-              recipe: entry?.recipe ?? null,
+              plan:
+                entry?.plan ??
+                deriveSupperPlan({
+                  recipe: null,
+                  status: body.status,
+                  nonCooking: null,
+                }),
               status: body.status,
-              nonCooking: entry?.nonCooking ?? null,
               occurrenceId:
                 makeSchedule(
                   0,
@@ -2787,9 +3209,7 @@ export async function setupCommonRoutes(
       members: typeof familyMembers;
       portions: ReturnType<typeof servingMock.captureSnapshot>;
       updates: Array<[string, Partial<RecipeDto>]>;
-      schedule: Array<
-        [string, { recipe: ScheduleRecipeDto | null; status: number; nonCooking?: any }]
-      >;
+      schedule: Array<[string, MockScheduleEntry]>;
       weeks: Array<[string, number]>;
       interest: Array<
         [string, { recipeId: string; week: string; count: number; selected: boolean }]
@@ -3526,10 +3946,10 @@ export async function setupCommonRoutes(
         ? week.days.find((d: any) => String(d.date) === todayText)
         : undefined;
       if (!today) return false;
-      if (today.recipe != null || today.status === 2) return false;
-      if (today.status === 3) {
-        return today.nonCooking?.kind === 'mystery';
-      }
+      syncDayPlan(today);
+      if (today.plan.kind === 'meal' || today.status === 2) return false;
+      if (today.plan.kind === 'mystery') return true;
+      if (today.plan.kind === 'notCooking') return false;
       return today.occurrenceId == null;
     };
 
@@ -3645,7 +4065,7 @@ export async function setupCommonRoutes(
 
         const scheduleJson = parseJson(scheduleRes);
         if (scheduleJson?.data) {
-          resolvedWeek0 = {
+          resolvedWeek0 = syncSchedulePlans({
             weekOffset: 0,
             revision: 0,
             ...scheduleJson.data,
@@ -3653,7 +4073,7 @@ export async function setupCommonRoutes(
               ...scheduleCalendar,
               referenceWeekStartDate: scheduleCalendar.referenceWeekStartDate,
             },
-          };
+          });
         }
 
         const sessionJson = parseJson(sessionRes);
@@ -3761,8 +4181,25 @@ export async function setupCommonRoutes(
  */
 export async function mockSseWithSlotUpdate(
   page: Page,
-  slotUpdate: { date: string; recipe: ScheduleRecipeDto | null; status: number; revision?: number }
+  slotUpdate: {
+    date: string;
+    plan?: SupperPlanDto;
+    recipe?: ScheduleRecipeDto | null;
+    status: number;
+    nonCooking?: { kind?: string | null; customLabel?: string | null } | null;
+    occurrenceId?: string | null;
+    preparation?: unknown;
+    revision?: number;
+  }
 ): Promise<void> {
+  const { recipe: legacyRecipe, nonCooking: legacyNonCooking, ...wireFields } = slotUpdate;
+  const plan =
+    slotUpdate.plan ??
+    deriveSupperPlan({
+      recipe: legacyRecipe ?? planHeadlineRecipe(slotUpdate.plan),
+      status: slotUpdate.status,
+      nonCooking: legacyNonCooking,
+    });
   await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
     await route.fulfill({
       status: 200,
@@ -3777,7 +4214,8 @@ export async function mockSseWithSlotUpdate(
         buildSseFrame('slot_updated', {
           type: 'slot_updated',
           revision: slotUpdate.revision ?? 1,
-          ...slotUpdate,
+          ...wireFields,
+          plan,
         }),
       ]),
     });
@@ -3816,10 +4254,11 @@ export async function mockSseWithWeekUpdate(
   });
 
   const triggerWeekUpdated = async () => {
-    const payloadSchedule = {
+    const payloadSchedule = syncSchedulePlans({
       ...schedule,
       revision: schedule.revision ?? 1,
-    };
+      days: schedule.days?.map((day) => syncDayPlan({ ...day })),
+    });
     await page.evaluate(
       (sched) => {
         const source = (window as unknown as Record<string, EventSource>).__sseSource;
@@ -3992,7 +4431,11 @@ export async function mockNonCookingSchedule(
   const refreshTokens = () => {
     for (const day of schedule.days ?? []) {
       if (!day.date) continue;
-      if (day.recipe || day.status !== 0 || day.nonCooking) {
+      Object.assign(day, syncDayPlan(day));
+      delete (day as any).recipe;
+      delete (day as any).nonCooking;
+      const recipe = dayRecipe(day);
+      if (recipe || day.status !== 0 || (day.plan && day.plan.kind !== 'empty')) {
         if (!occurrences.has(day.date)) occurrences.set(day.date, ++occurrenceSequence);
         day.occurrenceId ??=
           `${MOCK_IDS.SUPPER_OCCURRENCE.slice(0, -6)}${String(occurrences.get(day.date)).padStart(6, '0')}` as any;
@@ -4003,9 +4446,8 @@ export async function mockNonCookingSchedule(
               JSON.stringify({
                 occurrence: occurrences.get(day.date),
                 date: day.date,
-                recipe: day.recipe,
+                plan: day.plan,
                 status: day.status,
-                nonCooking: day.nonCooking,
               })
             )
             .digest('base64url');
@@ -4037,7 +4479,12 @@ export async function mockNonCookingSchedule(
             consensusThreshold: 2,
             preSelectedRecipes: [],
             openSlots: days.flatMap((item, dayIndex) =>
-              item.status !== 3 && !item.recipe ? [{ dayIndex }] : []
+              item.status !== 3 &&
+              !dayRecipe(item) &&
+              item.plan?.kind !== 'notCooking' &&
+              item.plan?.kind !== 'mystery'
+                ? [{ dayIndex }]
+                : []
             ),
             consensusRecipesCount: 0,
           },
@@ -4046,14 +4493,15 @@ export async function mockNonCookingSchedule(
       return;
     }
     if (url.pathname.endsWith('/validate') && method === 'POST' && day) {
-      if (day.recipe) {
+      if (dayRecipe(day)) {
         await route.fulfill({ status: 409, json: { status: 409, message: 'Day occupied' } });
         return;
       }
       const body = route.request().postDataJSON();
       day.status = body.status;
-      day.nonCooking = body.nonCooking ?? day.nonCooking ?? { kind: 'order_in', customLabel: null };
-      day.recipe = null;
+      const nextNonCooking = body.nonCooking ??
+        planNonCooking(day.plan) ?? { kind: 'order_in', customLabel: null };
+      day.plan = deriveSupperPlan({ recipe: null, status: day.status, nonCooking: nextNonCooking });
       schedule.revision = ++nonCookingRevision;
       await route.fulfill({
         json: { data: { message: 'Day validated', mealMarkedCooked: false } },
@@ -4073,8 +4521,7 @@ export async function mockNonCookingSchedule(
       day.occurrenceId = null;
       day.removalToken = null;
       day.status = 0;
-      day.recipe = null;
-      day.nonCooking = null;
+      day.plan = { kind: 'empty' };
       schedule.revision = ++nonCookingRevision;
       await route.fulfill({ status: 204 });
       return;
@@ -4099,7 +4546,13 @@ export async function mockNonCookingSchedule(
       const source = days[body.fromIndex],
         target = days[body.toIndex];
       if (source && target) {
-        for (const field of ['recipe', 'status', 'nonCooking', 'occurrenceId'] as const) {
+        Object.assign(source, syncDayPlan(source));
+        Object.assign(target, syncDayPlan(target));
+        delete (source as any).recipe;
+        delete (source as any).nonCooking;
+        delete (target as any).recipe;
+        delete (target as any).nonCooking;
+        for (const field of ['plan', 'status', 'occurrenceId'] as const) {
           const value = source[field];
           (source as any)[field] = target[field];
           (target as any)[field] = value;
@@ -4113,9 +4566,9 @@ export async function mockNonCookingSchedule(
       const body = route.request().postDataJSON();
       const target = days[body.dayIndex];
       if (target) {
-        target.recipe = builders.scheduleRecipe({ id: body.recipeId });
+        const assigned = builders.scheduleRecipe({ id: body.recipeId });
         target.status = 0;
-        target.nonCooking = null;
+        target.plan = deriveSupperPlan({ recipe: assigned, status: 0 });
         schedule.revision = ++nonCookingRevision;
       }
       await route.fulfill({
@@ -4287,7 +4740,7 @@ export async function mockSupperServings(
             dateString(day.date),
             day.status,
             day.id ?? null,
-            day.recipe?.id ?? null,
+            dayRecipe(day)?.id ?? null,
             day.preparation?.preparedAtUtc ?? null,
             day.preparation?.servings ?? null,
           ])
@@ -4318,7 +4771,7 @@ export async function mockSupperServings(
   const groceryInputVersion = (schedule: any, state: any) =>
     JSON.stringify(
       schedule.days
-        .filter((day: any) => day.recipe)
+        .filter((day: any) => dayAllRecipes(day).length > 0)
         .map((day: any) => {
           const target =
             day.status === 3
@@ -4327,10 +4780,16 @@ export async function mockSupperServings(
           return [
             String(day.date),
             day.occurrenceId,
-            day.recipe.id,
             day.status === 3 ? null : known?.basis,
             target,
-            day.recipe.id === known?.id ? knownLines(target) : null,
+            dayAllRecipes(day).map((recipe) => [
+              recipe.id,
+              recipe.id === known?.id
+                ? knownLines(target)
+                : recipe.id && recipeSource(recipe.id).contentSchemaVersion === 2
+                  ? structuredIngredientLines(recipeSource(recipe.id), target)
+                  : (recipe.ingredients ?? null),
+            ]),
           ];
         })
     );
@@ -4338,92 +4797,130 @@ export async function mockSupperServings(
     const schedule = scheduleFor(state.weekOffset, state.referenceWeekStartDate);
     const previousProjection = projected.get(state.weekStartDate);
     const known = options.knownRecipe;
-    if (previousProjection && (fail || !known))
-      schedule.groceryItems = previousProjection.groceryItems;
-    if (!fail && known) {
+    if (previousProjection && fail) schedule.groceryItems = previousProjection.groceryItems;
+    if (!fail) {
       const current = read(state.weekOffset, state.referenceWeekStartDate);
-      const occurrences = schedule.days.filter((day: any) => day.recipe?.id === known.id);
-      const quantity = occurrences.reduce(
-        (sum: number, day: any) =>
-          sum +
-          (knownLines(
-            day.status === 3
-              ? null
-              : (current.days.find((item: any) => item.date === dateString(day.date))?.servings ??
-                  null)
-          )[0]?.quantity ?? 0),
-        0
-      );
-      // The fixture's known unit is canonical; absent units share the unitless bucket.
-      const unrelated = (schedule.groceryItems ?? []).flatMap((item: any) => {
-        if (!item.recipeIds?.includes(known.id)) return [item];
-        const recipeIds = item.recipeIds.filter((id: string) => id !== known.id);
-        return recipeIds.length ? [{ ...item, recipeIds }] : [];
-      });
-      schedule.groceryItems = [
-        ...unrelated,
-        ...(occurrences.length === 0
-          ? []
-          : recipeSource(known.id).contentSchemaVersion === 2
-            ? declaredPackageGroceryRows(
-                knownLines(null).map((line, index) => ({
-                  displayName: line.name,
-                  normalizedKey: line.name,
-                  section: 'Pantry',
-                  quantity: occurrences.reduce(
-                    (sum: number, day: any) =>
-                      sum +
-                      (knownLines(
-                        day.status === 3
-                          ? null
-                          : (current.days.find((item: any) => item.date === dateString(day.date))
-                              ?.servings ?? null)
-                      )[index]?.quantity ?? 0),
-                    0
-                  ),
-                  quantityComplete: occurrences.every(
-                    (day: any) =>
-                      knownLines(
-                        day.status === 3
-                          ? null
-                          : (current.days.find((item: any) => item.date === dateString(day.date))
-                              ?.servings ?? null)
-                      )[index]?.quantity != null
-                  ),
-                  unitText: line.unitText,
-                  recipeIds: [known.id],
-                })),
-                recipeSource(known.id).ingredientLines ?? [],
-                occurrences.map((day: any) =>
-                  day.status === 3
-                    ? null
-                    : (current.days.find((item: any) => item.date === dateString(day.date))
-                        ?.servings ?? null)
-                ),
-                recipeSource(known.id).servings ?? null
-              )
-            : currentTexts.length !== 1 || currentTexts[0] !== sourceText
-              ? knownLines(null).map((line) => ({
-                  displayName: line.name,
-                  normalizedKey: line.name,
-                  section: 'Pantry',
-                  quantity: null,
-                  quantityComplete: line.status !== 'unresolved',
-                  unitText: null,
-                  recipeIds: [known.id],
-                }))
-              : [
-                  {
-                    displayName: known.ingredient,
-                    normalizedKey: known.ingredient,
+      const dayServings = (day: any) =>
+        day.status === 3
+          ? null
+          : (current.days.find((item: any) => item.date === dateString(day.date))?.servings ??
+            null);
+      if (known) {
+        const occurrences = schedule.days.filter((day: any) =>
+          dayAllRecipes(day).some((r) => r.id === known.id)
+        );
+        const quantity = occurrences.reduce(
+          (sum: number, day: any) => sum + (knownLines(dayServings(day))[0]?.quantity ?? 0),
+          0
+        );
+        // The fixture's known unit is canonical; absent units share the unitless bucket.
+        const unrelated = (schedule.groceryItems ?? []).flatMap((item: any) => {
+          if (!item.recipeIds?.includes(known.id)) return [item];
+          const recipeIds = item.recipeIds.filter((id: string) => id !== known.id);
+          return recipeIds.length ? [{ ...item, recipeIds }] : [];
+        });
+        schedule.groceryItems = [
+          ...unrelated,
+          ...(occurrences.length === 0
+            ? []
+            : recipeSource(known.id).contentSchemaVersion === 2
+              ? declaredPackageGroceryRows(
+                  knownLines(null).map((line, index) => ({
+                    displayName: line.name,
+                    normalizedKey: line.name,
                     section: 'Pantry',
-                    quantity,
-                    quantityComplete: true,
-                    unitText: known.unit,
+                    quantity: occurrences.reduce(
+                      (sum: number, day: any) =>
+                        sum + (knownLines(dayServings(day))[index]?.quantity ?? 0),
+                      0
+                    ),
+                    quantityComplete: occurrences.every(
+                      (day: any) => knownLines(dayServings(day))[index]?.quantity != null
+                    ),
+                    unitText: line.unitText,
                     recipeIds: [known.id],
-                  },
-                ]),
+                  })),
+                  recipeSource(known.id).ingredientLines ?? [],
+                  occurrences.map(dayServings),
+                  recipeSource(known.id).servings ?? null
+                )
+              : currentTexts.length !== 1 || currentTexts[0] !== sourceText
+                ? knownLines(null).map((line) => ({
+                    displayName: line.name,
+                    normalizedKey: line.name,
+                    section: 'Pantry',
+                    quantity: null,
+                    quantityComplete: line.status !== 'unresolved',
+                    unitText: null,
+                    recipeIds: [known.id],
+                  }))
+                : [
+                    {
+                      displayName: known.ingredient,
+                      normalizedKey: known.ingredient,
+                      section: 'Pantry',
+                      quantity,
+                      quantityComplete: true,
+                      unitText: known.unit,
+                      recipeIds: [known.id],
+                    },
+                  ]),
+        ];
+      }
+      const structuredIds: string[] = [
+        ...new Set(
+          (schedule.days as any[]).flatMap((day) =>
+            dayAllRecipes(day)
+              .map((r) => r.id)
+              .filter(
+                (id): id is string =>
+                  typeof id === 'string' &&
+                  id.length > 0 &&
+                  id !== known?.id &&
+                  recipeSource(id).contentSchemaVersion === 2
+              )
+          )
+        ),
       ];
+      for (const sid of structuredIds) {
+        const source = recipeSource(sid);
+        const sidOccurrences = schedule.days.filter((day: any) =>
+          dayAllRecipes(day).some((r) => r.id === sid)
+        );
+        const baseLines = structuredIngredientLines(source, null);
+        const unrelated = (schedule.groceryItems ?? []).flatMap((item: any) => {
+          if (!item.recipeIds?.includes(sid)) return [item];
+          const recipeIds = item.recipeIds.filter((id: string) => id !== sid);
+          return recipeIds.length ? [{ ...item, recipeIds }] : [];
+        });
+        schedule.groceryItems = [
+          ...unrelated,
+          ...declaredPackageGroceryRows(
+            baseLines.map((line, index) => ({
+              displayName: line.name,
+              normalizedKey: line.name,
+              section: 'Pantry',
+              quantity: sidOccurrences.reduce(
+                (sum: number, day: any) =>
+                  sum + (structuredIngredientLines(source, dayServings(day))[index]?.quantity ?? 0),
+                0
+              ),
+              quantityComplete: sidOccurrences.every(
+                (day: any) =>
+                  structuredIngredientLines(source, dayServings(day))[index]?.quantity != null
+              ),
+              unitText: line.unitText,
+              recipeIds: [sid],
+              source: 'recipe',
+              weekStartDate: state.weekStartDate,
+              demandIdentity: `fixture:${line.name}`,
+            })),
+            source.ingredientLines ?? [],
+            sidOccurrences.map(dayServings),
+            source.servings ?? null
+          ),
+        ];
+      }
     }
     state.groceryRefresh.status = fail ? 'failed' : 'current';
     if (!fail) {
@@ -4441,7 +4938,7 @@ export async function mockSupperServings(
     for (const day of schedule.days) {
       const date = dateString(day.date);
       if (
-        (!day.recipe && !day.removalToken) ||
+        (!dayRecipe(day) && !day.removalToken) ||
         day.preparation ||
         overrides.has(date) ||
         day.status === 2 ||
@@ -4493,7 +4990,7 @@ export async function mockSupperServings(
     for (const schedule of schedules.values()) {
       const reference = dateString(schedule.calendar.referenceWeekStartDate);
       calendarChanged([dateString(schedule.weekStartDate)], reference, false);
-      const current = scheduleFor(schedule.weekOffset, reference);
+      const current = syncSchedulePlans(scheduleFor(schedule.weekOffset, reference));
       if (nextRev !== undefined) current.revision = nextRev;
       decorateGrocery(current);
       await page
@@ -4606,7 +5103,7 @@ export async function mockSupperServings(
       const changedOffset = Math.round(
         (Date.parse(changedWeek) - Date.parse(referenceDefault)) / 604800000
       );
-      const schedule = scheduleFor(changedOffset, referenceDefault);
+      const schedule = syncSchedulePlans(scheduleFor(changedOffset, referenceDefault));
       if (nextRev !== undefined) schedule.revision = nextRev;
       await page
         .evaluate(
@@ -4635,13 +5132,14 @@ export async function mockSupperServings(
     for (const previous of [...schedules.values()]) {
       if (
         !previous.days.some(
-          (day: any) => day.recipe?.id === id && String(day.date) >= String(previous.calendar.today)
+          (day: any) =>
+            dayRecipe(day)?.id === id && String(day.date) >= String(previous.calendar.today)
         )
       )
         continue;
       const reference = previous.calendar.referenceWeekStartDate;
       calendarChanged([String(previous.weekStartDate)], reference);
-      const schedule = scheduleFor(previous.weekOffset, reference);
+      const schedule = syncSchedulePlans(scheduleFor(previous.weekOffset, reference));
       const nextRev = options.bumpRevision?.();
       if (nextRev !== undefined) schedule.revision = nextRev;
       const state = saved.get(String(previous.weekStartDate));
@@ -4701,10 +5199,23 @@ export async function mockSupperServings(
       )
       .digest('hex')
       .toUpperCase();
+    const matchingDish =
+      occurrence?.plan?.kind === 'meal'
+        ? occurrence.plan.dishes.find((dish: any) => dish.recipe?.id === id)
+        : null;
+    const dishPreparation =
+      matchingDish?.preparation ??
+      (occurrence?.preparation
+        ? {
+            preparedOn: occurrence.preparation.preparedOn,
+            preparedAtUtc: occurrence.preparation.preparedAtUtc,
+          }
+        : null);
     return {
       preparationPlanToken: occurrence?.removalToken ?? null,
       preparationServingVersion: version,
       preparation: occurrence?.preparation ?? null,
+      dishPreparation,
       targetServings: day.servings,
       baseServings: basisFor(id),
     };
@@ -4770,11 +5281,15 @@ export async function mockSupperServings(
     const occurrence = scheduleFor(offset, referenceDefault).days?.find(
       (item: any) => item.date === date
     );
+    const hasAssignedDish =
+      occurrence?.plan?.kind === 'meal'
+        ? occurrence.plan.dishes.some((dish: any) => dish.recipe?.id === id)
+        : dayRecipe(occurrence)?.id === id;
     if (
       context === 'assigned' &&
       (!url.searchParams.get('occurrenceId') ||
         occurrence?.occurrenceId !== url.searchParams.get('occurrenceId') ||
-        occurrence?.recipe?.id !== id)
+        !hasAssignedDish)
     )
       return route.fulfill({ status: 409, json: { message: 'That supper plan changed.' } });
     const target = context === 'assigned' && occurrence?.status === 3 ? null : day.servings;
@@ -4782,7 +5297,12 @@ export async function mockSupperServings(
       json: {
         ...(context === 'assigned'
           ? preparationContext(date, id)
-          : { preparationPlanToken: null, preparationServingVersion: null, preparation: null }),
+          : {
+              preparationPlanToken: null,
+              preparationServingVersion: null,
+              preparation: null,
+              dishPreparation: null,
+            }),
         contentRevision: recipeSource(id).contentRevision ?? 'legacy.mock',
         contextKey: JSON.stringify([
           id,

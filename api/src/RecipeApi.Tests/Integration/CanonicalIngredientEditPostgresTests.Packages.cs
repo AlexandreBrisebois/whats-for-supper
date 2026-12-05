@@ -330,7 +330,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests
             {
                 var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 var date = monday.AddDays(3); // The seed has one selected recipe occurrence in this week, on Thursday.
-                Assert.Equal(Id, (await db.CalendarEvents.SingleAsync(row => row.Date == date && row.MealSlot == 0)).RecipeId);
+                Assert.Equal(Id, (await db.CalendarEvents.Include(row => row.Dishes).SingleAsync(row => row.Date == date && row.MealSlot == 0)).HeadlineRecipeId());
                 db.SupperServings.Add(new RecipeApi.Models.SupperServing { Date = date, OverrideServings = 8 });
                 await db.SaveChangesAsync();
             }
@@ -376,7 +376,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            occurrenceId = (await db.CalendarEvents.SingleAsync(row => row.Date == date && row.MealSlot == 0 && row.RecipeId == Id)).Id;
+            occurrenceId = (await db.CalendarEvents.SingleAsync(row => row.Date == date && row.MealSlot == 0 && row.Dishes.Any(d => d.RecipeId == Id))).Id;
             var serving = await db.SupperServings.SingleOrDefaultAsync(row => row.Date == date);
             if (serving is null) db.SupperServings.Add(new RecipeApi.Models.SupperServing { Date = date, OverrideServings = target });
             else serving.OverrideServings = target;
@@ -499,6 +499,9 @@ public sealed partial class CanonicalIngredientEditPostgresTests
                 sourceUrlBefore = recipe.SourceUrl;
                 recipe.StructuredContent = JsonSerializer.Serialize(baseline, Json);
                 recipe.Ingredients = JsonSerializer.Serialize(baseline.IngredientLines.Select(StructuredRecipeContentStore.Render), Json);
+                var thursday = await db.CalendarEvents.SingleAsync(row => row.Date == monday.AddDays(3) && row.MealSlot == 0);
+                if (!await db.SupperDishes.AnyAsync(d => d.OccurrenceId == thursday.Id && d.RecipeId == Id))
+                    db.SupperDishes.Add(new RecipeApi.Models.SupperDish { OccurrenceId = thursday.Id, RecipeId = Id, Role = "main", Position = 0 });
                 db.SupperServings.Add(new RecipeApi.Models.SupperServing { Date = monday.AddDays(3), OverrideServings = 8 });
                 await db.SaveChangesAsync();
                 await services.GetRequiredService<SupperProjectionInvalidation>().EnlistRecipeAsync(Id, default);

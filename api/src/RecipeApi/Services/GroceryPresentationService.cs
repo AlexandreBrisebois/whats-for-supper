@@ -17,7 +17,7 @@ public sealed class GroceryPresentationService(RecipeDbContext db, FoodVocabular
         await using var readConnection = await DatabaseReadConnection.RetainAsync(db, ct);
         var plan = await db.WeeklyPlans.AsNoTracking().SingleOrDefaultAsync(x => x.WeekStartDate == response.WeekStartDate, ct);
         var inputs = await SupperProjectionInputs.ReadWeekAsync(db, response.WeekStartDate, calendar.Capture(clock.UtcNow).Today, ct);
-        var recipes = inputs.Select(x => x.Event.Recipe!).DistinctBy(x => x.Id).ToArray();
+        var recipes = inputs.Select(x => x.EffectiveRecipe).DistinctBy(x => x.Id).ToArray();
         var capture = await vocabulary.CapturePresentationAsync(recipes.Select(x => x.FoodMappingEvidence), ct);
         var contents = new Dictionary<Guid, StructuredRecipeContent>();
         foreach (var recipe in recipes)
@@ -47,7 +47,7 @@ public sealed class GroceryPresentationService(RecipeDbContext db, FoodVocabular
             var valid = true;
             foreach (var contributor in proof.Contributors!)
             {
-                var input = inputs.SingleOrDefault(x => x.Event.Id == contributor.OccurrenceId && x.Event.RecipeId == contributor.RecipeId);
+                var input = inputs.SingleOrDefault(x => x.Event.Id == contributor.OccurrenceId && x.EffectiveRecipeId == contributor.RecipeId);
                 var projected = input?.Lines.SingleOrDefault(x => x.SavedIngredientLineId == contributor.IngredientLineId);
                 var line = contents.GetValueOrDefault(contributor.RecipeId)?.IngredientLines.SingleOrDefault(x => x.Id == contributor.IngredientLineId);
                 if (line is null || projected?.GroceryPurchaseIdentity != contributor.PurchaseIdentity || line.Shopping.FoodId != row.FoodId)

@@ -46,16 +46,17 @@ function buildSpaghettiSchedule() {
     const d = new Date(monday);
     d.setUTCDate(monday.getUTCDate() + i);
     const dateStr = toDateStr(d);
+    const recipe =
+      dateStr === todayStr
+        ? builders.scheduleRecipe({
+            id: MOCK_IDS.RECIPE_SPAGHETTI,
+            name: 'Spaghetti with Toasted Garlic Bread',
+          })
+        : null;
     return {
       day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
       date: dateStr,
-      recipe:
-        dateStr === todayStr
-          ? builders.scheduleRecipe({
-              id: MOCK_IDS.RECIPE_SPAGHETTI,
-              name: 'Spaghetti with Toasted Garlic Bread',
-            })
-          : null,
+      plan: builders.supperPlan({ recipe, status: 0 }),
       status: 0,
       occurrenceId: dateStr === todayStr ? MOCK_IDS.SUPPER_OCCURRENCE : null,
     };
@@ -190,7 +191,7 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     });
     await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
       const connected = `event: connected\ndata: ${JSON.stringify({ type: 'connected', schedule: { weekOffset: 0, calendar: builders.deploymentCalendar() as any, weekStartDate: '2026-05-04' as any, locked: false, status: 0, days: buildSpaghettiSchedule().data.days } })}\n\n`;
-      const slotUpdated = `event: slot_updated\ndata: ${JSON.stringify({ type: 'slot_updated', date: '2026-05-04', recipe: spaghettiRecipe, status: 0, occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE })}\n\n`;
+      const slotUpdated = `event: slot_updated\ndata: ${JSON.stringify({ type: 'slot_updated', date: '2026-05-04', plan: builders.supperPlan({ recipe: spaghettiRecipe, status: 0 }), status: 0, occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE })}\n\n`;
       await route.fulfill({
         status: 200,
         contentType: 'text/event-stream',
@@ -263,10 +264,13 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
       const schedule = buildSpaghettiSchedule().data;
       const firstDay = schedule.days[0];
       if (!firstDay) throw new Error('Expected first schedule day');
-      firstDay.recipe = builders.scheduleRecipe({
-        id: MOCK_IDS.RECIPE_SPAGHETTI,
-        name: String(overrides.name || 'Spaghetti with Toasted Garlic Bread'),
-        ...(overrides.image === '' ? { image: '' } : {}),
+      firstDay.plan = builders.supperPlan({
+        recipe: builders.scheduleRecipe({
+          id: MOCK_IDS.RECIPE_SPAGHETTI,
+          name: String(overrides.name || 'Spaghetti with Toasted Garlic Bread'),
+          ...(overrides.image === '' ? { image: '' } : {}),
+        }),
+        status: 0,
       });
       await mockSseWithConnectedSchedule(page, schedule);
       await page.route('**/api/schedule?**', (route) =>

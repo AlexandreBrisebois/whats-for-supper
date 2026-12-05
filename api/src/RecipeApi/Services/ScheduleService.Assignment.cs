@@ -15,14 +15,31 @@ public partial class ScheduleService
             if (await _dbContext.CalendarEvents.AnyAsync(e => e.Date == date && e.MealSlot == 0))
                 throw new AssignmentConflictException("That supper slot changed. Review your plan before saving.");
             await EnsureWeekPlanExistsAsync(monday);
-            _dbContext.CalendarEvents.Add(new CalendarEvent
+            var assignedRecipe = await _dbContext.Recipes.SingleOrDefaultAsync(r => r.Id == recipeId);
+            var createdEvent = new CalendarEvent
             {
                 Id = Guid.NewGuid(),
                 Date = date,
                 MealSlot = 0,
-                RecipeId = recipeId,
                 Status = CalendarEventStatus.Planned,
-            });
+            };
+            _dbContext.CalendarEvents.Add(createdEvent);
+            if (assignedRecipe is not null)
+            {
+                await SupperDishes.SetSingleDishAsync(_dbContext, createdEvent, assignedRecipe, CancellationToken.None);
+            }
+            else
+            {
+                var fallbackDish = new SupperDish
+                {
+                    OccurrenceId = createdEvent.Id,
+                    RecipeId = recipeId,
+                    Role = "main",
+                    Position = 0,
+                };
+                createdEvent.Dishes.Add(fallbackDish);
+                _dbContext.SupperDishes.Add(fallbackDish);
+            }
             await _dbContext.SaveChangesAsync();
         }
         catch (Exception ex) when (IsAssignmentRace(ex))

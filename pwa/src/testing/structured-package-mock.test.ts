@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { mealPlan } from '../lib/planner/supperPlan';
 import { applyStructuredEditorPatch } from '../../e2e/structured-editor';
 import { structuredIngredientLines } from '../../e2e/cooking-step-projection';
 import { cookingStepRecipe } from '../../e2e/cooking-step-fixture';
@@ -146,7 +147,7 @@ it.each([false, true])(
     recipe.ingredients = recipe.ingredientLines.map(() => 'declared tomatoes');
     const schedule: any = builders.scheduleDays();
     const day = schedule.days[6];
-    day.recipe = { id: recipe.id };
+    day.plan = mealPlan({ id: recipe.id });
     day.occurrenceId = '10000000-0000-0000-0000-000000000024';
     const page: any = {
       route: vi.fn().mockResolvedValue(undefined),
@@ -213,7 +214,7 @@ it('retains the checked sibling purchase when an ordinary mock Save clears only 
   ];
   const schedule: any = builders.scheduleDays();
   const day = schedule.days[6];
-  day.recipe = { id: recipe.id };
+  day.plan = mealPlan({ id: recipe.id });
   day.occurrenceId = '10000000-0000-0000-0000-000000000032';
   const rowState = createGroceryRowState();
   const page: any = {

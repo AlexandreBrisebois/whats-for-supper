@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { Ban, Check, Share2, Users } from 'lucide-react';
@@ -10,8 +10,9 @@ import { SolarLoader } from '@/components/ui/SolarLoader';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import { civilDate } from '@/lib/deployment-calendar';
 import type { DetailSource } from '@/lib/planner/plannerOverlay';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { PlannerDayCard } from './PlannerDayCard';
 
@@ -41,6 +42,7 @@ interface PlannerWeekPanelProps {
   reviewDay: number | null;
   reviewFading: boolean;
   onOpenPivot: (index: number) => void;
+  onAddDish?: (index: number) => void;
   onOpenDetail: (recipeId: string, source: DetailSource | null) => void;
   dragPreview: ReturnType<typeof usePlannerDrag>['preview'];
   startDrag: ReturnType<typeof usePlannerDrag>['start'];
@@ -74,12 +76,21 @@ export function PlannerWeekPanel({
   reviewDay,
   reviewFading,
   onOpenPivot,
+  onAddDish,
   onOpenDetail,
   dragPreview,
   startDrag,
   authoritativeToday,
   showSuccess,
 }: PlannerWeekPanelProps) {
+  const [expandedDate, setExpandedDate] = useState<string | null>(null);
+  const [expandedWeekOffset, setExpandedWeekOffset] = useState(currentWeekOffset);
+  if (expandedWeekOffset !== currentWeekOffset) {
+    setExpandedWeekOffset(currentWeekOffset);
+    setExpandedDate(null);
+  }
+  const collapseExpandedDay = useCallback(() => setExpandedDate(null), []);
+
   return (
     <>
       <main
@@ -188,6 +199,7 @@ export function PlannerWeekPanel({
                     reviewDay={hasPendingResult ? null : reviewDay}
                     reviewFading={reviewFading}
                     onPivot={() => onOpenPivot(index)}
+                    onAddDish={onAddDish ? () => onAddDish(index) : undefined}
                     onViewRecipe={(recipeId) => {
                       const reference = useWeekStore.getState().calendar?.referenceWeekStartDate;
                       onOpenDetail(
@@ -216,6 +228,13 @@ export function PlannerWeekPanel({
                       civilDate(day.date) !== null &&
                       day.date! < authoritativeToday
                     }
+                    isExpanded={Boolean(day.date && expandedDate === day.date)}
+                    onToggleExpand={
+                      day.date
+                        ? () => setExpandedDate((prev) => (prev === day.date ? null : day.date!))
+                        : undefined
+                    }
+                    onCollapse={collapseExpandedDay}
                   />
                 ))}
               </div>
@@ -228,16 +247,41 @@ export function PlannerWeekPanel({
                   className="fixed z-[999] pointer-events-none rounded-2xl border-2 border-sage-700 bg-white p-4 shadow-xl text-ink-body font-bold"
                   style={{ left: dragPreview.x, top: dragPreview.y, width: dragPreview.width }}
                 >
-                  {dragPreview.snapshot[dragPreview.from]?.recipe?.name}
+                  {(() => {
+                    const fromDay = dragPreview.snapshot[dragPreview.from];
+                    const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
+                    if (fromPlan?.kind !== 'meal') return null;
+                    const headlineName = headlineDish(fromPlan)?.recipe?.name ?? null;
+                    if (!headlineName) return null;
+                    if (fromPlan.dishes.length > 1) {
+                      const extraCount = fromPlan.dishes.length - 1;
+                      return tWithVars(
+                        extraCount === 1
+                          ? 'planner.mealWithOneDish'
+                          : 'planner.mealWithOtherDishes',
+                        extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+                        { name: headlineName, count: extraCount }
+                      );
+                    }
+                    return headlineName;
+                  })()}
                   {dragPreview.target !== null && dragPreview.target !== dragPreview.from && (
                     <span
                       data-testid="planner-drop-feedback"
                       className="block mt-2 text-xs font-bold text-garden-ink"
                     >
-                      {dragPreview.snapshot[dragPreview.target]?.recipe?.id ||
-                      dragPreview.snapshot[dragPreview.target]?.status === 3
-                        ? t('planner.swapMeals', 'Swap meals')
-                        : t('planner.moveHere', 'Move here')}
+                      {(() => {
+                        const targetDay = dragPreview.snapshot[dragPreview.target];
+                        const targetPlan = targetDay
+                          ? (targetDay.plan ?? resolveDayPlan(targetDay))
+                          : null;
+                        return (targetPlan?.kind === 'meal' &&
+                          Boolean(headlineDish(targetPlan)?.recipe?.id)) ||
+                          targetPlan?.kind === 'notCooking' ||
+                          targetPlan?.kind === 'mystery'
+                          ? t('planner.swapMeals', 'Swap meals')
+                          : t('planner.moveHere', 'Move here');
+                      })()}
                     </span>
                   )}
                 </div>,

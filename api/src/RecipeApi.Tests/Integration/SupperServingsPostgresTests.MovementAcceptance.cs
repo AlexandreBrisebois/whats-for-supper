@@ -52,10 +52,10 @@ public partial class SupperServingsPostgresTests
         WithMovementAcceptance(async (app, db, client) => {
             var recipe = AcceptanceRecipe("Sunday chain"); db.Recipes.Add(recipe); db.FamilySettings.Add(AcceptanceDefault());
             var sunday = AcceptanceMonday.AddDays(6);
-            var chain = Enumerable.Range(0, 15).Select(i => new CalendarEvent { Date = sunday.AddDays(i), RecipeId = recipe.Id, VoteCount = i }).ToArray();
+            var chain = Enumerable.Range(0, 15).Select(i => new CalendarEvent { Date = sunday.AddDays(i), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), VoteCount = i }).ToArray();
             db.CalendarEvents.AddRange(chain);
-            var lunch = new CalendarEvent { Date = sunday.AddDays(2), RecipeId = recipe.Id, MealSlot = 1, VoteCount = 90 };
-            var legacySkipped = new CalendarEvent { Date = sunday.AddDays(17), RecipeId = recipe.Id, Status = CalendarEventStatus.Skipped, VoteCount = 91 };
+            var lunch = new CalendarEvent { Date = sunday.AddDays(2), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), MealSlot = 1, VoteCount = 90 };
+            var legacySkipped = new CalendarEvent { Date = sunday.AddDays(17), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Skipped, VoteCount = 91 };
             db.CalendarEvents.AddRange(lunch, legacySkipped);
             db.SupperServings.AddRange(new SupperServing { Date = sunday, OverrideServings = 6 },
                 new SupperServing { Date = sunday.AddDays(1), OverrideServings = 3 }, new SupperServing { Date = sunday.AddDays(7), OverrideServings = 5 },
@@ -93,7 +93,7 @@ public partial class SupperServingsPostgresTests
         foreach (var targetCount in new int?[] { 8, null })
             await WithMovementAcceptance(async (app, db, client) => {
                 var recipe = AcceptanceRecipe("Spillover"); db.Recipes.Add(recipe); db.FamilySettings.Add(AcceptanceDefault());
-                db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id });
+                db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
                 for (var i = 0; i < 7; i++) db.CalendarEvents.Add(new CalendarEvent { Date = AcceptanceMonday.AddDays(7 + i), Status = CalendarEventStatus.Skipped });
                 var destination = AcceptanceMonday.AddDays(14);
                 db.SupperServings.Add(new SupperServing { Date = Wednesday, OverrideServings = 6 });
@@ -103,7 +103,7 @@ public partial class SupperServingsPostgresTests
                 var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
                 Assert.True(result.GetProperty("moved").GetBoolean());
                 Assert.Equal("2026-10-26", result.GetProperty("destinationDate").GetString()); Assert.Equal(2, result.GetProperty("scheduledWeekOffset").GetInt32());
-                db.ChangeTracker.Clear(); Assert.Equal(destination, (await db.CalendarEvents.SingleAsync(x => x.RecipeId == recipe.Id)).Date);
+                db.ChangeTracker.Clear(); Assert.Equal(destination, (await db.CalendarEvents.SingleAsync(x => x.Dishes.Any(d => d.RecipeId == recipe.Id))).Date);
                 Assert.Equal(6, (await db.SupperServings.SingleAsync(x => x.Date == Wednesday)).OverrideServings);
                 var row = await db.SupperServings.SingleAsync(x => x.Date == destination); Assert.Equal(targetCount, row.OverrideServings); Assert.Equal(4, row.InheritedServings);
                 Assert.Equal(0, AcceptancePasta(await AcceptanceSchedule(client))); Assert.Equal((targetCount ?? 4) * 100, AcceptancePasta(await AcceptanceSchedule(client, 2)));
@@ -115,17 +115,17 @@ public partial class SupperServingsPostgresTests
     public Task SupperServings_MovementAcceptance_OccupiedSwapUsesBothDestinationCounts() =>
         WithMovementAcceptance(async (app, db, client) => {
             var first = AcceptanceRecipe("First"); var second = AcceptanceRecipe("Second", 100); db.Recipes.AddRange(first, second);
-            db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, RecipeId = first.Id, VoteCount = 3 }, new CalendarEvent { Date = Wednesday.AddDays(1), RecipeId = second.Id, VoteCount = 5 });
+            db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(first.Id), VoteCount = 3 }, new CalendarEvent { Date = Wednesday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(second.Id), VoteCount = 5 });
             db.SupperServings.AddRange(new SupperServing { Date = Wednesday, OverrideServings = 4 }, new SupperServing { Date = Wednesday.AddDays(1), OverrideServings = 6 });
             await db.SaveChangesAsync(); await AcceptanceRecompute(app, AcceptanceMonday); Assert.Equal(700, AcceptancePasta(await AcceptanceSchedule(client)));
             (await client.PostAsJsonAsync($"/api/schedule/move?{AcceptanceReference}", new { weekOffset = 0, recipeId = first.Id, fromIndex = 2, toIndex = 3, intent = "swap" })).EnsureSuccessStatusCode();
             db.ChangeTracker.Clear();
-            var left = await db.CalendarEvents.SingleAsync(x => x.Date == Wednesday); var right = await db.CalendarEvents.SingleAsync(x => x.Date == Wednesday.AddDays(1));
-            Assert.Equal(second.Id, left.RecipeId); Assert.Equal(5, left.VoteCount); Assert.Equal(first.Id, right.RecipeId); Assert.Equal(3, right.VoteCount);
+            var left = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Date == Wednesday); var right = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Date == Wednesday.AddDays(1));
+            Assert.Equal(second.Id, left.HeadlineRecipeId()); Assert.Equal(5, left.VoteCount); Assert.Equal(first.Id, right.HeadlineRecipeId()); Assert.Equal(3, right.VoteCount);
             Assert.Equal(new[] { 4, 6 }, await db.SupperServings.OrderBy(x => x.Date).Select(x => x.OverrideServings!.Value).ToArrayAsync());
             Assert.Equal(800, AcceptancePasta(await AcceptanceSchedule(client)));
             foreach (var (entry, amount) in new[] { (left, 200d), (right, 600d) }) {
-                var projection = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{entry.RecipeId}/ingredient-projection?supperDate={entry.Date:yyyy-MM-dd}&context=assigned&occurrenceId={entry.Id}"));
+                var projection = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{entry.HeadlineRecipeId()}/ingredient-projection?supperDate={entry.Date:yyyy-MM-dd}&context=assigned&occurrenceId={entry.Id}"));
                 Assert.Equal(amount, projection.RootElement.GetProperty("lines")[0].GetProperty("quantity").GetDouble());
             }
         });
@@ -133,7 +133,7 @@ public partial class SupperServingsPostgresTests
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public Task SupperServings_MovementAcceptance_MoveFourToSixUnchecksKnownIncreaseWithoutCountEdit() =>
         WithMovementAcceptance(async (app, db, client) => {
-            var recipe = AcceptanceRecipe("Move larger"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id });
+            var recipe = AcceptanceRecipe("Move larger"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             db.SupperServings.AddRange(new SupperServing { Date = Wednesday, OverrideServings = 4 }, new SupperServing { Date = Wednesday.AddDays(1), OverrideServings = 6 });
             await db.SaveChangesAsync(); await AcceptanceRecompute(app, AcceptanceMonday);
             await AcceptanceCheck(client);
@@ -147,21 +147,21 @@ public partial class SupperServingsPostgresTests
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public Task SupperServings_MovementAcceptance_NewAssignmentAddsSeparateScaledOccurrenceAndUnchecks() =>
         WithMovementAcceptance(async (app, db, client) => {
-            var recipe = AcceptanceRecipe("Assigned twice"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id });
+            var recipe = AcceptanceRecipe("Assigned twice"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             db.SupperServings.AddRange(new SupperServing { Date = Wednesday, OverrideServings = 4 }, new SupperServing { Date = Wednesday.AddDays(2), OverrideServings = 6 });
             await db.SaveChangesAsync(); await AcceptanceRecompute(app, AcceptanceMonday);
             await AcceptanceCheck(client);
             Assert.Equal(400, AcceptancePasta(await AcceptanceSchedule(client)));
             (await client.PostAsJsonAsync($"/api/schedule/assign?{AcceptanceReference}", new { weekOffset = 0, dayIndex = 4, recipeId = recipe.Id, requireEmpty = true })).EnsureSuccessStatusCode();
             var current = await AcceptanceSchedule(client); Assert.Equal(1000, AcceptancePasta(current)); Assert.False(GroceryTestRows.Checked(current,"pasta"));
-            db.ChangeTracker.Clear(); Assert.Equal(2, await db.CalendarEvents.CountAsync(x => x.RecipeId == recipe.Id)); Assert.Equal(new[] { 4, 6 }, await db.SupperServings.OrderBy(x => x.Date).Select(x => x.OverrideServings!.Value).ToArrayAsync());
+            db.ChangeTracker.Clear(); Assert.Equal(2, await db.CalendarEvents.CountAsync(x => x.Dishes.Any(d => d.RecipeId == recipe.Id))); Assert.Equal(new[] { 4, 6 }, await db.SupperServings.OrderBy(x => x.Date).Select(x => x.OverrideServings!.Value).ToArrayAsync());
             await AcceptanceRecompute(app, AcceptanceMonday); Assert.Equal(1000, AcceptancePasta(await AcceptanceSchedule(client)));
         });
 
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public Task SupperServings_MovementAcceptance_ConcurrentCountBatchesHaveOneWinnerWithoutPartialDefault() =>
         WithMovementAcceptance(async (app, db, client) => {
-            var recipe = AcceptanceRecipe("Batch race"); db.Recipes.Add(recipe); db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id }, new CalendarEvent { Date = Wednesday.AddDays(2), RecipeId = recipe.Id });
+            var recipe = AcceptanceRecipe("Batch race"); db.Recipes.Add(recipe); db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Date = Wednesday.AddDays(2), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             await db.SaveChangesAsync(); await AcceptanceRecompute(app, AcceptanceMonday); var before = await Read(client);
             using var other = app.CreateAuthenticatedClient();
             var responses = await Task.WhenAll(Put(client, before, 4, new[] { new { date = "2026-10-14", servings = 6 }, new { date = "2026-10-16", servings = 3 } }),
@@ -184,7 +184,7 @@ public partial class SupperServingsPostgresTests
             publisher.Setup(x => x.PublishGroceryRowsUpdatedAsync(It.IsAny<int>(), It.IsAny<GroceryMutationResult>(), It.IsAny<string?>()))
                 .Returns(async () => { if (armed && Interlocked.Increment(ref publications) == 1) { entered.TrySetResult(); await release.Task.WaitAsync(TimeSpan.FromSeconds(15)); } });
             await WithMovementAcceptance(async (app, db, client) => {
-                var recipe = AcceptanceRecipe("Ordered checks"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id });
+                var recipe = AcceptanceRecipe("Ordered checks"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
                 db.SupperServings.Add(new SupperServing { Date = Wednesday, OverrideServings = 4 }); await db.SaveChangesAsync(); await AcceptanceRecompute(app, AcceptanceMonday);
                 await AcceptanceCheck(client);
                 var extraId = Guid.NewGuid(); var extra = GroceryExtraOccurrence.Create(extraId, extraId, AcceptanceMonday, "Coffee", "coffee", "Grocery", DateTimeOffset.Parse("2026-10-12T12:00:00Z")); extra.Checked = true; db.GroceryExtraOccurrences.Add(extra); await db.SaveChangesAsync();

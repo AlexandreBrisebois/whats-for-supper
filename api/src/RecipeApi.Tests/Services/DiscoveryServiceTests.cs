@@ -54,7 +54,14 @@ public class DiscoveryServiceTests
         var member = Guid.NewGuid();
         var monday = new DateOnly(2026, 10, 12);
         ctx.DiscoveryRecipes.Add(new DiscoveryRecipe { Id = id, MealTypes = ["Supper"] });
-        ctx.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), RecipeId = id, Date = monday.AddDays(days), Status = status });
+        var eventId = Guid.NewGuid();
+        ctx.CalendarEvents.Add(new CalendarEvent
+        {
+            Id = eventId,
+            Date = monday.AddDays(days),
+            Status = status,
+            Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = id, Role = "main", Position = 0 }]
+        });
         await ctx.SaveChangesAsync();
         var service = MakeService(ctx);
         Assert.Equal(visible ? 1 : 0, (await service.GetRecipesForDiscoveryAsync(member)).Count);

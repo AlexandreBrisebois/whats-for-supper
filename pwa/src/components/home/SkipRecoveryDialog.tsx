@@ -23,7 +23,6 @@ import {
 } from '@/components/ui/PivotSheetShell';
 import { cn } from '@/lib/utils';
 import { getLocale, t, tWithVars } from '@/locales';
-import type { NonCookingPlanDto } from '@/lib/api/generated/models';
 
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import {
@@ -31,12 +30,13 @@ import {
   formatSupperPlanDate,
   nonCookingLabel,
 } from '@/lib/planner/nonCooking';
+import { headlineDish, resolveDayPlan, type NotCookingPlan } from '@/lib/planner/supperPlan';
 import { describeOriginalDisposition } from '@/lib/planner/replacementCopy';
 import type { ReplacementFeedback } from '@/lib/planner/replacementSession';
 export type { ReplacementFeedback } from '@/lib/planner/replacementSession';
 
 export type SkipRecoveryBackupIntent =
-  { kind: 'non_cooking'; nonCooking: NonCookingPlanDto } | { kind: 'pick_else' };
+  { kind: 'non_cooking'; plan: NotCookingPlan } | { kind: 'pick_else' };
 
 interface SkipRecoveryDialogProps {
   isOpen: boolean;
@@ -144,12 +144,12 @@ function SkipRecoveryDialogContent({
 
   const step2Subtitle = (() => {
     if (backupIntent?.kind === 'non_cooking') {
-      const plan = backupIntent.nonCooking;
+      const { plan } = backupIntent;
       const planText =
-        plan.kind === 'custom' && plan.customLabel
+        plan.notCooking.kind === 'custom' && plan.notCooking.customLabel
           ? getLocale() === 'fr'
-            ? `« ${plan.customLabel} »`
-            : `“${plan.customLabel}”`
+            ? `« ${plan.notCooking.customLabel} »`
+            : `“${plan.notCooking.customLabel}”`
           : nonCookingLabel(plan);
       return tWithVars(
         'planning.replacement.chooseDispositionNonCooking',
@@ -578,9 +578,19 @@ function SkipRecoveryDialogContent({
                   ? `${t('home.originalMeal', 'Original meal')} · ${sourceDate}`
                   : t('home.originalMeal', 'Original meal')
               }
-              title={
-                source?.recipe?.name || t('home.tonightRecipeTitle', "What about tonight's recipe?")
-              }
+              title={(() => {
+                const sourcePlan = source ? resolveDayPlan(source) : null;
+                const headlineName = sourcePlan ? headlineDish(sourcePlan)?.recipe.name : null;
+                if (headlineName && sourcePlan?.kind === 'meal' && sourcePlan.dishes.length > 1) {
+                  const extraCount = sourcePlan.dishes.length - 1;
+                  return tWithVars(
+                    extraCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
+                    extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+                    { name: headlineName, count: extraCount }
+                  );
+                }
+                return headlineName || t('home.tonightRecipeTitle', "What about tonight's recipe?");
+              })()}
               subtitle={step2Subtitle}
             />
 

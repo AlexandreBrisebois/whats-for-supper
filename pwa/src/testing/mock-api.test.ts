@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Page, Route } from '@playwright/test';
-import { MOCK_IDS, builders, setupCommonRoutes } from '../../e2e/mock-api';
+import {
+  MOCK_IDS,
+  builders,
+  mockNonCookingSchedule,
+  mockSseWithSlotUpdate,
+  setupCommonRoutes,
+} from '../../e2e/mock-api';
 import { fractionCookingRecipe } from '../../e2e/cooking-step-fixture';
 import { structuredRecipePatchIsValid } from '../../e2e/structured-content-input';
+import { headlineDish } from '../lib/planner/supperPlan';
 import { originalInstructions } from '../lib/recipes/instruction-draft';
 describe('finite SSE fixture completion', () => {
   async function fixture(connectedOnce: boolean) {
@@ -552,7 +559,8 @@ describe('stateful mock post-commit session notifications', () => {
         request: () => ({ method: () => 'GET', url: () => url.href }),
         fulfill: schedule,
       } as unknown as Route);
-      expect(schedule.mock.calls[0]?.[0]?.json.data.days[2].recipe.id).toBe(
+      expect(schedule.mock.calls[0]?.[0]?.json.data.days[2].plan.kind).toBe('meal');
+      expect(headlineDish(schedule.mock.calls[0]?.[0]?.json.data.days[2].plan)?.recipe.id).toBe(
         MOCK_IDS.RECIPE_CHICKEN
       );
     }
@@ -575,7 +583,10 @@ describe('stateful mock post-commit session notifications', () => {
       request: () => ({ method: () => 'GET', url: () => url.href }),
       fulfill,
     } as unknown as Route);
-    expect(fulfill.mock.calls[0]?.[0]?.json.data.days[2].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+    expect(fulfill.mock.calls[0]?.[0]?.json.data.days[2].plan.kind).toBe('meal');
+    expect(headlineDish(fulfill.mock.calls[0]?.[0]?.json.data.days[2].plan)?.recipe.id).toBe(
+      MOCK_IDS.RECIPE_CHICKEN
+    );
   });
 
   it.each([false, true])(
@@ -1523,5 +1534,242 @@ describe('retire-recipe-category mock API parity', () => {
     expect(legacyImportRes.status).toBe(201);
     expect('category' in legacyImportRes.body.data).toBe(false);
     expect(legacyImportRes.body.data.mealTypes).toEqual(['Supper']);
+  });
+});
+
+describe('unify-supper-plan-model mock-api plan emission', () => {
+  it('emits explicit plan across schedule, bootstrap, SSE connected, week_updated, and slot_updated', async () => {
+    const empty = builders.scheduleDays();
+    for (const day of empty.days) {
+      expect(day.plan).toEqual({ kind: 'empty' });
+    }
+
+    const routes: Array<{
+      pattern: Parameters<Page['route']>[0];
+      handler: (route: Route) => Promise<unknown>;
+    }> = [];
+    const evaluate = vi.fn().mockResolvedValue(undefined);
+    const page = {
+      route: vi.fn(
+        async (
+          pattern: Parameters<Page['route']>[0],
+          handler: (route: Route) => Promise<unknown>
+        ) => {
+          routes.push({ pattern, handler });
+        }
+      ),
+      evaluate,
+      context: () => ({
+        cookies: async () => [{ name: 'h_access', value: 'ok' }],
+      }),
+    };
+    await setupCommonRoutes(page as unknown as Page);
+
+    const call = async (method: string, urlString: string, body?: unknown) => {
+      const url = new URL(urlString);
+      for (let i = routes.length - 1; i >= 0; i--) {
+        const entry = routes[i]!;
+        const matches =
+          typeof entry.pattern === 'function'
+            ? entry.pattern(url)
+            : entry.pattern instanceof RegExp
+              ? entry.pattern.test(url.href)
+              : typeof entry.pattern === 'string'
+                ? new RegExp(
+                    '^' +
+                      entry.pattern
+                        .split('**')
+                        .map((part) =>
+                          part
+                            .split('*')
+                            .map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+                            .join('[^/]*')
+                        )
+                        .join('.*') +
+                      '$'
+                  ).test(url.href)
+                : false;
+        if (!matches) continue;
+        let result: any;
+        let fellBack = false;
+        await entry.handler({
+          request: () => ({
+            method: () => method,
+            url: () => url.href,
+            headers: () => ({ 'x-family-member-id': MOCK_IDS.MEMBER_ALEX }),
+            postDataJSON: () => body,
+          }),
+          fulfill: async (value: any) => {
+            result = value;
+          },
+          fallback: async () => {
+            fellBack = true;
+          },
+          continue: async () => {
+            fellBack = true;
+          },
+        } as unknown as Route);
+        if (!fellBack) {
+          return {
+            status: result?.status ?? 200,
+            json:
+              result?.json ??
+              (result?.body && result?.contentType !== 'text/event-stream'
+                ? JSON.parse(result.body)
+                : undefined),
+            body: result?.body,
+          };
+        }
+      }
+      throw new Error(`No route matched ${method} ${urlString}`);
+    };
+
+    // Assign meal on Tuesday (dayIndex 1)
+    await call('POST', 'http://localhost/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
+      weekOffset: 0,
+      dayIndex: 1,
+      recipeId: MOCK_IDS.RECIPE_CHICKEN,
+    });
+    const weekUpdatedPayload = evaluate.mock.calls.find(([, arg]) => Array.isArray(arg?.days))?.[1];
+    expect(weekUpdatedPayload.days[1].plan).toEqual({
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: expect.objectContaining({ id: MOCK_IDS.RECIPE_CHICKEN }) }],
+    });
+
+    // Save non-cooking plans on Wednesday (default) and Thursday (mystery), plus slot_updated
+    evaluate.mockClear();
+    await call('POST', 'http://localhost/api/schedule/day/2026-05-06/validate', {
+      status: 3,
+    });
+    const slotDefault = evaluate.mock.calls.find(([, arg]) => arg?.date === '2026-05-06')?.[1];
+    expect(slotDefault.plan).toEqual({
+      kind: 'notCooking',
+      notCooking: { kind: 'order_in', customLabel: null },
+    });
+
+    evaluate.mockClear();
+    await call('POST', 'http://localhost/api/schedule/day/2026-05-07/validate', {
+      status: 3,
+      nonCooking: { kind: 'mystery', customLabel: null },
+    });
+    const slotMystery = evaluate.mock.calls.find(([, arg]) => arg?.date === '2026-05-07')?.[1];
+    expect(slotMystery.plan).toEqual({ kind: 'mystery' });
+
+    // GET /api/schedule, GET /api/bootstrap, and SSE connected all emit matching plans
+    const sched = (await call('GET', 'http://localhost/api/schedule?weekOffset=0')).json.data;
+    expect(sched.days[0].plan).toEqual({ kind: 'empty' });
+    expect(sched.days[1].plan.kind).toBe('meal');
+    expect(headlineDish(sched.days[1].plan)?.recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+    expect(sched.days[2].plan).toEqual({
+      kind: 'notCooking',
+      notCooking: { kind: 'order_in', customLabel: null },
+    });
+    expect(sched.days[3].plan).toEqual({ kind: 'mystery' });
+
+    const bootstrap = (await call('GET', 'http://localhost/api/bootstrap')).json.data;
+    expect(bootstrap.currentWeek.days.map((d: any) => d.plan.kind)).toEqual([
+      'empty',
+      'meal',
+      'notCooking',
+      'mystery',
+      'empty',
+      'empty',
+      'empty',
+    ]);
+
+    const streamRes = await call('GET', 'http://localhost/api/stream');
+    const connectedJson = JSON.parse(String(streamRes.body).split('data: ')[1]!.split('\n\n')[0]!);
+    expect(connectedJson.schedule.days.map((d: any) => d.plan.kind)).toEqual([
+      'empty',
+      'meal',
+      'notCooking',
+      'mystery',
+      'empty',
+      'empty',
+      'empty',
+    ]);
+  });
+
+  it('syncs mutated schedule days in mockNonCookingSchedule and emits plan in mockSseWithSlotUpdate', async () => {
+    const routes: Array<{
+      pattern: Parameters<Page['route']>[0];
+      handler: (route: Route) => Promise<unknown>;
+    }> = [];
+    const page = {
+      route: vi.fn(
+        async (
+          pattern: Parameters<Page['route']>[0],
+          handler: (route: Route) => Promise<unknown>
+        ) => {
+          routes.push({ pattern, handler });
+        }
+      ),
+      evaluate: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const schedule = builders.scheduleDays();
+    schedule.days[0]!.status = 3;
+    schedule.days[0]!.plan = {
+      kind: 'notCooking',
+      notCooking: { kind: 'eating_out', customLabel: 'Bistro' },
+    } as any;
+    schedule.days[1]!.plan = {
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_LASAGNA }) }],
+    } as any;
+    await mockNonCookingSchedule(page as unknown as Page, schedule as any);
+
+    const scheduleHandler = routes.find(
+      (r) => typeof r.pattern === 'string' && r.pattern === '**/api/schedule**'
+    )!.handler;
+    const callSched = async (method: string, path: string, body?: unknown) => {
+      const fulfill = vi.fn();
+      await scheduleHandler({
+        request: () => ({
+          method: () => method,
+          url: () => 'http://localhost' + path,
+          postDataJSON: () => body,
+        }),
+        fulfill,
+        fallback: vi.fn(),
+      } as unknown as Route);
+      return fulfill.mock.calls[0]?.[0];
+    };
+
+    const read = (await callSched('GET', '/api/schedule')).json.data;
+    expect(read.days[0].plan).toEqual({
+      kind: 'notCooking',
+      notCooking: { kind: 'eating_out', customLabel: 'Bistro' },
+    });
+    expect(read.days[1].plan.kind).toBe('meal');
+    expect(headlineDish(read.days[1].plan)?.recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+
+    await callSched('POST', '/api/schedule/move', { fromIndex: 1, toIndex: 2 });
+    const afterMove = (await callSched('GET', '/api/schedule')).json.data;
+    expect(afterMove.days[1].plan).toEqual({ kind: 'empty' });
+    expect(afterMove.days[2].plan.kind).toBe('meal');
+    expect(headlineDish(afterMove.days[2].plan)?.recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+
+    await callSched('DELETE', `/api/schedule/day/${afterMove.days[0].date}/remove`);
+    const afterRemove = (await callSched('GET', '/api/schedule')).json.data;
+    expect(afterRemove.days[0].plan).toEqual({ kind: 'empty' });
+
+    const recipe = builders.scheduleRecipe({ id: MOCK_IDS.RECIPE_CHICKEN });
+    await mockSseWithSlotUpdate(page as unknown as Page, {
+      date: '2026-05-04',
+      plan: { kind: 'meal', dishes: [{ role: 'main', recipe }] } as any,
+      status: 0,
+    });
+    const sseHandler = routes.at(-1)!.handler;
+    const sseFulfill = vi.fn();
+    await sseHandler({ fulfill: sseFulfill } as unknown as Route);
+    const body = String(sseFulfill.mock.calls[0]?.[0]?.body);
+    const slotFrame = JSON.parse(body.split('event: slot_updated\ndata: ')[1]!.split('\n\n')[0]!);
+    expect(slotFrame.plan).toEqual({
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe }],
+    });
+    expect(slotFrame.recipe).toBeUndefined();
+    expect(slotFrame.nonCooking).toBeUndefined();
   });
 });

@@ -107,10 +107,11 @@ public sealed partial class RecipeStartupMigrator(
             await transaction.CommitAsync(ct);
         }
 
-        var eventDates = await db.CalendarEvents
+        var eventDates = await db.SupperDishes
             .AsNoTracking()
-            .Where(x => x.RecipeId != null && x.Status != CalendarEventStatus.Skipped)
-            .Select(x => x.Date)
+            .Where(x => x.Occurrence != null && x.Occurrence.Status != CalendarEventStatus.Skipped)
+            .Select(x => x.Occurrence!.Date)
+            .Distinct()
             .ToListAsync(ct);
 
         var weeksToRecompute = plans.Select(x => x.WeekStartDate)

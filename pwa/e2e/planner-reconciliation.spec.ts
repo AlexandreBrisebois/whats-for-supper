@@ -7,18 +7,20 @@ test('remote move sequence applies through the schedule stream without a local m
 }) => {
   await setupCommonRoutes(page);
   const schedule = builders.scheduleDays();
-  schedule.days = schedule.days!.map((day, index) => ({
-    ...day,
-    status: 0,
-    nonCooking: null,
-    recipe:
+  schedule.days = schedule.days!.map((day, index) => {
+    const recipe =
       index < 2
         ? builders.scheduleRecipe({
             id: index === 0 ? MOCK_IDS.RECIPE_LASAGNA : MOCK_IDS.RECIPE_TACOS,
             name: index === 0 ? 'Monday Lasagna' : 'Tuesday Tacos',
           })
-        : null,
-  }));
+        : null;
+    return {
+      ...day,
+      status: 0,
+      plan: builders.supperPlan({ recipe, status: 0 }),
+    };
+  });
   await mockNonCookingSchedule(
     page,
     schedule as unknown as Parameters<typeof mockNonCookingSchedule>[1]
@@ -45,7 +47,7 @@ test('remote move sequence applies through the schedule stream without a local m
   const remoteDay0 = remote.days?.[0];
   const remoteDay1 = remote.days?.[1];
   if (!remoteDay0 || !remoteDay1) throw new Error('Expected remote days 0 and 1');
-  [remoteDay0.recipe, remoteDay1.recipe] = [remoteDay1.recipe, remoteDay0.recipe];
+  [remoteDay0.plan, remoteDay1.plan] = [remoteDay1.plan, remoteDay0.plan];
   await page.evaluate((schedule) => {
     (window as any).__sseSource.dispatchEvent(
       new MessageEvent('week_updated', {
@@ -73,14 +75,16 @@ for (const event of ['week_updated', 'connected'] as const) {
     schedule.days = schedule.days!.map((day, index) => ({
       ...day,
       status: 0,
-      nonCooking: null,
-      recipe:
-        index === 0
-          ? builders.scheduleRecipe({
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              name: 'Last saved supper',
-            })
-          : null,
+      plan: builders.supperPlan({
+        recipe:
+          index === 0
+            ? builders.scheduleRecipe({
+                id: MOCK_IDS.RECIPE_LASAGNA,
+                name: 'Last saved supper',
+              })
+            : null,
+        status: 0,
+      }),
     }));
     await mockNonCookingSchedule(
       page,
@@ -105,7 +109,9 @@ for (const event of ['week_updated', 'connected'] as const) {
       if (!removed.ok) throw new Error('Mock removal failed');
       return (await (await fetch('/api/schedule?weekOffset=0')).json()).data;
     }, firstDate);
-    expect(empty.days.every((day: { recipe: unknown }) => !day.recipe)).toBe(true);
+    expect(
+      empty.days.every((day: { plan?: { kind?: string } }) => day.plan?.kind === 'empty')
+    ).toBe(true);
     await expect(monday).toContainText('Last saved supper');
 
     await page.evaluate(
@@ -125,7 +131,9 @@ for (const event of ['week_updated', 'connected'] as const) {
     const persisted = await page.evaluate(
       async () => (await (await fetch('/api/schedule?weekOffset=0')).json()).data
     );
-    expect(persisted.days.every((day: { recipe: unknown }) => !day.recipe)).toBe(true);
+    expect(
+      persisted.days.every((day: { plan?: { kind?: string } }) => day.plan?.kind === 'empty')
+    ).toBe(true);
   });
 }
 
@@ -133,11 +141,8 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
   test(`delayed movement reconciliation preserves ${scenario}`, async ({ page, baseURL }) => {
     await setupCommonRoutes(page);
     const schedule = builders.scheduleDays();
-    schedule.days = schedule.days!.map((day, i) => ({
-      ...day,
-      status: 0,
-      nonCooking: null,
-      recipe:
+    schedule.days = schedule.days!.map((day, i) => {
+      const recipe =
         i < 4
           ? builders.scheduleRecipe({
               id: [
@@ -148,8 +153,13 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
               ][i],
               name: ['First supper', 'Second supper', 'Third supper', 'Fourth supper'][i],
             })
-          : null,
-    }));
+          : null;
+      return {
+        ...day,
+        status: 0,
+        plan: builders.supperPlan({ recipe, status: 0 }),
+      };
+    });
     await mockNonCookingSchedule(
       page,
       schedule as unknown as Parameters<typeof mockNonCookingSchedule>[1]
@@ -268,9 +278,12 @@ for (const scenario of ['pending batch', 'later remote event', 'out-of-order rea
       remote.revision = (schedule.revision ?? 0) + 2;
       const remoteDay4 = remote.days?.[4];
       if (!remoteDay4) throw new Error('Expected remote day 4');
-      remoteDay4.recipe = builders.scheduleRecipe({
-        id: MOCK_IDS.RECIPE_LASAGNA,
-        name: 'Remote family supper',
+      remoteDay4.plan = builders.supperPlan({
+        recipe: builders.scheduleRecipe({
+          id: MOCK_IDS.RECIPE_LASAGNA,
+          name: 'Remote family supper',
+        }),
+        status: 0,
       });
       await page.evaluate(
         (schedule) =>
@@ -300,11 +313,8 @@ for (const refreshFails of [false, true]) {
   }) => {
     await setupCommonRoutes(page);
     const schedule = builders.scheduleDays();
-    schedule.days = schedule.days!.map((day, i) => ({
-      ...day,
-      status: 0,
-      nonCooking: null,
-      recipe:
+    schedule.days = schedule.days!.map((day, i) => {
+      const recipe =
         i < 4
           ? builders.scheduleRecipe({
               id: [
@@ -315,8 +325,13 @@ for (const refreshFails of [false, true]) {
               ][i],
               name: ['First supper', 'Second supper', 'Third supper', 'Fourth supper'][i],
             })
-          : null,
-    }));
+          : null;
+      return {
+        ...day,
+        status: 0,
+        plan: builders.supperPlan({ recipe, status: 0 }),
+      };
+    });
     await mockNonCookingSchedule(
       page,
       schedule as unknown as Parameters<typeof mockNonCookingSchedule>[1]
@@ -389,7 +404,7 @@ for (const refreshFails of [false, true]) {
     const day2 = schedule.days?.[2];
     const day3 = schedule.days?.[3];
     if (!day2 || !day3) throw new Error('Expected schedule days 2 and 3');
-    [day2.recipe, day3.recipe] = [day3.recipe, day2.recipe];
+    [day2.plan, day3.plan] = [day3.plan, day2.plan];
     const [move0, move1] = moves;
     if (!move0 || !move1) throw new Error('Expected 2 move routes');
     await move1.fulfill({ json: { data: schedule } });

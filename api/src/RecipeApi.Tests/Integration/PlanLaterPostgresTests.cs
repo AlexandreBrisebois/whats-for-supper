@@ -76,8 +76,8 @@ public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("onions", null, null)])
         };
         db.Recipes.AddRange(source, target);
-        db.CalendarEvents.AddRange(new CalendarEvent { Date = new(2026, 10, 12), RecipeId = source.Id },
-            new CalendarEvent { Date = new(2026, 10, 19), RecipeId = target.Id });
+        db.CalendarEvents.AddRange(new CalendarEvent { Date = new(2026, 10, 12), Dishes = SupperDishTestHelpers.SingleDish(source.Id) },
+            new CalendarEvent { Date = new(2026, 10, 19), Dishes = SupperDishTestHelpers.SingleDish(target.Id) });
         await db.SaveChangesAsync();
         var manager = app.Services.GetRequiredService<SseConnectionManager>();
         using var first = new MemoryStream();
@@ -107,7 +107,7 @@ public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper
                     Assert.Empty(schedules[0].GetProperty("groceryItems").EnumerateArray());
                     Assert.Equal(new[] { "carrots", "onions" }, schedules[1].GetProperty("groceryItems").EnumerateArray().Select(x => x.GetProperty("displayName").GetString()).Order());
                     Assert.Contains(schedules[1].GetProperty("days").EnumerateArray(), x =>
-                        x.GetProperty("date").GetString() == "2026-10-20" && x.GetProperty("recipe").GetProperty("id").GetGuid() == source.Id);
+                        x.GetProperty("date").GetString() == "2026-10-20" && x.GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid() == source.Id);
                 }
                 finally { foreach (var frame in frames) frame.Dispose(); }
             }
@@ -116,7 +116,7 @@ public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper
             Assert.Empty(sourceRead.RootElement.GetProperty("data").GetProperty("groceryItems").EnumerateArray());
             Assert.Equal(2, targetRead.RootElement.GetProperty("data").GetProperty("groceryItems").GetArrayLength());
             db.ChangeTracker.Clear();
-            Assert.Equal(new DateOnly(2026, 10, 20), (await db.CalendarEvents.SingleAsync(x => x.RecipeId == source.Id)).Date);
+            Assert.Equal(new DateOnly(2026, 10, 20), (await db.CalendarEvents.SingleAsync(x => x.Dishes.Any(d => d.RecipeId == source.Id))).Date);
         }
         finally { manager.RemoveConnection(firstId); manager.RemoveConnection(secondId); }
     }

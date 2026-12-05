@@ -4,9 +4,12 @@ import { DateOnly } from '@microsoft/kiota-abstractions';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
 import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
+import { upsertSupperDish } from '@/lib/api/planner';
+import { decideOccupiedMealPlanning, mealIncludesRecipe } from '@/components/recipes/addOrReplace';
+import { headlineDish, mealPlan, notCookingPlan } from '@/lib/planner/supperPlan';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
-import type { NonCookingPlanDto, ScheduleRecipeDto } from '@/lib/api/generated/models/index';
+import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import type { SkipRecoveryBackupIntent } from '@/components/home/SkipRecoveryDialog';
 import { executeRecoveryDisposition, runPlannedSearchNavigation } from './recoveryMutations';
 import type { QuickFindSelection, RecoveryAction, RecoveryFlowState } from './types';
@@ -58,7 +61,7 @@ export function useTonightRecoveryFlow({
         const context = state.calendarIsFresh() ? state.calendar! : await state.ensureCalendar();
         tomorrowSourceRef.current = null;
         const today = selectTodayState(useWeekStore.getState());
-        const capturedRecipe = today.currentRecipe;
+        const capturedRecipe = headlineDish(today.plan)?.recipe ?? null;
         replacement.resetForOpening(kind, context, capturedRecipe);
         setActionContext(context);
         setActionRecipe(capturedRecipe);
@@ -145,18 +148,20 @@ export function useTonightRecoveryFlow({
         if (!todayDate) return;
 
         if (action === 'order_in' || action === 'eating_out') {
-          const selectedPlan: NonCookingPlanDto = { kind: action, customLabel: null };
+          const selectedPlan = notCookingPlan({ kind: action, customLabel: null });
           if (!actionRecipe) {
             if (action === 'order_in') {
               markOrderedIn(context);
-              useWeekStore.getState().applySlotUpdate({ date: todayStr, recipe: null, status: 3 });
+              useWeekStore
+                .getState()
+                .applySlotUpdate({ date: todayStr, plan: selectedPlan, status: 3 });
             }
             return;
           }
           setRecoveryFlow({
             kind: 'step2',
             intent: 'non_cooking',
-            nonCooking: selectedPlan,
+            plan: selectedPlan,
             pendingRecipe: actionRecipe,
           });
         } else if (action === 'pick_else') {
@@ -212,6 +217,68 @@ export function useTonightRecoveryFlow({
         image: recipe.image ?? '',
       };
       if (quickFindIntent === 'pick_else') {
+        const state = useWeekStore.getState();
+        const today = selectTodayState(state);
+        const todayDate = actionContext?.today ?? state.calendar?.today ?? '';
+        const todayDay = state.schedule?.find((d) => String(d.date) === todayDate);
+        const occurrenceId = todayDay?.occurrenceId ? String(todayDay.occurrenceId) : null;
+        if (today.plan.kind === 'meal' && todayDate) {
+          if (mealIncludesRecipe(today.plan, selectedRecipe.id)) {
+            setRecoveryFlow({
+              kind: 'add_or_replace',
+              state: {
+                date: todayDate,
+                occurrenceId,
+                plan: today.plan,
+                recipe: selectedRecipe,
+                primary: 'add',
+                alreadyInMeal: true,
+              },
+            });
+            return;
+          }
+          const decision = decideOccupiedMealPlanning({
+            slot: {
+              date: todayDate,
+              status: today.status,
+              isPast: false,
+              preparation: todayDay?.preparation ?? null,
+              plan: today.plan,
+            },
+            recipeId: selectedRecipe.id,
+            mealTypes: recipe.mealTypes ?? null,
+            origin: 'plannerPick',
+            today: todayDate,
+          });
+          if (decision.kind === 'alreadyInMeal') {
+            setRecoveryFlow({
+              kind: 'add_or_replace',
+              state: {
+                date: todayDate,
+                occurrenceId,
+                plan: today.plan,
+                recipe: selectedRecipe,
+                primary: 'add',
+                alreadyInMeal: true,
+              },
+            });
+            return;
+          }
+          if (decision.kind === 'choose') {
+            setRecoveryFlow({
+              kind: 'add_or_replace',
+              state: {
+                date: todayDate,
+                occurrenceId,
+                plan: today.plan,
+                recipe: selectedRecipe,
+                primary: decision.primary,
+                alreadyInMeal: false,
+              },
+            });
+            return;
+          }
+        }
         setRecoveryFlow({
           kind: 'step2',
           intent: 'pick_else',
@@ -223,6 +290,70 @@ export function useTonightRecoveryFlow({
     },
     [actionContext, assignRecipe, recoveryFlow]
   );
+
+  const handleConfirmAddDish = useCallback(async () => {
+    if (recoveryFlow.kind !== 'add_or_replace') return;
+    const current = recoveryFlow.state;
+    if (current.alreadyInMeal || current.submitting) return;
+    if (!current.occurrenceId) {
+      setRecoveryFlow({
+        kind: 'add_or_replace',
+        state: {
+          ...current,
+          error: t(
+            'recipes.addDishFailed',
+            'Could not add this dish. Review the selected day in Planner.'
+          ),
+        },
+      });
+      return;
+    }
+    setRecoveryFlow({
+      kind: 'add_or_replace',
+      state: { ...current, submitting: true, error: null },
+    });
+    try {
+      await upsertSupperDish(current.date, current.recipe.id, {
+        occurrenceId: current.occurrenceId,
+      });
+      await sync();
+      setRecoveryFlow({ kind: 'closed' });
+    } catch {
+      setRecoveryFlow({
+        kind: 'add_or_replace',
+        state: {
+          ...current,
+          submitting: false,
+          error: t(
+            'recipes.addDishFailed',
+            'Could not add this dish. Review the selected day in Planner.'
+          ),
+        },
+      });
+    }
+  }, [recoveryFlow, sync]);
+
+  const handleConfirmReplaceMeal = useCallback(() => {
+    if (recoveryFlow.kind !== 'add_or_replace') return;
+    const current = recoveryFlow.state;
+    if (current.alreadyInMeal || current.submitting) return;
+    setRecoveryFlow({
+      kind: 'step2',
+      intent: 'pick_else',
+      pendingRecipe: current.recipe,
+    });
+  }, [recoveryFlow]);
+
+  const handleOpenAddOrReplaceDay = useCallback(() => {
+    setRecoveryFlow({ kind: 'closed' });
+    if (!actionContext) {
+      router.push('/planner');
+      return;
+    }
+    router.push(
+      `/planner?dayIndex=${calendarDayIndex(actionContext)}&weekOffset=0&referenceWeekStartDate=${actionContext.referenceWeekStartDate}`
+    );
+  }, [actionContext, router]);
 
   const handleBack = useCallback(() => {
     if (!replacement.hasStartedReplacement() && !recoverySubmissionRef.current) {
@@ -236,7 +367,7 @@ export function useTonightRecoveryFlow({
       setRecoveryFlow({
         kind: 'step2',
         intent: 'non_cooking',
-        nonCooking: { kind: 'custom', customLabel },
+        plan: notCookingPlan({ kind: 'custom', customLabel }),
         pendingRecipe: actionRecipe,
       });
     },
@@ -246,7 +377,7 @@ export function useTonightRecoveryFlow({
   const backupIntent: SkipRecoveryBackupIntent | null =
     recoveryFlow.kind === 'step2'
       ? recoveryFlow.intent === 'non_cooking'
-        ? { kind: 'non_cooking', nonCooking: recoveryFlow.nonCooking }
+        ? { kind: 'non_cooking', plan: recoveryFlow.plan }
         : { kind: 'pick_else' }
       : null;
 
@@ -257,6 +388,7 @@ export function useTonightRecoveryFlow({
           dayIndex: calendarDayIndex(actionContext),
           date: actionContext.today,
           referenceWeekStartDate: actionContext.referenceWeekStartDate,
+          plan: mealPlan(actionRecipe),
           recipe: actionRecipe,
         }
       : undefined;
@@ -269,6 +401,7 @@ export function useTonightRecoveryFlow({
   return {
     showRecovery: recoveryFlow.kind === 'step1' || recoveryFlow.kind === 'step2',
     showQuickFind: recoveryFlow.kind === 'quick_find',
+    addOrReplaceState: recoveryFlow.kind === 'add_or_replace' ? recoveryFlow.state : null,
     recoveryStep: (recoveryFlow.kind === 'step2' ? 2 : 1) as 1 | 2,
     recoveryPending,
     backupIntent,
@@ -292,6 +425,10 @@ export function useTonightRecoveryFlow({
     onAction: handleRecoveryAction,
     onCloseQuickFind: closeRecoveryFlow,
     onSelectQuickFind: handleQuickFindSelect,
+    onConfirmAddDish: handleConfirmAddDish,
+    onConfirmReplaceMeal: handleConfirmReplaceMeal,
+    onOpenAddOrReplaceDay: handleOpenAddOrReplaceDay,
+    onCloseAddOrReplace: closeRecoveryFlow,
     onCloseDayChooser: replacement.closeDayChooser,
     onSelectDayChooserSlot: replacement.selectDayChooserSlot,
   };

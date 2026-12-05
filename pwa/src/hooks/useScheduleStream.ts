@@ -125,16 +125,19 @@ export function useScheduleStream() {
     // applySlotUpdate reconciles both pinnedCurrentWeek and displayed schedule.
     source.addEventListener('slot_updated', (e: MessageEvent) => {
       console.log('[SSE] Received "slot_updated" event');
-      const { date, recipe, status, nonCooking, occurrenceId, preparation, revision } = JSON.parse(
-        e.data
-      );
+      const { date, plan, status, occurrenceId, preparation, revision } = JSON.parse(e.data);
       if (!civilDate(date)) {
         void useWeekStore.getState().syncToday();
         return;
       }
-      useWeekStore
-        .getState()
-        .applySlotUpdate({ date, recipe, status, nonCooking, occurrenceId, preparation, revision });
+      useWeekStore.getState().applySlotUpdate({
+        date,
+        ...(plan !== undefined ? { plan } : {}),
+        status,
+        occurrenceId,
+        preparation,
+        revision,
+      });
       useSearchPromotionStore.getState().invalidate();
     });
 

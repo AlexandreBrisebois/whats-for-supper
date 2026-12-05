@@ -45,8 +45,18 @@ public sealed class IngredientProjectionService(RecipeDbContext db, SupperServin
         var recipe = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == recipeId, ct)
             ?? throw new KeyNotFoundException("Recipe not found.");
         var occurrence = context == "assigned"
-            ? await db.CalendarEvents.AsNoTracking().SingleOrDefaultAsync(x => x.Id == occurrenceId && x.Date == date && x.MealSlot == 0 && x.RecipeId == recipeId, ct) : null;
+            ? await db.CalendarEvents.AsNoTracking()
+                .Include(x => x.Dishes)
+                .SingleOrDefaultAsync(
+                    x => x.Id == occurrenceId && x.Date == date && x.MealSlot == 0
+                        && x.Dishes.Any(d => d.RecipeId == recipeId),
+                    ct)
+            : null;
         if (context == "assigned" && occurrence is null) throw new IngredientProjectionConflictException();
+        var dish = occurrence?.Dishes.SingleOrDefault(d => d.RecipeId == recipeId);
+        DishPreparationDto? dishPreparation = dish is { PreparedOn: { } dOn, PreparedAtUtc: { } dAt }
+            ? new DishPreparationDto(dOn, dAt)
+            : null;
         var monday = DeploymentCalendar.Monday(date);
         var state = await servings.ReadAsync(0, monday, ct);
         var day = state.Days.Single(x => x.Date == date);
@@ -67,9 +77,10 @@ public sealed class IngredientProjectionService(RecipeDbContext db, SupperServin
             TargetServings = target,
             Factor = recipe.Servings is > 0 && target is not null ? (double)target / recipe.Servings : null,
             ServingVersion = state.Version,
-            PreparationPlanToken = occurrence is null ? null : ScheduleService.PlanToken(occurrence),
+            PreparationPlanToken = occurrence is null ? null : ScheduleService.PreparationPlanToken(occurrence),
             PreparationServingVersion = occurrence is null ? null : version,
             Preparation = ScheduleService.Preparation(occurrence),
+            DishPreparation = dishPreparation,
             Version = version,
             Editable = day.Editable,
             Status = status,

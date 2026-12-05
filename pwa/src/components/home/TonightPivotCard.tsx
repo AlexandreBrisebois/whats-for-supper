@@ -3,7 +3,8 @@
 import { ShoppingBag, Sparkles, Utensils, UtensilsCrossed, Search, Star } from 'lucide-react';
 import { NonCookingIcon } from '../planner/NonCookingIcon';
 import { NonCookingVignette } from './NonCookingVignette';
-import type { NonCookingPlanDto } from '@/lib/api/generated/models';
+import { nonCookingLabel } from '@/lib/planner/nonCooking';
+import type { SupperPlan } from '@/lib/planner/supperPlan';
 import { TonightCardBase } from './TonightMenuCard';
 import { TonightRecipeImage } from './TonightRecipeImage';
 import { t } from '@/locales';
@@ -19,8 +20,7 @@ interface TonightPivotCardProps {
   onConfirmGoto: () => void;
   onDiscover: () => void;
   onOrderIn: () => void;
-  nonCookingLabel?: string | null;
-  nonCookingKind?: NonCookingPlanDto['kind'] | null;
+  plan?: SupperPlan | null;
 }
 
 export function TonightPivotCard({
@@ -33,24 +33,29 @@ export function TonightPivotCard({
   onConfirmGoto,
   onDiscover,
   onOrderIn,
-  nonCookingLabel,
-  nonCookingKind,
+  plan,
 }: TonightPivotCardProps) {
+  const isMystery = plan?.kind === 'mystery';
+  const hasPlanDetails = plan?.kind === 'mystery' || plan?.kind === 'notCooking';
+  const planLabel = hasPlanDetails ? nonCookingLabel(plan) : null;
+  const iconKind =
+    plan?.kind === 'notCooking' ? plan.notCooking.kind : isMystery ? ('mystery' as const) : null;
+
   // A GOTO is only actionable when it exists AND is ready.
   // Saved Mystery context does not change the existing GOTO eligibility rules.
   const hasGoto = gotoRecipeId != null;
-  const showGotoHelper = hasCheckedActive && !hasGoto && !nonCookingLabel;
-  const showGoto = !nonCookingLabel || nonCookingKind === 'mystery';
+  const showGotoHelper = hasCheckedActive && !hasGoto && !hasPlanDetails;
+  const showGoto = !hasPlanDetails || isMystery;
   const gotoReady = showGoto && hasGoto && gotoStatus === 'ready';
   const gotoPending = showGoto && hasGoto && gotoStatus === 'pending';
   const isFetching = showGoto && hasGoto && gotoStatus === null;
-  const mysteryWithoutProposal = nonCookingKind === 'mystery' && !!nonCookingLabel && !gotoReady;
-  const mysteryProposal = nonCookingKind === 'mystery' && !!nonCookingLabel && gotoReady;
+  const mysteryWithoutProposal = isMystery && !gotoReady;
+  const mysteryProposal = isMystery && gotoReady;
 
   // If we have an explicit image URL, use it.
   // Otherwise, if the recipe is ready, use the standard hero endpoint.
   const imageUrl =
-    (!nonCookingLabel || mysteryProposal) && gotoReady
+    (!hasPlanDetails || mysteryProposal) && gotoReady
       ? gotoImageUrl || `/api/recipes/${gotoRecipeId}/hero`
       : null;
 
@@ -68,8 +73,8 @@ export function TonightPivotCard({
             className="font-heading text-base font-medium text-ink-muted"
           >
             {mysteryProposal
-              ? nonCookingLabel
-              : nonCookingLabel
+              ? planLabel
+              : hasPlanDetails
                 ? t('home.tonight', 'Tonight')
                 : t('home.nothingPlannedTonight', 'Nothing planned for tonight')}
           </h2>
@@ -106,8 +111,8 @@ export function TonightPivotCard({
               alt={gotoDescription ?? t('cook.untitledRecipe', 'Untitled recipe')}
               className="aspect-[5/4]"
               fallback={
-                nonCookingLabel ? (
-                  <NonCookingIcon kind={nonCookingKind} size={28} className="text-garden-ink" />
+                hasPlanDetails ? (
+                  <NonCookingIcon kind={iconKind} size={28} className="text-garden-ink" />
                 ) : (
                   <Utensils size={28} />
                 )
@@ -118,24 +123,22 @@ export function TonightPivotCard({
 
         {/* Body */}
         <div className="flex flex-col gap-2 px-1 mb-5">
-          {mysteryProposal ? null : nonCookingLabel && nonCookingKind === 'mystery' ? (
+          {mysteryProposal ? null : isMystery ? (
             <h3
               data-testid="today-non-cooking-label"
               className="font-heading text-3xl font-black leading-snug text-ink-body"
             >
-              {nonCookingLabel}
+              {planLabel}
             </h3>
-          ) : nonCookingLabel ? (
+          ) : hasPlanDetails ? (
             <details>
               <summary
                 data-testid="today-non-cooking-label"
                 className="cursor-pointer font-heading text-3xl font-black text-ink-body"
               >
-                {nonCookingLabel}
+                {planLabel}
               </summary>
-              <p className="mt-3 whitespace-pre-wrap break-words text-ink-body">
-                {nonCookingLabel}
-              </p>
+              <p className="mt-3 whitespace-pre-wrap break-words text-ink-body">{planLabel}</p>
             </details>
           ) : null}
           {mysteryWithoutProposal && !hasGoto && (
@@ -194,7 +197,7 @@ export function TonightPivotCard({
             >
               <Search size={16} aria-hidden="true" className="shrink-0" />
               <span className="min-w-0 [overflow-wrap:anywhere]">
-                {nonCookingLabel ? t('home.quickFind', 'Suggestions') : t('home.search', 'Search')}
+                {hasPlanDetails ? t('home.quickFind', 'Suggestions') : t('home.search', 'Search')}
               </span>
             </button>
             <button

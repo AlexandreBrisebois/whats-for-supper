@@ -33,8 +33,8 @@ public partial class TonightReplacementPostgresTests(ITestOutputHelper output)
             var beforeRetry = await Snapshot(db);
             Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(AssignUrl, Assignment())).StatusCode);
             Assert.Equal(beforeRetry, await Snapshot(db));
-            Assert.Equal(Replacement, (await db.CalendarEvents.SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0)).RecipeId);
-            Assert.Equal(Original, (await db.CalendarEvents.SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday.AddDays(1) && e.MealSlot == 0)).RecipeId);
+            Assert.Equal(Replacement, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0)).HeadlineRecipeId());
+            Assert.Equal(Original, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday.AddDays(1) && e.MealSlot == 0)).HeadlineRecipeId());
         });
     }
 
@@ -68,14 +68,14 @@ public partial class TonightReplacementPostgresTests(ITestOutputHelper output)
             foreach (var index in new[] { -1, 7, int.MaxValue })
                 Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(AssignUrl, Assignment(index))).StatusCode);
             Assert.Equal(before, await Snapshot(db));
-            db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 5), MealSlot = 1, RecipeId = Original, VoteCount = 99 });
+            db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 5), MealSlot = 1, Dishes = SupperDishTestHelpers.SingleDish(Original), VoteCount = 99 });
             await db.SaveChangesAsync();
             (await client.PostAsJsonAsync(AssignUrl, Assignment(0))).EnsureSuccessStatusCode();
             db.ChangeTracker.Clear();
-            var slots = await db.CalendarEvents.Where(e => e.Date == new DateOnly(2026, 10, 5)).OrderBy(e => e.MealSlot).ToListAsync();
+            var slots = await db.CalendarEvents.Include(e => e.Dishes).Where(e => e.Date == new DateOnly(2026, 10, 5)).OrderBy(e => e.MealSlot).ToListAsync();
             Assert.Equal(2, slots.Count);
-            Assert.Equal(Replacement, slots[0].RecipeId);
-            Assert.Equal(Original, slots[1].RecipeId);
+            Assert.Equal(Replacement, slots[0].HeadlineRecipeId());
+            Assert.Equal(Original, slots[1].HeadlineRecipeId());
             Assert.Equal(99, slots[1].VoteCount);
         });
     }
@@ -91,9 +91,9 @@ public partial class TonightReplacementPostgresTests(ITestOutputHelper output)
             using var client = factory.CreateAuthenticatedClient();
             foreach (var status in Enum.GetValues<CalendarEventStatus>()) {
                 db.ChangeTracker.Clear();
-                var source = await db.CalendarEvents.SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0);
+                var source = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0);
                 source.Status = status;
-                source.RecipeId = status == CalendarEventStatus.Skipped ? null : Replacement;
+                SupperDishTestHelpers.SetSingleDish(db, source, status == CalendarEventStatus.Skipped ? null : Replacement);
                 source.NonCookingKind = status == CalendarEventStatus.Skipped ? "order_in" : null;
                 await db.SaveChangesAsync();
                 var before = await Snapshot(db);
@@ -113,7 +113,7 @@ public partial class TonightReplacementPostgresTests(ITestOutputHelper output)
     {
         db.ChangeTracker.Clear();
         return JsonSerializer.Serialize(new {
-            Events = await db.CalendarEvents.AsNoTracking().OrderBy(e => e.Id).Select(e => new { e.Id, e.Date, e.RecipeId, e.Status, e.MealSlot, e.VoteCount, e.CandidateIds, e.NonCookingKind, e.NonCookingLabel }).ToListAsync(),
+            Events = await db.CalendarEvents.AsNoTracking().OrderBy(e => e.Id).Select(e => new { e.Id, e.Date, Dishes = e.Dishes.OrderBy(d => d.Position).Select(d => new { d.RecipeId, d.Role, d.Position }).ToList(), e.Status, e.MealSlot, e.VoteCount, e.CandidateIds, e.NonCookingKind, e.NonCookingLabel }).ToListAsync(),
             Plans = await db.WeeklyPlans.AsNoTracking().OrderBy(e => e.Id).ToListAsync(),
         });
     }

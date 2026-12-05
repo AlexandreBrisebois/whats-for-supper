@@ -2199,14 +2199,20 @@ for (const appLocale of ['en', 'fr'] as const) {
         if (!configured) {
           // Original/unavailable quantities require an honestly empty persisted roster now.
           // Retain the existing identity cookie, as a client can after the last member is deleted.
-          const membersLeft = await page.evaluate(async () => {
-            const members = (await (await fetch('/api/family')).json()).data;
-            for (const member of members) {
+          const membersLeft = await page.evaluate(async (selectedId) => {
+            const members = (await (await fetch('/api/family')).json()).data as Array<{
+              id: string;
+            }>;
+            const ordered = [
+              ...members.filter((m) => m.id !== selectedId),
+              ...members.filter((m) => m.id === selectedId),
+            ];
+            for (const member of ordered) {
               const response = await fetch(`/api/family/${member.id}`, { method: 'DELETE' });
               if (!response.ok) throw new Error('Could not establish empty-family fixture');
             }
             return (await (await fetch('/api/family')).json()).data;
-          });
+          }, MOCK_IDS.MEMBER_ALEX);
           expect(membersLeft).toEqual([]);
           await page.reload();
         }
@@ -2306,7 +2312,7 @@ for (const appLocale of ['en', 'fr'] as const) {
           configured ? '400 g pasta' : '200 g pasta'
         );
         expect(writes).toEqual([]);
-        expect((await read()).days[4].recipe).toBeNull();
+        expect((await read()).days[4].plan.kind).toBe('empty');
         await page.getByTestId('action-add-to-day').click();
         await expect(page).toHaveURL(/planner\?(?:success=1&)?dayIndex=4/);
         await expect(page.getByTestId('day-card-4')).toContainText(candidate.name!);

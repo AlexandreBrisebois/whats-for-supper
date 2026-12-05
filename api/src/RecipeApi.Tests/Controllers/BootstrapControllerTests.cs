@@ -192,7 +192,7 @@ public class BootstrapControllerTests
                     {
                         Id = Guid.NewGuid(),
                         Date = today,
-                        RecipeId = scheduledRecipeId,
+                        Dishes = SupperDishTestHelpers.SingleDish(scheduledRecipeId),
                         Status = CalendarEventStatus.Planned,
                     });
                     break;
@@ -201,7 +201,7 @@ public class BootstrapControllerTests
                     {
                         Id = Guid.NewGuid(),
                         Date = today,
-                        RecipeId = scheduledRecipeId,
+                        Dishes = SupperDishTestHelpers.SingleDish(scheduledRecipeId),
                         Status = CalendarEventStatus.Cooked,
                     });
                     break;

@@ -72,7 +72,7 @@ public partial class PlanLaterPostgresTests
                 Name = $"Live outcome {index}", IsReady = true, IsDiscoverable = true });
         db.CalendarEvents.Add(new CalendarEvent
         {
-            Id = Guid.NewGuid(), Date = new(2026, 10, 12), RecipeId = recipe.Id,
+            Id = Guid.NewGuid(), Date = new(2026, 10, 12), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id),
             Status = CalendarEventStatus.Planned
         });
         await db.SaveChangesAsync();
@@ -129,7 +129,7 @@ public partial class PlanLaterPostgresTests
                 output.WriteLine(await stderr);
                 Assert.Equal(0, browser.ExitCode);
                 db.ChangeTracker.Clear();
-                Assert.Equal(new DateOnly(2026, 10, 19), (await db.CalendarEvents.SingleAsync(e => e.RecipeId == recipe.Id)).Date);
+                Assert.Equal(new DateOnly(2026, 10, 19), (await db.CalendarEvents.SingleAsync(e => e.Dishes.Any(d => d.RecipeId == recipe.Id))).Date);
                 Assert.Equal(CalendarEventStatus.Cooked, (await db.CalendarEvents.SingleAsync(e => e.Date == new DateOnly(2026, 10, 12))).Status);
                 Assert.False(await db.CalendarEvents.AnyAsync(e => e.Date == new DateOnly(2026, 10, 16)));
                 var holdFile = Environment.GetEnvironmentVariable("WFS_UX_VERIFY_HOLD_FILE");

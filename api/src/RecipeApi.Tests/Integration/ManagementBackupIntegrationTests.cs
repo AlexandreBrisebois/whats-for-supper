@@ -43,7 +43,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
     {
         var recipe = new Recipe { Name = "Restored supper", IsReady = true, CuisineType = "Italian", ImageCount = 1 };
         _db.Recipes.Add(recipe);
-        _db.CalendarEvents.Add(new CalendarEvent { RecipeId = recipe.Id, Date = new(2026, 10, 1), Status = CalendarEventStatus.Cooked });
+        _db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Date = new(2026, 10, 1), Status = CalendarEventStatus.Cooked });
         _db.RecipeSearchAffinityFacts.Add(new RecipeSearchAffinityFact { RecipeId = recipe.Id, Affinity = 8, LiveVoteContribution = 7 });
         await _db.SaveChangesAsync();
         await _management.BackupAsync();
@@ -177,9 +177,9 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
         await _management.RestoreAsync();
-        var restored = _db.CalendarEvents.Single(e => e.Id == entry.Id);
+        var restored = _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Id == entry.Id);
         Assert.Equal(CalendarEventStatus.Skipped, restored.Status);
-        Assert.Null(restored.RecipeId);
+        Assert.Empty(restored.Dishes);
         Assert.Equal(entry.NonCookingKind, restored.NonCookingKind);
         Assert.Equal(entry.NonCookingLabel, restored.NonCookingLabel);
     }

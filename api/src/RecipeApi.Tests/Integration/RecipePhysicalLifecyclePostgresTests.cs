@@ -250,7 +250,7 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(settings.ConnectionString).AddInterceptors(fail).Options);
             var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Disposable final rollback", DeletedAt = DateTimeOffset.UtcNow };
             db.Recipes.Add(recipe);
-            var calendar = new CalendarEvent { Id = Guid.NewGuid(), RecipeId = recipe.Id, Date = new DateOnly(2026, 11, 1), MealSlot = 0, Status = CalendarEventStatus.Cooked };
+            var calendar = new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Date = new DateOnly(2026, 11, 1), MealSlot = 0, Status = CalendarEventStatus.Cooked };
             db.CalendarEvents.Add(calendar); await db.SaveChangesAsync();
             var root = factory.Services.GetRequiredService<RecipesRootResolver>();
             var directory = Path.Combine(root.Root, recipe.Id.ToString()); Directory.CreateDirectory(directory);

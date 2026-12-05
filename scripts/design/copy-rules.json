@@ -1,0 +1,20 @@
+{
+  "description": "Phrases removed by recorded design decisions. design:check fails if one reappears in a design SVG. Add a rule whenever a decision removes copy; cite the decision.",
+  "banned": [
+    { "phrase": "Voting is closed", "why": "copy pass 2026-12-03 (review-working item 7): 'Menu's in!' already says it" },
+    { "phrase": "Valid until", "why": "copy pass 2026-12-03 (item 7): link validity is a system detail" },
+    { "phrase": "You liked", "why": "copy pass 2026-12-03 (item 7): wrap-up says what happens next instead" },
+    { "phrase": "picks are hidden", "why": "copy pass 2026-12-03 (item 7): the curtain itself hides the picks" },
+    { "phrase": "Let's vote", "why": "kids' turn copy (item 6): 'Let's go, <Name>!'" },
+    { "phrase": "Tap Like or Pass", "why": "kids' turn ballot (item 6): the swipe cards teach themselves" },
+    { "phrase": "Guests on this occasion", "why": "copy pass 2026-12-03 (item 7): repeats 'Who's voting next?'" },
+    { "phrase": "notes & ratings scrubbed", "why": "copy pass 2026-12-03 (item 7): design note leaked into UI" },
+    { "phrase": "Frame stays", "why": "copy pass 2026-12-03 (item 7): design note leaked into UI" },
+    { "phrase": "Anyone else at the table", "why": "copy pass 2026-12-03 (item 7): one 'Pass the phone' button", "files": ["hosting-occasion-voting-guest-suite.svg"]},
+    { "phrase": "Back to summary", "why": "copy pass 2026-12-03 (item 7): 'Done' is the only exit" },
+    { "phrase": "Dishes for", "why": "dish choice 2026-12-03: option A, one dish per Recipes trip; Recipes is unchanged and only mirrors 'Choosing for <day>'" },
+    { "phrase": "Added · ", "why": "dish choice 2026-12-03: option A, one dish per Recipes trip; Recipes is unchanged and only mirrors 'Choosing for <day>'" },
+    { "phrase": "Add dishes", "why": "dish choice 2026-12-03: option A, one dish per Recipes trip; Recipes is unchanged and only mirrors 'Choosing for <day>' ('+ Add a dish')" },
+    { "phrase": "hosting mode", "why": "dish choice 2026-12-03: option A, one dish per Recipes trip; Recipes is unchanged and only mirrors 'Choosing for <day>'" }
+  ]
+}

@@ -360,12 +360,13 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             new DiscoveryRecipe { Id = supperRecipe.Id, MealTypes = ["Supper"], SupperSuitable = true },
             new DiscoveryRecipe { Id = lunchOnlyRecipe.Id, MealTypes = ["Lunch"], SupperSuitable = false },
             new DiscoveryRecipe { Id = alreadyPlannedRecipe.Id, MealTypes = ["Supper"], SupperSuitable = true });
+        var plannedEventId = Guid.NewGuid();
         _db.CalendarEvents.Add(new CalendarEvent
         {
-            Id = Guid.NewGuid(),
-            RecipeId = alreadyPlannedRecipe.Id,
+            Id = plannedEventId,
             Date = currentWeekMonday,
             Status = CalendarEventStatus.Planned,
+            Dishes = [new SupperDish { OccurrenceId = plannedEventId, RecipeId = alreadyPlannedRecipe.Id, Role = "main", Position = 0 }],
         });
 
         // Alex voted on Supper (and left Lunch unvoted); Maya voted on neither.

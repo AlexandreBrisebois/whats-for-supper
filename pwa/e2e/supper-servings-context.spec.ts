@@ -86,12 +86,16 @@ async function contextFixture(page: import('@playwright/test').Page, configured 
   );
   const common = await setupCommonRoutes(page);
   const schedule = builders.scheduleDays() as any;
-  for (const i of [2, 4])
-    schedule.days[i].recipe = builders.scheduleRecipe({
-      id: MOCK_IDS.RECIPE_CARBONARA,
-      name: 'Pasta for two',
-      image: '',
+  for (const i of [2, 4]) {
+    schedule.days[i].plan = builders.supperPlan({
+      recipe: builders.scheduleRecipe({
+        id: MOCK_IDS.RECIPE_CARBONARA,
+        name: 'Pasta for two',
+        image: '',
+      }),
+      status: 0,
     });
+  }
   await mockNonCookingSchedule(page, schedule);
   const control = await mockSupperServings(page, () => schedule, {
     readFamilyCount: common.readFamilyCount,
@@ -316,7 +320,7 @@ test('pending Planner candidate reads the proposed date portions without a saved
   page,
 }) => {
   const { schedule } = await contextFixture(page);
-  schedule.days[2].recipe = null;
+  schedule.days[2].plan = { kind: 'empty' };
   schedule.days[2].occurrenceId = null;
   schedule.status = 1;
   schedule.votingRoundId = MOCK_IDS.VOTING_ROUND;
@@ -383,7 +387,7 @@ test('pending Planner candidate reads the proposed date portions without a saved
   await expect(page.getByTestId('recipe-ingredient-projection')).toContainText('400 g pasta');
   await expect(page.getByTestId('recipe-portion-context')).toHaveCount(0);
   await expect(page.getByTestId('recipe-servings')).toHaveText('4 servings');
-  expect(schedule.days[2].recipe).toBeNull();
+  expect(schedule.days[2].plan.kind).toBe('empty');
 });
 
 test('saved Planner detail previews quantities without editing dated portions', async ({

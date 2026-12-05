@@ -6,8 +6,8 @@ import { apiClient } from '@/lib/api/api-client';
 import type { CaptureActivityItem, CaptureActivityStage } from '@/lib/api/captures';
 import type { FeatureFlag, FeatureFlagMode } from '@/lib/api/featureFlags';
 import { normalizeGroceryItems } from '@/lib/api/grocery-quantities';
-import { normalizeScheduleRecipe } from '@/lib/api/planner';
 import { normalizeSupperPreparation } from '@/lib/api/supper-servings';
+import { normalizeSupperPlan, resolveDayPlan } from '@/lib/planner/supperPlan';
 import type {
   CaptureActivityItemDto,
   FamilyMemberDto,
@@ -108,12 +108,17 @@ function shouldExpectBootstrapActiveGoto(
 ): boolean {
   if (!week || !context) return false;
   const today = week.days?.find((day) => String(day.date) === context.today);
-  if (!today) return false;
-  if (normalizeScheduleRecipe(today.recipe) != null || today.status === 2) return false;
-  if (today.status === 3) {
-    return today.nonCooking?.kind === 'mystery';
+  if (!today || today.status === 2) return false;
+  const plan = resolveDayPlan(today);
+  switch (plan.kind) {
+    case 'mystery':
+      return true;
+    case 'empty':
+      return !today.occurrenceId;
+    case 'meal':
+    case 'notCooking':
+      return false;
   }
-  return today.occurrenceId == null;
 }
 
 export function runShellBootstrap(): Promise<void> {
@@ -157,6 +162,7 @@ export function runShellBootstrap(): Promise<void> {
             groceryItems: normalizeGroceryItems(rawWeek.groceryItems),
             days: rawWeek.days?.map((day) => ({
               ...day,
+              ...(day.plan !== undefined ? { plan: normalizeSupperPlan(day.plan) } : {}),
               preparation: normalizeSupperPreparation(day.preparation),
             })),
           }

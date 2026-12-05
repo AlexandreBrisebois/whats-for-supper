@@ -33,7 +33,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests
             {
                 var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 occurrence = (await db.CalendarEvents.SingleAsync(row => row.Date == monday.AddDays(3)
-                    && row.MealSlot == 0 && row.RecipeId == Id)).Id;
+                    && row.MealSlot == 0 && row.Dishes.Any(d => d.RecipeId == Id))).Id;
                 db.SupperServings.Add(new SupperServing { Date = monday.AddDays(3), OverrideServings = 1 });
                 await db.SaveChangesAsync();
                 var recipe = await db.Recipes.AsNoTracking().SingleAsync(row => row.Id == Id);

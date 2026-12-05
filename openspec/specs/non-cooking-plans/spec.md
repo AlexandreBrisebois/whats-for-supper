@@ -172,7 +172,7 @@ With no stored entry for the date, a successful non-cooking save SHALL create a 
 
 ### Requirement: Publish a saved recipe-free slot before returning success
 
-After non-cooking persistence and any relational transaction commit succeed, save SHALL attempt slot_updated publication with the date, null recipe, status three and projected plan, passing the request's connection exclusion identity. This path SHALL perform no grocery recomputation, week snapshot publication or fill-the-gap invalidation. Delivery SHALL follow household-live-updates.
+After non-cooking persistence and any relational transaction commit succeed, save SHALL attempt slot_updated publication with the date, status three and the projected `notCooking` or `mystery` plan, passing the request's connection exclusion identity. This path SHALL perform no grocery recomputation, week snapshot publication or fill-the-gap invalidation. Delivery SHALL follow household-live-updates.
 
 #### Scenario: Slot follow-up completes
 

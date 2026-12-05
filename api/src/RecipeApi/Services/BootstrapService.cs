@@ -70,16 +70,15 @@ public sealed class BootstrapService(
     {
         var todayText = currentWeek.Calendar.Today.ToString("yyyy-MM-dd");
         var today = currentWeek.Days.FirstOrDefault(d => d.Date == todayText);
-        if (today is null)
+        if (today is null || today.Status == (int)CalendarEventStatus.Cooked)
             return false;
 
-        if (today.Recipe is not null || today.Status == (int)CalendarEventStatus.Cooked)
-            return false;
-
-        if (today.Status == (int)CalendarEventStatus.Skipped)
-            return string.Equals(today.NonCooking?.Kind, "mystery", StringComparison.Ordinal);
-
-        return today.OccurrenceId is null;
+        return today.Plan switch
+        {
+            MysteryPlan => true,
+            EmptyPlan => today.OccurrenceId is null,
+            _ => false,
+        };
     }
 
     private static FamilyMemberDto ToFamilyMemberDto(FamilyMember member) => new()

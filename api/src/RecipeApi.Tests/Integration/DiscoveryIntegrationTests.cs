@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Models;
@@ -72,7 +73,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         Assert.Equal(3, session.GetProperty("coveredSlots").GetInt32());
         Assert.Equal(3, session.GetProperty("candidateCount").GetInt32());
         Assert.Equal(4, _db.CalendarEvents.Count());
-        Assert.All(_db.CalendarEvents, e => Assert.Null(e.RecipeId));
+        Assert.All(_db.CalendarEvents.Include(e => e.Dishes), e => Assert.Empty(e.Dishes));
         Assert.Empty(_db.WeeklyHouseholdInterests);
         Assert.Equal(6, _db.RecipeVotes.Count());
         Assert.Equal(WeeklyPlanStatus.VotingOpen, Assert.Single(_db.WeeklyPlans).Status);

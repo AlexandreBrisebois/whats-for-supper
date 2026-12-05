@@ -88,7 +88,7 @@ export function CooksModeFooterControls({
             </span>
           </Button>
         )}
-        {!(projection?.preparation && isCompletionAction) && (
+        {!((projection?.preparation || projection?.dishPreparation) && isCompletionAction) && (
           <Button
             variant="primary"
             disabled={

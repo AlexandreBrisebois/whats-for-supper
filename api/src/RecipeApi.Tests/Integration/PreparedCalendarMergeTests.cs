@@ -31,8 +31,8 @@ public class PreparedCalendarMergeTests
     {
         using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = new Recipe { Name = "Keep", Servings = 2 }; db.Recipes.Add(recipe);
-        var retained = new CalendarEvent { Id = Guid.NewGuid(), Date = new(2026,10,15), RecipeId = recipe.Id }; db.CalendarEvents.Add(retained); await db.SaveChangesAsync();
-        var valid = Entry(recipe.Id); var invalid = JsonSerializer.SerializeToNode(Entry(recipe.Id), JsonDefaults.CamelCase)!.AsObject();
+        var retained = new CalendarEvent { Id = Guid.NewGuid(), Date = new(2026,10,15), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }; db.CalendarEvents.Add(retained); await db.SaveChangesAsync();
+        var valid = SerializedLegacyEntry(recipe.Id); var invalid = SerializedLegacyEntry(recipe.Id);
         invalid["id"] = Guid.NewGuid(); invalid["date"] = "2026-10-17";
         switch (malformed) {
             case "partial": invalid.Remove("preparationServingVersion"); break;
@@ -43,15 +43,22 @@ public class PreparedCalendarMergeTests
             case "recipe": invalid["recipeId"] = null; break;
             case "time": invalid["preparedAtUtc"] = "0001-01-01T00:00:00Z"; break;
         }
-        var rows = new JsonArray(JsonSerializer.SerializeToNode(valid, JsonDefaults.CamelCase), invalid);
+        var rows = new JsonArray(valid, invalid);
         await File.WriteAllTextAsync(Path.Combine(scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root,"calendar-events.json"), rows.ToJsonString());
         var result = await scope.ServiceProvider.GetRequiredService<ManagementService>().RestoreAsync();
         Assert.Equal(1, result.Errors); Assert.Equal(0, result.CalendarEventsRestored);
         db.ChangeTracker.Clear(); Assert.Equal(retained.Id, (await db.CalendarEvents.SingleAsync()).Id);
     }
 
+    internal static JsonObject SerializedLegacyEntry(Guid recipe)
+    {
+        var node = JsonSerializer.SerializeToNode(Entry(recipe), JsonDefaults.CamelCase)!.AsObject();
+        node["recipeId"] = recipe;
+        return node;
+    }
+
     internal static CalendarEvent Entry(Guid recipe) => new() {
-        Id = Guid.NewGuid(), Date = new(2026,10,16), RecipeId = recipe, Status = CalendarEventStatus.Cooked,
+        Id = Guid.NewGuid(), Date = new(2026,10,16), Dishes = SupperDishTestHelpers.SingleDish(recipe), Status = CalendarEventStatus.Cooked,
         PreparedOn = new(2026,10,13), PreparedAtUtc = DateTimeOffset.Parse("2026-10-13T12:00:00Z"), PreparedServings = 6, PreparedOriginalServings = 2,
         PreparationPlanToken = "v1." + new string('A',43), PreparationServingVersion = new string('A',64)
     };

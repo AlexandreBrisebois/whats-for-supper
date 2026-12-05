@@ -34,6 +34,7 @@ vi.mock('@/components/home/TonightMenuCard', () => ({
 }));
 
 import { setLocale } from '@/locales';
+import { mysteryPlan, notCookingPlan } from '@/lib/planner/supperPlan';
 
 beforeEach(() => {
   setLocale('en');
@@ -124,7 +125,7 @@ it('shows a custom supper plan as the primary text instead of a GOTO suggestion'
       onConfirmGoto={() => {}}
       onDiscover={() => {}}
       onOrderIn={() => {}}
-      nonCookingLabel="Emma’s birthday supper"
+      plan={notCookingPlan({ kind: 'custom', customLabel: 'Emma’s birthday supper' })}
     />
   );
   expect(screen.getByTestId('today-non-cooking-label')).toHaveTextContent('Emma’s birthday supper');
@@ -141,8 +142,7 @@ it.each([
       {...baseProps}
       gotoDescription={null}
       gotoRecipeId={null}
-      nonCookingLabel="Saved plan"
-      nonCookingKind={kind}
+      plan={notCookingPlan({ kind, customLabel: kind === 'custom' ? 'Saved plan' : null })}
     />
   );
   expect(screen.getByTestId('pivot-card-image-area').querySelector(`.${iconClass}`)).not.toBeNull();
@@ -155,7 +155,7 @@ it('does not show a GOTO recipe image on a non-cooking day', () => {
       gotoDescription="Fallback pasta"
       gotoRecipeId={null}
       gotoImageUrl="/pasta.jpg"
-      nonCookingLabel="Eating out"
+      plan={notCookingPlan({ kind: 'eating_out' })}
     />
   );
   expect(screen.queryByRole('img')).not.toBeInTheDocument();
@@ -225,8 +225,7 @@ it('retains saved Mystery context and ready choices without calling the day unpl
       gotoRecipeId="recipe-1"
       gotoStatus="ready"
       gotoDescription="Family Lasagna"
-      nonCookingLabel="Mystery night"
-      nonCookingKind="mystery"
+      plan={mysteryPlan()}
     />
   );
   expect(screen.getByTestId('pivot-card-header')).toHaveTextContent('Mystery night');
@@ -247,8 +246,7 @@ describe('Tonight pivot image availability', () => {
         gotoRecipeId: 'one',
         gotoDescription: 'Garden supper',
         gotoStatus: 'ready',
-        nonCookingLabel: label,
-        nonCookingKind: 'mystery' as const,
+        plan: mysteryPlan(),
       };
       const { rerender } = render(<TonightPivotCard {...props} />);
       const header = screen.getByTestId('pivot-card-header');
@@ -309,18 +307,17 @@ it.each([
   ['ready', 'recipe-1', 'ready', null, true, false],
   ['pending', 'recipe-1', 'pending', null, true, false],
   ['checking', 'recipe-1', null, null, true, false],
-  ['saved Mystery', null, null, 'Mystery night', true, false],
+  ['saved Mystery', null, null, mysteryPlan(), true, false],
 ] as const)(
   'limits education to settled ordinary empty: %s',
-  (_name, id, status, label, settled, visible) => {
+  (_name, id, status, plan, settled, visible) => {
     render(
       <TonightPivotCard
         {...baseProps}
         gotoRecipeId={id}
         gotoStatus={status}
         gotoDescription={id ? 'Family supper' : null}
-        nonCookingLabel={label}
-        nonCookingKind={label ? 'mystery' : null}
+        plan={plan}
         hasCheckedActive={settled}
       />
     );
@@ -348,8 +345,7 @@ describe('Mystery without a proposal', () => {
         gotoDescription: null,
         gotoRecipeId: null,
         gotoStatus: null,
-        nonCookingKind: 'mystery' as const,
-        nonCookingLabel: locale === 'fr' ? 'Souper mystère' : 'Mystery night',
+        plan: mysteryPlan(),
       };
       const { rerender } = render(<TonightPivotCard {...props} hasCheckedActive={false} />);
       const illustration = screen.getByTestId('mystery-plan-illustration');
@@ -380,8 +376,7 @@ it.each(['en', 'fr'] as const)('labels saved Mystery suggestions in %s', (locale
       {...baseProps}
       gotoDescription={null}
       gotoRecipeId={null}
-      nonCookingKind="mystery"
-      nonCookingLabel="Mystery"
+      plan={mysteryPlan()}
       hasCheckedActive
     />
   );

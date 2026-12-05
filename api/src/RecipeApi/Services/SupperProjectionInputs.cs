@@ -11,7 +11,12 @@ namespace RecipeApi.Services;
 /// <summary>Effective ingredient inputs, independent of optimistic portions-save versions.</summary>
 internal static class SupperProjectionInputs
 {
-    internal sealed record Occurrence(CalendarEvent Event, IReadOnlyList<IngredientProjectionLineDto> Lines, string Version, int? Basis, int? Target);
+    internal sealed record Occurrence(CalendarEvent Event, IReadOnlyList<IngredientProjectionLineDto> Lines, string Version, int? Basis, int? Target)
+    {
+        public Recipe? DishRecipe { get; init; }
+        public Recipe EffectiveRecipe => DishRecipe!;
+        public Guid EffectiveRecipeId => DishRecipe!.Id;
+    }
 
     private static string IngredientVersion(Guid recipeId, int? basis, int? target, IReadOnlyList<IngredientProjectionLineDto> lines)
     {
@@ -52,18 +57,37 @@ internal static class SupperProjectionInputs
     internal static async Task<List<Occurrence>> ReadWeekAsync(RecipeDbContext db, DateOnly monday, DateOnly today, CancellationToken ct)
     {
         var sunday = monday.AddDays(6);
-        var events = await db.CalendarEvents.Include(x => x.Recipe)
-            .Where(x => x.Date >= monday && x.Date <= sunday && x.RecipeId != null).OrderBy(x => x.Date).ThenBy(x => x.Id).ToListAsync(ct);
+        var events = await db.CalendarEvents
+            .Include(x => x.Dishes)
+            .ThenInclude(d => d.Recipe)
+            .Where(x => x.Date >= monday && x.Date <= sunday && x.Dishes.Count > 0)
+            .OrderBy(x => x.Date)
+            .ThenBy(x => x.Id)
+            .ToListAsync(ct);
         var rows = await db.SupperServings.AsNoTracking().Where(x => x.Date >= monday && x.Date <= sunday).ToListAsync(ct);
         var usual = (await SupperServingsService.ReadUsualAsync(db, ct)).Count;
-        return events.Where(x => x.Recipe is not null).Select(evt =>
+        var result = new List<Occurrence>();
+        foreach (var evt in events)
         {
-            // Existing other-meal and legacy night-away contributions retain original amounts; dormant counts do not scale them.
-            var target = UsesDatedPortions(evt) ? SupperServingsService.Effective(rows.SingleOrDefault(x => x.Date == evt.Date), usual, evt.Date, today, evt) : null;
-            var lines = SupperIngredientProjection.Read(evt.Recipe!, target);
-            var basis = UsesDatedPortions(evt) ? evt.Recipe!.Servings : null;
-            return new Occurrence(evt, lines, IngredientVersion(evt.RecipeId!.Value, basis, target, lines), basis, target);
-        }).ToList();
+            var servingRow = rows.SingleOrDefault(x => x.Date == evt.Date);
+            var target = UsesDatedPortions(evt) ? SupperServingsService.Effective(servingRow, usual, evt.Date, today, evt) : null;
+
+            var dishRecipes = SupperDishes.Order(evt.Dishes)
+                .Where(d => d.Recipe is not null)
+                .Select(d => d.Recipe!)
+                .ToList();
+
+            foreach (var dishRecipe in dishRecipes)
+            {
+                var lines = SupperIngredientProjection.Read(dishRecipe, target);
+                var basis = UsesDatedPortions(evt) ? dishRecipe.Servings : null;
+                result.Add(new Occurrence(evt, lines, IngredientVersion(dishRecipe.Id, basis, target, lines), basis, target)
+                {
+                    DishRecipe = dishRecipe
+                });
+            }
+        }
+        return result;
     }
 
     private static string Hash<T>(T value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value))));

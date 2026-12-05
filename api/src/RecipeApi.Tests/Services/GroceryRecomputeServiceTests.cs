@@ -104,7 +104,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         recipe.Servings = 2; recipe.Ingredients = "[\"2 eggs\"]";
         recipe.RawMetadata = "{\"recipeIngredient\":[\"2 eggs\"],\"supply\":[{\"name\":\"eggs\",\"quantity\":2,\"unitText\":\"piece\"}]}";
         recipe.StructuredContent = BuildCanonicalContent([("eggs", "2", "piece")], 2, recipe.StructuredContent);
-        _db.CalendarEvents.AddRange(new CalendarEvent { Date = TestMonday.AddDays(1), RecipeId = id }, new CalendarEvent { Date = TestMonday.AddDays(2), RecipeId = null, Status = CalendarEventStatus.Skipped });
+        _db.CalendarEvents.AddRange(new CalendarEvent { Date = TestMonday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(id) }, new CalendarEvent { Date = TestMonday.AddDays(2), Status = CalendarEventStatus.Skipped });
         await _db.SaveChangesAsync();
         for (var run = 0; run < 2; run++) {
             await _service.RecomputeForWeekAsync(TestMonday, default);
@@ -359,12 +359,13 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
                 list.Select(s => (s.name, s.quantity?.ToString("G17", System.Globalization.CultureInfo.InvariantCulture), s.unitText)),
                 basis),
         });
+        var eventId = Guid.NewGuid();
         _db.CalendarEvents.Add(new CalendarEvent
         {
-            Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Id = eventId,
             Date = date,
             Status = CalendarEventStatus.Planned,
+            Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = recipeId, Role = "main", Position = 0 }],
         });
         await _db.SaveChangesAsync();
         return recipeId;
@@ -667,10 +668,10 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
                 StructuredContent = BuildCanonicalContent([("huile d'olive", "2", "cup"), ("zucchinis", "2", "pcs")])
             });
         _db.CalendarEvents.AddRange(
-            new CalendarEvent { Id = Guid.NewGuid(), RecipeId = firstRecipeId, Date = firstMonday, Status = CalendarEventStatus.Planned },
-            new CalendarEvent { Id = Guid.NewGuid(), RecipeId = secondRecipeId, Date = firstMonday.AddDays(1), Status = CalendarEventStatus.Planned },
-            new CalendarEvent { Id = Guid.NewGuid(), RecipeId = secondRecipeId, Date = secondMonday, Status = CalendarEventStatus.Planned },
-            new CalendarEvent { Id = Guid.NewGuid(), RecipeId = firstRecipeId, Date = secondMonday.AddDays(1), Status = CalendarEventStatus.Planned });
+            new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(firstRecipeId), Date = firstMonday, Status = CalendarEventStatus.Planned },
+            new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(secondRecipeId), Date = firstMonday.AddDays(1), Status = CalendarEventStatus.Planned },
+            new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(secondRecipeId), Date = secondMonday, Status = CalendarEventStatus.Planned },
+            new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(firstRecipeId), Date = secondMonday.AddDays(1), Status = CalendarEventStatus.Planned });
         await _db.SaveChangesAsync();
 
         await _service.RecomputeForWeekAsync(firstMonday, CancellationToken.None);
@@ -831,7 +832,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
                 _db.CalendarEvents.Add(new CalendarEvent
                 {
                         Id = Guid.NewGuid(),
-                        RecipeId = recipeId,
+                        Dishes = SupperDishTestHelpers.SingleDish(recipeId),
                         Date = TestMonday,
                         Status = CalendarEventStatus.Planned,
                 });
@@ -1096,7 +1097,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
-            RecipeId = recipeId,
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
             Date = TestMonday,
             Status = CalendarEventStatus.Planned,
         });

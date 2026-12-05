@@ -9,7 +9,7 @@ import { TonightPivotCard } from './TonightPivotCard';
 import { SolarLoader } from '../ui/SolarLoader';
 import { useTodayPlan, useWeekStore } from '@/store/weekStore';
 import { t } from '@/locales';
-import { nonCookingLabel } from '@/lib/planner/nonCooking';
+import { headlineDish } from '@/lib/planner/supperPlan';
 import { HomeCommandOverlays } from './command-center/HomeCommandOverlays';
 import { HomeCookedStatusSection } from './command-center/HomeCookedStatusSection';
 import { SavedNonCookingPlanCard } from './command-center/SavedNonCookingPlanCard';
@@ -26,26 +26,21 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
 
   // ── Domain state from unified weekStore ───────────────────────────────────
   // NOTE: init() is intentionally excluded here — AppShellBootstrap is the sole initialiser.
-  const {
-    calendar,
-    calendarError,
-    currentRecipe,
-    occurrenceId,
-    preparation,
-    status,
-    nonCooking,
-    isLoading,
-  } = useTodayPlan();
+  const { calendar, calendarError, plan, occurrenceId, preparation, status, isLoading } =
+    useTodayPlan();
   const assignRecipe = useWeekStore((s) => s.assignTonightRecipe);
   const saveRecoveryRecipe = useWeekStore((s) => s.saveRecoveryRecipe);
   const markOrderedIn = useWeekStore((s) => s.markOrderedIn);
   const sync = useWeekStore((s) => s.syncToday);
 
-  const isCooked = status === 2;
-  const isSkipped = status === 3;
-  const sessionDone = status === 2 || status === 3;
-  const isMysteryNight = isSkipped && nonCooking?.kind === 'mystery';
-  const showSupperChoices = !currentRecipe && !isCooked && (!sessionDone || isMysteryNight);
+  const currentRecipe = headlineDish(plan)?.recipe ?? null;
+  const allDishesPrepared =
+    plan.kind === 'meal' &&
+    plan.dishes.length > 0 &&
+    plan.dishes.every((dish) => Boolean(dish.preparation));
+  const isCooked = status === 2 || allDishesPrepared;
+  const isMysteryNight = plan.kind === 'mystery';
+  const showSupperChoices = !isCooked && (plan.kind === 'empty' || isMysteryNight);
 
   const recovery = useTonightRecoveryFlow({
     router,
@@ -60,9 +55,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
   const tonightActions = useHomeTonightActions({
     router,
     calendar,
-    currentRecipe,
-    nonCooking,
-    isMysteryNight,
+    plan,
     assignRecipe,
     markOrderedIn,
     sync,
@@ -111,9 +104,9 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
         </div>
       ) : (
         <>
-          {isSkipped && !isMysteryNight && !currentRecipe && (
+          {plan.kind === 'notCooking' && !isCooked && (
             <SavedNonCookingPlanCard
-              nonCooking={nonCooking}
+              plan={plan}
               onEditPlan={tonightActions.handleEditNonCookingPlan}
             />
           )}
@@ -125,8 +118,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
               gotoRecipeId={tonightActions.gotoRecipeId}
               gotoImageUrl={tonightActions.gotoImageUrl}
               gotoStatus={tonightActions.gotoStatus}
-              nonCookingLabel={isMysteryNight ? nonCookingLabel(nonCooking) : null}
-              nonCookingKind={isMysteryNight ? nonCooking?.kind : null}
+              plan={isMysteryNight ? plan : null}
               onConfirmGoto={tonightActions.handleConfirmGoto}
               onDiscover={tonightActions.handleDiscover}
               onOrderIn={tonightActions.handleOrderIn}
@@ -142,12 +134,11 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
             onDismissCelebration={tonightActions.dismissCookedCelebration}
           />
 
-          {currentRecipe &&
+          {plan.kind === 'meal' &&
+            currentRecipe &&
             currentRecipe.id &&
             currentRecipe.name &&
-            !isSkipped &&
-            !isCooked &&
-            !sessionDone && (
+            !isCooked && (
               <TonightMenuCard
                 recipeId={currentRecipe.id}
                 recipeName={currentRecipe.name}
@@ -157,6 +148,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
                 }
                 imageUrl={currentRecipe.image || undefined}
                 ingredients={currentRecipe.ingredients || []}
+                dishes={plan.dishes}
                 ingredientContext={
                   calendar && occurrenceId
                     ? {
@@ -201,6 +193,11 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
         actionContext={recovery.actionContext}
         onCloseQuickFind={recovery.onCloseQuickFind}
         onSelectQuickFind={recovery.onSelectQuickFind}
+        addOrReplaceState={recovery.addOrReplaceState}
+        onConfirmAddDish={recovery.onConfirmAddDish}
+        onConfirmReplaceMeal={recovery.onConfirmReplaceMeal}
+        onOpenAddOrReplaceDay={recovery.onOpenAddOrReplaceDay}
+        onCloseAddOrReplace={recovery.onCloseAddOrReplace}
         dayChooserState={recovery.dayChooserState}
         onCloseDayChooser={recovery.onCloseDayChooser}
         onSelectDayChooserSlot={recovery.onSelectDayChooserSlot}

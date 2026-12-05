@@ -385,12 +385,16 @@
         expectedServingVersion: { type: string, pattern: '^[A-F0-9]{64}$', description: 'Captured preparationServingVersion from the displayed assigned projection, scoped to occurrence/date, effective count and ingredient source. Unrelated dates/default edits under an override do not conflict.' }
     PrepareSupperResult:
       type: object
-      required: [occurrenceId, recipeId, supperDate, preparation]
+      required: [occurrenceId, recipeId, supperDate, dishPreparation, alreadyPrepared]
       properties:
         occurrenceId: { type: string, format: uuid }
         recipeId: { type: string, format: uuid }
         supperDate: { type: string, format: date }
-        preparation: { $ref: '#/components/schemas/SupperPreparation' }
+        dishPreparation: { $ref: '#/components/schemas/DishPreparationDto' }
+        alreadyPrepared: { type: boolean }
+        preparation:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/SupperPreparation' }]
 
     IngredientPreview:
       type: object
@@ -432,6 +436,9 @@
         preparation:
           nullable: true
           allOf: [{ $ref: '#/components/schemas/SupperPreparation' }]
+        dishPreparation:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/DishPreparationDto' }]
         servingVersion: { type: string, description: 'Opaque portions optimistic-concurrency version, distinct from derived recipe input identity.' }
         version: { type: string, description: 'Opaque effective ingredient identity for this recipe/date/context and occurrence. Includes original basis, target and ordered projected lines/issues; unaffected by unrelated dates, optimistic serving versions, notes or instruction-only edits.' }
         editable: { type: boolean, description: 'Whether portions may be edited: ordinary unprepared current or future dates and deployment-local today when Cooked without a preparation receipt. Past, future Cooked, non-cooking and explicitly prepared dates are read-only.' }

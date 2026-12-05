@@ -1,6 +1,7 @@
+using System.Data.Common;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using System.Data.Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -44,7 +45,7 @@ public class NonCookingPostgresTests
             {
                 await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
                 // Simulate an existing installation with the previous constraint that prohibited preset notes.
-                const string oldConstraint = "CONSTRAINT calendar_events_non_cooking_check CHECK ((non_cooking_kind IS NULL AND non_cooking_label IS NULL) OR (non_cooking_kind IS NOT NULL AND status = 3 AND recipe_id IS NULL AND ((non_cooking_kind IN ('order_in', 'eating_out', 'mystery') AND non_cooking_label IS NULL) OR (non_cooking_kind = 'custom' AND non_cooking_label IS NOT NULL AND char_length(btrim(non_cooking_label)) >= 1 AND char_length(btrim(non_cooking_label)) <= 80))))";
+                const string oldConstraint = "CONSTRAINT calendar_events_non_cooking_check CHECK ((non_cooking_kind IS NULL AND non_cooking_label IS NULL) OR (non_cooking_kind IS NOT NULL AND status = 3 AND ((non_cooking_kind IN ('order_in', 'eating_out', 'mystery') AND non_cooking_label IS NULL) OR (non_cooking_kind = 'custom' AND non_cooking_label IS NOT NULL AND char_length(btrim(non_cooking_label)) >= 1 AND char_length(btrim(non_cooking_label)) <= 80))))";
                 const string downgradeSql = "ALTER TABLE calendar_events DROP CONSTRAINT calendar_events_non_cooking_check; ALTER TABLE calendar_events ADD " + oldConstraint + "; COMMENT ON COLUMN calendar_events.non_cooking_label IS NULL";
                 await using (var downgradeCmd = new NpgsqlCommand(downgradeSql, connection))
                     await downgradeCmd.ExecuteNonQueryAsync();
@@ -77,20 +78,20 @@ public class NonCookingPostgresTests
             Assert.Equal("Supper at Grandma’s", plan.NonCookingLabel);
             var recipeId = Guid.NewGuid();
             db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta", Ingredients = "[]" });
-            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday, RecipeId = recipeId, Status = CalendarEventStatus.Planned });
+            db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipeId), Status = CalendarEventStatus.Planned });
             await db.SaveChangesAsync();
             await service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, FromIndex: 0));
             db.ChangeTracker.Clear();
             Assert.Equal("Supper at Grandma’s", (await db.CalendarEvents.SingleAsync(e => e.Date == monday)).NonCookingLabel);
             Assert.Null((await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(1))).NonCookingKind);
             var schedule = await service.GetScheduleAsync(0);
-            Assert.Equal("order_in", schedule.Days[2].NonCooking?.Kind);
+            Assert.Equal("order_in", Assert.IsType<NotCookingPlan>(schedule.Days[2].Plan).NotCooking.Kind);
             await service.ValidateDayAsync("2026-10-18", new ValidationDto(3, NonCooking: new NonCookingPlanDto("mystery")));
             db.ChangeTracker.Clear();
-            var mystery = await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(6));
+            var mystery = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == monday.AddDays(6));
             Assert.Equal("mystery", mystery.NonCookingKind);
             Assert.Null(mystery.NonCookingLabel);
-            Assert.Null(mystery.RecipeId);
+            Assert.Empty(mystery.Dishes);
             await using var invalidCustomCmd = new NpgsqlCommand("INSERT INTO calendar_events (date,status,non_cooking_kind,non_cooking_label) VALUES ('2026-10-15',3,'custom','')", connection);
             var failure = await Assert.ThrowsAsync<PostgresException>(() => invalidCustomCmd.ExecuteNonQueryAsync());
             Assert.Equal("23514", failure.SqlState);
@@ -109,7 +110,7 @@ public class NonCookingPostgresTests
                 await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
                 await using (var oidAfterCmd = new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection))
                     Assert.Equal(oidBefore, await oidAfterCmd.ExecuteScalarAsync());
-                Assert.Equal("Luigi’s", (await service.GetScheduleAsync(0)).Days[5].NonCooking?.CustomLabel);
+                Assert.Equal("Luigi’s", Assert.IsType<NotCookingPlan>((await service.GetScheduleAsync(0)).Days[5].Plan).NotCooking.CustomLabel);
                 await service.ValidateDayAsync("2026-10-17", new ValidationDto(3, NonCooking: new NonCookingPlanDto(kind, "   ")));
                 db.ChangeTracker.Clear();
                 Assert.Null((await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(5))).NonCookingLabel);
@@ -169,6 +170,155 @@ public class NonCookingPostgresTests
                 await _bothRead.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
             }
             return result;
+        }
+    }
+    [NonCookingPostgresFact]
+    public async Task GetSchedule_ProjectsExplicitSupperPlanForAllKinds()
+    {
+        var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
+        var database = $"wfs_supperplan_{Guid.NewGuid():N}";
+        await using var admin = new NpgsqlConnection(settings.ConnectionString);
+        await admin.OpenAsync();
+        await PostgresScript.CreateDatabaseAsync(admin, database);
+        try
+        {
+            settings.Database = database;
+            await using var connection = new NpgsqlConnection(settings.ConnectionString);
+            await connection.OpenAsync();
+            await PostgresScript.ExecuteAsync(connection, ReadSql("schema.sql"));
+
+            await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(settings.ConnectionString).Options);
+            var publisher = new Mock<IScheduleEventPublisher>().Object;
+            var clock = new FixedClock();
+            var emptyConfig = new ConfigurationBuilder().Build();
+            var service = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(emptyConfig)), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(emptyConfig)));
+
+            var monday = new DateOnly(2026, 10, 12);
+            var plannedRecipeId = Guid.NewGuid();
+            var skippedRecipeId = Guid.NewGuid();
+            db.Recipes.AddRange(
+                new Recipe
+                {
+                    Id = plannedRecipeId,
+                    Name = "Lemon Chicken",
+                    Description = "Bright roast chicken",
+                    Ingredients = "[\"1 whole chicken\",\"2 lemons\"]",
+                    TotalTime = "PT45M",
+                    IsReady = true,
+                },
+                new Recipe
+                {
+                    Id = skippedRecipeId,
+                    Name = "Leftover Soup",
+                    Description = "Warming soup",
+                    Ingredients = "[\"2 cups broth\"]",
+                    TotalTime = "PT20M",
+                    IsReady = true,
+                });
+            db.CalendarEvents.AddRange(
+                new CalendarEvent
+                {
+                    Id = Guid.NewGuid(),
+                    Date = monday,
+                    Dishes = SupperDishTestHelpers.SingleDish(plannedRecipeId),
+                    Status = CalendarEventStatus.Planned,
+                    VoteCount = 3,
+                },
+                new CalendarEvent
+                {
+                    Id = Guid.NewGuid(),
+                    Date = monday.AddDays(1),
+                    Dishes = SupperDishTestHelpers.SingleDish(skippedRecipeId),
+                    Status = CalendarEventStatus.Skipped,
+                    VoteCount = 1,
+                },
+                new CalendarEvent
+                {
+                    Id = Guid.NewGuid(),
+                    Date = monday.AddDays(2),
+                    Status = CalendarEventStatus.Skipped,
+                    NonCookingKind = null,
+                    NonCookingLabel = null,
+                },
+                new CalendarEvent
+                {
+                    Id = Guid.NewGuid(),
+                    Date = monday.AddDays(3),
+                    Status = CalendarEventStatus.Skipped,
+                    NonCookingKind = "mystery",
+                    NonCookingLabel = null,
+                });
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var scheduleJson = JsonSerializer.SerializeToElement(await service.GetScheduleAsync(0));
+            var days = scheduleJson.GetProperty("days");
+            Assert.Equal(7, days.GetArrayLength());
+
+            // 1. Recipe day -> plan.kind == "meal", 1 main dish with full recipe facts
+            var recipeDay = days[0];
+            Assert.Equal(0, recipeDay.GetProperty("status").GetInt32());
+            Assert.True(recipeDay.TryGetProperty("plan", out var mealPlan), "Expected day 0 to include 'plan'.");
+            Assert.Equal("meal", mealPlan.GetProperty("kind").GetString());
+            var mealDishes = mealPlan.GetProperty("dishes");
+            Assert.Equal(1, mealDishes.GetArrayLength());
+            Assert.Equal("main", mealDishes[0].GetProperty("role").GetString());
+            var mealRecipe = mealDishes[0].GetProperty("recipe");
+            Assert.Equal(plannedRecipeId.ToString(), mealRecipe.GetProperty("id").GetString());
+            Assert.Equal("Lemon Chicken", mealRecipe.GetProperty("name").GetString());
+            Assert.Equal($"/api/recipes/{plannedRecipeId}/hero", mealRecipe.GetProperty("image").GetString());
+            Assert.Equal(3, mealRecipe.GetProperty("voteCount").GetInt32());
+            Assert.Equal(new[] { "1 whole chicken", "2 lemons" }, mealRecipe.GetProperty("ingredients").EnumerateArray().Select(x => x.GetString()).ToArray());
+            Assert.Equal("Bright roast chicken", mealRecipe.GetProperty("description").GetString());
+            Assert.Equal("PT45M", mealRecipe.GetProperty("totalTime").GetString());
+
+            // 2. Legacy recipe-backed Skipped day -> status == 3, plan.kind == "meal", 1 main dish
+            var legacySkippedDay = days[1];
+            Assert.Equal(3, legacySkippedDay.GetProperty("status").GetInt32());
+            Assert.True(legacySkippedDay.TryGetProperty("plan", out var legacyMealPlan), "Expected day 1 to include 'plan'.");
+            Assert.Equal("meal", legacyMealPlan.GetProperty("kind").GetString());
+            var legacyDishes = legacyMealPlan.GetProperty("dishes");
+            Assert.Equal(1, legacyDishes.GetArrayLength());
+            Assert.Equal("main", legacyDishes[0].GetProperty("role").GetString());
+            Assert.Equal(skippedRecipeId.ToString(), legacyDishes[0].GetProperty("recipe").GetProperty("id").GetString());
+
+            // 3. Order In day with no stored NonCookingKind -> plan.kind == "notCooking", notCooking.kind == "order_in"
+            var orderInDay = days[2];
+            Assert.Equal(3, orderInDay.GetProperty("status").GetInt32());
+            Assert.True(orderInDay.TryGetProperty("plan", out var orderInPlan), "Expected day 2 to include 'plan'.");
+            Assert.Equal("notCooking", orderInPlan.GetProperty("kind").GetString());
+            var notCooking = orderInPlan.GetProperty("notCooking");
+            Assert.Equal("order_in", notCooking.GetProperty("kind").GetString());
+            Assert.True(!notCooking.TryGetProperty("customLabel", out var labelEl) || labelEl.ValueKind == JsonValueKind.Null);
+
+            // 4. Mystery day -> plan.kind == "mystery", no label
+            var mysteryDay = days[3];
+            Assert.Equal(3, mysteryDay.GetProperty("status").GetInt32());
+            Assert.True(mysteryDay.TryGetProperty("plan", out var mysteryPlan), "Expected day 3 to include 'plan'.");
+            Assert.Equal("mystery", mysteryPlan.GetProperty("kind").GetString());
+            Assert.False(mysteryPlan.TryGetProperty("notCooking", out _));
+            Assert.False(mysteryPlan.TryGetProperty("customLabel", out _));
+
+            // 5. Empty day -> plan.kind == "empty"
+            var emptyDay = days[4];
+            Assert.Equal(0, emptyDay.GetProperty("status").GetInt32());
+            Assert.True(emptyDay.TryGetProperty("plan", out var emptyPlan), "Expected day 4 to include 'plan'.");
+            Assert.Equal("empty", emptyPlan.GetProperty("kind").GetString());
+            Assert.False(emptyPlan.TryGetProperty("dishes", out _));
+            Assert.False(emptyPlan.TryGetProperty("notCooking", out _));
+        }
+        finally
+        {
+            await PostgresScript.DropDatabaseAsync(admin, database);
+        }
+    }
+
+    public sealed class NonCookingPostgresFactAttribute : FactAttribute
+    {
+        public NonCookingPostgresFactAttribute()
+        {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
+                Skip = "Set WFS_TEST_POSTGRES_CONNECTION to an isolated PostgreSQL test admin connection.";
         }
     }
     public sealed class NonCookingPostgresTheoryAttribute : TheoryAttribute

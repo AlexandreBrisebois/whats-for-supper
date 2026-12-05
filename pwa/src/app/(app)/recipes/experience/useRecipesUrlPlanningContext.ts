@@ -13,6 +13,7 @@ import { buildRecipesEntryContext, plannerDayName } from './recipesSearchHelpers
 export function useRecipesUrlPlanningContext(searchParams: Pick<URLSearchParams, 'get' | 'has'>) {
   const addToDay = searchParams.get('addToDay');
   const weekOffset = searchParams.get('weekOffset');
+  const addDishIntent = searchParams.get('intent') === 'addDish';
   const hasPlanningTarget = addToDay !== null || weekOffset !== null;
   const entryContext = buildRecipesEntryContext(searchParams);
   const entryContextKey = JSON.stringify(entryContext);
@@ -135,6 +136,7 @@ export function useRecipesUrlPlanningContext(searchParams: Pick<URLSearchParams,
   return {
     addToDay,
     weekOffset,
+    addDishIntent,
     hasPlanningTarget,
     entryContext,
     entryContextKey,

@@ -70,7 +70,7 @@ test('confirmed 204 removal continues replacement after grocery follow-up fails'
   await expect(page.getByTestId('toast')).toContainText('May 13');
   await expect(page.getByTestId('recovery-retry-save')).toHaveCount(0);
   const saved = await readRecovery(page, 1);
-  expect(saved.days[2].recipe.id).toBe(id);
+  expect(saved.days[2].plan.dishes[0].recipe.id).toBe(id);
   expect(saved.groceryRefresh.status).toBe('failed');
   expect(writes.filter((path) => path.endsWith('/remove'))).toHaveLength(1);
   expect(writes.filter((path) => path.endsWith('/assign'))).toHaveLength(1);
@@ -215,7 +215,7 @@ test('guarded Drop preserves a concurrent changed supper and never assigns the r
   expect(assignments).toBe(0);
   const saved = await page.evaluate(async () => {
     const response = await fetch('/api/schedule?weekOffset=1&referenceWeekStartDate=2026-05-04');
-    return (await response.json()).data.days[2].recipe.id;
+    return (await response.json()).data.days[2].plan.dishes[0].recipe.id;
   });
   expect(saved).toBe(MOCK_IDS.RECIPE_CARBONARA);
 });
@@ -302,11 +302,13 @@ test('exact-source Next Week spills past a full following week and retains the m
   await expect(page.getByTestId('planner-planning-confirmation')).toContainText('May 25');
   expect(defers).toBe(1);
   expect(assigns).toBe(2);
-  expect((await readRecovery(page, 1)).days[2].recipe.id).toBe(id);
-  expect((await readRecovery(page, 3)).days[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+  expect((await readRecovery(page, 1)).days[2].plan.dishes[0].recipe.id).toBe(id);
+  expect((await readRecovery(page, 3)).days[0].plan.dishes[0].recipe.id).toBe(
+    MOCK_IDS.RECIPE_CHICKEN
+  );
   expect(
     (await readRecovery(page, 2)).days.every(
-      (day: any) => day.recipe?.id === MOCK_IDS.RECIPE_CHICKEN
+      (day: any) => day.plan?.dishes?.[0]?.recipe?.id === MOCK_IDS.RECIPE_CHICKEN
     )
   ).toBe(true);
 });
@@ -348,10 +350,12 @@ for (const stage of ['remove', 'assign', 'defer', 'move'] as const) {
       await page.getByTestId('recovery-abandon').click();
       await expect(page).toHaveURL(/planner/);
       const destination = await readRecovery(page, stage === 'move' ? 1 : 2);
-      expect(destination.days[stage === 'move' ? 3 : 0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+      expect(destination.days[stage === 'move' ? 3 : 0].plan.dishes[0].recipe.id).toBe(
+        MOCK_IDS.RECIPE_CHICKEN
+      );
     } else {
       await expect(page.getByTestId('toast')).toContainText('May 13');
-      expect((await readRecovery(page, 1)).days[2].recipe.id).toBe(id);
+      expect((await readRecovery(page, 1)).days[2].plan.dishes[0].recipe.id).toBe(id);
       expect(writes.filter((path) => path === '/api/schedule/assign')).toHaveLength(1);
     }
     expect(lostStage).toBeNull();
@@ -417,7 +421,7 @@ test('Home Drop protects the opening snapshot when the same original becomes Coo
   expect(assigns).toBe(0);
   expect((await readRecovery(page, 0)).days[0]).toMatchObject({
     status: 2,
-    recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
   });
 });
 

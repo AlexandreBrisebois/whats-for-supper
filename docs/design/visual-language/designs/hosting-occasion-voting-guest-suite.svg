@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="4948" viewBox="0 0 1440 4948" role="img" aria-labelledby="guest-suite-title guest-suite-desc">
   <title id="guest-suite-title">We're Hosting — Scoped Guest UI Suite (/hosting/[token] · Era 3)</title>
-  <desc id="guest-suite-desc">Guest surfaces for hosting-occasion-voting, keyed by panel ID (guest §1A–§4C): minimal frame with EN|FR, welcome card and date-changed variant, loading/error/empty, blind ballot card, wrap-up with new-dish prompt, review and edit, vote-only Pass the phone with plus-ones and throttle, handoff curtain, Back-to-owner dock, Menu's in Menu Reveal, three expired states, FR 320px and AAA checks, and the component inventory.</desc>
+  <desc id="guest-suite-desc">Guest surfaces for hosting-occasion-voting, keyed by panel ID (guest §1A–§4C): minimal frame with EN|FR, short text-only welcome card (asks nothing) and date-changed variant, loading/error/empty, Discovery-style swipe ballot (copied from the kids' Pass the phone turn), wrap-up with what happens next, dietary restrictions prompt and new-dish prompt, review and edit with Ingredients, vote-only Pass the phone with plus-ones and throttle, handoff curtain, Back-to-owner dock with Nice picks, Return-to dialog and Welcome back toast, photo-led Menu's in Menu Reveal, three expired states, FR 320px and AAA checks, and the component inventory.</desc>
   <!-- Icon outlines reused from Lucide (lucide-react 1.76.0, as shipped in pwa/). ISC License.
        Copyright (c) Lucide Icons and Contributors. Some icons derive from Feather (MIT, Copyright (c) 2013-present Cole Bemis). -->
   <defs>
@@ -29,92 +29,78 @@
   <line x1="40" y1="136" x2="1400" y2="136" stroke="#E5DFD7" stroke-width="1"/>
   <text x="40" y="168" font-size="18" font-weight="700" fill="#28231F" text-anchor="start" class="heading">1. Guest Frame, Welcome, Entry States &amp; Ballot</text>
   <rect x="40" y="188" width="1360" height="640" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="60" y="204" width="420" height="26" rx="13" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
+  <rect x="60" y="204" width="420" height="26" rx="13" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
   <text x="270.0" y="221.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">guest §1A · HostingGuestShell + HostingWelcomeCard</text>
   <text x="1380" y="221.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Shown once · skipped after the first vote</text>
   <rect x="60" y="248" width="300" height="560" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="78" y="282" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="256" y="262" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="258" y="264" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="279" y="283" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="321" y="283" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="244" y="254" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="246" y="256" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="270" y="283" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="318" y="283" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="61" y1="306" x2="359" y2="306" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="78" y="322" width="264" height="120" rx="16" fill="url(#foodPhotoGrad)"/>
-  <text x="78" y="472" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">You're invited</text>
-  <text x="78" y="500" font-size="22" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Grandma's Birthday</text>
-  <g transform="translate(78,512) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></g>
-  <text x="99" y="524" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 19</text>
-  <text x="78" y="562" font-size="17" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma!</text>
-  <text x="78" y="588" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">3 dishes to vote on. Tap Like or Pass</text>
-  <text x="78" y="607" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">— only you see your picks.</text>
+  <rect x="78" y="318" width="264" height="220" rx="16" fill="url(#foodPhotoGrad)"/>
+  <text x="78" y="578" font-size="24" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma!</text>
+  <text x="78" y="608" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Grandma's Birthday</text>
+  <g transform="translate(78,620) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+  <text x="99" y="632" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 19</text>
+  <text x="78" y="666" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">3 dishes · only you see your picks</text>
   <rect x="78" y="726" width="264" height="52" rx="24" fill="#B85542"/>
-  <g transform="translate(149.95999999999998,743.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="175.95999999999998" y="757.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Start voting</text>
+  <text x="210" y="757.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Start voting</text>
   <rect x="380" y="248" width="300" height="560" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="398" y="282" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="576" y="262" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="620" y="264" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="599" y="283" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">EN</text>
-  <text x="641" y="283" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">FR</text>
+  <rect x="564" y="254" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="614" y="256" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="590" y="283" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">EN</text>
+  <text x="638" y="283" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">FR</text>
   <line x1="381" y1="306" x2="679" y2="306" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="398" y="322" width="264" height="120" rx="16" fill="url(#foodPhotoGrad)"/>
-  <text x="398" y="472" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">Vous êtes invité</text>
-  <text x="398" y="500" font-size="22" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Fête de Grand-maman</text>
-  <g transform="translate(398,512) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></g>
-  <text x="419" y="524" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">sam. 19 déc.</text>
-  <text x="398" y="562" font-size="17" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Bonjour Grandma !</text>
-  <text x="398" y="588" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">3 plats à départager. Touchez J'aime</text>
-  <text x="398" y="607" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">ou Je passe — vos choix restent</text>
-  <text x="398" y="626" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">privés.</text>
+  <rect x="398" y="318" width="264" height="220" rx="16" fill="url(#foodPhotoGrad)"/>
+  <text x="398" y="578" font-size="24" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Bonjour Grandma !</text>
+  <text x="398" y="608" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Fête de Grand-maman</text>
+  <g transform="translate(398,620) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+  <text x="419" y="632" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">sam. 19 déc.</text>
+  <text x="398" y="666" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">3 plats · vos choix restent privés</text>
   <rect x="398" y="726" width="264" height="52" rx="24" fill="#B85542"/>
-  <g transform="translate(450.36,743.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="476.36" y="757.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Commencer à voter</text>
+  <text x="530" y="757.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Commencer à voter</text>
   <rect x="700" y="248" width="300" height="560" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="718" y="282" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="896" y="262" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="898" y="264" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="919" y="283" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="961" y="283" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="884" y="254" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="886" y="256" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="910" y="283" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="958" y="283" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="701" y1="306" x2="999" y2="306" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="718" y="322" width="264" height="32" rx="16.0" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
-  <g transform="translate(729.8,330.0) scale(0.6667)" fill="none" stroke="#856400" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></g>
-  <text x="751.8" y="342.68" font-size="13" font-weight="700" fill="#856400" text-anchor="start">Date changed · now Sat, Dec 26</text>
-  <rect x="718" y="366" width="264" height="90" rx="16" fill="url(#foodPhotoGrad)"/>
-  <text x="718" y="486" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">You're invited</text>
-  <text x="718" y="514" font-size="22" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Grandma's Birthday</text>
-  <g transform="translate(718,526) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></g>
-  <text x="739" y="538" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 26</text>
-  <text x="718" y="576" font-size="17" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma!</text>
-  <text x="718" y="602" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">3 dishes to vote on. Tap Like or Pass</text>
-  <text x="718" y="621" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">— only you see your picks.</text>
+  <rect x="718" y="318" width="264" height="220" rx="16" fill="url(#foodPhotoGrad)"/>
+  <text x="718" y="578" font-size="24" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma!</text>
+  <text x="718" y="608" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Grandma's Birthday</text>
+  <g transform="translate(718,620) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+  <text x="739" y="632" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 26</text>
+  <rect x="822" y="616" width="104" height="24" rx="12" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
+  <text x="874.0" y="632.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">Date changed</text>
+  <text x="718" y="666" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">3 dishes · only you see your picks</text>
   <rect x="718" y="726" width="264" height="52" rx="24" fill="#B85542"/>
-  <g transform="translate(789.96,743.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="815.96" y="757.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Start voting</text>
+  <text x="850" y="757.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Start voting</text>
   <rect x="1020" y="248" width="360" height="560" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="1036" y="278" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Frame, language &amp; welcome</text>
+  <text x="1036" y="278" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Frame &amp; welcome</text>
   <text x="1036" y="300" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">HostingGuestShell · HostingWelcomeCard</text>
-  <text x="1036" y="320" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Header: wordmark + EN | FR only — no bottom nav,</text>
-  <text x="1036" y="338" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  install prompt or member controls</text>
-  <text x="1036" y="358" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Language: saved device locale, else FR when the</text>
-  <text x="1036" y="376" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  browser language starts with 'fr', else EN</text>
-  <text x="1036" y="396" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Switch saves the choice on this device (existing</text>
-  <text x="1036" y="414" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  setLocale)</text>
-  <text x="1036" y="434" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Welcome shows until the guest has 1+ vote; never</text>
-  <text x="1036" y="452" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  lists other guests</text>
-  <text x="1036" y="472" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Date changed chip when the occasion moved after</text>
-  <text x="1036" y="490" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  this link was issued (also on ballot header and</text>
-  <text x="1036" y="508" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Menu Reveal)</text>
-  <text x="1036" y="528" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• No h_access cookie; no /welcome redirect</text>
+  <text x="1036" y="320" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Header: wordmark + EN | FR (&gt;= 48×48); no bottom</text>
+  <text x="1036" y="338" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  nav, install prompt or member UI</text>
+  <text x="1036" y="358" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• The EN | FR choice is saved on this device</text>
+  <text x="1036" y="378" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• The welcome asks nothing: dietary restrictions</text>
+  <text x="1036" y="396" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  come after voting (§2A)</text>
+  <text x="1036" y="416" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• 'Date changed' sits beside the new date</text>
+  <text x="1036" y="436" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Start voting is text only, like the kids' turn</text>
+  <text x="1036" y="454" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  'Let's go, &lt;Name&gt;!' (a heart would read as Like)</text>
+  <text x="1036" y="474" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, guest frame and welcome</text>
   <rect x="40" y="848" width="668" height="600" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="60" y="864" width="348" height="26" rx="13" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
+  <rect x="60" y="864" width="348" height="26" rx="13" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
   <text x="234.0" y="881.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">guest §1B · Loading, error &amp; empty shortlist</text>
   <text x="688" y="881.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">No dead ends</text>
   <rect x="60" y="904" width="304" height="140" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <text x="78" y="934" font-size="15" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Loading</text>
-  <circle cx="212" cy="972" r="22" fill="#FFF3B0" stroke="#FFE666" stroke-width="2"/>
+  <circle cx="212" cy="972" r="22" fill="#FFF7CC" stroke="#FFE666" stroke-width="2"/>
   <g transform="translate(202,962) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
   <text x="212" y="1020" font-size="13" font-weight="600" fill="#6E645B" text-anchor="middle">Setting the table for you…</text>
-  <rect x="384" y="904" width="304" height="140" rx="22" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
+  <rect x="384" y="904" width="304" height="140" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
   <g transform="translate(402,918) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></g>
   <text x="430" y="934" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">Load error</text>
   <text x="402" y="958" font-size="12" font-weight="500" fill="#28231F" text-anchor="start">Couldn't open your invitation right now.</text>
@@ -122,68 +108,63 @@
   <g transform="translate(426.24,989.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g>
   <text x="452.24" y="1002.68" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">Try again</text>
   <rect x="60" y="1064" width="628" height="220" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="80" y="1094" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">EMPTY SHORTLIST (HOST STILL PICKING DISHES)</text>
   <text x="80" y="1124" font-size="20" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma — Grandma's Birthday</text>
   <text x="80" y="1150" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">The host hasn't added any menu choices yet. Check back soon!</text>
   <rect x="80" y="1170" width="180" height="48" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
   <g transform="translate(106.03999999999999,1185.0) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g>
   <text x="132.04" y="1198.68" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="start">Refresh dishes</text>
-  <text x="80" y="1254" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Possible when a dish is removed after links were shared (sharing itself needs 2+ dishes).</text>
-  <text x="60" y="1318" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Network error -&gt; Try again reloads the ballot. Expired, cancelled or unknown links never land</text>
-  <text x="60" y="1335" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">here: they render guest §4B. Every state keeps the frame from guest §1A.</text>
+  <text x="60" y="1318" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Empty shortlist: happens when a dish is removed after links were shared. Try again reloads.</text>
+  <text x="60" y="1335" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Expired, cancelled or unknown links render guest §4B. Every state keeps the §1A frame.</text>
   <rect x="732" y="848" width="668" height="600" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="752" y="864" width="376" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-  <text x="940.0" y="881.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">guest §1C · HostingBallotCard (blind + scrubbed)</text>
+  <text x="940.0" y="881.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">guest §1C · HostingBallotCard — Discovery swipe stack</text>
   <text x="1380" y="881.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Also used by family vote</text>
   <rect x="752" y="904" width="380" height="524" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="770" y="938" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="1028" y="918" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="1030" y="920" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="1051" y="939" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="1093" y="939" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="1016" y="910" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="1018" y="912" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="1042" y="939" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="1090" y="939" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="753" y1="962" x2="1131" y2="962" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="942" y="988" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Grandma's Birthday · Sat, Dec 19</text>
-  <text x="942" y="1012" font-size="17" font-weight="800" fill="#28231F" text-anchor="middle" class="heading">Voting as Grandma (1 of 3)</text>
-  <rect x="770" y="1026" width="344" height="382" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="782" y="1038" width="320" height="120" rx="16" fill="url(#foodPhotoGrad)"/>
-  <rect x="794" y="1118" width="118" height="28" rx="14" fill="#FDFCF0"/>
-  <g transform="translate(804,1125) scale(0.5833)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
-  <text x="824" y="1137" font-size="12" font-weight="700" fill="#28231F" text-anchor="start">Ready in 55m</text>
-  <text x="786" y="1188" font-size="20" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Homemade Lasagna</text>
-  <text x="786" y="1210" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Layered pasta, slow-simmered ragu &amp; ricotta</text>
-  <rect x="782" y="1224" width="320" height="94" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="796" y="1246" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="start">Ingredients</text>
-  <g transform="translate(876,1233) scale(0.6667)" fill="none" stroke="#4E6E52" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></g>
-  <text x="796" y="1268" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Wheat lasagna noodles, beef, tomato</text>
-  <text x="796" y="1288" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Ricotta, mozzarella, parmesan</text>
-  <text x="796" y="1308" font-size="12" font-weight="600" fill="#6E645B" text-anchor="start">No household notes, ratings or tallies</text>
-  <rect x="782" y="1332" width="152" height="52" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-  <g transform="translate(828.2,1349.0) scale(0.7500)" fill="none" stroke="#A44A37" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
-  <text x="854.2" y="1363.4" font-size="15" font-weight="700" fill="#A44A37" text-anchor="start">Pass</text>
-  <rect x="950" y="1332" width="152" height="52" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-  <g transform="translate(996.2,1349.0) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="1022.2" y="1363.4" font-size="15" font-weight="700" fill="#4E6E52" text-anchor="start">Like</text>
+  <text x="942" y="988" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">1 of 3</text>
+  <!-- Discovery-style card stack (copies DiscoveryCard: stackIndex scale 0.95, +12px) -->
+  <g transform="translate(0,-12)">
+  <rect x="803.4" y="1032" width="277.2" height="290" rx="34" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" opacity="0.45"/>
+  <rect x="795.7" y="1020" width="292.6" height="290" rx="34" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" opacity="0.75"/>
+  <rect x="788" y="1008" width="308" height="290" rx="34" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+  <path d="M 822 1008 H 1062 Q 1096 1008 1096 1042 V 1184 H 788 V 1042 Q 788 1008 822 1008 Z" fill="url(#foodPhotoGrad)"/>
+  <rect x="806" y="1144" width="118" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(816,1151) scale(0.5833)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
+  <text x="836" y="1163" font-size="12" font-weight="700" fill="#28231F" text-anchor="start">Ready in 55m</text>
+  <text x="808" y="1222" font-size="21" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Homemade Lasagna</text>
+  <text x="808" y="1244" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Layered pasta, slow-simmered ragu &amp; ricotta</text>
+  </g>
+  <g transform="translate(0,-20)">
+  <circle cx="862" cy="1368" r="34" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.5" filter="url(#softShadow)"/>
+  <text x="862" y="1376" font-size="22" font-weight="700" fill="#A44A37" text-anchor="middle">✕</text>
+  <circle cx="1022" cy="1368" r="34" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.5" filter="url(#softShadow)"/>
+  <text x="1022" y="1376" font-size="24" font-weight="700" fill="#4E6E52" text-anchor="middle">♥</text>
+  </g>
+  <text x="942" y="1410" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Grandma's Birthday · Sat, Dec 19</text>
   <rect x="1150" y="904" width="230" height="524" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <text x="1166" y="934" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Ballot card</text>
   <text x="1166" y="956" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">HostingBallotCard</text>
-  <text x="1166" y="976" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• One dish at a time: photo (or</text>
-  <text x="1166" y="994" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  existing image fallback), title,</text>
-  <text x="1166" y="1012" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  description, Ready in, position</text>
-  <text x="1166" y="1032" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Ingredients: read-only lines,</text>
-  <text x="1166" y="1050" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  collapsed by default</text>
-  <text x="1166" y="1070" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Never shows notes, ratings,</text>
-  <text x="1166" y="1088" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  instructions, IDs or anyone's</text>
-  <text x="1166" y="1106" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  counts</text>
-  <text x="1166" y="1126" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Like / Pass upsert per</text>
-  <text x="1166" y="1144" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  (participant, dish); double-tap</text>
-  <text x="1166" y="1162" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  safe</text>
-  <text x="1166" y="1182" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Vote after Menu's in -&gt; 409 -&gt;</text>
-  <text x="1166" y="1200" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Menu Reveal (§4A) without an</text>
-  <text x="1166" y="1218" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  error dialog</text>
-  <text x="1166" y="1238" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Starts at the first dish not yet</text>
-  <text x="1166" y="1256" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  voted on</text>
-  <text x="1166" y="1276" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Leaves DiscoveryCard.tsx</text>
-  <text x="1166" y="1294" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  untouched</text>
+  <text x="1166" y="976" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Same voting screen as a</text>
+  <text x="1166" y="994" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Discovery kids' turn (PtP §3A)</text>
+  <text x="1166" y="1014" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Swipe right = Like, left = Pass;</text>
+  <text x="1166" y="1032" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  the 80 px ✕ / ♥ do the same</text>
+  <text x="1166" y="1052" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Dragging shows the Like / Pass</text>
+  <text x="1166" y="1070" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  badge</text>
+  <text x="1166" y="1090" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Nothing else on the card: no</text>
+  <text x="1166" y="1108" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Ingredients, notes or counts</text>
+  <text x="1166" y="1128" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Ingredients live in §2B and §4A</text>
+  <text x="1166" y="1148" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Copies DiscoveryCard; never</text>
+  <text x="1166" y="1166" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  imports or edits it</text>
+  <text x="1166" y="1186" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Top: position only (1 of 3)</text>
+  <text x="1166" y="1206" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Under ✕ / ♥: occasion · date in</text>
+  <text x="1166" y="1224" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  muted ink; 'Date changed' joins</text>
+  <text x="1166" y="1242" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  it when the date moved</text>
+  <text x="1166" y="1262" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, ballots</text>
   <text x="40" y="1488" font-size="18" font-weight="700" fill="#28231F" text-anchor="start" class="heading">2. Wrap-Up, New Dishes &amp; Review</text>
   <rect x="40" y="1508" width="668" height="640" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="60" y="1524" width="327" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
@@ -191,368 +172,374 @@
   <text x="688" y="1541.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Until the menu is set</text>
   <rect x="60" y="1564" width="380" height="564" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="78" y="1598" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="336" y="1578" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="338" y="1580" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="359" y="1599" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="401" y="1599" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="324" y="1570" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="326" y="1572" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="350" y="1599" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="398" y="1599" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="61" y1="1622" x2="439" y2="1622" stroke="#E5DFD7" stroke-width="1"/>
-  <circle cx="250" cy="1666" r="24" fill="#F1F3EB" stroke="#4E6E52" stroke-width="2"/>
-  <g transform="translate(239,1655) scale(0.9167)" fill="none" stroke="#4E6E52" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
-  <text x="250" y="1722" font-size="24" font-weight="800" fill="#28231F" text-anchor="middle" class="heading">Thanks, Grandma!</text>
-  <text x="250" y="1748" font-size="13" font-weight="400" fill="#6E645B" text-anchor="middle">You liked 2 of 3 dishes. You can update</text>
-  <text x="250" y="1766" font-size="13" font-weight="400" fill="#6E645B" text-anchor="middle">your picks anytime until the menu is set.</text>
-  <rect x="78" y="1782" width="344" height="48" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-  <g transform="translate(150.76,1797.0) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></g>
-  <text x="176.76" y="1811.04" font-size="14" font-weight="700" fill="#4E6E52" text-anchor="start">Review &amp; edit my votes</text>
-  <rect x="78" y="1844" width="344" height="60" rx="16" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
-  <g transform="translate(92,1865) scale(0.7500)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></g>
-  <text x="118" y="1879" font-size="14" font-weight="700" fill="#856400" text-anchor="start">1 new dish to vote on</text>
-  <rect x="314" y="1850" width="96" height="48" rx="24" fill="#B85542"/>
-  <g transform="translate(333.32,1865.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="359.32" y="1879.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Vote</text>
-  <rect x="78" y="1918" width="344" height="168" rx="20" fill="#FFFFFF" stroke="#FFE666" stroke-width="1.5"/>
-  <text x="96" y="1948" font-size="16" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Anyone else at the table?</text>
-  <text x="96" y="1970" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Hand your phone to another guest or a +1.</text>
-  <rect x="96" y="1994" width="308" height="52" rx="24" fill="#B85542"/>
-  <g transform="translate(182.12,2011.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
-  <text x="208.12" y="2025.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Pass the phone</text>
+  <circle cx="250" cy="1660" r="22" fill="#F1F3EB" stroke="#4E6E52" stroke-width="2"/>
+  <g transform="translate(239,1649) scale(0.9167)" fill="none" stroke="#4E6E52" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
+  <text x="250" y="1708" font-size="22" font-weight="800" fill="#28231F" text-anchor="middle" class="heading">Thanks, Grandma!</text>
+  <text x="250" y="1732" font-size="13" font-weight="400" fill="#6E645B" text-anchor="middle">The hosts will pick the menu.</text>
+  <text x="250" y="1750" font-size="13" font-weight="400" fill="#6E645B" text-anchor="middle">Check back on this link to see it.</text>
+  <rect x="78" y="1768" width="344" height="152" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="96" y="1796" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Any dietary restrictions?</text>
+  <rect x="96" y="1808" width="308" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="110" y="1837" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">e.g. no peanuts, easy on the spice</text>
+  <text x="96" y="1894" font-size="12" font-weight="500" fill="#4E6E52" text-anchor="start">Only the hosts see this.</text>
+  <rect x="316" y="1864" width="88" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="360" y="1893" font-size="14" font-weight="700" fill="#A44A37" text-anchor="middle">Save</text>
+  <rect x="78" y="1932" width="344" height="58" rx="16" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
+  <text x="96" y="1966" font-size="14" font-weight="700" fill="#856400" text-anchor="start">1 new dish to vote on</text>
+  <rect x="314" y="1937" width="96" height="48" rx="24" fill="#B85542"/>
+  <text x="362" y="1966" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Vote</text>
+  <rect x="78" y="2000" width="344" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="250" y="2029" font-size="14" font-weight="700" fill="#A44A37" text-anchor="middle">Review &amp; edit my votes</text>
+  <rect x="78" y="2058" width="344" height="52" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+  <g transform="translate(182.12,2075.0) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
+  <text x="208.12" y="2089.04" font-size="14" font-weight="700" fill="#4E6E52" text-anchor="start">Pass the phone</text>
   <rect x="458" y="1564" width="230" height="564" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="474" y="1594" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Wrap-up rules</text>
+  <text x="474" y="1594" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Wrap-up</text>
   <text x="474" y="1616" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">After every dish has a vote</text>
-  <text x="474" y="1636" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Shows only this guest's own</text>
-  <text x="474" y="1654" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  count — still blind</text>
-  <text x="474" y="1674" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• New-dish prompt appears when</text>
-  <text x="474" y="1692" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  dishes were added after</text>
-  <text x="474" y="1710" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  finishing; Vote opens only those</text>
-  <text x="474" y="1730" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Leaving or closing the tab is</text>
-  <text x="474" y="1748" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  fine — nothing is lost</text>
-  <text x="474" y="1768" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Revisiting a finished link lands</text>
-  <text x="474" y="1786" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  here</text>
-  <text x="474" y="1806" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Merci, Grandma ! » · «</text>
-  <text x="474" y="1824" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Revoir mes votes » · « 1 nouveau</text>
-  <text x="474" y="1842" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  plat à voter » · « Passer le</text>
-  <text x="474" y="1860" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  téléphone »</text>
+  <text x="474" y="1636" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Says what happens next; no</text>
+  <text x="474" y="1654" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  counts (still blind)</text>
+  <text x="474" y="1674" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Asks 'Any dietary restrictions?'</text>
+  <text x="474" y="1692" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  until recorded; then one row:</text>
+  <text x="474" y="1710" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  'Dietary restrictions: no</text>
+  <text x="474" y="1728" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  peanuts · Edit'</text>
+  <text x="474" y="1748" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• 'Vote' opens only dishes added</text>
+  <text x="474" y="1766" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  after finishing</text>
+  <text x="474" y="1786" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Merci, Grandma ! » ·</text>
+  <text x="474" y="1804" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  « Les hôtes choisiront le menu.</text>
+  <text x="474" y="1822" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Revenez sur ce lien pour le</text>
+  <text x="474" y="1840" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  voir. »</text>
+  <text x="474" y="1860" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, wrap-up and</text>
+  <text x="474" y="1878" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  dietary restrictions</text>
   <rect x="732" y="1508" width="668" height="640" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="752" y="1524" width="369" height="26" rx="13" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
+  <rect x="752" y="1524" width="369" height="26" rx="13" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
   <text x="936.5" y="1541.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">guest §2B · HostingBallotReview — review &amp; edit</text>
   <text x="1380" y="1541.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Link owner only</text>
   <rect x="752" y="1564" width="380" height="564" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="770" y="1598" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="1028" y="1578" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="1030" y="1580" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="1051" y="1599" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="1093" y="1599" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="1016" y="1570" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="1018" y="1572" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="1042" y="1599" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="1090" y="1599" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="753" y1="1622" x2="1131" y2="1622" stroke="#E5DFD7" stroke-width="1"/>
-  <g transform="translate(770,1640) scale(0.6667)" fill="none" stroke="#6E645B" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></g>
-  <text x="792" y="1652" font-size="13" font-weight="700" fill="#6E645B" text-anchor="start">Back to summary</text>
-  <text x="770" y="1684" font-size="20" font-weight="800" fill="#28231F" text-anchor="start" class="heading">My votes · Grandma</text>
-  <rect x="770" y="1702" width="344" height="92" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="786" y="1730" font-size="16" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Homemade Lasagna</text>
-  <rect x="786" y="1740" width="150" height="48" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-  <g transform="translate(829.8,1755.0) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="855.8" y="1768.68" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="start">Liked</text>
-  <rect x="948" y="1740" width="150" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <g transform="translate(995.44,1755.0) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
-  <text x="1021.44" y="1768.68" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Pass</text>
-  <rect x="770" y="1804" width="344" height="92" rx="18" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="786" y="1832" font-size="16" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Herb Roast Chicken</text>
-  <rect x="786" y="1842" width="150" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <g transform="translate(833.44,1857.0) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="859.44" y="1870.68" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Like</text>
-  <rect x="948" y="1842" width="150" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-  <g transform="translate(988.16,1857.0) scale(0.7500)" fill="none" stroke="#A44A37" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
-  <text x="1014.16" y="1870.68" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">Passed</text>
-  <rect x="770" y="1906" width="344" height="92" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="786" y="1934" font-size="16" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Lemon Berry Tart</text>
-  <rect x="786" y="1944" width="150" height="48" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-  <g transform="translate(829.8,1959.0) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="855.8" y="1972.68" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="start">Liked</text>
-  <rect x="948" y="1944" width="150" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <g transform="translate(995.44,1959.0) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
-  <text x="1021.44" y="1972.68" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Pass</text>
-  <rect x="770" y="2026" width="344" height="52" rx="24" fill="#B85542"/>
-  <g transform="translate(913.32,2043.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
-  <text x="939.32" y="2057.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Done</text>
+  <text x="770" y="1670" font-size="20" font-weight="800" fill="#28231F" text-anchor="start" class="heading">My votes · Grandma</text>
+  <rect x="770" y="1688" width="344" height="180" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="786" y="1716" font-size="16" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Homemade Lasagna</text>
+  <rect x="786" y="1726" width="150" height="48" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+  <g transform="translate(830,1741) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
+  <text x="856" y="1755" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="start">Liked</text>
+  <rect x="948" y="1726" width="150" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(992,1741) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
+  <text x="1018" y="1755" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Pass</text>
+  <text x="786" y="1807" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">Hide ingredients</text>
+  <g transform="translate(902,1795) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></g>
+  <text x="786" y="1840" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Wheat lasagna noodles, beef, tomato</text>
+  <text x="786" y="1858" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Ricotta, mozzarella, parmesan</text>
+  <rect x="770" y="1880" width="344" height="142" rx="18" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="786" y="1908" font-size="16" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Herb Roast Chicken</text>
+  <rect x="786" y="1918" width="150" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(830,1933) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
+  <text x="856" y="1947" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Like</text>
+  <rect x="948" y="1918" width="150" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+  <g transform="translate(992,1933) scale(0.7500)" fill="none" stroke="#A44A37" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
+  <text x="1018" y="1947" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">Passed</text>
+  <text x="786" y="1999" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">View ingredients</text>
+  <g transform="translate(902,1987) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
+  <rect x="770" y="2040" width="344" height="52" rx="24" fill="#B85542"/>
+  <g transform="translate(913.32,2057.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
+  <text x="939.32" y="2071.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Done</text>
   <rect x="1150" y="1564" width="230" height="564" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <text x="1166" y="1594" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Review &amp; edit</text>
-  <text x="1166" y="1616" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">Idempotent toggles</text>
-  <text x="1166" y="1636" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Each toggle upserts POST …/votes</text>
-  <text x="1166" y="1654" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  for (participant, dish)</text>
-  <text x="1166" y="1674" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• aria-pressed on the selected Like</text>
-  <text x="1166" y="1692" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  / Pass</text>
-  <text x="1166" y="1712" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Only for the link owner — never</text>
-  <text x="1166" y="1730" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  for a guest reached through Pass</text>
-  <text x="1166" y="1748" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  the phone</text>
-  <text x="1166" y="1768" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• After Menu's in, review is</text>
-  <text x="1166" y="1786" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  replaced by the Menu Reveal</text>
+  <text x="1166" y="1616" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">Link owner only</text>
+  <text x="1166" y="1636" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Like / Pass toggles with</text>
+  <text x="1166" y="1654" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  aria-pressed</text>
+  <text x="1166" y="1674" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• View / Hide ingredients: shipped</text>
+  <text x="1166" y="1692" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  inline Hearth link (board 02),</text>
+  <text x="1166" y="1710" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  48 px row; first row shown open</text>
+  <text x="1166" y="1730" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Done returns to the wrap-up</text>
+  <text x="1166" y="1750" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Not offered on a borrowed turn</text>
+  <text x="1166" y="1768" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  or after Menu's in</text>
   <text x="40" y="2188" font-size="18" font-weight="700" fill="#28231F" text-anchor="start" class="heading">3. Pass the Phone — Vote-Only Chooser, Plus-Ones, Curtain &amp; Dock</text>
   <rect x="40" y="2208" width="668" height="700" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="60" y="2224" width="404" height="26" rx="13" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
+  <rect x="60" y="2224" width="404" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
   <text x="262.0" y="2241.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">guest §3A · HostingPassThePhone — chooser + plus-one</text>
   <text x="688" y="2241.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Voted guests can't be opened</text>
   <rect x="60" y="2264" width="380" height="624" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="78" y="2298" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="336" y="2278" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="338" y="2280" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="359" y="2299" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="401" y="2299" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="324" y="2270" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="326" y="2272" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="350" y="2299" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="398" y="2299" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="61" y1="2322" x2="439" y2="2322" stroke="#E5DFD7" stroke-width="1"/>
-  <g transform="translate(78,2340) scale(0.6667)" fill="none" stroke="#6E645B" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></g>
-  <text x="100" y="2352" font-size="13" font-weight="700" fill="#6E645B" text-anchor="start">Back</text>
-  <text x="78" y="2384" font-size="20" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Who's voting next?</text>
-  <text x="78" y="2404" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Guests on this occasion</text>
-  <rect x="78" y="2418" width="344" height="52" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="94" y="2450" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Grandpa</text>
-  <text x="384" y="2450" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="end">Not voted</text>
-  <g transform="translate(390,2436) scale(0.6667)" fill="none" stroke="#9B9085" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></g>
-  <rect x="78" y="2478" width="344" height="52" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="94" y="2510" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Aunt May</text>
-  <text x="384" y="2510" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="end">Not voted</text>
-  <g transform="translate(390,2496) scale(0.6667)" fill="none" stroke="#9B9085" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></g>
-  <rect x="78" y="2538" width="344" height="52" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1" stroke-dasharray="4 3"/>
-  <text x="94" y="2570" font-size="15" font-weight="700" fill="#6E645B" text-anchor="start">Uncle Sam</text>
-  <g transform="translate(344,2556) scale(0.6667)" fill="none" stroke="#6E645B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
-  <text x="408" y="2570" font-size="13" font-weight="700" fill="#6E645B" text-anchor="end">Voted</text>
-  <rect x="78" y="2602" width="344" height="236" rx="20" fill="#FFFFFF" stroke="#FFE666" stroke-width="1.5"/>
-  <g transform="translate(96,2616) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></g>
-  <text x="124" y="2632" font-size="16" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Add a plus-one</text>
-  <text x="96" y="2652" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Joins the guest list and the headcount</text>
-  <rect x="96" y="2664" width="308" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="110" y="2693.0" font-size="14" font-weight="500" fill="#28231F" text-anchor="start">Cousin Alex</text>
-  <text x="96" y="2732" font-size="12" font-weight="600" fill="#A44A37" text-anchor="start">Enter a name (1-60 characters) / already on the list</text>
-  <rect x="96" y="2746" width="308" height="52" rx="24" fill="#B85542"/>
-  <g transform="translate(139.0,2763.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
-  <text x="165.0" y="2777.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Add &amp; pass to Cousin Alex</text>
-  <rect x="96" y="2806" width="308" height="26" rx="8" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="108" y="2824" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">Slow down — try again in a moment</text>
+  <g transform="translate(78,2338) scale(0.6667)" fill="none" stroke="#6E645B" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></g>
+  <text x="100" y="2350" font-size="13" font-weight="700" fill="#6E645B" text-anchor="start">Back</text>
+  <text x="78" y="2378" font-size="20" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Who's voting next?</text>
+  <rect x="78" y="2410" width="344" height="48" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="94" y="2440" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Grandpa</text>
+  <g transform="translate(390,2426) scale(0.6667)" fill="none" stroke="#9B9085" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></g>
+  <rect x="78" y="2464" width="344" height="48" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="94" y="2494" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Aunt May</text>
+  <g transform="translate(390,2480) scale(0.6667)" fill="none" stroke="#9B9085" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></g>
+  <rect x="78" y="2518" width="344" height="48" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="94" y="2548" font-size="15" font-weight="700" fill="#6E645B" text-anchor="start">Uncle Sam</text>
+  <g transform="translate(344,2534) scale(0.6667)" fill="none" stroke="#6E645B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
+  <text x="408" y="2548" font-size="13" font-weight="700" fill="#6E645B" text-anchor="end">Voted</text>
+  <rect x="78" y="2576" width="344" height="232" rx="20" fill="#FFFFFF" stroke="#FFE666" stroke-width="1.5"/>
+  <g transform="translate(96,2590) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></g>
+  <text x="124" y="2606" font-size="16" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Add a plus-one</text>
+  <rect x="96" y="2622" width="308" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="110" y="2651" font-size="14" font-weight="500" fill="#28231F" text-anchor="start">Cousin Alex</text>
+  <rect x="96" y="2680" width="308" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="110" y="2709" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Any dietary restrictions? (optional)</text>
+  <rect x="96" y="2740" width="308" height="52" rx="24" fill="#B85542"/>
+  <g transform="translate(132.0,2757.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
+  <text x="158.0" y="2771.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Add &amp; pass phone to Cousin Alex</text>
   <rect x="458" y="2264" width="230" height="624" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="474" y="2294" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Chooser scope</text>
+  <text x="474" y="2294" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Chooser</text>
   <text x="474" y="2316" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">HostingPassThePhone</text>
-  <text x="474" y="2336" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Lists this occasion's other</text>
-  <text x="474" y="2354" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  external guests only — never</text>
-  <text x="474" y="2372" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  household members or Settings</text>
-  <text x="474" y="2392" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Not voted: selectable</text>
-  <text x="474" y="2410" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  (ChevronRight) -&gt; curtain (§3B)</text>
-  <text x="474" y="2430" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Voted: Check icon, dashed, inert</text>
-  <text x="474" y="2448" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  (no review of someone else's</text>
-  <text x="474" y="2466" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  picks)</text>
-  <text x="474" y="2486" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Plus-one: guest name rule;</text>
-  <text x="474" y="2504" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  duplicates rejected</text>
-  <text x="474" y="2524" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• No limit on plus-ones; 12 per</text>
-  <text x="474" y="2542" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  minute per link, then the Slow</text>
-  <text x="474" y="2560" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  down message (HTTP 429)</text>
-  <text x="474" y="2580" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• A plus-one gets their own link —</text>
-  <text x="474" y="2598" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  the household shares it later;</text>
-  <text x="474" y="2616" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  it is never shown here</text>
-  <text x="474" y="2636" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Leaves</text>
-  <text x="474" y="2654" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  discovery/PassThePhone.tsx</text>
-  <text x="474" y="2672" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  untouched</text>
+  <text x="474" y="2336" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Other invited guests only</text>
+  <text x="474" y="2356" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Open rows: name + chevron -&gt;</text>
+  <text x="474" y="2374" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  curtain (§3B)</text>
+  <text x="474" y="2394" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Voted rows: dashed, 'Voted ✓',</text>
+  <text x="474" y="2412" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  not selectable</text>
+  <text x="474" y="2432" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Plus-one: name + optional</text>
+  <text x="474" y="2450" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  dietary restrictions; name</text>
+  <text x="474" y="2468" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  errors show under the field</text>
+  <text x="474" y="2488" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Too many plus-ones at once:</text>
+  <text x="474" y="2506" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  'Slow down — try again in a</text>
+  <text x="474" y="2524" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  moment'</text>
+  <text x="474" y="2544" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, Pass the</text>
+  <text x="474" y="2562" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  phone and plus-ones</text>
   <rect x="732" y="2208" width="668" height="700" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="752" y="2224" width="313" height="26" rx="13" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
+  <rect x="752" y="2224" width="313" height="26" rx="13" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
   <text x="908.5" y="2241.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">guest §3B · Full-screen handoff curtain</text>
   <text x="1380" y="2241.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">role=dialog · aria-modal</text>
   <rect x="752" y="2264" width="380" height="624" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
-  <circle cx="942" cy="2378" r="34" fill="#FFF3B0" stroke="#FFE666" stroke-width="2"/>
+  <circle cx="942" cy="2378" r="34" fill="#FFF7CC" stroke="#FFE666" stroke-width="2"/>
   <g transform="translate(926,2362) scale(1.3333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
   <text x="942" y="2460" font-size="26" font-weight="800" fill="#28231F" text-anchor="middle" class="heading">Hand the phone to</text>
   <text x="942" y="2494" font-size="26" font-weight="800" fill="#28231F" text-anchor="middle" class="heading">Cousin Alex</text>
-  <text x="942" y="2526" font-size="13" font-weight="400" fill="#6E645B" text-anchor="middle">Grandma's picks are hidden.</text>
   <rect x="776" y="2554" width="332" height="56" rx="24" fill="#B85542"/>
-  <g transform="translate(828.2,2573.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="854.2" y="2587.4" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="start">Let's vote, Cousin Alex!</text>
+  <text x="942" y="2587.4" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Let's go, Cousin Alex!</text>
   <rect x="776" y="2620" width="332" height="52" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <text x="942.0" y="2651.04" font-size="14" font-weight="700" fill="#28231F" text-anchor="middle">Cancel</text>
-  <rect x="776" y="2694" width="332" height="56" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="942" y="2718" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Couldn't switch right now —</text>
-  <text x="942" y="2736" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">tap Let's vote to try again</text>
-  <text x="942" y="2808" font-size="12" font-weight="500" fill="#6E645B" text-anchor="middle">Busy: "Getting Cousin Alex's cards ready…"</text>
+  <rect x="776" y="2694" width="332" height="56" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="942" y="2718" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Couldn't switch to Cousin Alex just now.</text>
+  <text x="942" y="2736" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Grandma is still selected.</text>
   <rect x="1150" y="2264" width="230" height="624" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="1166" y="2294" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Curtain a11y &amp; privacy</text>
-  <text x="1166" y="2316" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• role=dialog, aria-modal; focus on</text>
-  <text x="1166" y="2334" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  the primary action</text>
-  <text x="1166" y="2354" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Tab trapped between the two</text>
-  <text x="1166" y="2372" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  actions</text>
-  <text x="1166" y="2392" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Escape cancels when idle</text>
-  <text x="1166" y="2412" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Busy state disables both actions</text>
-  <text x="1166" y="2432" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Failure keeps the previous voter</text>
-  <text x="1166" y="2450" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  active</text>
-  <text x="1166" y="2470" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Passez le téléphone à Cousin</text>
-  <text x="1166" y="2488" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Alex » · « À toi de voter, Cousin</text>
-  <text x="1166" y="2506" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Alex ! »</text>
+  <text x="1166" y="2294" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Curtain</text>
+  <text x="1166" y="2316" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">Copies the kids' curtain</text>
+  <text x="1166" y="2336" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• role=dialog, aria-modal; focus on</text>
+  <text x="1166" y="2354" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  'Let's go'; Tab trapped; Escape</text>
+  <text x="1166" y="2372" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  cancels when idle</text>
+  <text x="1166" y="2392" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Busy: 'Getting Cousin Alex's</text>
+  <text x="1166" y="2410" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  cards ready…'</text>
+  <text x="1166" y="2430" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• After a failure the button reads</text>
+  <text x="1166" y="2448" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  'Try again'</text>
+  <text x="1166" y="2468" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Offers dietary restrictions only</text>
+  <text x="1166" y="2486" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  when none are recorded</text>
+  <text x="1166" y="2506" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Passez le téléphone à</text>
+  <text x="1166" y="2524" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Cousin Alex » · « C'est parti,</text>
+  <text x="1166" y="2542" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Cousin Alex ! »</text>
   <rect x="40" y="2928" width="1360" height="620" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="60" y="2944" width="470" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-  <text x="295.0" y="2961.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">guest §3C · Handoff dock — borrowed turn, owner-anchored URL</text>
+  <text x="295.0" y="2961.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">guest §3C · Borrowed turn — kids'-turn dock, Nice picks &amp; return</text>
   <text x="1380" y="2961.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Reload always shows the link owner</text>
   <rect x="60" y="2988" width="380" height="540" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="78" y="3022" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="336" y="3002" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="338" y="3004" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="359" y="3023" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="401" y="3023" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="324" y="2994" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="326" y="2996" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="350" y="3023" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="398" y="3023" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="61" y1="3046" x2="439" y2="3046" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="78" y="3058" width="344" height="56" rx="16" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
-  <text x="118" y="3092" font-size="14" font-weight="800" fill="#856400" text-anchor="start">Cousin Alex's turn</text>
-  <g transform="translate(92,3076) scale(0.7500)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
-  <rect x="264" y="3062" width="148" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <g transform="translate(299.52,3077.0) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></g>
-  <text x="325.52" y="3090.68" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Grandma</text>
-  <rect x="78" y="3128" width="344" height="300" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="90" y="3140" width="320" height="110" rx="14" fill="url(#foodPhotoGrad)"/>
-  <rect x="102" y="3210" width="118" height="28" rx="14" fill="#FDFCF0"/>
-  <g transform="translate(112,3217) scale(0.5833)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
-  <text x="132" y="3229" font-size="12" font-weight="700" fill="#28231F" text-anchor="start">Ready in 25m</text>
-  <text x="94" y="3280" font-size="18" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Herb Roast Chicken</text>
-  <text x="94" y="3302" font-size="12" font-weight="500" fill="#6E645B" text-anchor="start">Voting as Cousin Alex (2 of 3)</text>
-  <rect x="90" y="3342" width="152" height="52" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-  <g transform="translate(136.2,3359.0) scale(0.7500)" fill="none" stroke="#A44A37" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
-  <text x="162.2" y="3373.4" font-size="15" font-weight="700" fill="#A44A37" text-anchor="start">Pass</text>
-  <rect x="258" y="3342" width="152" height="52" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-  <g transform="translate(304.2,3359.0) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="330.2" y="3373.4" font-size="15" font-weight="700" fill="#4E6E52" text-anchor="start">Like</text>
+  <text x="250" y="3068" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">2 of 3</text>
+  <!-- Discovery-style card stack (copies DiscoveryCard: stackIndex scale 0.95, +12px) -->
+  <g transform="translate(0,-10)">
+  <rect x="111.4" y="3110" width="277.2" height="250" rx="34" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" opacity="0.45"/>
+  <rect x="103.7" y="3098" width="292.6" height="250" rx="34" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" opacity="0.75"/>
+  <rect x="96" y="3086" width="308" height="250" rx="34" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+  <path d="M 130 3086 H 370 Q 404 3086 404 3120 V 3236 H 96 V 3120 Q 96 3086 130 3086 Z" fill="url(#foodPhotoGrad)"/>
+  <rect x="114" y="3196" width="118" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(124,3203) scale(0.5833)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
+  <text x="144" y="3215" font-size="12" font-weight="700" fill="#28231F" text-anchor="start">Ready in 25m</text>
+  <text x="116" y="3274" font-size="21" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Herb Roast Chicken</text>
+  <text x="116" y="3296" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Crisp skin, lemon &amp; thyme</text>
+  </g>
+  <g transform="translate(0,-16)">
+  <circle cx="170" cy="3404" r="34" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.5" filter="url(#softShadow)"/>
+  <text x="170" y="3412" font-size="22" font-weight="700" fill="#A44A37" text-anchor="middle">✕</text>
+  <circle cx="330" cy="3404" r="34" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.5" filter="url(#softShadow)"/>
+  <text x="330" y="3412" font-size="24" font-weight="700" fill="#4E6E52" text-anchor="middle">♥</text>
+  </g>
+  <text x="250" y="3442" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Grandma's Birthday · Sat, Dec 19</text>
+  <!-- Quiet handoff dock in the bottom nav slot (copies the Discovery kids' turn) -->
+  <rect x="60" y="3452" width="380" height="76" rx="22" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2"/>
+  <text x="82" y="3495" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Cousin Alex's turn</text>
+  <text x="418" y="3495" font-size="13.5" font-weight="600" fill="#6E645B" text-anchor="end">← Back to Grandma</text>
   <line x1="452" y1="3258" x2="486" y2="3258" stroke="#4E6E52" stroke-width="2"/>
   <polygon points="486,3258 477,3253 477,3263" fill="#4E6E52"/>
   <rect x="500" y="2988" width="380" height="540" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="518" y="3022" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="776" y="3002" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="778" y="3004" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="799" y="3023" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="841" y="3023" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="764" y="2994" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="766" y="2996" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="790" y="3023" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="838" y="3023" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="501" y1="3046" x2="879" y2="3046" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="690" y="3106" font-size="22" font-weight="800" fill="#28231F" text-anchor="middle" class="heading">Nice picks, Cousin Alex!</text>
-  <text x="690" y="3132" font-size="13" font-weight="400" fill="#6E645B" text-anchor="middle">Your votes are saved.</text>
-  <rect x="518" y="3156" width="344" height="52" rx="24" fill="#B85542"/>
-  <g transform="translate(618.2,3173.0) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></g>
-  <text x="644.2" y="3187.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Back to Grandma</text>
-  <rect x="518" y="3218" width="344" height="48" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-  <g transform="translate(604.2,3233.0) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
-  <text x="630.2" y="3246.68" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="start">Pass the phone again</text>
-  <rect x="518" y="3296" width="344" height="120" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="534" y="3324" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Back on Grandma's view:</text>
-  <text x="534" y="3346" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Welcome back, Grandma — Cousin Alex's votes</text>
-  <text x="534" y="3363" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">are saved. Cousin Alex's picks are hidden.</text>
+  <rect x="524" y="3070" width="332" height="290" rx="30" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+  <circle cx="690" cy="3168" r="36" fill="#FFF7CC" stroke="#FFE666" stroke-width="1.5"/>
+  <polygon points="690,3148 696.1,3160.9 710,3163 700,3172.8 702.4,3186.6 690,3180.1 677.6,3186.6 680,3172.8 670,3163 683.9,3160.9" fill="#E1AD01"/>
+  <text x="690" y="3256" font-size="24" font-weight="800" fill="#28231F" text-anchor="middle" class="heading">Nice picks, Cousin Alex!</text>
+  <!-- Quiet handoff dock in the bottom nav slot (copies the Discovery kids' turn) -->
+  <rect x="500" y="3452" width="380" height="76" rx="22" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2"/>
+  <text x="522" y="3495" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Cousin Alex's turn</text>
+  <text x="858" y="3495" font-size="13.5" font-weight="600" fill="#6E645B" text-anchor="end">← Back to Grandma</text>
   <rect x="920" y="2988" width="460" height="540" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="936" y="3018" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Owner anchoring</text>
-  <text x="936" y="3040" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">Rules (spec: Hand off behind a curtain…)</text>
-  <text x="936" y="3060" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• The URL always keeps the link owner's token</text>
-  <text x="936" y="3080" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• The borrowed identity (another guest's token or a new</text>
-  <text x="936" y="3098" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  plus-one's token) lives in page memory only — never</text>
-  <text x="936" y="3116" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  localStorage, cookies or the URL</text>
-  <text x="936" y="3136" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Dock on every borrowed screen: '&lt;Name&gt;'s turn · ← Back to</text>
-  <text x="936" y="3154" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  &lt;Owner&gt;'</text>
-  <text x="936" y="3174" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Finishing, Back to &lt;Owner&gt; or reload returns to the owner's</text>
-  <text x="936" y="3192" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  wrap-up; submitted votes are kept</text>
-  <text x="936" y="3212" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Review &amp; edit is unavailable during a borrowed turn</text>
-  <text x="936" y="3232" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Au tour de Cousin Alex » · « ← Retour à Grandma »</text>
+  <text x="936" y="3018" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Borrowed turn</text>
+  <text x="936" y="3040" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">Same flow as a Discovery kids' turn (PtP §3A–§3C)</text>
+  <text x="936" y="3060" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Bottom dock: '&lt;Name&gt;'s turn · ← Back to &lt;Owner&gt;' (&gt;= 48×48)</text>
+  <text x="936" y="3080" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Last dish -&gt; 'Nice picks, &lt;Name&gt;!' with only the dock</text>
+  <text x="936" y="3100" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Back before the last dish -&gt; 'Return to &lt;Owner&gt;?' (below)</text>
+  <text x="936" y="3120" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Return -&gt; owner's wrap-up + Welcome back toast (below)</text>
+  <text x="936" y="3140" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Reload always shows the link owner; votes are kept</text>
+  <text x="936" y="3160" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Au tour de Cousin Alex » · « ← Retour à Grandma »</text>
+  <text x="936" y="3178" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  · « Bons choix, Cousin Alex ! »</text>
+  <text x="936" y="3198" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, handoff and borrowed turn</text>
+  <rect x="936" y="3338" width="428" height="112" rx="22" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.2" filter="url(#softShadow)"/>
+  <text x="954" y="3364" font-size="15" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Return to Grandma?</text>
+  <text x="954" y="3384" font-size="12.5" font-weight="400" fill="#6E645B" text-anchor="start">Cousin Alex's votes so far are saved.</text>
+  <rect x="954" y="3394" width="190" height="48" rx="24" fill="#B85542"/>
+  <text x="1049" y="3423" font-size="13.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Back to Grandma</text>
+  <rect x="1156" y="3394" width="190" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+  <text x="1251" y="3423" font-size="13.5" font-weight="600" fill="#28231F" text-anchor="middle">Keep voting</text>
+  <rect x="936" y="3460" width="428" height="56" rx="18" fill="#F1F3EB" stroke="#4E6E52" stroke-width="1.4"/>
+  <circle cx="962" cy="3488" r="12" fill="#4E6E52"/>
+  <path d="M957 3488 L960.5 3491.5 L967 3485" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="984" y="3484" font-size="13.5" font-weight="700" fill="#324D36" text-anchor="start">Welcome back, Grandma</text>
+  <text x="984" y="3504" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="start">Cousin Alex's votes are saved. (toast, ~5 s)</text>
   <text x="40" y="3588" font-size="18" font-weight="700" fill="#28231F" text-anchor="start" class="heading">4. Menu's In Menu Reveal, Expiry, FR 320 px &amp; Inventory</text>
   <rect x="40" y="3608" width="1360" height="640" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="60" y="3624" width="420" height="26" rx="13" fill="#4E6E52" stroke="#4E6E52" stroke-width="1"/>
   <text x="270.0" y="3641.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">guest §4A · HostingMenuRevealCard — Menu's in!</text>
-  <text x="1380" y="3641.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Read-only until the supper date ends</text>
+  <text x="1380" y="3641.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Menu locked · dietary restrictions editable until supper</text>
   <rect x="60" y="3668" width="300" height="560" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="78" y="3702" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="256" y="3682" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="258" y="3684" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="279" y="3703" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="321" y="3703" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="244" y="3674" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="246" y="3676" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="270" y="3703" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="318" y="3703" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="61" y1="3726" x2="359" y2="3726" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="78" y="3740" width="264" height="196" rx="20" fill="#4E6E52"/>
-  <g transform="translate(198,3750) scale(1.0000)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
-  <text x="210" y="3800" font-size="28" font-weight="900" fill="#FFFFFF" text-anchor="middle" class="heading">Menu's in!</text>
-  <text x="210" y="3822" font-size="13" font-weight="700" fill="#F1F3EB" text-anchor="middle">Grandma's Birthday</text>
-  <text x="210" y="3854" font-size="13" font-weight="600" fill="#F1F3EB" text-anchor="middle">We're having</text>
-  <text x="210" y="3880" font-size="20" font-weight="800" fill="#FFFFFF" text-anchor="middle" class="heading">Homemade Lasagna!</text>
-  <text x="210" y="3910" font-size="13" font-weight="600" fill="#F1F3EB" text-anchor="middle">Sat, Dec 19</text>
-  <rect x="78" y="3950" width="264" height="80" rx="14" fill="url(#foodPhotoGrad)"/>
-  <text x="78" y="4056" font-size="12" font-weight="600" fill="#28231F" text-anchor="start">Voting is closed. See you at supper!</text>
-  <rect x="78" y="4070" width="264" height="76" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="92" y="4094" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="start">Ingredients (for dietary needs)</text>
-  <g transform="translate(314,4081) scale(0.6667)" fill="none" stroke="#4E6E52" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
-  <text x="92" y="4116" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Read-only · notes &amp; ratings scrubbed</text>
-  <text x="78" y="4218" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">Valid until Sat, Dec 19 ends</text>
+  <!-- Photo-led Menu Reveal (cookbook hero card, modelled on TonightMenuCard) -->
+  <rect x="78" y="3740" width="264" height="376" rx="32" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+  <path d="M 110 3740 H 310 Q 342 3740 342 3772 V 3936 H 78 V 3772 Q 78 3740 110 3740 Z" fill="url(#foodPhotoGrad)"/>
+  <rect x="92" y="3892" width="112" height="30" rx="15" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(103,3899) scale(0.6667)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
+  <text x="125" y="3912" font-size="13" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Menu's in!</text>
+  <text x="96" y="3962" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">We're having</text>
+  <text x="96" y="3988" font-size="21" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Homemade Lasagna!</text>
+  <text x="96" y="4012" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Grandma's Birthday</text>
+  <g transform="translate(96,4024) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+  <text x="117" y="4036" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 19</text>
+  <text x="96" y="4060" font-size="13" font-weight="600" fill="#4E6E52" text-anchor="start">See you at supper!</text>
+  <line x1="96" y1="4074" x2="324" y2="4074" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="96" y="4100" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">View ingredients</text>
+  <g transform="translate(208,4088) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
+  <rect x="78" y="4128" width="264" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="92" y="4157" font-size="12" font-weight="600" fill="#28231F" text-anchor="start">Dietary restrictions: no peanuts</text>
+  <text x="328" y="4157" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="end">Edit</text>
+  <text x="78" y="4196" font-size="12" font-weight="500" fill="#4E6E52" text-anchor="start">Only the hosts see this.</text>
   <rect x="380" y="3668" width="300" height="560" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="398" y="3702" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="576" y="3682" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="578" y="3684" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="599" y="3703" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
-  <text x="641" y="3703" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
+  <rect x="564" y="3674" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="566" y="3676" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="590" y="3703" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
+  <text x="638" y="3703" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="381" y1="3726" x2="679" y2="3726" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="398" y="3740" width="264" height="30" rx="15.0" fill="#FFF3B0" stroke="#FFE666" stroke-width="1"/>
-  <g transform="translate(419.2,3748.0) scale(0.5833)" fill="none" stroke="#856400" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></g>
-  <text x="439.2" y="3759.32" font-size="12" font-weight="700" fill="#856400" text-anchor="start">Date changed · now Sat, Dec 26</text>
-  <rect x="398" y="3782" width="264" height="196" rx="20" fill="#4E6E52"/>
-  <g transform="translate(518,3792) scale(1.0000)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
-  <text x="530" y="3842" font-size="28" font-weight="900" fill="#FFFFFF" text-anchor="middle" class="heading">Menu's in!</text>
-  <text x="530" y="3864" font-size="13" font-weight="700" fill="#F1F3EB" text-anchor="middle">Grandma's Birthday</text>
-  <text x="530" y="3896" font-size="13" font-weight="600" fill="#F1F3EB" text-anchor="middle">We're having</text>
-  <text x="530" y="3922" font-size="20" font-weight="800" fill="#FFFFFF" text-anchor="middle" class="heading">Homemade Lasagna!</text>
-  <text x="530" y="3952" font-size="13" font-weight="600" fill="#F1F3EB" text-anchor="middle">Sat, Dec 26</text>
-  <rect x="398" y="3992" width="264" height="80" rx="14" fill="url(#foodPhotoGrad)"/>
-  <text x="398" y="4098" font-size="12" font-weight="600" fill="#28231F" text-anchor="start">Voting is closed. See you at supper!</text>
-  <rect x="398" y="4112" width="264" height="76" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="412" y="4136" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="start">Ingredients (for dietary needs)</text>
-  <g transform="translate(634,4123) scale(0.6667)" fill="none" stroke="#4E6E52" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
-  <text x="412" y="4158" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Read-only · notes &amp; ratings scrubbed</text>
-  <text x="398" y="4218" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">Valid until Sat, Dec 26 ends</text>
+  <!-- Photo-led Menu Reveal (cookbook hero card, modelled on TonightMenuCard) -->
+  <rect x="398" y="3740" width="264" height="376" rx="32" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+  <path d="M 430 3740 H 630 Q 662 3740 662 3772 V 3936 H 398 V 3772 Q 398 3740 430 3740 Z" fill="url(#foodPhotoGrad)"/>
+  <rect x="412" y="3892" width="112" height="30" rx="15" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(423,3899) scale(0.6667)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
+  <text x="445" y="3912" font-size="13" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Menu's in!</text>
+  <text x="416" y="3962" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">We're having</text>
+  <text x="416" y="3988" font-size="21" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Homemade Lasagna!</text>
+  <text x="416" y="4012" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Grandma's Birthday</text>
+  <g transform="translate(416,4024) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+  <text x="437" y="4036" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 26</text>
+  <rect x="524" y="4020" width="104" height="24" rx="12" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
+  <text x="576" y="4036.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">Date changed</text>
+  <text x="416" y="4060" font-size="13" font-weight="600" fill="#4E6E52" text-anchor="start">See you at supper!</text>
+  <line x1="416" y1="4074" x2="644" y2="4074" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="416" y="4100" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">View ingredients</text>
+  <g transform="translate(528,4088) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
+  <rect x="398" y="4128" width="264" height="48" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+  <text x="530" y="4157" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="middle">Add dietary restrictions</text>
+  <text x="398" y="4196" font-size="12" font-weight="500" fill="#4E6E52" text-anchor="start">Only the hosts see this.</text>
   <rect x="700" y="3668" width="300" height="560" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="718" y="3702" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">What's For Supper</text>
-  <rect x="896" y="3682" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="940" y="3684" width="42" height="28" rx="14" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <text x="919" y="3703" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">EN</text>
-  <text x="961" y="3703" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">FR</text>
+  <rect x="884" y="3674" width="100" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="934" y="3676" width="48" height="44" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <text x="910" y="3703" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">EN</text>
+  <text x="958" y="3703" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">FR</text>
   <line x1="701" y1="3726" x2="999" y2="3726" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="718" y="3740" width="264" height="196" rx="20" fill="#4E6E52"/>
-  <g transform="translate(838,3750) scale(1.0000)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
-  <text x="850" y="3800" font-size="22" font-weight="900" fill="#FFFFFF" text-anchor="middle" class="heading">Le menu est prêt !</text>
-  <text x="850" y="3822" font-size="13" font-weight="700" fill="#F1F3EB" text-anchor="middle">Fête de Grand-maman</text>
-  <text x="850" y="3854" font-size="13" font-weight="600" fill="#F1F3EB" text-anchor="middle">Au menu :</text>
-  <text x="850" y="3880" font-size="20" font-weight="800" fill="#FFFFFF" text-anchor="middle" class="heading">Homemade Lasagna !</text>
-  <text x="850" y="3910" font-size="13" font-weight="600" fill="#F1F3EB" text-anchor="middle">sam. 19 déc.</text>
-  <rect x="718" y="3950" width="264" height="80" rx="14" fill="url(#foodPhotoGrad)"/>
-  <text x="718" y="4056" font-size="12" font-weight="600" fill="#28231F" text-anchor="start">Le vote est terminé. À bientôt au souper !</text>
-  <rect x="718" y="4070" width="264" height="76" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="732" y="4094" font-size="13" font-weight="700" fill="#4E6E52" text-anchor="start">Ingrédients</text>
-  <g transform="translate(954,4081) scale(0.6667)" fill="none" stroke="#4E6E52" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
-  <text x="732" y="4116" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Lecture seule · notes et cotes retirées</text>
-  <text x="718" y="4218" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">Valable jusqu'à la fin du sam. 19 déc.</text>
+  <!-- Photo-led Menu Reveal (cookbook hero card, modelled on TonightMenuCard) -->
+  <rect x="718" y="3740" width="264" height="376" rx="32" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+  <path d="M 750 3740 H 950 Q 982 3740 982 3772 V 3936 H 718 V 3772 Q 718 3740 750 3740 Z" fill="url(#foodPhotoGrad)"/>
+  <rect x="732" y="3892" width="172" height="30" rx="15" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(743,3899) scale(0.6667)" fill="none" stroke="#28231F" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
+  <text x="765" y="3912" font-size="13" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Le menu est prêt !</text>
+  <text x="736" y="3962" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Au menu :</text>
+  <text x="736" y="3988" font-size="21" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Homemade Lasagna !</text>
+  <text x="736" y="4012" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Fête de Grand-maman</text>
+  <g transform="translate(736,4024) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+  <text x="757" y="4036" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">sam. 19 déc.</text>
+  <text x="736" y="4060" font-size="13" font-weight="600" fill="#4E6E52" text-anchor="start">À bientôt au souper !</text>
+  <line x1="736" y1="4074" x2="964" y2="4074" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="736" y="4100" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">Voir les ingrédients</text>
+  <g transform="translate(868,4088) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
+  <rect x="718" y="4128" width="264" height="60" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="732" y="4148" font-size="12" font-weight="600" fill="#28231F" text-anchor="start">Restrictions alimentaires :</text>
+  <text x="732" y="4166" font-size="12" font-weight="600" fill="#28231F" text-anchor="start">sans arachides</text>
+  <text x="718" y="4208" font-size="12" font-weight="500" fill="#4E6E52" text-anchor="start">Seuls les hôtes voient ceci.</text>
   <rect x="1020" y="3668" width="360" height="560" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <text x="1036" y="3698" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Menu Reveal</text>
   <text x="1036" y="3720" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">HostingMenuRevealCard</text>
-  <text x="1036" y="3740" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Shown when the occasion is Menu's in and the</text>
-  <text x="1036" y="3758" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  link is active</text>
-  <text x="1036" y="3778" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• 'Menu's in!' — the same phrase and garden</text>
-  <text x="1036" y="3796" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  success surface the family sees in weekly voting</text>
-  <text x="1036" y="3816" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Dish = the recipe currently assigned to the date</text>
-  <text x="1036" y="3834" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  (Change dish updates it)</text>
-  <text x="1036" y="3854" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• No voting controls; Ingredients read-only</text>
-  <text x="1036" y="3874" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Date changed chip when the evening moved after</text>
-  <text x="1036" y="3892" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  this link was issued</text>
-  <text x="1036" y="3912" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Late guests and plus-ones land here directly</text>
-  <text x="1036" y="3932" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Le menu est prêt ! » · « Au menu : … ! »</text>
+  <text x="1036" y="3740" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Photo-led cookbook card, like Home's Tonight card</text>
+  <text x="1036" y="3758" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  'Menu's in!' sits on the photo as a cream pill</text>
+  <text x="1036" y="3778" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Shows the chosen dish only; sides are not listed</text>
+  <text x="1036" y="3798" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• 'View ingredients' inline link; no voting controls</text>
+  <text x="1036" y="3818" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Dietary restrictions stay editable until supper;</text>
+  <text x="1036" y="3836" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  late guests see 'Add dietary restrictions' (middle)</text>
+  <text x="1036" y="3856" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• 'Date changed' beside the new date (middle)</text>
+  <text x="1036" y="3876" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Le menu est prêt ! » · « Au menu : … ! » ·</text>
+  <text x="1036" y="3894" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  « À bientôt au souper ! »</text>
+  <text x="1036" y="3914" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, Menu Reveal</text>
   <rect x="40" y="4268" width="668" height="640" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-  <rect x="60" y="4284" width="327" height="26" rx="13" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
+  <rect x="60" y="4284" width="327" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
   <text x="223.5" y="4301.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">guest §4B · HostingExpiredCard — 3 states</text>
   <text x="688" y="4301.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">No /welcome redirect</text>
   <rect x="60" y="4324" width="628" height="160" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="630" y="4342" width="40" height="40" rx="12" fill="#F1F3EB"/>
   <g transform="translate(640.0,4352.0) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
-  <text x="80" y="4356" font-size="12" font-weight="700" fill="#6E645B" text-anchor="start">SUPPER PASSED (today &gt; supper date)</text>
+  <text x="80" y="4356" font-size="12" font-weight="700" fill="#6E645B" text-anchor="start">Supper passed</text>
   <text x="80" y="4388" font-size="20" font-weight="800" fill="#28231F" text-anchor="start" class="heading">This supper invite has ended</text>
   <text x="80" y="4414" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Grandma's Birthday on Sat, Dec 19 has passed.</text>
-  <text x="80" y="4464" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="start">Frame stays (wordmark + EN | FR) · no actions needed</text>
-  <rect x="60" y="4500" width="628" height="160" rx="22" fill="#FDECE8" stroke="#E6B3A9" stroke-width="1"/>
-  <rect x="630" y="4518" width="40" height="40" rx="12" fill="#FDECE8"/>
+  <rect x="60" y="4500" width="628" height="160" rx="22" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+  <rect x="630" y="4518" width="40" height="40" rx="12" fill="#F9ECE9"/>
   <g transform="translate(640.0,4528.0) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m14 13-4 4"/><path d="m10 13 4 4"/></g>
-  <text x="80" y="4532" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">OCCASION CANCELLED</text>
+  <text x="80" y="4532" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">Occasion cancelled</text>
   <text x="80" y="4564" font-size="20" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Plans changed for this evening</text>
   <text x="80" y="4590" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">The host cancelled this supper vote.</text>
-  <text x="80" y="4640" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="start">Frame stays (wordmark + EN | FR) · no actions needed</text>
   <rect x="60" y="4676" width="628" height="160" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="630" y="4694" width="40" height="40" rx="12" fill="#F1F3EB"/>
   <g transform="translate(640.0,4704.0) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7"/><path d="M15 7h2a5 5 0 0 1 4 8"/><line x1="8" x2="12" y1="12" y2="12"/><line x1="2" x2="22" y1="2" y2="22"/></g>
-  <text x="80" y="4708" font-size="12" font-weight="700" fill="#6E645B" text-anchor="start">GUEST REMOVED OR UNKNOWN LINK</text>
+  <text x="80" y="4708" font-size="12" font-weight="700" fill="#6E645B" text-anchor="start">Guest removed or unknown link</text>
   <text x="80" y="4740" font-size="20" font-weight="800" fill="#28231F" text-anchor="start" class="heading">This invite link isn't active</text>
   <text x="80" y="4766" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Ask the host for a fresh invite link if you think this is a mistake.</text>
-  <text x="80" y="4816" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="start">Frame stays (wordmark + EN | FR) · no actions needed</text>
+  <text x="60" y="4860" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">All three keep the guest frame (wordmark + EN | FR); nothing to do.</text>
   <text x="60" y="4880" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">API: GET returns state=expired with expiredReason supperPassed | cancelled | notActive; writes return 410.</text>
   <rect x="732" y="4268" width="668" height="640" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="752" y="4284" width="360" height="26" rx="13" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
@@ -560,34 +547,34 @@
   <text x="1380" y="4301.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Checked via assertCookbookVisualA11y</text>
   <rect x="752" y="4324" width="628" height="180" rx="22" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
   <text x="772" y="4352" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">FR 320 px reflow + High Contrast AAA (&gt;= 7.0:1)</text>
-  <text x="772" y="4380" font-size="18" font-weight="800" fill="#28231F" text-anchor="start" class="heading">On reçoit · Fête de Grand-maman</text>
-  <rect x="772" y="4396" width="210" height="52" rx="24" fill="#7B3829"/>
-  <g transform="translate(788,4413) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
-  <text x="814" y="4427" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">Passer le téléphone</text>
-  <rect x="994" y="4396" width="150" height="52" rx="24" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
-  <g transform="translate(1026,4413) scale(0.7500)" fill="none" stroke="#324D36" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
-  <text x="1052" y="4427" font-size="13" font-weight="700" fill="#324D36" text-anchor="start">J'aime</text>
+  <text x="772" y="4380" font-size="17" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Bonjour Grandma ! · Restrictions alimentaires</text>
+  <rect x="772" y="4396" width="210" height="52" rx="24" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
+  <g transform="translate(788,4413) scale(0.7500)" fill="none" stroke="#324D36" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>
+  <text x="814" y="4427" font-size="13" font-weight="700" fill="#324D36" text-anchor="start">Passer le téléphone</text>
+  <rect x="994" y="4396" width="210" height="52" rx="24" fill="#7B3829"/>
+  <text x="1099" y="4427" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">Commencer à voter</text>
   <text x="772" y="4478" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">AA and AAA checked · all targets &gt;= 48 × 48 px · no horizontal overflow at 320 px</text>
   <rect x="752" y="4520" width="628" height="368" rx="22" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.5"/>
-  <text x="772" y="4550" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">Hosting component inventory (16)</text>
+  <text x="772" y="4550" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">Hosting component inventory (17)</text>
   <text x="772" y="4576" font-size="12" font-weight="700" fill="#28231F" text-anchor="start">Host (pwa/src/components/hosting/) — host suite:</text>
   <text x="772" y="4598" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">1. HostingSetupSheet §2A</text>
-  <text x="1072" y="4598" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">2. HostingShortlistPickerSheet §2B</text>
+  <text x="1072" y="4598" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">2. Recipes, Choosing for &lt;Title&gt; §2B</text>
   <text x="772" y="4618" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">3. HostingPastGuestsSheet §2C</text>
   <text x="1072" y="4618" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">4. HostingOverviewSheet §3A/§3D</text>
   <text x="772" y="4638" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">5. HostingFamilyVoteSheet §3B</text>
   <text x="1072" y="4638" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">6. HostingChooseWinnerDialog §3C</text>
   <text x="772" y="4658" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">7. HostingGuestInviteDialog §4A</text>
-  <text x="1072" y="4658" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">8. HostingChangeDateSheet §4B</text>
+  <text x="1072" y="4658" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">8. HostingFindDateSheet §4B</text>
   <text x="772" y="4678" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">9. HostingCancelConfirmDialog §4C</text>
+  <text x="1072" y="4678" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">10. HostingDietaryRestrictionsField</text>
   <text x="772" y="4714" font-size="12" font-weight="700" fill="#28231F" text-anchor="start">Guest (/hosting/[token]) — this suite:</text>
-  <text x="772" y="4736" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">10. HostingGuestShell §1A/§1B</text>
-  <text x="1072" y="4736" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">11. HostingWelcomeCard §1A</text>
-  <text x="772" y="4756" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">12. HostingBallotCard §1C</text>
-  <text x="1072" y="4756" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">13. HostingBallotReview §2A/§2B</text>
-  <text x="772" y="4776" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">14. HostingPassThePhone §3A–§3C</text>
-  <text x="1072" y="4776" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">15. HostingMenuRevealCard §4A</text>
-  <text x="772" y="4796" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">16. HostingExpiredCard §4B</text>
+  <text x="772" y="4736" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">11. HostingGuestShell §1A/§1B</text>
+  <text x="1072" y="4736" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">12. HostingWelcomeCard §1A</text>
+  <text x="772" y="4756" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">13. HostingBallotCard §1C</text>
+  <text x="1072" y="4756" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">14. HostingBallotReview §2A/§2B</text>
+  <text x="772" y="4776" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">15. HostingPassThePhone §3A–§3C</text>
+  <text x="1072" y="4776" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">16. HostingMenuRevealCard §4A</text>
+  <text x="772" y="4796" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">17. HostingExpiredCard §4B</text>
   <text x="772" y="4834" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="start">Visual references only, never imported or modified:</text>
   <text x="772" y="4854" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="start">DiscoveryCard · PassThePhone · InviteLinkDialog · QuickFindModal</text>
   <text x="772" y="4874" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Icons: shipped Lucide set (Heart, X, Clock, Smartphone, UserPlus, Utensils, CalendarDays…)</text>

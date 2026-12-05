@@ -58,8 +58,8 @@ public class DiscoveryService(RecipeDbContext dbContext, IScheduleEventPublisher
         var monday = calendar.Capture(clock.UtcNow).CurrentWeekStartDate;
         var sunday = monday.AddDays(6);
         return _dbContext.DiscoveryRecipes.Where(r =>
-            !_dbContext.CalendarEvents.Any(e => e.RecipeId == r.Id && e.Date >= monday && e.Date <= sunday &&
-                (e.Status == CalendarEventStatus.Planned || e.Status == CalendarEventStatus.Locked || e.Status == CalendarEventStatus.Cooked)) &&
+            !_dbContext.SupperDishes.Any(d => d.RecipeId == r.Id && d.Occurrence != null && d.Occurrence.Date >= monday && d.Occurrence.Date <= sunday &&
+                (d.Occurrence.Status == CalendarEventStatus.Planned || d.Occurrence.Status == CalendarEventStatus.Locked || d.Occurrence.Status == CalendarEventStatus.Cooked)) &&
             !_dbContext.RecipeVotes.Any(v => v.RecipeId == r.Id && v.FamilyMemberId == memberId));
     }
 

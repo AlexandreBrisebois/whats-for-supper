@@ -2,52 +2,75 @@
 
 ## ADDED Requirements
 
-### Requirement: Carry hosting occasions with their supper slot
+### Requirement: Keep hosting days on their date during quick moves
 
-A hosting occasion SHALL stay attached to its supper slot. When a committed movement changes the date of a slot that has an occasion, the occasion's date, guests, votes, portions sync and expiry SHALL move with it in the same commit, and guests SHALL see `Date changed · now <Day Mon D>`. A rejected movement SHALL leave the occasion unchanged. An Open occasion (no recipe) SHALL count as an occupied slot.
+Move to Tomorrow, Save for Next Week (including the cooked-meal variant) and their Home equivalents SHALL NOT move a hosting day. A hosting day's own pivot and Home recovery SHALL offer `Find a new date` instead. Meals SHALL NOT be dropped onto a hosting day; a rejected movement SHALL leave every occasion unchanged.
 
-Design: host §1B, host §4B.
+Design: host §1B, host §1C.
 
-#### Scenario: Movement failure leaves the occasion untouched
+#### Scenario: Next Week search passes a hosting day
 
-- **WHEN** a movement that includes an occasion is rejected
-- **THEN** the occasion keeps its date, guests and votes, and guests see no date change
+- **WHEN** a meal is saved for next week and next week's Monday holds `Grandma's Birthday`
+- **THEN** the meal lands on the next date without an entry and the occasion stays on Monday
 
-### Requirement: Swap hosting occasions through Planner drag
+#### Scenario: Drop onto a hosting day is not offered
 
-Dragging a Chosen occasion's meal SHALL move the occasion with the meal. Dropping a meal onto an Open occasion's date SHALL swap them: the meal takes the occasion's date and the occasion takes the meal's former date.
+- **WHEN** a member drags `Tacos` over Saturday, which holds `Grandma's Birthday`
+- **THEN** Saturday is not a drop target and releasing there moves nothing
+
+### Requirement: Move a Chosen hosting day by dragging it
+
+Dragging a Chosen hosting day's card onto another date SHALL behave like `Find a new date` for that date: an empty date receives the occasion and its dish; a date with a recipe or non-cooking plan first asks what happens to that supper; another occasion's date is not a drop target.
 
 Design: host §1B.
 
-#### Scenario: Drag a Chosen occasion to another day
+#### Scenario: Drag a Chosen occasion to an empty day
 
-- **WHEN** a member drags Saturday's `Homemade Lasagna` (Chosen `Grandma's Birthday`) onto Thursday
-- **THEN** Thursday has `Homemade Lasagna` and `Grandma's Birthday`, Saturday holds Thursday's former content, and the occasion's portions and expiry follow Thursday
+- **WHEN** a member drags Saturday's `Homemade Lasagna` (Chosen `Grandma's Birthday`) onto empty Thursday
+- **THEN** Thursday has `Homemade Lasagna` and `Grandma's Birthday`, Saturday is unplanned, and the occasion's portions and expiry follow Thursday
 
-#### Scenario: Drop a meal onto an Open occasion's date
+## MODIFIED Requirements
 
-- **WHEN** a member drags Friday's `Tacos` onto Saturday, which has Open occasion `Grandma's Birthday`
-- **THEN** Saturday has `Tacos` and Friday has the Open occasion `Grandma's Birthday`
+### Requirement: Preserve the Tomorrow supper chain across weeks
 
-### Requirement: Shift hosting occasions with a Move to Tomorrow chain
+Tomorrow SHALL move the exact source supper to the next non-anchored date, and each contiguous recipe-bearing supper after it SHALL move to the next non-anchored date until the first empty supper slot, across as many weeks as required. Anchored dates (a non-cooking plan, including Mystery, or a hosting day) SHALL keep their content and be skipped. Other meal slots SHALL remain unchanged.
 
-An Open or Chosen occasion inside the consecutive supper chain shifted by Move to Tomorrow SHALL shift one day with the chain.
+#### Scenario: Sunday and two following weeks are occupied
 
-#### Scenario: Move to Tomorrow shifts an Open occasion in the chain
+- **WHEN** Sunday contains A and every supper date in the next two weeks holds a recipe, with the following Monday empty
+- **THEN** A moves to the first Monday, each displaced entry moves exactly one day and the last entry reaches the third Monday without loss
+- **AND** no two-week cap, swap fallback or silent no-op success applies
 
-- **WHEN** Thursday `Pasta`, Friday `Tacos` and Saturday Open `Grandma's Birthday` are consecutive and `Pasta` is moved to tomorrow
-- **THEN** Friday has `Pasta`, Saturday has `Tacos`, Sunday has `Grandma's Birthday`, and guests see `Date changed · now Sun, Dec 20`
+#### Scenario: First gap ends the chain
 
-### Requirement: Defer hosting occasions with their meal
+- **WHEN** Tomorrow encounters recipe-bearing Monday and Tuesday, empty Wednesday and recipe-bearing Thursday
+- **THEN** Monday and Tuesday move one day forward and Thursday remains unchanged
 
-Save for Next Week (including the cooked-meal variant) on a Chosen occasion's meal SHALL move the occasion to the destination date. The search for the first open slot SHALL skip dates that have an Open occasion.
+#### Scenario: Jump over a non-cooking day
 
-#### Scenario: Defer a Chosen occasion's meal
+- **WHEN** Thursday's `Pasta` is moved to tomorrow, Friday holds `Order In` and Saturday is empty
+- **THEN** `Pasta` lands on Saturday and Friday keeps `Order In`
 
-- **WHEN** a member saves Chosen `Grandma's Birthday` (`Homemade Lasagna`) for next week
-- **THEN** the dish and the occasion land together on next week's first open date
+#### Scenario: Jump over a hosting day inside the chain
 
-#### Scenario: Defer skips an Open occasion date
+- **WHEN** Thursday `Pasta` moves to tomorrow, Friday holds `Tacos`, Saturday holds `Grandma's Birthday` and Sunday is empty
+- **THEN** `Pasta` lands on Friday, `Tacos` on Sunday, and `Grandma's Birthday` stays on Saturday
 
-- **WHEN** a meal is saved for next week and next week's first date without a recipe has an Open occasion
-- **THEN** the meal lands on the next date without a recipe, plan or occasion
+#### Scenario: Report where the meal landed
+
+- **WHEN** the source supper lands on a date other than tomorrow
+- **THEN** the confirmation names that date instead of `tomorrow`
+
+### Requirement: Preserve movable Tomorrow entry content
+
+Displaced recipe-bearing Planned, Locked and Skipped entries SHALL retain identity, recipe association, status, saved votes, candidate identities, meal slot and non-cooking details while their dates advance. Anchored entries SHALL keep their dates and content. Existing weekly plan status SHALL remain unchanged; a missing affected plan SHALL be created as Draft. Recipe occurrences SHALL be conserved even when the same recipe occurs more than once.
+
+#### Scenario: Mixed future entries
+
+- **WHEN** the chain contains a Locked recipe, then a recipe-free Order In entry with a label, then a recipe-backed Skipped entry
+- **THEN** the Locked recipe and the recipe-backed Skipped entry advance past the Order In entry with their saved content retained, and the Order In entry keeps its date and label
+
+#### Scenario: Repeated recipe
+
+- **WHEN** two different supper entries contain the same recipe
+- **THEN** both occurrences survive at their respective new dates

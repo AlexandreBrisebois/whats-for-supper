@@ -9,6 +9,7 @@ import type { SupperServings } from '@/lib/api/generated/models';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { NonCookingIcon } from './NonCookingIcon';
 import { formatSupperPlanDate, nonCookingLabel } from '@/lib/planner/nonCooking';
+import { headlineDish, planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { registerPortionsDeparture } from '@/lib/planner/portionsNavigation';
 import { getImageUrl } from '@/lib/imageUtils';
 import { absoluteMonday, civilDate, weekOffsetFor } from '@/lib/deployment-calendar';
@@ -774,6 +775,10 @@ export function useSupperServingsEditor(
       {state?.days?.map((day) => {
         const key = date(day.date);
         const meal = schedule.find((item) => item.date === key);
+        const mealPlan = meal ? (meal.plan ?? resolveDayPlan(meal)) : null;
+        const isMealNonCooking = mealPlan?.kind === 'notCooking' || mealPlan?.kind === 'mystery';
+        const mealRecipe =
+          mealPlan?.kind === 'meal' ? (headlineDish(mealPlan)?.recipe ?? null) : null;
         const isToday = civilDate(key) !== null && !!resolvedToday && key === resolvedToday;
         const isPast = !!resolvedToday && civilDate(key) !== null && key < resolvedToday;
         const parsedDayDate = new Date(`${key}T12:00:00Z`);
@@ -794,7 +799,7 @@ export function useSupperServingsEditor(
         const isUpcomingPrepared =
           !isPast &&
           !day.editable &&
-          meal?.status !== 3 &&
+          !isMealNonCooking &&
           (Boolean(meal?.preparation) || meal?.status === 2);
         const preparedOn = meal?.preparation?.preparedOn?.toString() ?? '';
         const isCookedOnDay = Boolean(
@@ -860,17 +865,17 @@ export function useSupperServingsEditor(
                   <div
                     className="flex h-[48px] w-[48px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-charcoal/5"
                     aria-label={
-                      meal?.status === 3
-                        ? nonCookingLabel(meal.nonCooking)
+                      isMealNonCooking
+                        ? nonCookingLabel(mealPlan)
                         : t('portions.photo', 'Supper photo')
                     }
                   >
-                    {meal?.status === 3 ? (
-                      <NonCookingIcon kind={meal.nonCooking?.kind} />
-                    ) : meal?.recipe?.image ? (
+                    {isMealNonCooking ? (
+                      <NonCookingIcon kind={planToLegacyNonCooking(mealPlan)?.kind} />
+                    ) : mealRecipe?.image ? (
                       <Image
                         alt=""
-                        src={getImageUrl(meal.recipe.image)}
+                        src={getImageUrl(mealRecipe.image)}
                         width={56}
                         height={56}
                         unoptimized
@@ -883,9 +888,9 @@ export function useSupperServingsEditor(
                       <Utensils aria-hidden="true" />
                     )}
                   </div>
-                  {meal?.status === 3 ? (
+                  {isMealNonCooking ? (
                     <span className="text-sm font-semibold text-ink-muted">
-                      {nonCookingLabel(meal.nonCooking)}
+                      {nonCookingLabel(mealPlan)}
                     </span>
                   ) : day.editable ? (
                     <div
@@ -978,7 +983,7 @@ export function useSupperServingsEditor(
                         {t('portions.invalidCount', 'Choose a whole number from 1 to 2147483647.')}
                       </p>
                     )}
-                  {meal?.status !== 3 && day.editable && usual === null && (
+                  {!isMealNonCooking && day.editable && usual === null && (
                     <p className="w-full text-sm text-ink-muted">
                       {t('portions.usualUnavailable', 'Usual portions unavailable')}
                     </p>

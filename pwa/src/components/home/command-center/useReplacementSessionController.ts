@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import type { useRouter } from 'next/navigation';
-import { getSchedule, normalizeScheduleRecipe } from '@/lib/api/planner';
+import { getSchedule } from '@/lib/api/planner';
+import { headlineDish, mealPlan, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import {
   disposeReplacementOriginal,
@@ -94,9 +95,9 @@ export function useReplacementSessionController({
     const observed = (day: Awaited<ReturnType<typeof read>>) => {
       useWeekStore.getState().applySlotUpdate({
         date: slot.date,
-        recipe: normalizeScheduleRecipe(day.recipe),
+        plan: resolveDayPlan(day),
         status: day.status ?? 0,
-        nonCooking: day.nonCooking,
+        occurrenceId: day.occurrenceId ?? null,
       });
     };
     try {
@@ -109,9 +110,13 @@ export function useReplacementSessionController({
           if (session.action === 'drop') {
             const original = await openingSlot.current;
             if (!active()) throw new Error('Recovery closed.');
+            const originalRecipeId = original
+              ? headlineDish(resolveDayPlan(original))?.recipe.id
+              : undefined;
+            const slotRecipeId = headlineDish(resolveDayPlan(slot))?.recipe.id;
             if (
               !original?.removalToken ||
-              original.recipe?.id !== slot.recipe?.id ||
+              originalRecipeId !== slotRecipeId ||
               original.status !== slot.status
             )
               throw Object.assign(new Error('The original supper changed. Review your plan.'), {
@@ -199,6 +204,7 @@ export function useReplacementSessionController({
             dayIndex: calendarDayIndex(actionContext),
             date: actionContext.today,
             referenceWeekStartDate: actionContext.referenceWeekStartDate,
+            plan: mealPlan(actionRecipe),
             recipe: actionRecipe,
             status: actionStatus,
           },

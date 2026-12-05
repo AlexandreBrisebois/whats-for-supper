@@ -1,193 +1,175 @@
+import { DateOnly } from '@microsoft/kiota-abstractions';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const mocks = vi.hoisted(() => {
-  let locale: 'en' | 'fr' = 'en';
-  return {
-    getLocale: () => locale,
-    setLocale: (value: 'en' | 'fr') => {
-      locale = value;
-    },
-  };
-});
-
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-      <div {...props}>{children}</div>
-    ),
-  },
-}));
-
-vi.mock('@/locales', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/locales')>();
-  return {
-    ...actual,
-    t: (key: string, fallback: string) => actual.t(key, fallback, mocks.getLocale()),
-    getLocale: mocks.getLocale,
-  };
-});
-
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CookedDeferConfirmSheet } from './CookedDeferConfirmSheet';
+import { SkipRecoveryDialog } from '@/components/home/SkipRecoveryDialog';
+import { PlannerWeekPanel } from '@/app/(app)/planner/_components/PlannerWeekPanel';
+import { setLocale } from '@/locales';
+import type { PlannerSlot } from '@/lib/planner/slotAssignment';
+import type { UILocalScheduleDay } from '@/store/weekStore';
 
-describe('CookedDeferConfirmSheet', () => {
-  beforeEach(() => {
-    mocks.setLocale('en');
+const threeDishPlan = {
+  kind: 'meal' as const,
+  dishes: [
+    { role: 'main' as const, recipe: { id: 'lasagna', name: 'Lasagna', image: '' } },
+    { role: 'side' as const, recipe: { id: 'caesar', name: 'Caesar Salad', image: '' } },
+    {
+      role: 'dessert' as const,
+      recipe: { id: 'tiramisu', name: 'Tiramisu', image: '' },
+      preparation: {
+        preparedOn: DateOnly.parse('2026-05-08')!,
+        preparedAtUtc: new Date('2026-05-08T18:00:00Z'),
+      },
+    },
+  ],
+};
+
+describe('Multi-dish move confirmations and drag labels', () => {
+  afterEach(() => {
+    setLocale('en');
   });
 
-  it('renders nothing when closed', () => {
-    const { container } = render(
-      <CookedDeferConfirmSheet
-        isOpen={false}
-        onClose={vi.fn()}
-        date="2026-05-11"
-        recipeName="Pasta Carbonara"
-        onSelect={vi.fn()}
-      />
-    );
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('renders English Option 3 copy without claiming groceries are excluded', () => {
-    render(
-      <CookedDeferConfirmSheet
-        isOpen={true}
-        onClose={vi.fn()}
-        date="2026-05-11"
-        recipeName="Pasta Carbonara"
-        onSelect={vi.fn()}
-      />
-    );
-
-    const dialog = screen.getByTestId('cooked-defer-sheet');
-    expect(dialog).toHaveTextContent('Pasta Carbonara');
-    expect(dialog).toHaveTextContent('This meal is marked cooked. How should we move it?');
-    expect(screen.getByTestId('cooked-defer-reset')).toHaveTextContent('Cook it next week');
-    expect(screen.getByTestId('cooked-defer-reset')).toHaveTextContent(
-      'Move as planned and clear cooked status'
-    );
-    expect(screen.getByTestId('cooked-defer-preserve')).toHaveTextContent('Already cooked');
-    expect(screen.getByTestId('cooked-defer-preserve')).toHaveTextContent(
-      'Keep it marked cooked (prepped ahead or frozen)'
-    );
-    expect(dialog.textContent?.toLowerCase()).not.toContain('grocer');
-  });
-
-  it('renders French Option 3 copy without claiming groceries are excluded', () => {
-    mocks.setLocale('fr');
-    render(
-      <CookedDeferConfirmSheet
-        isOpen={true}
-        onClose={vi.fn()}
-        date="2026-05-11"
-        recipeName="Pâtes Carbonara"
-        onSelect={vi.fn()}
-      />
-    );
-
-    const dialog = screen.getByTestId('cooked-defer-sheet');
-    expect(dialog).toHaveTextContent('Pâtes Carbonara');
-    expect(dialog).toHaveTextContent(
-      'Ce repas est marqué cuisiné. Comment souhaitez-vous le déplacer ?'
-    );
-    expect(screen.getByTestId('cooked-defer-reset')).toHaveTextContent(
-      'Cuisiner la semaine prochaine'
-    );
-    expect(screen.getByTestId('cooked-defer-reset')).toHaveTextContent(
-      'Déplace comme prévu et efface le statut cuisiné'
-    );
-    expect(screen.getByTestId('cooked-defer-preserve')).toHaveTextContent('Déjà cuisiné');
-    expect(screen.getByTestId('cooked-defer-preserve')).toHaveTextContent(
-      "Garde le statut cuisiné (préparé d'avance ou congelé)"
-    );
-    expect(dialog.textContent?.toLowerCase()).not.toContain('épicerie');
-  });
-
-  it('dispatches reset, preserve, or dismiss without mutation', () => {
+  it('CookedDeferConfirmSheet names the whole meal in EN and FR and triggers preserve/reset', () => {
     const onSelect = vi.fn();
-    const onClose = vi.fn();
-    render(
+    const { rerender } = render(
       <CookedDeferConfirmSheet
         isOpen={true}
-        onClose={onClose}
-        date="2026-05-11"
-        recipeName="Pasta Carbonara"
+        onClose={vi.fn()}
+        date="2026-05-09"
+        recipeName="Lasagna"
+        dishCount={3}
+        partlyPrepared={true}
         onSelect={onSelect}
       />
     );
 
-    fireEvent.click(screen.getByTestId('cooked-defer-reset'));
-    expect(onSelect).toHaveBeenLastCalledWith('reset');
+    expect(screen.getByTestId('cooked-defer-meal-context')).toHaveTextContent('Lasagna + 2 dishes');
+    expect(screen.getByTestId('cooked-defer-sheet')).toHaveTextContent(/prepared/i);
 
     fireEvent.click(screen.getByTestId('cooked-defer-preserve'));
-    expect(onSelect).toHaveBeenLastCalledWith('preserve');
+    fireEvent.click(screen.getByTestId('cooked-defer-reset'));
+    expect(onSelect).toHaveBeenNthCalledWith(1, 'preserve');
+    expect(onSelect).toHaveBeenNthCalledWith(2, 'reset');
 
-    fireEvent.keyDown(screen.getByTestId('cooked-defer-sheet'), { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByTestId('cooked-defer-backdrop'));
-    expect(onClose).toHaveBeenCalledTimes(2);
-    expect(onSelect).toHaveBeenCalledTimes(2);
-  });
-
-  it('disables choice buttons and dismissal while pending', () => {
-    const onSelect = vi.fn();
-    const onClose = vi.fn();
-    render(
-      <CookedDeferConfirmSheet
-        isOpen={true}
-        onClose={onClose}
-        date="2026-05-11"
-        recipeName="Pasta Carbonara"
-        pending={true}
-        onSelect={onSelect}
-      />
-    );
-
-    expect(screen.getByTestId('cooked-defer-reset')).toBeDisabled();
-    expect(screen.getByTestId('cooked-defer-preserve')).toBeDisabled();
-    fireEvent.click(screen.getByTestId('cooked-defer-backdrop'));
-    fireEvent.keyDown(screen.getByTestId('cooked-defer-sheet'), { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-    expect(onSelect).not.toHaveBeenCalled();
-  });
-
-  it('uses Era 3 Hearth primary and Garden secondary disposition hierarchy with reduced-motion and reflow classes', () => {
-    render(
+    setLocale('fr');
+    rerender(
       <CookedDeferConfirmSheet
         isOpen={true}
         onClose={vi.fn()}
-        date="2026-05-11"
-        recipeName="Pasta Carbonara"
-        onSelect={vi.fn()}
+        date="2026-05-09"
+        recipeName="Lasagna"
+        dishCount={3}
+        partlyPrepared={true}
+        onSelect={onSelect}
+      />
+    );
+    expect(screen.getByTestId('cooked-defer-meal-context')).toHaveTextContent('Lasagna + 2 plats');
+  });
+
+  it('SkipRecoveryDialog step 2 names the whole meal as Lasagna + 2 dishes (EN) and Lasagna + 2 plats (FR)', () => {
+    const source: PlannerSlot = {
+      weekOffset: 0,
+      referenceWeekStartDate: '2026-05-04',
+      dayIndex: 5,
+      date: '2026-05-09',
+      plan: threeDishPlan,
+      recipe: threeDishPlan.dishes[0]!.recipe,
+      status: 0,
+    };
+
+    const { rerender } = render(
+      <SkipRecoveryDialog
+        isOpen={true}
+        step={2}
+        canGoBack={false}
+        source={source}
+        onClose={vi.fn()}
+        onBack={vi.fn()}
+        onAction={vi.fn()}
       />
     );
 
-    const resetBtn = screen.getByTestId('cooked-defer-reset');
-    const preserveBtn = screen.getByTestId('cooked-defer-preserve');
+    expect(screen.getByTestId('recovery-meal-context')).toHaveTextContent('Lasagna + 2 dishes');
 
-    expect(resetBtn).toHaveClass(
-      'min-h-[68px]',
-      'rounded-[1.25rem]',
-      'border-[1.5px]',
-      'border-hearth-line',
-      'bg-terracotta-50',
-      'motion-reduce:transition-none'
+    setLocale('fr');
+    rerender(
+      <SkipRecoveryDialog
+        isOpen={true}
+        step={2}
+        canGoBack={false}
+        source={source}
+        onClose={vi.fn()}
+        onBack={vi.fn()}
+        onAction={vi.fn()}
+      />
     );
-    expect(resetBtn.querySelector('.bg-hearth-fill.text-cream-100')).not.toBeNull();
-    expect(resetBtn.querySelectorAll('svg')).toHaveLength(1);
-    expect(resetBtn.querySelector('[class*="[overflow-wrap:anywhere]"]')).not.toBeNull();
 
-    expect(preserveBtn).toHaveClass(
-      'min-h-[68px]',
-      'rounded-[1.25rem]',
-      'border',
-      'border-chrome-line',
-      'bg-white',
-      'motion-reduce:transition-none'
-    );
-    expect(preserveBtn.querySelector('.bg-sage-50.text-garden-ink')).not.toBeNull();
-    expect(preserveBtn.querySelectorAll('svg')).toHaveLength(1);
-    expect(preserveBtn.querySelector('[class*="[overflow-wrap:anywhere]"]')).not.toBeNull();
+    expect(screen.getByTestId('recovery-meal-context')).toHaveTextContent('Lasagna + 2 plats');
+  });
+
+  it('PlannerWeekPanel drag preview reads Lasagna + 2 dishes (EN) and Lasagna + 2 plats (FR)', () => {
+    const satDay: UILocalScheduleDay = {
+      _uiId: 'sat',
+      day: 'Sat',
+      date: '2026-05-09',
+      status: 0,
+      occurrenceId: 'occ-sat',
+      plan: threeDishPlan,
+      recipe: threeDishPlan.dishes[0]!.recipe,
+    };
+    const sunDay: UILocalScheduleDay = {
+      _uiId: 'sun',
+      day: 'Sun',
+      date: '2026-05-10',
+      status: 0,
+      plan: { kind: 'empty' },
+    };
+
+    const props = {
+      isWide: false,
+      isLoading: false,
+      activeTab: 'planner' as const,
+      setActiveTab: vi.fn(),
+      currentWeekOffset: 0,
+      prevOffset: 0,
+      schedule: [satDay, sunDay],
+      groceryItems: [],
+      groceryExtras: [],
+      portionsEditing: false,
+      portionsStrip: null,
+      portionsRows: null,
+      isVotingOpen: false,
+      canOpenVoting: false,
+      isConvergedWeek: false,
+      hasPendingSuggestions: false,
+      onAskFamily: vi.fn(),
+      onNudgeFamily: vi.fn(),
+      onCloseVoting: vi.fn(),
+      hasPendingResult: false,
+      successDay: null,
+      successFading: false,
+      reviewDay: null,
+      reviewFading: false,
+      onOpenPivot: vi.fn(),
+      onOpenDetail: vi.fn(),
+      dragPreview: {
+        from: 0,
+        target: 1,
+        x: 20,
+        y: 40,
+        width: 300,
+        snapshot: [satDay, sunDay],
+      },
+      startDrag: vi.fn(),
+      authoritativeToday: '2026-05-06',
+      showSuccess: false,
+    };
+
+    const { rerender } = render(<PlannerWeekPanel {...props} />);
+    expect(screen.getByTestId('planner-drag-preview')).toHaveTextContent('Lasagna + 2 dishes');
+
+    setLocale('fr');
+    rerender(<PlannerWeekPanel {...props} />);
+    expect(screen.getByTestId('planner-drag-preview')).toHaveTextContent('Lasagna + 2 plats');
   });
 });

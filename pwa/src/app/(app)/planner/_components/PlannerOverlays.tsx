@@ -8,15 +8,26 @@ import { CookedDeferConfirmSheet } from '@/components/planner/CookedDeferConfirm
 import { NonCookingDaySheet } from '@/components/planner/NonCookingDaySheet';
 import { PlanningPivotSheet } from '@/components/planner/PlanningPivotSheet';
 import { QuickFindModal } from '@/components/planner/QuickFindModal';
+import { AddOrReplaceSheet } from '@/components/recipes/AddOrReplaceSheet';
+import { formatMealDishLine } from '@/components/recipes/addOrReplace';
 import { NonCookingReplacementConfirmation } from '@/components/recipes/NonCookingReplacementConfirmation';
 import { PlanningDayChooser } from '@/components/recipes/PlanningDayChooser';
-import { getSchedule, removeRecipeFromDay, saveNonCookingDay } from '@/lib/api/planner';
+import {
+  getSchedule,
+  removeRecipeFromDay,
+  saveNonCookingDay,
+  upsertSupperDish,
+} from '@/lib/api/planner';
 import {
   isNonCookingTarget,
   type NonCookingTarget,
   type PlannerOverlay,
+  type RecoverySlot,
 } from '@/lib/planner/plannerOverlay';
+import { rememberPlanningResult } from '@/lib/planner/planningResult';
+import { t } from '@/locales';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
+import { headlineDish, planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
 import type { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { PlannerDetailSheetOverlay } from './PlannerDetailSheetOverlay';
@@ -34,12 +45,15 @@ interface PlannerOverlaysProps {
   backToPivot: () => void;
   setCookedDeferSubmitting: (submitting: boolean) => void;
   openChooseDay: (recipe: AssignmentRecipe, reference: string, weekOffset: number) => void;
+  openReplaceRecovery?: (slot: RecoverySlot, recipe: AssignmentRecipe) => void;
+  setAddOrReplaceStatus?: (status: { submitting?: boolean; error?: string | null }) => void;
   closeOverlay: () => void;
   closeIfCurrent: (isCurrent: (overlay: PlannerOverlay) => boolean) => void;
   closeNudgeDialog: () => void;
   closeQuickFind: () => void;
   onQuickFindSelect: (recipe: QuickFindSelection) => Promise<void>;
   onSearchLibrary: () => void;
+  onAddDish?: () => void;
   onRemoveRecipe: () => Promise<void>;
   onPlanLater: (dayIndex: number) => Promise<void>;
   onExecutePlanLater: (
@@ -62,12 +76,15 @@ export function PlannerOverlays({
   backToPivot,
   setCookedDeferSubmitting,
   openChooseDay,
+  openReplaceRecovery,
+  setAddOrReplaceStatus,
   closeOverlay,
   closeIfCurrent,
   closeNudgeDialog,
   closeQuickFind,
   onQuickFindSelect,
   onSearchLibrary,
+  onAddDish,
   onRemoveRecipe,
   onPlanLater,
   onExecutePlanLater,
@@ -85,6 +102,11 @@ export function PlannerOverlays({
   const pendingRecovery = overlay.kind === 'replaceRecovery' ? overlay : null;
   const chooseDayTarget = overlay.kind === 'chooseDay' ? overlay : null;
   const nonCookingReplacement = overlay.kind === 'nonCookingReplacement' ? overlay : null;
+  const addOrReplace = overlay.kind === 'addOrReplace' ? overlay : null;
+  const pivotDay = pivot !== null ? schedule[pivot.dayIndex] : undefined;
+  const pivotPlan = pivotDay ? (pivotDay.plan ?? resolveDayPlan(pivotDay)) : null;
+  const pivotRecipe = pivotPlan?.kind === 'meal' ? (headlineDish(pivotPlan)?.recipe ?? null) : null;
+  const pivotIsNonCooking = pivotPlan?.kind === 'notCooking' || pivotPlan?.kind === 'mystery';
 
   return (
     <>
@@ -132,27 +154,23 @@ export function PlannerOverlays({
       )}
 
       <PlanningPivotSheet
-        date={pivot !== null ? (schedule[pivot.dayIndex]?.date ?? undefined) : undefined}
-        recipeName={
-          pivot !== null && schedule[pivot.dayIndex]?.status !== 3
-            ? (schedule[pivot.dayIndex]?.recipe?.name ?? null)
-            : null
-        }
-        isNonCooking={pivot !== null && schedule[pivot.dayIndex]?.status === 3}
+        date={pivotDay?.date ?? undefined}
+        recipeName={pivotRecipe?.name ?? null}
+        dishCount={pivotPlan?.kind === 'meal' ? pivotPlan.dishes.length : undefined}
+        isNonCooking={pivotIsNonCooking}
         onNoCooking={
-          pivot !== null &&
-          currentWeekOffset >= 0 &&
-          (!schedule[pivot.dayIndex]?.recipe?.id || schedule[pivot.dayIndex]?._isPending)
+          pivot !== null && currentWeekOffset >= 0 && (!pivotRecipe?.id || pivotDay?._isPending)
             ? () => {
                 const pivotDayIndex = pivot.dayIndex;
                 const day = schedule[pivotDayIndex];
                 if (!day?.date) return;
+                const dayPlan = day.plan ?? resolveDayPlan(day);
                 openNonCooking({
                   date: day.date,
                   weekOffset: currentWeekOffset,
                   referenceWeekStartDate: useWeekStore.getState().calendar?.referenceWeekStartDate,
-                  plan: day.nonCooking,
-                  existing: day.status === 3,
+                  plan: planToLegacyNonCooking(dayPlan),
+                  existing: dayPlan.kind === 'notCooking' || dayPlan.kind === 'mystery',
                   fromPivotDayIndex: pivotDayIndex,
                 });
               }
@@ -166,24 +184,37 @@ export function PlannerOverlays({
           openQuickFind(pivot.dayIndex);
         }}
         onSearchLibrary={onSearchLibrary}
+        onAddDish={
+          pivot !== null && !pivotIsNonCooking && Boolean(pivotRecipe?.id) ? onAddDish : undefined
+        }
         onRemoveRecipe={onRemoveRecipe}
         onPlanLater={
-          pivot !== null && schedule[pivot.dayIndex]?.status !== 3
-            ? () => void onPlanLater(pivot.dayIndex)
-            : undefined
+          pivot !== null && !pivotIsNonCooking ? () => void onPlanLater(pivot.dayIndex) : undefined
         }
-        hasRecipe={
-          !!(
-            pivot !== null &&
-            (schedule[pivot.dayIndex]?.recipe?.id || schedule[pivot.dayIndex]?.status === 3)
-          )
-        }
+        hasRecipe={!!(pivot !== null && (pivotRecipe?.id || pivotIsNonCooking))}
       />
 
       <CookedDeferConfirmSheet
         isOpen={pendingCookedDefer !== null}
         date={pendingCookedDefer?.date}
-        recipeName={pendingCookedDefer?.recipe?.name ?? null}
+        recipeName={
+          pendingCookedDefer
+            ? (headlineDish(pendingCookedDefer.plan ?? resolveDayPlan(pendingCookedDefer))?.recipe
+                ?.name ?? null)
+            : null
+        }
+        dishCount={(() => {
+          if (!pendingCookedDefer) return undefined;
+          const deferPlan = pendingCookedDefer.plan ?? resolveDayPlan(pendingCookedDefer);
+          return deferPlan.kind === 'meal' ? deferPlan.dishes.length : undefined;
+        })()}
+        partlyPrepared={(() => {
+          if (!pendingCookedDefer || pendingCookedDefer.status === 2) return false;
+          const deferPlan = pendingCookedDefer.plan ?? resolveDayPlan(pendingCookedDefer);
+          return (
+            deferPlan.kind === 'meal' && deferPlan.dishes.some((dish) => dish.preparation != null)
+          );
+        })()}
         pending={cookedDeferSubmitting}
         onClose={closeOverlay}
         onSelect={async (disposition) => {
@@ -252,6 +283,69 @@ export function PlannerOverlays({
               `/planner?dayIndex=${slot.dayIndex}&weekOffset=${slot.weekOffset}&referenceWeekStartDate=${slot.referenceWeekStartDate}`
             );
           }}
+        />
+      )}
+
+      {addOrReplace && (
+        <AddOrReplaceSheet
+          date={addOrReplace.slot.date}
+          recipeName={addOrReplace.recipe.name ?? ''}
+          recipeImage={addOrReplace.recipe.image}
+          mealSummary={formatMealDishLine(addOrReplace.slot.plan)}
+          mealImage={headlineDish(addOrReplace.slot.plan)?.recipe.image}
+          primary={addOrReplace.primary}
+          alreadyInMeal={addOrReplace.alreadyInMeal}
+          submitting={addOrReplace.submitting}
+          error={addOrReplace.error}
+          onAdd={async () => {
+            if (addOrReplace.alreadyInMeal || addOrReplace.submitting) return;
+            const { slot, recipe } = addOrReplace;
+            if (!slot.occurrenceId) {
+              setAddOrReplaceStatus?.({
+                error: t(
+                  'recipes.addDishFailed',
+                  'Could not add this dish. Review the selected day in Planner.'
+                ),
+              });
+              return;
+            }
+            setAddOrReplaceStatus?.({ submitting: true, error: null });
+            try {
+              await upsertSupperDish(slot.date, recipe.id, { occurrenceId: slot.occurrenceId });
+              if (slot.referenceWeekStartDate) {
+                rememberPlanningResult({
+                  weekOffset: slot.weekOffset,
+                  dayIndex: slot.dayIndex,
+                  date: slot.date,
+                  referenceWeekStartDate: slot.referenceWeekStartDate,
+                  recipeId: recipe.id,
+                  recipeName: recipe.name ?? '',
+                });
+              }
+              await useWeekStore.getState().init(slot.weekOffset, slot.referenceWeekStartDate);
+              closeIfCurrent((current) => current.kind === 'addOrReplace');
+            } catch {
+              setAddOrReplaceStatus?.({
+                submitting: false,
+                error: t(
+                  'recipes.addDishFailed',
+                  'Could not add this dish. Review the selected day in Planner.'
+                ),
+              });
+            }
+          }}
+          onReplace={() => {
+            if (addOrReplace.alreadyInMeal || addOrReplace.submitting) return;
+            openReplaceRecovery?.(addOrReplace.slot, addOrReplace.recipe);
+          }}
+          onOpenDay={() => {
+            const { slot } = addOrReplace;
+            closeIfCurrent((current) => current.kind === 'addOrReplace');
+            router.push(
+              `/planner?dayIndex=${slot.dayIndex}&weekOffset=${slot.weekOffset}&referenceWeekStartDate=${slot.referenceWeekStartDate}`
+            );
+          }}
+          onClose={() => closeIfCurrent((current) => current.kind === 'addOrReplace')}
         />
       )}
 

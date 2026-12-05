@@ -173,6 +173,7 @@ interface PlannerConfirmationBannerProps {
   visibleConfirmation: ReturnType<typeof usePlanningConfirmation>['visibleConfirmation'];
   onRetry: () => void;
   onDismiss: () => void;
+  onReviewDay?: () => void;
 }
 
 export function PlannerConfirmationBanner({
@@ -180,6 +181,7 @@ export function PlannerConfirmationBanner({
   visibleConfirmation,
   onRetry,
   onDismiss,
+  onReviewDay,
 }: PlannerConfirmationBannerProps) {
   if (!visibleConfirmation) return null;
 
@@ -226,20 +228,40 @@ export function PlannerConfirmationBanner({
             {t('common.refresh', 'Refresh')}
           </Button>
         ) : (
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            data-testid="planner-confirmation-dismiss"
-            onFocus={(event) => {
-              if (event.currentTarget.matches(':focus-visible'))
-                event.currentTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
-            }}
-            className="min-w-12"
-            onClick={onDismiss}
-          >
-            {t('common.close', 'Close')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {visibleConfirmation.kind === 'changed' &&
+            visibleConfirmation.dayIndex !== undefined &&
+            onReviewDay ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                data-testid="planner-confirmation-review"
+                onFocus={(event) => {
+                  if (event.currentTarget.matches(':focus-visible'))
+                    event.currentTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
+                }}
+                className="min-w-12"
+                onClick={onReviewDay}
+              >
+                {t('planner.reviewDay', 'Review day')}
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              data-testid="planner-confirmation-dismiss"
+              onFocus={(event) => {
+                if (event.currentTarget.matches(':focus-visible'))
+                  event.currentTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
+              }}
+              className="min-w-12"
+              onClick={onDismiss}
+            >
+              {t('common.close', 'Close')}
+            </Button>
+          </div>
         )}
       </div>
     </div>

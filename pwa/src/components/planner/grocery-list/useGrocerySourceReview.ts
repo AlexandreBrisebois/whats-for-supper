@@ -3,6 +3,7 @@ import { demoSession } from '@/lib/api/demo-session';
 import type { GroceryLineItemDto } from '@/lib/api/generated/models';
 import { absoluteMonday, weekOffsetFor } from '@/lib/deployment-calendar';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
+import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
 import { useGroceryRecipeTitles } from '../useGroceryRecipeTitles';
@@ -65,11 +66,11 @@ export function useGrocerySourceReview({
   const loadedSourceNames = useMemo(
     () =>
       Object.fromEntries(
-        sourceSchedule.flatMap((day) =>
-          day.recipe?.id && day.recipe.name?.trim()
-            ? [[String(day.recipe.id), day.recipe.name.trim()]]
-            : []
-        )
+        sourceSchedule.flatMap((day) => {
+          const plan = day.plan ?? resolveDayPlan(day);
+          const recipe = plan.kind === 'meal' ? headlineDish(plan)?.recipe : null;
+          return recipe?.id && recipe.name?.trim() ? [[String(recipe.id), recipe.name.trim()]] : [];
+        })
       ),
     [sourceSchedule]
   );

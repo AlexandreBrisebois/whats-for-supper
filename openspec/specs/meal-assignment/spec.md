@@ -278,17 +278,27 @@ Quick Find SHALL use Skip to advance from a returned recipe to the next card, th
 
 ### Requirement: Enter recovery before replacing an occupied Planner day
 
-Selecting a replacement for a dated recipe-backed Planner day SHALL retain the original slot and chosen recipe before posting. Recovery SHALL name the original and source date and offer its following day, Next Week or removal from that day, plus Back and Close. Before mutation, dismissal SHALL preserve the original and allow return to the selected replacement without submitting assignment.
+Choosing `Replace <Day>'s supper` (`supper-dishes`), or picking a `main` replacement from a meal day's Planner Suggestions, Search or Home Change plan, SHALL keep the original slot and chosen recipe before posting. Recovery SHALL name the meal (`+ <n> dishes` when multi-dish) and date and offer Tomorrow, Next Week or removal, plus Back and Close, preserving the meal on dismissal. `Add to <Day>'s supper` SHALL skip recovery.
 
 #### Scenario: Occupied Quick Find target
 
-- **WHEN** a person selects a replacement for a displayed dated recipe-backed day
-- **THEN** recovery opens without first posting that replacement
+- **WHEN** a person selects a `main`-role replacement for a displayed dated meal day from Quick Find / Suggestions or Search
+- **THEN** recovery opens directly for the whole meal without an extra add-or-replace step and without first posting that replacement
+
+#### Scenario: Replace chosen from the add-or-replace step
+
+- **WHEN** a person plans a recipe for an occupied meal day from Recipe Detail or `PlanningDayChooser` and chooses `Replace <Day>'s supper`
+- **THEN** recovery opens for the whole meal without first posting the new recipe
 
 #### Scenario: Dismiss the recovery choice
 
 - **WHEN** Back or Close is activated before an action starts
-- **THEN** no mutation is submitted, the original remains and the selected replacement can be resumed
+- **THEN** no mutation is submitted, the original meal remains and the selected replacement can be resumed
+
+#### Scenario: Adding a dish opens no recovery
+
+- **WHEN** a person selects a recipe for a dated meal day and chooses `Add to <Day>'s supper`
+- **THEN** no recovery opens and the recipe is added as a dish of that supper
 
 ### Requirement: Resolve the previous Planner meal before replacement
 

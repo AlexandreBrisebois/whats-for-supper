@@ -45,12 +45,18 @@ public partial class ScheduleService
         await using (var transaction = await SupperServingsService.BeginAsync(_dbContext, ct))
         {
             var source = await _dbContext.CalendarEvents
-                .Include(e => e.Recipe)
-                .SingleOrDefaultAsync(e => e.Date == sourceDate && e.RecipeId == dto.RecipeId, ct)
-                ?? throw new KeyNotFoundException("The scheduled recipe was not found on the requested source date.");
+                .Include(e => e.Dishes)
+                .ThenInclude(d => d.Recipe)
+                .SingleOrDefaultAsync(e => e.Date == sourceDate && e.MealSlot == 0, ct);
+            var sourceHeadline = source is null ? null : SupperDishes.Order(source.Dishes).FirstOrDefault();
+            var sourceHeadlineId = sourceHeadline?.RecipeId;
+            if (source is null || sourceHeadlineId != dto.RecipeId)
+                throw new KeyNotFoundException("The scheduled recipe was not found on the requested source date.");
 
             if (source.Status == CalendarEventStatus.AwaitingConsensus)
                 throw new DeferScheduleConflictException("Meals awaiting consensus cannot be deferred.");
+
+            var orderedDishes = SupperDishes.Order(source.Dishes);
 
             sourceMonday = GetMonday(source.Date);
             destinationDate = await FindFirstAvailableDateAsync(nextWeekStart, ct);
@@ -60,8 +66,33 @@ public partial class ScheduleService
 
             var voteCount = source.VoteCount;
             var wasCooked = source.Status == CalendarEventStatus.Cooked;
-            var preserveCooked = wasCooked && dto.CookedDisposition == "preserve";
-            recipeName = source.Recipe?.Name ?? "meal";
+            var preparedDishRecipeIds = source.Dishes
+                .Where(d => d.PreparedAtUtc is not null)
+                .Select(d => d.RecipeId)
+                .Distinct()
+                .ToList();
+            var hasAnyPrepared = wasCooked || preparedDishRecipeIds.Count > 0;
+            var preservePrepared = hasAnyPrepared && dto.CookedDisposition == "preserve";
+            var preserveCooked = wasCooked && preservePrepared;
+            var headlineName = orderedDishes.FirstOrDefault()?.Recipe?.Name ?? "meal";
+            var extraDishCount = Math.Max(0, orderedDishes.Count - 1);
+            recipeName = extraDishCount switch
+            {
+                0 => headlineName,
+                1 => $"{headlineName} + 1 dish",
+                _ => $"{headlineName} + {extraDishCount} dishes",
+            };
+
+            var recalcIds = new HashSet<Guid>();
+            if (hasAnyPrepared && !preservePrepared)
+            {
+                foreach (var id in preparedDishRecipeIds) recalcIds.Add(id);
+                if (wasCooked)
+                {
+                    foreach (var dish in source.Dishes) recalcIds.Add(dish.RecipeId);
+                    recalcIds.Add(dto.RecipeId);
+                }
+            }
 
             if (!await _dbContext.WeeklyPlans.AnyAsync(p => p.WeekStartDate == destinationMonday, ct))
             {
@@ -79,14 +110,14 @@ public partial class ScheduleService
                 var destinationEvent = new CalendarEvent
                 {
                     Id = Guid.NewGuid(),
-                    RecipeId = dto.RecipeId,
                     Date = destinationDate,
                     Status = preserveCooked ? CalendarEventStatus.Cooked : CalendarEventStatus.Planned,
                     VoteCount = voteCount
                 };
                 if (preserveCooked) CopyPreparation(source, destinationEvent);
 
-                source.RecipeId = null;
+                _dbContext.CalendarEvents.Add(destinationEvent);
+                SupperDishes.MoveDishesToNewEntry(_dbContext, source, destinationEvent, preservePrepared);
                 source.Status = CalendarEventStatus.Skipped;
                 ClearPreparation(source);
                 if (sourceNonCooking is not null)
@@ -95,19 +126,23 @@ public partial class ScheduleService
                     source.NonCookingKind = sourceNonCooking.Kind;
                     source.NonCookingLabel = sourceNonCooking.CustomLabel;
                 }
-                _dbContext.CalendarEvents.Add(destinationEvent);
             }
             else
             {
                 source.Date = destinationDate;
-                if (!preserveCooked)
+                if (!preservePrepared)
                 {
                     source.Status = CalendarEventStatus.Planned;
                     ClearPreparation(source);
+                    foreach (var dish in source.Dishes)
+                    {
+                        dish.PreparedOn = null;
+                        dish.PreparedAtUtc = null;
+                    }
                 }
             }
 
-            await SaveChangesAndRecalculateLastCookedDatesAsync(wasCooked && !preserveCooked ? [dto.RecipeId] : [], ct);
+            await SaveChangesAndRecalculateLastCookedDatesAsync(recalcIds, ct);
 
             mondays = new[] { sourceMonday, destinationMonday }.Distinct().ToArray();
             await EnlistSupperWeeksAsync(mondays, ct);

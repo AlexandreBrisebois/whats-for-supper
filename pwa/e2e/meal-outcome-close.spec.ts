@@ -69,20 +69,19 @@ test('reopened close preserves recorded outcomes and an explicit correction can 
   );
   expect(result.closed.days[0]).toMatchObject({
     status: 2,
-    recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
   });
   expect(result.closed.days[3]).toMatchObject({
     status: 3,
-    recipe: { id: MOCK_IDS.RECIPE_CHICKEN },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_CHICKEN } }] },
   });
-  expect(result.freed.days[0].recipe).toBeNull();
+  expect(result.freed.days[0].plan.kind).toBe('empty');
   expect(result.closed.days[5]).toMatchObject({
     status: 3,
-    recipe: null,
-    nonCooking: { kind: 'eating_out' },
+    plan: { kind: 'notCooking', notCooking: { kind: 'eating_out' } },
   });
   expect(result.corrected.days[0]).toMatchObject({
     status: 2,
-    recipe: { id: MOCK_IDS.RECIPE_LASAGNA },
+    plan: { kind: 'meal', dishes: [{ role: 'main', recipe: { id: MOCK_IDS.RECIPE_LASAGNA } }] },
   });
 });

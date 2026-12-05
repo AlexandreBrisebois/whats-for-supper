@@ -433,11 +433,11 @@ public partial class RecipeSearchService(
         var facts = await db.RecipeSearchAffinityFacts.AsNoTracking()
             .Where(fact => recipeIds.Contains(fact.RecipeId))
             .ToDictionaryAsync(fact => fact.RecipeId, ct);
-        var blocked = await db.CalendarEvents.AsNoTracking()
-            .Where(@event => @event.RecipeId != null && recipeIds.Contains(@event.RecipeId.Value) &&
-                ((@event.Date >= today && (@event.Status == CalendarEventStatus.Planned || @event.Status == CalendarEventStatus.Locked || @event.Status == CalendarEventStatus.AwaitingConsensus)) ||
-                 (@event.Date >= monday && @event.Date <= sunday && @event.Status == CalendarEventStatus.Cooked)))
-            .Select(@event => @event.RecipeId!.Value)
+        var blocked = await db.SupperDishes.AsNoTracking()
+            .Where(dish => recipeIds.Contains(dish.RecipeId) && dish.Occurrence != null &&
+                ((dish.Occurrence.Date >= today && (dish.Occurrence.Status == CalendarEventStatus.Planned || dish.Occurrence.Status == CalendarEventStatus.Locked || dish.Occurrence.Status == CalendarEventStatus.AwaitingConsensus)) ||
+                 (dish.Occurrence.Date >= monday && dish.Occurrence.Date <= sunday && dish.Occurrence.Status == CalendarEventStatus.Cooked)))
+            .Select(dish => dish.RecipeId)
             .ToHashSetAsync(ct);
 
         return recipes

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Utensils, ChevronDown, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { getFillTheGap } from '@/lib/api/planner';
+import { getRecipe } from '@/lib/api/recipes';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { SolarLoader } from '@/components/ui/SolarLoader';
@@ -53,7 +54,17 @@ export function QuickFindModal({
       const data = await getFillTheGap(weekOffset, referenceWeekStartDate);
       if (fetchId !== latestFetchId.current) return false;
 
-      const nextRecipes = data || [];
+      const rawRecipes = data || [];
+      const nextRecipes = await Promise.all(
+        rawRecipes.map(async (recipe) => {
+          if (!recipe?.id || Array.isArray((recipe as { mealTypes?: unknown }).mealTypes)) {
+            return recipe;
+          }
+          const detail = await getRecipe(recipe.id).catch(() => null);
+          return detail?.mealTypes ? { ...recipe, mealTypes: detail.mealTypes } : recipe;
+        })
+      );
+      if (fetchId !== latestFetchId.current) return false;
       setRecipes(nextRecipes);
       setCurrentIndex((index) => Math.min(index, nextRecipes.length));
       return true;

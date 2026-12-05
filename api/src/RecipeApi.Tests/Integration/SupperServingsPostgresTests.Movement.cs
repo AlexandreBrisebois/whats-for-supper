@@ -22,7 +22,7 @@ public partial class SupperServingsPostgresTests
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = CorrectionRecipe(); db.Recipes.Add(recipe);
-            db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,RecipeId=recipe.Id,VoteCount=7});
+            db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,Dishes = SupperDishTestHelpers.SingleDish(recipe.Id),VoteCount=7});
             db.SupperServings.AddRange(new SupperServing {Date=Wednesday,OverrideServings=6},new SupperServing {Date=Wednesday.AddDays(1),OverrideServings=4});
             await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12),default);
@@ -44,7 +44,7 @@ public partial class SupperServingsPostgresTests
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe=CorrectionRecipe();db.Recipes.Add(recipe);
-            db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,RecipeId=recipe.Id,VoteCount=7});
+            db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,Dishes = SupperDishTestHelpers.SingleDish(recipe.Id),VoteCount=7});
             db.FamilySettings.Add(new FamilySetting {Key=SupperServingsService.DefaultKey,Value=JsonSerializer.SerializeToElement(new {servings=4})});
             db.SupperServings.Add(new SupperServing {Date=Wednesday,OverrideServings=6}); await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12),default);
@@ -80,13 +80,13 @@ public partial class SupperServingsPostgresTests
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
             await using var factory=await TomorrowPushPostgresTests.CreateFactory(settings);using var scope=factory.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var original=CorrectionRecipe();original.Servings=4;original.StructuredContent=BuildCanonicalContent([("pasta","200","g")],4,original.StructuredContent);var replacement=CorrectionRecipe();db.Recipes.AddRange(original,replacement);
-            db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,RecipeId=original.Id});
+            db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,Dishes = SupperDishTestHelpers.SingleDish(original.Id)});
             db.FamilySettings.Add(new FamilySetting {Key=SupperServingsService.DefaultKey,Value=JsonSerializer.SerializeToElement(new {servings=4})});await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12),default);
             using (var shopper = factory.CreateAuthenticatedClient()) await GroceryTestRows.CheckAsync(shopper, new(2026,10,12));
             var plan=await db.WeeklyPlans.SingleAsync();
             using var client=factory.CreateAuthenticatedClient();(await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12",new {weekOffset=0,dayIndex=2,recipeId=replacement.Id})).EnsureSuccessStatusCode();
-            db.ChangeTracker.Clear();Assert.Equal(replacement.Id,(await db.CalendarEvents.SingleAsync()).RecipeId);Assert.Equal(4,(await db.SupperServings.SingleAsync()).InheritedServings);
+            db.ChangeTracker.Clear();Assert.Equal(replacement.Id,(await db.CalendarEvents.Include(e=>e.Dishes).SingleAsync()).HeadlineRecipeId());Assert.Equal(4,(await db.SupperServings.SingleAsync()).InheritedServings);
             plan=await db.WeeklyPlans.SingleAsync();Assert.Equal(400,JsonDocument.Parse(plan.GroceryItems!).RootElement[0].GetProperty("quantity").ExactScalar());
             Assert.False(GroceryTestRows.Checked(plan,"pasta"));
             Assert.Single(await db.WorkflowTasks.Where(x=>x.ProcessorName=="RefreshSupperGroceries").ToListAsync());
@@ -98,7 +98,7 @@ public partial class SupperServingsPostgresTests
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
             await using var factory=await TomorrowPushPostgresTests.CreateFactory(settings);using var scope=factory.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var recipe=CorrectionRecipe();db.Recipes.Add(recipe);db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,RecipeId=recipe.Id});
+            var recipe=CorrectionRecipe();db.Recipes.Add(recipe);db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,Dishes = SupperDishTestHelpers.SingleDish(recipe.Id)});
             db.FamilySettings.Add(new FamilySetting {Key=SupperServingsService.DefaultKey,Value=JsonSerializer.SerializeToElement(new {servings=4})});
             db.SupperServings.AddRange(new SupperServing {Date=Wednesday,OverrideServings=6},new SupperServing {Date=new(2026,10,19),OverrideServings=5});await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12),default);
@@ -115,7 +115,7 @@ public partial class SupperServingsPostgresTests
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
             await using var factory=await TomorrowPushPostgresTests.CreateFactory(settings);using var scope=factory.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var recipe=CorrectionRecipe();db.Recipes.Add(recipe);db.CalendarEvents.AddRange(new CalendarEvent {Date=Wednesday,RecipeId=recipe.Id},new CalendarEvent {Date=Wednesday.AddDays(2),RecipeId=recipe.Id});
+            var recipe=CorrectionRecipe();db.Recipes.Add(recipe);db.CalendarEvents.AddRange(new CalendarEvent {Date=Wednesday,Dishes = SupperDishTestHelpers.SingleDish(recipe.Id)},new CalendarEvent {Date=Wednesday.AddDays(2),Dishes = SupperDishTestHelpers.SingleDish(recipe.Id)});
             db.SupperServings.AddRange(new SupperServing {Date=Wednesday,OverrideServings=6},new SupperServing {Date=Wednesday.AddDays(2),OverrideServings=4});await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12),default);
             var plan=await db.WeeklyPlans.SingleAsync();Assert.Equal(1000,JsonDocument.Parse(plan.GroceryItems!).RootElement[0].GetProperty("quantity").ExactScalar());using (var shopper = factory.CreateAuthenticatedClient()) await GroceryTestRows.CheckAsync(shopper, new(2026,10,12));
@@ -135,7 +135,7 @@ public partial class SupperServingsPostgresTests
                 new() {["Calendar:TimeZone"]="America/Toronto",["Tests:PostgresConnectionString"]=settings.ConnectionString},
                 configureServices: services=>services.AddDbContext<RecipeDbContext>(options=>options.AddInterceptors(race)));
             using var scope=factory.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var recipe=CorrectionRecipe();db.Recipes.Add(recipe);db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,RecipeId=recipe.Id});
+            var recipe=CorrectionRecipe();db.Recipes.Add(recipe);db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,Dishes = SupperDishTestHelpers.SingleDish(recipe.Id)});
             db.SupperServings.AddRange(new SupperServing {Date=Wednesday,OverrideServings=6},new SupperServing {Date=Wednesday.AddDays(1),OverrideServings=4});await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12),default);
             await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION fail_inline_race_grocery() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected grocery failure'; END $$; CREATE TRIGGER fail_inline_race_grocery BEFORE UPDATE OF grocery_items ON weekly_plans FOR EACH ROW EXECUTE FUNCTION fail_inline_race_grocery()");
@@ -164,7 +164,7 @@ public partial class SupperServingsPostgresTests
                 new() {["Calendar:TimeZone"]="America/Toronto",["Tests:PostgresConnectionString"]=settings.ConnectionString},
                 configureServices: services=>services.AddDbContext<RecipeDbContext>(options=>options.AddInterceptors(race)));
             using var scope=factory.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var recipe=CorrectionRecipe();db.Recipes.Add(recipe);db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,RecipeId=recipe.Id});
+            var recipe=CorrectionRecipe();db.Recipes.Add(recipe);db.CalendarEvents.Add(new CalendarEvent {Date=Wednesday,Dishes = SupperDishTestHelpers.SingleDish(recipe.Id)});
             db.SupperServings.AddRange(new SupperServing {Date=Wednesday,OverrideServings=6},new SupperServing {Date=Wednesday.AddDays(1),OverrideServings=4});await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12),default);
             await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION fail_secondary_grocery() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected grocery failure'; END $$; CREATE TRIGGER fail_secondary_grocery BEFORE UPDATE OF grocery_items ON weekly_plans FOR EACH ROW EXECUTE FUNCTION fail_secondary_grocery()");

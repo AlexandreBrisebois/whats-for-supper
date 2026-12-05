@@ -9,6 +9,7 @@ import {
   setupCommonRoutes,
   currentMonday,
   toDateStr,
+  planHeadlineRecipe,
   mockSseWithSlotUpdate,
   mockSseWithConnectedSchedule,
   mockSupperServings,
@@ -16,13 +17,18 @@ import {
 
 // Synthetic Home schedules and dated projection reads share one stateful owner.
 async function setupHomeProjection(page: Page, schedule: ReturnType<typeof builders.scheduleDays>) {
-  for (const day of schedule.days) if (day.recipe) day.occurrenceId ??= MOCK_IDS.SUPPER_OCCURRENCE;
+  for (const day of schedule.days)
+    if (planHeadlineRecipe(day.plan)) day.occurrenceId ??= MOCK_IDS.SUPPER_OCCURRENCE;
   await mockSupperServings(page, () => schedule, {
     readFamilyCount: () => 4,
     readRecipe: (id) =>
       builders.recipe({
         id,
-        ingredients: schedule.days.find((day) => day.recipe?.id === id)?.recipe?.ingredients ?? [],
+        ingredients: schedule.days.find((day) => planHeadlineRecipe(day.plan)?.id === id)
+          ? (planHeadlineRecipe(
+              schedule.days.find((day) => planHeadlineRecipe(day.plan)?.id === id)!.plan
+            )?.ingredients ?? [])
+          : [],
       }),
   });
 }
@@ -38,14 +44,16 @@ async function prepareAdaptiveTonight(page: Page, name: string, image = 'loaded'
         : route.fulfill({ path: 'e2e/fixtures/cookbook-light.jpg', contentType: 'image/jpeg' })
   );
   const schedule = builders.scheduleDays();
-  schedule.days.find((day) => day.date === toDateStr(currentMonday()))!.recipe =
-    builders.scheduleRecipe({
+  schedule.days.find((day) => day.date === toDateStr(currentMonday()))!.plan = builders.supperPlan({
+    recipe: builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_LASAGNA,
       name,
       image: image === 'missing' ? '' : source,
       totalTime: 'PT25M',
       ingredients: ['Salmon', 'Green beans'],
-    });
+    }),
+    status: 0,
+  });
   await setupHomeProjection(page, schedule);
   await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
   await page.route(
@@ -305,7 +313,8 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
     const schedule = builders.scheduleDays();
     const day = schedule.days.find((day) => day.date === toDateStr(currentMonday()))!;
     day.status = 3;
-    Object.assign(day, {
+    day.plan = builders.supperPlan({
+      status: 3,
       nonCooking: { kind: 'eating_out', customLabel: 'Try Luigi’s' } satisfies NonCookingPlanDto,
     });
     await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
@@ -341,7 +350,11 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
       ingredients: ['Carrot'],
       image: '',
     });
-    schedule.days.find((day) => day.date === toDateStr(currentMonday()))!.recipe = recipe;
+    schedule.days.find((day) => day.date === toDateStr(currentMonday()))!.plan =
+      builders.supperPlan({
+        recipe,
+        status: 0,
+      });
     await setupHomeProjection(page, schedule);
     await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
     await page.route(
@@ -415,7 +428,11 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
           new MessageEvent('slot_updated', { data: JSON.stringify(slot) })
         );
       },
-      { date: toDateStr(currentMonday()), recipe: replacement, status: 0 }
+      {
+        date: toDateStr(currentMonday()),
+        plan: builders.supperPlan({ recipe: replacement, status: 0 }),
+        status: 0,
+      }
     );
     await expect(card.getByRole('heading', { name: 'Replacement supper' })).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -426,7 +443,11 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
           new MessageEvent('slot_updated', { data: JSON.stringify(slot) })
         );
       },
-      { date: toDateStr(currentMonday()), recipe, status: 0 }
+      {
+        date: toDateStr(currentMonday()),
+        plan: builders.supperPlan({ recipe, status: 0 }),
+        status: 0,
+      }
     );
     await expect(card.getByRole('heading', { name: recipe.name! })).toBeVisible();
     await page.getByTestId('skip-tonight-btn').click();
@@ -593,7 +614,11 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
             totalTime: 'PT25M',
             ingredients: ['Salmon', 'Green beans'],
           });
-          schedule.days.find((day) => day.date === toDateStr(currentMonday()))!.recipe = recipe;
+          schedule.days.find((day) => day.date === toDateStr(currentMonday()))!.plan =
+            builders.supperPlan({
+              recipe,
+              status: 0,
+            });
           await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
           await page.route(
             (url) => url.pathname.endsWith('/api/schedule'),
@@ -621,10 +646,13 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
               },
               {
                 date: toDateStr(currentMonday()),
-                recipe: builders.scheduleRecipe({
-                  id: MOCK_IDS.RECIPE_TACOS,
-                  name: 'Fresh supper',
-                  image: `/api/recipes/${MOCK_IDS.RECIPE_TACOS}/hero?renewed`,
+                plan: builders.supperPlan({
+                  recipe: builders.scheduleRecipe({
+                    id: MOCK_IDS.RECIPE_TACOS,
+                    name: 'Fresh supper',
+                    image: `/api/recipes/${MOCK_IDS.RECIPE_TACOS}/hero?renewed`,
+                  }),
+                  status: 0,
                 }),
                 status: 0,
               }
@@ -760,14 +788,17 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
             }
           );
           const schedule = builders.scheduleDays();
-          schedule.days.find((day) => day.date === toDateStr(currentMonday()))!.recipe =
-            builders.scheduleRecipe({
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              name,
-              image: '',
-              totalTime: 'PT6H',
-              description: details === 'long' ? name.repeat(3) : '',
-              ingredients: details === 'long' ? [name, name] : [],
+          schedule.days.find((day) => day.date === toDateStr(currentMonday()))!.plan =
+            builders.supperPlan({
+              recipe: builders.scheduleRecipe({
+                id: MOCK_IDS.RECIPE_LASAGNA,
+                name,
+                image: '',
+                totalTime: 'PT6H',
+                description: details === 'long' ? name.repeat(3) : '',
+                ingredients: details === 'long' ? [name, name] : [],
+              }),
+              status: 0,
             });
           await mockSseWithConnectedSchedule(page, schedule as unknown as ScheduleDays);
           await page.route(
@@ -1294,7 +1325,11 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
       const slotUpdate = {
         type: 'slot_updated',
         date: today,
-        recipe: isOrderedIn ? null : lasagnaRecipe,
+        plan: builders.supperPlan({
+          recipe: isOrderedIn ? null : lasagnaRecipe,
+          status: isOrderedIn ? 3 : 0,
+          nonCooking: isOrderedIn ? { kind: 'order_in', customLabel: null } : null,
+        }),
         status: isOrderedIn ? 3 : 0,
       };
 
@@ -1730,7 +1765,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
     );
     expect(persisted.status).toBe(2);
     expect(persisted.occurrenceId).toBe(captured.occurrenceId);
-    expect(persisted.recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+    expect(persisted.plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
     expect(persisted.preparation.preparedOn).toBe(today);
     await page.getByTestId('cooked-success-dismiss').click();
     const compactBadge = page.getByTestId('cooked-compact-badge');

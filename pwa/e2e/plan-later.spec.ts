@@ -60,9 +60,13 @@ test('Plan later mock preserves the moved result, both week events and authorita
     .poll(() => page.evaluate(() => (window as any).__planLaterEvents.slice(-2)))
     .toEqual(['2026-10-12', '2026-10-19']);
   expect(
-    result.source.data.days.some((day: any) => day.recipe?.id === MOCK_IDS.RECIPE_CHICKEN)
+    result.source.data.days.some(
+      (day: any) => day.plan?.dishes?.[0]?.recipe?.id === MOCK_IDS.RECIPE_CHICKEN
+    )
   ).toBe(false);
   expect(
-    result.target.data.days.some((day: any) => day.recipe?.id === MOCK_IDS.RECIPE_CHICKEN)
+    result.target.data.days.some(
+      (day: any) => day.plan?.dishes?.[0]?.recipe?.id === MOCK_IDS.RECIPE_CHICKEN
+    )
   ).toBe(true);
 });

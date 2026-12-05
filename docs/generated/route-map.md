@@ -39,7 +39,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `recipeNotesStore.ts`     | `useRecipeNotesStore`     | `recipes.ts`                                                      |
 | `searchPromotionStore.ts` | `useSearchPromotionStore` | client-local                                                      |
 | `uiStore.ts`              | `useUiStore`              | client-local                                                      |
-| `weekStore.ts`            | `useWeekStore`            | `api-client.ts`, `planner.ts`                                     |
+| `weekStore.ts`            | `useWeekStore`            | `api-client.ts`, `planner.ts`, `supper-servings.ts`               |
 
 ## 3. PWA API Client Wrappers (`pwa/src/lib/api/*.ts`)
 
@@ -66,28 +66,28 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 4. Backend Controllers (`api/src/RecipeApi/Controllers/*.cs`)
 
-| Controller                 | Route Prefix               | Endpoints                  | Injected Services                                                               |
-| -------------------------- | -------------------------- | -------------------------- | ------------------------------------------------------------------------------- |
-| `BootstrapController`      | `/api/bootstrap`           | 1 (GET)                    | `BootstrapService`, `DemoModeOptions`, `RecipeDbContext`                        |
-| `CapturesController`       | `/api/captures`            | 5 (DELETE/GET/POST)        | `CaptureFailureService`                                                         |
-| `DiscoveryController`      | `/api/discovery`           | 3 (GET/POST)               | `DiscoveryService`, `VotingSession`                                             |
-| `FamilyController`         | `/api/family`              | 6 (DELETE/GET/POST/PUT)    | `FamilyService`, `DemoModeOptions`                                              |
-| `FeatureFlagsController`   | `/api/feature-flags`       | 2 (GET/PATCH)              | `FeatureFlagService`                                                            |
-| `FoodsController`          | `/api/foods`               | 1 (PATCH)                  | `HouseholdFoodOverrideStore`                                                    |
-| `GoToController`           | `/api/goto`                | 3 (GET/PUT)                | `GoToService`                                                                   |
-| `GroceryExtrasController`  | `/api/grocery-extras`      | 4 (DELETE/GET/PATCH/POST)  | `GroceryExtraService`                                                           |
-| `HealthController`         | `/api/health`              | 1 (GET)                    | `IClock`, `RecipeDbContext`, `DemoModeOptions`, `CronScheduleCalculator`        |
-| `IngredientsController`    | `/api/ingredients`         | 1 (PATCH)                  | `IngredientCategoryService`                                                     |
-| `ManagementController`     | `/api/management`          | 8 (GET/POST)               | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`         |
-| `PdfCaptureController`     | `/api/recipes`             | 1 (POST)                   | `RecipeDbContext`, `PdfCaptureService`                                          |
-| `RecipeController`         | `/api/recipes`             | 28 (DELETE/GET/PATCH/POST) | `RecipeService`, `RecipeSearchService`, `ImageService`, `RecipeImportService`   |
-| `RecipeImportController`   | `/api/recipe-imports`      | 1 (GET)                    | `RecipeImportService`                                                           |
-| `RecoveryController`       | `/api/management/recovery` | 5 (GET/POST)               | `RecoverySnapshotService`                                                       |
-| `ScheduleController`       | `/api/schedule`            | 12 (DELETE/GET/PATCH/POST) | `ScheduleService`                                                               |
-| `SettingsController`       | `/api/settings`            | 2 (GET/POST)               | `SettingsService`                                                               |
-| `StreamController`         | `/api/stream`              | 1 (GET)                    | `SseConnectionManager`, `ScheduleService`, `RecipeDbContext`, `DemoModeOptions` |
-| `SupperServingsController` | `/api/schedule/servings`   | 3 (GET/POST/PUT)           | `SupperServingsService`, `ScheduleService`, `IScheduleEventPublisher`           |
-| `WorkflowController`       | `/api/workflows`           | 5 (GET/POST)               | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`         |
+| Controller                 | Route Prefix               | Endpoints                      | Injected Services                                                               |
+| -------------------------- | -------------------------- | ------------------------------ | ------------------------------------------------------------------------------- |
+| `BootstrapController`      | `/api/bootstrap`           | 1 (GET)                        | `BootstrapService`, `DemoModeOptions`, `RecipeDbContext`                        |
+| `CapturesController`       | `/api/captures`            | 5 (DELETE/GET/POST)            | `CaptureFailureService`                                                         |
+| `DiscoveryController`      | `/api/discovery`           | 3 (GET/POST)                   | `DiscoveryService`, `VotingSession`                                             |
+| `FamilyController`         | `/api/family`              | 6 (DELETE/GET/POST/PUT)        | `FamilyService`, `DemoModeOptions`                                              |
+| `FeatureFlagsController`   | `/api/feature-flags`       | 2 (GET/PATCH)                  | `FeatureFlagService`                                                            |
+| `FoodsController`          | `/api/foods`               | 1 (PATCH)                      | `HouseholdFoodOverrideStore`                                                    |
+| `GoToController`           | `/api/goto`                | 3 (GET/PUT)                    | `GoToService`                                                                   |
+| `GroceryExtrasController`  | `/api/grocery-extras`      | 4 (DELETE/GET/PATCH/POST)      | `GroceryExtraService`                                                           |
+| `HealthController`         | `/api/health`              | 1 (GET)                        | `IClock`, `RecipeDbContext`, `DemoModeOptions`, `CronScheduleCalculator`        |
+| `IngredientsController`    | `/api/ingredients`         | 1 (PATCH)                      | `IngredientCategoryService`                                                     |
+| `ManagementController`     | `/api/management`          | 8 (GET/POST)                   | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`         |
+| `PdfCaptureController`     | `/api/recipes`             | 1 (POST)                       | `RecipeDbContext`, `PdfCaptureService`                                          |
+| `RecipeController`         | `/api/recipes`             | 28 (DELETE/GET/PATCH/POST)     | `RecipeService`, `RecipeSearchService`, `ImageService`, `RecipeImportService`   |
+| `RecipeImportController`   | `/api/recipe-imports`      | 1 (GET)                        | `RecipeImportService`                                                           |
+| `RecoveryController`       | `/api/management/recovery` | 5 (GET/POST)                   | `RecoverySnapshotService`                                                       |
+| `ScheduleController`       | `/api/schedule`            | 14 (DELETE/GET/PATCH/POST/PUT) | `ScheduleService`                                                               |
+| `SettingsController`       | `/api/settings`            | 2 (GET/POST)                   | `SettingsService`                                                               |
+| `StreamController`         | `/api/stream`              | 1 (GET)                        | `SseConnectionManager`, `ScheduleService`, `RecipeDbContext`, `DemoModeOptions` |
+| `SupperServingsController` | `/api/schedule/servings`   | 3 (GET/POST/PUT)               | `SupperServingsService`, `ScheduleService`, `IScheduleEventPublisher`           |
+| `WorkflowController`       | `/api/workflows`           | 5 (GET/POST)                   | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`         |
 
 ## 5. Backend Domain Service Groups
 
@@ -127,40 +127,41 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 7. PostgreSQL Schema (`api/database/schema.sql`)
 
-| Object                                  | Kind  | Foreign Keys / Role         |
-| --------------------------------------- | ----- | --------------------------- |
-| `calendar_events`                       | table | `recipes`                   |
-| `canonical_recipe_operations`           | table | `recipes`                   |
-| `family_members`                        | table | root                        |
-| `family_settings`                       | table | root                        |
-| `feature_flag_overrides`                | table | `family_members`            |
-| `grocery_extra_occurrences`             | table | `grocery_extra_occurrences` |
-| `grocery_mutation_outcomes`             | table | root                        |
-| `household_food_overrides`              | table | root                        |
-| `ingredient_categories`                 | table | root                        |
-| `maintenance_command_lifecycle_records` | table | root                        |
-| `maintenance_commands`                  | table | `family_members`            |
-| `recipe_file_publications`              | table | `recipes`                   |
-| `recipe_import_reports`                 | table | `family_members`, `recipes` |
-| `recipe_physical_deletions`             | table | root                        |
-| `recipe_repair_intents`                 | table | root                        |
-| `recipe_search_affinity_facts`          | table | `recipes`                   |
-| `recipe_search_documents`               | table | `recipes`                   |
-| `recipe_search_filter_state`            | table | root                        |
-| `recipe_votes`                          | table | `family_members`, `recipes` |
-| `recipes`                               | table | `family_members`            |
-| `recovery_publication`                  | table | root                        |
-| `schedule_revision_state`               | table | root                        |
-| `supper_servings`                       | table | root                        |
-| `voting_round_state`                    | table | root                        |
-| `weekly_household_interest`             | table | `recipes`                   |
-| `weekly_plans`                          | table | root                        |
-| `workflow_child_intents`                | table | root                        |
-| `workflow_instances`                    | table | root                        |
-| `workflow_launch_intents`               | table | root                        |
-| `workflow_lifecycle_records`            | table | root                        |
-| `workflow_processor_attempts`           | table | root                        |
-| `workflow_reset_intents`                | table | root                        |
-| `workflow_tasks`                        | table | `workflow_instances`        |
-| `vw_discovery_recipes`                  | view  | projection                  |
-| `vw_recipe_matches`                     | view  | projection                  |
+| Object                                  | Kind  | Foreign Keys / Role          |
+| --------------------------------------- | ----- | ---------------------------- |
+| `calendar_events`                       | table | root                         |
+| `canonical_recipe_operations`           | table | `recipes`                    |
+| `family_members`                        | table | root                         |
+| `family_settings`                       | table | root                         |
+| `feature_flag_overrides`                | table | `family_members`             |
+| `grocery_extra_occurrences`             | table | `grocery_extra_occurrences`  |
+| `grocery_mutation_outcomes`             | table | root                         |
+| `household_food_overrides`              | table | root                         |
+| `ingredient_categories`                 | table | root                         |
+| `maintenance_command_lifecycle_records` | table | root                         |
+| `maintenance_commands`                  | table | `family_members`             |
+| `recipe_file_publications`              | table | `recipes`                    |
+| `recipe_import_reports`                 | table | `family_members`, `recipes`  |
+| `recipe_physical_deletions`             | table | root                         |
+| `recipe_repair_intents`                 | table | root                         |
+| `recipe_search_affinity_facts`          | table | `recipes`                    |
+| `recipe_search_documents`               | table | `recipes`                    |
+| `recipe_search_filter_state`            | table | root                         |
+| `recipe_votes`                          | table | `family_members`, `recipes`  |
+| `recipes`                               | table | `family_members`             |
+| `recovery_publication`                  | table | root                         |
+| `schedule_revision_state`               | table | root                         |
+| `supper_dishes`                         | table | `calendar_events`, `recipes` |
+| `supper_servings`                       | table | root                         |
+| `voting_round_state`                    | table | root                         |
+| `weekly_household_interest`             | table | `recipes`                    |
+| `weekly_plans`                          | table | root                         |
+| `workflow_child_intents`                | table | root                         |
+| `workflow_instances`                    | table | root                         |
+| `workflow_launch_intents`               | table | root                         |
+| `workflow_lifecycle_records`            | table | root                         |
+| `workflow_processor_attempts`           | table | root                         |
+| `workflow_reset_intents`                | table | root                         |
+| `workflow_tasks`                        | table | `workflow_instances`         |
+| `vw_discovery_recipes`                  | view  | projection                   |
+| `vw_recipe_matches`                     | view  | projection                   |

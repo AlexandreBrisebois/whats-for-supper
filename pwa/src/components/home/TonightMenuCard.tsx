@@ -13,6 +13,9 @@ import { getIngredientProjection, type IngredientContext } from '@/lib/api/recip
 import type { IngredientProjection } from '@/lib/api/generated/models';
 import { ingredientProjectionText } from '@/lib/ingredient-presentation';
 import { subscribeIngredientProjectionInvalidation } from '@/lib/ingredient-projection-invalidation';
+import { getImageUrl } from '@/lib/imageUtils';
+import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
+import type { SupperDish } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { TonightRecipeImage } from './TonightRecipeImage';
 import { t, tWithVars } from '@/locales';
@@ -43,6 +46,27 @@ export function TonightCardBase({ children, className, ...rest }: TonightCardBas
 
 // ---------------------------------------------------------------------------
 
+function DishRowThumbnail({ image }: { image?: string | null }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = image ? getImageUrl(image) : null;
+  const showImage = Boolean(src) && failedSrc !== src;
+  return (
+    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-cream text-garden-ink flex items-center justify-center">
+      {showImage && src ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={src}
+          alt=""
+          onError={() => setFailedSrc(src)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <Utensils size={16} aria-hidden="true" />
+      )}
+    </div>
+  );
+}
+
 interface TonightMenuCardProps {
   recipeId: string;
   recipeName: string;
@@ -50,6 +74,7 @@ interface TonightMenuCardProps {
   imageUrl?: string;
   totalTime?: string;
   ingredients?: string[];
+  dishes?: SupperDish[];
   ingredientContext?: IngredientContext | null;
   onCookMode?: (id: string) => void;
   onSkip?: (id: string) => void;
@@ -62,10 +87,14 @@ export function TonightMenuCard({
   imageUrl,
   totalTime,
   ingredients = [],
+  dishes,
   ingredientContext,
   onCookMode,
   onSkip,
 }: TonightMenuCardProps) {
+  const otherDishes = dishes && dishes.length > 1 ? dishes.slice(1) : [];
+  const headlinePrepDate = dishes?.[0]?.preparation?.preparedOn?.toString() ?? '';
+  const firstUnpreparedRecipeId = dishes?.find((d) => !d.preparation)?.recipe.id ?? recipeId;
   const detailsId = useId();
   const [disclosure, setDisclosure] = useState({ recipeId, expanded: false });
   // Reset before rendering another identity, while retaining same-recipe hydration.
@@ -151,10 +180,20 @@ export function TonightMenuCard({
               </span>
             )}
           </h3>
+          {headlinePrepDate && (
+            <p
+              data-testid="tonight-headline-prepared"
+              className="text-sm font-semibold text-garden-ink"
+            >
+              {tWithVars('cook.preparedOn', 'Prepared {{date}}', {
+                date: formatSupperPlanDate(headlinePrepDate),
+              })}
+            </p>
+          )}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <button
-            onClick={() => onCookMode?.(recipeId)}
+            onClick={() => onCookMode?.(firstUnpreparedRecipeId)}
             className="flex min-w-[min(100%,6.5em)] max-w-full flex-[1_1_6em] items-center justify-center gap-1.5 min-h-14 px-2 py-3 rounded-[1.5rem] bg-hearth-fill text-cream-100 hover:bg-hearth-fill-hover active:bg-hearth-fill-active transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
             data-testid="cook-mode-btn"
           >
@@ -174,6 +213,44 @@ export function TonightMenuCard({
             </span>
           </button>
         </div>
+        {otherDishes.length > 0 && (
+          <ul
+            data-testid="tonight-other-dishes"
+            className="mt-4 flex flex-col divide-y divide-chrome-line border-t border-chrome-line pt-2"
+          >
+            {otherDishes.map((dish, idx) => {
+              const dishId = dish.recipe.id ?? `dish-${idx}`;
+              const dishName = dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe');
+              const prepDate = dish.preparation?.preparedOn?.toString() ?? '';
+              return (
+                <li key={dishId}>
+                  <button
+                    type="button"
+                    data-testid={`tonight-dish-row-${dishId}`}
+                    onClick={() => {
+                      if (dish.recipe.id) onCookMode?.(dish.recipe.id);
+                    }}
+                    className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1 py-2 text-left transition-colors hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                  >
+                    <DishRowThumbnail image={dish.recipe.image} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-heading text-base font-bold text-ink-body leading-snug break-words">
+                        {dishName}
+                      </p>
+                      {prepDate && (
+                        <p className="text-xs font-semibold text-garden-ink">
+                          {tWithVars('cook.preparedOn', 'Prepared {{date}}', {
+                            date: formatSupperPlanDate(prepDate),
+                          })}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <button
           type="button"
           data-testid="tonight-ingredients-toggle"

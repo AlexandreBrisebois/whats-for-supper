@@ -84,7 +84,7 @@ public partial class SupperServingsPostgresTests
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = new Recipe { Name = "Pasta", Servings = 2, Ingredients = "[]" };
-            var occurrence = new CalendarEvent { Date = Wednesday, RecipeId = recipe.Id };
+            var occurrence = new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) };
             db.Recipes.Add(recipe); db.CalendarEvents.Add(occurrence); await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient();
             using var scheduleRead = JsonDocument.Parse(await client.GetStringAsync("/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-12"));
@@ -101,7 +101,7 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(1, result.GetProperty("targetServings").GetInt32());
             Assert.Equal(0.5, result.GetProperty("factor").GetDouble());
             db.CalendarEvents.Remove(occurrence);
-            var recreated = new CalendarEvent {Date = Wednesday, RecipeId = recipe.Id};
+            var recreated = new CalendarEvent {Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id)};
             db.CalendarEvents.Add(recreated); await db.SaveChangesAsync();
             Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync(path + $"?supperDate=2026-10-14&context=assigned&occurrenceId={occurrence.Id}")).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path + $"?supperDate=2026-10-14&context=assigned&occurrenceId={recreated.Id}")).StatusCode);
@@ -209,7 +209,7 @@ public partial class SupperServingsPostgresTests
             var unknown = new Recipe { Name = "Unknown", Servings = 2, Ingredients = "[\"pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"pasta\"],\"supply\":[{\"name\":\"pasta\",\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionCanonical(2, ProjectionLine("pasta", null, "g")) };
             var stale = new Recipe { Name = "Stale", Servings = 2, Ingredients = "[\"current sauce\"]", RawMetadata = "{\"recipeIngredient\":[\"old sauce\"],\"supply\":[{\"name\":\"old sauce\",\"quantity\":100,\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionCanonical(2, ProjectionLine("current sauce", null)) };
             db.Recipes.AddRange(known, unknown, stale);
-            db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, RecipeId = known.Id }, new CalendarEvent { Date = Wednesday.AddDays(1), RecipeId = unknown.Id }, new CalendarEvent { Date = Wednesday.AddDays(2), RecipeId = stale.Id });
+            db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(known.Id) }, new CalendarEvent { Date = Wednesday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(unknown.Id) }, new CalendarEvent { Date = Wednesday.AddDays(2), Dishes = SupperDishTestHelpers.SingleDish(stale.Id) });
             db.FamilySettings.Add(new FamilySetting { Key = "supper_servings_default", Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });
             await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<RecipeApi.Services.GroceryRecomputeService>().RecomputeForWeekAsync(Wednesday.AddDays(-2), default);

@@ -27,7 +27,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 {
                     recipe = new Recipe { Id = recipeId, Name = "Range fixture" };
                     db.Recipes.Add(recipe);
-                    db.CalendarEvents.Add(new CalendarEvent { Date = Monday, RecipeId = recipeId });
+                    db.CalendarEvents.Add(new CalendarEvent { Date = Monday, Dishes = SupperDishTestHelpers.SingleDish(recipeId) });
                 }
                 var text = amount + " g pasta";
                 recipe.Ingredients = JsonSerializer.Serialize(new[] { text });

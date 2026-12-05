@@ -34,6 +34,7 @@ public partial class RecoverySnapshotService
         ["recipe_physical_deletions"] = "retain-physical-lifecycle",
         ["weekly_plans"] = "clear",
         ["calendar_events"] = "clear",
+        ["supper_dishes"] = "clear",
         ["grocery_extra_occurrences"] = "clear",
         ["grocery_mutation_outcomes"] = "clear",
         ["supper_servings"] = "clear",
@@ -51,7 +52,7 @@ public partial class RecoverySnapshotService
     private static readonly IReadOnlyDictionary<string, string> CurrentDemoDispositions =
         new SortedDictionary<string, string>(DemoDispositions.ToDictionary(x => x.Key, x => x.Value), StringComparer.Ordinal)
         { ["household_food_overrides"] = "restore" };
-    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state"];
+    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "supper_dishes", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state"];
     internal string DemoBaselineRoot
     {
         get
@@ -180,7 +181,7 @@ public partial class RecoverySnapshotService
     {
         var names = await ScalarAsync(connection, "SELECT string_agg(tablename,',' ORDER BY tablename) FROM pg_tables WHERE schemaname='public'", ct);
         var actual = names.Split(',');
-        if (!actual.SequenceEqual(DemoDispositions.Keys.Append("household_food_overrides").Order()))
+        if (!actual.SequenceEqual(CurrentDemoDispositions.Keys.Order()))
             throw new InvalidDataException("Household schema has unclassified state; recapture requires an explicit disposition for every table.");
         if (!currentFormat) await RequireLegacyDemoFoodFreeAsync(ct, prospectiveDemoInvalidation);
     }

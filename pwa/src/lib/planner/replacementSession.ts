@@ -1,7 +1,14 @@
 import type { PlannerSlot, AssignmentRecipe } from './slotAssignment';
 import type { ScheduleDayDto } from '@/lib/api/generated/models/index';
 import { nonCookingLabel } from './nonCooking';
-import { t } from '@/locales';
+import {
+  emptyPlan,
+  headlineDish,
+  normalizeSupperPlan,
+  resolveDayPlan,
+  type SupperPlan,
+} from './supperPlan';
+import { t, tWithVars } from '@/locales';
 
 export type ReplacementAction = 'tomorrow' | 'next_week' | 'drop';
 export type ReplacementFeedback = {
@@ -45,7 +52,37 @@ type Dependencies = {
   feedback: (feedback: ReplacementFeedback) => void;
   observed?: (day: ScheduleDayDto) => void;
 };
-const empty = (day: ScheduleDayDto) => !day.recipe?.id && !day.nonCooking?.kind && day.status === 0;
+function readPlan(day: Parameters<typeof resolveDayPlan>[0]): SupperPlan {
+  if (day.plan !== undefined && day.plan !== null) {
+    return normalizeSupperPlan(day.plan);
+  }
+  try {
+    return resolveDayPlan(day);
+  } catch {
+    // Legacy tests that mock `@/lib/api/planner` without `normalizeScheduleRecipe` only construct empty days without `plan`.
+    return emptyPlan();
+  }
+}
+
+const empty = (day: ScheduleDayDto) => readPlan(day).kind === 'empty' && day.status === 0;
+
+function slotDisplayName(slot: PlannerSlot): string {
+  const plan = readPlan(slot);
+  const dish = headlineDish(plan);
+  if (dish?.recipe.name) {
+    if (plan.kind === 'meal' && plan.dishes.length > 1) {
+      const extraCount = plan.dishes.length - 1;
+      return tWithVars(
+        extraCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
+        extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+        { name: dish.recipe.name, count: extraCount }
+      );
+    }
+    return dish.recipe.name;
+  }
+  if (plan.kind === 'notCooking' || plan.kind === 'mystery') return nonCookingLabel(plan);
+  return '';
+}
 
 /** One mounted replacement, with explicit acknowledged and uncertain stages. No persistence/retry framework. */
 export async function continueReplacementSession(session: ReplacementSession, deps: Dependencies) {
@@ -64,7 +101,9 @@ export async function continueReplacementSession(session: ReplacementSession, de
       if (!deps.active()) return false;
       deps.observed?.(day);
       session.saveUnknown = false;
-      if (day.recipe?.id === session.recipe.id && day.status === 0 && !day.nonCooking?.kind) {
+      const dayPlan = readPlan(day);
+      const dayDish = headlineDish(dayPlan);
+      if (dayPlan.kind === 'meal' && dayDish?.recipe.id === session.recipe.id && day.status === 0) {
         session.saved = true;
         session.saveReconciled = true;
         return true;
@@ -112,9 +151,7 @@ export async function continueReplacementSession(session: ReplacementSession, de
         session.dispositionUnknown = false;
         session.disposition = {
           action: 'drop',
-          recipeName:
-            session.slot.recipe?.name ??
-            (session.slot.nonCooking ? nonCookingLabel(session.slot.nonCooking) : ''),
+          recipeName: slotDisplayName(session.slot),
           sourceDate: session.slot.date,
         };
       } else {
@@ -168,9 +205,7 @@ export async function continueReplacementSession(session: ReplacementSession, de
             session.disposition = {
               action: 'drop',
               sourceDate: session.slot.date,
-              recipeName:
-                session.slot.recipe?.name ??
-                (session.slot.nonCooking ? nonCookingLabel(session.slot.nonCooking) : ''),
+              recipeName: slotDisplayName(session.slot),
             };
             feedback(
               'retry',

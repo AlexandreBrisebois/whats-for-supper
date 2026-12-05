@@ -26,7 +26,7 @@ public class RecipeCookingIntegrationTests
         db.Recipes.AddRange(
             new Recipe { Id = lunchId, Name = "Lunch", IsReady = true },
             new Recipe { Id = supperId, Name = "Supper", IsReady = true });
-        db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), RecipeId = supperId, Date = date, Status = CalendarEventStatus.Planned });
+        db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(supperId), Date = date, Status = CalendarEventStatus.Planned });
         await db.SaveChangesAsync();
         var cookedId = matchesSupper ? supperId : lunchId;
         var untouchedId = matchesSupper ? lunchId : supperId;

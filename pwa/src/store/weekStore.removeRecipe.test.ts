@@ -51,7 +51,9 @@ describe('removing an ordered-in day', () => {
     vi.mocked(getSchedule).mockResolvedValueOnce({
       weekOffset: 0,
       status: 0,
-      days: [{ day: orderedInDay.day, date: orderedInDay.date, recipe: null, status: 0 }],
+      days: [
+        { day: orderedInDay.day, date: orderedInDay.date, plan: { kind: 'empty' }, status: 0 },
+      ],
     });
     await useWeekStore.getState().sync();
 

@@ -1,6 +1,9 @@
 'use client';
 
 import { SkipRecoveryDialog } from '@/components/home/SkipRecoveryDialog';
+import { AddOrReplaceSheet } from '@/components/recipes/AddOrReplaceSheet';
+import { formatMealDishLine, type AddOrReplacePrimary } from '@/components/recipes/addOrReplace';
+import { headlineDish } from '@/lib/planner/supperPlan';
 import { NonCookingReplacementConfirmation } from '@/components/recipes/NonCookingReplacementConfirmation';
 import { PlanningDayChooser } from '@/components/recipes/PlanningDayChooser';
 import { RecipeDetailSheet } from '@/components/recipes/RecipeDetailSheet';
@@ -51,6 +54,20 @@ interface RecipesModalsSurfaceProps {
   onCloseNonCookingConfirmation: () => void;
   onSavedNonCookingReplacement: (slot: PlannerSlot) => Promise<void>;
   onReviewNonCookingSlot: (slot: PlannerSlot) => void;
+  addOrReplace?: {
+    key: string;
+    slot: PlannerSlot;
+    recipe: AssignmentRecipe;
+    primary: AddOrReplacePrimary;
+    alreadyInMeal: boolean;
+    submitting?: boolean;
+    error?: string | null;
+  } | null;
+  onCloseAddOrReplace?: () => void;
+  onConfirmAddDish?: () => void;
+  onConfirmReplaceMeal?: () => void;
+  onOpenAddOrReplaceDay?: (slot: PlannerSlot) => void;
+  onReopenDayChooser?: () => void;
   detailRecipeId: string | null;
   detailSheetPlanningProps: ReturnType<typeof buildDetailSheetPlanningProps>;
   onCloseDetailSheet: () => void;
@@ -88,6 +105,12 @@ export function RecipesModalsSurface({
   onCloseNonCookingConfirmation,
   onSavedNonCookingReplacement,
   onReviewNonCookingSlot,
+  addOrReplace,
+  onCloseAddOrReplace,
+  onConfirmAddDish,
+  onConfirmReplaceMeal,
+  onOpenAddOrReplaceDay,
+  onReopenDayChooser,
   detailRecipeId,
   detailSheetPlanningProps,
   onCloseDetailSheet,
@@ -124,6 +147,7 @@ export function RecipesModalsSurface({
         <PlanningDayChooser
           reference={targetReferenceForChooser}
           weekOffset={dayChooserWeekOffset}
+          selectedRecipeId={detailRecipeId}
           onClose={onCloseDayChooser}
           onSelect={onSelectDayChooser}
         />
@@ -136,6 +160,35 @@ export function RecipesModalsSurface({
           onClose={onCloseNonCookingConfirmation}
           onSaved={() => onSavedNonCookingReplacement(nonCookingConfirmation.slot)}
           onReview={() => onReviewNonCookingSlot(nonCookingConfirmation.slot)}
+        />
+      )}
+
+      {addOrReplace?.key === detailTargetKey && (
+        <AddOrReplaceSheet
+          date={addOrReplace.slot.date}
+          recipeName={addOrReplace.recipe.name ?? ''}
+          recipeImage={addOrReplace.recipe.image}
+          mealSummary={formatMealDishLine(addOrReplace.slot.plan)}
+          mealImage={headlineDish(addOrReplace.slot.plan)?.recipe.image}
+          primary={addOrReplace.primary}
+          alreadyInMeal={addOrReplace.alreadyInMeal}
+          submitting={addOrReplace.submitting}
+          error={addOrReplace.error}
+          onAdd={() => onConfirmAddDish?.()}
+          onReplace={() => onConfirmReplaceMeal?.()}
+          onOpenDay={() => {
+            onCloseAddOrReplace?.();
+            onOpenAddOrReplaceDay?.(addOrReplace.slot);
+          }}
+          onChooseAnotherDay={
+            onReopenDayChooser
+              ? () => {
+                  onCloseAddOrReplace?.();
+                  onReopenDayChooser();
+                }
+              : undefined
+          }
+          onClose={() => onCloseAddOrReplace?.()}
         />
       )}
 

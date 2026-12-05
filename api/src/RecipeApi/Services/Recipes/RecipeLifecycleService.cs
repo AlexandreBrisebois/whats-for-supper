@@ -11,7 +11,8 @@ public sealed class RecipeLifecycleService(
     ImageService images,
     IWorkflowOrchestrator orchestrator,
     ILogger logger,
-    RecipesRootResolver recipesRoot)
+    RecipesRootResolver recipesRoot,
+    DeploymentCalendar? calendar = null)
 {
     /// <summary>Deletes a recipe from disk and database.</summary>
     public async Task DeleteRecipe(Guid id)
@@ -30,11 +31,16 @@ public sealed class RecipeLifecycleService(
         var recipe = await db.Recipes.FindAsync(id)
             ?? throw new KeyNotFoundException($"Recipe {id} not found.");
 
-        var today = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
-        var assignedDates = await db.CalendarEvents
-            .Where(e => e.RecipeId == id && e.Date >= today)
-            .Select(e => e.Date.ToString("yyyy-MM-dd"))
-            .ToListAsync();
+        var today = calendar?.Capture(clock.UtcNow).Today ?? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
+        var assignedDates = (await db.SupperDishes
+            .AsNoTracking()
+            .Where(d => d.RecipeId == id && d.Occurrence != null && d.Occurrence.Date >= today)
+            .Select(d => d.Occurrence!.Date)
+            .Distinct()
+            .OrderBy(date => date)
+            .ToListAsync())
+            .Select(date => date.ToString("yyyy-MM-dd"))
+            .ToList();
 
         if (assignedDates.Count > 0)
             return (null!, assignedDates);

@@ -310,7 +310,7 @@ describe('slot_updated event', () => {
   it('invalidates the Search-only promotion generation', () => {
     const { source } = setupHook();
 
-    source.emit('slot_updated', { date: '2026-09-20', recipe: null, status: 0 });
+    source.emit('slot_updated', { date: '2026-09-20', plan: { kind: 'empty' }, status: 0 });
 
     expect(useSearchPromotionStore.getState().version).toBe(1);
   });
@@ -319,24 +319,48 @@ describe('slot_updated event', () => {
     const { source } = setupHook();
 
     const recipe = { id: 'r1', name: 'Pasta', image: '' };
-    source.emit('slot_updated', { date: '2025-01-15', recipe, status: 0, revision: 9 });
+    const plan = { kind: 'meal', dishes: [{ role: 'main', recipe }] };
+    source.emit('slot_updated', { date: '2025-01-15', plan, status: 0, revision: 9 });
 
     expect(mockApplySlotUpdate).toHaveBeenCalledWith({
       date: '2025-01-15',
-      recipe,
+      plan,
       status: 0,
       revision: 9,
     });
   });
 
+  it('forwards explicit plan from slot_updated to applySlotUpdate', () => {
+    const { source } = setupHook();
+    const recipe = { id: 'r1', name: 'Pasta', image: '' };
+    const plan = { kind: 'meal', dishes: [{ role: 'main', recipe }] };
+
+    source.emit('slot_updated', {
+      date: '2025-01-15',
+      plan,
+      status: 0,
+      occurrenceId: 'occ-1',
+      revision: 10,
+    });
+
+    expect(mockApplySlotUpdate).toHaveBeenCalledWith({
+      date: '2025-01-15',
+      plan,
+      status: 0,
+      occurrenceId: 'occ-1',
+      revision: 10,
+    });
+  });
+
   it('calls applySlotUpdate for non-today dates too', () => {
     const { source } = setupHook();
+    const plan = { kind: 'notCooking', notCooking: { kind: 'order_in', customLabel: null } };
 
-    source.emit('slot_updated', { date: '2025-01-20', recipe: null, status: 3 });
+    source.emit('slot_updated', { date: '2025-01-20', plan, status: 3 });
 
     expect(mockApplySlotUpdate).toHaveBeenCalledWith({
       date: '2025-01-20',
-      recipe: null,
+      plan,
       status: 3,
     });
   });
@@ -598,20 +622,23 @@ describe('cleanup', () => {
 
 it('passes custom non-cooking metadata through slot updates to unified weekStore', () => {
   const { source } = setupHook();
-  const plan = { kind: 'custom', customLabel: 'Birthday supper' };
+  const plan = {
+    kind: 'notCooking',
+    notCooking: { kind: 'custom', customLabel: 'Birthday supper' },
+  };
   source.emit('slot_updated', {
     date: '2025-01-15',
-    recipe: null,
+    plan,
     status: 3,
-    nonCooking: plan,
     occurrenceId: null,
   });
   expect(mockApplySlotUpdate).toHaveBeenCalledWith({
     date: '2025-01-15',
-    recipe: null,
+    plan,
     status: 3,
-    nonCooking: plan,
     occurrenceId: null,
+    preparation: undefined,
+    revision: undefined,
   });
 });
 
@@ -619,11 +646,11 @@ it.each(['connected', 'week_updated'])(
   'reconciles non-cooking metadata from %s snapshots',
   (event) => {
     const { source } = setupHook();
-    const plan = { kind: 'eating_out', customLabel: null };
+    const plan = { kind: 'notCooking', notCooking: { kind: 'eating_out', customLabel: null } };
     const schedule = {
       weekOffset: 0,
       weekStartDate: '2025-01-13',
-      days: [{ date: '2025-01-15', recipe: null, status: 3, nonCooking: plan }],
+      days: [{ date: '2025-01-15', status: 3, plan }],
     };
     source.emit(event, { schedule });
     expect(mockApplySnapshot.mock.calls.at(-1)?.[0]).toEqual(schedule);

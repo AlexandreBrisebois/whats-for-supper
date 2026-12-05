@@ -21,7 +21,7 @@ public partial class OnlineRecoveryPostgresTests
         var recipe=new Recipe{Name="Original pasta",Servings=2,Ingredients="[\"200 g pasta\"]",LastCookedDate=DateTimeOffset.Parse("2026-10-13T12:00:00Z")};
         db.Recipes.Add(recipe);var entry=PreparedCalendarMergeTests.Entry(recipe.Id);db.CalendarEvents.Add(entry);await db.SaveChangesAsync();
         var service=scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>();var snapshot=await service.CaptureAsync(CancellationToken.None);
-        db.CalendarEvents.Remove(entry);db.CalendarEvents.Add(new CalendarEvent{Id=Guid.NewGuid(),Date=new(2026,10,18),RecipeId=recipe.Id});recipe.Servings=9;await db.SaveChangesAsync();
+        db.CalendarEvents.Remove(entry);db.CalendarEvents.Add(new CalendarEvent{Id=Guid.NewGuid(),Date=new(2026,10,18),Dishes = SupperDishTestHelpers.SingleDish(recipe.Id)});recipe.Servings=9;await db.SaveChangesAsync();
         for(var i=0;i<2;i++){
             await service.RestoreExactAsync(snapshot.SnapshotId!.Value,CancellationToken.None);db.ChangeTracker.Clear();
             var restored=await db.CalendarEvents.SingleAsync();Assert.Equal(entry.Id,restored.Id);Assert.Equal(entry.Date,restored.Date);

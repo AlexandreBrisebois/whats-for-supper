@@ -206,8 +206,8 @@ public sealed class BilingualStartupMigrationTests
                 new SupperServing { Date = monday.AddDays(1), OverrideServings = 4, Version = Guid.NewGuid(), CreatedAt = now, UpdatedAt = now });
 
             db.CalendarEvents.AddRange(
-                new CalendarEvent { Id = Guid.NewGuid(), Date = monday, MealSlot = 0, RecipeId = enId, Status = CalendarEventStatus.Planned },
-                new CalendarEvent { Id = Guid.NewGuid(), Date = monday.AddDays(1), MealSlot = 0, RecipeId = frId, Status = CalendarEventStatus.Planned });
+                new CalendarEvent { Id = Guid.NewGuid(), Date = monday, MealSlot = 0, Dishes = SupperDishTestHelpers.SingleDish(enId), Status = CalendarEventStatus.Planned },
+                new CalendarEvent { Id = Guid.NewGuid(), Date = monday.AddDays(1), MealSlot = 0, Dishes = SupperDishTestHelpers.SingleDish(frId), Status = CalendarEventStatus.Planned });
 
             db.WeeklyPlans.Add(new WeeklyPlan
             {

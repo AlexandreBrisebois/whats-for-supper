@@ -1,6 +1,15 @@
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { nonCookingLabel } from '@/lib/planner/nonCooking';
+import {
+  emptyPlan,
+  headlineDish,
+  mealPlan,
+  mysteryPlan,
+  notCookingPlan,
+  type SupperPlan,
+} from '@/lib/planner/supperPlan';
 
 const mocks = vi.hoisted(() => ({
   markOrderedIn: vi.fn(),
@@ -40,10 +49,9 @@ const mocks = vi.hoisted(() => ({
   loadActiveGoTo: vi.fn().mockResolvedValue(null),
   activeGoto: null as any,
   activeGotoChecked: false,
-  currentRecipe: null as any,
+  plan: { kind: 'empty' } as SupperPlan,
   occurrenceId: 'saved-today' as string | null,
   todayStatus: 0 as 0 | 2 | 3,
-  nonCooking: null as { kind: string; customLabel: string | null } | null,
   todayString: '2026-05-07',
   calendarFailure: false,
   calendarWait: null as Promise<void> | null,
@@ -74,7 +82,7 @@ vi.mock('@/components/home/HomeSections', async (importOriginal) => ({
       Capture a Recipe
     </a>
   ),
-  CookedSuccessCard: () => null,
+  CookedSuccessCard: () => <div data-testid="cooked-success-card" />,
   BrowseLibraryTrigger: () => null,
 }));
 
@@ -83,15 +91,13 @@ vi.mock('@/components/home/TonightPivotCard', () => ({
     onOrderIn,
     onDiscover,
     onConfirmGoto,
-    nonCookingLabel,
-    nonCookingKind,
+    plan,
     hasCheckedActive,
     actionPending,
   }: {
     hasCheckedActive?: boolean;
     actionPending?: boolean;
-    nonCookingLabel?: string;
-    nonCookingKind?: string;
+    plan?: SupperPlan | null;
     onOrderIn: () => void;
     onDiscover: () => void;
     onConfirmGoto: () => void;
@@ -99,7 +105,7 @@ vi.mock('@/components/home/TonightPivotCard', () => ({
     <div data-testid="tonight-pivot-card">
       <p data-testid="active-read-state">{hasCheckedActive ? 'settled' : 'pending'}</p>
       <p data-testid="pivot-context">
-        {nonCookingLabel} {nonCookingKind}
+        {plan?.kind === 'mystery' ? `${nonCookingLabel(plan)} ${plan.kind}` : ''}
       </p>
       <button data-testid="order-in-btn" disabled={actionPending} onClick={onOrderIn}>
         Take Out
@@ -276,10 +282,9 @@ vi.mock('@/store/weekStore', () => {
   const getToday = () => ({
     calendar: fixtureCalendar(),
     calendarError: mocks.calendarFailure ? 'Calendar unavailable' : null,
-    currentRecipe: mocks.currentRecipe,
+    plan: mocks.plan,
     occurrenceId: mocks.occurrenceId,
     status: mocks.todayStatus,
-    nonCooking: mocks.nonCooking,
     isLoading: false,
   });
   const getState = () => ({
@@ -406,7 +411,8 @@ beforeEach(() => {
       dayIndex,
       referenceWeekStartDate,
       date: mocks.todayString,
-      recipe: mocks.currentRecipe,
+      plan: mocks.plan,
+      recipe: headlineDish(mocks.plan)?.recipe ?? null,
       status: mocks.todayStatus,
       removalToken: 'v1.' + 'a'.repeat(43),
     }));
@@ -442,7 +448,14 @@ beforeEach(() => {
   });
   mocks.saveRecoveryRecipe.mockReset().mockResolvedValue(undefined);
   mocks.readSchedule.mockReset().mockImplementation(async () => ({
-    days: [{ date: mocks.todayString, status: 0, recipe: { id: 'replacement-recipe' } }],
+    days: [
+      {
+        date: mocks.todayString,
+        status: 0,
+        plan: mealPlan({ id: 'replacement-recipe' }),
+        recipe: { id: 'replacement-recipe' },
+      },
+    ],
   }));
 });
 
@@ -454,9 +467,8 @@ describe('HomeCommandCenter', () => {
       sessionStatus: 'ready',
       refreshSession: vi.fn().mockResolvedValue(undefined),
     });
-    mocks.currentRecipe = null;
+    mocks.plan = emptyPlan();
     mocks.todayStatus = 0;
-    mocks.nonCooking = null;
     mocks.todayString = '2026-05-07';
     mocks.calendarFailure = false;
     mocks.calendarWait = null;
@@ -465,7 +477,14 @@ describe('HomeCommandCenter', () => {
     mocks.activeGotoChecked = false;
     mocks.saveRecoveryRecipe.mockReset().mockResolvedValue(undefined);
     mocks.readSchedule.mockReset().mockImplementation(async () => ({
-      days: [{ date: mocks.todayString, status: 0, recipe: { id: 'replacement-recipe' } }],
+      days: [
+        {
+          date: mocks.todayString,
+          status: 0,
+          plan: mealPlan({ id: 'replacement-recipe' }),
+          recipe: { id: 'replacement-recipe' },
+        },
+      ],
     }));
   });
 
@@ -490,7 +509,7 @@ describe('HomeCommandCenter', () => {
   ])(
     'places the single Capture link before the $state decision in DOM order',
     ({ recipe, target }) => {
-      mocks.currentRecipe = recipe;
+      mocks.plan = recipe ? mealPlan(recipe) : emptyPlan();
       const view = render(<HomeCommandCenter todaysRecipe={recipe} todayStatus={0} />);
       const capture = screen.getByTestId('quick-capture-trigger');
       const decision = screen.getByTestId(target);
@@ -536,7 +555,7 @@ describe('HomeCommandCenter', () => {
 
   it.each(['order_in', 'eating_out'])('shows the saved %s note on Home', async (kind) => {
     mocks.todayStatus = 3;
-    mocks.nonCooking = { kind, customLabel: 'Try Luigi’s' };
+    mocks.plan = notCookingPlan({ kind, customLabel: 'Try Luigi’s' });
     render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
     expect(await screen.findByTestId('today-non-cooking-label')).toHaveTextContent(
       kind === 'order_in' ? 'Take Out' : 'Eating out'
@@ -561,7 +580,7 @@ describe('HomeCommandCenter', () => {
     'shows the saved %s plan on Home without meal recovery controls',
     async (kind, customLabel, label) => {
       mocks.todayStatus = 3;
-      mocks.nonCooking = { kind: kind!, customLabel };
+      mocks.plan = notCookingPlan({ kind, customLabel });
 
       render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
 
@@ -588,7 +607,7 @@ describe('HomeCommandCenter', () => {
   it('gives a long custom plan the cookbook shell, Cookbook Bookmark vignette, status pill and full content', async () => {
     mocks.todayStatus = 3;
     const title = 'Family supper\n' + 'A'.repeat(66);
-    mocks.nonCooking = { kind: 'custom', customLabel: title };
+    mocks.plan = notCookingPlan({ kind: 'custom', customLabel: title });
     render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
     const card = await screen.findByTestId('today-non-cooking-plan');
     expect(card).toHaveClass('rounded-[3rem]', 'bg-white');
@@ -607,11 +626,11 @@ describe('HomeCommandCenter', () => {
 
   it('offers empty-night recipe choices for Mystery night without clearing its saved plan', async () => {
     mocks.todayStatus = 3;
-    mocks.nonCooking = { kind: 'mystery', customLabel: null };
+    mocks.plan = mysteryPlan();
     render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
     expect(screen.getByTestId('tonight-pivot-card')).toBeInTheDocument();
     expect(screen.queryByTestId('today-non-cooking-plan')).not.toBeInTheDocument();
-    expect(mocks.nonCooking).toEqual({ kind: 'mystery', customLabel: null });
+    expect(mocks.plan).toEqual(mysteryPlan());
     expect(screen.getByTestId('pivot-context')).toHaveTextContent('Mystery night mystery');
     fireEvent.click(screen.getByTestId('discover-btn'));
     expect(await screen.findByTestId('quick-find-select')).toBeInTheDocument();
@@ -620,7 +639,7 @@ describe('HomeCommandCenter', () => {
 
   it('persists an explicit Take Out replacement once and waits before updating Mystery', async () => {
     mocks.todayStatus = 3;
-    mocks.nonCooking = { kind: 'mystery', customLabel: null };
+    mocks.plan = mysteryPlan();
     let finish!: () => void;
     mocks.validatePost.mockImplementationOnce(
       () =>
@@ -643,16 +662,15 @@ describe('HomeCommandCenter', () => {
     await act(async () => finish());
     expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
       date: '2026-05-07',
-      recipe: null,
+      plan: notCookingPlan({ kind: 'order_in', customLabel: null }),
       status: 3,
-      nonCooking: { kind: 'order_in', customLabel: null },
     });
     expect(mocks.markOrderedIn).not.toHaveBeenCalled();
   });
 
   it('retains Mystery and offers retry when explicit Take Out save fails', async () => {
     mocks.todayStatus = 3;
-    mocks.nonCooking = { kind: 'mystery', customLabel: null };
+    mocks.plan = mysteryPlan();
     mocks.validatePost.mockRejectedValueOnce(new Error('Offline'));
     render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
     fireEvent.click(screen.getByTestId('order-in-btn'));
@@ -667,26 +685,26 @@ describe('HomeCommandCenter', () => {
 
   it('dismisses obsolete save feedback when another plan replaces Mystery', async () => {
     mocks.todayStatus = 3;
-    mocks.nonCooking = { kind: 'mystery', customLabel: null };
+    mocks.plan = mysteryPlan();
     mocks.validatePost.mockRejectedValueOnce(new Error('Offline'));
     const view = render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
     fireEvent.click(screen.getByTestId('order-in-btn'));
     await screen.findByRole('alert');
-    mocks.nonCooking = { kind: 'custom', customLabel: 'New plan' };
+    mocks.plan = notCookingPlan({ kind: 'custom', customLabel: 'New plan' });
     view.rerender(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
     expect(screen.queryByTestId('take-out-save-error')).not.toBeInTheDocument();
   });
 
   it('does not submit after the source plan changes while resolving the calendar', async () => {
     mocks.todayStatus = 3;
-    mocks.nonCooking = { kind: 'mystery', customLabel: null };
+    mocks.plan = mysteryPlan();
     let finish!: () => void;
     mocks.calendarWait = new Promise<void>((resolve) => {
       finish = resolve;
     });
     render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
     fireEvent.click(screen.getByTestId('order-in-btn'));
-    mocks.nonCooking = { kind: 'custom', customLabel: 'New plan' };
+    mocks.plan = notCookingPlan({ kind: 'custom', customLabel: 'New plan' });
     await act(async () => finish());
     expect(mocks.validatePost).not.toHaveBeenCalled();
     expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
@@ -696,7 +714,7 @@ describe('HomeCommandCenter', () => {
     'does not apply a late Take Out completion over a changed %s',
     async (change) => {
       mocks.todayStatus = 3;
-      mocks.nonCooking = { kind: 'mystery', customLabel: null };
+      mocks.plan = mysteryPlan();
       let finish!: () => void;
       mocks.validatePost.mockImplementationOnce(
         () =>
@@ -707,9 +725,10 @@ describe('HomeCommandCenter', () => {
       render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
       fireEvent.click(screen.getByTestId('order-in-btn'));
       await waitFor(() => expect(mocks.validatePost).toHaveBeenCalledOnce());
-      if (change === 'recipe') mocks.currentRecipe = { id: 'new-recipe' };
+      if (change === 'recipe') mocks.plan = mealPlan({ id: 'new-recipe' });
       if (change === 'date') mocks.todayString = '2026-05-08';
-      if (change === 'plan') mocks.nonCooking = { kind: 'custom', customLabel: 'New plan' };
+      if (change === 'plan')
+        mocks.plan = notCookingPlan({ kind: 'custom', customLabel: 'New plan' });
       await act(async () => finish());
       expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
     }
@@ -750,8 +769,9 @@ describe('HomeCommandCenter', () => {
     const view = render(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
     expect(screen.getByTestId('order-in-btn')).toBeInTheDocument();
     expect(screen.queryByTestId('today-non-cooking-plan')).not.toBeInTheDocument();
-    mocks.currentRecipe = { id: '11111111-1111-1111-1111-111111111111', name: 'Pasta' };
-    view.rerender(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    const planned = { id: '11111111-1111-1111-1111-111111111111', name: 'Pasta' };
+    mocks.plan = mealPlan(planned);
+    view.rerender(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
     expect(screen.getByTestId('skip-btn')).toBeInTheDocument();
     expect(screen.queryByTestId('order-in-btn')).not.toBeInTheDocument();
     expect(screen.queryByTestId('today-non-cooking-plan')).not.toBeInTheDocument();
@@ -788,13 +808,14 @@ describe('HomeCommandCenter', () => {
   });
 
   it('preserves ordered in locally and refreshes week state after moving skipped tonight recipe to tomorrow', async () => {
-    mocks.currentRecipe = {
+    const planned = {
       id: 'recipe-1',
       name: 'Pasta',
       image: '/img/pasta',
     };
+    mocks.plan = mealPlan(planned);
 
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
 
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-order-in'));
@@ -808,9 +829,8 @@ describe('HomeCommandCenter', () => {
 
     expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
       date: '2026-05-07',
-      recipe: null,
+      plan: notCookingPlan({ kind: 'order_in', customLabel: null }),
       status: 3,
-      nonCooking: { kind: 'order_in', customLabel: null },
     });
     expect(mocks.validatePost).not.toHaveBeenCalled();
     expect(mocks.movePost).toHaveBeenCalledTimes(1);
@@ -825,13 +845,14 @@ describe('HomeCommandCenter', () => {
 
   it('moves a skipped Sunday recipe to next week Monday when planning it later', async () => {
     mocks.todayString = '2026-05-10';
-    mocks.currentRecipe = {
+    const planned = {
       id: 'recipe-1',
       name: 'Pasta',
       image: '/img/pasta',
     };
+    mocks.plan = mealPlan(planned);
 
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
 
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-order-in'));
@@ -858,13 +879,14 @@ describe('HomeCommandCenter', () => {
   });
 
   it('treats closing the order-in recovery flow as an abort', () => {
-    mocks.currentRecipe = {
+    const planned = {
       id: 'recipe-1',
       name: 'Pasta',
       image: '/img/pasta',
     };
+    mocks.plan = mealPlan(planned);
 
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
 
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-order-in'));
@@ -878,13 +900,14 @@ describe('HomeCommandCenter', () => {
   });
 
   it('defers tonight to the server-selected next-week date without navigating', async () => {
-    mocks.currentRecipe = {
+    const planned = {
       id: 'recipe-1',
       name: 'Pasta',
       image: '/img/pasta',
     };
+    mocks.plan = mealPlan(planned);
 
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
 
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-order-in'));
@@ -913,13 +936,14 @@ describe('HomeCommandCenter', () => {
   });
 
   it('moves the original planned recipe before assigning the pick-else replacement', async () => {
-    mocks.currentRecipe = {
+    const planned = {
       id: 'planned-recipe',
       name: 'Pasta',
       image: '/img/pasta',
     };
+    mocks.plan = mealPlan(planned);
 
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
 
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
@@ -943,8 +967,9 @@ describe('HomeCommandCenter', () => {
   });
 
   it('opens Search for the captured planned day without starting a Home replacement', async () => {
-    mocks.currentRecipe = { id: 'planned-recipe', name: 'Pasta' };
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    const planned = { id: 'planned-recipe', name: 'Pasta' };
+    mocks.plan = mealPlan(planned);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
     fireEvent.click(screen.getByTestId('skip-btn'));
     await screen.findByTestId('recovery-action-search');
     fireEvent.click(screen.getByTestId('recovery-action-search'));
@@ -961,12 +986,14 @@ describe('HomeCommandCenter', () => {
   });
 
   it('does not retarget Search if Today or the planned source changed while the sheet was open', async () => {
-    mocks.currentRecipe = { id: 'planned-recipe', name: 'Pasta' };
-    const view = render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    const planned = { id: 'planned-recipe', name: 'Pasta' };
+    mocks.plan = mealPlan(planned);
+    const view = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
     fireEvent.click(screen.getByTestId('skip-btn'));
     mocks.todayString = '2026-05-08';
-    mocks.currentRecipe = { id: 'new-recipe', name: 'Soup' };
-    view.rerender(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    const nextPlanned = { id: 'new-recipe', name: 'Soup' };
+    mocks.plan = mealPlan(nextPlanned);
+    view.rerender(<HomeCommandCenter todaysRecipe={nextPlanned} todayStatus={0} />);
     fireEvent.click(screen.getByTestId('recovery-action-search'));
     await waitFor(() =>
       expect(screen.queryByTestId('recovery-action-search')).not.toBeInTheDocument()
@@ -976,8 +1003,9 @@ describe('HomeCommandCenter', () => {
   });
 
   it('keeps the planned sheet available for a failed calendar read and retries Search', async () => {
-    mocks.currentRecipe = { id: 'planned-recipe', name: 'Pasta' };
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    const planned = { id: 'planned-recipe', name: 'Pasta' };
+    mocks.plan = mealPlan(planned);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
     fireEvent.click(screen.getByTestId('skip-btn'));
     mocks.calendarFailure = true;
     fireEvent.click(screen.getByTestId('recovery-action-search'));
@@ -994,13 +1022,14 @@ describe('HomeCommandCenter', () => {
   });
 
   it('navigates to planner after dropping tonight from the plan', async () => {
-    mocks.currentRecipe = {
+    const planned = {
       id: 'recipe-1',
       name: 'Pasta',
       image: '/img/pasta',
     };
+    mocks.plan = mealPlan(planned);
 
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
 
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-order-in'));
@@ -1022,14 +1051,16 @@ describe('HomeCommandCenter', () => {
   });
   it('keeps a started Sunday recovery on its source date after Today changes', async () => {
     mocks.todayString = '2026-05-10';
-    mocks.currentRecipe = { id: 'sunday-recipe', name: 'Sunday' };
-    const view = render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} />);
+    const sunday = { id: 'sunday-recipe', name: 'Sunday' };
+    mocks.plan = mealPlan(sunday);
+    const view = render(<HomeCommandCenter todaysRecipe={sunday} />);
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
     fireEvent.click(screen.getByTestId('quick-find-select'));
     mocks.todayString = '2026-05-11';
-    mocks.currentRecipe = { id: 'monday-recipe', name: 'Monday' };
-    view.rerender(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} />);
+    const monday = { id: 'monday-recipe', name: 'Monday' };
+    mocks.plan = mealPlan(monday);
+    view.rerender(<HomeCommandCenter todaysRecipe={monday} />);
     await act(async () => {
       fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
     });
@@ -1058,12 +1089,13 @@ describe('atomic Tomorrow disposition', () => {
     vi.clearAllMocks();
   });
   it('does not validate Take Out before a rejected Tomorrow and retains recovery', async () => {
-    mocks.currentRecipe = { id: 'recipe-1', name: 'Pasta', image: '/img/pasta' };
+    const planned = { id: 'recipe-1', name: 'Pasta', image: '/img/pasta' };
+    mocks.plan = mealPlan(planned);
     mocks.movePost.mockRejectedValueOnce({
       responseStatusCode: 409,
       message: 'A cooked meal blocks this move.',
     });
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-order-in'));
     await act(async () => {
@@ -1089,10 +1121,11 @@ describe('atomic Tomorrow disposition', () => {
   ] as const)(
     'persists %s through tomorrow, next_week, and drop without partial failure',
     async (triggerId, expectedPlan) => {
-      mocks.currentRecipe = { id: 'recipe-1', name: 'Pasta', image: '/img/pasta' };
+      const planned = { id: 'recipe-1', name: 'Pasta', image: '/img/pasta' };
+      mocks.plan = mealPlan(planned);
 
       // 1. Tomorrow (atomic move with sourceNonCooking)
-      const view = render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+      const view = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
       fireEvent.click(screen.getByTestId('skip-btn'));
       fireEvent.click(screen.getByTestId(`recovery-action-${triggerId}`));
       await act(async () => {
@@ -1104,17 +1137,14 @@ describe('atomic Tomorrow disposition', () => {
       );
       expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
         date: mocks.todayString,
-        recipe: null,
+        plan: notCookingPlan(expectedPlan),
         status: 3,
-        nonCooking: expectedPlan,
       });
       view.unmount();
       vi.clearAllMocks();
 
       // 2. Save for Next Week (atomic defer with sourceNonCooking)
-      const view2 = render(
-        <HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />
-      );
+      const view2 = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
       fireEvent.click(screen.getByTestId('skip-btn'));
       fireEvent.click(screen.getByTestId(`recovery-action-${triggerId}`));
       await act(async () => {
@@ -1131,17 +1161,14 @@ describe('atomic Tomorrow disposition', () => {
       );
       expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
         date: mocks.todayString,
-        recipe: null,
+        plan: notCookingPlan(expectedPlan),
         status: 3,
-        nonCooking: expectedPlan,
       });
       view2.unmount();
       vi.clearAllMocks();
 
       // 3. Drop (atomic replaceRecipe validate without DELETE)
-      const view3 = render(
-        <HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />
-      );
+      const view3 = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
       fireEvent.click(screen.getByTestId('skip-btn'));
       fireEvent.click(screen.getByTestId(`recovery-action-${triggerId}`));
       await act(async () => {
@@ -1155,9 +1182,8 @@ describe('atomic Tomorrow disposition', () => {
       });
       expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
         date: mocks.todayString,
-        recipe: null,
+        plan: notCookingPlan(expectedPlan),
         status: 3,
-        nonCooking: expectedPlan,
       });
       view3.unmount();
     }
@@ -1167,16 +1193,24 @@ describe('atomic Tomorrow disposition', () => {
 it('keeps recovery open until the replacement save is acknowledged', async () => {
   vi.clearAllMocks();
   mocks.readSchedule.mockResolvedValue({
-    days: [{ date: mocks.todayString, status: 0, recipe: { id: 'replacement-recipe' } }],
+    days: [
+      {
+        date: mocks.todayString,
+        status: 0,
+        plan: mealPlan({ id: 'replacement-recipe' }),
+        recipe: { id: 'replacement-recipe' },
+      },
+    ],
   });
-  mocks.currentRecipe = { id: 'planned-recipe', name: 'Pasta', image: '' };
+  const planned = { id: 'planned-recipe', name: 'Pasta', image: '' };
+  mocks.plan = mealPlan(planned);
   let finish!: () => void;
   mocks.saveRecoveryRecipe.mockReturnValueOnce(
     new Promise<void>((resolve) => {
       finish = resolve;
     })
   );
-  render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+  render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
   fireEvent.click(screen.getByTestId('skip-btn'));
   fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
   fireEvent.click(screen.getByTestId('quick-find-select'));
@@ -1193,16 +1227,23 @@ it('keeps recovery open until the replacement save is acknowledged', async () =>
 });
 
 describe('Home acknowledged replacement recovery', () => {
+  const originalRecipe = { id: 'original', name: 'A', image: '' };
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.currentRecipe = { id: 'original', name: 'A', image: '' };
+    mocks.plan = mealPlan(originalRecipe);
     mocks.todayStatus = 0;
-    mocks.nonCooking = null;
     mocks.todayString = '2026-05-07';
     mocks.calendarWait = null;
     mocks.saveRecoveryRecipe.mockReset().mockResolvedValue(undefined);
     mocks.readSchedule.mockReset().mockImplementation(async () => ({
-      days: [{ date: '2026-05-07', recipe: { id: 'replacement-recipe' }, status: 0 }],
+      days: [
+        {
+          date: '2026-05-07',
+          plan: mealPlan({ id: 'replacement-recipe' }),
+          recipe: { id: 'replacement-recipe' },
+          status: 0,
+        },
+      ],
     }));
     mocks.movePost.mockReset().mockImplementation(async (body?: any) =>
       body?.intent === 'defer'
@@ -1221,7 +1262,7 @@ describe('Home acknowledged replacement recovery', () => {
     mocks.removeDelete.mockReset().mockResolvedValue(undefined);
   });
   const open = async (action = 'tomorrow') => {
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={originalRecipe} todayStatus={0} />);
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
     fireEvent.click(screen.getByTestId('quick-find-select'));
@@ -1234,7 +1275,7 @@ describe('Home acknowledged replacement recovery', () => {
     async (action) => {
       mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: 400 });
       mocks.readSchedule.mockResolvedValueOnce({
-        days: [{ date: '2026-05-07', recipe: null, status: 0 }],
+        days: [{ date: '2026-05-07', plan: emptyPlan(), recipe: null, status: 0 }],
       });
       await open(action);
       mocks.todayString = '2026-05-08';
@@ -1260,6 +1301,7 @@ describe('Home acknowledged replacement recovery', () => {
       days: [
         {
           date: '2026-05-07',
+          plan: mealPlan({ id: 'original' }),
           recipe: { id: 'original' },
           status: 0,
           removalToken: 'v1.' + 'a'.repeat(43),
@@ -1267,7 +1309,7 @@ describe('Home acknowledged replacement recovery', () => {
       ],
     });
     mocks.readSchedule.mockResolvedValueOnce({
-      days: [{ date: '2026-05-07', recipe: null, status: 0 }],
+      days: [{ date: '2026-05-07', plan: emptyPlan(), recipe: null, status: 0 }],
     });
     await open('drop');
     await act(async () => {
@@ -1281,6 +1323,7 @@ describe('Home acknowledged replacement recovery', () => {
       days: [
         {
           date: '2026-05-07',
+          plan: mealPlan({ id: 'original' }),
           recipe: { id: 'original' },
           status: 0,
           removalToken: 'v1.' + 'a'.repeat(43),
@@ -1297,7 +1340,15 @@ describe('Home acknowledged replacement recovery', () => {
     const opening = 'v1.' + 'a'.repeat(43);
     const changed = 'v1.' + 'b'.repeat(43);
     mocks.readSchedule.mockResolvedValue({
-      days: [{ date: '2026-05-07', recipe: { id: 'original' }, status: 2, removalToken: changed }],
+      days: [
+        {
+          date: '2026-05-07',
+          plan: mealPlan({ id: 'original' }),
+          recipe: { id: 'original' },
+          status: 2,
+          removalToken: changed,
+        },
+      ],
     });
     mocks.removeDelete.mockImplementationOnce(async (request: any) => {
       if (request.queryParameters.expectedPlanToken === opening) throw { responseStatusCode: 409 };
@@ -1314,6 +1365,7 @@ describe('Home acknowledged replacement recovery', () => {
       days: [
         {
           date: '2026-05-07',
+          plan: mealPlan({ id: 'other' }),
           recipe: { id: 'other' },
           status: 0,
           removalToken: 'v1.' + 'b'.repeat(43),
@@ -1349,7 +1401,15 @@ describe('Home acknowledged replacement recovery', () => {
   it('protects remote completed or non-cooking content after uncertain save', async () => {
     mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: 409 });
     mocks.readSchedule.mockResolvedValue({
-      days: [{ date: '2026-05-07', recipe: null, status: 3, nonCooking: { kind: 'order_in' } }],
+      days: [
+        {
+          date: '2026-05-07',
+          plan: notCookingPlan({ kind: 'order_in' }),
+          recipe: null,
+          status: 3,
+          nonCooking: { kind: 'order_in' },
+        },
+      ],
     });
     await open();
     expect(screen.getByText(/plan changed/i)).toBeInTheDocument();
@@ -1358,13 +1418,13 @@ describe('Home acknowledged replacement recovery', () => {
     });
     expect(mocks.saveRecoveryRecipe).toHaveBeenCalledTimes(1);
     expect(mocks.applySlotUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: 3, nonCooking: { kind: 'order_in' } })
+      expect.objectContaining({ status: 3, plan: notCookingPlan({ kind: 'order_in' }) })
     );
   });
   it('does not replay an unknown defer even when source is empty', async () => {
     mocks.movePost.mockRejectedValueOnce({ responseStatusCode: 504 });
     mocks.readSchedule.mockResolvedValue({
-      days: [{ date: '2026-05-07', recipe: null, status: 0 }],
+      days: [{ date: '2026-05-07', plan: emptyPlan(), recipe: null, status: 0 }],
     });
     await open('next-week');
     expect(screen.getByText(/original meal could not be confirmed/i)).toBeInTheDocument();
@@ -1388,13 +1448,21 @@ describe('Home acknowledged replacement recovery', () => {
 
 it('disables transport replay for a Pick Something Else defer', async () => {
   vi.clearAllMocks();
-  mocks.currentRecipe = { id: 'original', name: 'A', image: '' };
+  const original = { id: 'original', name: 'A', image: '' };
+  mocks.plan = mealPlan(original);
   mocks.movePost.mockResolvedValueOnce({ data: {} });
   mocks.saveRecoveryRecipe.mockResolvedValueOnce(undefined);
   mocks.readSchedule.mockResolvedValue({
-    days: [{ date: mocks.todayString, status: 0, recipe: { id: 'replacement-recipe' } }],
+    days: [
+      {
+        date: mocks.todayString,
+        status: 0,
+        plan: mealPlan({ id: 'replacement-recipe' }),
+        recipe: { id: 'replacement-recipe' },
+      },
+    ],
   });
-  render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+  render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
   fireEvent.click(screen.getByTestId('skip-btn'));
   fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
   fireEvent.click(screen.getByTestId('quick-find-select'));
@@ -1409,7 +1477,8 @@ it('disables transport replay for a Pick Something Else defer', async () => {
 
 it('ignores a late replacement reconciliation after Home unmounts', async () => {
   vi.clearAllMocks();
-  mocks.currentRecipe = { id: 'original', name: 'A', image: '' };
+  const original = { id: 'original', name: 'A', image: '' };
+  mocks.plan = mealPlan(original);
   mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: 504 });
   let release!: (data: any) => void;
   mocks.readSchedule.mockReturnValueOnce(
@@ -1417,7 +1486,7 @@ it('ignores a late replacement reconciliation after Home unmounts', async () => 
       release = resolve;
     })
   );
-  const view = render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+  const view = render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
   fireEvent.click(screen.getByTestId('skip-btn'));
   fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
   fireEvent.click(screen.getByTestId('quick-find-select'));
@@ -1428,7 +1497,14 @@ it('ignores a late replacement reconciliation after Home unmounts', async () => 
   mocks.applySlotUpdate.mockClear();
   await act(async () =>
     release({
-      days: [{ date: mocks.todayString, status: 0, recipe: { id: 'replacement-recipe' } }],
+      days: [
+        {
+          date: mocks.todayString,
+          status: 0,
+          plan: mealPlan({ id: 'replacement-recipe' }),
+          recipe: { id: 'replacement-recipe' },
+        },
+      ],
     })
   );
   expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
@@ -1439,19 +1515,21 @@ it.each([400, 504])(
   'recognizes saved state after error %s when Kiota decodes null nonCooking as an empty object',
   async (status) => {
     vi.clearAllMocks();
-    mocks.currentRecipe = { id: 'original', name: 'A', image: '' };
+    const original = { id: 'original', name: 'A', image: '' };
+    mocks.plan = mealPlan(original);
     mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: status });
     mocks.readSchedule.mockResolvedValue({
       days: [
         {
           date: mocks.todayString,
           status: 0,
+          plan: mealPlan({ id: 'replacement-recipe' }),
           recipe: { id: 'replacement-recipe' },
           nonCooking: {},
         },
       ],
     });
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
     fireEvent.click(screen.getByTestId('skip-btn'));
     fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
     fireEvent.click(screen.getByTestId('quick-find-select'));
@@ -1469,10 +1547,11 @@ it.each([400, 504])(
 
 it('can leave after a confirmed save and failed refresh without claiming the meal is unsaved', async () => {
   vi.clearAllMocks();
-  mocks.currentRecipe = { id: 'original', name: 'A', image: '' };
+  const original = { id: 'original', name: 'A', image: '' };
+  mocks.plan = mealPlan(original);
   mocks.saveRecoveryRecipe.mockResolvedValueOnce(undefined);
   mocks.readSchedule.mockRejectedValueOnce(new Error('Read failed'));
-  render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+  render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
   fireEvent.click(screen.getByTestId('skip-btn'));
   fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
   fireEvent.click(screen.getByTestId('quick-find-select'));
@@ -1487,7 +1566,8 @@ it('can leave after a confirmed save and failed refresh without claiming the mea
 
 it('retains the actual server destination in the replacement confirmation receipt', async () => {
   vi.clearAllMocks();
-  mocks.currentRecipe = { id: 'original', name: 'A', image: '' };
+  const original = { id: 'original', name: 'A', image: '' };
+  mocks.plan = mealPlan(original);
   mocks.movePost.mockResolvedValueOnce({
     data: {
       moved: true,
@@ -1500,9 +1580,16 @@ it('retains the actual server destination in the replacement confirmation receip
   });
   mocks.saveRecoveryRecipe.mockResolvedValueOnce(undefined);
   mocks.readSchedule.mockResolvedValue({
-    days: [{ date: mocks.todayString, status: 0, recipe: { id: 'replacement-recipe' } }],
+    days: [
+      {
+        date: mocks.todayString,
+        status: 0,
+        plan: mealPlan({ id: 'replacement-recipe' }),
+        recipe: { id: 'replacement-recipe' },
+      },
+    ],
   });
-  render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+  render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
   fireEvent.click(screen.getByTestId('skip-btn'));
   fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
   fireEvent.click(screen.getByTestId('quick-find-select'));
@@ -1517,14 +1604,15 @@ it('retains the actual server destination in the replacement confirmation receip
 
 it('does not delete after the opening snapshot resolves for an unmounted Home recovery', async () => {
   vi.clearAllMocks();
-  mocks.currentRecipe = { id: 'original', name: 'A', image: '' };
+  const original = { id: 'original', name: 'A', image: '' };
+  mocks.plan = mealPlan(original);
   let resolve!: (slot: any) => void;
   mocks.captureSlot.mockReturnValueOnce(
     new Promise((done) => {
       resolve = done;
     })
   );
-  const view = render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+  const view = render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
   fireEvent.click(screen.getByTestId('skip-btn'));
   fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
   fireEvent.click(screen.getByTestId('quick-find-select'));
@@ -1536,6 +1624,7 @@ it('does not delete after the opening snapshot resolves for an unmounted Home re
       weekOffset: 0,
       dayIndex: 3,
       referenceWeekStartDate: '2026-05-04',
+      plan: mealPlan({ id: 'original' }),
       recipe: { id: 'original' },
       status: 0,
       removalToken: 'v1.' + 'a'.repeat(43),
@@ -1548,10 +1637,11 @@ it('does not delete after the opening snapshot resolves for an unmounted Home re
 it.each(['saved-today', null])(
   'captures deployment date and saved identity=%s when Home enters cooking',
   async (occurrence) => {
-    mocks.currentRecipe = { id: 'home-pasta', name: 'Pasta', image: '' };
+    const pasta = { id: 'home-pasta', name: 'Pasta', image: '' };
+    mocks.plan = mealPlan(pasta);
     mocks.todayStatus = 0;
     mocks.occurrenceId = occurrence;
-    render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+    render(<HomeCommandCenter todaysRecipe={pasta} todayStatus={0} />);
     fireEvent.click(screen.getByTestId('cook-mode-btn'));
     const contextNode = await screen.findByTestId('home-cooking-context');
     expect(JSON.parse(contextNode.textContent!)).toEqual({
@@ -1563,9 +1653,8 @@ it.each(['saved-today', null])(
 );
 
 it('captures the same assigned identity for Home ingredients and Cook', async () => {
-  mocks.currentRecipe = { id: 'recipe-one', name: 'Pasta', ingredients: ['200 g pasta'] };
+  mocks.plan = mealPlan({ id: 'recipe-one', name: 'Pasta', ingredients: ['200 g pasta'] });
   mocks.todayStatus = 0;
-  mocks.nonCooking = null;
   mocks.occurrenceId = 'occurrence-one';
   mocks.todayString = '2026-05-07';
   render(<HomeCommandCenter todaysRecipe={null} />);
@@ -1584,20 +1673,21 @@ it('captures the same assigned identity for Home ingredients and Cook', async ()
 
 it('handles pre-commit conflict without abandon gate, opens PlanningDayChooser, and hands off the retained recipe to Recipes', async () => {
   vi.clearAllMocks();
-  mocks.currentRecipe = { id: 'original', name: 'Original Pasta', image: '' };
+  const original = { id: 'original', name: 'Original Pasta', image: '' };
+  mocks.plan = mealPlan(original);
   mocks.todayStatus = 0;
-  mocks.nonCooking = null;
   mocks.movePost.mockRejectedValueOnce({ responseStatusCode: 409 });
   mocks.readSchedule.mockResolvedValue({
     calendar: fixtureCalendar(),
     days: Array.from({ length: 7 }, (_, i) => ({
       date: new Date(Date.parse('2026-05-04T00:00:00Z') + i * 86400000).toISOString().slice(0, 10),
       status: 0,
+      plan: emptyPlan(),
       recipe: null,
     })),
   });
 
-  render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+  render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
   fireEvent.click(screen.getByTestId('skip-btn'));
   fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
   fireEvent.click(screen.getByTestId('quick-find-select'));
@@ -1620,18 +1710,18 @@ it('handles pre-commit conflict without abandon gate, opens PlanningDayChooser, 
 
 it('skips loadActiveGoTo when Tonight already has a planned, cooked, or non-Mystery skipped meal, and fetches only when transitioning to unplanned', async () => {
   vi.clearAllMocks();
-  mocks.currentRecipe = { id: 'planned-recipe', name: 'Pasta', image: '' };
+  const planned = { id: 'planned-recipe', name: 'Pasta', image: '' };
+  mocks.plan = mealPlan(planned);
   mocks.todayStatus = 0;
-  mocks.nonCooking = null;
   mocks.loadActiveGoTo.mockResolvedValue(null);
 
-  const view = render(<HomeCommandCenter todaysRecipe={mocks.currentRecipe} todayStatus={0} />);
+  const view = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
   await Promise.resolve();
   expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
 
   // Cooked meal
   view.unmount();
-  mocks.currentRecipe = null;
+  mocks.plan = emptyPlan();
   mocks.todayStatus = 2;
   const cookedView = render(<HomeCommandCenter todaysRecipe={null} todayStatus={2} />);
   await Promise.resolve();
@@ -1640,23 +1730,22 @@ it('skips loadActiveGoTo when Tonight already has a planned, cooked, or non-Myst
 
   // Non-Mystery skipped meal
   mocks.todayStatus = 3;
-  mocks.nonCooking = { kind: 'order_in', customLabel: null };
+  mocks.plan = notCookingPlan({ kind: 'order_in', customLabel: null });
   const skippedView = render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
   await Promise.resolve();
   expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
 
   // Transition into unplanned state triggers active Go-To check once
   mocks.todayStatus = 0;
-  mocks.nonCooking = null;
+  mocks.plan = emptyPlan();
   skippedView.rerender(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
   await waitFor(() => expect(mocks.loadActiveGoTo).toHaveBeenCalledTimes(1));
 });
 
 it('does not call sync or loadActiveGoTo on mount when bootstrap already hydrated Tonight and active Go-To', async () => {
   vi.clearAllMocks();
-  mocks.currentRecipe = null;
+  mocks.plan = emptyPlan();
   mocks.todayStatus = 0;
-  mocks.nonCooking = null;
   mocks.activeGoto = {
     recipeId: 'goto-recipe',
     description: 'Bootstrap GOTO',
@@ -1671,4 +1760,47 @@ it('does not call sync or loadActiveGoTo on mount when bootstrap already hydrate
 
   expect(mocks.sync).not.toHaveBeenCalled();
   expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
+});
+
+it('shows TonightMenuCard while any dish is unprepared and switches to cooked state once all dishes are prepared', () => {
+  const lasagna = { id: 'dish-lasagna', name: 'Lasagna', image: '' };
+  const salad = { id: 'dish-salad', name: 'Caesar Salad', image: '' };
+  const prepDate = DateOnly.parse('2026-05-07')!;
+
+  mocks.todayStatus = 0;
+  mocks.plan = {
+    kind: 'meal',
+    dishes: [
+      {
+        role: 'main',
+        recipe: lasagna,
+        preparation: { preparedOn: prepDate, preparedAtUtc: new Date('2026-05-07T17:00:00Z') },
+      },
+      { role: 'side', recipe: salad, preparation: null },
+    ],
+  };
+
+  const view = render(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
+  expect(screen.getByTestId('cook-mode-btn')).toBeInTheDocument();
+  expect(screen.queryByTestId('cooked-success-card')).not.toBeInTheDocument();
+
+  mocks.plan = {
+    kind: 'meal',
+    dishes: [
+      {
+        role: 'main',
+        recipe: lasagna,
+        preparation: { preparedOn: prepDate, preparedAtUtc: new Date('2026-05-07T17:00:00Z') },
+      },
+      {
+        role: 'side',
+        recipe: salad,
+        preparation: { preparedOn: prepDate, preparedAtUtc: new Date('2026-05-07T18:00:00Z') },
+      },
+    ],
+  };
+
+  view.rerender(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
+  expect(screen.queryByTestId('cook-mode-btn')).not.toBeInTheDocument();
+  expect(screen.getByTestId('cooked-success-card')).toBeInTheDocument();
 });

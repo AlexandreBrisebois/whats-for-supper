@@ -46,8 +46,8 @@ public class DeploymentCalendarIntegrationTests
         };
         db.Recipes.AddRange(first, second);
         db.CalendarEvents.AddRange(
-            new CalendarEvent { Date = new DateOnly(2026, 10, 11), RecipeId = first.Id },
-            new CalendarEvent { Date = new DateOnly(2026, 10, 18), RecipeId = second.Id });
+            new CalendarEvent { Date = new DateOnly(2026, 10, 11), Dishes = SupperDishTestHelpers.SingleDish(first.Id) },
+            new CalendarEvent { Date = new DateOnly(2026, 10, 18), Dishes = SupperDishTestHelpers.SingleDish(second.Id) });
         await db.SaveChangesAsync();
         using var client = factory.CreateAuthenticatedClient();
         var response = await client.GetAsync($"/api/schedule?weekOffset={offset}");
@@ -56,7 +56,7 @@ public class DeploymentCalendarIntegrationTests
         var data = body.RootElement.GetProperty("data");
         Assert.Equal(monday, data.GetProperty("days")[0].GetProperty("date").GetString());
         Assert.Equal(sunday, data.GetProperty("days")[6].GetProperty("date").GetString());
-        Assert.Equal(offset == 0 ? first.Id : second.Id, data.GetProperty("days")[6].GetProperty("recipe").GetProperty("id").GetGuid());
+        Assert.Equal(offset == 0 ? first.Id : second.Id, data.GetProperty("days")[6].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
         Assert.Equal(monday, data.GetProperty("weekStartDate").GetString());
         var calendar = data.GetProperty("calendar");
         Assert.Equal("America/Toronto", calendar.GetProperty("timeZone").GetString());
@@ -84,18 +84,18 @@ public class DeploymentCalendarIntegrationTests
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Potato", null, null)])
         };
         db.Recipes.AddRange(selected, sentinel);
-        db.CalendarEvents.Add(new CalendarEvent { Date = new DateOnly(2026, 10, 18), RecipeId = sentinel.Id });
+        db.CalendarEvents.Add(new CalendarEvent { Date = new DateOnly(2026, 10, 18), Dishes = SupperDishTestHelpers.SingleDish(sentinel.Id) });
         await db.SaveChangesAsync();
         using var client = factory.CreateAuthenticatedClient();
         var response = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-05",
             new { weekOffset = 0, dayIndex = 6, recipeId = selected.Id });
         response.EnsureSuccessStatusCode();
-        var entries = await db.CalendarEvents.AsNoTracking().OrderBy(e => e.Date).ToListAsync();
+        var entries = await db.CalendarEvents.AsNoTracking().Include(e => e.Dishes).OrderBy(e => e.Date).ToListAsync();
         Assert.Collection(entries,
-            e => { Assert.Equal(new DateOnly(2026, 10, 11), e.Date); Assert.Equal(selected.Id, e.RecipeId); },
-            e => { Assert.Equal(new DateOnly(2026, 10, 18), e.Date); Assert.Equal(sentinel.Id, e.RecipeId); });
+            e => { Assert.Equal(new DateOnly(2026, 10, 11), e.Date); Assert.Equal(selected.Id, e.HeadlineRecipeId()); },
+            e => { Assert.Equal(new DateOnly(2026, 10, 18), e.Date); Assert.Equal(sentinel.Id, e.HeadlineRecipeId()); });
         using var read = JsonDocument.Parse(await client.GetStringAsync("/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-05"));
-        Assert.Equal(selected.Id, read.RootElement.GetProperty("data").GetProperty("days")[6].GetProperty("recipe").GetProperty("id").GetGuid());
+        Assert.Equal(selected.Id, read.RootElement.GetProperty("data").GetProperty("days")[6].GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
     }
 
     [Theory]
@@ -173,15 +173,15 @@ public class DeploymentCalendarIntegrationTests
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Carrot", null, null)])
         };
         db.Recipes.Add(recipe);
-        db.CalendarEvents.Add(new CalendarEvent { Date = new DateOnly(2026, 10, 11), RecipeId = recipe.Id });
+        db.CalendarEvents.Add(new CalendarEvent { Date = new DateOnly(2026, 10, 11), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
         await db.SaveChangesAsync();
         using var client = factory.CreateAuthenticatedClient();
         var response = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-05",
             new { weekOffset = 0, fromIndex = 6, toIndex = 0, targetWeekOffset = 1, recipeId = recipe.Id, sourceDate = "2026-10-11", intent });
         response.EnsureSuccessStatusCode();
-        var saved = await db.CalendarEvents.AsNoTracking().SingleAsync();
+        var saved = await db.CalendarEvents.AsNoTracking().Include(e => e.Dishes).SingleAsync();
         Assert.Equal(new DateOnly(2026, 10, 12), saved.Date);
-        Assert.Equal(recipe.Id, saved.RecipeId);
+        Assert.Equal(recipe.Id, saved.HeadlineRecipeId());
     }
 
     [Theory]
