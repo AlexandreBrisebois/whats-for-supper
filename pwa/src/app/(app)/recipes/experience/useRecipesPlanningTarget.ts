@@ -113,13 +113,18 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
 
   const chosenTarget =
     chosenDetailTarget?.entry === entryContextKey ? chosenDetailTarget.slot : null;
-  const detailTargetKey = JSON.stringify([
-    detailRecipeId,
-    entryContextKey,
-    chosenTarget,
-    grocerySourceEntry,
-    sourcePlanningEntry,
-  ]);
+  const detailTargetKeyFor = useCallback(
+    (targetSlot: PlannerSlot | null) =>
+      JSON.stringify([
+        detailRecipeId,
+        entryContextKey,
+        targetSlot,
+        grocerySourceEntry,
+        sourcePlanningEntry,
+      ]),
+    [detailRecipeId, entryContextKey, grocerySourceEntry, sourcePlanningEntry]
+  );
+  const detailTargetKey = detailTargetKeyFor(chosenTarget);
   const detailContextRef = useRef<string | null>(detailTargetKey);
   useLayoutEffect(() => {
     detailContextRef.current = detailTargetKey;
@@ -333,6 +338,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     uncertainAssignment,
     setUncertainAssignment,
     detailTargetKey,
+    detailTargetKeyFor,
     isCurrentDetailContext,
     getTargetReadGeneration,
     bumpTargetReadGeneration,

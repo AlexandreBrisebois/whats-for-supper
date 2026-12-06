@@ -700,6 +700,14 @@ describe('Planner Portions Meals-parity layout, photo-only past rows, and quiet 
                         image: '/api/recipes/rec-1/hero',
                       },
                     },
+                    {
+                      role: 'side',
+                      recipe: {
+                        id: 'rec-2',
+                        name: 'Caesar Salad',
+                        image: '',
+                      },
+                    },
                   ],
                 }),
               };
@@ -722,15 +730,21 @@ describe('Planner Portions Meals-parity layout, photo-only past rows, and quiet 
         const chosenRow = screen.getByTestId(`portion-row-${sunday}`);
         expect(within(chosenRow).queryByTestId(`portion-input-${sunday}`)).toBeNull();
         expect(within(chosenRow).queryByRole('group')).toBeNull();
+        expect(chosenRow).toHaveTextContent(
+          locale === 'fr' ? 'Homemade Lasagna + 1 plat' : 'Homemade Lasagna + 1 dish'
+        );
         expect(chosenRow).toHaveTextContent(`${expectedPrefix} Sunday Roast`);
         expect(within(chosenRow).getByTestId(`portion-hosting-count-${sunday}`)).toHaveTextContent(
           '8 portions'
         );
 
-        // Past hosting row stays photo/fallback-only with no portions label or count
+        // Past hosting row renders quiet read-only hosting title with no stepper or portions count
         const pastRow = screen.getByTestId(`portion-row-${monday}`);
-        expect(within(pastRow).queryByTestId(`portion-hosting-status-${monday}`)).toBeNull();
-        expect(pastRow).not.toHaveTextContent(/Past Dinner|\b5\b/);
+        expect(within(pastRow).getByTestId(`portion-hosting-status-${monday}`)).toHaveTextContent(
+          `${expectedPrefix} Past Dinner`
+        );
+        expect(within(pastRow).queryByTestId(`portion-hosting-count-${monday}`)).toBeNull();
+        expect(pastRow).not.toHaveTextContent(/\b5\b/);
       } finally {
         localStorage.removeItem('locale');
       }

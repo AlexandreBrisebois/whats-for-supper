@@ -268,9 +268,10 @@ export function PlannerDayMealBody({
           </div>
         )}
       </div>
-      {((isHostingOpen && !isPast) || (!isNonCooking && recipe?.id) || isDragSource) && (
+      {((isHosting && !isPast) || (!isHosting && !isNonCooking && recipe?.id) || isDragSource) && (
         <div className="ml-1.5 -mr-2.5 pl-1 border-l border-chrome-line flex items-center self-stretch max-[360px]:mr-0 max-[360px]:self-end max-[360px]:border-l-0">
-          {((isHostingOpen && !isPast) || (recipe?.id && !day._isPending)) && (
+          {((isHosting && !isPast && !day._isPending) ||
+            (!isHosting && recipe?.id && !day._isPending)) && (
             <motion.button
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -292,7 +293,9 @@ export function PlannerDayMealBody({
               </span>
             </motion.button>
           )}
-          {!isHostingOpen && <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />}
+          {!isHostingOpen && (!isHostingChosen || !isPast) && (
+            <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />
+          )}
         </div>
       )}
     </>

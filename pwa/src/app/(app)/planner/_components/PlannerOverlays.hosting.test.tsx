@@ -43,8 +43,10 @@ vi.mock('@/store/weekStore', () => ({
   },
 }));
 
+import { renderHook } from '@testing-library/react';
 import { setLocale } from '@/locales';
 import { PlannerOverlays } from './PlannerOverlays';
+import { usePlannerReplacementActions } from './usePlannerReplacementActions';
 
 function renderOverlays(day: Record<string, unknown>, weekOffset = 0) {
   const closeOverlay = vi.fn();
@@ -193,6 +195,36 @@ describe('PlannerOverlays hosting seam', () => {
     expect(await screen.findByTestId('hosting-overview-sheet')).toBeInTheDocument();
   });
 
+  it('preserves multi-dish menu context across Chosen hosting Pivot and Cancel hosting dialog', async () => {
+    renderOverlays({
+      date: '2026-12-19',
+      plan: {
+        kind: 'hosting',
+        occasionId: 'occ-1',
+        title: "Grandma's Birthday",
+        status: 'chosen',
+        canShare: true,
+        votedCount: 2,
+        voterCount: 2,
+        headcount: 4,
+        dishes: [
+          { role: 'main', recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' } },
+          { role: 'side', recipe: { id: 'r-2', name: 'Caesar Salad', image: '' } },
+          { role: 'dessert', recipe: { id: 'r-3', name: 'Tiramisu', image: '' } },
+        ],
+      },
+    });
+
+    expect(screen.getByText("We're hosting · Homemade Lasagna + 2 dishes")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('pivot-hosting-cancel'));
+    const dialog = await screen.findByTestId('hosting-cancel-dialog');
+    expect(dialog).toHaveTextContent('Homemade Lasagna + 2 dishes');
+    expect(screen.getByTestId('hosting-cancel-keep-dish')).toHaveTextContent(
+      'Cancel hosting, keep meal (3 dishes)'
+    );
+  });
+
   it('opens HostingFindDateSheet from Open hosting pivot Find a new date', async () => {
     renderOverlays({
       date: '2026-12-19',
@@ -256,5 +288,138 @@ describe('PlannerOverlays hosting seam', () => {
     const option = await screen.findByTestId('hosting-change-dish-option-r-2');
     expect(option).toHaveTextContent('Roast Chicken');
     fireEvent.click(option);
+  });
+
+  it('hides Replace in Planner AddOrReplaceSheet for Chosen hosting slots and routes Open/Chosen hosting slots in usePlannerReplacementActions', async () => {
+    render(
+      <PlannerOverlays
+        overlay={{
+          kind: 'addOrReplace',
+          slot: {
+            weekOffset: 0,
+            referenceWeekStartDate: '2026-12-14',
+            dayIndex: 5,
+            date: '2026-12-19',
+            occurrenceId: 'occ-entry-1',
+            recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' },
+            status: 0,
+            plan: {
+              kind: 'hosting',
+              occasionId: 'occ-1',
+              title: "Grandma's Birthday",
+              status: 'chosen',
+              canShare: true,
+              votedCount: 2,
+              voterCount: 2,
+              headcount: 4,
+              dishes: [
+                { role: 'main', recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' } },
+              ],
+            },
+          },
+          recipe: { id: 'r-side', name: 'Tiramisu', image: '' },
+          primary: 'add',
+          alreadyInMeal: false,
+        }}
+        currentWeekOffset={0}
+        referenceWeekStartDate="2026-12-14"
+        schedule={[]}
+        calendarVersion={1}
+        router={{ push: mocks.push, replace: mocks.replace } as never}
+        openQuickFind={vi.fn()}
+        openNonCooking={vi.fn()}
+        backToPivot={vi.fn()}
+        setCookedDeferSubmitting={vi.fn()}
+        openChooseDay={vi.fn()}
+        closeOverlay={vi.fn()}
+        closeIfCurrent={vi.fn()}
+        closeNudgeDialog={vi.fn()}
+        closeQuickFind={vi.fn()}
+        onQuickFindSelect={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onRemoveRecipe={vi.fn()}
+        onPlanLater={vi.fn()}
+        onExecutePlanLater={vi.fn()}
+        onChooseDaySelect={vi.fn()}
+        recovery={{} as never}
+      />
+    );
+
+    expect(screen.getByTestId('add-or-replace-add')).toBeInTheDocument();
+    expect(screen.queryByTestId('add-or-replace-replace')).toBeNull();
+
+    const openAddOrReplace = vi.fn();
+    const closeIfCurrent = vi.fn();
+    const { result } = renderHook(() =>
+      usePlannerReplacementActions({
+        pendingRecovery: null,
+        referenceWeekStartDate: '2026-12-14',
+        clearConsumedReviewTarget: vi.fn(),
+        openDetail: vi.fn(),
+        openChooseDay: vi.fn(),
+        openNonCookingReplacement: vi.fn(),
+        openReplaceRecovery: vi.fn(),
+        openAddOrReplace,
+        closeIfCurrent,
+        router: { push: mocks.push, replace: mocks.replace } as never,
+      })
+    );
+
+    // Open hosting slot -> navigates to Planner Hosting Overview
+    await result.current.handleChooseDaySelect(
+      {
+        weekOffset: 1,
+        referenceWeekStartDate: '2026-12-14',
+        dayIndex: 5,
+        date: '2026-12-26',
+        recipe: null,
+        status: 0,
+        plan: {
+          kind: 'hosting',
+          occasionId: 'occ-open',
+          title: 'New Year Prep',
+          status: 'open',
+          canShare: true,
+          votedCount: 0,
+          voterCount: 2,
+          headcount: 2,
+        },
+      },
+      { id: 'r-new', name: 'Tiramisu', image: '' }
+    );
+    expect(closeIfCurrent).toHaveBeenCalled();
+    expect(mocks.push).toHaveBeenCalledWith(
+      '/planner?weekOffset=1&referenceWeekStartDate=2026-12-14&hostingOccasion=occ-open&hostingSheet=overview'
+    );
+
+    // Chosen hosting slot -> opens AddOrReplace with primary 'add' instead of assigning directly
+    await result.current.handleChooseDaySelect(
+      {
+        weekOffset: 0,
+        referenceWeekStartDate: '2026-12-14',
+        dayIndex: 5,
+        date: '2026-12-19',
+        occurrenceId: 'occ-entry-1',
+        recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' },
+        status: 0,
+        plan: {
+          kind: 'hosting',
+          occasionId: 'occ-1',
+          title: "Grandma's Birthday",
+          status: 'chosen',
+          canShare: true,
+          votedCount: 2,
+          voterCount: 2,
+          headcount: 4,
+          dishes: [{ role: 'main', recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' } }],
+        },
+      },
+      { id: 'r-side', name: 'Tiramisu', image: '' }
+    );
+    expect(openAddOrReplace).toHaveBeenCalledWith(
+      expect.objectContaining({ date: '2026-12-19', occurrenceId: 'occ-entry-1' }),
+      { id: 'r-side', name: 'Tiramisu', image: '' },
+      { primary: 'add', alreadyInMeal: false }
+    );
   });
 });

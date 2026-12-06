@@ -219,6 +219,7 @@ public sealed record MoveHostingDisplacedDto(
 public sealed record MoveHostingDateDto(
     [property: JsonPropertyName("date")] DateOnly Date,
     [property: JsonPropertyName("mutationId")] Guid MutationId,
+    [property: JsonPropertyName("cookedDisposition")] string? CookedDisposition = null,
     [property: JsonPropertyName("displaced")] MoveHostingDisplacedDto? Displaced = null);
 
 public sealed record MoveHostingDateResultDto(

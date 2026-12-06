@@ -144,6 +144,49 @@ describe('HostingCancelConfirmDialog', () => {
     );
   });
 
+  it('renders multi-dish summary and Cancel hosting, keep meal ({{count}} dishes) in EN and FR when Chosen menu has multiple dishes', () => {
+    mocks.cancelHostingOccasion.mockResolvedValue({ ...chosenOverview, status: 'cancelled' });
+    const dishes = [
+      {
+        role: 'main' as const,
+        recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '/lasagna.jpg' },
+      },
+      { role: 'side' as const, recipe: { id: 'r-2', name: 'Caesar Salad', image: '' } },
+      { role: 'dessert' as const, recipe: { id: 'r-3', name: 'Tiramisu', image: '' } },
+    ];
+
+    const { rerender } = render(
+      <HostingCancelConfirmDialog
+        isOpen
+        overview={chosenOverview}
+        dishes={dishes}
+        onClose={vi.fn()}
+        onCancelled={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Homemade Lasagna + 2 dishes')).toBeInTheDocument();
+    expect(screen.getByTestId('hosting-cancel-keep-dish')).toHaveTextContent(
+      'Cancel hosting, keep meal (3 dishes)'
+    );
+
+    setLocale('fr');
+    rerender(
+      <HostingCancelConfirmDialog
+        isOpen
+        overview={chosenOverview}
+        dishes={dishes}
+        onClose={vi.fn()}
+        onCancelled={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Homemade Lasagna + 2 plats')).toBeInTheDocument();
+    expect(screen.getByTestId('hosting-cancel-keep-dish')).toHaveTextContent(
+      'Annuler la réception, garder le repas (3 plats)'
+    );
+  });
+
   it('shows inline error with retry when cancel fails', async () => {
     mocks.cancelHostingOccasion
       .mockRejectedValueOnce(new Error('network'))

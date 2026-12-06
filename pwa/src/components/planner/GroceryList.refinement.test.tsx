@@ -431,4 +431,77 @@ describe('quiet grocery source refinement', () => {
     expect(sourcesRegion.className).toContain('order-last');
     expect(sourcesRegion.className).toContain('w-full');
   });
+
+  it('resolves Chosen hosting dishes and multi-dish meal sides from loaded schedule without fetching getRecipe', () => {
+    mockGetSourceRecipe.mockImplementation(() => new Promise(() => {}));
+    const mealSideId = '660e8400-e29b-41d4-a716-446655440021';
+    const hostMainId = '660e8400-e29b-41d4-a716-446655440022';
+    const hostSideId = '660e8400-e29b-41d4-a716-446655440023';
+    const multiSourceItem = makeItem('butter', 'Produce', 'butter', {
+      quantity: scalarQuantity(2),
+      unitText: 'tbsp',
+      quantityComplete: true,
+      recipeIds: [mealSideId, hostMainId, hostSideId],
+    });
+
+    useWeekStore.setState({
+      weekOffset: 0,
+      weekStartDate: '2026-10-12',
+      groceryItems: [multiSourceItem],
+      schedule: [
+        {
+          _uiId: 'meal-day',
+          date: '2026-10-14',
+          plan: {
+            kind: 'meal',
+            dishes: [
+              { role: 'main', recipe: { id, name: 'Family pasta', image: '' }, preparation: null },
+              {
+                role: 'side',
+                recipe: { id: mealSideId, name: 'Garlic Bread', image: '' },
+                preparation: null,
+              },
+            ],
+          },
+        },
+        {
+          _uiId: 'hosting-day',
+          date: '2026-10-17',
+          plan: {
+            kind: 'hosting',
+            occasionId: 'occ-host-1',
+            title: 'Saturday Hosting',
+            status: 'chosen',
+            canShare: true,
+            votedCount: 3,
+            voterCount: 3,
+            headcount: 6,
+            dishes: [
+              {
+                role: 'main',
+                recipe: { id: hostMainId, name: 'Braised Short Ribs', image: '' },
+                preparation: null,
+              },
+              {
+                role: 'side',
+                recipe: { id: hostSideId, name: 'Potato Gratin', image: '' },
+                preparation: null,
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    render(<GroceryList weekOffset={0} items={[multiSourceItem]} />);
+    fireEvent.click(screen.getByTestId('grocery-recipe-sources-toggle'));
+
+    const sourcesRegion = screen.getByTestId('grocery-recipe-sources-region');
+    expect(within(sourcesRegion).getByRole('link', { name: 'Garlic Bread' })).toBeInTheDocument();
+    expect(
+      within(sourcesRegion).getByRole('link', { name: 'Braised Short Ribs' })
+    ).toBeInTheDocument();
+    expect(within(sourcesRegion).getByRole('link', { name: 'Potato Gratin' })).toBeInTheDocument();
+    expect(mockGetSourceRecipe).not.toHaveBeenCalled();
+  });
 });

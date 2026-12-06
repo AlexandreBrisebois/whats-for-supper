@@ -297,6 +297,18 @@ export function useRecipesSlotAssignment({
       throw new Error(
         t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
       );
+    if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
+      setDetailRecipeId(null);
+      router.push(
+        buildHostingPlannerReturnUrl({
+          occasionId: slotPlan.occasionId,
+          returnTo: 'overview',
+          weekOffset: String(slot.weekOffset),
+          referenceWeekStartDate: slot.referenceWeekStartDate ?? suppliedReference,
+        })
+      );
+      return;
+    }
     const isChosenHostingMeal =
       slotPlan.kind === 'hosting' &&
       slotPlan.status === 'chosen' &&
@@ -611,6 +623,21 @@ export function useRecipesSlotAssignment({
         mealTypes?: string[] | null;
       } | null
     ) => {
+      const slotPlan = slot.plan ?? resolveDayPlan(slot);
+      if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
+        setShowDayChooser(null);
+        setDetailRecipeId(null);
+        router.push(
+          buildHostingPlannerReturnUrl({
+            occasionId: slotPlan.occasionId,
+            returnTo: 'overview',
+            weekOffset: String(slot.weekOffset),
+            referenceWeekStartDate: slot.referenceWeekStartDate ?? suppliedReference,
+          })
+        );
+        return;
+      }
+
       setChosenDetailTarget({
         entry: planningTarget.entryContextKey,
         slot,
@@ -620,12 +647,16 @@ export function useRecipesSlotAssignment({
       if (!detailRecipeId || originalSourceReview) return;
       if (slot.status === 2 || slot.status === 4 || slot.isPast) return;
 
-      const slotPlan = slot.plan ?? resolveDayPlan(slot);
       const isNonCooking = slotPlan.kind === 'notCooking' || slotPlan.kind === 'mystery';
-      const isOccupiedMeal = slotPlan.kind === 'meal';
+      const isChosenHosting =
+        slotPlan.kind === 'hosting' &&
+        slotPlan.status === 'chosen' &&
+        (slotPlan.dishes?.length ?? 0) > 0;
+      const isOccupiedMeal = slotPlan.kind === 'meal' || isChosenHosting;
       if (!isNonCooking && !isOccupiedMeal) return;
 
-      const key = detailTargetKey;
+      const prevKey = detailTargetKey;
+      const key = planningTarget.detailTargetKeyFor(slot);
       let resolved: {
         id: string;
         name?: string | null;
@@ -647,7 +678,7 @@ export function useRecipesSlotAssignment({
           return;
         }
       }
-      if (!isCurrentDetailContext(key) || !resolved) return;
+      if ((!isCurrentDetailContext(key) && !isCurrentDetailContext(prevKey)) || !resolved) return;
 
       const assignmentRecipe: AssignmentRecipe = {
         id: resolved.id,
@@ -659,12 +690,15 @@ export function useRecipesSlotAssignment({
         return;
       }
 
+      const effectivePrimary =
+        slotPlan.kind === 'hosting' ? 'add' : addOrReplacePrimary(resolved.mealTypes);
+
       if (mealIncludesRecipe(slotPlan, detailRecipeId)) {
         setAddOrReplace({
           key,
           slot: { ...slot, plan: slotPlan },
           recipe: assignmentRecipe,
-          primary: addOrReplacePrimary(resolved.mealTypes),
+          primary: effectivePrimary,
           alreadyInMeal: true,
         });
         return;
@@ -675,7 +709,7 @@ export function useRecipesSlotAssignment({
           key,
           slot: { ...slot, plan: slotPlan },
           recipe: assignmentRecipe,
-          primary: addOrReplacePrimary(resolved.mealTypes),
+          primary: effectivePrimary,
           alreadyInMeal: false,
         });
       }
@@ -685,9 +719,12 @@ export function useRecipesSlotAssignment({
       detailTargetKey,
       isCurrentDetailContext,
       originalSourceReview,
-      planningTarget.entryContextKey,
+      planningTarget,
+      router,
       setChosenDetailTarget,
+      setDetailRecipeId,
       setShowDayChooser,
+      suppliedReference,
     ]
   );
 

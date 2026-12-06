@@ -12,8 +12,8 @@ import {
   type HostingOverviewDto,
 } from '@/lib/api/hosting';
 import { civilDate } from '@/lib/deployment-calendar';
+import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
 import { getLocale, t, tWithVars } from '@/locales';
-import { useWeekStore } from '@/store/weekStore';
 
 export interface HostingChooseWinnerDialogProps {
   isOpen: boolean;
@@ -85,7 +85,7 @@ export function HostingChooseWinnerDialog({
         recipeId: dish.recipeId,
         expectedStatus: 'open',
       });
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([overview.supperDate, updated.supperDate], occasionId);
       setChosenOverview(updated);
     } catch (err) {
       const conflict = getHostingConflictDetails(err);

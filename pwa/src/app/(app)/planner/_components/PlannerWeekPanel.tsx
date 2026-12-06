@@ -276,14 +276,17 @@ export function PlannerWeekPanel({
                       className="block mt-2 text-xs font-bold text-garden-ink"
                     >
                       {(() => {
+                        const fromDay = dragPreview.snapshot[dragPreview.from];
+                        const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
                         const targetDay = dragPreview.snapshot[dragPreview.target];
                         const targetPlan = targetDay
                           ? (targetDay.plan ?? resolveDayPlan(targetDay))
                           : null;
-                        return (targetPlan?.kind === 'meal' &&
-                          Boolean(headlineDish(targetPlan)?.recipe?.id)) ||
-                          targetPlan?.kind === 'notCooking' ||
-                          targetPlan?.kind === 'mystery'
+                        return fromPlan?.kind !== 'hosting' &&
+                          ((targetPlan?.kind === 'meal' &&
+                            Boolean(headlineDish(targetPlan)?.recipe?.id)) ||
+                            targetPlan?.kind === 'notCooking' ||
+                            targetPlan?.kind === 'mystery')
                           ? t('planner.swapMeals', 'Swap meals')
                           : t('planner.moveHere', 'Move here');
                       })()}

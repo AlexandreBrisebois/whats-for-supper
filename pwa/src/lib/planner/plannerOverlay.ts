@@ -3,6 +3,7 @@ import type { HostingOverviewDto, HostingParticipantDto } from '@/lib/api/hostin
 import type { NonCookingPlanDto } from '@/lib/api/generated/models';
 import type { AddOrReplacePrimary } from '@/components/recipes/addOrReplace';
 import type { AssignmentRecipe, PlannerSlot } from './slotAssignment';
+import type { SupperDish } from './supperPlan';
 
 export type HostingOverlayState =
   | { kind: 'none' }
@@ -34,6 +35,9 @@ export type HostingOverlayState =
       overview?: HostingOverviewDto | null;
       title?: string;
       status?: 'open' | 'chosen';
+      supperDate?: string | null;
+      headcount?: number;
+      dishes?: SupperDish[];
       chosenRecipe?: { id: string; name: string; image?: string | null } | null;
     };
 

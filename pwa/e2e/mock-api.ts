@@ -3068,6 +3068,14 @@ export async function setupCommonRoutes(
           preparedOn: scheduleCalendar.today as any,
           preparedAtUtc: scheduleCalendar.capturedAtUtc as any,
         };
+        if (entry.plan?.kind === 'hosting') {
+          const occId = String((entry.plan as any).occasionId ?? '');
+          const hostOcc = hostingOccasions.get(occId);
+          const occDish = hostOcc?.dishes.find((d) => d.recipe?.id === body.recipeId);
+          if (occDish) {
+            occDish.preparation = { ...targetDish.preparation };
+          }
+        }
         if (dishes.every((d) => !!d.preparation)) {
           entry.preparation = {
             preparedOn: scheduleCalendar.today,
@@ -4218,7 +4226,7 @@ export async function setupCommonRoutes(
       status: 'open' | 'chosen' | 'cancelled';
       version: number;
       title: string;
-      shortlist: Array<{ recipeId: string; addedAt: string }>;
+      shortlist: Array<{ recipeId: string; addedAt: string; addedAfterChosen?: boolean }>;
       participants: MockHostingParticipant[];
       votes: Record<string, Record<string, MockHostingVote>>;
       chosenRecipeId: string | null;
@@ -4394,8 +4402,13 @@ export async function setupCommonRoutes(
       p: MockHostingParticipant
     ): 'notYet' | 'opened' | 'voted' => {
       const live = liveShortlistOf(occasion);
+      const votingShortlist =
+        occasion.status === 'chosen' ? live.filter((item) => !item.addedAfterChosen) : live;
       const participantVotes = occasion.votes[p.id] ?? {};
-      if (live.length > 0 && live.every((item) => participantVotes[item.recipeId] != null)) {
+      if (
+        votingShortlist.length > 0 &&
+        votingShortlist.every((item) => participantVotes[item.recipeId] != null)
+      ) {
         return 'voted';
       }
       if (p.firstOpenedAt != null) return 'opened';
@@ -5464,6 +5477,7 @@ export async function setupCommonRoutes(
         occasion.shortlist.push({
           recipeId: body.recipeId,
           addedAt: new Date().toISOString(),
+          addedAfterChosen: occasion.status === 'chosen',
         });
         occasion.version++;
         scheduleRevision++;
@@ -5948,14 +5962,31 @@ export async function setupCommonRoutes(
         }
       }
 
-      if (occasion.status !== 'open') {
+      if (occasion.status !== 'open' && occasion.status !== 'chosen') {
         return fulfill(route, {
           status: 409,
           json: {
             status: 409,
             code: 'OCCASION_LOCKED',
-            message:
-              'Shortlist is locked because the menu is already set or occasion was cancelled.',
+            message: 'Dishes for this occasion are locked.',
+            currentStatus: occasion.status,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      if (
+        occasion.status === 'chosen' &&
+        occasion.chosenRecipeId &&
+        occasion.chosenRecipeId.toLowerCase() === recipeId.toLowerCase()
+      ) {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_LOCKED',
+            message: 'The active chosen dish cannot be removed. Change the dish first.',
             currentStatus: occasion.status,
             occasionId: occasion.id,
             occasionTitle: hostingDisplayTitle(occasion.title),
@@ -6506,6 +6537,15 @@ export async function setupCommonRoutes(
         occasion.dishes = [newHeadline, ...sortMockDishesByCourse(sides)];
       }
       occasion.chosenRecipeId = occasion.dishes[0]?.recipe?.id ?? targetId;
+      if (
+        !occasion.shortlist.some((item) => item.recipeId.toLowerCase() === targetId.toLowerCase())
+      ) {
+        occasion.shortlist.push({
+          recipeId: targetId,
+          addedAt: new Date().toISOString(),
+          addedAfterChosen: true,
+        });
+      }
       occasion.version++;
       scheduleRevision++;
       syncHostingScheduleEntry(occasion);
@@ -6676,6 +6716,7 @@ export async function setupCommonRoutes(
       const body = route.request().postDataJSON() as {
         date?: unknown;
         displaced?: unknown;
+        cookedDisposition?: unknown;
         mutationId?: unknown;
       } | null;
 
@@ -6769,6 +6810,22 @@ export async function setupCommonRoutes(
             (rawDisplaced.cookedDisposition as
               MoveHostingDisplacedDto['cookedDisposition'] | undefined) ?? null,
         };
+      }
+
+      if (
+        body.cookedDisposition !== undefined &&
+        body.cookedDisposition !== null &&
+        body.cookedDisposition !== 'reset' &&
+        body.cookedDisposition !== 'preserve'
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_COOKED_DISPOSITION',
+            message: "cookedDisposition must be 'reset' or 'preserve'.",
+          },
+        });
       }
 
       const occasion = hostingOccasions.get(id);
@@ -7018,10 +7075,24 @@ export async function setupCommonRoutes(
       // Note: NEVER overwrite participant.issuedForDate here. Participants whose links were
       // issued/opened before the move keep their original issuedForDate and see dateChanged: true.
 
+      const hostWasCooked = oldEntry?.status === 2;
+      const hostHadPreparedDishes = occasion.dishes.some((dish) => dish.preparation != null);
+      const hostHasAnyPrepared = hostWasCooked || hostHadPreparedDishes;
+      const preserveHostPrepared = hostHasAnyPrepared && body.cookedDisposition === 'preserve';
+      const preserveHostCooked = hostWasCooked && preserveHostPrepared;
+      if (hostHasAnyPrepared && !preserveHostPrepared) {
+        occasion.dishes = occasion.dishes.map((dish) => ({
+          ...dish,
+          preparation: null,
+        }));
+      }
+
       const movedHostingEntry: MockScheduleEntry = {
         plan: buildHostingPlan(occasion) as unknown as SupperPlanDto,
-        status: oldEntry?.status ?? 0,
-        ...(oldEntry?.preparation ? { preparation: oldEntry.preparation } : {}),
+        status: preserveHostCooked ? 2 : 0,
+        ...(preserveHostCooked && oldEntry?.preparation
+          ? { preparation: oldEntry.preparation }
+          : {}),
       };
       if (oldEntry && entryIds.has(oldEntry)) {
         entryIds.set(movedHostingEntry, entryIds.get(oldEntry)!);

@@ -22,7 +22,8 @@ import {
   nonCookingLabel,
   nonCookingNote,
 } from '@/lib/planner/nonCooking';
-import { resolveDayPlan, type SupperPlan } from '@/lib/planner/supperPlan';
+import { planDishes, resolveDayPlan, type SupperPlan } from '@/lib/planner/supperPlan';
+import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
 import { cn } from '@/lib/utils';
 import { getLocale, t, tWithVars } from '@/locales';
 import { useWeekStore } from '@/store/weekStore';
@@ -47,6 +48,7 @@ type DayEntry = {
   status: number;
   removalToken: string | null;
   isCookedOrPrepared: boolean;
+  partlyPrepared: boolean;
 };
 
 function useIsGridViewport(): boolean {
@@ -138,13 +140,15 @@ function toDayEntry(day: ScheduleDayDto): DayEntry | null {
   if (!iso) return null;
   const plan = resolveDayPlan(day);
   const status = day.status ?? 0;
-  const hasPrepared = plan.kind === 'meal' && plan.dishes.some((dish) => dish.preparation != null);
+  const dishes = planDishes(plan);
+  const hasPrepared = Boolean(dishes?.some((dish) => dish.preparation != null));
   return {
     date: iso,
     plan,
     status,
     removalToken: day.removalToken ?? null,
     isCookedOrPrepared: status === 2 || hasPrepared,
+    partlyPrepared: status !== 2 && hasPrepared,
   };
 }
 
@@ -208,18 +212,28 @@ export function HostingFindDateSheet({
   });
   const [displacedAction, setDisplacedAction] = useState<HostingDisplacedChoice | null>(null);
   const [cookedDisposition, setCookedDisposition] = useState<'reset' | 'preserve' | null>(null);
+  const [sourceCookedDisposition, setSourceCookedDisposition] = useState<
+    'reset' | 'preserve' | null
+  >(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const visibleOffsets = useMemo(() => {
-    if (!isGrid) return [viewWeekOffset];
-    const cells = monthGridCells(viewMonth);
     const offsets = new Set<number>();
+    const currentIso = civilDate(currentDate);
+    if (currentIso) {
+      offsets.add(weekOffsetForCivilDate(currentIso, referenceMonday));
+    }
+    if (!isGrid) {
+      offsets.add(viewWeekOffset);
+      return [...offsets];
+    }
+    const cells = monthGridCells(viewMonth);
     for (const cell of cells) {
       offsets.add(weekOffsetForCivilDate(cell.date, referenceMonday));
     }
     return [...offsets];
-  }, [isGrid, viewMonth, viewWeekOffset, referenceMonday]);
+  }, [currentDate, isGrid, viewMonth, viewWeekOffset, referenceMonday]);
 
   const expectedLoadKey = isOpen
     ? `${visibleOffsets.join(',')}:${referenceMonday}:${reloadSeq}`
@@ -297,6 +311,9 @@ export function HostingFindDateSheet({
   const currentShort = formatHostingShortDate(currentDate);
   const eyebrow = currentShort ? `${title} · ${currentShort}` : title;
 
+  const currentEntry = currentDate ? daysByDate[currentDate] : undefined;
+  const needsSourceCookedChoice = Boolean(currentEntry?.isCookedOrPrepared);
+
   const selectedEntry = selectedDate ? daysByDate[selectedDate] : undefined;
   const selectedPlan = selectedEntry?.plan ?? { kind: 'empty' as const };
   const isOccupiedMeal = selectedPlan.kind === 'meal';
@@ -316,6 +333,7 @@ export function HostingFindDateSheet({
     selectedDate !== currentDate &&
     selectedDate >= today &&
     selectedPlan.kind !== 'hosting' &&
+    (!needsSourceCookedChoice || sourceCookedDisposition !== null) &&
     (!needsDisplacedChoice ||
       (effectiveDisplacedAction !== null && (!needsCookedChoice || cookedDisposition !== null)))
   );
@@ -354,11 +372,17 @@ export function HostingFindDateSheet({
         occasionId,
         {
           date: selectedDate,
+          ...(needsSourceCookedChoice && sourceCookedDisposition
+            ? { cookedDisposition: sourceCookedDisposition }
+            : {}),
           ...(displaced ? { displaced } : {}),
         },
         referenceMonday
       );
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek(
+        [currentDate, selectedDate, result.overview.supperDate, result.displacedDestinationDate],
+        occasionId
+      );
       await onMoved(result);
     } catch (error) {
       const conflict = getHostingConflictDetails(error);
@@ -719,6 +743,59 @@ export function HostingFindDateSheet({
                   </button>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {selectedDate && needsSourceCookedChoice && currentEntry && (
+          <div
+            data-testid="hosting-find-date-source-cooked"
+            className="space-y-2.5 rounded-2xl border border-chrome-line bg-white p-3.5"
+          >
+            <p className="text-xs font-semibold text-ink-muted">
+              {currentEntry.partlyPrepared
+                ? t(
+                    'planner.partlyPreparedDeferSubtitle',
+                    'Some dishes are already prepared. Keep them prepared or reset all dishes to planned?'
+                  )
+                : t(
+                    'planner.cookedDeferSubtitle',
+                    'This meal is marked cooked. How should we move it?'
+                  )}
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                disabled={submitting}
+                aria-pressed={sourceCookedDisposition === 'reset'}
+                onClick={() => setSourceCookedDisposition('reset')}
+                data-testid="hosting-find-date-source-cooked-reset"
+                className={cn(
+                  'flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body',
+                  sourceCookedDisposition === 'reset'
+                    ? 'border-hearth-fill bg-terracotta-50 text-hearth-ink'
+                    : 'border-chrome-line bg-white text-ink-body'
+                )}
+              >
+                {t('hostingHost.findNewDateSourceCookedReset', 'Cook it on the new date')}
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                aria-pressed={sourceCookedDisposition === 'preserve'}
+                onClick={() => setSourceCookedDisposition('preserve')}
+                data-testid="hosting-find-date-source-cooked-preserve"
+                className={cn(
+                  'flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body',
+                  sourceCookedDisposition === 'preserve'
+                    ? 'border-garden-fill bg-sage-50 text-garden-ink'
+                    : 'border-chrome-line bg-white text-ink-body'
+                )}
+              >
+                {currentEntry.partlyPrepared
+                  ? t('planner.partlyPreparedDeferPreserveTitle', 'Keep prepared dishes')
+                  : t('planner.cookedDeferPreserveTitle', 'Already cooked')}
+              </button>
             </div>
           </div>
         )}

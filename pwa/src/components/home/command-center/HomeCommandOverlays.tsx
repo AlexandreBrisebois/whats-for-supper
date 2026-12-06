@@ -2,7 +2,9 @@
 
 import dynamic from 'next/dynamic';
 import { AnimatePresence } from 'framer-motion';
+import { HostingCancelConfirmDialog } from '@/components/hosting/HostingCancelConfirmDialog';
 import { HostingChangeDishSheet } from '@/components/hosting/HostingChangeDishSheet';
+import type { HostingOverviewDto } from '@/lib/api/hosting';
 import type {
   ReplacementFeedback,
   SkipRecoveryBackupIntent,
@@ -12,7 +14,7 @@ import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calenda
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import { formatMealDishLine } from '@/components/recipes/addOrReplace';
-import { headlineDish } from '@/lib/planner/supperPlan';
+import { headlineDish, type SupperDish } from '@/lib/planner/supperPlan';
 import type {
   DayChooserState,
   QuickFindSelection,
@@ -52,7 +54,12 @@ interface HomeCommandOverlaysProps {
   cookingRecipe: ScheduleRecipeDto | null;
   onCloseCooksMode: () => void;
   showRecovery: boolean;
-  hostingContext?: { occasionId: string; title: string } | null;
+  hostingContext?: {
+    occasionId: string;
+    title: string;
+    headlineDishName?: string | null;
+    dishCount?: number;
+  } | null;
   hostingChangeDishState?: {
     occasionId: string;
     occasionTitle: string;
@@ -63,6 +70,14 @@ interface HomeCommandOverlaysProps {
     occasionTitle: string;
     currentDate: string;
     referenceWeekStartDate: string;
+  } | null;
+  hostingCancelState?: {
+    occasionId: string;
+    title: string;
+    currentDate: string;
+    headcount: number;
+    dishes: SupperDish[];
+    chosenRecipe: { id: string; name: string; image: string | null } | null;
   } | null;
   onCloseHostingOverlay?: () => void;
   onHostingChanged?: () => Promise<void> | void;
@@ -110,6 +125,7 @@ export function HomeCommandOverlays({
   hostingContext = null,
   hostingChangeDishState = null,
   hostingFindDateState = null,
+  hostingCancelState = null,
   onCloseHostingOverlay,
   onHostingChanged,
   recoveryPending,
@@ -208,6 +224,41 @@ export function HomeCommandOverlays({
         />
       )}
 
+      {hostingCancelState && (
+        <HostingCancelConfirmDialog
+          isOpen
+          dishes={hostingCancelState.dishes}
+          overview={{
+            id: hostingCancelState.occasionId,
+            title: hostingCancelState.title,
+            status: 'chosen',
+            supperDate:
+              hostingCancelState.currentDate as unknown as HostingOverviewDto['supperDate'],
+            chosenRecipeId: hostingCancelState.chosenRecipe?.id ?? null,
+            shortlist: hostingCancelState.chosenRecipe
+              ? [
+                  {
+                    recipeId: hostingCancelState.chosenRecipe.id,
+                    title: hostingCancelState.chosenRecipe.name,
+                    heroUrl: hostingCancelState.chosenRecipe.image ?? null,
+                    ingredientLines: [],
+                    voteCount: 0,
+                  },
+                ]
+              : [],
+            tally: [],
+            myVotes: {},
+            participants: [],
+            headcount: hostingCancelState.headcount,
+            portions: hostingCancelState.headcount,
+            version: 1,
+            canShare: false,
+          }}
+          onClose={() => onCloseHostingOverlay?.()}
+          onCancelled={() => void onHostingChanged?.()}
+        />
+      )}
+
       <AnimatePresence>
         {showQuickFind && (
           <QuickFindModal
@@ -223,6 +274,7 @@ export function HomeCommandOverlays({
         <PlanningDayChooser
           reference={dayChooserState.reference}
           weekOffset={0}
+          selectedRecipeId={dayChooserState.recipe.id}
           onClose={onCloseDayChooser}
           onSelect={onSelectDayChooserSlot}
         />
@@ -236,6 +288,7 @@ export function HomeCommandOverlays({
           mealSummary={formatMealDishLine(addOrReplaceState.plan)}
           mealImage={headlineDish(addOrReplaceState.plan)?.recipe.image}
           primary={addOrReplaceState.primary}
+          canReplace={addOrReplaceState.plan?.kind !== 'hosting'}
           alreadyInMeal={addOrReplaceState.alreadyInMeal}
           submitting={addOrReplaceState.submitting}
           error={addOrReplaceState.error}

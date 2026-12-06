@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { RecipeThumb } from '@/components/recipes/RecipeThumb';
 import { PivotSheetShell } from '@/components/ui/PivotSheetShell';
 import { changeHostingDish, getHostingOverview, type HostingOverviewDto } from '@/lib/api/hosting';
+import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
 import { t } from '@/locales';
-import { useWeekStore } from '@/store/weekStore';
 
 export interface HostingChangeDishSheetProps {
   occasionId: string;
@@ -73,7 +73,7 @@ export function HostingChangeDishSheet({
     setError(null);
     try {
       const updated = await changeHostingDish(occasionId, { recipeId });
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([updated.supperDate], occasionId);
       onChanged(updated);
     } catch {
       setError(t('hostingHost.changeDishError', 'Could not change the dish. Try again.'));

@@ -905,32 +905,98 @@ export function useSupperServingsEditor(
                       {nonCookingLabel(mealPlan)}
                     </span>
                   ) : isHosting ? (
-                    isPast ? null : (
-                      <div
-                        data-testid={`portion-hosting-status-${key}`}
-                        className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 pl-0.5"
-                      >
-                        <span className="min-w-0 break-words text-sm font-semibold leading-tight text-ink-body">
-                          {tWithVars('hostingHost.fromHosting', 'From {{title}}', {
-                            title: displayHostingTitle(mealPlan.title),
-                          })}
-                        </span>
-                        <span
-                          data-testid={`portion-hosting-count-${key}`}
-                          className="shrink-0 text-sm font-bold tabular-nums text-ink-body"
+                    (() => {
+                      const fromTitleLabel = tWithVars(
+                        'hostingHost.fromHosting',
+                        'From {{title}}',
+                        {
+                          title: displayHostingTitle(mealPlan.title),
+                        }
+                      );
+                      const hostingHeadline =
+                        mealPlan.status === 'chosen'
+                          ? (headlineDish(mealPlan)?.recipe?.name?.trim() ?? null)
+                          : null;
+                      const hostingExtraCount =
+                        mealPlan.status === 'chosen'
+                          ? Math.max(0, (mealPlan.dishes?.length ?? 1) - 1)
+                          : 0;
+                      const hostingDishSummary = hostingHeadline
+                        ? hostingExtraCount > 0
+                          ? tWithVars(
+                              hostingExtraCount === 1
+                                ? 'planner.mealWithOneDish'
+                                : 'planner.mealWithOtherDishes',
+                              hostingExtraCount === 1
+                                ? '{{name}} + 1 dish'
+                                : '{{name}} + {{count}} dishes',
+                              { name: hostingHeadline, count: hostingExtraCount }
+                            )
+                          : hostingHeadline
+                        : null;
+
+                      if (isPast) {
+                        return (
+                          <div
+                            data-testid={`portion-hosting-status-${key}`}
+                            className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 pl-0.5"
+                          >
+                            {hostingDishSummary && (
+                              <span className="min-w-0 break-words text-sm font-semibold leading-tight text-ink-muted">
+                                {hostingDishSummary}
+                              </span>
+                            )}
+                            <span
+                              className={
+                                hostingDishSummary
+                                  ? 'min-w-0 break-words text-xs font-medium leading-tight text-ink-muted'
+                                  : 'min-w-0 break-words text-sm font-semibold leading-tight text-ink-muted'
+                              }
+                            >
+                              {fromTitleLabel}
+                            </span>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div
+                          data-testid={`portion-hosting-status-${key}`}
+                          className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 pl-0.5"
                         >
-                          {tWithVars(
-                            (numericCount ?? mealPlan.headcount) === 1
-                              ? 'portions.countOne'
-                              : 'portions.countOther',
-                            (numericCount ?? mealPlan.headcount) === 1
-                              ? '{{count}} portion'
-                              : '{{count}} portions',
-                            { count: numericCount ?? mealPlan.headcount }
-                          )}
-                        </span>
-                      </div>
-                    )
+                          <div className="min-w-0 flex-1">
+                            {hostingDishSummary && (
+                              <span className="block break-words text-sm font-bold leading-tight text-ink-body">
+                                {hostingDishSummary}
+                              </span>
+                            )}
+                            <span
+                              className={
+                                hostingDishSummary
+                                  ? 'mt-0.5 block break-words text-xs font-semibold leading-tight text-ink-muted'
+                                  : 'min-w-0 break-words text-sm font-semibold leading-tight text-ink-body'
+                              }
+                            >
+                              {fromTitleLabel}
+                            </span>
+                          </div>
+                          <span
+                            data-testid={`portion-hosting-count-${key}`}
+                            className="shrink-0 text-sm font-bold tabular-nums text-ink-body"
+                          >
+                            {tWithVars(
+                              (numericCount ?? mealPlan.headcount) === 1
+                                ? 'portions.countOne'
+                                : 'portions.countOther',
+                              (numericCount ?? mealPlan.headcount) === 1
+                                ? '{{count}} portion'
+                                : '{{count}} portions',
+                              { count: numericCount ?? mealPlan.headcount }
+                            )}
+                          </span>
+                        </div>
+                      );
+                    })()
                   ) : day.editable ? (
                     <div
                       data-testid={`portion-controls-${key}`}

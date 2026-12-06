@@ -311,8 +311,22 @@ export function useScheduleStream() {
         if (!eventMonday || eventMonday === weekState.weekStartDate) {
           void weekState.sync();
         }
-        if (weekState.weekOffset !== 0 && payload.supperDate === weekState.calendar?.today) {
-          void weekState.syncToday();
+        if (weekState.weekOffset !== 0) {
+          const currentMonday = weekState.calendar?.currentWeekStartDate ?? null;
+          const touchesCurrentWeek =
+            payload.supperDate === weekState.calendar?.today ||
+            Boolean(currentMonday && eventMonday === currentMonday) ||
+            Boolean(
+              weekState.pinnedCurrentWeek?.days?.some(
+                (day) =>
+                  (day.date && String(day.date) === payload.supperDate) ||
+                  (day.plan?.kind === 'hosting' &&
+                    String(day.plan.occasionId) === String(payload.occasionId))
+              )
+            );
+          if (touchesCurrentWeek) {
+            void weekState.syncToday();
+          }
         }
       }
     });

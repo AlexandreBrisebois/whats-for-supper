@@ -5792,6 +5792,11 @@ export function deserializeIntoMoveHostingDateDto(
   moveHostingDateDto: Partial<MoveHostingDateDto> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    cookedDisposition: (n) => {
+      moveHostingDateDto.cookedDisposition = n.getEnumValue<MoveHostingDateDto_cookedDisposition>(
+        MoveHostingDateDto_cookedDispositionObject
+      );
+    },
     date: (n) => {
       moveHostingDateDto.date = n.getDateOnlyValue();
     },
@@ -10111,6 +10116,10 @@ export interface MealPlan extends Parsable, SupperPlanDto {
 }
 export interface MoveHostingDateDto extends AdditionalDataHolder, Parsable {
   /**
+   * The cookedDisposition property
+   */
+  cookedDisposition?: MoveHostingDateDto_cookedDisposition | null;
+  /**
    * The date property
    */
   date?: DateOnly | null;
@@ -10123,6 +10132,8 @@ export interface MoveHostingDateDto extends AdditionalDataHolder, Parsable {
    */
   mutationId?: Guid | null;
 }
+export type MoveHostingDateDto_cookedDisposition =
+  (typeof MoveHostingDateDto_cookedDispositionObject)[keyof typeof MoveHostingDateDto_cookedDispositionObject];
 export interface MoveHostingDateResultDto extends AdditionalDataHolder, Parsable {
   /**
    * The displacedDestinationDate property
@@ -14126,6 +14137,10 @@ export function serializeMoveHostingDateDto(
   if (!moveHostingDateDto || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<MoveHostingDateDto_cookedDisposition>(
+    'cookedDisposition',
+    moveHostingDateDto.cookedDisposition
+  );
   writer.writeDateOnlyValue('date', moveHostingDateDto.date);
   writer.writeObjectValue<MoveHostingDisplacedDto>(
     'displaced',
@@ -17508,6 +17523,12 @@ export const ManagementTaskStatusResponse_statusObject = {
   Processing: 'Processing',
   Completed: 'Completed',
   Failed: 'Failed',
+} as const;
+export const MoveHostingDateDto_cookedDispositionObject = {
+  Reset: 'reset',
+  Preserve: 'preserve',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
 } as const;
 export const MoveHostingDisplacedDto_actionObject = {
   Tomorrow: 'tomorrow',

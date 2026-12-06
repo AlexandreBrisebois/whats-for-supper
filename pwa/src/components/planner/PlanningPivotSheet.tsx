@@ -37,6 +37,7 @@ interface PlanningPivotSheetProps {
     title: string;
     status: 'open' | 'chosen';
     headlineDishName?: string | null;
+    dishCount?: number;
     onManage: () => void;
     onAddDish?: () => void;
     onChangeDish?: () => void;
@@ -120,10 +121,20 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
   if (!isOpen) return null;
 
   if (hosting) {
-    const hostingSubtitle =
+    const extraHostingDishes = Math.max(0, (hosting.dishCount ?? 1) - 1);
+    const hostingDishSummary =
       hosting.status === 'chosen' && hosting.headlineDishName
-        ? `${t('hostingHost.wereHosting', "We're hosting")} · ${hosting.headlineDishName}`
-        : t('hostingHost.wereHosting', "We're hosting");
+        ? extraHostingDishes > 0
+          ? tWithVars(
+              extraHostingDishes === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
+              extraHostingDishes === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+              { name: hosting.headlineDishName, count: extraHostingDishes }
+            )
+          : hosting.headlineDishName
+        : null;
+    const hostingSubtitle = hostingDishSummary
+      ? `${t('hostingHost.wereHosting', "We're hosting")} · ${hostingDishSummary}`
+      : t('hostingHost.wereHosting', "We're hosting");
 
     return (
       <PivotSheetShell

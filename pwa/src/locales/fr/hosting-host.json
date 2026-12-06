@@ -126,6 +126,7 @@
     "cancelConfirmTitle": "Annuler {{title}} ?",
     "cancelOpenBody": "Les recettes du foyer et les votes hebdomadaires restent intacts.",
     "cancelKeepDish": "Annuler la réception, garder le plat",
+    "cancelKeepMeal": "Annuler la réception, garder le repas ({{count}} plats)",
     "cancelClearDay": "Annuler et libérer le jour",
     "cancelError": "Impossible d’annuler la réception. Réessayez.",
     "cancelConflict": "Cet événement a déjà changé. Actualisation en cours.",
@@ -172,6 +173,7 @@
     "homeRecoveryCookElseTitle": "Cuisiner autre chose",
     "homeRecoveryCookElseSubtitle": "Choisir un autre plat principal pour ce soir",
     "homeRecoveryFindDateSubtitle": "Déplacer cette réception et son menu",
+    "findNewDateSourceCookedReset": "Cuisiner à la nouvelle date",
     "movedToDate": "Déplacé au {{date}}."
   }
 }

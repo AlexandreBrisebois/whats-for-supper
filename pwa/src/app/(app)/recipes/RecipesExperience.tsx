@@ -10,6 +10,8 @@ import { RecipesModalsSurface } from './experience/RecipesModalsSurface';
 import { RecipesStackView } from './experience/RecipesStackView';
 import { RecipesStatusAndEmptyStates } from './experience/RecipesStatusAndEmptyStates';
 import { RecipesToolbarAndSearch } from './experience/RecipesToolbarAndSearch';
+import { buildHostingPlannerReturnUrl } from './experience/recipesSearchHelpers';
+import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import {
   useBrowseViewModeState,
   useRecipesBrowseCollection,
@@ -232,6 +234,20 @@ function RecipesContent() {
           planningTarget.setDetailRecipeId(recipeId);
         }}
         onSelectRecoveryDay={(slot, recipeId) => {
+          const slotPlan = slot.plan ?? resolveDayPlan(slot);
+          if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
+            slotAssignment.setRecoveryDayChooser(null);
+            slotAssignment.router.push(
+              buildHostingPlannerReturnUrl({
+                occasionId: slotPlan.occasionId,
+                returnTo: 'overview',
+                weekOffset: String(slot.weekOffset),
+                referenceWeekStartDate:
+                  slot.referenceWeekStartDate ?? planningTarget.suppliedReference,
+              })
+            );
+            return;
+          }
           planningTarget.setChosenDetailTarget({
             entry: planningTarget.entryContextKey,
             slot,

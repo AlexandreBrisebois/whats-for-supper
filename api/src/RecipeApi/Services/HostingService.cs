@@ -482,6 +482,8 @@ public sealed class HostingService(
 
             if (!replay && updatedOccasion is not null)
             {
+                if (string.Equals(updatedOccasion.Status, "chosen", StringComparison.Ordinal))
+                    await RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
                 await PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
             }
 
@@ -649,6 +651,8 @@ public sealed class HostingService(
 
         if (!replay && updatedOccasion is not null)
         {
+            if (string.Equals(updatedOccasion.Status, "chosen", StringComparison.Ordinal))
+                await RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
             await PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
@@ -753,6 +757,8 @@ public sealed class HostingService(
 
         if (!replay && updatedOccasion is not null)
         {
+            if (string.Equals(updatedOccasion.Status, "chosen", StringComparison.Ordinal))
+                await RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
             await PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
@@ -794,7 +800,8 @@ public sealed class HostingService(
                     throw new HostingNotFoundException("OCCASION_NOT_FOUND", "Hosting occasion not found.");
 
                 var doc = HostingProjection.ParseDocument(occasion.Document);
-                if (!string.Equals(occasion.Status, "open", StringComparison.Ordinal))
+                if (!string.Equals(occasion.Status, "open", StringComparison.Ordinal)
+                    && !string.Equals(occasion.Status, "chosen", StringComparison.Ordinal))
                 {
                     throw new HostingConflictException(
                         "OCCASION_LOCKED",
@@ -802,6 +809,27 @@ public sealed class HostingService(
                         occasion.Status,
                         occasion.Id,
                         HostingProjection.DisplayTitle(doc.Title));
+                }
+
+                if (string.Equals(occasion.Status, "chosen", StringComparison.Ordinal))
+                {
+                    var activeChosenId = occasion.ScheduleEntryId is { } entryId
+                        ? await txDb.SupperDishes.AsNoTracking()
+                            .Where(d => d.OccurrenceId == entryId)
+                            .OrderBy(d => d.Position)
+                            .ThenBy(d => d.RecipeId)
+                            .Select(d => (Guid?)d.RecipeId)
+                            .FirstOrDefaultAsync(ct)
+                        : null;
+                    if (activeChosenId == recipeId)
+                    {
+                        throw new HostingConflictException(
+                            "OCCASION_LOCKED",
+                            "The active chosen dish cannot be removed. Change the dish first.",
+                            occasion.Status,
+                            occasion.Id,
+                            HostingProjection.DisplayTitle(doc.Title));
+                    }
                 }
 
                 var idx = doc.Shortlist.FindIndex(s => s.RecipeId == recipeId);
@@ -1252,6 +1280,16 @@ public sealed class HostingService(
                 await SupperDishes.SetHeadlineAsync(txDb, entry, recipe, ct);
 
                 var now = clock.UtcNow;
+                if (doc.Shortlist.All(s => s.RecipeId != recipe.Id))
+                {
+                    doc.Shortlist.Add(new HostingShortlistDocumentItem
+                    {
+                        RecipeId = recipe.Id,
+                        AddedAt = now,
+                        AddedAfterChosen = true,
+                    });
+                    occasion.Document = HostingProjection.SerializeDocument(doc);
+                }
                 occasion.Version++;
                 occasion.UpdatedAt = now;
                 await txDb.SaveChangesAsync(ct);
@@ -1298,6 +1336,9 @@ public sealed class HostingService(
         if (dto.Date == default || dto.Date < context.Today)
             throw new HostingValidationException("INVALID_DATE", "Choose today or a future date.");
 
+        if (dto.CookedDisposition is not (null or "reset" or "preserve"))
+            throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition must be 'reset' or 'preserve'.");
+
         if (dto.Displaced is { } displacedReq)
         {
             if (displacedReq.Action is not ("tomorrow" or "next_week" or "drop"))
@@ -1316,6 +1357,7 @@ public sealed class HostingService(
             id,
             dto.Date,
             referenceWeekStartDate,
+            sourceCookedDisposition = dto.CookedDisposition,
             displacedAction = dto.Displaced?.Action,
             expectedPlanToken = dto.Displaced?.ExpectedPlanToken,
             cookedDisposition = dto.Displaced?.CookedDisposition,
@@ -1436,6 +1478,7 @@ public sealed class HostingService(
                 foreach (var monday in affectedMondays)
                     await EnsureWeeklyPlanExistsAsync(txDb, monday, now, ct);
 
+                var hostRecalcIds = new HashSet<Guid>();
                 if (hostEntry is null)
                 {
                     hostEntry = new CalendarEvent
@@ -1450,6 +1493,37 @@ public sealed class HostingService(
                 }
                 else
                 {
+                    var hostWasCooked = hostEntry.Status == CalendarEventStatus.Cooked;
+                    var hostPreparedDishIds = hostEntry.Dishes
+                        .Where(d => d.PreparedAtUtc is not null)
+                        .Select(d => d.RecipeId)
+                        .Distinct()
+                        .ToList();
+                    var hostHasAnyPrepared = hostWasCooked || hostPreparedDishIds.Count > 0;
+                    var preserveHostPrepared = hostHasAnyPrepared && dto.CookedDisposition == "preserve";
+
+                    if (hostHasAnyPrepared && !preserveHostPrepared)
+                    {
+                        foreach (var rid in hostPreparedDishIds) hostRecalcIds.Add(rid);
+                        if (hostWasCooked)
+                        {
+                            foreach (var dish in hostEntry.Dishes) hostRecalcIds.Add(dish.RecipeId);
+                        }
+
+                        hostEntry.Status = CalendarEventStatus.Planned;
+                        hostEntry.PreparedOn = null;
+                        hostEntry.PreparedAtUtc = null;
+                        hostEntry.PreparedServings = null;
+                        hostEntry.PreparedOriginalServings = null;
+                        hostEntry.PreparationPlanToken = null;
+                        hostEntry.PreparationServingVersion = null;
+                        foreach (var dish in hostEntry.Dishes)
+                        {
+                            dish.PreparedOn = null;
+                            dish.PreparedAtUtc = null;
+                        }
+                    }
+
                     hostEntry.Date = dto.Date;
                 }
 
@@ -1457,6 +1531,13 @@ public sealed class HostingService(
                 occasion.Version++;
                 occasion.UpdatedAt = now;
                 await txDb.SaveChangesAsync(ct);
+
+                if (hostRecalcIds.Count > 0)
+                {
+                    foreach (var rid in hostRecalcIds)
+                        await RecalculateLastCookedDateAsync(txDb, rid, ct);
+                    await txDb.SaveChangesAsync(ct);
+                }
 
                 var usual = (await SupperServingsService.ReadUsualAsync(txDb, ct)).Count;
                 var oldServing = await txDb.SupperServings.SingleOrDefaultAsync(s => s.Date == oldDate, ct);
@@ -1713,6 +1794,7 @@ public sealed class HostingService(
                     {
                         RecipeId = dto.RecipeId,
                         AddedAt = now,
+                        AddedAfterChosen = string.Equals(occasion.Status, "chosen", StringComparison.Ordinal),
                     });
                     occasion.Version++;
                     occasion.UpdatedAt = now;
@@ -2450,6 +2532,9 @@ public sealed class HostingService(
             .Where(s => recipes.ContainsKey(s.RecipeId))
             .ToList();
         var liveShortlistIds = liveShortlist.Select(s => s.RecipeId).ToList();
+        var votingShortlistIds = string.Equals(occasion.Status, "chosen", StringComparison.Ordinal)
+            ? liveShortlist.Where(s => !s.AddedAfterChosen).Select(s => s.RecipeId).ToList()
+            : liveShortlistIds;
 
         var activeParticipants = doc.Participants
             .Where(p => p.Active && (string.Equals(p.Kind, "guest", StringComparison.Ordinal) || (p.FamilyMemberId is { } mid && liveMembers.ContainsKey(mid))))
@@ -2519,7 +2604,7 @@ public sealed class HostingService(
                     p.Kind,
                     p.FamilyMemberId,
                     HostingProjection.ResolveParticipantName(p, liveMembers),
-                    HostingProjection.ParticipantStatus(p, doc, liveShortlistIds),
+                    HostingProjection.ParticipantStatus(p, doc, votingShortlistIds),
                     addedByName,
                     p.Included,
                     p.DietaryRestrictions,
@@ -2577,6 +2662,9 @@ public sealed class HostingService(
             .Where(s => recipes.ContainsKey(s.RecipeId))
             .ToList();
         var liveShortlistIds = liveShortlist.Select(s => s.RecipeId).ToList();
+        var votingShortlistIds = string.Equals(occasion.Status, "chosen", StringComparison.Ordinal)
+            ? liveShortlist.Where(s => !s.AddedAfterChosen).Select(s => s.RecipeId).ToList()
+            : liveShortlistIds;
 
         doc.Votes.TryGetValue(me.Id, out var rawMyVotes);
         var myVotes = rawMyVotes ?? new Dictionary<Guid, string>();
@@ -2599,7 +2687,7 @@ public sealed class HostingService(
             .Select(p => new HostingGuestOtherGuestDto(
                 p.Id,
                 p.Name,
-                HostingProjection.IsParticipantVoted(p, doc, liveShortlistIds)))
+                HostingProjection.IsParticipantVoted(p, doc, votingShortlistIds)))
             .ToList();
 
         if (string.Equals(occasion.Status, "chosen", StringComparison.Ordinal))

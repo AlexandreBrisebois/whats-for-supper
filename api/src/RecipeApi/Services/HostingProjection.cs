@@ -17,6 +17,7 @@ internal sealed class HostingShortlistDocumentItem
 {
     public Guid RecipeId { get; set; }
     public DateTimeOffset AddedAt { get; set; }
+    public bool AddedAfterChosen { get; set; }
 }
 
 internal sealed class HostingParticipantDocumentItem
@@ -97,18 +98,21 @@ internal static class HostingProjection
         IReadOnlySet<Guid> liveRecipeIds)
     {
         var doc = ParseDocument(occasion.Document);
-        var liveShortlistIds = doc.Shortlist
-            .Select(s => s.RecipeId)
-            .Where(liveRecipeIds.Contains)
+        var liveShortlist = doc.Shortlist
+            .Where(s => liveRecipeIds.Contains(s.RecipeId))
             .ToList();
+        var liveShortlistIds = liveShortlist.Select(s => s.RecipeId).ToList();
+        var votingShortlistIds = string.Equals(occasion.Status, "chosen", StringComparison.Ordinal)
+            ? liveShortlist.Where(s => !s.AddedAfterChosen).Select(s => s.RecipeId).ToList()
+            : liveShortlistIds;
         var activeIncluded = doc.Participants
             .Where(p => IsLiveIncludedParticipant(p, liveMembers))
             .ToList();
 
         var voterCount = activeIncluded.Count;
-        var votedCount = liveShortlistIds.Count == 0
+        var votedCount = votingShortlistIds.Count == 0
             ? 0
-            : activeIncluded.Count(p => IsParticipantVoted(p, doc, liveShortlistIds));
+            : activeIncluded.Count(p => IsParticipantVoted(p, doc, votingShortlistIds));
         var headcount = Math.Max(1, voterCount);
         var canShare = liveShortlistIds.Count >= 2;
         var title = DisplayTitle(doc.Title);

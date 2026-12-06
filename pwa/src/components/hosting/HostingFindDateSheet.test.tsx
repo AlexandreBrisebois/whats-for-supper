@@ -6,7 +6,9 @@ const mocks = vi.hoisted(() => ({
   getSchedule: vi.fn(),
   moveHostingDate: vi.fn(),
   weekSync: vi.fn().mockResolvedValue(undefined),
+  weekSyncToday: vi.fn().mockResolvedValue(undefined),
   weekInit: vi.fn().mockResolvedValue(undefined),
+  weekOffset: 0,
   matchMediaMatches: true,
 }));
 
@@ -47,8 +49,9 @@ vi.mock('@/store/weekStore', () => ({
         nextDayAtUtc: '2026-12-17T00:00:00Z',
       },
       schedule: [],
-      weekOffset: 0,
+      weekOffset: mocks.weekOffset,
       sync: mocks.weekSync,
+      syncToday: mocks.weekSyncToday,
       init: mocks.weekInit,
     }),
   },
@@ -524,5 +527,113 @@ describe('HostingFindDateSheet', () => {
     expect(screen.getByTestId('hosting-find-date-footer')).toContainElement(
       screen.getByTestId('hosting-find-date-cancel')
     );
+  });
+
+  it('calls syncToday when moving an occasion onto Today while Planner is viewing another week', async () => {
+    mocks.weekOffset = 1;
+    const movedOverview = { id: 'occ-1', supperDate: DateOnly.parse('2026-12-16')! };
+    mocks.moveHostingDate.mockResolvedValue({
+      overview: movedOverview,
+      displacedDestinationDate: null,
+    });
+
+    render(
+      <HostingFindDateSheet
+        isOpen
+        occasionId="occ-1"
+        occasionTitle="Grandma's Birthday"
+        currentDate="2026-12-26"
+        weekOffset={1}
+        referenceWeekStartDate="2026-12-14"
+        onClose={vi.fn()}
+        onMoved={vi.fn()}
+      />
+    );
+
+    const todayBtn = await screen.findByTestId('hosting-find-date-day-2026-12-16');
+    fireEvent.click(todayBtn);
+    fireEvent.click(screen.getByTestId('hosting-find-date-confirm'));
+
+    await waitFor(() => {
+      expect(mocks.weekSync).toHaveBeenCalledTimes(1);
+      expect(mocks.weekSyncToday).toHaveBeenCalledTimes(1);
+    });
+    mocks.weekOffset = 0;
+  });
+
+  it('requires source cookedDisposition when the moving hosting supper has prepared dishes and passes it to moveHostingDate', async () => {
+    mocks.getSchedule.mockImplementation(async (weekOffset: number) =>
+      makeWeekResponse(weekOffset, {
+        '2026-12-19': {
+          date: '2026-12-19',
+          status: 0,
+          removalToken: 'tok-host',
+          plan: {
+            kind: 'hosting',
+            occasionId: 'occ-1',
+            title: "Grandma's Birthday",
+            status: 'chosen',
+            canShare: true,
+            votedCount: 2,
+            voterCount: 2,
+            headcount: 4,
+            dishes: [
+              {
+                role: 'main',
+                recipe: { id: 'r-1', name: 'Lasagna', image: '' },
+                preparation: null,
+              },
+              {
+                role: 'dessert',
+                recipe: { id: 'r-2', name: 'Tiramisu', image: '' },
+                preparation: { preparedOn: '2026-12-18', preparedAtUtc: '2026-12-18T18:00:00Z' },
+              },
+            ],
+          },
+        },
+      })
+    );
+    mocks.moveHostingDate.mockResolvedValue({
+      overview: { id: 'occ-1', supperDate: DateOnly.parse('2026-12-20')! },
+      displacedDestinationDate: null,
+    });
+
+    render(
+      <HostingFindDateSheet
+        isOpen
+        occasionId="occ-1"
+        occasionTitle="Grandma's Birthday"
+        currentDate="2026-12-19"
+        referenceWeekStartDate="2026-12-14"
+        onClose={vi.fn()}
+        onMoved={vi.fn()}
+      />
+    );
+
+    const sunBtn = await screen.findByTestId('hosting-find-date-day-2026-12-20');
+    fireEvent.click(sunBtn);
+
+    const confirmBtn = screen.getByTestId('hosting-find-date-confirm');
+    expect(confirmBtn).toBeDisabled();
+
+    const resetBtn = screen.getByTestId('hosting-find-date-source-cooked-reset');
+    expect(screen.getByTestId('hosting-find-date-source-cooked-preserve')).toHaveTextContent(
+      /keep prepared dishes/i
+    );
+    fireEvent.click(resetBtn);
+
+    expect(confirmBtn).not.toBeDisabled();
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(mocks.moveHostingDate).toHaveBeenCalledWith(
+        'occ-1',
+        {
+          date: '2026-12-20',
+          cookedDisposition: 'reset',
+        },
+        '2026-12-14'
+      );
+    });
   });
 });

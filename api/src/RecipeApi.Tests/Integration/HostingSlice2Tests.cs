@@ -460,10 +460,10 @@ public class HostingSlice2Tests
         // Deleting non-existent dish -> 404
         Assert.Equal(HttpStatusCode.NotFound, (await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{r2.Id}")).StatusCode);
 
-        // Deleting candidate on a chosen/cancelled occasion -> 409
+        // Deleting candidate on a cancelled occasion -> 409
         db.ChangeTracker.Clear();
         var occ = await db.HostingOccasions.SingleAsync(o => o.Id == occasionId);
-        occ.Status = "chosen";
+        occ.Status = "cancelled";
         await db.SaveChangesAsync();
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{r1.Id}")).StatusCode);
     }

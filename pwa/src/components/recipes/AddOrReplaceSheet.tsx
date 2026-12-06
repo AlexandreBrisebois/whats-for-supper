@@ -15,6 +15,7 @@ export interface AddOrReplaceSheetProps {
   mealSummary: string;
   mealImage?: string | null;
   primary: AddOrReplacePrimary;
+  canReplace?: boolean;
   alreadyInMeal?: boolean;
   submitting?: boolean;
   error?: string | null;
@@ -32,6 +33,7 @@ export function AddOrReplaceSheet({
   mealSummary,
   mealImage,
   primary,
+  canReplace = true,
   alreadyInMeal = false,
   submitting = false,
   error = null,
@@ -57,17 +59,19 @@ export function AddOrReplaceSheet({
   const actionButtonClass =
     'min-h-[48px] h-auto w-full justify-center whitespace-normal break-words px-4 py-3 text-center leading-snug';
 
+  const effectivePrimary: AddOrReplacePrimary = canReplace ? primary : 'add';
+
   const addButton = (
     <Button
       key="add"
       type="button"
-      variant={primary === 'add' ? 'primary' : 'secondary'}
+      variant={effectivePrimary === 'add' ? 'primary' : 'secondary'}
       size="md"
       disabled={submitting}
       isLoading={submitting}
       loadingText={addLabel}
       data-testid="add-or-replace-add"
-      data-emphasis={primary === 'add' ? 'primary' : 'secondary'}
+      data-emphasis={effectivePrimary === 'add' ? 'primary' : 'secondary'}
       onClick={onAdd}
       className={actionButtonClass}
     >
@@ -80,13 +84,13 @@ export function AddOrReplaceSheet({
     <Button
       key="replace"
       type="button"
-      variant={primary === 'replace' ? 'primary' : 'secondary'}
+      variant={effectivePrimary === 'replace' ? 'primary' : 'secondary'}
       size="md"
       disabled={submitting}
       isLoading={submitting}
       loadingText={replaceLabel}
       data-testid="add-or-replace-replace"
-      data-emphasis={primary === 'replace' ? 'primary' : 'secondary'}
+      data-emphasis={effectivePrimary === 'replace' ? 'primary' : 'secondary'}
       onClick={onReplace}
       className={actionButtonClass}
     >
@@ -95,8 +99,11 @@ export function AddOrReplaceSheet({
     </Button>
   );
 
-  const orderedButtons =
-    primary === 'add' ? [addButton, replaceButton] : [replaceButton, addButton];
+  const orderedButtons = !canReplace
+    ? [addButton]
+    : effectivePrimary === 'add'
+      ? [addButton, replaceButton]
+      : [replaceButton, addButton];
 
   return (
     <div

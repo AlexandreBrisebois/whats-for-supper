@@ -9,6 +9,10 @@ const mocks = vi.hoisted(() => ({
   weekOffset: 0,
   weekStartDate: '2026-12-14',
   today: '2026-12-15',
+  pinnedCurrentWeek: null as {
+    weekStartDate: string;
+    days: Array<{ date: string; plan?: { kind: string; occasionId?: string } }>;
+  } | null,
 }));
 
 vi.mock('@/store/weekStore', () => ({
@@ -23,6 +27,7 @@ vi.mock('@/store/weekStore', () => ({
         referenceWeekStartDate: '2026-12-14',
       },
       acceptedRevision: mocks.acceptedRevision,
+      pinnedCurrentWeek: mocks.pinnedCurrentWeek,
       demoGeneration: null,
       sync: mocks.sync,
       syncToday: mocks.syncToday,
@@ -108,6 +113,7 @@ describe('useScheduleStream hosting_updated', () => {
     mocks.acceptedRevision = 5;
     mocks.weekOffset = 0;
     mocks.weekStartDate = '2026-12-14';
+    mocks.pinnedCurrentWeek = null;
     (globalThis as unknown as { EventSource: typeof EventSource }).EventSource =
       MockEventSource as unknown as typeof EventSource;
   });
@@ -151,5 +157,36 @@ describe('useScheduleStream hosting_updated', () => {
     });
 
     expect(mocks.sync).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls syncToday when viewing another week and a hosting occasion moves off Today in pinnedCurrentWeek', () => {
+    mocks.weekOffset = 1;
+    mocks.weekStartDate = '2026-12-21';
+    mocks.pinnedCurrentWeek = {
+      weekStartDate: '2026-12-14',
+      days: [
+        {
+          date: '2026-12-15',
+          plan: { kind: 'hosting', occasionId: 'occ-1' },
+        },
+      ],
+    };
+
+    renderHook(() => useScheduleStream());
+    const source = MockEventSource.instances[0]!;
+
+    act(() => {
+      source.emit('hosting_updated', {
+        type: 'hosting_updated',
+        occasionId: 'occ-1',
+        supperDate: '2026-12-26',
+        weekStartDate: '2026-12-21',
+        revision: 6,
+        occasionVersion: 4,
+      });
+    });
+
+    expect(mocks.sync).toHaveBeenCalledTimes(1);
+    expect(mocks.syncToday).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import type { useRouter } from 'next/navigation';
+import { buildHostingPlannerReturnUrl } from '@/app/(app)/recipes/experience/recipesSearchHelpers';
 import { formatShortSupperPlanDate } from '@/lib/planner/nonCooking';
 import type { DetailSource, PlannerOverlay, RecoverySlot } from '@/lib/planner/plannerOverlay';
 import { rememberPlanningResult } from '@/lib/planner/planningResult';
@@ -97,7 +98,27 @@ export function usePlannerReplacementActions({
 
   const handleChooseDaySelect = async (slot: PlannerSlot, retainedRecipe: AssignmentRecipe) => {
     const slotPlan = slot.plan ?? resolveDayPlan(slot);
-    const slotRecipe = slotPlan.kind === 'meal' ? (headlineDish(slotPlan)?.recipe ?? null) : null;
+    if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
+      closeIfCurrent((current) => current.kind === 'chooseDay');
+      router.push(
+        buildHostingPlannerReturnUrl({
+          occasionId: slotPlan.occasionId,
+          returnTo: 'overview',
+          weekOffset: String(slot.weekOffset),
+          referenceWeekStartDate:
+            slot.referenceWeekStartDate ??
+            useWeekStore.getState().calendar?.referenceWeekStartDate ??
+            referenceWeekStartDate,
+        })
+      );
+      return;
+    }
+    const isChosenHosting =
+      slotPlan.kind === 'hosting' &&
+      slotPlan.status === 'chosen' &&
+      (slotPlan.dishes?.length ?? 0) > 0;
+    const slotRecipe =
+      slotPlan.kind === 'meal' || isChosenHosting ? (headlineDish(slotPlan)?.recipe ?? null) : null;
     if (slot.status === 2 || slot.status === 4) {
       useUiStore.getState().addToast({
         type: 'error',
@@ -162,6 +183,13 @@ export function usePlannerReplacementActions({
           primary: decision.primary,
           alreadyInMeal: false,
         });
+        return;
+      }
+      if (slotPlan.kind === 'hosting') {
+        closeIfCurrent((current) => current.kind === 'chooseDay');
+        router.push(
+          `/planner?dayIndex=${slot.dayIndex}&weekOffset=${slot.weekOffset}&referenceWeekStartDate=${slot.referenceWeekStartDate}`
+        );
         return;
       }
       openReplaceRecovery(recoverySlot, retainedRecipe);

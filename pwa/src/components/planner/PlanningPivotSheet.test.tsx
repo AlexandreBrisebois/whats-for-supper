@@ -550,4 +550,52 @@ describe('PlanningPivotSheet hosting mode', () => {
     fireEvent.click(screen.getByTestId('pivot-hosting-change-dish'));
     expect(onChangeDish).toHaveBeenCalledTimes(1);
   });
+
+  it('shows multi-dish summary in Chosen hosting subtitle in EN and FR', () => {
+    setLocale('en');
+    const { rerender } = render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-12-19"
+        hasRecipe
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        hosting={{
+          title: "Grandma's Birthday",
+          status: 'chosen',
+          headlineDishName: 'Homemade Lasagna',
+          dishCount: 3,
+          onManage: vi.fn(),
+          onCancelHosting: vi.fn(),
+        }}
+      />
+    );
+
+    expect(screen.getByText("We're hosting · Homemade Lasagna + 2 dishes")).toBeInTheDocument();
+
+    setLocale('fr');
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-12-19"
+        hasRecipe
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        hosting={{
+          title: "Grandma's Birthday",
+          status: 'chosen',
+          headlineDishName: 'Homemade Lasagna',
+          dishCount: 3,
+          onManage: vi.fn(),
+          onCancelHosting: vi.fn(),
+        }}
+      />
+    );
+
+    expect(screen.getByText('On reçoit · Homemade Lasagna + 2 plats')).toBeInTheDocument();
+  });
 });

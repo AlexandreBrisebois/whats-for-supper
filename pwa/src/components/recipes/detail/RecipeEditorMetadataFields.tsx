@@ -115,7 +115,7 @@ export function RecipeEditorMetadataFields({
                       : 'min-h-12 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 bg-white border border-chrome-line text-ink-muted hover:bg-cream-100 active:scale-95'
                   }
                 >
-                  {mealType}
+                  {t(`recipes.filterMeal${mealType}`, mealType)}
                 </button>
               );
             })}

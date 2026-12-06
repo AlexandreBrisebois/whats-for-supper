@@ -81,6 +81,9 @@ internal sealed class ManagementRestoreService(
         // 6. Restore Calendar Events
         await RestoreCalendarEventsAsync(result, readCalendarEventsAsync, ct);
 
+        // 6a. Restore Hosting Occasions and Guest Tokens
+        await RestoreHostingOccasionsAsync(result, ct);
+
         // 7. Forward compatibility - initialize WeeklyPlans if missing
         await InitializeMissingWeeklyPlansAsync(ct);
 
@@ -135,6 +138,7 @@ internal sealed class ManagementRestoreService(
     }
 
     private static readonly HashSet<string> ValidDishRoles = ["main", "side", "dessert", "appetizer", "beverage"];
+    private static readonly HashSet<string> ValidHostingStatuses = ["open", "chosen", "cancelled"];
 
     private async Task RestoreCalendarEventsAsync(
         SeedResult result,
@@ -305,6 +309,166 @@ internal sealed class ManagementRestoreService(
             }
         }
         return dishes;
+    }
+
+    private async Task RestoreHostingOccasionsAsync(SeedResult result, CancellationToken ct)
+    {
+        var occasionsPath = Path.Combine(DataRoot, "hosting-occasions.json");
+        if (!File.Exists(occasionsPath)) return;
+
+        List<HostingOccasionBackupDto> occasions;
+        try
+        {
+            occasions = await ReadHostingOccasionsAsync(occasionsPath, ct);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException or IOException)
+        {
+            result.Errors++;
+            logger.LogWarning("Skipping invalid hosting-occasions artifact: {Reason}", ex.Message);
+            return;
+        }
+
+        var calendarEventIds = await db.CalendarEvents.AsNoTracking().Select(e => e.Id).ToHashSetAsync(ct);
+        var backupIds = occasions.Select(o => o.Id).ToHashSet();
+        var claimedEntryIds = await db.HostingOccasions
+            .AsNoTracking()
+            .Where(o => o.ScheduleEntryId != null && !backupIds.Contains(o.Id))
+            .Select(o => o.ScheduleEntryId!.Value)
+            .ToHashSetAsync(ct);
+
+        var restoredOccasionIds = new HashSet<Guid>();
+        foreach (var dto in occasions)
+        {
+            if (ct.IsCancellationRequested) break;
+            if (!restoredOccasionIds.Add(dto.Id)) continue;
+
+            var status = dto.Status;
+            var entryId = status == "cancelled" ? null : dto.ScheduleEntryId;
+            if (status != "cancelled" && (entryId is null || !calendarEventIds.Contains(entryId.Value) || !claimedEntryIds.Add(entryId.Value)))
+            {
+                logger.LogWarning(
+                    "Downgrading hosting occasion {OccasionId} to cancelled because schedule entry {EntryId} is missing or already claimed.",
+                    dto.Id,
+                    entryId);
+                status = "cancelled";
+                entryId = null;
+            }
+
+            var entity = new HostingOccasion
+            {
+                Id = dto.Id,
+                ScheduleEntryId = entryId,
+                SupperDate = dto.SupperDate,
+                Status = status,
+                Version = dto.Version,
+                Document = dto.Document,
+                CreatedAt = dto.CreatedAt == default ? clock.UtcNow : dto.CreatedAt,
+                UpdatedAt = dto.UpdatedAt == default ? clock.UtcNow : dto.UpdatedAt,
+            };
+
+            var existing = await db.HostingOccasions.FindAsync([entity.Id], ct);
+            if (existing is null) db.HostingOccasions.Add(entity);
+            else db.Entry(existing).CurrentValues.SetValues(entity);
+        }
+
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Restored {Count} hosting occasions.", restoredOccasionIds.Count);
+
+        var tokensPath = Path.Combine(DataRoot, "hosting-guest-tokens.json");
+        if (!File.Exists(tokensPath)) return;
+
+        List<HostingGuestTokenBackupDto> tokens;
+        try
+        {
+            tokens = await ReadHostingGuestTokensAsync(tokensPath, ct);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException or IOException)
+        {
+            result.Errors++;
+            logger.LogWarning("Skipping invalid hosting-guest-tokens artifact: {Reason}", ex.Message);
+            return;
+        }
+
+        var knownOccasionIds = await db.HostingOccasions.AsNoTracking().Select(o => o.Id).ToHashSetAsync(ct);
+        var validTokens = tokens
+            .Where(t => knownOccasionIds.Contains(t.OccasionId))
+            .DistinctBy(t => t.TokenSha256, StringComparer.Ordinal)
+            .ToList();
+        var incomingTokenHashes = validTokens.Select(t => t.TokenSha256).ToHashSet(StringComparer.Ordinal);
+
+        if (restoredOccasionIds.Count > 0)
+        {
+            var staleTokens = await db.HostingGuestTokens
+                .Where(t => restoredOccasionIds.Contains(t.OccasionId) && !incomingTokenHashes.Contains(t.TokenSha256))
+                .ToListAsync(ct);
+            if (staleTokens.Count > 0)
+                db.HostingGuestTokens.RemoveRange(staleTokens);
+        }
+
+        foreach (var dto in validTokens)
+        {
+            if (ct.IsCancellationRequested) break;
+            var entity = new HostingGuestToken
+            {
+                TokenSha256 = dto.TokenSha256,
+                OccasionId = dto.OccasionId,
+                ParticipantId = dto.ParticipantId,
+            };
+            var existing = await db.HostingGuestTokens.FindAsync([entity.TokenSha256], ct);
+            if (existing is null) db.HostingGuestTokens.Add(entity);
+            else db.Entry(existing).CurrentValues.SetValues(entity);
+        }
+
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Restored {Count} hosting guest tokens.", validTokens.Count);
+    }
+
+    private static async Task<List<HostingOccasionBackupDto>> ReadHostingOccasionsAsync(string path, CancellationToken ct)
+    {
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, ct));
+        if (document.RootElement.ValueKind == JsonValueKind.Null) return [];
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("hosting-occasions.json must be a JSON array.");
+
+        var occasions = document.RootElement.Deserialize<List<HostingOccasionBackupDto>>(JsonDefaults.CamelCase) ?? [];
+        foreach (var occasion in occasions)
+        {
+            if (occasion.Id == Guid.Empty
+                || string.IsNullOrWhiteSpace(occasion.Status)
+                || !ValidHostingStatuses.Contains(occasion.Status)
+                || occasion.Version < 1
+                || string.IsNullOrWhiteSpace(occasion.Document))
+            {
+                throw new InvalidDataException("hosting-occasions.json contains an invalid occasion entry.");
+            }
+
+            using var parsedDoc = JsonDocument.Parse(occasion.Document);
+            if (parsedDoc.RootElement.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("hosting-occasions.json contains a non-object document.");
+        }
+
+        return occasions;
+    }
+
+    private static async Task<List<HostingGuestTokenBackupDto>> ReadHostingGuestTokensAsync(string path, CancellationToken ct)
+    {
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, ct));
+        if (document.RootElement.ValueKind == JsonValueKind.Null) return [];
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("hosting-guest-tokens.json must be a JSON array.");
+
+        var tokens = document.RootElement.Deserialize<List<HostingGuestTokenBackupDto>>(JsonDefaults.CamelCase) ?? [];
+        foreach (var token in tokens)
+        {
+            if (string.IsNullOrWhiteSpace(token.TokenSha256)
+                || token.OccasionId == Guid.Empty
+                || token.ParticipantId == Guid.Empty)
+            {
+                throw new InvalidDataException("hosting-guest-tokens.json contains an invalid token entry.");
+            }
+        }
+
+        return tokens;
     }
 
     private async Task InitializeMissingWeeklyPlansAsync(CancellationToken ct)

@@ -11,12 +11,16 @@ import {
   type CancelHostingOccasionDto_dishDisposition,
   type HostingOverviewDto,
 } from '@/lib/api/hosting';
+import { civilDate } from '@/lib/deployment-calendar';
+import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
+import { planDishes, resolveDayPlan, type SupperDish } from '@/lib/planner/supperPlan';
 import { t, tWithVars } from '@/locales';
 import { useWeekStore } from '@/store/weekStore';
 
 export interface HostingCancelConfirmDialogProps {
   isOpen: boolean;
   overview: HostingOverviewDto;
+  dishes?: SupperDish[];
   onClose: () => void;
   onCancelled: () => Promise<void> | void;
   onConflictRefresh?: () => Promise<void> | void;
@@ -25,6 +29,7 @@ export interface HostingCancelConfirmDialogProps {
 export function HostingCancelConfirmDialog({
   isOpen,
   overview,
+  dishes,
   onClose,
   onCancelled,
   onConflictRefresh,
@@ -63,6 +68,33 @@ export function HostingCancelConfirmDialog({
       (overview.shortlist ?? [])[0] ??
       null)
     : null;
+  const targetDate = civilDate(overview.supperDate);
+  const effectiveDishes = (() => {
+    if (dishes) return dishes;
+    if (!isChosen || !targetDate) return undefined;
+    const state = useWeekStore.getState();
+    const candidates = [...(state.schedule ?? []), ...(state.pinnedCurrentWeek?.days ?? [])];
+    const matchingDay = candidates.find((day) => civilDate(day.date) === targetDate);
+    return matchingDay ? planDishes(matchingDay.plan ?? resolveDayPlan(matchingDay)) : undefined;
+  })();
+  const totalDishes = effectiveDishes?.length ?? (chosenDish ? 1 : 0);
+  const extraDishes = Math.max(0, totalDishes - 1);
+  const previewHeadlineTitle = chosenDish?.title ?? effectiveDishes?.[0]?.recipe?.name ?? null;
+  const previewHeadlineImage = chosenDish?.heroUrl ?? effectiveDishes?.[0]?.recipe?.image ?? null;
+  const previewSummaryTitle =
+    previewHeadlineTitle && extraDishes > 0
+      ? tWithVars(
+          extraDishes === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
+          extraDishes === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+          { name: previewHeadlineTitle, count: extraDishes }
+        )
+      : previewHeadlineTitle;
+  const keepLabel =
+    totalDishes > 1
+      ? tWithVars('hostingHost.cancelKeepMeal', 'Cancel hosting, keep meal ({{count}} dishes)', {
+          count: totalDishes,
+        })
+      : t('hostingHost.cancelKeepDish', 'Cancel hosting, keep dish');
 
   const submitCancel = async (disposition?: CancelHostingOccasionDto_dishDisposition) => {
     if (submitting || !occasionId) return;
@@ -74,7 +106,7 @@ export function HostingCancelConfirmDialog({
         expectedStatus: isChosen ? 'chosen' : 'open',
         ...(disposition ? { dishDisposition: disposition } : {}),
       });
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([overview.supperDate], occasionId);
       await onCancelled();
     } catch (err) {
       const conflict = getHostingConflictDetails(err);
@@ -138,11 +170,11 @@ export function HostingCancelConfirmDialog({
         </div>
 
         <div className="mt-4 space-y-4">
-          {isChosen && chosenDish ? (
+          {isChosen && previewSummaryTitle ? (
             <div className="flex items-center gap-3 rounded-2xl border border-chrome-line bg-white p-3.5">
-              <RecipeThumb image={chosenDish.heroUrl} size="sm" />
+              <RecipeThumb image={previewHeadlineImage} size="sm" />
               <p className="min-w-0 flex-1 break-words font-heading text-sm font-extrabold text-ink-body">
-                {chosenDish.title}
+                {previewSummaryTitle}
               </p>
             </div>
           ) : (
@@ -180,7 +212,7 @@ export function HostingCancelConfirmDialog({
                 data-testid="hosting-cancel-keep-dish"
                 className="flex min-h-12 w-full items-center justify-center rounded-2xl border border-chrome-line bg-white px-4 py-3 text-sm font-bold text-ink-body transition-colors hover:bg-ochre-50 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
               >
-                {t('hostingHost.cancelKeepDish', 'Cancel hosting, keep dish')}
+                {keepLabel}
               </button>
               <button
                 type="button"

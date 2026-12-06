@@ -18,6 +18,8 @@ internal sealed class ManagementBackupService(
     private string RecipeImportReportsBackupPath => Path.Combine(DataRoot, "recipe-import-reports.json");
     private string GroceryExtrasBackupPath => Path.Combine(DataRoot, "grocery-extras.json");
     private string SupperDishesBackupPath => Path.Combine(DataRoot, "supper-dishes.json");
+    private string HostingOccasionsBackupPath => Path.Combine(DataRoot, "hosting-occasions.json");
+    private string HostingGuestTokensBackupPath => Path.Combine(DataRoot, "hosting-guest-tokens.json");
 
     public async Task<object> BackupAsync(
         Func<CancellationToken, Task> exportSupperServingsAsync,
@@ -164,6 +166,29 @@ internal sealed class ManagementBackupService(
         await ManagementSharedHelpers.WriteJsonAsync(SupperDishesBackupPath, supperDishes, CancellationToken.None);
         logger.LogInformation("Backed up {Count} supper dishes to {Path}", supperDishes.Count, SupperDishesBackupPath);
 
+        // 4b. Backup Hosting Occasions & Guest Tokens (always overwrite, including empty arrays)
+        var hostingOccasions = (await db.HostingOccasions
+                .AsNoTracking()
+                .OrderBy(o => o.SupperDate)
+                .ThenBy(o => o.CreatedAt)
+                .ThenBy(o => o.Id)
+                .ToListAsync())
+            .Select(HostingOccasionBackupDto.FromEntity)
+            .ToList();
+        await ManagementSharedHelpers.WriteJsonAsync(HostingOccasionsBackupPath, hostingOccasions, CancellationToken.None);
+        logger.LogInformation("Backed up {Count} hosting occasions to {Path}", hostingOccasions.Count, HostingOccasionsBackupPath);
+
+        var hostingGuestTokens = (await db.HostingGuestTokens
+                .AsNoTracking()
+                .OrderBy(t => t.OccasionId)
+                .ThenBy(t => t.ParticipantId)
+                .ThenBy(t => t.TokenSha256)
+                .ToListAsync())
+            .Select(HostingGuestTokenBackupDto.FromEntity)
+            .ToList();
+        await ManagementSharedHelpers.WriteJsonAsync(HostingGuestTokensBackupPath, hostingGuestTokens, CancellationToken.None);
+        logger.LogInformation("Backed up {Count} hosting guest tokens to {Path}", hostingGuestTokens.Count, HostingGuestTokensBackupPath);
+
         // 5. Backup Ingredient Categories
         var ingredientCategories = await db.IngredientCategories.AsNoTracking().ToListAsync();
         var categoriesPath = Path.Combine(DataRoot, "ingredient-categories.csv");
@@ -227,4 +252,36 @@ internal sealed record SupperDishBackupDto(
         dish.Position,
         dish.PreparedOn,
         dish.PreparedAtUtc);
+}
+
+internal sealed record HostingOccasionBackupDto(
+    Guid Id,
+    Guid? ScheduleEntryId,
+    DateOnly SupperDate,
+    string Status,
+    int Version,
+    string Document,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt)
+{
+    public static HostingOccasionBackupDto FromEntity(HostingOccasion occasion) => new(
+        occasion.Id,
+        occasion.ScheduleEntryId,
+        occasion.SupperDate,
+        occasion.Status,
+        occasion.Version,
+        occasion.Document,
+        occasion.CreatedAt,
+        occasion.UpdatedAt);
+}
+
+internal sealed record HostingGuestTokenBackupDto(
+    string TokenSha256,
+    Guid OccasionId,
+    Guid ParticipantId)
+{
+    public static HostingGuestTokenBackupDto FromEntity(HostingGuestToken token) => new(
+        token.TokenSha256,
+        token.OccasionId,
+        token.ParticipantId);
 }

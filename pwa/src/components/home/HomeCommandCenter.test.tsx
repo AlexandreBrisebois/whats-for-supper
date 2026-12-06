@@ -50,6 +50,7 @@ const mocks = vi.hoisted(() => ({
   activeGoto: null as any,
   activeGotoChecked: false,
   changeHostingDish: vi.fn().mockResolvedValue({ id: 'occ-today' }),
+  cancelHostingOccasion: vi.fn().mockResolvedValue({ id: 'occ-today', status: 'cancelled' }),
   getHostingOverview: vi.fn().mockResolvedValue({
     id: 'occ-today',
     status: 'chosen',
@@ -175,6 +176,7 @@ vi.mock('@/lib/api/hosting', async (importOriginal) => {
   return {
     ...actual,
     changeHostingDish: mocks.changeHostingDish,
+    cancelHostingOccasion: mocks.cancelHostingOccasion,
     getHostingOverview: mocks.getHostingOverview,
   };
 });
@@ -272,6 +274,18 @@ vi.mock('@/components/home/SkipRecoveryDialog', () => ({
       {hosting ? (
         <>
           <button
+            data-testid="recovery-action-hosting-add-dish"
+            onClick={() => onAction('hosting_add_dish')}
+          >
+            Add a dish
+          </button>
+          <button
+            data-testid="recovery-action-hosting-manage"
+            onClick={() => onAction('hosting_manage')}
+          >
+            Manage guests & votes
+          </button>
+          <button
             data-testid="recovery-action-hosting-cook-else"
             onClick={() => onAction('hosting_cook_else')}
           >
@@ -282,6 +296,12 @@ vi.mock('@/components/home/SkipRecoveryDialog', () => ({
             onClick={() => onAction('hosting_find_date')}
           >
             Find a new date
+          </button>
+          <button
+            data-testid="recovery-action-hosting-cancel"
+            onClick={() => onAction('hosting_cancel')}
+          >
+            Cancel hosting
           </button>
         </>
       ) : step === 1 ? (
@@ -1928,7 +1948,7 @@ it('renders Chosen Today with hostingTitle and Open Today with TonightPivotCard'
   expect(screen.getByTestId('pivot-context')).toHaveTextContent("Grandma's Birthday 2/4");
 });
 
-it('offers only Cook something else (changeHostingDish) and Find a new date on a Chosen hosting day', async () => {
+it('offers full Chosen hosting parity (Add a dish, Manage guests & votes, Cook something else, Find a new date, Cancel hosting) on a Chosen hosting day', async () => {
   const lasagna = { id: 'lasagna-1', name: 'Homemade Lasagna', image: '' };
   const caesar = { id: 'caesar-1', name: 'Caesar Salad', image: '' };
   mocks.todayStatus = 0;
@@ -1950,12 +1970,30 @@ it('offers only Cook something else (changeHostingDish) and Find a new date on a
   render(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
 
   fireEvent.click(screen.getByTestId('skip-btn'));
+  expect(await screen.findByTestId('recovery-action-hosting-add-dish')).toBeInTheDocument();
+  expect(screen.getByTestId('recovery-action-hosting-manage')).toBeInTheDocument();
   expect(screen.getByTestId('recovery-action-hosting-cook-else')).toBeInTheDocument();
   expect(screen.getByTestId('recovery-action-hosting-find-date')).toBeInTheDocument();
+  expect(screen.getByTestId('recovery-action-hosting-cancel')).toBeInTheDocument();
   expect(screen.queryByTestId('recovery-action-order-in')).toBeNull();
   expect(screen.queryByTestId('recovery-action-tomorrow')).toBeNull();
 
+  // Add a dish -> opens Recipes in addDish mode for today's slot
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-add-dish'));
+  expect(mocks.push).toHaveBeenCalledWith(
+    '/recipes?addToDay=3&weekOffset=0&referenceWeekStartDate=2026-05-04&intent=addDish'
+  );
+
+  // Manage guests & votes -> opens Planner with hostingOccasion overview sheet
+  mocks.push.mockClear();
+  fireEvent.click(screen.getByTestId('skip-btn'));
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-manage'));
+  expect(mocks.push).toHaveBeenCalledWith(
+    '/planner?weekOffset=0&referenceWeekStartDate=2026-05-04&hostingOccasion=occ-today&hostingSheet=overview'
+  );
+
   // Cook something else -> lists occasion dishes (no search popup) and calls PUT /api/hosting/{id}/dish
+  fireEvent.click(screen.getByTestId('skip-btn'));
   fireEvent.click(screen.getByTestId('recovery-action-hosting-cook-else'));
   const option = await screen.findByTestId('home-hosting-change-dish-option-salmon-1');
   expect(screen.queryByPlaceholderText('Search recipes')).toBeNull();
@@ -1970,6 +2008,23 @@ it('offers only Cook something else (changeHostingDish) and Find a new date on a
   fireEvent.click(screen.getByTestId('skip-btn'));
   fireEvent.click(screen.getByTestId('recovery-action-hosting-find-date'));
   expect(await screen.findByTestId('hosting-find-date-sheet')).toHaveTextContent('occ-today');
+  fireEvent.click(screen.getByTestId('hosting-find-date-cancel'));
+
+  // Cancel hosting -> opens HostingCancelConfirmDialog with multi-dish context and cancels
+  mocks.sync.mockClear();
+  fireEvent.click(screen.getByTestId('skip-btn'));
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-cancel'));
+  const cancelDialog = await screen.findByTestId('hosting-cancel-dialog');
+  expect(cancelDialog).toHaveTextContent('Homemade Lasagna + 1 dish');
+  fireEvent.click(screen.getByTestId('hosting-cancel-keep-dish'));
+
+  await waitFor(() => {
+    expect(mocks.cancelHostingOccasion).toHaveBeenCalledWith(
+      'occ-today',
+      expect.objectContaining({ expectedStatus: 'chosen', dishDisposition: 'keep' })
+    );
+    expect(mocks.sync).toHaveBeenCalled();
+  });
 });
 
 it('shows actual landing date toast when Tomorrow jumps over anchored weekend days', async () => {

@@ -384,6 +384,8 @@ describe('HostingOverviewSheet', () => {
 
     await waitFor(() => expect(screen.getByText("Menu's in!")).toBeInTheDocument());
     expect(screen.getByText('No dietary restrictions shared yet')).toBeInTheDocument();
+    expect(screen.queryByText(/ready to choose/i)).toBeNull();
+    expect(screen.queryByText(/haven't voted yet/i)).toBeNull();
     expect(screen.queryByTestId('hosting-choose-r-1')).toBeNull();
     expect(screen.queryByTestId('hosting-overview-vote-cta')).toBeNull();
     expect(screen.getByTestId('hosting-invite-button-p-guest-1')).not.toBeDisabled();

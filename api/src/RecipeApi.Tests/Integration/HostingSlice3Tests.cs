@@ -971,4 +971,172 @@ public sealed class HostingSlice3Tests : IDisposable
             sseManager.RemoveConnection(connId);
         }
     }
+
+    [Fact]
+    public async Task ChosenOccasion_AddingCandidatePreservesVotedStatus_AllowsSwitchingDish_AndAllowsRemovingUnchosenCandidates()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var (lasagna, chicken, tart, _, salmon) = await SeedRecipesAsync(db);
+
+        using var hostClient = factory.CreateAuthenticatedClient();
+        var saturday = Today.AddDays(5);
+        var (occasionId, created) = await CreateOccasionAsync(
+            hostClient,
+            saturday,
+            "Post-Choice Shortlist Edit",
+            guests: [new { name = "Grandma" }]);
+
+        await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = lasagna.Id, mutationId = Guid.NewGuid() });
+        await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = chicken.Id, mutationId = Guid.NewGuid() });
+
+        var grandmaPid = created.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("kind").GetString() == "guest").GetProperty("id").GetGuid();
+        var grandmaToken = await IssueLinkAsync(hostClient, occasionId, grandmaPid);
+
+        using var guestClient = factory.CreateClient();
+        await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{lasagna.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
+        await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{chicken.Id}", new { vote = "pass", mutationId = Guid.NewGuid() });
+
+        // Choose Lasagna as the winner -> Grandma is "voted", votedCount == 1
+        var chooseResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
+        {
+            recipeId = lasagna.Id,
+            expectedStatus = "open",
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.OK, chooseResp.StatusCode);
+        var afterChoose = await ReadDataAsync(chooseResp);
+        Assert.Equal("voted", afterChoose.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == grandmaPid).GetProperty("status").GetString());
+
+        // Add Salmon to shortlist AFTER occasion is Chosen -> Grandma stays "voted", schedule votedCount stays 1
+        var addSalmon = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new
+        {
+            recipeId = salmon.Id,
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.OK, addSalmon.StatusCode);
+        var afterAddSalmon = await ReadDataAsync(addSalmon);
+        Assert.Equal(3, afterAddSalmon.GetProperty("shortlist").GetArrayLength());
+        Assert.Equal("voted", afterAddSalmon.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == grandmaPid).GetProperty("status").GetString());
+
+        var schedAfterAdd = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
+        var satAfterAdd = schedAfterAdd.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd"));
+        Assert.Equal(1, satAfterAdd.GetProperty("plan").GetProperty("votedCount").GetInt32());
+
+        // Removing the active chosen dish (Lasagna) is refused with 409
+        var deleteChosen = await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{lasagna.Id}");
+        Assert.Equal(HttpStatusCode.Conflict, deleteChosen.StatusCode);
+
+        // Removing an unchosen dish (Chicken) while Chosen succeeds (200) and keeps Grandma "voted"
+        var deleteUnchosen = await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{chicken.Id}");
+        Assert.Equal(HttpStatusCode.OK, deleteUnchosen.StatusCode);
+        var afterDeleteChicken = await ReadDataAsync(deleteUnchosen);
+        Assert.Equal(2, afterDeleteChicken.GetProperty("shortlist").GetArrayLength());
+        Assert.Equal("voted", afterDeleteChicken.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == grandmaPid).GetProperty("status").GetString());
+
+        // Switching chosen dish to Tart (even if Tart wasn't yet in shortlist) adds Tart to shortlist with AddedAfterChosen and preserves "voted"
+        var changeToTart = await hostClient.PutAsJsonAsync($"/api/hosting/{occasionId}/dish", new
+        {
+            recipeId = tart.Id,
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.OK, changeToTart.StatusCode);
+        var afterChangeTart = await ReadDataAsync(changeToTart);
+        Assert.Equal(tart.Id, afterChangeTart.GetProperty("chosenRecipeId").GetGuid());
+        Assert.Contains(afterChangeTart.GetProperty("shortlist").EnumerateArray(), s => s.GetProperty("recipeId").GetGuid() == tart.Id);
+        Assert.Equal("voted", afterChangeTart.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == grandmaPid).GetProperty("status").GetString());
+
+        // Now Tart is protected (409), while former winner Lasagna can be removed (200)
+        Assert.Equal(HttpStatusCode.Conflict, (await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{tart.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{lasagna.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ChosenOccasion_HeadcountMutations_ImmediatelyRecomputeGroceriesAndPublishWeekUpdate()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        Recipe pasta;
+        Guid secondMemberId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            pasta = new Recipe
+            {
+                Id = Guid.NewGuid(),
+                Name = "Fresh Pasta",
+                Description = "Pasta",
+                Servings = 4,
+                Ingredients = "[\"400 g pasta\"]",
+                StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("pasta", "400", "g")], 4),
+                IsReady = true,
+                IsDiscoverable = true,
+                MealTypes = ["Supper"],
+            };
+            var secondMember = new FamilyMember
+            {
+                Id = Guid.NewGuid(),
+                Name = "Partner",
+            };
+            secondMemberId = secondMember.Id;
+            db.Recipes.Add(pasta);
+            db.FamilyMembers.Add(secondMember);
+            await db.SaveChangesAsync();
+        }
+
+        using var hostClient = factory.CreateAuthenticatedClient();
+        var saturday = Today.AddDays(5);
+        var (occasionId, _) = await CreateOccasionAsync(
+            hostClient,
+            saturday,
+            "Headcount Groceries",
+            guests: [new { name = "Grandma" }]); // 2 household + 1 guest = 3 portions
+
+        await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = pasta.Id, mutationId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
+        {
+            recipeId = pasta.Id,
+            expectedStatus = "open",
+            mutationId = Guid.NewGuid(),
+        })).StatusCode);
+
+        var initialSched = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
+        Assert.Equal(300d, initialSched.GetProperty("groceryItems")[0].GetProperty("quantity").ExactScalar());
+
+        // 1. Add late guest -> 4 portions -> 400 g pasta immediately on schedule read
+        var addResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
+        {
+            name = "Grandpa",
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.OK, addResp.StatusCode);
+        var afterAdd = await ReadDataAsync(addResp);
+        var grandpaId = afterAdd.GetProperty("participants").EnumerateArray()
+            .Single(p => p.GetProperty("displayName").GetString() == "Grandpa")
+            .GetProperty("id").GetGuid();
+
+        var schedAfterAdd = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
+        Assert.Equal(400d, schedAfterAdd.GetProperty("groceryItems")[0].GetProperty("quantity").ExactScalar());
+
+        // 2. Toggle household member out -> 3 portions -> 300 g pasta immediately
+        var toggleResp = await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
+        {
+            toggleFamilyMemberId = secondMemberId,
+            included = false,
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.OK, toggleResp.StatusCode);
+
+        var schedAfterToggle = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
+        Assert.Equal(300d, schedAfterToggle.GetProperty("groceryItems")[0].GetProperty("quantity").ExactScalar());
+
+        // 3. Remove late guest -> 2 portions -> 200 g pasta immediately
+        var removeResp = await hostClient.DeleteAsync($"/api/hosting/{occasionId}/participants/{grandpaId}");
+        Assert.Equal(HttpStatusCode.OK, removeResp.StatusCode);
+
+        var schedAfterRemove = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
+        Assert.Equal(200d, schedAfterRemove.GetProperty("groceryItems")[0].GetProperty("quantity").ExactScalar());
+    }
 }

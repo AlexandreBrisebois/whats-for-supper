@@ -2908,7 +2908,8 @@ describe('hosting occasion Slice 1 mock routes', () => {
     );
     expect(lateDietary.status).toBe(200);
     expect(lateDietary.json.data.dietaryRestrictions).toBe('gluten free');
-    // Chosen locks candidate deletion (409)
+    // Chosen protects the active chosen dish from deletion (409), while allowing post-choice candidate add & unchosen removal without resetting voted status
+    chosenOccasion.votes[lateGuest.id] = { [MOCK_IDS.RECIPE_LASAGNA]: 'like' };
     expect(
       (
         await call(
@@ -2917,6 +2918,27 @@ describe('hosting occasion Slice 1 mock routes', () => {
         )
       ).status
     ).toBe(409);
+
+    const addedAfterChosen = await call(
+      'POST',
+      `http://localhost/api/hosting/${chosenOccasion.id}/candidates`,
+      {
+        recipeId: MOCK_IDS.RECIPE_CHICKEN,
+        mutationId: 'cc0e8400-e29b-41d4-a716-446655440201',
+      }
+    );
+    expect(addedAfterChosen.status).toBe(200);
+    const lateGuestInOverview = addedAfterChosen.json.data.participants.find(
+      (p: { id: string }) => p.id === lateGuest.id
+    );
+    expect(lateGuestInOverview.status).toBe('voted');
+
+    const removedUnchosen = await call(
+      'DELETE',
+      `http://localhost/api/hosting/${chosenOccasion.id}/candidates/${MOCK_IDS.RECIPE_CHICKEN}`
+    );
+    expect(removedUnchosen.status).toBe(200);
+    expect(removedUnchosen.json.data.shortlist).toHaveLength(1);
   });
 
   it('serves GET /api/hosting/past-guests empty by default, then filters seeded past/cancelled occasions newest-first and omits unvoted cancelled plus-ones', async () => {
@@ -4248,6 +4270,68 @@ describe('hosting occasion Slice 4 mock routes', () => {
     expect(finalSched0.days[6].plan).toEqual({ kind: 'empty' });
     expect(finalSched0.days[4].plan.kind).toBe('hosting');
     expect(finalSched0.days[4].plan.occasionId).toBe(occ.id);
+
+    // 4. Moving a chosen hosting occasion with prepared dishes honors top-level cookedDisposition ('preserve' vs 'reset')
+    const chosenWithPrep = mock.seedHostingOccasion({
+      id: 'aa0e8400-e29b-41d4-a716-446655440129',
+      supperDate: '2026-05-09',
+      status: 'chosen',
+      title: 'Prepped Hosting',
+      shortlist: [MOCK_IDS.RECIPE_LASAGNA, MOCK_IDS.RECIPE_CHICKEN],
+      chosenRecipeId: MOCK_IDS.RECIPE_LASAGNA,
+      participants: [{ name: 'Alex', kind: 'household', familyMemberId: MOCK_IDS.MEMBER_ALEX }],
+    });
+    const satDay = (await call('GET', 'http://localhost/api/schedule?weekOffset=0')).json.data
+      .days[5];
+    const satOccId = satDay.occurrenceId;
+    await call(
+      'PUT',
+      `http://localhost/api/schedule/day/2026-05-09/dishes/${MOCK_IDS.RECIPE_CHICKEN}`,
+      {
+        occurrenceId: satOccId,
+      }
+    );
+    const satAfterDish = (await call('GET', 'http://localhost/api/schedule?weekOffset=0')).json.data
+      .days[5];
+    const projRes = await call(
+      'GET',
+      `http://localhost/api/recipes/${MOCK_IDS.RECIPE_CHICKEN}/ingredient-projection?context=assigned&supperDate=2026-05-09&occurrenceId=${satOccId}`
+    );
+    const prepRes = await call('POST', 'http://localhost/api/schedule/day/2026-05-09/prepare', {
+      recipeId: MOCK_IDS.RECIPE_CHICKEN,
+      expectedOccurrenceId: satOccId,
+      expectedPlanToken: satAfterDish.removalToken,
+      expectedServingVersion: projRes.json.preparationServingVersion,
+    });
+    expect(prepRes.status).toBe(200);
+
+    const preserveHostMove = await call(
+      'POST',
+      `http://localhost/api/hosting/${chosenWithPrep.id}/date`,
+      {
+        date: '2026-05-10',
+        cookedDisposition: 'preserve',
+        mutationId: 'dd0e8400-e29b-41d4-a716-446655440024',
+      }
+    );
+    expect(preserveHostMove.status).toBe(200);
+    const afterPreserve = (await call('GET', 'http://localhost/api/schedule?weekOffset=0')).json
+      .data.days[6];
+    expect(afterPreserve.plan.dishes[1].preparation).toBeTruthy();
+
+    const resetHostMove = await call(
+      'POST',
+      `http://localhost/api/hosting/${chosenWithPrep.id}/date`,
+      {
+        date: '2026-05-14',
+        cookedDisposition: 'reset',
+        mutationId: 'dd0e8400-e29b-41d4-a716-446655440025',
+      }
+    );
+    expect(resetHostMove.status).toBe(200);
+    const afterReset = (await call('GET', 'http://localhost/api/schedule?weekOffset=1')).json.data
+      .days[3];
+    expect(afterReset.plan.dishes[1].preparation ?? null).toBeNull();
   });
 
   it('keeps hosting days anchored during POST /api/schedule/move (tomorrow skip + actual destinationDate, defer 409/skip, swap 409)', async () => {

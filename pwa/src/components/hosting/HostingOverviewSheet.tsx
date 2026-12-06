@@ -17,10 +17,10 @@ import {
 } from '@/lib/api/hosting';
 import { civilDate } from '@/lib/deployment-calendar';
 import { getFamilyMemberIdCookie } from '@/lib/identity/cookie';
+import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
-import { useWeekStore } from '@/store/weekStore';
 import { HostingCancelConfirmDialog } from './HostingCancelConfirmDialog';
 import { HostingChooseWinnerDialog } from './HostingChooseWinnerDialog';
 import {
@@ -328,7 +328,7 @@ export function HostingOverviewSheet({
         dietaryRestrictions: normalizeDietaryRestrictions(lateGuestDietary),
       });
       applyUpdatedOverview(updated);
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([updated.supperDate], occasionId);
       setLateGuestName('');
       setLateGuestDietary('');
       setLateGuestOpen(false);
@@ -348,7 +348,7 @@ export function HostingOverviewSheet({
     try {
       const updated = await changeHostingDish(occasionId, { recipeId });
       applyUpdatedOverview(updated);
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([updated.supperDate], occasionId);
       setChangingDish(false);
     } catch {
       setChangeDishError(t('hostingHost.changeDishError', 'Could not change the dish. Try again.'));
@@ -562,7 +562,7 @@ export function HostingOverviewSheet({
                   count: votersCount,
                 })}
               </h4>
-              {votersCount > 0 && (
+              {votersCount > 0 && !isChosen && (
                 <p className="mt-0.5 text-xs font-medium text-garden-ink">
                   {notVotedCount === 0
                     ? t('hostingHost.everyoneVotedHint', 'Everyone has voted — ready to choose')
@@ -834,7 +834,7 @@ export function HostingOverviewSheet({
           }}
           onConflictRefresh={async () => {
             await loadOverview(true);
-            await useWeekStore.getState().sync?.();
+            await syncHostingWeek([overview.supperDate], occasionId);
           }}
         />
       )}
@@ -854,7 +854,7 @@ export function HostingOverviewSheet({
           }}
           onConflictRefresh={async () => {
             await loadOverview(true);
-            await useWeekStore.getState().sync?.();
+            await syncHostingWeek([overview.supperDate], occasionId);
           }}
         />
       )}

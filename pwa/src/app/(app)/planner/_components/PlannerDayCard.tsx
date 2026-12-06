@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Plus,
   Trash2,
+  Users,
   UtensilsCrossed,
 } from 'lucide-react';
 import { DragHandle } from '@/components/ui/DragHandle';
@@ -384,10 +385,21 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                     onClick={handleToggleExpand}
                     className="flex min-h-12 min-w-0 flex-1 basis-[8rem] items-center gap-2 px-4 py-2 max-[360px]:px-2 text-left text-xs font-bold text-ink-body transition-colors hover:bg-charcoal-100/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
                   >
-                    <span className="min-w-0 break-words">
-                      {tWithVars('planner.dishesHide', '{{count}} dishes · Hide', {
-                        count: dishes.length,
-                      })}
+                    <span className="min-w-0 flex-1">
+                      <span className="block min-w-0 break-words">
+                        {tWithVars('planner.dishesHide', '{{count}} dishes · Hide', {
+                          count: dishes.length,
+                        })}
+                      </span>
+                      {plan?.kind === 'hosting' && isHostingChosen && (
+                        <span
+                          data-testid="hosting-chosen-subtitle"
+                          className="mt-0.5 flex items-center gap-1 text-xs font-medium text-ink-muted"
+                        >
+                          <Users size={12} aria-hidden="true" className="shrink-0" />
+                          <span className="truncate">{displayHostingTitle(plan.title)}</span>
+                        </span>
+                      )}
                     </span>
                     <ChevronUp
                       size={18}
@@ -415,6 +427,9 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                           <ArrowRightLeft size={16} />
                         </span>
                       </button>
+                      {!isReadOnly && (
+                        <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />
+                      )}
                     </div>
                   )}
                 </div>
@@ -547,20 +562,22 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                               >
                                 <Trash2 size={18} aria-hidden="true" />
                               </button>
-                              <DragHandle
-                                testId={`dish-drag-handle-${dishId}`}
-                                start={(event) => startDishDrag(dishId, event)}
-                                moveBySlot={(direction) => moveDishBySlot(dishId, direction)}
-                                label={tWithVars(
-                                  'planner.holdToReorderDish',
-                                  'Hold to reorder {{name}}',
-                                  { name: dishName }
-                                )}
-                                instructions={t(
-                                  'planner.reorderDishInstructions',
-                                  'Hold to reorder. Use the Up and Down arrow keys to move this dish.'
-                                )}
-                              />
+                              {!isHostingChosen && (
+                                <DragHandle
+                                  testId={`dish-drag-handle-${dishId}`}
+                                  start={(event) => startDishDrag(dishId, event)}
+                                  moveBySlot={(direction) => moveDishBySlot(dishId, direction)}
+                                  label={tWithVars(
+                                    'planner.holdToReorderDish',
+                                    'Hold to reorder {{name}}',
+                                    { name: dishName }
+                                  )}
+                                  instructions={t(
+                                    'planner.reorderDishInstructions',
+                                    'Hold to reorder. Use the Up and Down arrow keys to move this dish.'
+                                  )}
+                                />
+                              )}
                             </div>
                           )}
                         </li>

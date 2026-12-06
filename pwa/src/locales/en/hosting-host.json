@@ -126,6 +126,7 @@
     "cancelConfirmTitle": "Cancel {{title}}?",
     "cancelOpenBody": "Your household recipes and weekly votes stay safe.",
     "cancelKeepDish": "Cancel hosting, keep dish",
+    "cancelKeepMeal": "Cancel hosting, keep meal ({{count}} dishes)",
     "cancelClearDay": "Cancel & clear day",
     "cancelError": "Could not cancel hosting. Try again.",
     "cancelConflict": "This occasion already changed. Refreshing your view.",
@@ -172,6 +173,7 @@
     "homeRecoveryCookElseTitle": "Cook something else",
     "homeRecoveryCookElseSubtitle": "Pick a different main dish for tonight",
     "homeRecoveryFindDateSubtitle": "Move this hosting evening and its menu",
+    "findNewDateSourceCookedReset": "Cook it on the new date",
     "movedToDate": "Moved to {{date}}."
   }
 }

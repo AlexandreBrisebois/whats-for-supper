@@ -34,7 +34,7 @@ import {
   type PlannerOverlay,
   type RecoverySlot,
 } from '@/lib/planner/plannerOverlay';
-import { displayHostingTitle } from '@/lib/api/hosting';
+import { displayHostingTitle, type HostingOverviewDto } from '@/lib/api/hosting';
 import { civilDate } from '@/lib/deployment-calendar';
 import { rememberPlanningResult } from '@/lib/planner/planningResult';
 import { t } from '@/locales';
@@ -173,12 +173,17 @@ export function PlannerOverlays({
   const pivotRecipe = pivotPlan?.kind === 'meal' ? (headlineDish(pivotPlan)?.recipe ?? null) : null;
   const pivotIsNonCooking = pivotPlan?.kind === 'notCooking' || pivotPlan?.kind === 'mystery';
   const pivotIsHosting = pivotPlan?.kind === 'hosting';
+  const calendarToday = useWeekStore.getState().calendar?.today ?? null;
+  const pivotIsPast =
+    currentWeekOffset < 0 ||
+    Boolean(calendarToday && pivotDay?.date && pivotDay.date < calendarToday);
   const pivotHosting =
-    pivot !== null && pivotPlan?.kind === 'hosting'
+    pivot !== null && !pivotIsPast && pivotPlan?.kind === 'hosting'
       ? {
           title: displayHostingTitle(pivotPlan.title),
           status: pivotPlan.status,
           headlineDishName: headlineDish(pivotPlan)?.recipe?.name ?? null,
+          dishCount: pivotPlan.dishes?.length,
           onManage: () => {
             const occasionId = pivotPlan.occasionId;
             closeOverlay();
@@ -238,12 +243,18 @@ export function PlannerOverlays({
             const title = displayHostingTitle(pivotPlan.title);
             const status = pivotPlan.status;
             const head = headlineDish(pivotPlan)?.recipe;
+            const supperDate = pivotDay?.date ? String(pivotDay.date) : null;
+            const headcount = pivotPlan.headcount;
+            const dishes = pivotPlan.dishes;
             closeOverlay();
             setHostingOverlay({
               kind: 'cancel',
               occasionId,
               title,
               status,
+              supperDate,
+              headcount,
+              dishes,
               chosenRecipe: head
                 ? { id: String(head.id), name: head.name ?? '', image: head.image ?? null }
                 : null,
@@ -251,10 +262,6 @@ export function PlannerOverlays({
           },
         }
       : null;
-  const calendarToday = useWeekStore.getState().calendar?.today ?? null;
-  const pivotIsPast =
-    currentWeekOffset < 0 ||
-    Boolean(calendarToday && pivotDay?.date && pivotDay.date < calendarToday);
   const pivotCanHost =
     pivot !== null &&
     !pivotIsPast &&
@@ -457,11 +464,14 @@ export function PlannerOverlays({
       {hostingOverlay.kind === 'cancel' && (
         <HostingCancelConfirmDialog
           isOpen
+          dishes={hostingOverlay.dishes}
           overview={
             hostingOverlay.overview ?? {
               id: hostingOverlay.occasionId,
               title: hostingOverlay.title,
               status: hostingOverlay.status ?? 'open',
+              supperDate: (hostingOverlay.supperDate ??
+                undefined) as unknown as HostingOverviewDto['supperDate'],
               chosenRecipeId: hostingOverlay.chosenRecipe?.id ?? null,
               shortlist: hostingOverlay.chosenRecipe
                 ? [
@@ -477,8 +487,8 @@ export function PlannerOverlays({
               tally: [],
               myVotes: {},
               participants: [],
-              headcount: 1,
-              portions: 1,
+              headcount: hostingOverlay.headcount ?? 1,
+              portions: hostingOverlay.headcount ?? 1,
               version: 1,
               canShare: false,
             }
@@ -617,6 +627,7 @@ export function PlannerOverlays({
         <PlanningDayChooser
           reference={chooseDayTarget.reference}
           weekOffset={chooseDayTarget.weekOffset}
+          selectedRecipeId={chooseDayTarget.recipe.id}
           onClose={() => closeIfCurrent((current) => current.kind === 'chooseDay')}
           onSelect={(slot) => void onChooseDaySelect(slot, chooseDayTarget.recipe)}
         />
@@ -652,6 +663,7 @@ export function PlannerOverlays({
           mealSummary={formatMealDishLine(addOrReplace.slot.plan)}
           mealImage={headlineDish(addOrReplace.slot.plan)?.recipe.image}
           primary={addOrReplace.primary}
+          canReplace={addOrReplace.slot.plan?.kind !== 'hosting'}
           alreadyInMeal={addOrReplace.alreadyInMeal}
           submitting={addOrReplace.submitting}
           error={addOrReplace.error}

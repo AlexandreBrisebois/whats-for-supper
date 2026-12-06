@@ -179,6 +179,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
         hostingContext={recovery.hostingContext}
         hostingChangeDishState={recovery.hostingChangeDishState}
         hostingFindDateState={recovery.hostingFindDateState}
+        hostingCancelState={recovery.hostingCancelState}
         onCloseHostingOverlay={recovery.onCloseHostingOverlay}
         onHostingChanged={recovery.onHostingChanged}
         recoveryPending={recovery.recoveryPending}

@@ -452,25 +452,38 @@ it('keeps original disposition details and hides Choose a day for post-dispositi
   );
 });
 
-it('limits Chosen hosting day recovery choices to Cook something else and Find a new date only', () => {
+it('renders full Chosen hosting parity choices (Add a dish, Manage guests & votes, Cook something else, Find a new date, Cancel hosting) with multi-dish context and omits household dispositions', () => {
   const onAction = vi.fn();
   render(
     <SkipRecoveryDialog
       isOpen
       step={1}
-      hosting={{ occasionId: 'occ-1', title: "Grandma's Birthday" }}
+      hosting={{
+        occasionId: 'occ-1',
+        title: "Grandma's Birthday",
+        headlineDishName: 'Homemade Lasagna',
+        dishCount: 2,
+      }}
       onClose={vi.fn()}
       onBack={vi.fn()}
       onAction={onAction}
     />
   );
 
+  expect(screen.getByTestId('recovery-meal-context')).toHaveTextContent(
+    "We're hosting · Homemade Lasagna + 1 dish"
+  );
+  expect(screen.getByTestId('recovery-action-hosting-add-dish')).toHaveTextContent(/Add a dish/);
+  expect(screen.getByTestId('recovery-action-hosting-manage')).toHaveTextContent(
+    /Manage guests & votes/
+  );
   expect(screen.getByTestId('recovery-action-hosting-cook-else')).toHaveTextContent(
     /Cook something else/
   );
   expect(screen.getByTestId('recovery-action-hosting-find-date')).toHaveTextContent(
     /Find a new date/
   );
+  expect(screen.getByTestId('recovery-action-hosting-cancel')).toHaveTextContent(/Cancel hosting/);
   expect(screen.queryByTestId('recovery-action-order-in')).toBeNull();
   expect(screen.queryByTestId('recovery-action-eating-out')).toBeNull();
   expect(screen.queryByTestId('recovery-action-made-plans')).toBeNull();
@@ -480,8 +493,14 @@ it('limits Chosen hosting day recovery choices to Cook something else and Find a
   expect(screen.queryByTestId('recovery-action-next-week')).toBeNull();
   expect(screen.queryByTestId('recovery-action-drop')).toBeNull();
 
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-add-dish'));
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-manage'));
   fireEvent.click(screen.getByTestId('recovery-action-hosting-cook-else'));
   fireEvent.click(screen.getByTestId('recovery-action-hosting-find-date'));
-  expect(onAction).toHaveBeenNthCalledWith(1, 'hosting_cook_else');
-  expect(onAction).toHaveBeenNthCalledWith(2, 'hosting_find_date');
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-cancel'));
+  expect(onAction).toHaveBeenNthCalledWith(1, 'hosting_add_dish');
+  expect(onAction).toHaveBeenNthCalledWith(2, 'hosting_manage');
+  expect(onAction).toHaveBeenNthCalledWith(3, 'hosting_cook_else');
+  expect(onAction).toHaveBeenNthCalledWith(4, 'hosting_find_date');
+  expect(onAction).toHaveBeenNthCalledWith(5, 'hosting_cancel');
 });

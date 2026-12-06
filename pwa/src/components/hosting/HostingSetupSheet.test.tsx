@@ -745,7 +745,7 @@ describe('HostingSetupSheet', () => {
     });
   });
 
-  it('allows editing title, family toggles, guests and dietary restrictions in Chosen mode while keeping shortlist read-only', async () => {
+  it('allows editing title, family toggles, guests, dietary restrictions, and removing unchosen dishes in Chosen mode while protecting the chosen dish', async () => {
     const chosenOverview = {
       id: 'occ-chosen',
       status: 'chosen' as const,
@@ -767,7 +767,7 @@ describe('HostingSetupSheet', () => {
           title: 'Roast Chicken',
           heroUrl: '/chicken.jpg',
           ingredientLines: [],
-          voteCount: 1,
+          voteCount: 0,
         },
       ],
       tally: [],
@@ -787,10 +787,16 @@ describe('HostingSetupSheet', () => {
       portions: 1,
     };
     mocks.getHostingOverview.mockResolvedValue(chosenOverview);
+    mocks.removeHostingCandidate.mockResolvedValue({
+      ...chosenOverview,
+      shortlist: [chosenOverview.shortlist[0]!],
+      version: 3,
+    });
     mocks.patchHostingOccasion.mockResolvedValue({
       ...chosenOverview,
+      shortlist: [chosenOverview.shortlist[0]!],
       title: "Grandma's 80th",
-      version: 3,
+      version: 4,
     });
     const onSaved = vi.fn();
 
@@ -810,6 +816,12 @@ describe('HostingSetupSheet', () => {
     expect(titleInput).not.toHaveAttribute('readonly');
     expect(screen.getByTestId('hosting-setup-add-dish')).toBeInTheDocument();
     expect(screen.queryByLabelText(/Remove Homemade Lasagna/i)).toBeNull();
+
+    const removeUnchosenBtn = screen.getByLabelText(/Remove Roast Chicken/i);
+    fireEvent.click(removeUnchosenBtn);
+    await waitFor(() =>
+      expect(mocks.removeHostingCandidate).toHaveBeenCalledWith('occ-chosen', 'r-2')
+    );
 
     fireEvent.change(titleInput, { target: { value: "Grandma's 80th" } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

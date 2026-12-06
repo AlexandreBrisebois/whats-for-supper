@@ -560,4 +560,84 @@ public sealed class HostingSlice4Tests
         Assert.Equal(CalendarEventStatus.Planned, resetEntry.Status);
         Assert.Null((await db.Recipes.SingleAsync(r => r.Id == pasta.Id)).LastCookedDate);
     }
+
+    [Fact]
+    public async Task MoveHostingDate_SourceHasPreparedOrCookedDishes_ResetsOrPreservesAndRecalculatesLastCookedDate()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var (_, _, pasta, salad, _) = await SeedRecipesAsync(db);
+
+        using var hostClient = factory.CreateAuthenticatedClient();
+        var thu = Today.AddDays(3);
+        var fri = Today.AddDays(4);
+        var sat = Today.AddDays(5);
+
+        var createResp = await hostClient.PostAsJsonAsync("/api/hosting", new
+        {
+            supperDate = thu.ToString("yyyy-MM-dd"),
+            title = "Prepared Hosting Move",
+            mutationId = Guid.NewGuid(),
+        });
+        var occasionId = (await ReadDataAsync(createResp)).GetProperty("id").GetGuid();
+        await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = pasta.Id, mutationId = Guid.NewGuid() });
+        await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = salad.Id, mutationId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
+        {
+            recipeId = pasta.Id,
+            expectedStatus = "open",
+            mutationId = Guid.NewGuid(),
+        })).StatusCode);
+
+        var sched = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
+        var occEntryId = sched.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == thu.ToString("yyyy-MM-dd")).GetProperty("occurrenceId").GetGuid();
+
+        // Add Salad as a side dish and mark Salad prepared ahead
+        Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync($"/api/schedule/day/{thu:yyyy-MM-dd}/dishes/{salad.Id}", new { occurrenceId = occEntryId })).StatusCode);
+        using (var prepScope = factory.Services.CreateScope())
+        {
+            var prepDb = prepScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var saladDish = await prepDb.SupperDishes.SingleAsync(d => d.OccurrenceId == occEntryId && d.RecipeId == salad.Id);
+            saladDish.PreparedOn = Today;
+            saladDish.PreparedAtUtc = FixedUtc;
+            var saladRecipe = await prepDb.Recipes.SingleAsync(r => r.Id == salad.Id);
+            saladRecipe.LastCookedDate = FixedUtc;
+            await prepDb.SaveChangesAsync();
+        }
+
+        // 1. Move with cookedDisposition = "preserve" keeps Salad prepared and LastCookedDate intact
+        var preserveResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            date = fri.ToString("yyyy-MM-dd"),
+            cookedDisposition = "preserve",
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.OK, preserveResp.StatusCode);
+
+        db.ChangeTracker.Clear();
+        var friEntry = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == fri && e.MealSlot == 0);
+        Assert.NotNull(friEntry.Dishes.Single(d => d.RecipeId == salad.Id).PreparedAtUtc);
+        Assert.NotNull((await db.Recipes.SingleAsync(r => r.Id == salad.Id)).LastCookedDate);
+
+        // 2. Move with cookedDisposition = "reset" clears dish preparation and recalculates LastCookedDate to null
+        var resetResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            date = sat.ToString("yyyy-MM-dd"),
+            cookedDisposition = "reset",
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.OK, resetResp.StatusCode);
+
+        db.ChangeTracker.Clear();
+        var satEntry = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == sat && e.MealSlot == 0);
+        Assert.Equal(CalendarEventStatus.Planned, satEntry.Status);
+        Assert.All(satEntry.Dishes, d =>
+        {
+            Assert.Null(d.PreparedOn);
+            Assert.Null(d.PreparedAtUtc);
+        });
+        Assert.Null((await db.Recipes.SingleAsync(r => r.Id == salad.Id)).LastCookedDate);
+    }
 }

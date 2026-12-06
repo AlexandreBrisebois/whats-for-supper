@@ -2390,6 +2390,67 @@ describe('weekStore — preserved todayStore invariants & deployment calendar', 
     unsub();
   });
 
+  it('subscribeIngredientProjectionInvalidation fires when pinnedCurrentWeek hosting headcount changes while viewing week 1', () => {
+    const invalidate = vi.fn();
+    const lasagna = { id: 'r1', name: 'Lasagna', image: '' };
+    useWeekStore.setState({
+      calendar,
+      weekOffset: 1,
+      weekStartDate: '2025-01-13',
+      schedule: [makeDay({ date: '2025-01-13' })],
+      pinnedCurrentWeek: {
+        weekStartDate: '2025-01-06',
+        status: 0,
+        locked: false,
+        votingRoundId: null,
+        revision: 1,
+        days: [
+          makeDay({
+            date: '2025-01-06',
+            occurrenceId: 'occ-1',
+            recipe: lasagna as any,
+            plan: {
+              kind: 'hosting',
+              occasionId: 'host-1',
+              title: 'Dinner Party',
+              status: 'chosen',
+              canShare: true,
+              votedCount: 2,
+              voterCount: 3,
+              headcount: 3,
+              dishes: [{ role: 'main', recipe: lasagna as any }],
+            },
+          }),
+        ],
+      },
+    });
+
+    const unsub = subscribeIngredientProjectionInvalidation(
+      { context: 'assigned', supperDate: '2025-01-06' as any, occurrenceId: 'occ-1' as any },
+      invalidate
+    );
+    useWeekStore.getState().applySlotUpdate({
+      date: '2025-01-06',
+      recipe: lasagna,
+      occurrenceId: 'occ-1',
+      status: 0,
+      revision: 2,
+      plan: {
+        kind: 'hosting',
+        occasionId: 'host-1',
+        title: 'Dinner Party',
+        status: 'chosen',
+        canShare: true,
+        votedCount: 2,
+        voterCount: 4,
+        headcount: 4,
+        dishes: [{ role: 'main', recipe: lasagna as any }],
+      },
+    });
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    unsub();
+  });
+
   it('reads Toronto Sunday even when device date is Monday and blocks late Sunday read after Monday', async () => {
     const browserToday = vi.spyOn(imageDate, 'getTodayString').mockReturnValue('2026-10-12');
     const sundayRecipe = {

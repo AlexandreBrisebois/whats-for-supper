@@ -155,7 +155,7 @@ export function usePlannerDetailVerification({
       const returnedCalendar = readCalendar(result?.calendar);
       const day = result?.days?.[source.dayIndex];
       const dayPlan = day ? resolveDayPlan(day) : null;
-      const dayRecipe = dayPlan?.kind === 'meal' ? (headlineDish(dayPlan)?.recipe ?? null) : null;
+      const dayRecipe = findPlannedRecipe(dayPlan, recipeId);
       const expectedTime =
         Date.parse(`${source.reference}T00:00:00Z`) +
         (source.weekOffset * 7 + source.dayIndex) * 86400000;

@@ -32,6 +32,7 @@ import {
   validateHostingTitle,
   type HostingOverviewDto,
 } from '@/lib/api/hosting';
+import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
@@ -336,7 +337,7 @@ export function HostingSetupSheet({
       });
       setGuestDraft('');
       applyOverview(updated);
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
     } catch (error) {
       if (getApiErrorStatus(error) === 409) {
         setGuestError(
@@ -376,7 +377,7 @@ export function HostingSetupSheet({
         included: !current.included,
       });
       applyOverview(updated);
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
     } catch (error) {
       setSaveError(
         getHostingErrorMessage(error) ??
@@ -399,7 +400,7 @@ export function HostingSetupSheet({
     try {
       const updated = await removeHostingParticipant(occasionId, guest.participantId);
       applyOverview(updated);
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
     } catch (error) {
       setSaveError(
         getHostingErrorMessage(error) ??
@@ -529,7 +530,7 @@ export function HostingSetupSheet({
     });
     savedTitleRef.current = updated.title ?? '';
     setExistingOverview(updated);
-    await useWeekStore.getState().sync?.();
+    await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
     return updated;
   };
 
@@ -541,7 +542,7 @@ export function HostingSetupSheet({
       const updated = await removeHostingCandidate(occasionId, recipeId);
       setPendingRemoveDishId(null);
       applyOverview(updated);
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
     } catch (error) {
       setDishError(
         getHostingErrorMessage(error) ??
@@ -588,7 +589,7 @@ export function HostingSetupSheet({
     }
     if (latestOverview) {
       applyOverview(latestOverview);
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
     }
     setPastGuestsOpen(false);
   };
@@ -688,7 +689,7 @@ export function HostingSetupSheet({
         memberDietaryRestrictions: memberDietary,
         mutationId: createMutationIdRef.current,
       });
-      await useWeekStore.getState().sync?.();
+      await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
       return created;
     } catch {
       setSaveError(t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.'));
@@ -825,6 +826,11 @@ export function HostingSetupSheet({
                   const dishId = String(dish.recipeId);
                   const voteCount = dish.voteCount ?? 0;
                   const confirming = pendingRemoveDishId === dishId;
+                  const chosenRecipeId = existingOverview?.chosenRecipeId
+                    ? String(existingOverview.chosenRecipeId)
+                    : null;
+                  const isActiveChosenDish =
+                    isChosen && chosenRecipeId !== null && dishId === chosenRecipeId;
                   return (
                     <div key={dishId} className="px-3 py-2.5">
                       <div className="flex items-center gap-3">
@@ -832,28 +838,30 @@ export function HostingSetupSheet({
                         <span className="min-w-0 flex-1 break-words text-sm font-bold text-ink-body">
                           {dish.title}
                         </span>
-                        {occasionId && !isChosen && (
-                          <button
-                            type="button"
-                            disabled={mutating || Boolean(savingAction)}
-                            onClick={() => {
-                              if (voteCount > 0) {
-                                setPendingRemoveDishId(dishId);
-                              } else {
-                                void executeRemoveDish(dishId);
-                              }
-                            }}
-                            aria-label={tWithVars(
-                              'hostingHost.removeDishAria',
-                              'Remove {{title}}',
-                              { title: dish.title ?? '' }
-                            )}
-                            data-testid={`hosting-setup-remove-dish-${dishId}`}
-                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-icon-affordance transition-colors hover:bg-charcoal-100 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-40"
-                          >
-                            <Trash2 size={18} aria-hidden="true" />
-                          </button>
-                        )}
+                        {occasionId &&
+                          existingOverview?.status !== 'cancelled' &&
+                          !isActiveChosenDish && (
+                            <button
+                              type="button"
+                              disabled={mutating || Boolean(savingAction)}
+                              onClick={() => {
+                                if (voteCount > 0) {
+                                  setPendingRemoveDishId(dishId);
+                                } else {
+                                  void executeRemoveDish(dishId);
+                                }
+                              }}
+                              aria-label={tWithVars(
+                                'hostingHost.removeDishAria',
+                                'Remove {{title}}',
+                                { title: dish.title ?? '' }
+                              )}
+                              data-testid={`hosting-setup-remove-dish-${dishId}`}
+                              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-icon-affordance transition-colors hover:bg-charcoal-100 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-40"
+                            >
+                              <Trash2 size={18} aria-hidden="true" />
+                            </button>
+                          )}
                       </div>
                       {confirming && (
                         <div

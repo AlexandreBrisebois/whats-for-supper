@@ -379,6 +379,9 @@
       required: [date, mutationId]
       properties:
         date: { type: string, format: date }
+        cookedDisposition:
+          type: [string, 'null']
+          enum: [reset, preserve, null]
         displaced:
           nullable: true
           allOf: [{ $ref: '#/components/schemas/MoveHostingDisplacedDto' }]

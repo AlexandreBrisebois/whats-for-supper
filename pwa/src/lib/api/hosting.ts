@@ -14,6 +14,7 @@ import type {
   HostingShortlistItemDto,
   HostingTallyItemDto,
   MoveHostingDateDto,
+  MoveHostingDateDto_cookedDisposition,
   MoveHostingDisplacedDto_action,
   MoveHostingDisplacedDto_cookedDisposition,
   PatchHostingOccasionDto,
@@ -552,6 +553,10 @@ export interface MoveHostingDateDisplacedInput {
 
 export interface MoveHostingDateInput {
   date: string;
+  cookedDisposition?: Exclude<
+    MoveHostingDateDto_cookedDisposition,
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464'
+  > | null;
   displaced?: MoveHostingDateDisplacedInput | null;
   mutationId?: string;
 }
@@ -573,6 +578,9 @@ export async function moveHostingDate(
 
   const body: MoveHostingDateDto = {
     date: parsedDate,
+    ...(input.cookedDisposition !== undefined
+      ? { cookedDisposition: input.cookedDisposition }
+      : {}),
     ...(input.displaced
       ? {
           displaced: {
