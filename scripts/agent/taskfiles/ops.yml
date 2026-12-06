@@ -1,0 +1,57 @@
+version: '3'
+shell:
+  program: bash
+  args: [-c]
+
+set: [pipefail]
+shopt: [globstar]
+
+tasks:
+  design:check:
+    desc: "🎨 Check design SVGs (tokens, type floor, banned copy) + OpenSpec strict"
+    cmds:
+      - python3 scripts/design/check_svgs.py {{.CLI_ARGS}}
+      - openspec validate hosting-occasion-voting --strict
+
+  design:render:
+    desc: "Render design SVGs to PNG slices (-- --refs adds reference boards, -- --out DIR)"
+    cmds:
+      - node scripts/design/render_svgs.cjs {{.CLI_ARGS}}
+
+  health:
+    desc: "🏥 Check service health"
+    cmds:
+      - |
+        echo "Checking services..."
+        echo ""
+        echo "API (Traefik Route):"
+        curl -s -H "Host: pwa.wfs.localhost" http://localhost/api/health 2>/dev/null | jq . 2>/dev/null && echo "  ✓ API running" || echo "  ✗ API not responding"
+        echo ""
+        echo "PWA (Traefik Route):"
+        curl -sf -H "Host: pwa.wfs.localhost" http://localhost/ >/dev/null && echo "  ✓ PWA running" || echo "  ✗ PWA not responding"
+        echo ""
+        echo "Database:"
+        docker exec whats-for-supper-postgres pg_isready -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} 2>/dev/null && echo "  ✓ Database running" || echo "  ✗ Database not responding"
+
+  env:
+    desc: "Show environment configuration"
+    cmds:
+      - |
+        echo "Environment Variables:"
+        echo ""
+        grep -E "^(POSTGRES|API|REDIS|GEMINI)" docker/.env 2>/dev/null || echo "  No service env vars in docker/.env"
+        echo ""
+        echo "Service Ports:"
+        echo "  API: {{.API_PORT}}"
+        echo "  PWA: {{.PWA_PORT}}"
+        echo "  DB:  {{.DB_PORT}}"
+
+  auth:token:
+    desc: "Generate a valid h_access token for a given secret (Usage: task auth:token -- [secret])"
+    cmds:
+      - node scripts/generate-auth-token.mjs "{{.CLI_ARGS}}" token
+
+  auth:cookie:
+    desc: "Generate a document.cookie string for browser injection (Usage: task auth:cookie -- [secret])"
+    cmds:
+      - node scripts/generate-auth-token.mjs "{{.CLI_ARGS}}" cookie

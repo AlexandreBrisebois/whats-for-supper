@@ -29,6 +29,18 @@ shared state reconciliation, persistence and failure recovery where affected.
 Use established patterns as evidence of a simpler option, not as unquestionable
 design authority. Explain why a proposed simpler approach preserves required behavior.
 
+Check multi-agent boundary hygiene on touched files: flag "accretion slop" where
+a change worsens an overloaded shared file instead of using a clean seam—such as
+adding `= null` optional service parameters to bypass constructor/test pressure,
+injecting `RecipeDbContext` directly into a controller when a service owns the
+rule, bolting unrelated journey modes onto an overloaded shared dialog/overlay,
+or appending new feature suites to multi-thousand-line catch-all test files
+instead of a focused slice test. Nearby god-classes or constructor workarounds
+are debt, not patterns to imitate. Do not require refactoring pre-existing
+unrelated code, but charge the diff when its new behavior compounds shared-file
+contention or unnecessarily widens `task verify:plan` / E2E impact scope to the
+full suite.
+
 Necessary complexity is not slop. Diff size, commit count and stylistic preference
 are not evidence. Do not charge the change for existing nearby problems or inflate
 a rating because of several minor issues. Consolidate symptoms with one cause.

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { HostingMenuRevealCard } from './HostingMenuRevealCard';
 import type { HostingGuestMenu } from '@/lib/api/hosting-guest';
@@ -42,6 +42,34 @@ const MULTI_DISH_MENU: HostingGuestMenu = {
 };
 
 describe('HostingMenuRevealCard', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', '');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('prefixes guest hero URLs when NEXT_PUBLIC_API_BASE_URL is configured', () => {
+    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'http://127.0.0.1:5001');
+    render(
+      <HostingMenuRevealCard
+        menu={MENU}
+        occasionTitle="Grandma's Birthday"
+        supperDate="2026-12-19"
+        dateChanged={false}
+        dietaryRestrictions={null}
+        locale="en"
+        onSaveDietaryRestrictions={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    const img = screen.getByRole('img', { name: 'Homemade Lasagna' });
+    expect(img).toHaveAttribute(
+      'src',
+      'http://127.0.0.1:5001/api/recipes/11111111-1111-4111-8111-111111111111/hero'
+    );
+  });
   it('renders photo-led Menu Reveal with badge on photo, headline dish only, date, and ingredients disclosure', () => {
     render(
       <HostingMenuRevealCard

@@ -31,8 +31,8 @@ async function actionWire(repoRoot, kind, input) {
     const module = { exports: {} }; cache.set(filename, module);
     const code = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     const requireActual = name => {
-      if (name === './api-client' || name === '@/lib/api/api-client') return { apiClient: client, requestAdapter: adapter };
-      if (name === './demo-session') return { demoFetch: memoryFetch };
+      if (name === './api-client' || name === '../api-client' || name === '@/lib/api/api-client') return { apiClient: client, requestAdapter: adapter };
+      if (name === './demo-session' || name === '../demo-session' || name === '@/lib/api/demo-session') return { demoFetch: memoryFetch };
       if (name.startsWith('@/store/')) return new Proxy({}, { get: () => store });
       if (name === '@/locales') return { t: (_key, fallback) => fallback };
       if (name === '@/lib/identity/cookie') return { getFamilyMemberIdCookie: () => input.memberId };

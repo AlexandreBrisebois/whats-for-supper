@@ -1,5 +1,7 @@
 import enCommon from '@/locales/en/common.json';
+import enGrocery from '@/locales/en/grocery.json';
 import frCommon from '@/locales/fr/common.json';
+import frGrocery from '@/locales/fr/grocery.json';
 import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
 import { mealPlan } from '@/lib/planner/supperPlan';
 /**
@@ -130,7 +132,8 @@ vi.mock('framer-motion', () => ({
 
 vi.mock('@/locales', () => {
   const resolveLocaleKey = (key: string) => {
-    const dict: unknown = mockLocale.value === 'fr' ? frCommon : enCommon;
+    const dict: unknown =
+      mockLocale.value === 'fr' ? { ...frCommon, ...frGrocery } : { ...enCommon, ...enGrocery };
     const hit = key
       .split('.')
       .reduce<unknown>(

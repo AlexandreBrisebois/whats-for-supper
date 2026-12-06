@@ -85,3 +85,27 @@ class CalendarContractDiscoveryTests(unittest.TestCase):
                 ]:
                     source.write_text(changed)
                     self.assertEqual(api.get_mock_endpoints(spec), [])
+
+    def test_mock_discovery_and_drift_scan_modular_mock_api_directory(self):
+        api = module('api_tools')
+        drift_mocks = module('drift_mocks')
+        with tempfile.TemporaryDirectory() as folder:
+            routes_dir = Path(folder) / 'pwa/e2e/mock-api/routes'
+            routes_dir.mkdir(parents=True)
+            (Path(folder) / 'pwa/e2e/mock-api.ts').write_text(
+                "export { setupCommonRoutes } from './mock-api/context';\n"
+            )
+            bad_route = routes_dir / 'family.ts'
+            bad_route.write_text(
+                "page.route('**/api/family/*', handler);\n"
+                "const bad = { id: 'member-1' };\n"
+            )
+            spec = {'paths': {'/api/family/{id}': {'get': {}}}}
+            with mock.patch.object(api, 'ROOT', folder):
+                endpoints = api.get_mock_endpoints(spec)
+            self.assertEqual({(e['method'], e['path']) for e in endpoints}, {('GET', '/api/family/{id}')})
+
+            with mock.patch.object(drift_mocks, 'E2E_DIR', str(Path(folder) / 'pwa/e2e')):
+                with self.assertRaises(SystemExit) as ctx:
+                    drift_mocks.main()
+                self.assertEqual(ctx.exception.code, 1)

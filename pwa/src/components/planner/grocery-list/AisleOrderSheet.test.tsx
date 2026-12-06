@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import enCommon from '@/locales/en/common.json';
+import enGrocery from '@/locales/en/grocery.json';
 import frCommon from '@/locales/fr/common.json';
+import frGrocery from '@/locales/fr/grocery.json';
 import { DEFAULT_AISLE_ORDER } from '@/lib/grocery/aisleOrder';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
 
@@ -18,7 +20,8 @@ vi.mock('@/lib/api/aisle-order', () => ({
 
 vi.mock('@/locales', () => {
   const resolveLocaleKey = (key: string) => {
-    const dict: unknown = mocks.locale.value === 'fr' ? frCommon : enCommon;
+    const dict: unknown =
+      mocks.locale.value === 'fr' ? { ...frCommon, ...frGrocery } : { ...enCommon, ...enGrocery };
     const hit = key
       .split('.')
       .reduce<unknown>(

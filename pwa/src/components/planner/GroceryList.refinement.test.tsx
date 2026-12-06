@@ -1,5 +1,5 @@
-import enCommon from '@/locales/en/common.json';
-import frCommon from '@/locales/fr/common.json';
+import enGrocery from '@/locales/en/grocery.json';
+import frGrocery from '@/locales/fr/grocery.json';
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
 import { mealPlan } from '@/lib/planner/supperPlan';
@@ -122,7 +122,7 @@ vi.mock('@/locales', () => ({
     Object.entries(vars).reduce(
       (result, [name, value]) => result.replace(`{{${name}}}`, String(value)),
       key === 'grocery.knownSubtotal'
-        ? (mockLocale.value === 'fr' ? frCommon : enCommon).grocery.knownSubtotal
+        ? (mockLocale.value === 'fr' ? frGrocery : enGrocery).grocery.knownSubtotal
         : fallback
     ),
 }));

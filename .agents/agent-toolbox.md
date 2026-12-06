@@ -9,8 +9,9 @@ A registry of custom scripts and tools designed to optimize agent efficiency.
 | `api_tools.py`    | Multi-purpose tool for API Discovery and Parity Reconciliation.           | `task agent:api` or `task agent:reconcile`   |
 | `slice.py`        | Vertical Slice Viewer for full-stack route context.                       | `task agent:slice -- /api/route`             |
 | `drift.py`        | Live endpoint comparison and static DTO property/requiredness checks.     | `task agent:drift`                           |
-| `test_ops.py`     | Explainable, cache-aware impact runner with untracked-file coverage.      | `task agent:test:impact`                     |
-| `kiota_client.py` | Runtime-safe Kiota generation and drift checking with a one-shot timeout. | `task gen:client` or `task gen:client:check` |
+| `test_ops.py`         | Explainable, cache-aware impact runner with untracked-file coverage.           | `task agent:test:impact`                     |
+| `modularity_audit.py` | Read-only SRP, partial-class, and multi-agent contention hotspot ranker.       | `task agent:modularity`                      |
+| `kiota_client.py`     | Runtime-safe Kiota generation and drift checking with a one-shot timeout.      | `task gen:client` or `task gen:client:check` |
 
 ---
 
@@ -96,3 +97,9 @@ progression; these commands provide repository utilities within that workflow. S
 logic-heavy, mock-heavy and selector heuristics. Findings are advisory; preserve
 semantic accessibility assertions and do not expand the selected task into cleanup.
 Static navigation/parity does not prove live services or database behavior.
+
+### modularity_audit.py
+
+- **Source**: [scripts/agent/modularity_audit.py](file:///Users/alex/Code/whats-for-supper/scripts/agent/modularity_audit.py)
+- **Problem Solved**: Raw line counts mislead refactoring priorities while disguised C# `partial class` clusters, `= null` optional constructor defaults, and high-churn shared files serialize parallel agent teams.
+- **Usage**: `task agent:modularity` (supports `-- --area <keyword>`, `-- --paths <file...>`, `-- --include-tests`, and `-- --format json`). Read-only and advisory; pair with `.agents/prompts/modularity-review.md` and `task verify:plan -- <path>`.
