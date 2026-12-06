@@ -8,7 +8,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { t } from '@/locales';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useWeekStore } from '@/store/weekStore';
-import type { SupperDish } from '@/lib/planner/supperPlan';
+import { planDishes, type SupperDish } from '@/lib/planner/supperPlan';
 import { CooksModeAllStepsView } from './cooks-mode/CooksModeAllStepsView';
 import {
   CooksModeContextBanners,
@@ -76,7 +76,7 @@ export function CooksMode({
           d.date === ingredientContext.supperDate &&
           d.occurrenceId === ingredientContext.occurrenceId
       );
-    return match?.plan?.kind === 'meal' ? match.plan.dishes : null;
+    return planDishes(match?.plan);
   };
   const [, setWeekStoreTick] = useState(0);
   useEffect(() => {

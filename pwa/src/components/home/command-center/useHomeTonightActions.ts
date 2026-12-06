@@ -8,7 +8,12 @@ import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useFamilyStore } from '@/store/familyStore';
 import { useGotoStore } from '@/store/gotoStore';
 import { selectTodayState, useTodayPlan, useWeekStore, type WeekState } from '@/store/weekStore';
-import { headlineDish, notCookingPlan, type SupperPlan } from '@/lib/planner/supperPlan';
+import {
+  headlineDish,
+  notCookingPlan,
+  planDishes,
+  type SupperPlan,
+} from '@/lib/planner/supperPlan';
 import type { GoToItem, ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import type { TakeOutSaveError } from './types';
 
@@ -123,7 +128,7 @@ export function useHomeTonightActions({
 
   const handleCookMode = (targetRecipeId?: string) => {
     const saved = selectTodayState(useWeekStore.getState());
-    const dishes = saved.plan.kind === 'meal' ? saved.plan.dishes : [];
+    const dishes = planDishes(saved.plan) ?? [];
     const targetDish =
       (targetRecipeId ? dishes.find((d) => d.recipe.id === targetRecipeId) : undefined) ??
       dishes.find((d) => !d.preparation) ??

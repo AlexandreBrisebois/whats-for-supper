@@ -250,6 +250,13 @@ export function planToLegacyNonCooking(plan?: SupperPlan | null): NonCookingPlan
   return null;
 }
 
+export function planDishes(plan?: SupperPlan | null): SupperDish[] | null {
+  if (!plan) return null;
+  if (plan.kind === 'meal') return plan.dishes;
+  if (plan.kind === 'hosting' && plan.status === 'chosen') return plan.dishes ?? [];
+  return null;
+}
+
 /**
  * Returns the headline (first) dish of any dish-bearing SupperPlan, or null otherwise.
  * This is the single place in the PWA allowed to index `dishes[0]`.

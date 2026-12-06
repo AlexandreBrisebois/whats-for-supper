@@ -103,6 +103,34 @@ const seedSupper = (dishes: SupperDish[]) => {
   });
 };
 
+const seedHostingSupper = (dishes: SupperDish[]) => {
+  useWeekStore.setState({
+    schedule: [
+      {
+        day: 'Saturday',
+        date: SUPPER_DATE,
+        plan: {
+          kind: 'hosting',
+          occasionId: 'occ-1',
+          title: 'Dinner Party',
+          status: 'chosen',
+          canShare: true,
+          votedCount: 2,
+          voterCount: 2,
+          headcount: 4,
+          dishes,
+        },
+        recipe: dishes[0]?.recipe ?? null,
+        status: 0,
+        occurrenceId: OCC_ID,
+        preparation: null,
+        nonCooking: null,
+      } as any,
+    ],
+    markCooked: mockMarkCooked,
+  });
+};
+
 describe('CooksMode multi-dish cooking', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -338,5 +366,41 @@ describe('CooksMode multi-dish cooking', () => {
     fireEvent.keyDown(sheet, { key: 'Escape' });
     expect(screen.queryByTestId('cooks-mode-dishes-sheet')).not.toBeInTheDocument();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('switches dishes and offers remaining dishes on a chosen multi-dish hosting plan', async () => {
+    seedHostingSupper(threeDishes);
+    mockPrepareSupper.mockResolvedValue({
+      supperDate: SUPPER_DATE,
+      occurrenceId: OCC_ID,
+      recipeId: CAESAR_ID,
+      preparedAtUtc: '2026-10-17T20:00:00Z',
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: LASAGNA_ID, name: 'Homemade Lasagna', image: '' }}
+        ingredientContext={{ context: 'assigned', supperDate: SUPPER_DATE, occurrenceId: OCC_ID }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const dishesBtn = await screen.findByTestId('cooks-mode-dishes-btn');
+    expect(dishesBtn).toHaveTextContent('Dishes · 3');
+    fireEvent.click(dishesBtn);
+
+    expect(screen.getByTestId('cooks-mode-dishes-sheet')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(`cooks-mode-dish-option-${CAESAR_ID}`));
+
+    await screen.findByText('1 head romaine');
+    expect(screen.getByTestId('cooks-mode-recipe-name')).toHaveTextContent('Caesar Salad');
+
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+
+    const postDishSheet = await screen.findByTestId('cooks-mode-post-dish-sheet');
+    expect(postDishSheet).toHaveTextContent('Homemade Lasagna');
+    expect(postDishSheet).not.toHaveTextContent('Tiramisu');
   });
 });
