@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import {
+  ArrowRightLeft,
   ShoppingBag,
   Sparkles,
   Users,
@@ -30,6 +31,7 @@ interface TonightPivotCardProps {
   onConfirmGoto: () => void;
   onDiscover: () => void;
   onOrderIn: () => void;
+  onChangePlan?: () => void;
   plan?: SupperPlan | null;
 }
 
@@ -43,10 +45,12 @@ export function TonightPivotCard({
   onConfirmGoto,
   onDiscover,
   onOrderIn,
+  onChangePlan,
   plan,
 }: TonightPivotCardProps) {
   if (plan?.kind === 'hosting' && plan.status === 'open') {
     const overviewHref = `/planner?hostingOccasion=${encodeURIComponent(plan.occasionId)}&hostingSheet=overview`;
+    const needsDishes = !plan.canShare;
     return (
       <div
         className="relative w-full min-w-0 [overflow-wrap:anywhere]"
@@ -77,15 +81,23 @@ export function TonightPivotCard({
             <h3 className="font-heading text-3xl font-black leading-tight text-ink-body">
               {displayHostingTitle(plan.title)}
             </h3>
-            <p className="text-sm font-semibold text-sunlight-ink">
-              {tWithVars(
-                'hostingHost.tonightVotingOpen',
-                'Voting open · {{voted}}/{{voters}} voted',
-                {
-                  voted: plan.votedCount,
-                  voters: plan.voterCount,
-                }
-              )}
+            <p
+              className={
+                needsDishes
+                  ? 'text-sm font-semibold text-hearth-ink'
+                  : 'text-sm font-semibold text-sunlight-ink'
+              }
+            >
+              {needsDishes
+                ? t('hostingHost.cardNeedsDishes', 'Needs 2+ dishes')
+                : tWithVars(
+                    'hostingHost.tonightVotingOpen',
+                    'Voting open · {{voted}}/{{voters}} voted',
+                    {
+                      voted: plan.votedCount,
+                      voters: plan.voterCount,
+                    }
+                  )}
             </p>
           </div>
 
@@ -96,8 +108,23 @@ export function TonightPivotCard({
               className="flex min-h-14 items-center justify-center gap-2 rounded-[1.5rem] bg-hearth-fill px-4 py-3 text-base font-semibold leading-normal text-cream-100 transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
             >
               <Users size={18} aria-hidden="true" className="shrink-0" />
-              <span>{t('hostingHost.pickTonightMenu', "Pick tonight's menu")}</span>
+              <span>
+                {needsDishes
+                  ? t('hostingHost.finishSettingUpMenu', 'Finish setting up menu')
+                  : t('hostingHost.pickTonightMenu', "Pick tonight's menu")}
+              </span>
             </Link>
+            {onChangePlan && (
+              <button
+                type="button"
+                onClick={onChangePlan}
+                data-testid="skip-tonight-btn"
+                className="flex min-h-14 items-center justify-center gap-1.5 rounded-[1.5rem] border border-hearth-line bg-white px-4 py-3 text-base font-semibold leading-normal text-hearth-ink transition-colors hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+              >
+                <ArrowRightLeft size={16} aria-hidden="true" className="shrink-0" />
+                <span>{t('home.changePlan', 'Change plan')}</span>
+              </button>
+            )}
           </div>
         </TonightCardBase>
       </div>

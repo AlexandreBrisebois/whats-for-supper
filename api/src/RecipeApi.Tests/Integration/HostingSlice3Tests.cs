@@ -1255,4 +1255,89 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Equal(lasagna.Id, dishesAfterDelete[0].GetProperty("recipeId").GetGuid());
         Assert.Equal(tart.Id, dishesAfterDelete[1].GetProperty("recipeId").GetGuid());
     }
+
+    [Fact]
+    public async Task ChosenHosting_SideDishUpsertAndRemove_IncrementVersionAndEmitHostingUpdated()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        Recipe lasagna, chicken, caesar;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            (lasagna, chicken, _, caesar, _) = await SeedRecipesAsync(db);
+        }
+
+        using var hostClient = factory.CreateAuthenticatedClient();
+        var saturday = Today.AddDays(5);
+        var (occasionId, _) = await CreateOccasionAsync(hostClient, saturday, "Side SSE Sync");
+
+        await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = lasagna.Id, mutationId = Guid.NewGuid() });
+        await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = chicken.Id, mutationId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
+        {
+            recipeId = lasagna.Id,
+            expectedStatus = "open",
+            mutationId = Guid.NewGuid(),
+        })).StatusCode);
+
+        var sched = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
+        var occEntryId = sched.GetProperty("days").EnumerateArray()
+            .Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd"))
+            .GetProperty("occurrenceId").GetGuid();
+
+        int versionBefore;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            versionBefore = (await db.HostingOccasions.SingleAsync(h => h.Id == occasionId)).Version;
+        }
+
+        var sseManager = factory.Services.GetRequiredService<SseConnectionManager>();
+        var sseCtx = new DefaultHttpContext();
+        var sseBody = new MemoryStream();
+        sseCtx.Response.Body = sseBody;
+        var connId = sseManager.AddConnection(sseCtx.Response);
+
+        try
+        {
+            var upsertResp = await hostClient.PutAsJsonAsync(
+                $"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{caesar.Id}",
+                new { occurrenceId = occEntryId });
+            Assert.Equal(HttpStatusCode.OK, upsertResp.StatusCode);
+
+            int versionAfterUpsert;
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+                versionAfterUpsert = (await db.HostingOccasions.SingleAsync(h => h.Id == occasionId)).Version;
+            }
+            Assert.Equal(versionBefore + 1, versionAfterUpsert);
+
+            var upsertSse = Encoding.UTF8.GetString(sseBody.ToArray());
+            Assert.Contains("event: hosting_updated", upsertSse);
+            Assert.Contains($"\"occasionVersion\":{versionAfterUpsert}", upsertSse);
+
+            sseBody.SetLength(0);
+            var removeResp = await hostClient.DeleteAsync(
+                $"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{caesar.Id}?occurrenceId={occEntryId}");
+            Assert.Equal(HttpStatusCode.OK, removeResp.StatusCode);
+
+            int versionAfterRemove;
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+                versionAfterRemove = (await db.HostingOccasions.SingleAsync(h => h.Id == occasionId)).Version;
+            }
+            Assert.Equal(versionAfterUpsert + 1, versionAfterRemove);
+
+            var removeSse = Encoding.UTF8.GetString(sseBody.ToArray());
+            Assert.Contains("event: hosting_updated", removeSse);
+            Assert.Contains($"\"occasionVersion\":{versionAfterRemove}", removeSse);
+        }
+        finally
+        {
+            sseManager.RemoveConnection(connId);
+        }
+    }
 }

@@ -416,3 +416,34 @@ it('renders Open hosting today with title, voting count, and Pick tonight menu l
   expect(screen.queryByTestId('order-in-btn')).toBeNull();
   expect(screen.queryByTestId('discover-btn')).toBeNull();
 });
+
+it('renders Needs 2+ dishes, Finish setting up menu, and Change plan on Open hosting when !canShare', () => {
+  setLocale('en');
+  const onChangePlan = vi.fn();
+  render(
+    <TonightPivotCard
+      {...baseProps}
+      onChangePlan={onChangePlan}
+      gotoDescription={null}
+      gotoRecipeId={null}
+      hasCheckedActive
+      plan={{
+        kind: 'hosting',
+        occasionId: 'occ-today',
+        title: "Grandma's Birthday",
+        status: 'open',
+        canShare: false,
+        votedCount: 0,
+        voterCount: 5,
+        headcount: 5,
+      }}
+    />
+  );
+  expect(screen.getByText('Needs 2+ dishes')).toBeInTheDocument();
+  expect(screen.queryByText(/Voting open/)).toBeNull();
+  expect(screen.getByTestId('pick-tonight-menu-btn')).toHaveTextContent('Finish setting up menu');
+  const changePlanBtn = screen.getByTestId('skip-tonight-btn');
+  expect(changePlanBtn).toHaveTextContent('Change plan');
+  fireEvent.click(changePlanBtn);
+  expect(onChangePlan).toHaveBeenCalledOnce();
+});

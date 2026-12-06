@@ -125,6 +125,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
               onConfirmGoto={tonightActions.handleConfirmGoto}
               onDiscover={tonightActions.handleDiscover}
               onOrderIn={tonightActions.handleOrderIn}
+              onChangePlan={isHostingOpen ? recovery.handleSkipTrigger : undefined}
             />
           )}
 

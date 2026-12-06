@@ -148,6 +148,7 @@
     "tonightHostingBadge": "Hosting · {{title}}",
     "tonightVotingOpen": "Voting open · {{voted}}/{{voters}} voted",
     "pickTonightMenu": "Pick tonight's menu",
+    "finishSettingUpMenu": "Finish setting up menu",
     "findNewDate": "Find a new date",
     "findNewDateSubtitle": "Pick any upcoming day",
     "findNewDateDisplacedPrompt": "{{date}} has {{supper}}. What should happen to it?",

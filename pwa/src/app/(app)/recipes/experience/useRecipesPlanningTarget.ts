@@ -16,7 +16,7 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
-import { mealIncludesRecipe } from '@/components/recipes/addOrReplace';
+import { isMealFullyPrepared, mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useRecipesUrlPlanningContext } from './useRecipesUrlPlanningContext';
@@ -145,7 +145,8 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   const planningDayLabel = visibleTarget
     ? formatSupperPlanDate(visibleTarget.date)
     : urlPlanningDayLabel;
-  const targetCompleted = !targetChecking && visibleTarget?.status === 2;
+  const targetCompleted =
+    !targetChecking && Boolean(visibleTarget && isMealFullyPrepared(visibleTarget));
   const targetVoting = !targetChecking && visibleTarget?.status === 4;
   const targetReview = targetCompleted || targetVoting;
   const targetPlan = visibleTarget ? resolveDayPlan(visibleTarget) : null;

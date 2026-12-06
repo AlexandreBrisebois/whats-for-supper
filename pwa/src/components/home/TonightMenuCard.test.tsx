@@ -338,4 +338,77 @@ describe('Tonight captured dated ingredients', () => {
     expect(screen.getByTestId('skip-tonight-btn')).toBeVisible();
     expect(screen.getByTestId('tonight-ingredients-toggle')).toBeVisible();
   });
+
+  it('places headline ingredients toggle before secondary dishes and exposes per-dish ingredient disclosures without triggering onCookMode', async () => {
+    const onCookMode = vi.fn();
+    projectionMocks.read.mockImplementation(async (id: string) => {
+      if (id === 'side-1') {
+        return projected(1, {
+          targetServings: 4,
+          lines: [
+            {
+              originalText: '1 head romaine',
+              formattedQuantity: '1',
+              ingredientName: 'romaine',
+              unit: 'head',
+              scaledText: '1 head romaine',
+            },
+          ],
+        });
+      }
+      return projected(500, {
+        lines: [
+          {
+            originalText: '500 g pasta',
+            formattedQuantity: '500',
+            ingredientName: 'pasta',
+            unit: 'g',
+            scaledText: '500 g pasta',
+          },
+        ],
+      });
+    });
+
+    render(
+      <TonightMenuCard
+        {...recipe}
+        ingredientContext={assigned}
+        dishes={[
+          {
+            role: 'main',
+            recipe: { id: 'one', name: 'Garden supper', image: '' },
+          },
+          {
+            role: 'side',
+            recipe: { id: 'side-1', name: 'Caesar Salad', image: '' },
+          },
+        ]}
+        onCookMode={onCookMode}
+      />
+    );
+
+    const headlineToggle = screen.getByTestId('tonight-ingredients-toggle');
+    const otherDishesList = screen.getByTestId('tonight-other-dishes');
+    // Headline disclosure appears before secondary dishes in DOM order
+    expect(
+      Boolean(
+        headlineToggle.compareDocumentPosition(otherDishesList) & Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true);
+
+    // Secondary dish has its own View ingredients toggle that doesn't trigger onCookMode
+    const sideToggle = screen.getByTestId('tonight-dish-ingredients-toggle-side-1');
+    expect(sideToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(sideToggle);
+
+    expect(onCookMode).not.toHaveBeenCalled();
+    expect(sideToggle).toHaveAttribute('aria-expanded', 'true');
+    const sideList = await screen.findByTestId('tonight-dish-ingredients-list-side-1');
+    expect(sideList).toHaveTextContent('1 head romaine');
+    expect(projectionMocks.read).toHaveBeenCalledWith('side-1', assigned);
+
+    // Clicking the dish row still launches Cook Mode with that dish ID
+    fireEvent.click(screen.getByTestId('tonight-dish-row-side-1'));
+    expect(onCookMode).toHaveBeenCalledExactlyOnceWith('side-1');
+  });
 });

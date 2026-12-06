@@ -358,6 +358,7 @@
     "partlyPreparedDeferResetDesc": "Move all dishes as planned and clear prepared status",
     "partlyPreparedDeferPreserveTitle": "Keep prepared dishes",
     "partlyPreparedDeferPreserveDesc": "Keep prepared dishes marked prepared",
+    "dishesPreparedProgress": "{{prepared}} of {{total}} dishes prepared",
     "quickFindAction": "Suggestions",
     "quickFindDescription": "Browse up to 5 recipe suggestions",
     "viewDetails": "View details",

@@ -56,6 +56,7 @@ interface HomeCommandOverlaysProps {
   showRecovery: boolean;
   hostingContext?: {
     occasionId: string;
+    status?: 'open' | 'chosen';
     title: string;
     headlineDishName?: string | null;
     dishCount?: number;
@@ -73,6 +74,7 @@ interface HomeCommandOverlaysProps {
   } | null;
   hostingCancelState?: {
     occasionId: string;
+    status: 'open' | 'chosen';
     title: string;
     currentDate: string;
     headcount: number;
@@ -231,7 +233,7 @@ export function HomeCommandOverlays({
           overview={{
             id: hostingCancelState.occasionId,
             title: hostingCancelState.title,
-            status: 'chosen',
+            status: hostingCancelState.status,
             supperDate:
               hostingCancelState.currentDate as unknown as HostingOverviewDto['supperDate'],
             chosenRecipeId: hostingCancelState.chosenRecipe?.id ?? null,

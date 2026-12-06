@@ -212,6 +212,9 @@ public partial class ScheduleService
         var weekOffset = GetWeekOffset(monday, context);
         ScheduleDayDto result;
         var changed = false;
+        long revision = 0;
+        Guid? updatedHostingId = null;
+        int? updatedHostingVersion = null;
 
         await using (var transaction = await SupperServingsService.BeginAsync(_dbContext, ct))
         {
@@ -266,9 +269,15 @@ public partial class ScheduleService
 
             if (changed)
             {
+                if (hostingOccasion is not null)
+                {
+                    hostingOccasion = await BumpTrackedHostingVersionAsync(hostingOccasion, ct) ?? hostingOccasion;
+                    updatedHostingId = hostingOccasion.Id;
+                    updatedHostingVersion = hostingOccasion.Version;
+                }
                 await _dbContext.SaveChangesAsync(ct);
                 await EnlistSupperWeeksAsync([monday], ct);
-                await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
+                revision = await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
                 if (transaction is not null) await transaction.CommitAsync(ct);
             }
 
@@ -287,6 +296,13 @@ public partial class ScheduleService
         if (changed)
         {
             await RefreshCommittedWeekAsync(monday, context, excludeConnectionId);
+            await PublishHostingUpdatedSafeAsync(
+                updatedHostingId,
+                date,
+                monday,
+                revision,
+                updatedHostingVersion,
+                excludeConnectionId);
             try { await _publisher.PublishFillTheGapInvalidatedAsync(weekOffset, monday, excludeConnectionId); }
             catch (Exception ex) { _logger.LogWarning(ex, "Dish upsert committed; suggestion publication failed for {Week}", monday); }
         }
@@ -305,6 +321,9 @@ public partial class ScheduleService
         var monday = GetMonday(date);
         var weekOffset = GetWeekOffset(monday, context);
         ScheduleDayDto result;
+        HostingOccasion? updatedHosting = null;
+        long revision;
+        int? updatedHostingVersion = null;
 
         await using (var transaction = await SupperServingsService.BeginAsync(_dbContext, ct))
         {
@@ -347,16 +366,52 @@ public partial class ScheduleService
                 SupperDishes.RenumberRemaining(entry, headline);
             }
 
-            await _dbContext.SaveChangesAsync(ct);
-            await EnlistSupperWeeksAsync([monday], ct);
-            await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
-            if (transaction is not null) await transaction.CommitAsync(ct);
+            if (entry.Dishes.Count > 0 &&
+                entry.Dishes.All(d => d.PreparedAtUtc is not null) &&
+                entry.Status != CalendarEventStatus.Cooked)
+            {
+                var remainingHeadline = entry.Dishes
+                    .OrderBy(d => d.Position)
+                    .ThenBy(d => d.RecipeId)
+                    .First();
+                var headlineRecipe = remainingHeadline.Recipe;
+                var row = await _dbContext.SupperServings.AsNoTracking().SingleOrDefaultAsync(x => x.Date == date, ct);
+                var usual = (await SupperServingsService.ReadUsualAsync(_dbContext, ct)).Count;
+                var targetServings = SupperServingsService.Effective(row, usual, date, context.Today, entry);
+                var lines = headlineRecipe is not null
+                    ? SupperIngredientProjection.Read(headlineRecipe, targetServings)
+                    : [];
+
+                entry.Status = CalendarEventStatus.Cooked;
+                entry.PreparedAtUtc = entry.Dishes.Max(d => d.PreparedAtUtc);
+                entry.PreparedOn = entry.Dishes
+                    .Where(d => d.PreparedOn.HasValue)
+                    .Select(d => d.PreparedOn!.Value)
+                    .DefaultIfEmpty(context.Today)
+                    .Max();
+                entry.PreparedServings = targetServings;
+                entry.PreparedOriginalServings = headlineRecipe?.Servings;
+                entry.PreparationPlanToken = PreparationPlanToken(entry);
+                entry.PreparationServingVersion = headlineRecipe is not null
+                    ? SupperProjectionInputs.DatedVersion(headlineRecipe, date, "assigned", entry.Id, targetServings, lines)
+                    : null;
+            }
 
             if (hostingOccasion is not null)
             {
+                updatedHosting = await BumpTrackedHostingVersionAsync(hostingOccasion, ct) ?? hostingOccasion;
+                updatedHostingVersion = updatedHosting.Version;
+            }
+            await _dbContext.SaveChangesAsync(ct);
+            await EnlistSupperWeeksAsync([monday], ct);
+            revision = await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
+            if (transaction is not null) await transaction.CommitAsync(ct);
+
+            if (updatedHosting is not null)
+            {
                 var liveMembers = await _dbContext.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
                 var liveRecipeIds = await _dbContext.Recipes.AsNoTracking().Select(r => r.Id).ToHashSetAsync(ct);
-                result = BuildScheduleDayDto(date, entry, hostingOccasion, liveMembers, liveRecipeIds);
+                result = BuildScheduleDayDto(date, entry, updatedHosting, liveMembers, liveRecipeIds);
             }
             else
             {
@@ -365,10 +420,45 @@ public partial class ScheduleService
         }
 
         await RefreshCommittedWeekAsync(monday, context, excludeConnectionId);
+        await PublishHostingUpdatedSafeAsync(
+            updatedHosting?.Id,
+            date,
+            monday,
+            revision,
+            updatedHostingVersion,
+            excludeConnectionId);
         try { await _publisher.PublishFillTheGapInvalidatedAsync(weekOffset, monday, excludeConnectionId); }
         catch (Exception ex) { _logger.LogWarning(ex, "Dish removal committed; suggestion publication failed for {Week}", monday); }
 
         return result;
+    }
+
+    private async Task<HostingOccasion?> BumpTrackedHostingVersionAsync(HostingOccasion hostingOccasion, CancellationToken ct)
+    {
+        var tracked = await _dbContext.HostingOccasions.SingleOrDefaultAsync(h => h.Id == hostingOccasion.Id, ct);
+        if (tracked is null) return null;
+        tracked.Version += 1;
+        tracked.UpdatedAt = _clock.UtcNow;
+        return tracked;
+    }
+
+    private async Task PublishHostingUpdatedSafeAsync(
+        Guid? occasionId,
+        DateOnly date,
+        DateOnly weekStart,
+        long revision,
+        int? occasionVersion,
+        string? excludeConnectionId)
+    {
+        if (occasionId is not { } id || occasionVersion is not { } version) return;
+        try
+        {
+            await _publisher.PublishHostingUpdatedAsync(id, date, weekStart, revision, version, excludeConnectionId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Dish mutation committed; hosting_updated publication failed for {OccasionId}", id);
+        }
     }
 
     private Task<CalendarEvent?> LoadSupperForDishMutationAsync(DateOnly date, CancellationToken ct) =>

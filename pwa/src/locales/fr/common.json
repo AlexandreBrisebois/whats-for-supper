@@ -358,6 +358,7 @@
     "partlyPreparedDeferResetDesc": "Déplace tous les plats comme prévu et efface le statut préparé",
     "partlyPreparedDeferPreserveTitle": "Garder les plats préparés",
     "partlyPreparedDeferPreserveDesc": "Garde les plats préparés marqués comme préparés",
+    "dishesPreparedProgress": "{{prepared}} sur {{total}} plats préparés",
     "quickFindAction": "Suggestions",
     "quickFindDescription": "Parcourez jusqu’à 5 suggestions de recettes",
     "viewDetails": "Voir les détails",

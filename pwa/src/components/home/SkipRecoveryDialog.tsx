@@ -65,6 +65,7 @@ interface SkipRecoveryDialogProps {
   onCustomPlan?: (customLabel: string) => void;
   hosting?: {
     occasionId: string;
+    status?: 'open' | 'chosen';
     title: string;
     headlineDishName?: string | null;
     dishCount?: number;
@@ -366,6 +367,9 @@ function SkipRecoveryDialogContent({
             <SheetMealContext
               testId="recovery-meal-context"
               eyebrow={(() => {
+                if (hosting.status === 'open') {
+                  return t('hostingHost.wereHosting', "We're hosting");
+                }
                 const extraDishes = Math.max(0, (hosting.dishCount ?? 1) - 1);
                 const dishSummary = hosting.headlineDishName
                   ? extraDishes > 0
@@ -386,30 +390,32 @@ function SkipRecoveryDialogContent({
               subtitle={t('home.backupPlanSubtitle', 'Plans changed. What are we doing instead?')}
             />
 
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => onAction('hosting_add_dish')}
-              data-testid="recovery-action-hosting-add-dish"
-              className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-hearth-line bg-white px-3.5 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
-            >
-              <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-hearth-ink">
-                <Plus size={20} aria-hidden="true" />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
-                <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-                  {t('planner.addDish', 'Add a dish')}
-                </span>{' '}
-                <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-                  {t('planner.addDishSubtitle', 'Add a side, salad, dessert, or another dish')}
+            {hosting.status !== 'open' && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => onAction('hosting_add_dish')}
+                data-testid="recovery-action-hosting-add-dish"
+                className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-hearth-line bg-white px-3.5 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
+              >
+                <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-hearth-ink">
+                  <Plus size={20} aria-hidden="true" />
                 </span>
-              </span>
-              <ChevronRight
-                size={18}
-                aria-hidden="true"
-                className="shrink-0 text-icon-affordance"
-              />
-            </button>
+                <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
+                  <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                    {t('planner.addDish', 'Add a dish')}
+                  </span>{' '}
+                  <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                    {t('planner.addDishSubtitle', 'Add a side, salad, dessert, or another dish')}
+                  </span>
+                </span>
+                <ChevronRight
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-icon-affordance"
+                />
+              </button>
+            )}
 
             <button
               type="button"
@@ -439,33 +445,35 @@ function SkipRecoveryDialogContent({
               />
             </button>
 
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => onAction('hosting_cook_else')}
-              data-testid="recovery-action-hosting-cook-else"
-              className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-chrome-line bg-white px-3.5 py-2.5 text-left transition-colors hover:border-garden-line hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
-            >
-              <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-sage-50 text-garden-ink">
-                <UtensilsCrossed size={20} aria-hidden="true" />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
-                <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-                  {t('hostingHost.homeRecoveryCookElseTitle', 'Cook something else')}
-                </span>{' '}
-                <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-                  {t(
-                    'hostingHost.homeRecoveryCookElseSubtitle',
-                    'Pick a different main dish for tonight'
-                  )}
+            {hosting.status !== 'open' && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => onAction('hosting_cook_else')}
+                data-testid="recovery-action-hosting-cook-else"
+                className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-chrome-line bg-white px-3.5 py-2.5 text-left transition-colors hover:border-garden-line hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
+              >
+                <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-sage-50 text-garden-ink">
+                  <UtensilsCrossed size={20} aria-hidden="true" />
                 </span>
-              </span>
-              <ChevronRight
-                size={18}
-                aria-hidden="true"
-                className="shrink-0 text-icon-affordance"
-              />
-            </button>
+                <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
+                  <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                    {t('hostingHost.homeRecoveryCookElseTitle', 'Cook something else')}
+                  </span>{' '}
+                  <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                    {t(
+                      'hostingHost.homeRecoveryCookElseSubtitle',
+                      'Pick a different main dish for tonight'
+                    )}
+                  </span>
+                </span>
+                <ChevronRight
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-icon-affordance"
+                />
+              </button>
+            )}
 
             <button
               type="button"

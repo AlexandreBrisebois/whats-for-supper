@@ -323,15 +323,11 @@ public sealed class HostingSlice2PostgresTests(ITestOutputHelper output)
             {
                 var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 var plan = await db.WeeklyPlans.SingleAsync(p => p.WeekStartDate == Today);
-                Assert.Equal("updating", plan.ServingRefreshStatus);
+                Assert.Equal("current", plan.ServingRefreshStatus);
                 Assert.NotNull(plan.ServingRefreshWorkflowId);
                 Assert.Contains(await db.WorkflowTasks.ToListAsync(),
                     t => t.InstanceId == plan.ServingRefreshWorkflowId && t.ProcessorName == "RefreshSupperGroceries");
-
-                await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(Today, default);
-                db.ChangeTracker.Clear();
-                var refreshed = await db.WeeklyPlans.SingleAsync(p => p.WeekStartDate == Today);
-                Assert.Contains("300", refreshed.GroceryItems);
+                Assert.Contains("300", plan.GroceryItems);
             }
 
             // SupperServings marks Saturday non-editable and rejects PUT

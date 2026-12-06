@@ -40,6 +40,7 @@ export type RecoveryFlowState =
   | {
       kind: 'hosting_step1';
       occasionId: string;
+      status: 'open' | 'chosen';
       title: string;
       currentDate: string;
       currentRecipeId: string | null;
@@ -64,6 +65,7 @@ export type RecoveryFlowState =
   | {
       kind: 'hosting_cancel';
       occasionId: string;
+      status: 'open' | 'chosen';
       title: string;
       currentDate: string;
       headcount: number;

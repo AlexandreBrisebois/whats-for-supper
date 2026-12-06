@@ -148,6 +148,7 @@
     "tonightHostingBadge": "On reçoit · {{title}}",
     "tonightVotingOpen": "Vote ouvert · {{voted}}/{{voters}} ont voté",
     "pickTonightMenu": "Choisir le menu de ce soir",
+    "finishSettingUpMenu": "Terminer la préparation du menu",
     "findNewDate": "Trouver une autre date",
     "findNewDateSubtitle": "Choisissez un jour à venir",
     "findNewDateDisplacedPrompt": "{{date}} a déjà {{supper}}. Qu’en faire ?",

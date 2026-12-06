@@ -9,7 +9,12 @@ import { displayHostingTitle } from '@/lib/api/hosting';
 import { getImageUrl } from '@/lib/imageUtils';
 import { nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
 import { requestHostingOverview } from '@/lib/planner/plannerOverlay';
-import { headlineDish, planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
+import {
+  headlineDish,
+  planToLegacyNonCooking,
+  resolveDayPlan,
+  type SupperPlan,
+} from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
 import type { UILocalScheduleDay } from '@/store/weekStore';
@@ -24,6 +29,54 @@ interface PlannerDayMealBodyProps {
   onViewRecipe: (recipeId: string) => void;
   startRecipeDrag: (event: PointerEvent) => void;
   moveBySlot: (direction: -1 | 1) => void;
+}
+
+function CollapsedPreparationBadge({
+  day,
+  plan,
+  isPast,
+}: {
+  day: UILocalScheduleDay;
+  plan: SupperPlan;
+  isPast: boolean;
+}) {
+  if (isPast) return null;
+  if (day.preparation) {
+    return (
+      <div className="mt-0.5">
+        <PreparationStatus preparation={day.preparation} supperDate={day.date} variant="compact" />
+      </div>
+    );
+  }
+  const dishes =
+    plan.kind === 'meal'
+      ? plan.dishes
+      : plan.kind === 'hosting' && plan.status === 'chosen'
+        ? (plan.dishes ?? [])
+        : [];
+  const preparedCount = dishes.filter((dish) => Boolean(dish.preparation)).length;
+  if (preparedCount > 0 && preparedCount < dishes.length) {
+    return (
+      <span
+        data-testid="partial-preparation-status"
+        className="mt-0.5 inline-flex w-fit items-center whitespace-nowrap rounded-full border border-garden-line bg-sage-50 px-2 py-0.5 text-xs font-semibold text-garden-ink"
+      >
+        {tWithVars('planner.dishesPreparedProgress', '{{prepared}} of {{total}} dishes prepared', {
+          prepared: preparedCount,
+          total: dishes.length,
+        })}
+      </span>
+    );
+  }
+  const headlinePrep = headlineDish(plan)?.preparation;
+  if (headlinePrep) {
+    return (
+      <div className="mt-0.5">
+        <PreparationStatus preparation={headlinePrep} supperDate={day.date} variant="compact" />
+      </div>
+    );
+  }
+  return null;
 }
 
 export function PlannerDayMealBody({
@@ -43,6 +96,10 @@ export function PlannerDayMealBody({
   const isHostingChosen = isHosting && plan.status === 'chosen';
   const recipe =
     plan.kind === 'meal' || isHostingChosen ? (headlineDish(plan)?.recipe ?? null) : null;
+  const mealDishes =
+    plan.kind === 'meal' ? plan.dishes : isHostingChosen ? (plan.dishes ?? []) : [];
+  const hasPrepIndicator =
+    !isPast && (Boolean(day.preparation) || mealDishes.some((dish) => Boolean(dish.preparation)));
   const isNonCooking = plan.kind === 'notCooking' || plan.kind === 'mystery';
 
   return (
@@ -185,15 +242,7 @@ export function PlannerDayMealBody({
                 </h4>
                 {isHostingChosen ? (
                   <>
-                    {day.preparation && !isPast && (
-                      <div className="mt-0.5">
-                        <PreparationStatus
-                          preparation={day.preparation}
-                          supperDate={day.date}
-                          variant="compact"
-                        />
-                      </div>
-                    )}
+                    <CollapsedPreparationBadge day={day} plan={plan} isPast={isPast} />
                     <span
                       data-testid="hosting-chosen-subtitle"
                       className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-ink-muted"
@@ -202,14 +251,8 @@ export function PlannerDayMealBody({
                       <span className="truncate">{displayHostingTitle(plan.title)}</span>
                     </span>
                   </>
-                ) : day.preparation && !isPast ? (
-                  <div className="mt-0.5">
-                    <PreparationStatus
-                      preparation={day.preparation}
-                      supperDate={day.date}
-                      variant="compact"
-                    />
-                  </div>
+                ) : hasPrepIndicator ? (
+                  <CollapsedPreparationBadge day={day} plan={plan} isPast={isPast} />
                 ) : (
                   (() => {
                     const count = day._voteCount ?? recipe?.voteCount ?? null;

@@ -8,7 +8,12 @@ import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { formatSupperPlanDate, nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
-import { formatMealDishLine, formatWeekdayForSupper, mealAcceptsAddedDish } from './addOrReplace';
+import {
+  formatMealDishLine,
+  formatWeekdayForSupper,
+  isMealFullyPrepared,
+  mealAcceptsAddedDish,
+} from './addOrReplace';
 import { displayHostingTitle } from '@/lib/api/hosting';
 import { Button } from '@/components/ui/button';
 import { getLocale, t, tWithVars } from '@/locales';
@@ -168,7 +173,11 @@ export function PlanningDayChooser({
             const plan = resolveDayPlan(day);
             const dish = headlineDish(plan);
             const isPast = Boolean(current.today && day.date && day.date < current.today);
-            const isPrepared = day.status === 2 || Boolean(day.preparation);
+            const isPrepared = isMealFullyPrepared({
+              status: day.status ?? undefined,
+              preparation: day.preparation ?? null,
+              plan,
+            });
             const isVoting = day.status === 4;
             const isReadOnly = isPast || isPrepared || isVoting;
             const isHostingOpen = plan.kind === 'hosting' && plan.status === 'open';

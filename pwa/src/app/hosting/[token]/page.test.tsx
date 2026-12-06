@@ -1058,4 +1058,101 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     expect(screen.getByText("Grandma's Birthday · Sat, Dec 26")).toBeInTheDocument();
     expect(screen.getByTestId('hosting-date-changed-badge')).toHaveTextContent('Date changed');
   });
+
+  it('silently refreshes guest view on visibilitychange when idle and skips while vote mutations are pending', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      makeGuestViewResponse({
+        state: 'menuReveal',
+        menu: {
+          recipeId: '11111111-1111-4111-8111-111111111111',
+          title: 'Homemade Lasagna',
+          description: 'Layered pasta',
+          heroUrl: '/api/recipes/11111111-1111-4111-8111-111111111111/hero',
+          ingredientLines: ['Noodles'],
+          dishes: [
+            {
+              recipeId: '11111111-1111-4111-8111-111111111111',
+              role: 'main',
+              title: 'Homemade Lasagna',
+              heroUrl: '/api/recipes/11111111-1111-4111-8111-111111111111/hero',
+              ingredientLines: ['Noodles'],
+            },
+          ],
+        },
+      })
+    );
+
+    const { unmount } = await act(async () => render(<HostingGuestPage />));
+    expect(screen.queryByText('Caesar Salad')).not.toBeInTheDocument();
+
+    fetchSpy.mockResolvedValueOnce(
+      makeGuestViewResponse({
+        state: 'menuReveal',
+        menu: {
+          recipeId: '11111111-1111-4111-8111-111111111111',
+          title: 'Homemade Lasagna',
+          description: 'Layered pasta',
+          heroUrl: '/api/recipes/11111111-1111-4111-8111-111111111111/hero',
+          ingredientLines: ['Noodles'],
+          dishes: [
+            {
+              recipeId: '11111111-1111-4111-8111-111111111111',
+              role: 'main',
+              title: 'Homemade Lasagna',
+              heroUrl: '/api/recipes/11111111-1111-4111-8111-111111111111/hero',
+              ingredientLines: ['Noodles'],
+            },
+            {
+              recipeId: '33333333-3333-4333-8333-333333333333',
+              role: 'side',
+              title: 'Caesar Salad',
+              heroUrl: '/api/recipes/33333333-3333-4333-8333-333333333333/hero',
+              ingredientLines: ['Romaine'],
+            },
+          ],
+        },
+      })
+    );
+
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'visible',
+    });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(await screen.findByText('Caesar Salad')).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    unmount();
+
+    // Part 2: Pending vote mutation blocks visibility refresh
+    let resolveVote!: (res: Response) => void;
+    fetchSpy.mockReset();
+    fetchSpy.mockResolvedValueOnce(makeGuestViewResponse());
+    fetchSpy.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        resolveVote = resolve;
+      })
+    );
+
+    await act(async () => render(<HostingGuestPage />));
+    fireEvent.click(screen.getByRole('button', { name: 'Start voting' }));
+    act(() => {
+      fireEvent.click(screen.getByTestId('hosting-vote-like'));
+    });
+
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    // Only initial GET + in-flight vote POST — no visibility GET triggered
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    resolveVote(
+      new Response(JSON.stringify({ data: { accepted: true } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+  });
 });

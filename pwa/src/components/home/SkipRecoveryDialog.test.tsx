@@ -504,3 +504,35 @@ it('renders full Chosen hosting parity choices (Add a dish, Manage guests & vote
   expect(onAction).toHaveBeenNthCalledWith(4, 'hosting_find_date');
   expect(onAction).toHaveBeenNthCalledWith(5, 'hosting_cancel');
 });
+
+it('omits Add a dish and Cook something else for Open hosting in SkipRecoveryDialog', () => {
+  const onAction = vi.fn();
+  render(
+    <SkipRecoveryDialog
+      isOpen
+      step={1}
+      hosting={{
+        occasionId: 'occ-1',
+        status: 'open',
+        title: "Grandma's Birthday",
+      }}
+      onClose={vi.fn()}
+      onBack={vi.fn()}
+      onAction={onAction}
+    />
+  );
+
+  expect(screen.getByTestId('recovery-meal-context')).toHaveTextContent("We're hosting");
+  expect(screen.queryByTestId('recovery-action-hosting-add-dish')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-hosting-cook-else')).toBeNull();
+  expect(screen.getByTestId('recovery-action-hosting-manage')).toBeInTheDocument();
+  expect(screen.getByTestId('recovery-action-hosting-find-date')).toBeInTheDocument();
+  expect(screen.getByTestId('recovery-action-hosting-cancel')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-manage'));
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-find-date'));
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-cancel'));
+  expect(onAction).toHaveBeenNthCalledWith(1, 'hosting_manage');
+  expect(onAction).toHaveBeenNthCalledWith(2, 'hosting_find_date');
+  expect(onAction).toHaveBeenNthCalledWith(3, 'hosting_cancel');
+});

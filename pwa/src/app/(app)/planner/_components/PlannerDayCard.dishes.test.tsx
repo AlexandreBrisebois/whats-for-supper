@@ -697,4 +697,57 @@ describe('Planner multi-dish inline card and list', () => {
     // Footer Add a dish
     expect(within(satCard).getByTestId('add-dish-button')).toHaveTextContent('Add a dish');
   });
+
+  it('shows partial dish preparation progress on collapsed card for both meal and chosen hosting', () => {
+    const prep = {
+      preparedOn: DateOnly.parse('2026-05-06')!,
+      preparedAtUtc: new Date('2026-05-06T15:00:00Z'),
+    };
+    const schedule = makeDays({
+      3: {
+        occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE as any,
+        plan: {
+          kind: 'meal',
+          dishes: [
+            { role: 'main', recipe: lasagna, preparation: prep },
+            { role: 'side', recipe: caesar },
+          ],
+        },
+        recipe: lasagna,
+      },
+      5: {
+        occurrenceId: 'occ-hosting-partial' as any,
+        plan: {
+          kind: 'hosting',
+          occasionId: 'host-partial',
+          title: 'Saturday Dinner',
+          status: 'chosen',
+          canShare: true,
+          votedCount: 2,
+          voterCount: 2,
+          headcount: 4,
+          dishes: [
+            { role: 'main', recipe: chicken },
+            { role: 'dessert', recipe: tiramisu, preparation: prep },
+          ],
+        },
+        recipe: chicken,
+      },
+    });
+
+    renderWeekPanel(schedule, { today: '2026-05-07' });
+
+    const thuCard = screen.getByTestId('day-card-3');
+    expect(within(thuCard).getByTestId('partial-preparation-status')).toHaveTextContent(
+      '1 of 2 dishes prepared'
+    );
+
+    const satCard = screen.getByTestId('day-card-5');
+    expect(within(satCard).getByTestId('partial-preparation-status')).toHaveTextContent(
+      '1 of 2 dishes prepared'
+    );
+    expect(within(satCard).getByTestId('hosting-chosen-subtitle')).toHaveTextContent(
+      'Saturday Dinner'
+    );
+  });
 });

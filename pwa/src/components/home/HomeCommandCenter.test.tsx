@@ -112,6 +112,7 @@ vi.mock('@/components/home/TonightPivotCard', () => ({
     onOrderIn,
     onDiscover,
     onConfirmGoto,
+    onChangePlan,
     plan,
     hasCheckedActive,
     actionPending,
@@ -122,6 +123,7 @@ vi.mock('@/components/home/TonightPivotCard', () => ({
     onOrderIn: () => void;
     onDiscover: () => void;
     onConfirmGoto: () => void;
+    onChangePlan?: () => void;
   }) => (
     <div data-testid="tonight-pivot-card">
       <p data-testid="active-read-state">{hasCheckedActive ? 'settled' : 'pending'}</p>
@@ -132,6 +134,11 @@ vi.mock('@/components/home/TonightPivotCard', () => ({
             ? `${plan.title} ${plan.votedCount}/${plan.voterCount}`
             : ''}
       </p>
+      {plan?.kind === 'hosting' && plan.status === 'open' && onChangePlan && (
+        <button data-testid="skip-tonight-btn" onClick={onChangePlan}>
+          Change plan
+        </button>
+      )}
       <button data-testid="order-in-btn" disabled={actionPending} onClick={onOrderIn}>
         Take Out
       </button>
@@ -229,7 +236,7 @@ vi.mock('@/components/home/SkipRecoveryDialog', () => ({
     backupIntent,
   }: {
     step: 1 | 2;
-    hosting?: { occasionId: string; title: string } | null;
+    hosting?: { occasionId: string; status?: 'open' | 'chosen'; title: string } | null;
     onAction: (action: any) => void;
     onCustomPlan?: (label: string) => void;
     onClose: () => void;
@@ -273,24 +280,28 @@ vi.mock('@/components/home/SkipRecoveryDialog', () => ({
       </button>
       {hosting ? (
         <>
-          <button
-            data-testid="recovery-action-hosting-add-dish"
-            onClick={() => onAction('hosting_add_dish')}
-          >
-            Add a dish
-          </button>
+          {hosting.status !== 'open' && (
+            <button
+              data-testid="recovery-action-hosting-add-dish"
+              onClick={() => onAction('hosting_add_dish')}
+            >
+              Add a dish
+            </button>
+          )}
           <button
             data-testid="recovery-action-hosting-manage"
             onClick={() => onAction('hosting_manage')}
           >
             Manage guests & votes
           </button>
-          <button
-            data-testid="recovery-action-hosting-cook-else"
-            onClick={() => onAction('hosting_cook_else')}
-          >
-            Cook something else
-          </button>
+          {hosting.status !== 'open' && (
+            <button
+              data-testid="recovery-action-hosting-cook-else"
+              onClick={() => onAction('hosting_cook_else')}
+            >
+              Cook something else
+            </button>
+          )}
           <button
             data-testid="recovery-action-hosting-find-date"
             onClick={() => onAction('hosting_find_date')}
@@ -2022,6 +2033,42 @@ it('offers full Chosen hosting parity (Add a dish, Manage guests & votes, Cook s
     expect(mocks.cancelHostingOccasion).toHaveBeenCalledWith(
       'occ-today',
       expect.objectContaining({ expectedStatus: 'chosen', dishDisposition: 'keep' })
+    );
+    expect(mocks.sync).toHaveBeenCalled();
+  });
+});
+
+it('offers Open hosting Change plan on Home with manage, find-date, and open cancel', async () => {
+  mocks.todayStatus = 0;
+  mocks.plan = {
+    kind: 'hosting',
+    occasionId: 'occ-open-today',
+    title: "Grandma's Birthday",
+    status: 'open',
+    canShare: false,
+    votedCount: 0,
+    voterCount: 3,
+    headcount: 3,
+  };
+
+  render(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
+
+  fireEvent.click(screen.getByTestId('skip-tonight-btn'));
+  expect(await screen.findByTestId('recovery-action-hosting-manage')).toBeInTheDocument();
+  expect(screen.getByTestId('recovery-action-hosting-find-date')).toBeInTheDocument();
+  expect(screen.getByTestId('recovery-action-hosting-cancel')).toBeInTheDocument();
+  expect(screen.queryByTestId('recovery-action-hosting-add-dish')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-hosting-cook-else')).toBeNull();
+
+  mocks.sync.mockClear();
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-cancel'));
+  expect(await screen.findByTestId('hosting-cancel-dialog')).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId('hosting-cancel-confirm'));
+
+  await waitFor(() => {
+    expect(mocks.cancelHostingOccasion).toHaveBeenCalledWith(
+      'occ-open-today',
+      expect.objectContaining({ expectedStatus: 'open' })
     );
     expect(mocks.sync).toHaveBeenCalled();
   });

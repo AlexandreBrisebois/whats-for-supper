@@ -106,6 +106,7 @@ export default function HostingGuestPage() {
   const borrowedRetryResolveRef = useRef<(() => void) | null>(null);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlightVisibilityRefreshRef = useRef(false);
   const mountedRef = useRef(true);
 
   const guestClient = useMemo(() => createHostingGuestClient(), []);
@@ -251,6 +252,63 @@ export default function HostingGuestPage() {
       resolveBorrowed?.();
     };
   }, [applyLoadedView, guestClient, token]);
+
+  useEffect(() => {
+    if (loadState !== 'ready' || !token) return;
+
+    const refreshIfIdle = () => {
+      if (!mountedRef.current || inFlightVisibilityRefreshRef.current) return;
+      if (
+        voteQueueRef.current.length > 0 ||
+        processingRef.current ||
+        borrowedQueueRef.current.length > 0 ||
+        borrowedProcessingRef.current ||
+        borrowedTurn !== null
+      ) {
+        return;
+      }
+      inFlightVisibilityRefreshRef.current = true;
+      void guestClient
+        .getInvitation(token)
+        .then((loaded) => {
+          if (
+            !mountedRef.current ||
+            voteQueueRef.current.length > 0 ||
+            processingRef.current ||
+            borrowedQueueRef.current.length > 0 ||
+            borrowedProcessingRef.current ||
+            borrowedTurn !== null
+          ) {
+            return;
+          }
+          applyLoadedView(loaded);
+        })
+        .catch(() => {
+          // Transient background refresh failures leave the current guest view intact.
+        })
+        .finally(() => {
+          inFlightVisibilityRefreshRef.current = false;
+        });
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshIfIdle();
+      }
+    };
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        refreshIfIdle();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, [applyLoadedView, borrowedTurn, guestClient, loadState, token]);
 
   const flushVoteQueue = useCallback(async () => {
     if (processingRef.current || !mountedRef.current || !token) return;

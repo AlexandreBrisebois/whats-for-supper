@@ -70,10 +70,11 @@ export function useTonightRecoveryFlow({
         actionStatus.current = today.status;
         setRetryStart(null);
         setSearchError(null);
-        if (kind === 'step1' && today.plan.kind === 'hosting' && today.plan.status === 'chosen') {
+        if (kind === 'step1' && today.plan.kind === 'hosting') {
           setRecoveryFlow({
             kind: 'hosting_step1',
             occasionId: today.plan.occasionId,
+            status: today.plan.status,
             title: displayHostingTitle(today.plan.title),
             currentDate: context.today,
             currentRecipeId: capturedRecipe?.id ?? null,
@@ -203,6 +204,7 @@ export function useTonightRecoveryFlow({
           setRecoveryFlow({
             kind: 'hosting_cancel',
             occasionId: recoveryFlow.occasionId,
+            status: recoveryFlow.status,
             title: recoveryFlow.title,
             currentDate: recoveryFlow.currentDate,
             headcount: recoveryFlow.headcount,
@@ -495,6 +497,7 @@ export function useTonightRecoveryFlow({
     recoveryFlow.kind === 'hosting_step1'
       ? {
           occasionId: recoveryFlow.occasionId,
+          status: recoveryFlow.status,
           title: recoveryFlow.title,
           headlineDishName: recoveryFlow.headlineDishName,
           dishCount: recoveryFlow.dishes.length,
@@ -524,6 +527,7 @@ export function useTonightRecoveryFlow({
     recoveryFlow.kind === 'hosting_cancel'
       ? {
           occasionId: recoveryFlow.occasionId,
+          status: recoveryFlow.status,
           title: recoveryFlow.title,
           currentDate: recoveryFlow.currentDate,
           headcount: recoveryFlow.headcount,

@@ -15,7 +15,7 @@ export interface RecipeDetailToolbarProps {
   isSharingRecipe: boolean;
   isReindexing: boolean;
   reindexFeedback: 'queued' | 'error' | null;
-  moveError: boolean;
+  moveError: string | null;
   ingredientContext?: IngredientContext;
   projection?: IngredientProjection;
   previewTarget: PreviewPortions | null;
@@ -172,7 +172,7 @@ export function RecipeDetailToolbar({
           role="alert"
           className="mx-6 mt-4 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm font-medium text-hearth-ink"
         >
-          {t('recipes.moveToBinError', 'Could not move this recipe to the Recycle Bin. Try again.')}
+          {moveError}
         </p>
       )}
       {reindexFeedback === 'queued' && (
