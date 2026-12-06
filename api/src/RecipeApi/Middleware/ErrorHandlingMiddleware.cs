@@ -16,14 +16,15 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         }
         catch (Exception ex)
         {
+            var sanitizedMethod = (context.Request.Method ?? string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
             var maskedPath = HostingPathMasker.Mask(context.Request.Path);
             if (ex is KeyNotFoundException or ArgumentException or UnauthorizedAccessException)
             {
-                logger.LogWarning("Request error for {Method} {Path}: {Message}", context.Request.Method, maskedPath, ex.Message);
+                logger.LogWarning("Request error for {Method} {Path}: {Message}", sanitizedMethod, maskedPath, ex.Message);
             }
             else
             {
-                logger.LogError(ex, "Unhandled exception for {Method} {Path}", context.Request.Method, maskedPath);
+                logger.LogError(ex, "Unhandled exception for {Method} {Path}", sanitizedMethod, maskedPath);
             }
             await HandleExceptionAsync(context, ex);
         }
