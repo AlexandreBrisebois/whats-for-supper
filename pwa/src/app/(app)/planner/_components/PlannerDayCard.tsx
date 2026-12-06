@@ -361,7 +361,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                 moveBySlot={moveBySlot}
               />
               {isHostingOpen && !isPast && (
-                <div className="ml-1 flex items-center self-stretch">
+                <div className="-mr-2.5 flex items-center self-stretch">
                   <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />
                 </div>
               )}
@@ -396,7 +396,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                     />
                   </button>
                   {!isReadOnly && headlineDish(plan)?.recipe?.id && (
-                    <div className="ml-auto flex items-center border-l border-chrome-line px-1.5">
+                    <div className="ml-auto flex items-center border-l border-chrome-line pl-1.5 pr-1">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -410,9 +410,9 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                       >
                         <span
                           aria-hidden="true"
-                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
+                          className="flex h-8 w-8 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
                         >
-                          <ArrowRightLeft size={18} />
+                          <ArrowRightLeft size={16} />
                         </span>
                       </button>
                     </div>

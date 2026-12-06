@@ -342,7 +342,7 @@ public partial class RecoverySnapshotService
                 if (task.ProcessorName != "StartWorkflow") return false;
                 using var payload = JsonDocument.Parse(task.Payload ?? "{}");
                 if (!payload.RootElement.TryGetProperty("workflowId", out var target)
-                    || target.GetString() is not ("db-backup" or "search-reconciliation" or "dreaming")) return false;
+                    || target.GetString() is not ("db-backup" or "sync-to-disk" or "search-reconciliation" or "dreaming")) return false;
             }
             return true;
         }

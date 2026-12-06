@@ -269,7 +269,7 @@ export function PlannerDayMealBody({
         )}
       </div>
       {((isHostingOpen && !isPast) || (!isNonCooking && recipe?.id) || isDragSource) && (
-        <div className="ml-2 pl-2 border-l border-chrome-line flex items-center gap-2 self-stretch max-[360px]:self-end max-[360px]:border-l-0">
+        <div className="ml-1.5 -mr-2.5 pl-1 border-l border-chrome-line flex items-center self-stretch max-[360px]:mr-0 max-[360px]:self-end max-[360px]:border-l-0">
           {((isHostingOpen && !isPast) || (recipe?.id && !day._isPending)) && (
             <motion.button
               initial={{ opacity: 0, scale: 0.8 }}
@@ -286,9 +286,9 @@ export function PlannerDayMealBody({
             >
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
               >
-                <ArrowRightLeft size={18} />
+                <ArrowRightLeft size={16} />
               </span>
             </motion.button>
           )}

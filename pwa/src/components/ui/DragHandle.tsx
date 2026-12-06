@@ -109,7 +109,7 @@ export function DragHandle({
       data-testid={testId}
       data-grabbed={grabbed}
       className={cn(
-        'flex min-h-12 min-w-12 cursor-grab items-center justify-center rounded-2xl px-1 select-none group/handle active:cursor-grabbing',
+        'flex min-h-12 min-w-12 cursor-grab items-center justify-center rounded-2xl select-none group/handle active:cursor-grabbing',
         'touch-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body',
         className
       )}
@@ -127,7 +127,7 @@ export function DragHandle({
     >
       <span
         className={cn(
-          'pointer-events-none flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors',
+          'pointer-events-none flex h-9 w-6 shrink-0 items-center justify-center rounded-xl transition-colors',
           grabbed && 'border border-garden-line bg-sage-50'
         )}
         aria-hidden="true"

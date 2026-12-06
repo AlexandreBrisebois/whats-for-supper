@@ -644,9 +644,8 @@
   <rect x="752" y="3444" width="380" height="560" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <circle cx="1100" cy="3474" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <g transform="translate(1091,3465) scale(0.7500)" fill="none" stroke="#9B9085" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
-  <text x="770" y="3468" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">Grandma's Birthday · Sat, Dec 19</text>
-  <text x="770" y="3490" font-size="18" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Help pick the menu</text>
-  <text x="942" y="3528" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">1 of 3</text>
+  <text x="770" y="3474" font-size="15" font-weight="800" fill="#A44A37" text-anchor="start" class="heading">Grandma's Birthday · Sat, Dec 19</text>
+  <text x="1096" y="3528" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="end">1 of 3</text>
   <!-- Discovery-style card stack (copies DiscoveryCard: stackIndex scale 0.95, +12px) -->
   <rect x="803.4" y="3570" width="277.2" height="284" rx="34" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" opacity="0.45"/>
   <rect x="795.7" y="3558" width="292.6" height="284" rx="34" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" opacity="0.75"/>
@@ -784,8 +783,8 @@
   <text x="1166" y="4550" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Inline Add a late guest (name +</text>
   <text x="1166" y="4568" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  optional dietary restrictions;</text>
   <text x="1166" y="4586" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  link -&gt; Menu Reveal)</text>
-  <text x="1166" y="4606" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Change dish replaces headline</text>
-  <text x="1166" y="4624" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  and keeps sides &amp; Menu's in</text>
+  <text x="1166" y="4606" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Change dish picks from occasion</text>
+  <text x="1166" y="4624" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  shortlist; + Add a dish stays open</text>
   <text x="1166" y="4644" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Find a new date -&gt; §4B · Cancel</text>
   <text x="1166" y="4662" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  -&gt; §4C (keep or clear dishes)</text>
   <g transform="translate(0,68)">
@@ -910,8 +909,8 @@
   <text x="1166" y="5212" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  vertical list (48×48 arrows)</text>
   <text x="1166" y="5232" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Any non-past date except</text>
   <text x="1166" y="5250" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  another occasion's date</text>
-  <text x="1166" y="5270" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Meal/no-cook on target runs</text>
-  <text x="1166" y="5288" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  displaced-supper choices first</text>
+  <text x="1166" y="5270" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Meal target offers displaced</text>
+  <text x="1166" y="5288" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  choices; mystery/no-cook informs</text>
   <text x="1166" y="5308" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Moves votes, guests, dietary</text>
   <text x="1166" y="5326" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  notes, portions, dishes &amp; expiry</text>
   <text x="1166" y="5346" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Hosting days are anchored:</text>

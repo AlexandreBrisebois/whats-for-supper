@@ -154,10 +154,10 @@
   <text x="1166" y="1128" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Ingredients live in §2B and §4A</text>
   <text x="1166" y="1148" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Copies DiscoveryCard; never</text>
   <text x="1166" y="1166" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  imports or edits it</text>
-  <text x="1166" y="1186" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Top: position only (1 of 3)</text>
-  <text x="1166" y="1206" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Under ✕ / ♥: occasion · date in</text>
-  <text x="1166" y="1224" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  muted ink; 'Date changed' joins</text>
-  <text x="1166" y="1242" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  it when the date moved</text>
+  <text x="1166" y="1186" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Top strip: occasion · date + 1 of 3</text>
+  <text x="1166" y="1206" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Flex-1 card stack fills viewport;</text>
+  <text x="1166" y="1224" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  'Date changed' joins top strip</text>
+  <text x="1166" y="1242" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  when the date moved; ✕ / ♥ pinned</text>
   <text x="1166" y="1262" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, voting</text>
   <text x="40" y="1488" font-size="18" font-weight="700" fill="#28231F" text-anchor="start" class="heading">2. Wrap-Up, New Dishes &amp; Review</text>
   <rect x="40" y="1508" width="668" height="640" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
@@ -437,7 +437,6 @@
   <text x="96" y="4012" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Grandma's Birthday</text>
   <g transform="translate(96,4024) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
   <text x="117" y="4036" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 19</text>
-  <text x="96" y="4060" font-size="13" font-weight="600" fill="#4E6E52" text-anchor="start">See you at supper!</text>
   <line x1="96" y1="4074" x2="324" y2="4074" stroke="#E5DFD7" stroke-width="1"/>
   <text x="96" y="4100" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">View ingredients</text>
   <g transform="translate(208,4088) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
@@ -465,7 +464,6 @@
   <text x="437" y="4036" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 26</text>
   <rect x="524" y="4020" width="104" height="24" rx="12" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
   <text x="576" y="4036.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">Date changed</text>
-  <text x="416" y="4060" font-size="13" font-weight="600" fill="#4E6E52" text-anchor="start">See you at supper!</text>
   <line x1="416" y1="4074" x2="644" y2="4074" stroke="#E5DFD7" stroke-width="1"/>
   <text x="416" y="4100" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">View ingredients</text>
   <g transform="translate(528,4088) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
@@ -490,7 +488,6 @@
   <text x="736" y="4012" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Fête de Grand-maman</text>
   <g transform="translate(736,4024) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
   <text x="757" y="4036" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">sam. 19 déc.</text>
-  <text x="736" y="4060" font-size="13" font-weight="600" fill="#4E6E52" text-anchor="start">À bientôt au souper !</text>
   <line x1="736" y1="4074" x2="964" y2="4074" stroke="#E5DFD7" stroke-width="1"/>
   <text x="736" y="4100" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">Voir les ingrédients</text>
   <g transform="translate(868,4088) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></g>
@@ -509,8 +506,7 @@
   <text x="1036" y="3818" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Dietary restrictions stay editable until supper;</text>
   <text x="1036" y="3836" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  late guests see 'Add dietary restrictions' (middle)</text>
   <text x="1036" y="3856" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• 'Date changed' beside the new date (middle)</text>
-  <text x="1036" y="3876" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Le menu est prêt ! » · « Au menu : … ! » ·</text>
-  <text x="1036" y="3894" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  « À bientôt au souper ! »</text>
+  <text x="1036" y="3876" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• FR: « Le menu est prêt ! » · « Au menu : … ! »</text>
   <text x="1036" y="3914" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, Menu Reveal</text>
   <rect x="40" y="4268" width="668" height="640" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="60" y="4284" width="327" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
