@@ -466,4 +466,73 @@ describe('hosting-guest API client', () => {
       expect((err as HostingGuestApiError).code).toBe('DUPLICATE_GUEST_NAME');
     }
   });
+
+  it('maps multi-dish menuReveal dishes while falling back to headline when dishes array is omitted', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            state: 'menuReveal',
+            expiredReason: null,
+            occasion: {
+              title: "Grandma's Birthday",
+              supperDate: '2026-12-19',
+              dateChanged: false,
+            },
+            me: {
+              name: 'Grandma',
+              dietaryRestrictions: null,
+              hasVoted: true,
+              hasCompletedOnce: true,
+            },
+            dishes: [],
+            newDishIds: [],
+            otherGuests: [],
+            menu: {
+              recipeId: '11111111-1111-4111-8111-111111111111',
+              title: 'Homemade Lasagna',
+              description: 'Layered pasta',
+              heroUrl: '/api/recipes/11111111-1111-4111-8111-111111111111/hero',
+              ingredientLines: ['Noodles'],
+              dishes: [
+                {
+                  recipeId: '11111111-1111-4111-8111-111111111111',
+                  role: 'main',
+                  title: 'Homemade Lasagna',
+                  description: 'Layered pasta',
+                  heroUrl: '/api/recipes/11111111-1111-4111-8111-111111111111/hero',
+                  ingredientLines: ['Noodles'],
+                },
+                {
+                  recipeId: '22222222-2222-4222-8222-222222222222',
+                  role: 'side',
+                  title: 'Caesar Salad',
+                  description: null,
+                  heroUrl: '/api/recipes/22222222-2222-4222-8222-222222222222/hero',
+                  ingredientLines: ['Romaine lettuce', 'Parmesan cheese'],
+                },
+              ],
+            },
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+
+    const client = createHostingGuestClient({
+      fetchFn: fetchMock as unknown as typeof fetch,
+      baseUrl: 'https://guest.test',
+    });
+
+    const view = await client.getInvitation('t_guest_1');
+    expect(view.menu?.dishes).toHaveLength(2);
+    expect(view.menu?.dishes?.[1]).toEqual({
+      recipeId: '22222222-2222-4222-8222-222222222222',
+      role: 'side',
+      title: 'Caesar Salad',
+      description: null,
+      heroUrl: '/api/recipes/22222222-2222-4222-8222-222222222222/hero',
+      ingredientLines: ['Romaine lettuce', 'Parmesan cheese'],
+    });
+  });
 });

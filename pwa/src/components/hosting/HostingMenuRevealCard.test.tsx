@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { HostingMenuRevealCard } from './HostingMenuRevealCard';
 import type { HostingGuestMenu } from '@/lib/api/hosting-guest';
 
@@ -9,6 +9,36 @@ const MENU: HostingGuestMenu = {
   description: 'Layered pasta, slow-simmered ragu & ricotta',
   heroUrl: '/api/recipes/11111111-1111-4111-8111-111111111111/hero',
   ingredientLines: ['Wheat lasagna noodles, beef, tomato', 'Ricotta, mozzarella, parmesan'],
+};
+
+const MULTI_DISH_MENU: HostingGuestMenu = {
+  ...MENU,
+  dishes: [
+    {
+      recipeId: '11111111-1111-4111-8111-111111111111',
+      role: 'main',
+      title: 'Homemade Lasagna',
+      description: 'Layered pasta, slow-simmered ragu & ricotta',
+      heroUrl: '/api/recipes/11111111-1111-4111-8111-111111111111/hero',
+      ingredientLines: ['Wheat lasagna noodles, beef, tomato', 'Ricotta, mozzarella, parmesan'],
+    },
+    {
+      recipeId: '22222222-2222-4222-8222-222222222222',
+      role: 'side',
+      title: 'Caesar Salad',
+      description: null,
+      heroUrl: '/api/recipes/22222222-2222-4222-8222-222222222222/hero',
+      ingredientLines: ['Romaine lettuce', 'Anchovy & parmesan dressing'],
+    },
+    {
+      recipeId: '33333333-3333-4333-8333-333333333333',
+      role: 'dessert',
+      title: 'Tiramisu',
+      description: null,
+      heroUrl: '/api/recipes/33333333-3333-4333-8333-333333333333/hero',
+      ingredientLines: [],
+    },
+  ],
 };
 
 describe('HostingMenuRevealCard', () => {
@@ -36,6 +66,7 @@ describe('HostingMenuRevealCard', () => {
     expect(screen.queryByText('See you at supper!')).not.toBeInTheDocument();
     expect(screen.queryByText('Date changed')).not.toBeInTheDocument();
     expect(screen.queryByTestId('hosting-date-changed-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hosting-menu-reveal-other-dishes')).not.toBeInTheDocument();
 
     // No cook time / Ready in, no voting controls
     expect(screen.queryByText(/ready in/i)).not.toBeInTheDocument();
@@ -213,5 +244,76 @@ describe('HostingMenuRevealCard', () => {
       screen.getByRole('button', { name: 'Ajouter des restrictions alimentaires' })
     ).toBeInTheDocument();
     expect(screen.getByText('Seuls les hôtes voient ceci.')).toBeInTheDocument();
+  });
+
+  it('renders accompanying dishes in EN and FR with independent ingredient disclosures and thumbnail fallbacks', () => {
+    const { rerender } = render(
+      <HostingMenuRevealCard
+        menu={MULTI_DISH_MENU}
+        occasionTitle="Grandma's Birthday"
+        supperDate="2026-12-19"
+        dateChanged={false}
+        dietaryRestrictions={null}
+        locale="en"
+        onSaveDietaryRestrictions={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    const otherDishes = screen.getByTestId('hosting-menu-reveal-other-dishes');
+    expect(otherDishes).toHaveTextContent('Also on the menu');
+    expect(otherDishes).toHaveTextContent('Caesar Salad');
+    expect(otherDishes).toHaveTextContent('Tiramisu');
+    // Headline dish is shown once in the hero header, not repeated in Also on the menu
+    expect(otherDishes).not.toHaveTextContent('Homemade Lasagna');
+
+    // Thumbnail falls back cleanly on image error without removing the dish row
+    const saladThumb = otherDishes.querySelector('img');
+    expect(saladThumb).not.toBeNull();
+    fireEvent.error(saladThumb!);
+    expect(
+      within(otherDishes).getByTestId(
+        'hosting-menu-reveal-dish-fallback-22222222-2222-4222-8222-222222222222'
+      )
+    ).toBeInTheDocument();
+
+    // Accompanying dish disclosures work independently without expanding headline or sibling
+    const saladToggle = screen.getByTestId(
+      'hosting-menu-reveal-dish-ingredients-toggle-22222222-2222-4222-8222-222222222222'
+    );
+    const tiramisuToggle = screen.getByTestId(
+      'hosting-menu-reveal-dish-ingredients-toggle-33333333-3333-4333-8333-333333333333'
+    );
+    expect(saladToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(tiramisuToggle).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(saladToggle);
+    expect(saladToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(tiramisuToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Anchovy & parmesan dressing')).toBeInTheDocument();
+    expect(screen.queryByTestId('hosting-menu-reveal-ingredients-list')).not.toBeInTheDocument();
+
+    fireEvent.click(tiramisuToggle);
+    expect(tiramisuToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('No ingredients listed.')).toBeInTheDocument();
+
+    rerender(
+      <HostingMenuRevealCard
+        menu={MULTI_DISH_MENU}
+        occasionTitle="Fête de Grand-maman"
+        supperDate="2026-12-19"
+        dateChanged={false}
+        dietaryRestrictions={null}
+        locale="fr"
+        onSaveDietaryRestrictions={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+    expect(screen.getByTestId('hosting-menu-reveal-other-dishes')).toHaveTextContent(
+      'Aussi au menu'
+    );
+    expect(
+      screen.getByTestId(
+        'hosting-menu-reveal-dish-ingredients-toggle-22222222-2222-4222-8222-222222222222'
+      )
+    ).toHaveTextContent('Masquer les ingrédients');
   });
 });

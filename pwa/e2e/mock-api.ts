@@ -15,6 +15,8 @@ import type { CalendarContext } from '../src/lib/deployment-calendar';
 import {
   type HostingGuestDietaryResultDto,
   type HostingGuestDishDto,
+  type HostingGuestMenuDishDto,
+  type HostingGuestMenuDishDto_role,
   type HostingGuestViewDto,
   type HostingGuestVoteResultDto,
   type HostingHandoffGrantDto,
@@ -446,6 +448,7 @@ export async function setupCommonRoutes(
       title?: string;
       shortlist?: string[];
       chosenRecipeId?: string | null;
+      dishes?: string[];
       createdAt?: string;
       issueLinks?: boolean;
       participants?: Array<{
@@ -4763,6 +4766,7 @@ export async function setupCommonRoutes(
       title?: string;
       shortlist?: string[];
       chosenRecipeId?: string | null;
+      dishes?: string[];
       createdAt?: string;
       issueLinks?: boolean;
       participants?: Array<{
@@ -4808,7 +4812,17 @@ export async function setupCommonRoutes(
       });
       const seededStatus = seed.status ?? 'open';
       const seededChosenId =
-        seededStatus === 'chosen' ? (seed.chosenRecipeId ?? seed.shortlist?.[0] ?? null) : null;
+        seededStatus === 'chosen'
+          ? (seed.chosenRecipeId ?? seed.dishes?.[0] ?? seed.shortlist?.[0] ?? null)
+          : null;
+      const seededDishIds =
+        seededStatus === 'chosen'
+          ? seed.dishes && seed.dishes.length > 0
+            ? seed.dishes
+            : seededChosenId
+              ? [seededChosenId]
+              : []
+          : [];
       const occasion: MockHostingOccasion = {
         id,
         supperDate: seed.supperDate,
@@ -4822,7 +4836,7 @@ export async function setupCommonRoutes(
         participants,
         votes,
         chosenRecipeId: seededChosenId,
-        dishes: seededChosenId ? [buildHostingSupperDish(seededChosenId)] : [],
+        dishes: seededDishIds.map(buildHostingSupperDish),
         createdAt: seed.createdAt ?? FIXED_E2E_TIMESTAMP,
       };
       hostingOccasions.set(occasion.id, occasion);
@@ -7282,9 +7296,28 @@ export async function setupCommonRoutes(
         }));
 
       if (occasion.status === 'chosen') {
-        const chosenId =
-          occasion.dishes[0]?.recipe?.id ?? occasion.chosenRecipeId ?? live[0]?.recipeId ?? null;
-        const chosenRecipe = chosenId ? resolveHostingRecipe(chosenId) : null;
+        const rawDishes =
+          occasion.dishes.length > 0
+            ? occasion.dishes
+            : occasion.chosenRecipeId
+              ? [buildHostingSupperDish(occasion.chosenRecipeId)]
+              : live[0]?.recipeId
+                ? [buildHostingSupperDish(live[0].recipeId)]
+                : [];
+        const menuDishes: HostingGuestMenuDishDto[] = rawDishes
+          .filter((d) => d.recipe?.id && isKnownRecipe(String(d.recipe.id)))
+          .map((d) => {
+            const recipe = resolveHostingRecipe(String(d.recipe!.id));
+            return {
+              recipeId: recipe.recipeId as any,
+              role: (d.role ?? 'main') as HostingGuestMenuDishDto_role,
+              title: recipe.title,
+              description: recipe.description,
+              heroUrl: recipe.heroUrl,
+              ingredientLines: recipe.ingredientLines,
+            };
+          });
+        const headlineMenuDish = menuDishes[0] ?? null;
         const view: HostingGuestViewDto = {
           state: 'menuReveal',
           expiredReason: null,
@@ -7304,13 +7337,14 @@ export async function setupCommonRoutes(
           dishes: [],
           newDishIds: [],
           otherGuests,
-          menu: chosenRecipe
+          menu: headlineMenuDish
             ? {
-                recipeId: chosenRecipe.recipeId as any,
-                title: chosenRecipe.title,
-                description: chosenRecipe.description,
-                heroUrl: chosenRecipe.heroUrl,
-                ingredientLines: chosenRecipe.ingredientLines,
+                recipeId: headlineMenuDish.recipeId,
+                title: headlineMenuDish.title,
+                description: headlineMenuDish.description,
+                heroUrl: headlineMenuDish.heroUrl,
+                ingredientLines: headlineMenuDish.ingredientLines,
+                dishes: menuDishes,
               }
             : null,
         };

@@ -172,9 +172,24 @@
         name: { type: string }
         voted: { type: boolean }
 
+    HostingGuestMenuDishDto:
+      type: object
+      required: [recipeId, role, title, heroUrl, ingredientLines]
+      properties:
+        recipeId: { type: string, format: uuid }
+        role:
+          type: string
+          enum: [main, side, dessert, appetizer, beverage]
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        heroUrl: { type: string }
+        ingredientLines:
+          type: array
+          items: { type: string }
+
     HostingGuestMenuDto:
       type: object
-      required: [recipeId, title, heroUrl, ingredientLines]
+      required: [recipeId, title, heroUrl, ingredientLines, dishes]
       properties:
         recipeId: { type: string, format: uuid }
         title: { type: string }
@@ -183,6 +198,9 @@
         ingredientLines:
           type: array
           items: { type: string }
+        dishes:
+          type: array
+          items: { $ref: '#/components/schemas/HostingGuestMenuDishDto' }
 
     HostingGuestViewDto:
       type: object

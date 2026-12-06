@@ -88,6 +88,7 @@
     "menuReveal": {
       "badge": "Le menu est prêt !",
       "heading": "Au menu : {{title}} !",
+      "alsoOnMenu": "Aussi au menu",
       "addDietary": "Ajouter des restrictions alimentaires"
     },
     "expired": {

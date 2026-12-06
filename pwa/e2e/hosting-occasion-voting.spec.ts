@@ -857,7 +857,7 @@ test.describe('Hosting occasion voting — Slice 3 journeys', () => {
     const guestPage = await guestContext.newPage();
     await guestPage.emulateMedia({ reducedMotion: 'reduce' });
 
-    // 1. Menu Reveal
+    // 1. Multi-dish Menu Reveal
     await setupCommonRoutes(guestPage, undefined, {
       hostingOccasions: [
         {
@@ -867,6 +867,7 @@ test.describe('Hosting occasion voting — Slice 3 journeys', () => {
           title: "Grandma's Birthday",
           shortlist: [MOCK_IDS.RECIPE_LASAGNA, MOCK_IDS.RECIPE_CHICKEN],
           chosenRecipeId: MOCK_IDS.RECIPE_LASAGNA,
+          dishes: [MOCK_IDS.RECIPE_LASAGNA, MOCK_IDS.RECIPE_CHICKEN],
           issueLinks: true,
           participants: [
             {
@@ -887,6 +888,16 @@ test.describe('Hosting occasion voting — Slice 3 journeys', () => {
     );
     await guestPage.getByTestId('hosting-menu-reveal-ingredients-toggle').click();
     await expect(guestPage.getByTestId('hosting-menu-reveal-ingredients-list')).toBeVisible();
+
+    const otherDishes = guestPage.getByTestId('hosting-menu-reveal-other-dishes');
+    await expect(otherDishes).toContainText('Also on the menu');
+    await expect(otherDishes).toContainText('Grilled Thai Coconut Chicken Skewers');
+    await guestPage
+      .getByTestId(`hosting-menu-reveal-dish-ingredients-toggle-${MOCK_IDS.RECIPE_CHICKEN}`)
+      .click();
+    await expect(
+      guestPage.getByTestId(`hosting-menu-reveal-dish-ingredients-list-${MOCK_IDS.RECIPE_CHICKEN}`)
+    ).toBeVisible();
 
     await guestPage.getByTestId('hosting-menu-reveal-dietary-add').click();
     await guestPage.getByTestId('hosting-menu-reveal-dietary-field').fill('no dairy');

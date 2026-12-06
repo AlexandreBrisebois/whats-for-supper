@@ -512,12 +512,14 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Equal(3, dishIds.Count);
         Assert.Equal(tart.Id, dishIds[0]); // Tart stays headline!
 
-        // Guest menuReveal shows headline dish ONLY (Tart)
+        // Guest menuReveal shows headline dish (Tart) and ordered accompanying dishes
         using var guestClient = factory.CreateClient();
         var reveal = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
         Assert.Equal("menuReveal", reveal.GetProperty("state").GetString());
         Assert.Equal(tart.Id, reveal.GetProperty("menu").GetProperty("recipeId").GetGuid());
-        Assert.DoesNotContain("Caesar Salad", reveal.ToString(), StringComparison.Ordinal);
+        Assert.Equal(
+            dishIds,
+            reveal.GetProperty("menu").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipeId").GetGuid()).ToList());
 
         // DELETE headline -> 409; PUT headline: true -> 409
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.DeleteAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{tart.Id}?occurrenceId={occurrenceId}")).StatusCode);
@@ -550,9 +552,12 @@ public sealed class HostingSlice3Tests : IDisposable
         var satAfterSalmon = schedAfterSalmon.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd"));
         Assert.Equal([salmon.Id, lasagna.Id], satAfterSalmon.GetProperty("plan").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipe").GetProperty("id").GetGuid()).ToList());
 
-        // Guest menuReveal now shows Salmon
+        // Guest menuReveal now shows Salmon headline plus Lasagna side
         var revealUpdated = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
         Assert.Equal(salmon.Id, revealUpdated.GetProperty("menu").GetProperty("recipeId").GetGuid());
+        Assert.Equal(
+            [salmon.Id, lasagna.Id],
+            revealUpdated.GetProperty("menu").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipeId").GetGuid()).ToList());
 
         // Remove non-headline side Lasagna -> succeeds & stays kind: "hosting"
         var removeSide = await hostClient.DeleteAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{lasagna.Id}?occurrenceId={occurrenceId}");
@@ -1138,5 +1143,116 @@ public sealed class HostingSlice3Tests : IDisposable
 
         var schedAfterRemove = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
         Assert.Equal(200d, schedAfterRemove.GetProperty("groceryItems")[0].GetProperty("quantity").ExactScalar());
+    }
+
+    [Fact]
+    public async Task GuestMenuReveal_MultiDishChosenOccasion_ReturnsOrderedScrubbedDishesAndOmitsSoftDeletedSide()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        Recipe lasagna;
+        Recipe chicken;
+        Recipe caesar;
+        Recipe tart;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            (lasagna, chicken, tart, caesar, _) = await SeedRecipesAsync(db);
+            lasagna.TotalTime = "60 min";
+            lasagna.Rating = RecipeRating.Love;
+            lasagna.Notes = "Household secret note";
+            lasagna.RawMetadata = "{\"recipeInstructions\":[\"Bake at 375F\"]}";
+            await db.SaveChangesAsync();
+        }
+
+        using var hostClient = factory.CreateAuthenticatedClient();
+        var saturday = Today.AddDays(5);
+        var (occasionId, created) = await CreateOccasionAsync(
+            hostClient,
+            saturday,
+            "Multi-dish Birthday",
+            guests: [new { name = "Grandma" }]);
+
+        await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = lasagna.Id, mutationId = Guid.NewGuid() });
+        await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = chicken.Id, mutationId = Guid.NewGuid() });
+
+        var grandmaPid = created.GetProperty("participants").EnumerateArray()
+            .Single(p => p.GetProperty("kind").GetString() == "guest")
+            .GetProperty("id").GetGuid();
+        var grandmaToken = await IssueLinkAsync(hostClient, occasionId, grandmaPid);
+
+        Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
+        {
+            recipeId = lasagna.Id,
+            expectedStatus = "open",
+            mutationId = Guid.NewGuid(),
+        })).StatusCode);
+
+        var sched = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
+        var occEntryId = sched.GetProperty("days").EnumerateArray()
+            .Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd"))
+            .GetProperty("occurrenceId").GetGuid();
+
+        Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync(
+            $"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{caesar.Id}",
+            new { occurrenceId = occEntryId })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync(
+            $"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{tart.Id}",
+            new { occurrenceId = occEntryId })).StatusCode);
+
+        using var guestClient = factory.CreateClient();
+        var guestRes = await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}");
+        Assert.Equal(HttpStatusCode.OK, guestRes.StatusCode);
+        var guestView = await ReadDataAsync(guestRes);
+        Assert.Equal("menuReveal", guestView.GetProperty("state").GetString());
+
+        var menu = guestView.GetProperty("menu");
+        Assert.Equal(lasagna.Id, menu.GetProperty("recipeId").GetGuid());
+        Assert.Equal("Homemade Lasagna", menu.GetProperty("title").GetString());
+        Assert.Equal($"/api/recipes/{lasagna.Id}/hero", menu.GetProperty("heroUrl").GetString());
+        Assert.NotEmpty(menu.GetProperty("ingredientLines").EnumerateArray());
+
+        var dishes = menu.GetProperty("dishes").EnumerateArray().ToList();
+        Assert.Equal(3, dishes.Count);
+
+        Assert.Equal(lasagna.Id, dishes[0].GetProperty("recipeId").GetGuid());
+        Assert.Equal("main", dishes[0].GetProperty("role").GetString());
+        Assert.Equal("Homemade Lasagna", dishes[0].GetProperty("title").GetString());
+        Assert.Equal($"/api/recipes/{lasagna.Id}/hero", dishes[0].GetProperty("heroUrl").GetString());
+        Assert.Equal("1 pasta", dishes[0].GetProperty("ingredientLines")[0].GetString());
+        Assert.False(dishes[0].TryGetProperty("totalTime", out _));
+        Assert.False(dishes[0].TryGetProperty("rating", out _));
+        Assert.False(dishes[0].TryGetProperty("notes", out _));
+        Assert.False(dishes[0].TryGetProperty("instructions", out _));
+
+        Assert.Equal(caesar.Id, dishes[1].GetProperty("recipeId").GetGuid());
+        Assert.Equal("side", dishes[1].GetProperty("role").GetString());
+        Assert.Equal("Caesar Salad", dishes[1].GetProperty("title").GetString());
+        Assert.Equal("1 romaine", dishes[1].GetProperty("ingredientLines")[0].GetString());
+
+        Assert.Equal(tart.Id, dishes[2].GetProperty("recipeId").GetGuid());
+        Assert.Equal("dessert", dishes[2].GetProperty("role").GetString());
+        Assert.Equal("Lemon Berry Tart", dishes[2].GetProperty("title").GetString());
+        Assert.Equal("1 lemon", dishes[2].GetProperty("ingredientLines")[0].GetString());
+
+        // Soft-deleting the side in DB omits it cleanly without breaking Menu Reveal
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var sideEntity = await db.Recipes.SingleAsync(r => r.Id == caesar.Id);
+            sideEntity.DeletedAt = FixedUtc.AddHours(1);
+            await db.SaveChangesAsync();
+        }
+
+        var guestResAfterDelete = await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}");
+        Assert.Equal(HttpStatusCode.OK, guestResAfterDelete.StatusCode);
+        var dishesAfterDelete = (await ReadDataAsync(guestResAfterDelete))
+            .GetProperty("menu")
+            .GetProperty("dishes")
+            .EnumerateArray()
+            .ToList();
+        Assert.Equal(2, dishesAfterDelete.Count);
+        Assert.Equal(lasagna.Id, dishesAfterDelete[0].GetProperty("recipeId").GetGuid());
+        Assert.Equal(tart.Id, dishesAfterDelete[1].GetProperty("recipeId").GetGuid());
     }
 }

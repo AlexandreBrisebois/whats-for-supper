@@ -2695,21 +2695,36 @@ public sealed class HostingService(
             HostingGuestMenuDto? menu = null;
             if (occasion.ScheduleEntryId is { } entryId)
             {
-                var headlineDish = await db.SupperDishes.AsNoTracking()
+                var rawDishes = await db.SupperDishes.AsNoTracking()
                     .Include(d => d.Recipe)
                     .Where(d => d.OccurrenceId == entryId)
-                    .OrderBy(d => d.Position)
-                    .ThenBy(d => d.RecipeId)
-                    .FirstOrDefaultAsync(ct);
+                    .ToListAsync(ct);
 
-                if (headlineDish?.Recipe is { } recipe)
+                var menuDishes = SupperDishes.Order(rawDishes)
+                    .Where(d => d.Recipe is { DeletedAt: null })
+                    .Select(d =>
+                    {
+                        var recipe = d.Recipe!;
+                        return new HostingGuestMenuDishDto(
+                            recipe.Id,
+                            d.Role,
+                            recipe.Name ?? "Untitled",
+                            recipe.Description,
+                            $"/api/recipes/{recipe.Id}/hero",
+                            RecipeMapper.GetUnscaledIngredientLines(recipe));
+                    })
+                    .ToList();
+
+                if (menuDishes.Count > 0)
                 {
+                    var headline = menuDishes[0];
                     menu = new HostingGuestMenuDto(
-                        recipe.Id,
-                        recipe.Name ?? "Untitled",
-                        recipe.Description,
-                        $"/api/recipes/{recipe.Id}/hero",
-                        RecipeMapper.GetUnscaledIngredientLines(recipe));
+                        headline.RecipeId,
+                        headline.Title,
+                        headline.Description,
+                        headline.HeroUrl,
+                        headline.IngredientLines,
+                        menuDishes);
                 }
             }
 

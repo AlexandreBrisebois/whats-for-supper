@@ -3278,7 +3278,7 @@ describe('hosting occasion Slice 3 mock routes', () => {
       MOCK_IDS.RECIPE_CARBONARA,
     ]);
 
-    // Guest Menu Reveal shows ONLY the current headline dish (SPAGHETTI), never sides
+    // Guest Menu Reveal includes the headline dish and all accompanying dishes in order
     const menuReveal = await call(
       'GET',
       `http://localhost/api/hosting/guest/${alexLink.json.data.token}`,
@@ -3287,6 +3287,11 @@ describe('hosting occasion Slice 3 mock routes', () => {
     );
     expect(menuReveal.json.data.state).toBe('menuReveal');
     expect(menuReveal.json.data.menu?.recipeId).toBe(MOCK_IDS.RECIPE_SPAGHETTI);
+    expect(menuReveal.json.data.menu?.dishes.map((d: any) => d.recipeId)).toEqual([
+      MOCK_IDS.RECIPE_SPAGHETTI,
+      MOCK_IDS.RECIPE_LASAGNA,
+      MOCK_IDS.RECIPE_CARBONARA,
+    ]);
     expect(menuReveal.json.data.dishes).toEqual([]);
   });
 

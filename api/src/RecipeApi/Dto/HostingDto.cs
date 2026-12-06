@@ -103,12 +103,21 @@ public sealed record HostingGuestOtherGuestDto(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("voted")] bool Voted);
 
+public sealed record HostingGuestMenuDishDto(
+    [property: JsonPropertyName("recipeId")] Guid RecipeId,
+    [property: JsonPropertyName("role")] string Role,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("description")] string? Description,
+    [property: JsonPropertyName("heroUrl")] string HeroUrl,
+    [property: JsonPropertyName("ingredientLines")] IReadOnlyList<string> IngredientLines);
+
 public sealed record HostingGuestMenuDto(
     [property: JsonPropertyName("recipeId")] Guid RecipeId,
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("description")] string? Description,
     [property: JsonPropertyName("heroUrl")] string HeroUrl,
-    [property: JsonPropertyName("ingredientLines")] IReadOnlyList<string> IngredientLines);
+    [property: JsonPropertyName("ingredientLines")] IReadOnlyList<string> IngredientLines,
+    [property: JsonPropertyName("dishes")] IReadOnlyList<HostingGuestMenuDishDto> Dishes);
 
 public sealed record HostingGuestViewDto(
     [property: JsonPropertyName("state")] string State,

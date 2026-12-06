@@ -1106,6 +1106,17 @@ export function createHostingGuestMeDtoFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestMenuDishDto}
+ */
+// @ts-ignore
+export function createHostingGuestMenuDishDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestMenuDishDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {HostingGuestMenuDto}
  */
 // @ts-ignore
@@ -4499,6 +4510,38 @@ export function deserializeIntoHostingGuestMeDto(
 }
 /**
  * The deserialization information for the current model
+ * @param HostingGuestMenuDishDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestMenuDishDto(
+  hostingGuestMenuDishDto: Partial<HostingGuestMenuDishDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    description: (n) => {
+      hostingGuestMenuDishDto.description = n.getStringValue();
+    },
+    heroUrl: (n) => {
+      hostingGuestMenuDishDto.heroUrl = n.getStringValue();
+    },
+    ingredientLines: (n) => {
+      hostingGuestMenuDishDto.ingredientLines = n.getCollectionOfPrimitiveValues<string>('string');
+    },
+    recipeId: (n) => {
+      hostingGuestMenuDishDto.recipeId = n.getGuidValue();
+    },
+    role: (n) => {
+      hostingGuestMenuDishDto.role = n.getEnumValue<HostingGuestMenuDishDto_role>(
+        HostingGuestMenuDishDto_roleObject
+      );
+    },
+    title: (n) => {
+      hostingGuestMenuDishDto.title = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param HostingGuestMenuDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -4509,6 +4552,11 @@ export function deserializeIntoHostingGuestMenuDto(
   return {
     description: (n) => {
       hostingGuestMenuDto.description = n.getStringValue();
+    },
+    dishes: (n) => {
+      hostingGuestMenuDto.dishes = n.getCollectionOfObjectValues<HostingGuestMenuDishDto>(
+        createHostingGuestMenuDishDtoFromDiscriminatorValue
+      );
     },
     heroUrl: (n) => {
       hostingGuestMenuDto.heroUrl = n.getStringValue();
@@ -9142,11 +9190,43 @@ export interface HostingGuestMeDto extends AdditionalDataHolder, Parsable {
    */
   name?: string | null;
 }
+export interface HostingGuestMenuDishDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The description property
+   */
+  description?: string | null;
+  /**
+   * The heroUrl property
+   */
+  heroUrl?: string | null;
+  /**
+   * The ingredientLines property
+   */
+  ingredientLines?: string[] | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The role property
+   */
+  role?: HostingGuestMenuDishDto_role | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+}
+export type HostingGuestMenuDishDto_role =
+  (typeof HostingGuestMenuDishDto_roleObject)[keyof typeof HostingGuestMenuDishDto_roleObject];
 export interface HostingGuestMenuDto extends AdditionalDataHolder, Parsable {
   /**
    * The description property
    */
   description?: string | null;
+  /**
+   * The dishes property
+   */
+  dishes?: HostingGuestMenuDishDto[] | null;
   /**
    * The heroUrl property
    */
@@ -12947,6 +13027,32 @@ export function serializeHostingGuestMeDto(
 }
 /**
  * Serializes information the current object
+ * @param HostingGuestMenuDishDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestMenuDishDto(
+  writer: SerializationWriter,
+  hostingGuestMenuDishDto: Partial<HostingGuestMenuDishDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestMenuDishDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('description', hostingGuestMenuDishDto.description);
+  writer.writeStringValue('heroUrl', hostingGuestMenuDishDto.heroUrl);
+  writer.writeCollectionOfPrimitiveValues<string>(
+    'ingredientLines',
+    hostingGuestMenuDishDto.ingredientLines
+  );
+  writer.writeGuidValue('recipeId', hostingGuestMenuDishDto.recipeId);
+  writer.writeEnumValue<HostingGuestMenuDishDto_role>('role', hostingGuestMenuDishDto.role);
+  writer.writeStringValue('title', hostingGuestMenuDishDto.title);
+  writer.writeAdditionalData(hostingGuestMenuDishDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param HostingGuestMenuDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -12961,6 +13067,11 @@ export function serializeHostingGuestMenuDto(
     return;
   }
   writer.writeStringValue('description', hostingGuestMenuDto.description);
+  writer.writeCollectionOfObjectValues<HostingGuestMenuDishDto>(
+    'dishes',
+    hostingGuestMenuDto.dishes,
+    serializeHostingGuestMenuDishDto
+  );
   writer.writeStringValue('heroUrl', hostingGuestMenuDto.heroUrl);
   writer.writeCollectionOfPrimitiveValues<string>(
     'ingredientLines',
@@ -17404,6 +17515,13 @@ export const GrocerySectionObject = {
 export const HostingGuestDishDto_myVoteObject = {
   Like: 'like',
   Pass: 'pass',
+} as const;
+export const HostingGuestMenuDishDto_roleObject = {
+  Main: 'main',
+  Side: 'side',
+  Dessert: 'dessert',
+  Appetizer: 'appetizer',
+  Beverage: 'beverage',
 } as const;
 export const HostingGuestViewDto_expiredReasonObject = {
   SupperPassed: 'supperPassed',

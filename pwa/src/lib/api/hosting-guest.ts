@@ -16,6 +16,7 @@ import {
   type HostingErrorDto,
   type HostingGuestDietaryResultDto,
   type HostingGuestDishDto,
+  type HostingGuestMenuDishDto,
   type HostingGuestMenuDto,
   type HostingGuestViewDto,
   type HostingGuestVoteResultDto,
@@ -49,12 +50,22 @@ export interface HostingGuestDish {
   myVote: HostingGuestVoteChoice | null;
 }
 
+export interface HostingGuestMenuDish {
+  recipeId: string;
+  role: string;
+  title: string;
+  description: string | null;
+  heroUrl: string;
+  ingredientLines: string[];
+}
+
 export interface HostingGuestMenu {
   recipeId: string;
   title: string;
   description: string | null;
   heroUrl: string;
   ingredientLines: string[];
+  dishes?: HostingGuestMenuDish[];
 }
 
 export interface HostingGuestOtherGuest {
@@ -177,13 +188,37 @@ function mapDish(dto: HostingGuestDishDto): HostingGuestDish {
   };
 }
 
-function mapMenu(dto: HostingGuestMenuDto): HostingGuestMenu {
+function mapMenuDish(dto: HostingGuestMenuDishDto): HostingGuestMenuDish {
   return {
     recipeId: dto.recipeId ? String(dto.recipeId) : '',
+    role: dto.role ? String(dto.role) : 'main',
     title: dto.title ?? '',
     description: dto.description ?? null,
     heroUrl: dto.heroUrl ?? '',
     ingredientLines: dto.ingredientLines ?? [],
+  };
+}
+
+function mapMenu(dto: HostingGuestMenuDto): HostingGuestMenu {
+  const recipeId = dto.recipeId ? String(dto.recipeId) : '';
+  const title = dto.title ?? '';
+  const description = dto.description ?? null;
+  const heroUrl = dto.heroUrl ?? '';
+  const ingredientLines = dto.ingredientLines ?? [];
+  const mappedDishes = (dto.dishes ?? []).map(mapMenuDish);
+  const dishes =
+    mappedDishes.length > 0
+      ? mappedDishes
+      : recipeId
+        ? [{ recipeId, role: 'main', title, description, heroUrl, ingredientLines }]
+        : [];
+  return {
+    recipeId,
+    title,
+    description,
+    heroUrl,
+    ingredientLines,
+    dishes,
   };
 }
 

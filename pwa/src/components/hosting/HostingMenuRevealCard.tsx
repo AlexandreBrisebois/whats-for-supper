@@ -33,8 +33,11 @@ export function HostingMenuRevealCard({
   onSaveDietaryRestrictions,
 }: HostingMenuRevealCardProps) {
   const ingredientsId = useId();
+  const baseDishListId = useId();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [failedDishSrcs, setFailedDishSrcs] = useState<Record<string, boolean>>({});
   const [ingredientsOpen, setIngredientsOpen] = useState(false);
+  const [openDishIds, setOpenDishIds] = useState<Record<string, boolean>>({});
 
   const [isEditingDietary, setIsEditingDietary] = useState(false);
   const [dietaryDraft, setDietaryDraft] = useState(dietaryRestrictions ?? '');
@@ -46,6 +49,7 @@ export function HostingMenuRevealCard({
   const formattedDate = formatHostingDate(supperDate, locale);
   const heroSrc = resolveGuestHeroUrl(menu.heroUrl);
   const showImage = Boolean(heroSrc && failedSrc !== heroSrc);
+  const otherDishes = (menu.dishes ?? []).slice(1);
 
   const handleOpenDietaryEditor = () => {
     setDietaryDraft(dietaryRestrictions ?? '');
@@ -206,6 +210,113 @@ export function HostingMenuRevealCard({
               )}
             </div>
           </div>
+
+          {otherDishes.length > 0 && (
+            <div
+              data-testid="hosting-menu-reveal-other-dishes"
+              className="mt-4 border-t border-chrome-line pt-3.5"
+            >
+              <p className="text-xs font-bold text-ink-muted">
+                {t('hostingGuest.menuReveal.alsoOnMenu', 'Also on the menu', locale)}
+              </p>
+              <ul className="mt-2 divide-y divide-chrome-line">
+                {otherDishes.map((dish, dishIdx) => {
+                  const dishId = dish.recipeId || `dish-${dishIdx}`;
+                  const dishHero = resolveGuestHeroUrl(dish.heroUrl);
+                  const showDishImage = Boolean(dishHero && !failedDishSrcs[dishHero]);
+                  const isDishOpen = Boolean(openDishIds[dishId]);
+                  const dishPanelId = `${baseDishListId}-${dishId}`;
+
+                  return (
+                    <li key={dishId} className="py-2.5 first:pt-1 last:pb-0">
+                      <div className="flex items-center gap-3">
+                        {showDishImage ? (
+                          <div className="h-[40px] w-[40px] shrink-0 overflow-hidden rounded-xl border border-chrome-line bg-charcoal-100">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={dishHero}
+                              alt=""
+                              aria-hidden="true"
+                              onError={() =>
+                                setFailedDishSrcs((prev) => ({ ...prev, [dishHero]: true }))
+                              }
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <span
+                            data-testid={`hosting-menu-reveal-dish-fallback-${dishId}`}
+                            aria-hidden="true"
+                            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl border border-chrome-line bg-cream text-garden-ink"
+                          >
+                            <UtensilsCrossed size={16} />
+                          </span>
+                        )}
+                        <p className="min-w-0 flex-1 break-words font-heading text-base font-bold leading-snug text-ink-body">
+                          {dish.title}
+                        </p>
+                      </div>
+
+                      <div className="mt-1">
+                        <button
+                          type="button"
+                          aria-expanded={isDishOpen}
+                          aria-controls={dishPanelId}
+                          data-testid={`hosting-menu-reveal-dish-ingredients-toggle-${dishId}`}
+                          onClick={() =>
+                            setOpenDishIds((prev) => ({ ...prev, [dishId]: !prev[dishId] }))
+                          }
+                          className="inline-flex min-h-12 items-center gap-1.5 rounded-xl px-1 text-xs font-bold text-hearth-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                        >
+                          <span>
+                            {isDishOpen
+                              ? t('hostingGuest.review.hideIngredients', 'Hide ingredients', locale)
+                              : t(
+                                  'hostingGuest.review.viewIngredients',
+                                  'View ingredients',
+                                  locale
+                                )}
+                          </span>
+                          {isDishOpen ? (
+                            <ChevronUp size={15} aria-hidden="true" />
+                          ) : (
+                            <ChevronDown size={15} aria-hidden="true" />
+                          )}
+                        </button>
+
+                        <div id={dishPanelId} hidden={!isDishOpen}>
+                          {isDishOpen && (
+                            <div
+                              data-testid={`hosting-menu-reveal-dish-ingredients-list-${dishId}`}
+                              className="mt-1 border-t border-chrome-line pt-2 text-xs text-ink-body"
+                            >
+                              {dish.ingredientLines.length > 0 ? (
+                                <ul className="list-disc space-y-1 pl-4">
+                                  {dish.ingredientLines.map((line, index) => (
+                                    <li key={`${dishId}-ing-${index}`} className="break-words">
+                                      {line}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="text-ink-muted">
+                                  {t(
+                                    'hostingGuest.review.noIngredients',
+                                    'No ingredients listed.',
+                                    locale
+                                  )}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
       </article>
 
