@@ -384,3 +384,35 @@ it.each(['en', 'fr'] as const)('labels saved Mystery suggestions in %s', (locale
   fireEvent.click(screen.getByTestId('discover-btn'));
   expect(baseProps.onDiscover).toHaveBeenCalledOnce();
 });
+
+it('renders Open hosting today with title, voting count, and Pick tonight menu link replacing Take Out', () => {
+  setLocale('en');
+  render(
+    <TonightPivotCard
+      {...baseProps}
+      gotoDescription={null}
+      gotoRecipeId={null}
+      hasCheckedActive
+      plan={{
+        kind: 'hosting',
+        occasionId: 'occ-today',
+        title: "Grandma's Birthday",
+        status: 'open',
+        canShare: true,
+        votedCount: 2,
+        voterCount: 5,
+        headcount: 5,
+      }}
+    />
+  );
+  expect(screen.getByText("Grandma's Birthday")).toBeInTheDocument();
+  expect(screen.getByText('Voting open · 2/5 voted')).toBeInTheDocument();
+  const pickLink = screen.getByTestId('pick-tonight-menu-btn');
+  expect(pickLink).toHaveTextContent("Pick tonight's menu");
+  expect(pickLink).toHaveAttribute(
+    'href',
+    '/planner?hostingOccasion=occ-today&hostingSheet=overview'
+  );
+  expect(screen.queryByTestId('order-in-btn')).toBeNull();
+  expect(screen.queryByTestId('discover-btn')).toBeNull();
+});

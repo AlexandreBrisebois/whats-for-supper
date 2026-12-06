@@ -164,8 +164,9 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             Assert.Empty(original.Dishes); Assert.Equal(CalendarEventStatus.Skipped, original.Status);
             var moved = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == Sunday.AddDays(1) && e.MealSlot == 0);
             Assert.Equal(Selected, moved.HeadlineRecipeId()); Assert.Equal(CalendarEventStatus.Planned, moved.Status); Assert.Equal(0, moved.VoteCount);
-            var shifted = await db.CalendarEvents.SingleAsync(e => e.Id == nonCooking.Id);
-            Assert.Equal(Sunday.AddDays(4), shifted.Date); Assert.Equal("Grandma's supper", shifted.NonCookingLabel);
+            var anchored = await db.CalendarEvents.SingleAsync(e => e.Id == nonCooking.Id);
+            Assert.Equal(Sunday.AddDays(3), anchored.Date); Assert.Equal("Grandma's supper", anchored.NonCookingLabel);
+            Assert.Equal(Sunday.AddDays(4), (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == Sunday.AddDays(4) && e.MealSlot == 0)).Date);
             Assert.Equal(2, await db.CalendarEvents.CountAsync(e => e.MealSlot == 0 && e.Dishes.Any(d => d.RecipeId == Selected)));
         });
     }

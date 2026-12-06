@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getApiErrorStatus, getHostingOverview, type HostingOverviewDto } from '@/lib/api/hosting';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import {
   absoluteMonday,
@@ -10,13 +11,94 @@ import {
 import { t } from '@/locales';
 import { buildRecipesEntryContext, plannerDayName } from './recipesSearchHelpers';
 
+export type HostingLoadState = 'idle' | 'loading' | 'ready' | 'locked' | 'notFound' | 'error';
+
 export function useRecipesUrlPlanningContext(searchParams: Pick<URLSearchParams, 'get' | 'has'>) {
   const addToDay = searchParams.get('addToDay');
   const weekOffset = searchParams.get('weekOffset');
   const addDishIntent = searchParams.get('intent') === 'addDish';
-  const hasPlanningTarget = addToDay !== null || weekOffset !== null;
+  const hostingOccasion = searchParams.get('hostingOccasion');
+  const isHostingAddDish = Boolean(hostingOccasion && addDishIntent);
+  const hostingReturnTo: 'setup' | 'overview' =
+    searchParams.get('returnTo') === 'overview' ? 'overview' : 'setup';
+  const hasPlanningTarget = !isHostingAddDish && (addToDay !== null || weekOffset !== null);
   const entryContext = buildRecipesEntryContext(searchParams);
   const entryContextKey = JSON.stringify(entryContext);
+
+  const [hostingLoadAttempt, setHostingLoadAttempt] = useState(0);
+  const expectedHostingKey =
+    isHostingAddDish && hostingOccasion ? `${hostingOccasion}:${hostingLoadAttempt}` : '';
+  const [hostingState, setHostingState] = useState<{
+    occasionId: string | null;
+    key: string;
+    overview: HostingOverviewDto | null;
+    loadState: HostingLoadState;
+  }>({
+    occasionId: null,
+    key: '',
+    overview: null,
+    loadState: 'idle',
+  });
+
+  useEffect(() => {
+    if (!isHostingAddDish || !hostingOccasion) return;
+    let active = true;
+    const key = expectedHostingKey;
+    void getHostingOverview(hostingOccasion)
+      .then((overview) => {
+        if (!active) return;
+        setHostingState({
+          occasionId: hostingOccasion,
+          key,
+          overview,
+          loadState:
+            overview.status === 'open' || overview.status === 'chosen' ? 'ready' : 'locked',
+        });
+      })
+      .catch((error) => {
+        if (!active) return;
+        const status = getApiErrorStatus(error);
+        setHostingState((current) => ({
+          occasionId: hostingOccasion,
+          key,
+          overview:
+            status === 404
+              ? null
+              : current.occasionId === hostingOccasion
+                ? current.overview
+                : null,
+          loadState: status === 404 ? 'notFound' : status === 409 ? 'locked' : 'error',
+        }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [isHostingAddDish, hostingOccasion, expectedHostingKey]);
+
+  const hostingOverview =
+    isHostingAddDish && hostingOccasion && hostingState.occasionId === hostingOccasion
+      ? hostingState.overview
+      : null;
+  const hostingLoadState: HostingLoadState = !isHostingAddDish
+    ? 'idle'
+    : hostingState.key === expectedHostingKey
+      ? hostingState.loadState
+      : 'loading';
+
+  const setHostingOverview = useCallback(
+    (overview: HostingOverviewDto | null) => {
+      setHostingState((current) => ({ ...current, occasionId: hostingOccasion, overview }));
+    },
+    [hostingOccasion]
+  );
+
+  const setHostingLoadState = useCallback((loadState: HostingLoadState) => {
+    setHostingState((current) => ({ ...current, loadState }));
+  }, []);
+
+  const retryHostingOverview = useCallback(() => {
+    setHostingLoadAttempt((attempt) => attempt + 1);
+  }, []);
 
   const [planningCalendar, setPlanningCalendar] = useState<CalendarContext | null>(null);
   const [planningCalendarError, setPlanningCalendarError] = useState(false);
@@ -137,6 +219,14 @@ export function useRecipesUrlPlanningContext(searchParams: Pick<URLSearchParams,
     addToDay,
     weekOffset,
     addDishIntent,
+    hostingOccasion,
+    isHostingAddDish,
+    hostingReturnTo,
+    hostingOverview,
+    setHostingOverview,
+    hostingLoadState,
+    setHostingLoadState,
+    retryHostingOverview,
     hasPlanningTarget,
     entryContext,
     entryContextKey,

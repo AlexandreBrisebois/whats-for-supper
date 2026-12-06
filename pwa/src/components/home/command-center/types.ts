@@ -10,7 +10,15 @@ export interface HomeCommandCenterProps {
 }
 
 export type RecoveryAction =
-  'order_in' | 'eating_out' | 'pick_else' | 'search' | 'tomorrow' | 'next_week' | 'drop';
+  | 'order_in'
+  | 'eating_out'
+  | 'pick_else'
+  | 'search'
+  | 'tomorrow'
+  | 'next_week'
+  | 'drop'
+  | 'hosting_cook_else'
+  | 'hosting_find_date';
 
 export interface TonightAddOrReplaceState {
   date: string;
@@ -26,6 +34,26 @@ export interface TonightAddOrReplaceState {
 export type RecoveryFlowState =
   | { kind: 'closed' }
   | { kind: 'step1' }
+  | {
+      kind: 'hosting_step1';
+      occasionId: string;
+      title: string;
+      currentDate: string;
+      currentRecipeId: string | null;
+    }
+  | {
+      kind: 'hosting_change_dish';
+      occasionId: string;
+      title: string;
+      currentRecipeId: string | null;
+    }
+  | {
+      kind: 'hosting_find_date';
+      occasionId: string;
+      title: string;
+      currentDate: string;
+      referenceWeekStartDate: string;
+    }
   | { kind: 'quick_find'; intent: 'pick_else' | null }
   | { kind: 'add_or_replace'; state: TonightAddOrReplaceState }
   | {

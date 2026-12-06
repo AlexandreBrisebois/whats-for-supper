@@ -1264,6 +1264,23 @@ describe('RecipeDetailSheet', () => {
     expect(await screen.findByTestId('recipe-edit-cuisine-input')).toBeVisible();
     expect(screen.getByTestId('recipe-edit-meal-type-pill-supper')).toBeVisible();
     expect(screen.getByTestId('recipe-edit-meal-type-pill-lunch')).toBeVisible();
+    for (const mealType of [
+      'breakfast',
+      'brunch',
+      'snack',
+      'lunch',
+      'supper',
+      'sides',
+      'dessert',
+      'appetizer',
+      'beverage',
+      'celebration',
+      'holiday',
+      'tradition',
+      'party',
+    ]) {
+      expect(screen.getByTestId(`recipe-edit-meal-type-pill-${mealType}`)).toBeVisible();
+    }
   });
 
   it('disables save when no meal types are selected in edit mode', async () => {

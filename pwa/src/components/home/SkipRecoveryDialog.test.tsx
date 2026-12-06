@@ -451,3 +451,37 @@ it('keeps original disposition details and hides Choose a day for post-dispositi
     'Open Thu, Nov 26 in Planner'
   );
 });
+
+it('limits Chosen hosting day recovery choices to Cook something else and Find a new date only', () => {
+  const onAction = vi.fn();
+  render(
+    <SkipRecoveryDialog
+      isOpen
+      step={1}
+      hosting={{ occasionId: 'occ-1', title: "Grandma's Birthday" }}
+      onClose={vi.fn()}
+      onBack={vi.fn()}
+      onAction={onAction}
+    />
+  );
+
+  expect(screen.getByTestId('recovery-action-hosting-cook-else')).toHaveTextContent(
+    /Cook something else/
+  );
+  expect(screen.getByTestId('recovery-action-hosting-find-date')).toHaveTextContent(
+    /Find a new date/
+  );
+  expect(screen.queryByTestId('recovery-action-order-in')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-eating-out')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-made-plans')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-pick-else')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-search')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-tomorrow')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-next-week')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-drop')).toBeNull();
+
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-cook-else'));
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-find-date'));
+  expect(onAction).toHaveBeenNthCalledWith(1, 'hosting_cook_else');
+  expect(onAction).toHaveBeenNthCalledWith(2, 'hosting_find_date');
+});

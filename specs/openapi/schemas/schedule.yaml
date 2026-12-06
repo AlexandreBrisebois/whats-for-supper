@@ -171,10 +171,11 @@
           meal: '#/components/schemas/MealPlan'
           notCooking: '#/components/schemas/NotCookingPlan'
           mystery: '#/components/schemas/MysteryPlan'
+          hosting: '#/components/schemas/HostingPlanDto'
       properties:
         kind:
           type: string
-          enum: [empty, meal, notCooking, mystery]
+          enum: [empty, meal, notCooking, mystery, hosting]
 
     EmptyPlan:
       allOf:
@@ -207,6 +208,23 @@
     MysteryPlan:
       allOf:
         - $ref: '#/components/schemas/SupperPlanDto'
+
+    HostingPlanDto:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+        - type: object
+          required: [occasionId, title, status, canShare, votedCount, voterCount, headcount]
+          properties:
+            occasionId: { type: string, format: uuid }
+            title: { type: string }
+            status: { type: string, enum: [open, chosen] }
+            canShare: { type: boolean }
+            votedCount: { type: integer, minimum: 0 }
+            voterCount: { type: integer, minimum: 0 }
+            headcount: { type: integer, minimum: 1 }
+            dishes:
+              type: [array, 'null']
+              items: { $ref: '#/components/schemas/SupperDishDto' }
 
     ScheduleDayDto:
       type: object
@@ -246,6 +264,7 @@
     MoveScheduleDto:
       type: object
       required: [weekOffset, recipeId]
+      description: Movement payload for swap, tomorrow (skips anchored non-cooking, Mystery, and hosting dates), or defer (refuses hosting sources and skips hosting dates).
       properties:
         weekOffset: { type: integer }
         recipeId: { type: string, format: uuid }
@@ -270,7 +289,7 @@
     MoveScheduleResultDto:
       type: object
       required: [message]
-      description: Tomorrow and defer movement return moved=true and all date/refresh fields (defer also populates scheduledWeekOffset). Same-week swap returns message only.
+      description: Tomorrow and defer movement return moved=true, sourceDate, destinationDate (the actual landing date after skipping any anchored dates), affectedWeekStartDates, refreshComplete (and scheduledWeekOffset for defer). Same-week swap returns message only.
       properties:
         message: { type: string }
         moved: { type: boolean }
@@ -384,7 +403,7 @@
           description: Explicit household meal suitability. Including Supper qualifies this recipe for Supper Discovery; empty retains the existing Supper default.
           items:
             type: string
-            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage]
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
 
     DescribeRecipeDto:
       type: object
@@ -446,7 +465,7 @@
           type: [array, 'null']
           items:
             type: string
-            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage]
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
 
     RecipeShareInfoDto:
       type: object

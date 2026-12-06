@@ -63,6 +63,7 @@ import {
   type ApiError,
   type BaseRequestBuilder,
   type DateOnly,
+  type Guid,
   type KeysToExcludeForNavigationMetadata,
   type NavigationMetadata,
   type Parsable,
@@ -107,6 +108,18 @@ export function deserializeIntoRecipeDetailResponse409Error(
     },
     message: (n) => {
       recipeDetailResponse409Error.messageEscaped = n.getStringValue();
+    },
+    occasionId: (n) => {
+      recipeDetailResponse409Error.occasionId = n.getGuidValue();
+    },
+    occasionRole: (n) => {
+      recipeDetailResponse409Error.occasionRole =
+        n.getEnumValue<RecipeDetailResponse409Error_occasionRole>(
+          RecipeDetailResponse409Error_occasionRoleObject
+        );
+    },
+    occasionTitle: (n) => {
+      recipeDetailResponse409Error.occasionTitle = n.getStringValue();
     },
   };
 }
@@ -231,9 +244,23 @@ export interface RecipeDetailResponse409Error extends AdditionalDataHolder, ApiE
    * The message property
    */
   messageEscaped?: string | null;
+  /**
+   * The occasionId property
+   */
+  occasionId?: Guid | null;
+  /**
+   * The occasionRole property
+   */
+  occasionRole?: RecipeDetailResponse409Error_occasionRole | null;
+  /**
+   * The occasionTitle property
+   */
+  occasionTitle?: string | null;
 }
 export type RecipeDetailResponse409Error_errorCode =
   (typeof RecipeDetailResponse409Error_errorCodeObject)[keyof typeof RecipeDetailResponse409Error_errorCodeObject];
+export type RecipeDetailResponse409Error_occasionRole =
+  (typeof RecipeDetailResponse409Error_occasionRoleObject)[keyof typeof RecipeDetailResponse409Error_occasionRoleObject];
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
@@ -258,6 +285,12 @@ export function serializeRecipeDetailResponse409Error(
     recipeDetailResponse409Error.errorCode
   );
   writer.writeStringValue('message', recipeDetailResponse409Error.messageEscaped);
+  writer.writeGuidValue('occasionId', recipeDetailResponse409Error.occasionId);
+  writer.writeEnumValue<RecipeDetailResponse409Error_occasionRole>(
+    'occasionRole',
+    recipeDetailResponse409Error.occasionRole
+  );
+  writer.writeStringValue('occasionTitle', recipeDetailResponse409Error.occasionTitle);
   writer.writeAdditionalData(recipeDetailResponse409Error.additionalData);
 }
 /**
@@ -347,6 +380,10 @@ export const ItemRequestBuilderRequestsMetadata: RequestsMetadata = {
 };
 export const RecipeDetailResponse409Error_errorCodeObject = {
   RECIPE_ASSIGNED_TO_PLANNER: 'RECIPE_ASSIGNED_TO_PLANNER',
+} as const;
+export const RecipeDetailResponse409Error_occasionRoleObject = {
+  Headline: 'headline',
+  Side: 'side',
 } as const;
 /* tslint:enable */
 /* eslint-enable */

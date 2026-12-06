@@ -75,6 +75,8 @@ public partial class ScheduleService
                 .SingleOrDefaultAsync(e => e.Date == date && e.MealSlot == 0);
             if (entry is null || PlanToken(entry) != token)
                 throw new RemovalConflictException("That supper plan changed. Refresh it before removing it.");
+            if (await IsActiveHostingEntryAsync(entry.Id))
+                throw new RemovalConflictException("Hosting occasions cannot be removed from the planner directly; cancel the hosting occasion instead.");
             // A scoped service may already track an older read. Compare persisted fields,
             // then replace only that tracked instance before deleting the matching entry.
             var tracked = _dbContext.CalendarEvents.Local.FirstOrDefault(e => e.Id == entry.Id);

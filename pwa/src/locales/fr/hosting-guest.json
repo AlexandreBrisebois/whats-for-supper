@@ -1,0 +1,102 @@
+{
+  "hostingGuest": {
+    "wordmark": "What's For Supper",
+    "defaultOccasionTitle": "On reçoit",
+    "languageSwitcherLabel": "Langue",
+    "loading": "Nous mettons la table pour vous…",
+    "loadError": "Impossible d'ouvrir votre invitation pour le moment.",
+    "tryAgain": "Réessayer",
+    "emptyTitle": "Bonjour {{name}} — {{title}}",
+    "emptyBody": "L'hôte n'a pas encore ajouté de choix au menu. Revenez bientôt !",
+    "refreshDishes": "Actualiser les plats",
+    "dateChanged": "Date modifiée",
+    "welcome": {
+      "greeting": "Bonjour {{name}} !",
+      "dishCountOne": "1 plat · vos choix restent privés",
+      "dishCountOther": "{{count}} plats · vos choix restent privés",
+      "startVoting": "Commencer à voter"
+    },
+    "voting": {
+      "counter": "{{current}} sur {{total}}",
+      "likeBadge": "J'AIME",
+      "passBadge": "PASSER",
+      "likeAria": "Aimer {{title}}",
+      "passAria": "Passer {{title}}",
+      "savingBanner": "Enregistrement de vos choix… nous réessayons"
+    },
+    "complete": {
+      "title": "Merci, {{name}} !",
+      "body": "Les hôtes choisiront le menu. Revenez sur ce lien pour le voir.",
+      "newDishOne": "1 nouveau plat à voter",
+      "newDishOther": "{{count}} nouveaux plats à voter",
+      "voteNewDishes": "Voter",
+      "dietaryPrompt": "Des restrictions alimentaires ?",
+      "dietaryOptionalPrompt": "Des restrictions alimentaires ? (facultatif)",
+      "dietaryPlaceholder": "ex. sans arachides, peu épicé",
+      "dietaryHelper": "Seuls les hôtes voient ceci.",
+      "dietarySummary": "Restrictions alimentaires : {{text}}",
+      "dietaryEdit": "Modifier",
+      "dietarySave": "Enregistrer",
+      "dietarySaving": "Enregistrement…",
+      "dietaryCancel": "Annuler",
+      "dietaryTooLong": "Limitez les restrictions alimentaires à 200 caractères",
+      "dietarySaveError": "Impossible d'enregistrer vos restrictions alimentaires pour le moment.",
+      "reviewVotes": "Revoir et modifier mes votes",
+      "passThePhone": "Passer le téléphone"
+    },
+    "review": {
+      "heading": "Mes votes · {{name}}",
+      "like": "Aimer",
+      "liked": "Aimé",
+      "pass": "Passer",
+      "passed": "Passé",
+      "viewIngredients": "Voir les ingrédients",
+      "hideIngredients": "Masquer les ingrédients",
+      "noIngredients": "Aucun ingrédient indiqué.",
+      "done": "Terminé"
+    },
+    "passThePhone": {
+      "back": "Retour",
+      "chooserHeading": "Qui vote ensuite ?",
+      "voted": "A voté ✓",
+      "noOtherGuests": "Aucun autre invité pour le moment.",
+      "plusOneHeading": "Ajouter un invité (+1)",
+      "plusOnePlaceholder": "Nom de l'invité",
+      "plusOneAction": "Ajouter et passer le téléphone à {{name}}",
+      "plusOneActionDefault": "Ajouter et passer le téléphone",
+      "plusOneBusy": "Ajout…",
+      "plusOneInvalid": "Entrez un nom (1 à 60 caractères)",
+      "plusOneDuplicate": "{{name}} est déjà sur la liste",
+      "plusOneThrottled": "Ralentissez — réessayez dans un instant",
+      "plusOneError": "Impossible d'ajouter cet invité pour le moment.",
+      "curtainHeading": "Passez le téléphone à {{name}}",
+      "curtainConfirm": "C'est parti, {{name}} !",
+      "curtainBusy": "Préparation des cartes de {{name}}…",
+      "curtainCancel": "Annuler",
+      "switchError": "Impossible de passer à {{name}} pour le moment.",
+      "stillSelected": "{{name}} est toujours sélectionné.",
+      "dockTurn": "Au tour de {{name}}",
+      "dockReturn": "← Retour à {{name}}",
+      "dockReturnAria": "Retour à {{name}}",
+      "kidWrapUpTitle": "Bons choix, {{name}} !",
+      "exitConfirmTitle": "Revenir à {{name}} ?",
+      "exitConfirmBody": "Les votes de {{name}} jusqu'ici sont enregistrés.",
+      "exitConfirmAction": "Retour à {{name}}",
+      "exitKeepVoting": "Continuer à voter",
+      "welcomeBackToast": "Bon retour, {{owner}} — les votes de {{guest}} sont enregistrés."
+    },
+    "menuReveal": {
+      "badge": "Le menu est prêt !",
+      "heading": "Au menu : {{title}} !",
+      "addDietary": "Ajouter des restrictions alimentaires"
+    },
+    "expired": {
+      "supperPassedTitle": "Cette invitation est terminée",
+      "supperPassedBody": "{{title}} du {{date}} est passé.",
+      "cancelledTitle": "Changement de plan pour cette soirée",
+      "cancelledBody": "L'hôte a annulé ce vote.",
+      "notActiveTitle": "Ce lien d'invitation n'est plus actif",
+      "notActiveBody": "Demandez un nouveau lien à l'hôte si vous pensez qu'il s'agit d'une erreur."
+    }
+  }
+}

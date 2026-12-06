@@ -25,6 +25,10 @@ export const MEAL_TYPE_OPTIONS: UpdateRecipeDto_mealTypes[] = [
   'Dessert',
   'Appetizer',
   'Beverage',
+  'Celebration',
+  'Holiday',
+  'Tradition',
+  'Party',
 ];
 
 export function resolveMealTypes(source: Recipe): UpdateRecipeDto_mealTypes[] {

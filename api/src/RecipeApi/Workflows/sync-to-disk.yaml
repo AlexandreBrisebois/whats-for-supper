@@ -1,0 +1,6 @@
+name: sync-to-disk
+parameters: []
+tasks:
+    - name: sync_to_disk
+      processor: SyncToDisk
+      payload: {}

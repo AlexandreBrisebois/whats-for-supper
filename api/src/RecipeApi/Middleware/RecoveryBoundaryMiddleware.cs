@@ -13,13 +13,15 @@ public sealed class RecoveryBoundaryMiddleware(RequestDelegate next)
         var path = context.Request.Path;
         var mutation = !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)
             && path != "/api/recipes/search";
+        var guestHostingRead = HttpMethods.IsGet(context.Request.Method) && path.StartsWithSegments("/api/hosting/guest");
+        var writeLease = mutation || guestHostingRead;
         if ((!boundary.Enabled && !db.Database.IsNpgsql()) || !path.StartsWithSegments("/api")
             || path.StartsWithSegments("/api/management/recovery") || path == "/api/management/status" || path == "/api/stream" || path == "/api/health")
         { await next(context); return; }
         IAsyncDisposable lease;
         try
         {
-            lease = await boundary.EnterAsync(mutation ? RecoveryAccess.Write : RecoveryAccess.Read, context.RequestAborted);
+            lease = await boundary.EnterAsync(writeLease ? RecoveryAccess.Write : RecoveryAccess.Read, context.RequestAborted);
         }
         catch (RecoveryBusyException ex)
         {

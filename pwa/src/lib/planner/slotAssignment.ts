@@ -1,7 +1,7 @@
 import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary';
 import type { OriginalDisposition, ReplacementAction } from './replacementSession';
-import { t } from '@/locales';
-import { nonCookingLabel } from './nonCooking';
+import { t, tWithVars } from '@/locales';
+import { formatSupperPlanDate, nonCookingLabel } from './nonCooking';
 import { headlineDish, resolveDayPlan, type SupperPlan } from './supperPlan';
 import { useUiStore } from '@/store/uiStore';
 import type {
@@ -322,7 +322,11 @@ export async function disposeReplacementOriginal(
   }
   if (action === 'tomorrow') {
     const result = await moveTomorrow(slot);
-    return { ...base, destinationDate: result.destinationDate?.toString() };
+    return {
+      ...base,
+      destinationDate:
+        civilDate(result.destinationDate?.toString()) ?? result.destinationDate?.toString(),
+    };
   }
   const result = await deferToFollowingWeek(slot);
   return {
@@ -354,14 +358,34 @@ type TomorrowAttempt = {
 };
 const tomorrowAttempts = new WeakMap<TomorrowSource, TomorrowAttempt>();
 
+export function nextCivilDate(dateStr: string): string | null {
+  const parsed = civilDate(dateStr);
+  if (!parsed) return null;
+  return new Date(Date.parse(`${parsed}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+}
+
+export function formatTomorrowMoveConfirmation(
+  recipeName: string,
+  sourceDate: string,
+  destinationDate: unknown
+): string | null {
+  const actualDest = civilDate(destinationDate?.toString());
+  const expectedTomorrow = nextCivilDate(sourceDate);
+  if (!actualDest || !expectedTomorrow || actualDest === expectedTomorrow) return null;
+  const formatted = formatSupperPlanDate(actualDest);
+  return recipeName.trim()
+    ? tWithVars('planning.replacement.moved', '{{recipe}} moved to {{date}}.', {
+        recipe: recipeName.trim(),
+        date: formatted,
+      })
+    : tWithVars('hostingHost.movedToDate', 'Moved to {{date}}.', { date: formatted });
+}
+
 async function rereadTomorrow(
   source: TomorrowSource,
   affected?: MoveScheduleResultDto['affectedWeekStartDates']
 ) {
-  const offsets = new Set([
-    source.weekOffset,
-    source.dayIndex === 6 ? source.weekOffset + 1 : source.weekOffset,
-  ]);
+  const offsets = new Set([source.weekOffset, source.weekOffset + 1]);
   for (const monday of affected ?? []) {
     const offset = weekOffsetFor(monday, source.referenceWeekStartDate);
     if (offset !== null) offsets.add(offset);

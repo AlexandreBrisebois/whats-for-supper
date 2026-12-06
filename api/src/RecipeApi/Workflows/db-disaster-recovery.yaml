@@ -1,6 +1,0 @@
-name: db-disaster-recovery
-parameters: []
-tasks:
-    - name: disaster_recovery
-      processor: DisasterRecovery
-      payload: {}

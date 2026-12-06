@@ -18,11 +18,16 @@ Design: host §1B, host §1C.
 - **WHEN** a member drags `Tacos` over Saturday, which holds `Grandma's Birthday`
 - **THEN** Saturday is not a drop target and releasing there moves nothing
 
-### Requirement: Move a Chosen hosting day by dragging it
+### Requirement: Move a hosting day by dragging it
 
-Dragging a Chosen hosting day's card onto another date SHALL behave like `Find a new date` for that date: an empty date receives the occasion and its dish; a date with a recipe or non-cooking plan first asks what happens to that supper; another occasion's date is not a drop target.
+Dragging a hosting day's card (Open or Chosen) onto another date SHALL behave like `Find a new date` for that date: an empty date receives the occasion (and any dishes); a date with a recipe or non-cooking plan first asks what happens to that supper; another occasion's date is not a drop target.
 
 Design: host §1B.
+
+#### Scenario: Drag an Open occasion to an empty day
+
+- **WHEN** a member drags Saturday's Open `Grandma's Birthday` onto empty Thursday
+- **THEN** Thursday has Open `Grandma's Birthday`, Saturday is unplanned, and the occasion's portions and expiry follow Thursday
 
 #### Scenario: Drag a Chosen occasion to an empty day
 
@@ -33,7 +38,7 @@ Design: host §1B.
 
 ### Requirement: Preserve the Tomorrow supper chain across weeks
 
-Tomorrow SHALL move the exact source supper to the next non-anchored date, and each contiguous recipe-bearing supper after it SHALL move to the next non-anchored date until the first empty supper slot, across as many weeks as required. Anchored dates (a non-cooking plan, including Mystery, or a hosting day) SHALL keep their content and be skipped. Other meal slots SHALL remain unchanged.
+Tomorrow SHALL move the exact source supper to the next non-anchored date, and each contiguous recipe-bearing supper after it SHALL move to the next non-anchored date until the first empty supper slot, across as many weeks as required. Anchored dates (a non-cooking plan, including Mystery, or a hosting day — even if Cooked) SHALL keep their content and be skipped without blocking the chain. Other meal slots SHALL remain unchanged.
 
 #### Scenario: Sunday and two following weeks are occupied
 

@@ -76,6 +76,48 @@ public static class SupperDishes
         RenumberRemaining(entry, dish);
     }
 
+    internal static async Task SetHeadlineAsync(RecipeDbContext db, CalendarEvent entry, Recipe recipe, CancellationToken ct)
+    {
+        if (db.Entry(entry).State != EntityState.Added && !db.Entry(entry).Collection(e => e.Dishes).IsLoaded)
+        {
+            await db.Entry(entry).Collection(e => e.Dishes).LoadAsync(ct);
+        }
+
+        var existing = entry.Dishes.SingleOrDefault(d => d.RecipeId == recipe.Id);
+        var oldHeadline = entry.Dishes.OrderBy(d => d.Position).ThenBy(d => d.RecipeId).FirstOrDefault();
+
+        if (existing is not null)
+        {
+            if (oldHeadline is not null && oldHeadline.RecipeId != existing.RecipeId)
+            {
+                entry.Dishes.Remove(oldHeadline);
+                db.SupperDishes.Remove(oldHeadline);
+            }
+            RenumberRemaining(entry, existing);
+            return;
+        }
+
+        if (oldHeadline is not null)
+        {
+            entry.Dishes.Remove(oldHeadline);
+            db.SupperDishes.Remove(oldHeadline);
+        }
+
+        var dish = new SupperDish
+        {
+            OccurrenceId = entry.Id,
+            RecipeId = recipe.Id,
+            Role = DeriveRole(recipe.MealTypes),
+            Position = 0,
+            PreparedOn = entry.PreparedOn,
+            PreparedAtUtc = entry.PreparedAtUtc,
+            Recipe = recipe,
+        };
+        entry.Dishes.Add(dish);
+        db.SupperDishes.Add(dish);
+        RenumberRemaining(entry, dish);
+    }
+
     internal static async Task SwapDishesAsync(RecipeDbContext db, CalendarEvent fromEvent, CalendarEvent toEvent, CancellationToken ct)
     {
         var fromSnapshots = fromEvent.Dishes.OrderBy(d => d.Position).ThenBy(d => d.RecipeId)
@@ -177,7 +219,13 @@ public partial class ScheduleService
                 ?? throw new KeyNotFoundException("Recipe not found.");
 
             var entry = await LoadSupperForDishMutationAsync(date, ct);
+            var hostingOccasion = entry is null ? null : await GetActiveHostingOccasionAsync(entry.Id, ct);
+            if (hostingOccasion is not null && !string.Equals(hostingOccasion.Status, "chosen", StringComparison.Ordinal))
+                throw new DishConflictException("Open hosting occasions cannot be edited through dish endpoints.");
             ValidateEditableSupper(entry, date, dto.OccurrenceId, context.Today);
+
+            if (hostingOccasion is not null && dto.Headline == true)
+                throw new DishConflictException("The chosen hosting headline dish can only be changed via hosting.");
 
             var existing = entry.Dishes.SingleOrDefault(d => d.RecipeId == recipeId);
             var requestHeadline = dto.Headline == true;
@@ -194,7 +242,8 @@ public partial class ScheduleService
             {
                 var role = SupperDishes.DeriveRole(recipe.MealTypes);
                 var currentHeadline = entry.Dishes.OrderBy(d => d.Position).ThenBy(d => d.RecipeId).FirstOrDefault();
-                var makeHeadline = requestHeadline || (role == "main" && currentHeadline is not null && currentHeadline.Role != "main");
+                var makeHeadline = hostingOccasion is null
+                    && (requestHeadline || (role == "main" && currentHeadline is not null && currentHeadline.Role != "main"));
 
                 var newDish = new SupperDish
                 {
@@ -223,7 +272,16 @@ public partial class ScheduleService
                 if (transaction is not null) await transaction.CommitAsync(ct);
             }
 
-            result = BuildScheduleDayDto(date, entry);
+            if (hostingOccasion is not null)
+            {
+                var liveMembers = await _dbContext.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
+                var liveRecipeIds = await _dbContext.Recipes.AsNoTracking().Select(r => r.Id).ToHashSetAsync(ct);
+                result = BuildScheduleDayDto(date, entry, hostingOccasion, liveMembers, liveRecipeIds);
+            }
+            else
+            {
+                result = BuildScheduleDayDto(date, entry);
+            }
         }
 
         if (changed)
@@ -251,10 +309,16 @@ public partial class ScheduleService
         await using (var transaction = await SupperServingsService.BeginAsync(_dbContext, ct))
         {
             var entry = await LoadSupperForDishMutationAsync(date, ct);
+            var hostingOccasion = entry is null ? null : await GetActiveHostingOccasionAsync(entry.Id, ct);
+            if (hostingOccasion is not null && !string.Equals(hostingOccasion.Status, "chosen", StringComparison.Ordinal))
+                throw new DishConflictException("Open hosting occasions cannot be edited through dish endpoints.");
             ValidateEditableSupper(entry, date, occurrenceId, context.Today);
 
             var target = entry.Dishes.SingleOrDefault(d => d.RecipeId == recipeId)
                 ?? throw new KeyNotFoundException("Dish not found on this supper.");
+
+            if (hostingOccasion is not null && target.Position == 0)
+                throw new DishConflictException("The chosen hosting headline dish can only be changed via hosting.");
 
             if (entry.Dishes.Count <= 1)
                 throw new DishConflictException("Cannot remove the only dish of a supper; clear the supper instead.");
@@ -288,7 +352,16 @@ public partial class ScheduleService
             await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
             if (transaction is not null) await transaction.CommitAsync(ct);
 
-            result = BuildScheduleDayDto(date, entry);
+            if (hostingOccasion is not null)
+            {
+                var liveMembers = await _dbContext.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
+                var liveRecipeIds = await _dbContext.Recipes.AsNoTracking().Select(r => r.Id).ToHashSetAsync(ct);
+                result = BuildScheduleDayDto(date, entry, hostingOccasion, liveMembers, liveRecipeIds);
+            }
+            else
+            {
+                result = BuildScheduleDayDto(date, entry);
+            }
         }
 
         await RefreshCommittedWeekAsync(monday, context, excludeConnectionId);

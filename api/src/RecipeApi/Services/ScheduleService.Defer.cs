@@ -48,6 +48,8 @@ public partial class ScheduleService
                 .Include(e => e.Dishes)
                 .ThenInclude(d => d.Recipe)
                 .SingleOrDefaultAsync(e => e.Date == sourceDate && e.MealSlot == 0, ct);
+            if (await HasActiveHostingOnDateAsync(sourceDate, ct) || (source is not null && await IsActiveHostingEntryAsync(source.Id, ct)))
+                throw new DeferScheduleConflictException("Hosting occasions can only move via Find a new date.");
             var sourceHeadline = source is null ? null : SupperDishes.Order(source.Dishes).FirstOrDefault();
             var sourceHeadlineId = sourceHeadline?.RecipeId;
             if (source is null || sourceHeadlineId != dto.RecipeId)

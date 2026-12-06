@@ -22,6 +22,7 @@ public record SupperDishDto(
 [JsonDerivedType(typeof(MealPlan), "meal")]
 [JsonDerivedType(typeof(NotCookingPlan), "notCooking")]
 [JsonDerivedType(typeof(MysteryPlan), "mystery")]
+[JsonDerivedType(typeof(HostingPlanDto), "hosting")]
 public abstract record SupperPlanDto
 {
     [JsonIgnore]
@@ -64,6 +65,54 @@ public sealed record NotCookingPlan : SupperPlanDto
 public sealed record MysteryPlan : SupperPlanDto
 {
     public MysteryPlan() => Kind = "mystery";
+}
+
+public sealed record HostingPlanDto : SupperPlanDto
+{
+    public HostingPlanDto(
+        Guid occasionId,
+        string title,
+        string status,
+        bool canShare,
+        int votedCount,
+        int voterCount,
+        int headcount,
+        IReadOnlyList<SupperDishDto>? dishes = null)
+    {
+        Kind = "hosting";
+        OccasionId = occasionId;
+        Title = title;
+        Status = status;
+        CanShare = canShare;
+        VotedCount = votedCount;
+        VoterCount = voterCount;
+        Headcount = headcount;
+        Dishes = dishes;
+    }
+
+    [JsonPropertyName("occasionId")]
+    public Guid OccasionId { get; init; }
+
+    [JsonPropertyName("title")]
+    public string Title { get; init; }
+
+    [JsonPropertyName("status")]
+    public string Status { get; init; }
+
+    [JsonPropertyName("canShare")]
+    public bool CanShare { get; init; }
+
+    [JsonPropertyName("votedCount")]
+    public int VotedCount { get; init; }
+
+    [JsonPropertyName("voterCount")]
+    public int VoterCount { get; init; }
+
+    [JsonPropertyName("headcount")]
+    public int Headcount { get; init; }
+
+    [JsonPropertyName("dishes")]
+    public IReadOnlyList<SupperDishDto>? Dishes { get; init; }
 }
 
 public static class SupperPlan

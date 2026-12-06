@@ -45,12 +45,26 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         var isLocked = plan?.Status == WeeklyPlanStatus.Locked;
         var status = (int)(plan?.Status ?? WeeklyPlanStatus.Draft);
 
+        var entryIds = events.Where(e => e.MealSlot == 0).Select(e => e.Id).ToArray();
+        var hostingOccasions = entryIds.Length == 0
+            ? new Dictionary<Guid, HostingOccasion>()
+            : await _dbContext.HostingOccasions.AsNoTracking()
+                .Where(h => h.ScheduleEntryId != null && entryIds.Contains(h.ScheduleEntryId.Value) && h.Status != "cancelled")
+                .ToDictionaryAsync(h => h.ScheduleEntryId!.Value);
+        var liveMembers = hostingOccasions.Count == 0
+            ? new Dictionary<Guid, FamilyMember>()
+            : await _dbContext.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id);
+        var hostingRecipeIds = hostingOccasions.Count == 0
+            ? new HashSet<Guid>()
+            : await _dbContext.Recipes.AsNoTracking().Select(r => r.Id).ToHashSetAsync();
+
         var days = new List<ScheduleDayDto>();
         for (int i = 0; i < 7; i++)
         {
             var date = monday.AddDays(i);
             var @event = events.FirstOrDefault(e => e.Date == date && e.MealSlot == 0);
-            days.Add(BuildScheduleDayDto(date, @event));
+            var occasion = @event is not null ? hostingOccasions.GetValueOrDefault(@event.Id) : null;
+            days.Add(BuildScheduleDayDto(date, @event, occasion, liveMembers, hostingRecipeIds));
         }
 
         var groceryState = plan?.GroceryState != null
@@ -221,8 +235,18 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             fact.Affinity = fact.LiveVoteContribution is { } live ? fact.Affinity - live : cookedCounts.GetValueOrDefault(fact.RecipeId);
             fact.LiveVoteContribution = 0;
         }
+        var eventIds = events.Select(e => e.Id).ToArray();
+        var hostingEntryIds = eventIds.Length == 0
+            ? new HashSet<Guid>()
+            : await _dbContext.HostingOccasions.AsNoTracking()
+                .Where(h => h.ScheduleEntryId != null && eventIds.Contains(h.ScheduleEntryId.Value) && h.Status != "cancelled")
+                .Select(h => h.ScheduleEntryId!.Value)
+                .ToHashSetAsync(ct);
+
         foreach (var entry in events)
         {
+            if (hostingEntryIds.Contains(entry.Id))
+                continue;
             if (entry.Status is not (CalendarEventStatus.Cooked or CalendarEventStatus.Skipped))
                 entry.Status = CalendarEventStatus.Locked;
             var headline = entry.Dishes.OrderBy(d => d.Position).ThenBy(d => d.RecipeId).FirstOrDefault();
@@ -315,6 +339,10 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         var toDate = monday.AddDays(dto.ToIndex.Value);
 
         var fromDate = dto.FromIndex is { } fromIndex ? monday.AddDays(fromIndex) : (DateOnly?)null;
+        if (fromDate is { } explicitSwapFrom && await HasActiveHostingOnDateAsync(explicitSwapFrom, ct))
+            throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
+        if (await HasActiveHostingOnDateAsync(toDate, ct))
+            throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
 
         // Prefer the explicit source slot when the client knows it. This avoids moving the wrong
         // event when the same recipe appears multiple times in a week.
@@ -437,7 +465,10 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
     private async Task<DateOnly> FindFirstAvailableDateAsync(DateOnly startDate, CancellationToken ct)
     {
         for (var date = startDate; ; date = date.AddDays(1))
+        {
+            if (await HasActiveHostingOnDateAsync(date, ct)) continue;
             if (!await _dbContext.CalendarEvents.AnyAsync(e => e.Date == date, ct)) return date;
+        }
     }
 
     private async Task RecalculateLastCookedDateAsync(Guid recipeId, CancellationToken ct, DateTimeOffset? observedLegacyCookingAt = null)
@@ -486,6 +517,11 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             .ThenInclude(d => d.Recipe)
             .FirstOrDefaultAsync(e => e.Date == toDate, ct);
 
+        if (fromEvent != null && (await IsActiveHostingEntryAsync(fromEvent.Id, ct) || await HasActiveHostingOnDateAsync(fromDate, ct)))
+            throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
+        if (toEvent != null && (await IsActiveHostingEntryAsync(toEvent.Id, ct) || await HasActiveHostingOnDateAsync(toDate, ct)))
+            throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
+
         if (fromEvent != null && toEvent != null)
         {
             _logger.LogInformation("Swapping recipes between {From} and {To}", fromDate, toDate);
@@ -531,41 +567,51 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                 .ThenInclude(d => d.Recipe)
                 .FirstOrDefaultAsync(e => e.Date == date);
 
+            if (await HasActiveHostingOnDateAsync(date))
+                throw new AssignmentConflictException("This date holds a hosting occasion. Cancel or move it first.");
             if (existingEvent != null)
             {
+                if (await IsActiveHostingEntryAsync(existingEvent.Id))
+                    throw new AssignmentConflictException("This date holds a hosting occasion. Cancel or move it first.");
+
                 foreach (var dish in existingEvent.Dishes.Where(d => d.PreparedAtUtc is not null || existingEvent.Status == CalendarEventStatus.Cooked))
                     lostPreparedRecipes.Add(dish.RecipeId);
                 ClearPreparation(existingEvent);
                 // Sunday (dayIndex 6) displacement: carry the evicted supper (all dishes) forward to next week Monday
-                // rather than silently dropping it.
+                // (skipping any Monday hosting day) rather than silently dropping it.
                 var existingHeadline = SupperDishes.Order(existingEvent.Dishes).FirstOrDefault();
                 if (existingHeadline is not null && dto.DayIndex == 6)
                 {
-                    var nextWeekOffset = dto.WeekOffset + 1;
-                    var nextMonday = context.WeekStart(nextWeekOffset);
-                    await EnsureWeekPlanExistsAsync(nextMonday);
+                    var targetDate = context.WeekStart(dto.WeekOffset + 1);
+                    while (await HasActiveHostingOnDateAsync(targetDate))
+                        targetDate = targetDate.AddDays(1);
 
-                    var nextMonday_slot = await _dbContext.CalendarEvents
+                    var targetMonday = GetMonday(targetDate);
+                    var targetWeekOffset = GetWeekOffset(targetMonday, context);
+                    var targetDayIndex = targetDate.DayNumber - targetMonday.DayNumber;
+                    await EnsureWeekPlanExistsAsync(targetMonday);
+
+                    var targetSlot = await _dbContext.CalendarEvents
                         .Include(e => e.Dishes)
-                        .FirstOrDefaultAsync(e => e.Date == nextMonday);
+                        .FirstOrDefaultAsync(e => e.Date == targetDate);
 
-                    if (nextMonday_slot != null)
+                    if (targetSlot != null)
                     {
-                        var clearedTargetPrepared = SupperDishes.ClearDishes(_dbContext, nextMonday_slot);
+                        var clearedTargetPrepared = SupperDishes.ClearDishes(_dbContext, targetSlot);
                         foreach (var id in clearedTargetPrepared) lostPreparedRecipes.Add(id);
-                        ClearPreparation(nextMonday_slot);
+                        ClearPreparation(targetSlot);
                         await _dbContext.SaveChangesAsync();
-                        SupperDishes.MoveDishesToNewEntry(_dbContext, existingEvent, nextMonday_slot, preservePrepared: false);
-                        nextMonday_slot.Status = CalendarEventStatus.Planned;
-                        nextMonday_slot.NonCookingKind = null;
-                        nextMonday_slot.NonCookingLabel = null;
+                        SupperDishes.MoveDishesToNewEntry(_dbContext, existingEvent, targetSlot, preservePrepared: false);
+                        targetSlot.Status = CalendarEventStatus.Planned;
+                        targetSlot.NonCookingKind = null;
+                        targetSlot.NonCookingLabel = null;
                     }
                     else
                     {
                         var carriedEvent = new CalendarEvent
                         {
                             Id = Guid.NewGuid(),
-                            Date = nextMonday,
+                            Date = targetDate,
                             Status = CalendarEventStatus.Planned
                         };
                         _dbContext.CalendarEvents.Add(carriedEvent);
@@ -575,8 +621,8 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
                     displaced = new DisplacedRecipeDto(
                         existingHeadline.RecipeId,
                         existingHeadline.Recipe?.Name,
-                        nextWeekOffset,
-                        0);
+                        targetWeekOffset,
+                        targetDayIndex);
                 }
 
                 SupperDishes.ClearDishes(_dbContext, existingEvent);
@@ -632,7 +678,9 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
 
         }
 
-        var affected = displaced is null ? new[] { monday } : new[] { monday, context.WeekStart(dto.WeekOffset + 1) };
+        var affected = displaced is null
+            ? new[] { monday }
+            : new[] { monday, context.WeekStart(displaced.MovedToWeekOffset) }.Distinct().ToArray();
         await EnlistSupperWeeksAsync(affected, CancellationToken.None);
         await ScheduleRevisionClock.BumpAsync(_dbContext);
         if (transaction is not null) { await transaction.CommitAsync(); await transaction.DisposeAsync(); }
@@ -729,6 +777,9 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             : await RemoveExpectedSupperAsync(date, expectedPlanToken);
         if (@event != null)
         {
+            if (expectedPlanToken is null && await IsActiveHostingEntryAsync(@event.Id))
+                throw new RemovalConflictException("Hosting occasions cannot be removed from the planner directly; cancel the hosting occasion instead.");
+
             // Derive the Monday of the week containing the removed event's date
             var monday = GetMonday(date);
             var weekOffset = GetWeekOffset(monday, context);
@@ -794,6 +845,19 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             .Include(e => e.Dishes)
             .ThenInclude(d => d.Recipe)
             .FirstOrDefaultAsync(e => e.Date == date);
+
+        HostingOccasion? hostingOccasion = null;
+        if (@event != null)
+        {
+            hostingOccasion = await GetActiveHostingOccasionAsync(@event.Id);
+            if (hostingOccasion is not null)
+            {
+                if (!string.Equals(hostingOccasion.Status, "chosen", StringComparison.Ordinal))
+                    throw new NonCookingPlanConflictException("Open hosting occasions cannot be validated or marked non-cooking.");
+                if (dto.Status == 3 || dto.NonCooking != null || dto.ReplaceRecipe == true)
+                    throw new NonCookingPlanConflictException("Hosting occasions cannot be replaced with a non-cooking plan.");
+            }
+        }
 
         if (plan != null && @event != null)
         {
@@ -924,7 +988,9 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             throw new NonCookingPlanConflictException("This day’s plan changed. Refresh it before retrying.");
         }
 
-        var updatedPlan = SupperPlan.From(@event);
+        var updatedPlan = hostingOccasion is not null
+            ? await BuildHostingPlanAsync(hostingOccasion, @event)
+            : SupperPlan.From(@event);
 
         await _publisher.PublishSlotUpdatedAsync(date, dto.Status, updatedPlan, excludeConnectionId, @event.Id, updatedRevision);
         if (replacedRecipe)
@@ -1015,7 +1081,12 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
 
     private static readonly string[] DayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-    internal static ScheduleDayDto BuildScheduleDayDto(DateOnly date, CalendarEvent? @event) =>
+    internal static ScheduleDayDto BuildScheduleDayDto(
+        DateOnly date,
+        CalendarEvent? @event,
+        HostingOccasion? hostingOccasion = null,
+        IReadOnlyDictionary<Guid, FamilyMember>? liveMembers = null,
+        IReadOnlySet<Guid>? liveRecipeIds = null) =>
         new(
             DayNames[((int)date.DayOfWeek + 6) % 7],
             date.ToString("yyyy-MM-dd"),
@@ -1024,8 +1095,29 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
             @event?.Id,
             Preparation(@event))
         {
-            Plan = SupperPlan.From(@event),
+            Plan = hostingOccasion is not null
+                ? HostingProjection.ToPlanDto(hostingOccasion, @event, liveMembers ?? new Dictionary<Guid, FamilyMember>(), liveRecipeIds ?? new HashSet<Guid>())
+                : SupperPlan.From(@event),
         };
+
+    private Task<HostingOccasion?> GetActiveHostingOccasionAsync(Guid scheduleEntryId, CancellationToken ct = default) =>
+        _dbContext.HostingOccasions.AsNoTracking()
+            .SingleOrDefaultAsync(h => h.ScheduleEntryId == scheduleEntryId && h.Status != "cancelled", ct);
+
+    private Task<bool> IsActiveHostingEntryAsync(Guid scheduleEntryId, CancellationToken ct = default) =>
+        _dbContext.HostingOccasions.AsNoTracking()
+            .AnyAsync(h => h.ScheduleEntryId == scheduleEntryId && h.Status != "cancelled", ct);
+
+    private Task<bool> HasActiveHostingOnDateAsync(DateOnly date, CancellationToken ct = default) =>
+        _dbContext.HostingOccasions.AsNoTracking()
+            .AnyAsync(h => h.SupperDate == date && h.Status != "cancelled", ct);
+
+    private async Task<SupperPlanDto> BuildHostingPlanAsync(HostingOccasion occasion, CalendarEvent? entry, CancellationToken ct = default)
+    {
+        var liveMembers = await _dbContext.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
+        var liveRecipeIds = await _dbContext.Recipes.AsNoTracking().Select(r => r.Id).ToHashSetAsync(ct);
+        return HostingProjection.ToPlanDto(occasion, entry, liveMembers, liveRecipeIds);
+    }
 
     private static DateOnly GetMonday(DateOnly date) => date.AddDays(-((int)date.DayOfWeek + 6) % 7);
 

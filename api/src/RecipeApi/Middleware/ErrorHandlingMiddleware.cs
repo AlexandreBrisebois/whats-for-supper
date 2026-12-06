@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Middleware;
 
@@ -15,13 +16,14 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         }
         catch (Exception ex)
         {
+            var maskedPath = HostingPathMasker.Mask(context.Request.Path);
             if (ex is KeyNotFoundException or ArgumentException or UnauthorizedAccessException)
             {
-                logger.LogWarning("Request error for {Method} {Path}: {Message}", context.Request.Method, context.Request.Path, ex.Message);
+                logger.LogWarning("Request error for {Method} {Path}: {Message}", context.Request.Method, maskedPath, ex.Message);
             }
             else
             {
-                logger.LogError(ex, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);
+                logger.LogError(ex, "Unhandled exception for {Method} {Path}", context.Request.Method, maskedPath);
             }
             await HandleExceptionAsync(context, ex);
         }

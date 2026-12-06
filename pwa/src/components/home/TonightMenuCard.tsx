@@ -7,6 +7,7 @@ import {
   Sparkles,
   ChevronDown,
   Clock,
+  Users,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { getIngredientProjection, type IngredientContext } from '@/lib/api/recipes';
@@ -75,6 +76,7 @@ interface TonightMenuCardProps {
   totalTime?: string;
   ingredients?: string[];
   dishes?: SupperDish[];
+  hostingTitle?: string | null;
   ingredientContext?: IngredientContext | null;
   onCookMode?: (id: string) => void;
   onSkip?: (id: string) => void;
@@ -88,6 +90,7 @@ export function TonightMenuCard({
   totalTime,
   ingredients = [],
   dishes,
+  hostingTitle,
   ingredientContext,
   onCookMode,
   onSkip,
@@ -173,6 +176,19 @@ export function TonightMenuCard({
         />
 
         <div className="flex flex-col gap-2 px-1">
+          {hostingTitle && (
+            <p
+              data-testid="tonight-hosting-badge"
+              className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-sunlight-line bg-ochre-50 px-3 py-1 text-xs font-bold text-sunlight-ink"
+            >
+              <Users size={14} aria-hidden="true" className="shrink-0" />
+              <span className="truncate">
+                {tWithVars('hostingHost.tonightHostingBadge', 'Hosting · {{title}}', {
+                  title: hostingTitle,
+                })}
+              </span>
+            </p>
+          )}
           <h3 className="font-heading text-[2rem] font-black text-ink-body leading-tight tracking-tight">
             {recipeName || (
               <span className="text-ink-muted italic text-xl">

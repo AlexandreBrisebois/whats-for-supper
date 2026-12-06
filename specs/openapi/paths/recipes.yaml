@@ -301,6 +301,9 @@
                   assignedDays:
                     type: array
                     items: { type: string, format: date }
+                  occasionId: { type: [string, 'null'], format: uuid }
+                  occasionTitle: { type: [string, 'null'] }
+                  occasionRole: { type: [string, 'null'], enum: [headline, side] }
 
   /api/recipes/{id}/ingredient-preview:
     parameters:
@@ -1028,7 +1031,7 @@
                   - { id: fish, concept: fish, label: null }
                   - { id: pasta, concept: pasta, label: null }
                   - { id: vegetarian, concept: vegetarian, label: null }
-                mealTypes: [Supper, Lunch, Breakfast, Dessert]
+                mealTypes: [Supper, Lunch, Breakfast, Dessert, Brunch, Snack, Sides, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
                 cuisines:
                   promoted: []
                   all: []

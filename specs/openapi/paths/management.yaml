@@ -151,11 +151,11 @@
             application/json:
               schema: { $ref: '#/components/schemas/RecoveryError' }
 
-  /api/management/backup:
+  /api/management/sync/to-disk:
     post:
       parameters:
         - $ref: '#/components/parameters/DemoGeneration'
-      summary: Trigger an asynchronous backup
+      summary: Trigger an asynchronous operational sync to disk
       responses:
         '412':
           description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
@@ -173,9 +173,9 @@
             application/json:
               schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
 
-  /api/management/seed:
+  /api/management/sync/from-disk:
     post:
-      summary: Trigger an asynchronous restore (seed)
+      summary: Trigger an asynchronous operational sync from disk
       responses:
         '403':
           description: Manual household restore is unavailable in demo mode; automatic demo resets remain server-owned
@@ -193,10 +193,53 @@
             application/json:
               schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
 
-  /api/management/disaster-recovery:
+  /api/management/recipes/export:
     post:
-      summary: Trigger an asynchronous disaster recovery
+      summary: Trigger an asynchronous disconnected recipe export
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ManagementRecipesExportRequest' }
       responses:
+        '400':
+          description: Invalid export options or exportId
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementRecipesExportAcceptedResponse' }
+
+  /api/management/recipes/import:
+    post:
+      summary: Trigger an asynchronous import from a disconnected recipe export
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ManagementRecipesImportRequest' }
+      responses:
+        '400':
+          description: Invalid exportId or import options
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
         '403':
           description: Manual household restore is unavailable in demo mode; automatic demo resets remain server-owned
           content:

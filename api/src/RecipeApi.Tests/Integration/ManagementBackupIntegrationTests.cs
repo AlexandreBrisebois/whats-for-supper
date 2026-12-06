@@ -227,10 +227,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
             Assert.False(doc.RootElement.TryGetProperty("backupContentVersion", out _));
         }
 
-        // DisasterRecoveryAsync must recover AddedBy from recipe.info when recipe.json is pure Schema.org Recipe
-        var drResult = await _management.DisasterRecoveryAsync();
-        Assert.True(drResult.MembersAdded >= 1);
-
         // Mutate existing structured recipe in DB, then RestoreAsync must merge-update without conflict errors
         var existing = await _db.Recipes.SingleAsync(r => r.Id == recipeId);
         existing.Notes = "Mutated in DB";

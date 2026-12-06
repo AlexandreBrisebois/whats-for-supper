@@ -18,10 +18,10 @@ public class DemoManagementAccessTests
     [InlineData("/api/management/demo-restore")]
     [InlineData("/api/workflows/demo-capture/trigger")]
     [InlineData("/api/workflows/demo-restore/trigger")]
-    [InlineData("/api/management/seed")]
-    [InlineData("/api/management/disaster-recovery")]
-    [InlineData("/api/workflows/db-restore/trigger")]
-    [InlineData("/api/workflows/db-disaster-recovery/trigger")]
+    [InlineData("/api/management/sync/from-disk")]
+    [InlineData("/api/management/recipes/import")]
+    [InlineData("/api/workflows/sync-from-disk/trigger")]
+    [InlineData("/api/workflows/recipes-import/trigger")]
     [InlineData("/api/management/recovery/restore/660e8400-e29b-41d4-a716-446655440010")]
     public async Task Demo_rejects_manual_management_without_accepting_work(string path)
     {
@@ -44,8 +44,8 @@ public class DemoManagementAccessTests
     [InlineData("RestoreDemoState", "demo-restore")]
     [InlineData("CaptureDemoState", "custom-capture")]
     [InlineData("StartWorkflow", "custom-wrapper")]
-    [InlineData("RestoreDatabase", "db-restore")]
-    [InlineData("DisasterRecovery", "db-disaster-recovery")]
+    [InlineData("SyncFromDisk", "sync-from-disk")]
+    [InlineData("ImportRecipes", "recipes-import")]
     public async Task Demo_rejects_task_retry_without_changing_failed_task(string processor, string workflowId)
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["DEMO_MODE"] = "true" });

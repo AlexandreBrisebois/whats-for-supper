@@ -5,7 +5,8 @@ internal static class MealTypeMapping
 {
     public static readonly string[] ValidMealTypes =
     [
-        "Breakfast", "Brunch", "Snack", "Lunch", "Supper", "Sides", "Dessert", "Appetizer", "Beverage"
+        "Breakfast", "Brunch", "Snack", "Lunch", "Supper", "Sides", "Dessert", "Appetizer", "Beverage",
+        "Celebration", "Holiday", "Tradition", "Party"
     ];
 
     public static string? Normalize(string? mealType)

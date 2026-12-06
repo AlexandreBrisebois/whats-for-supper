@@ -7,6 +7,7 @@ import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStor
 import { upsertSupperDish } from '@/lib/api/planner';
 import { decideOccupiedMealPlanning, mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { headlineDish, mealPlan, notCookingPlan } from '@/lib/planner/supperPlan';
+import { displayHostingTitle } from '@/lib/api/hosting';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
@@ -68,7 +69,17 @@ export function useTonightRecoveryFlow({
         actionStatus.current = today.status;
         setRetryStart(null);
         setSearchError(null);
-        setRecoveryFlow(kind === 'step1' ? { kind } : { kind, intent: null });
+        if (kind === 'step1' && today.plan.kind === 'hosting' && today.plan.status === 'chosen') {
+          setRecoveryFlow({
+            kind: 'hosting_step1',
+            occasionId: today.plan.occasionId,
+            title: displayHostingTitle(today.plan.title),
+            currentDate: context.today,
+            currentRecipeId: capturedRecipe?.id ?? null,
+          });
+        } else {
+          setRecoveryFlow(kind === 'step1' ? { kind } : { kind, intent: null });
+        }
       } catch {
         setRetryStart(() => () => {
           void startAction(kind);
@@ -119,6 +130,33 @@ export function useTonightRecoveryFlow({
   const handleRecoveryAction = useCallback(
     async (action: RecoveryAction) => {
       if (recoverySubmissionRef.current) return;
+      if (action === 'hosting_cook_else') {
+        if (recoveryFlow.kind === 'hosting_step1') {
+          setRecoveryFlow({
+            kind: 'hosting_change_dish',
+            occasionId: recoveryFlow.occasionId,
+            title: recoveryFlow.title,
+            currentRecipeId: recoveryFlow.currentRecipeId,
+          });
+        }
+        return;
+      }
+      if (action === 'hosting_find_date') {
+        if (recoveryFlow.kind === 'hosting_step1') {
+          const refMonday =
+            actionContext?.referenceWeekStartDate ??
+            useWeekStore.getState().calendar?.referenceWeekStartDate ??
+            recoveryFlow.currentDate;
+          setRecoveryFlow({
+            kind: 'hosting_find_date',
+            occasionId: recoveryFlow.occasionId,
+            title: recoveryFlow.title,
+            currentDate: recoveryFlow.currentDate,
+            referenceWeekStartDate: refMonday,
+          });
+        }
+        return;
+      }
       if (action === 'search') {
         if (recoveryFlow.kind === 'step1') await openPlannedSearch();
         return;
@@ -398,8 +436,38 @@ export function useTonightRecoveryFlow({
       ? () => replacement.chooseAnotherDay(recoveryFlow.pendingRecipe, actionContext)
       : undefined;
 
+  const hostingContext =
+    recoveryFlow.kind === 'hosting_step1'
+      ? { occasionId: recoveryFlow.occasionId, title: recoveryFlow.title }
+      : null;
+
+  const hostingChangeDishState =
+    recoveryFlow.kind === 'hosting_change_dish'
+      ? {
+          occasionId: recoveryFlow.occasionId,
+          occasionTitle: recoveryFlow.title,
+          currentRecipeId: recoveryFlow.currentRecipeId,
+        }
+      : null;
+
+  const hostingFindDateState =
+    recoveryFlow.kind === 'hosting_find_date'
+      ? {
+          occasionId: recoveryFlow.occasionId,
+          occasionTitle: recoveryFlow.title,
+          currentDate: recoveryFlow.currentDate,
+          referenceWeekStartDate: recoveryFlow.referenceWeekStartDate,
+        }
+      : null;
+
   return {
-    showRecovery: recoveryFlow.kind === 'step1' || recoveryFlow.kind === 'step2',
+    showRecovery:
+      recoveryFlow.kind === 'step1' ||
+      recoveryFlow.kind === 'step2' ||
+      recoveryFlow.kind === 'hosting_step1',
+    hostingContext,
+    hostingChangeDishState,
+    hostingFindDateState,
     showQuickFind: recoveryFlow.kind === 'quick_find',
     addOrReplaceState: recoveryFlow.kind === 'add_or_replace' ? recoveryFlow.state : null,
     recoveryStep: (recoveryFlow.kind === 'step2' ? 2 : 1) as 1 | 2,
@@ -429,6 +497,11 @@ export function useTonightRecoveryFlow({
     onConfirmReplaceMeal: handleConfirmReplaceMeal,
     onOpenAddOrReplaceDay: handleOpenAddOrReplaceDay,
     onCloseAddOrReplace: closeRecoveryFlow,
+    onCloseHostingOverlay: closeRecoveryFlow,
+    onHostingChanged: async () => {
+      closeRecoveryFlow();
+      await sync();
+    },
     onCloseDayChooser: replacement.closeDayChooser,
     onSelectDayChooserSlot: replacement.selectDayChooserSlot,
   };

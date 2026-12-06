@@ -1,7 +1,14 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  addHostingCandidate,
+  displayHostingTitle,
+  getApiErrorStatus,
+  getHostingOverview,
+  newHostingMutationId,
+} from '@/lib/api/hosting';
 import { getRecipe, type Recipe } from '@/lib/api/recipes';
 import {
   calendarAnchorIsFresh,
@@ -25,8 +32,9 @@ import {
 } from '@/components/recipes/addOrReplace';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { usePlannerStore } from '@/store/plannerStore';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import { buildDetailSheetPlanningProps } from './recipesDetailPlanningProps';
+import { buildHostingPlannerReturnUrl } from './recipesSearchHelpers';
 import type { useRecipesPlanningTarget } from './useRecipesPlanningTarget';
 import { useRecipesReplacementRecoveryFlow } from './useRecipesReplacementRecoveryFlow';
 
@@ -49,6 +57,15 @@ export function useRecipesSlotAssignment({
   const {
     hasPlanningTarget,
     addDishIntent,
+    hostingOccasion,
+    isHostingAddDish,
+    hostingReturnTo,
+    hostingOverview,
+    setHostingOverview,
+    hostingLoadState,
+    setHostingLoadState,
+    weekOffset,
+    suppliedReference,
     chosenTarget,
     openRecipeId,
     sourceGroceryReturn,
@@ -280,7 +297,11 @@ export function useRecipesSlotAssignment({
       throw new Error(
         t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
       );
-    if (slotPlan.kind === 'meal') {
+    const isChosenHostingMeal =
+      slotPlan.kind === 'hosting' &&
+      slotPlan.status === 'chosen' &&
+      (slotPlan.dishes?.length ?? 0) > 0;
+    if (slotPlan.kind === 'meal' || isChosenHostingMeal) {
       if (addDishIntent && !chosenTarget && slot.occurrenceId && !slot.isPast) {
         try {
           await upsertSupperDish(slot.date, recipe.id, {
@@ -382,7 +403,7 @@ export function useRecipesSlotAssignment({
     );
   };
 
-  const detailSheetPlanningProps = buildDetailSheetPlanningProps({
+  const baseDetailSheetPlanningProps = buildDetailSheetPlanningProps({
     detailRecipeId,
     openRecipeId,
     reviewDuplicateParam,
@@ -408,6 +429,126 @@ export function useRecipesSlotAssignment({
     setChosenDetailTarget,
     reviewDetailTarget,
   });
+
+  const hostingCancelUrl = buildHostingPlannerReturnUrl({
+    occasionId: hostingOccasion,
+    returnTo: hostingReturnTo,
+    weekOffset,
+    referenceWeekStartDate: suppliedReference,
+  });
+
+  const hostingBackUrl = useMemo(() => {
+    if (hostingLoadState === 'notFound') {
+      return buildHostingPlannerReturnUrl({
+        weekOffset,
+        referenceWeekStartDate: suppliedReference,
+      });
+    }
+    if (hostingOverview?.status === 'cancelled') {
+      return buildHostingPlannerReturnUrl({
+        weekOffset,
+        referenceWeekStartDate: suppliedReference,
+      });
+    }
+    if (hostingOverview?.status === 'chosen') {
+      return buildHostingPlannerReturnUrl({
+        occasionId: hostingOccasion,
+        returnTo: 'overview',
+        weekOffset,
+        referenceWeekStartDate: suppliedReference,
+      });
+    }
+    return hostingCancelUrl;
+  }, [
+    hostingLoadState,
+    hostingOverview?.status,
+    hostingOccasion,
+    weekOffset,
+    suppliedReference,
+    hostingCancelUrl,
+  ]);
+
+  const handleSelectForHosting = useCallback(
+    async (recipe: Recipe) => {
+      if (!hostingOccasion) return;
+      try {
+        await addHostingCandidate(hostingOccasion, recipe.id, newHostingMutationId());
+        setDetailRecipeId(null);
+        router.push(hostingCancelUrl);
+      } catch (error) {
+        const status = getApiErrorStatus(error);
+        if (status === 409) {
+          try {
+            const latest = await getHostingOverview(hostingOccasion);
+            setHostingOverview(latest);
+          } catch {
+            // Keep previously loaded overview title if refresh fails.
+          }
+          setHostingLoadState('locked');
+          return;
+        }
+        if (status === 404) {
+          setHostingLoadState('notFound');
+          return;
+        }
+        throw new Error(t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.'));
+      }
+    },
+    [
+      hostingOccasion,
+      hostingCancelUrl,
+      router,
+      setDetailRecipeId,
+      setHostingLoadState,
+      setHostingOverview,
+    ]
+  );
+
+  const detailSheetPlanningProps = isHostingAddDish
+    ? {
+        ...baseDetailSheetPlanningProps,
+        plannerDayLabel: null,
+        ingredientContext: undefined,
+        planningNeedsCheck: false,
+        plannedDayLabel: undefined,
+        onOpenPlannedDay: undefined,
+        planningEnabled: true,
+        planningLoading: hostingLoadState === 'loading',
+        planningMessageTone:
+          hostingLoadState === 'locked' || hostingLoadState === 'notFound'
+            ? ('alert' as const)
+            : ('status' as const),
+        planningMessage:
+          hostingLoadState === 'locked'
+            ? tWithVars('hostingHost.dishesLocked', 'The dishes for {{title}} are locked.', {
+                title: displayHostingTitle(hostingOverview?.title),
+              })
+            : hostingLoadState === 'notFound'
+              ? t('hostingHost.occasionNotFound', 'This hosting occasion could not be found.')
+              : undefined,
+        planningActionLabel:
+          hostingLoadState === 'locked'
+            ? t('hostingHost.backToHosting', 'Back to hosting')
+            : hostingLoadState === 'notFound'
+              ? t('hostingHost.backToPlanner', 'Back to Planner')
+              : hostingOverview
+                ? tWithVars('hostingHost.addDishAction', 'Add to {{title}}', {
+                    title: displayHostingTitle(hostingOverview.title),
+                  })
+                : t('hostingHost.addDish', 'Add a dish'),
+        onChangeDay: undefined,
+        onRetryTarget:
+          hostingLoadState === 'locked' || hostingLoadState === 'notFound'
+            ? () => {
+                setDetailRecipeId(null);
+                router.push(hostingBackUrl);
+              }
+            : undefined,
+        secondaryPlanningActionLabel: undefined,
+        secondaryPlanningTestId: undefined,
+        onSecondaryPlanningAction: undefined,
+      }
+    : baseDetailSheetPlanningProps;
 
   const handleConfirmAddDish = useCallback(async () => {
     const current = addOrReplace;
@@ -565,7 +706,9 @@ export function useRecipesSlotAssignment({
     recovery,
     handleDetailSheetClose,
     reviewDetailTarget,
-    handleSelectForPlanner,
+    handleSelectForPlanner: isHostingAddDish ? handleSelectForHosting : handleSelectForPlanner,
+    hostingCancelUrl,
+    hostingBackUrl,
     detailSheetPlanningProps,
   };
 }

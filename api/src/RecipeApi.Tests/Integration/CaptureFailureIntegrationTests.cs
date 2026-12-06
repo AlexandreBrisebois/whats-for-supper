@@ -64,7 +64,7 @@ public class CaptureFailureIntegrationTests : IAsyncLifetime
     public async Task GetFailures_ExcludesPausedNonCaptureWorkflow()
     {
         var instanceId = await SeedWorkflowAsync(
-            workflowId: "db-backup",
+            workflowId: "sync-to-disk",
             instanceStatus: WorkflowStatus.Paused,
             taskStatus: RecipeApi.Models.TaskStatus.Failed);
 

@@ -30,6 +30,19 @@ const nextConfig = {
     ],
   },
   typedRoutes: true,
+  async headers() {
+    return [
+      {
+        source: '/hosting/:path*',
+        headers: [
+          {
+            key: 'Referrer-Policy',
+            value: 'no-referrer',
+          },
+        ],
+      },
+    ];
+  },
   experimental: {
     agentUpgrade: isTestEnvironment ? false : 'security',
     serverActions: {

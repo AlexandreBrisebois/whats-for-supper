@@ -49,6 +49,25 @@ const mocks = vi.hoisted(() => ({
   loadActiveGoTo: vi.fn().mockResolvedValue(null),
   activeGoto: null as any,
   activeGotoChecked: false,
+  changeHostingDish: vi.fn().mockResolvedValue({ id: 'occ-today' }),
+  getHostingOverview: vi.fn().mockResolvedValue({
+    id: 'occ-today',
+    status: 'chosen',
+    chosenRecipeId: 'lasagna-1',
+    shortlist: [
+      { recipeId: 'lasagna-1', title: 'Homemade Lasagna', heroUrl: '', ingredientLines: [] },
+      {
+        recipeId: 'salmon-1',
+        title: 'Garlic Butter Salmon',
+        heroUrl: '/img/salmon',
+        ingredientLines: [],
+      },
+    ],
+  }),
+  searchRecipes: vi.fn().mockResolvedValue({
+    topPick: null,
+    results: [{ id: 'salmon-1', name: 'Garlic Butter Salmon', imageUrl: '/img/salmon' }],
+  }),
   plan: { kind: 'empty' } as SupperPlan,
   occurrenceId: 'saved-today' as string | null,
   todayStatus: 0 as 0 | 2 | 3,
@@ -71,7 +90,8 @@ vi.mock('@/locales', () => ({
     ),
 }));
 
-vi.mock('@/lib/imageUtils', () => ({
+vi.mock('@/lib/imageUtils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/imageUtils')>()),
   getTodayString: () => mocks.todayString,
 }));
 
@@ -105,7 +125,11 @@ vi.mock('@/components/home/TonightPivotCard', () => ({
     <div data-testid="tonight-pivot-card">
       <p data-testid="active-read-state">{hasCheckedActive ? 'settled' : 'pending'}</p>
       <p data-testid="pivot-context">
-        {plan?.kind === 'mystery' ? `${nonCookingLabel(plan)} ${plan.kind}` : ''}
+        {plan?.kind === 'mystery'
+          ? `${nonCookingLabel(plan)} ${plan.kind}`
+          : plan?.kind === 'hosting'
+            ? `${plan.title} ${plan.votedCount}/${plan.voterCount}`
+            : ''}
       </p>
       <button data-testid="order-in-btn" disabled={actionPending} onClick={onOrderIn}>
         Take Out
@@ -126,12 +150,15 @@ vi.mock('@/components/home/TonightMenuCard', async (importOriginal) => ({
     onSkip,
     onCookMode,
     ingredientContext,
+    hostingTitle,
   }: {
     onSkip: () => void;
     onCookMode: () => void;
     ingredientContext?: unknown;
+    hostingTitle?: string | null;
   }) => (
     <>
+      {hostingTitle && <div data-testid="tonight-hosting-badge">{hostingTitle}</div>}
       <button data-testid="cook-mode-btn" onClick={onCookMode}>
         Cook
       </button>
@@ -143,9 +170,50 @@ vi.mock('@/components/home/TonightMenuCard', async (importOriginal) => ({
   ),
 }));
 
+vi.mock('@/lib/api/hosting', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/hosting')>();
+  return {
+    ...actual,
+    changeHostingDish: mocks.changeHostingDish,
+    getHostingOverview: mocks.getHostingOverview,
+  };
+});
+
+vi.mock('@/lib/api/recipes', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/recipes')>();
+  return {
+    ...actual,
+    searchRecipes: mocks.searchRecipes,
+  };
+});
+
+vi.mock('@/components/hosting/HostingFindDateSheet', () => ({
+  HostingFindDateSheet: ({
+    isOpen,
+    occasionId,
+    currentDate,
+    onClose,
+  }: {
+    isOpen: boolean;
+    occasionId: string;
+    currentDate: string;
+    onClose: () => void;
+  }) =>
+    isOpen ? (
+      <div data-testid="hosting-find-date-sheet">
+        <span>{occasionId}</span>
+        <span>{currentDate}</span>
+        <button data-testid="hosting-find-date-cancel" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    ) : null,
+}));
+
 vi.mock('@/components/home/SkipRecoveryDialog', () => ({
   SkipRecoveryDialog: ({
     step,
+    hosting,
     onAction,
     onCustomPlan,
     onClose,
@@ -159,6 +227,7 @@ vi.mock('@/components/home/SkipRecoveryDialog', () => ({
     backupIntent,
   }: {
     step: 1 | 2;
+    hosting?: { occasionId: string; title: string } | null;
     onAction: (action: any) => void;
     onCustomPlan?: (label: string) => void;
     onClose: () => void;
@@ -200,7 +269,22 @@ vi.mock('@/components/home/SkipRecoveryDialog', () => ({
       <button data-testid="recovery-close" onClick={onClose}>
         Close
       </button>
-      {step === 1 ? (
+      {hosting ? (
+        <>
+          <button
+            data-testid="recovery-action-hosting-cook-else"
+            onClick={() => onAction('hosting_cook_else')}
+          >
+            Cook something else
+          </button>
+          <button
+            data-testid="recovery-action-hosting-find-date"
+            onClick={() => onAction('hosting_find_date')}
+          >
+            Find a new date
+          </button>
+        </>
+      ) : step === 1 ? (
         <>
           <button data-testid="recovery-action-order-in" onClick={() => onAction('order_in')}>
             Take Out
@@ -266,6 +350,11 @@ vi.mock('@/components/ui/SolarLoader', () => ({
 }));
 
 vi.mock('framer-motion', () => ({
+  motion: {
+    div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+      <div {...props}>{children}</div>
+    ),
+  },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
@@ -1803,4 +1892,113 @@ it('shows TonightMenuCard while any dish is unprepared and switches to cooked st
   view.rerender(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
   expect(screen.queryByTestId('cook-mode-btn')).not.toBeInTheDocument();
   expect(screen.getByTestId('cooked-success-card')).toBeInTheDocument();
+});
+
+it('renders Chosen Today with hostingTitle and Open Today with TonightPivotCard', () => {
+  const lasagna = { id: 'lasagna-1', name: 'Homemade Lasagna', image: '' };
+  mocks.todayStatus = 0;
+  mocks.plan = {
+    kind: 'hosting',
+    occasionId: 'occ-today',
+    title: "Grandma's Birthday",
+    status: 'chosen',
+    canShare: true,
+    votedCount: 3,
+    voterCount: 3,
+    headcount: 4,
+    dishes: [{ role: 'main', recipe: lasagna }],
+  };
+
+  const view = render(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
+  expect(screen.getByTestId('tonight-hosting-badge')).toHaveTextContent("Grandma's Birthday");
+  expect(screen.getByTestId('cook-mode-btn')).toBeInTheDocument();
+
+  mocks.plan = {
+    kind: 'hosting',
+    occasionId: 'occ-today',
+    title: "Grandma's Birthday",
+    status: 'open',
+    canShare: true,
+    votedCount: 2,
+    voterCount: 4,
+    headcount: 4,
+  };
+
+  view.rerender(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
+  expect(screen.getByTestId('pivot-context')).toHaveTextContent("Grandma's Birthday 2/4");
+});
+
+it('offers only Cook something else (changeHostingDish) and Find a new date on a Chosen hosting day', async () => {
+  const lasagna = { id: 'lasagna-1', name: 'Homemade Lasagna', image: '' };
+  const caesar = { id: 'caesar-1', name: 'Caesar Salad', image: '' };
+  mocks.todayStatus = 0;
+  mocks.plan = {
+    kind: 'hosting',
+    occasionId: 'occ-today',
+    title: "Grandma's Birthday",
+    status: 'chosen',
+    canShare: true,
+    votedCount: 3,
+    voterCount: 3,
+    headcount: 4,
+    dishes: [
+      { role: 'main', recipe: lasagna },
+      { role: 'side', recipe: caesar },
+    ],
+  };
+
+  render(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
+
+  fireEvent.click(screen.getByTestId('skip-btn'));
+  expect(screen.getByTestId('recovery-action-hosting-cook-else')).toBeInTheDocument();
+  expect(screen.getByTestId('recovery-action-hosting-find-date')).toBeInTheDocument();
+  expect(screen.queryByTestId('recovery-action-order-in')).toBeNull();
+  expect(screen.queryByTestId('recovery-action-tomorrow')).toBeNull();
+
+  // Cook something else -> lists occasion dishes (no search popup) and calls PUT /api/hosting/{id}/dish
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-cook-else'));
+  const option = await screen.findByTestId('home-hosting-change-dish-option-salmon-1');
+  expect(screen.queryByPlaceholderText('Search recipes')).toBeNull();
+  fireEvent.click(option);
+
+  await waitFor(() => {
+    expect(mocks.changeHostingDish).toHaveBeenCalledWith('occ-today', { recipeId: 'salmon-1' });
+    expect(mocks.sync).toHaveBeenCalled();
+  });
+
+  // Find a new date -> opens HostingFindDateSheet
+  fireEvent.click(screen.getByTestId('skip-btn'));
+  fireEvent.click(screen.getByTestId('recovery-action-hosting-find-date'));
+  expect(await screen.findByTestId('hosting-find-date-sheet')).toHaveTextContent('occ-today');
+});
+
+it('shows actual landing date toast when Tomorrow jumps over anchored weekend days', async () => {
+  mocks.todayString = '2026-05-08'; // Friday
+  const planned = {
+    id: 'recipe-1',
+    name: 'Pasta',
+    image: '/img/pasta',
+  };
+  mocks.plan = mealPlan(planned);
+  mocks.movePost.mockResolvedValueOnce({
+    data: {
+      moved: true,
+      sourceDate: DateOnly.parse('2026-05-08'),
+      destinationDate: DateOnly.parse('2026-05-11'),
+      refreshComplete: true,
+    },
+  });
+
+  render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+
+  fireEvent.click(screen.getByTestId('skip-btn'));
+  fireEvent.click(screen.getByTestId('recovery-action-order-in'));
+  await act(async () => {
+    fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
+  });
+
+  expect(mocks.addToast).toHaveBeenCalledWith({
+    type: 'success',
+    message: 'Pasta moved to Monday, May 11.',
+  });
 });

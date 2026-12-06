@@ -131,27 +131,49 @@ Family members are managed in the app's Settings screen. Before the family can u
 
 Recipe data (images, `recipe.info` files) lives in the directory mapped to `DATA_ROOT`. This is the only directory that needs to be backed up. The database can be fully reconstructed from these files using the built-in restore endpoint.
 
-**Backup:**
+**Sync to disk:**
 
 ```
-POST /api/management/backup
+POST /api/management/sync/to-disk
 ```
 
 Writes the current DB state back to disk (updates `recipe.info` files with the current WFS-owned recipe facts, including confirmed vegetarian-classifier metadata).
 
-**Restore (after a DB wipe or migration):**
+**Sync from disk (after a DB wipe or migration):**
 
 ```
-POST /api/management/seed
+POST /api/management/sync/from-disk
 ```
 
 Reads all `recipe.info` files from `DATA_ROOT` and reconstructs the database. Older retired dietary/health fields are ignored; current WFS-owned recipe facts are restored from disk.
+
+**Disconnected recipe export & import (gifting a clean recipe library to a new household):**
+
+```
+POST /api/management/recipes/export
+Content-Type: application/json
+
+{ "includeEmbeddings": true, "includeNotes": false }
+```
+
+Writes a clean, scrubbed copy of ready, non-deleted recipes (media, `recipe.json`, scrubbed `recipe.info`, `ingredient-categories.csv`, `manifest.json`, and optional `search.index.json`) into `DATA_ROOT/exports/<exportId>/`. Set `"includeEmbeddings": false` to omit embeddings so the destination household recomputes them.
+
+Copy `DATA_ROOT/exports/<exportId>/` to the destination server's `DATA_ROOT/exports/`, then import:
+
+```
+POST /api/management/recipes/import
+Content-Type: application/json
+
+{ "exportId": "<exportId>", "conflictPolicy": "skip", "recomputeEmbeddings": false }
+```
+
+Hydrates recipes and ingredient categories with zero LLM extraction or hero-image calls and no placeholder family members. If embeddings were omitted or `"recomputeEmbeddings": true`, `search-reconciliation` is automatically enqueued.
 
 > **NAS tip:** Point `DATA_ROOT` at a shared folder on your NAS that is already covered by your regular backup routine (e.g. Synology Hyper Backup). Recipe images are large; factor them into your backup storage estimates.
 
 ### Dreaming maintenance cycle
 
-The API seeds a recurring `dreaming` workflow on startup. Each run prunes completed/failed workflow history older than 7 days, starts the existing `db-backup` workflow, writes a Markdown report under `DATA_ROOT/reports/`, and schedules the next `dreaming` run.
+The API seeds a recurring `dreaming` workflow on startup. Each run prunes completed/failed workflow history older than 7 days, starts the operational `sync-to-disk` workflow, writes a Markdown report under `DATA_ROOT/reports/`, and schedules the next `dreaming` run.
 
 | Variable            | Default     | What it does                                  |
 | ------------------- | ----------- | --------------------------------------------- |
@@ -223,7 +245,7 @@ When `EMBEDDING_MODEL_ID` is set and an embedding provider is registered, the se
 
 ### Search index backup and restore
 
-The management backup endpoint (`POST /api/management/backup`) writes a `search.index.json` sidecar alongside each recipe directory. On restore (`POST /api/management/seed`), the sidecar is read and the `recipe_search_documents` row is upserted — no re-embedding call is needed for compatible artifacts.
+The operational sync-to-disk endpoint (`POST /api/management/sync/to-disk`) writes a `search.index.json` sidecar alongside each recipe directory. On sync-from-disk (`POST /api/management/sync/from-disk`), the sidecar is read and the `recipe_search_documents` row is upserted — no re-embedding call is needed for compatible artifacts.
 
 Compatibility check: `schemaVersion` must be `1` AND `embeddingModel` must match the current `EMBEDDING_MODEL_ID`. A mismatch marks the recipe as `index_status = pending` and schedules a background reindex. Lexical search remains available immediately.
 

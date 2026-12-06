@@ -41,6 +41,14 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     addToDay,
     weekOffset,
     addDishIntent,
+    hostingOccasion,
+    isHostingAddDish,
+    hostingReturnTo,
+    hostingOverview,
+    setHostingOverview,
+    hostingLoadState,
+    setHostingLoadState,
+    retryHostingOverview,
     hasPlanningTarget,
     entryContext,
     entryContextKey,
@@ -187,7 +195,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   }, [automaticAnchor, assignmentNeedsCheck, refreshDetailTarget]);
 
   useEffect(() => {
-    if (!detailRecipeId || originalSourceReview) return;
+    if (!detailRecipeId || originalSourceReview || isHostingAddDish) return;
     let active = true;
     const generation = ++targetReadGeneration.current;
     const key = detailTargetKey;
@@ -278,6 +286,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     suppliedReference,
     targetReadAttempt,
     automaticTarget,
+    isHostingAddDish,
     readAutomaticCalendar,
     setPlanningCalendar,
   ]);
@@ -286,6 +295,15 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     addToDay,
     weekOffset,
     addDishIntent,
+    hostingOccasion,
+    isHostingAddDish,
+    hostingReturnTo,
+    hostingOverview,
+    setHostingOverview,
+    hostingLoadState,
+    setHostingLoadState,
+    retryHostingOverview,
+    suppliedReference,
     hasPlanningTarget,
     chosenTarget,
     entryContext,

@@ -4,7 +4,12 @@ import type { DateOnly } from '@microsoft/kiota-abstractions';
 import { apiClient } from '@/lib/api/api-client';
 import { saveNonCookingDay } from '@/lib/api/planner';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
-import { moveTomorrow, deferToFollowingWeek, type PlannerSlot } from '@/lib/planner/slotAssignment';
+import {
+  moveTomorrow,
+  deferToFollowingWeek,
+  formatTomorrowMoveConfirmation,
+  type PlannerSlot,
+} from '@/lib/planner/slotAssignment';
 import { emptyPlan, headlineDish, mealPlan, type NotCookingPlan } from '@/lib/planner/supperPlan';
 import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
 import { useUiStore } from '@/store/uiStore';
@@ -123,8 +128,18 @@ export async function executeRecoveryDisposition(params: {
       recipe: actionRecipe,
       referenceWeekStartDate: context.referenceWeekStartDate,
     };
-    await moveTomorrow(tomorrowSourceRef.current, activeNonCookingPayload);
+    const moveResult = await moveTomorrow(tomorrowSourceRef.current, activeNonCookingPayload);
     if (activeNonCooking) applyConfirmedNonCooking(activeNonCooking);
+    if (moveResult.refreshComplete !== false) {
+      const confirmation = formatTomorrowMoveConfirmation(
+        actionRecipe.name ?? '',
+        todayStr,
+        moveResult.destinationDate
+      );
+      if (confirmation) {
+        useUiStore.getState().addToast({ type: 'success', message: confirmation });
+      }
+    }
     setRecoveryFlow({ kind: 'closed' });
     await refreshCurrentWeekAndSync(activeNonCooking);
     router.push(

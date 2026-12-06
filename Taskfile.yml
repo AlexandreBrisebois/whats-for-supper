@@ -404,7 +404,7 @@ tasks:
         echo "🚀 Triggering database seed..."
         # Retry the trigger itself a few times if proxy is still warm-up
         for i in $(seq 1 5); do
-          RESPONSE=$(curl -X POST -s -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/management/seed)
+          RESPONSE=$(curl -X POST -s -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/management/sync/from-disk)
           # Try root first (SkipWrapping), then data (Default)
           TASK_ID=$(echo $RESPONSE | jq -r '.taskId // .data.taskId // empty')
           if [ -n "$TASK_ID" ] && [ "$TASK_ID" != "null" ]; then break; fi

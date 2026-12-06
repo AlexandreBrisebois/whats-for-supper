@@ -162,8 +162,8 @@ public class WorkflowController(
         return Ok(new { message = "Task reset successfully." });
     }
 
-    private static bool IsDemoManagementWorkflow(string? id) => id is "demo-capture" or "demo-restore" or "db-restore" or "db-disaster-recovery";
-    private static bool IsDemoManagementProcessor(string? processor) => processor is "CaptureDemoState" or "RestoreDemoState" or "RestoreDatabase" or "DisasterRecovery";
+    private static bool IsDemoManagementWorkflow(string? id) => id is "demo-capture" or "demo-restore" or "sync-from-disk" or "recipes-import";
+    private static bool IsDemoManagementProcessor(string? processor) => processor is "CaptureDemoState" or "RestoreDemoState" or "SyncFromDisk" or "ImportRecipes";
 
     private async Task<bool> ReferencesDemoManagementAsync(string id, Dictionary<string, string> parameters, HashSet<string> visited)
     {

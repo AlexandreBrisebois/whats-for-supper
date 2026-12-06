@@ -47,6 +47,7 @@ import {
   promoteDishOptimistically,
   removeDishOptimistically,
   resolveDayPlan,
+  type HostingPlan,
   type MealPlan,
   type SupperPlan,
 } from '@/lib/planner/supperPlan';
@@ -515,7 +516,7 @@ function buildScheduleDays(
       return { ...day, plan, recipe: dish.recipe, _uiId: stableUiId };
     }
 
-    if (plan.kind === 'notCooking' || plan.kind === 'mystery') {
+    if (plan.kind === 'notCooking' || plan.kind === 'mystery' || plan.kind === 'hosting') {
       return {
         ...day,
         plan,
@@ -719,7 +720,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
     dayIndex: number,
     date: string,
     kind: 'assign' | 'remove',
-    optimisticPlan: MealPlan,
+    optimisticPlan: MealPlan | HostingPlan,
     apiCall: () => Promise<ScheduleDay | undefined>,
     removedRecipeId?: string
   ): Promise<boolean> => {
@@ -745,7 +746,11 @@ export const useWeekStore = create<WeekState>((set, get) => {
       removedRecipeId &&
       next.some((d) => {
         const p = resolveDayPlan(d);
-        return p.kind === 'meal' && p.dishes.some((dish) => dish.recipe.id === removedRecipeId);
+        return (
+          (p.kind === 'meal' && p.dishes.some((dish) => dish.recipe.id === removedRecipeId)) ||
+          (p.kind === 'hosting' &&
+            Boolean(p.dishes?.some((dish) => dish.recipe.id === removedRecipeId)))
+        );
       });
     const nextGroceryItems =
       removedRecipeId && !remainingUsesRemoved
@@ -1329,7 +1334,11 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const remainingRecipeIds = new Set(
         next.flatMap((d) => {
           const p = resolveDayPlan(d);
-          return p.kind === 'meal' ? p.dishes.map((dish) => dish.recipe.id).filter(Boolean) : [];
+          if (p.kind === 'meal') return p.dishes.map((dish) => dish.recipe.id).filter(Boolean);
+          if (p.kind === 'hosting' && p.dishes) {
+            return p.dishes.map((dish) => dish.recipe.id).filter(Boolean);
+          }
+          return [];
         })
       );
       let nextGroceryItems = prevGroceryItems;
@@ -1374,15 +1383,34 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const prev = get().schedule;
       const prevDay = prev[dayIndex];
       const prevPlan = prevDay ? resolveDayPlan(prevDay) : null;
-      if (!prevDay || String(prevDay.date) !== date || prevPlan?.kind !== 'meal') {
+      const isMeal = prevPlan?.kind === 'meal';
+      const isChosenHosting = prevPlan?.kind === 'hosting' && prevPlan.status === 'chosen';
+      if (!prevDay || String(prevDay.date) !== date || (!isMeal && !isChosenHosting)) {
         return false;
       }
+      const currentDishes = prevPlan.kind === 'meal' ? prevPlan.dishes : (prevPlan.dishes ?? []);
       const nextDishes = insertDishOptimistically(
-        prevPlan.dishes,
+        currentDishes,
         { role: deriveDishRole(recipe.mealTypes), recipe },
-        options?.headline
+        isChosenHosting ? false : options?.headline
       );
-      if (nextDishes === prevPlan.dishes) return true;
+      if (
+        isChosenHosting &&
+        currentDishes.length > 0 &&
+        nextDishes[0]?.recipe.id !== currentDishes[0]!.recipe.id
+      ) {
+        // Keep Slot 1 protected even if a main dish is added as a side on a Chosen hosting day.
+        const addedDish = nextDishes.find((d) => d.recipe.id === recipe.id);
+        if (addedDish) {
+          nextDishes.splice(
+            0,
+            nextDishes.length,
+            currentDishes[0]!,
+            ...nextDishes.filter((d) => d.recipe.id !== currentDishes[0]!.recipe.id)
+          );
+        }
+      }
+      if (nextDishes === currentDishes) return true;
       const occurrenceId = prevDay.occurrenceId ? String(prevDay.occurrenceId) : '';
       if (!occurrenceId) {
         await get().sync();
@@ -1395,10 +1423,16 @@ export const useWeekStore = create<WeekState>((set, get) => {
         });
         return false;
       }
-      return runDishMutation(dayIndex, date, 'assign', { kind: 'meal', dishes: nextDishes }, () =>
+      const optimisticPlan: MealPlan | HostingPlan =
+        prevPlan.kind === 'hosting'
+          ? { ...prevPlan, dishes: nextDishes }
+          : { kind: 'meal', dishes: nextDishes };
+      return runDishMutation(dayIndex, date, 'assign', optimisticPlan, () =>
         upsertSupperDish(date, recipe.id!, {
           occurrenceId,
-          ...(options?.headline !== undefined ? { headline: options.headline } : {}),
+          ...(!isChosenHosting && options?.headline !== undefined
+            ? { headline: options.headline }
+            : {}),
         })
       );
     },
@@ -1433,16 +1467,27 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const prev = get().schedule;
       const prevDay = prev[dayIndex];
       const prevPlan = prevDay ? resolveDayPlan(prevDay) : null;
+      const isMeal = prevPlan?.kind === 'meal';
+      const isChosenHosting = prevPlan?.kind === 'hosting' && prevPlan.status === 'chosen';
+      const currentDishes =
+        prevPlan?.kind === 'meal'
+          ? prevPlan.dishes
+          : prevPlan?.kind === 'hosting'
+            ? (prevPlan.dishes ?? [])
+            : [];
       if (
         !prevDay ||
         String(prevDay.date) !== date ||
-        prevPlan?.kind !== 'meal' ||
-        prevPlan.dishes.length <= 1
+        (!isMeal && !isChosenHosting) ||
+        currentDishes.length <= 1
       ) {
         return false;
       }
-      const nextDishes = removeDishOptimistically(prevPlan.dishes, recipeId);
-      if (nextDishes === prevPlan.dishes) return false;
+      if (isChosenHosting && currentDishes[0]?.recipe.id === recipeId) {
+        return false;
+      }
+      const nextDishes = removeDishOptimistically(currentDishes, recipeId);
+      if (nextDishes === currentDishes) return false;
       const occurrenceId = prevDay.occurrenceId ? String(prevDay.occurrenceId) : '';
       if (!occurrenceId) {
         await get().sync();
@@ -1455,11 +1500,15 @@ export const useWeekStore = create<WeekState>((set, get) => {
         });
         return false;
       }
+      const optimisticPlan: MealPlan | HostingPlan =
+        prevPlan!.kind === 'hosting'
+          ? { ...prevPlan!, dishes: nextDishes }
+          : { kind: 'meal', dishes: nextDishes };
       return runDishMutation(
         dayIndex,
         date,
         'remove',
-        { kind: 'meal', dishes: nextDishes },
+        optimisticPlan,
         () => removeSupperDish(date, recipeId, occurrenceId),
         recipeId
       );
@@ -1481,6 +1530,10 @@ export const useWeekStore = create<WeekState>((set, get) => {
       const toSlot = prev[to];
       if (!fromSlot || !toSlot) return;
 
+      const fromPlan = fromSlot.plan ?? resolveDayPlan(fromSlot);
+      const toPlan = toSlot.plan ?? resolveDayPlan(toSlot);
+      if (fromPlan.kind === 'hosting' || toPlan.kind === 'hosting') return;
+
       const reconciled = [...prev];
       reconciled[from] = {
         ...toSlot,
@@ -1501,7 +1554,14 @@ export const useWeekStore = create<WeekState>((set, get) => {
       if (from === to || from < 0 || to < 0) return;
 
       const fromDay = preDragSnapshot[from];
-      const recipeToMove = fromDay ? headlineDish(resolveDayPlan(fromDay))?.recipe : undefined;
+      const toDay = preDragSnapshot[to];
+      const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
+      const toPlan = toDay ? (toDay.plan ?? resolveDayPlan(toDay)) : null;
+      if (fromPlan?.kind === 'hosting' || toPlan?.kind === 'hosting') return;
+
+      const recipeToMove = fromDay
+        ? headlineDish(fromPlan ?? resolveDayPlan(fromDay))?.recipe
+        : undefined;
       if (!recipeToMove?.id) return;
 
       const { weekOffset, weekStartDate, calendar, schedule: ownedPreview } = get();
@@ -2177,19 +2237,21 @@ export const useWeekStore = create<WeekState>((set, get) => {
       if (!supperDate || !occId || !recipeId || (!dishPrep && !supperPrep)) return;
 
       const applyDishPreparation = (plan: SupperPlan): SupperPlan => {
-        if (plan.kind !== 'meal') return plan;
+        if (plan.kind !== 'meal' && plan.kind !== 'hosting') return plan;
         const effectiveDishPrep =
           dishPrep ??
           (supperPrep
             ? { preparedOn: supperPrep.preparedOn, preparedAtUtc: supperPrep.preparedAtUtc }
             : null);
+        const currentDishes = plan.dishes ?? [];
+        const nextDishes = currentDishes.map((dish) =>
+          dish.recipe.id === recipeId
+            ? { ...dish, preparation: effectiveDishPrep ?? dish.preparation ?? null }
+            : dish
+        );
         return {
-          kind: 'meal',
-          dishes: plan.dishes.map((dish) =>
-            dish.recipe.id === recipeId
-              ? { ...dish, preparation: effectiveDishPrep ?? dish.preparation ?? null }
-              : dish
-          ),
+          ...plan,
+          dishes: nextDishes,
         };
       };
 
@@ -2201,14 +2263,17 @@ export const useWeekStore = create<WeekState>((set, get) => {
         weekMonday &&
         today &&
         today.occurrenceId === occId &&
-        today.plan.kind === 'meal' &&
-        today.plan.dishes.some((d) => d.recipe.id === recipeId);
+        (today.plan.kind === 'meal' || today.plan.kind === 'hosting') &&
+        Boolean(today.plan.dishes?.some((d) => d.recipe.id === recipeId));
 
       set((latest) => {
         const nextSchedule = latest.schedule.map((slot) => {
           if (slot.date !== supperDate || slot.occurrenceId !== occId) return slot;
           const slotPlan = slot.plan;
-          if (slotPlan?.kind !== 'meal' || !slotPlan.dishes.some((d) => d.recipe.id === recipeId))
+          if (
+            (slotPlan?.kind !== 'meal' && slotPlan?.kind !== 'hosting') ||
+            !slotPlan.dishes?.some((d) => d.recipe.id === recipeId)
+          )
             return slot;
           const nextPlan = applyDishPreparation(slotPlan);
           const nextHeadline = headlineDish(nextPlan)?.recipe ?? slot.recipe;
@@ -2246,8 +2311,8 @@ export const useWeekStore = create<WeekState>((set, get) => {
           const pinnedPlan = matchingPinned?.plan;
           if (
             matchingPinned &&
-            pinnedPlan?.kind === 'meal' &&
-            pinnedPlan.dishes.some((d) => d.recipe.id === recipeId)
+            (pinnedPlan?.kind === 'meal' || pinnedPlan?.kind === 'hosting') &&
+            pinnedPlan.dishes?.some((d) => d.recipe.id === recipeId)
           ) {
             const nextPlan = applyDishPreparation(pinnedPlan);
             const nextHeadline = headlineDish(nextPlan)?.recipe ?? matchingPinned.recipe;
@@ -2652,7 +2717,16 @@ export const useWeekStore = create<WeekState>((set, get) => {
                     : dish
                 ),
               }
-            : currentPlan;
+            : currentPlan?.kind === 'hosting' && currentPlan.dishes
+              ? {
+                  ...currentPlan,
+                  dishes: currentPlan.dishes.map((dish) =>
+                    dish.recipe.id === recipeId
+                      ? { ...dish, recipe: { ...dish.recipe, voteCount } }
+                      : dish
+                  ),
+                }
+              : currentPlan;
         const headline = nextPlan ? headlineDish(nextPlan)?.recipe : undefined;
         if (nextPlan !== currentPlan || d.recipe?.id === recipeId) {
           return {
@@ -2693,6 +2767,7 @@ export const useWeekStore = create<WeekState>((set, get) => {
         if (
           currentPlan.kind === 'notCooking' ||
           currentPlan.kind === 'mystery' ||
+          currentPlan.kind === 'hosting' ||
           (currentPlan.kind === 'meal' && !d._isPending)
         )
           return d;

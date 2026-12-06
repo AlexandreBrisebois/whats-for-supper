@@ -116,6 +116,20 @@ public class SseEventPublisher : IScheduleEventPublisher
                 readOnly = x.ReadOnly
             })
         }, excludeConnectionId);
+
+    public Task PublishHostingUpdatedAsync(Guid occasionId, DateOnly supperDate, DateOnly weekStartDate, long? revision, int occasionVersion, string? excludeConnectionId = null)
+        => _manager.BroadcastAsync("hosting_updated", new
+        {
+            occasionId,
+            supperDate = supperDate.ToString("yyyy-MM-dd"),
+            weekStartDate = weekStartDate.ToString("yyyy-MM-dd"),
+            revision,
+            occasionVersion
+        }, excludeConnectionId);
+
+    public Task PublishWeekUpdatedWithoutVotingRefreshAsync(ScheduleDays schedule, string? excludeConnectionId = null)
+        => _manager.BroadcastAsync("week_updated", new { schedule }, excludeConnectionId);
+
     private async Task PublishAndRefreshAsync(string eventType, object payload, string? excludeConnectionId = null, DateOnly? affectedWeek = null)
     {
         await _manager.BroadcastAsync(eventType, payload, excludeConnectionId);

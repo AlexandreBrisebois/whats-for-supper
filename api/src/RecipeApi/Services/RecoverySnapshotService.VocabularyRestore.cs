@@ -13,14 +13,17 @@ public partial class RecoverySnapshotService
         IReadOnlyList<FoodVocabularyContextFacts> Contexts, FoodVocabularyCapture[] Documents,
         IReadOnlyDictionary<string, JsonElement> Tables, IReadOnlyDictionary<string, byte[]> Artifacts);
 
+    private static string[] LegacyTables => Tables.Except(HostingTables, StringComparer.Ordinal).ToArray();
+    private static string[] LegacyDemoTables => DemoTables.Except(HostingTables, StringComparer.Ordinal).ToArray();
     private static string[] CurrentTables(bool demo) => (demo ? DemoTables : Tables).Concat(["household_food_overrides"]).ToArray();
+    private static string[] LegacyCurrentTables(bool demo) => CurrentTables(demo).Except(HostingTables, StringComparer.Ordinal).ToArray();
     private static bool IsCurrentFormat(int version, bool demo) => demo ? version == 4 : version == 3;
-    private static string[] FormatTables(int version, bool demo) => (version, demo) switch
+    private static string[] FormatTables(int version, bool demo, string[]? manifestTables = null) => (version, demo) switch
     {
-        (1, false) => Tables,
-        (2, true) => DemoTables,
-        (3, false) => CurrentTables(false),
-        (4, true) => CurrentTables(true),
+        (1, false) => manifestTables is not null && manifestTables.SequenceEqual(Tables) ? Tables : LegacyTables,
+        (2, true) => manifestTables is not null && manifestTables.SequenceEqual(DemoTables) ? DemoTables : LegacyDemoTables,
+        (3, false) => manifestTables is not null && manifestTables.SequenceEqual(LegacyCurrentTables(false)) ? LegacyCurrentTables(false) : CurrentTables(false),
+        (4, true) => manifestTables is not null && manifestTables.SequenceEqual(LegacyCurrentTables(true)) ? LegacyCurrentTables(true) : CurrentTables(true),
         _ => throw new InvalidDataException("Unsupported snapshot format.")
     };
 
@@ -64,9 +67,10 @@ public partial class RecoverySnapshotService
         if (!File.Exists(manifestPath)) throw new InvalidDataException("Snapshot manifest is missing.");
         var manifestBytes = await File.ReadAllBytesAsync(manifestPath, ct);
         var manifest = FoodVocabularyDefinitions.ReadStrict<RecoveryManifest>(SnapshotText(manifestBytes));
+        var expectedTables = FormatTables(manifest.Version, demo, manifest.Tables);
         FoodVocabularyDefinitions.Require(IsCurrentFormat(manifest.Version, demo) && manifest.Id == snapshotId && snapshotId != Guid.Empty
             && manifest.CapturedAt != default && manifest.Schema is { Length: 64 } && manifest.Files is not null
-            && manifest.Tables is not null && manifest.Tables.SequenceEqual(CurrentTables(demo)));
+            && manifest.Tables is not null && manifest.Tables.SequenceEqual(expectedTables));
         var entries = new Dictionary<string, RecoveryFile>(StringComparer.Ordinal);
         var artifacts = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         foreach (var file in manifest.Files)
@@ -121,7 +125,10 @@ public partial class RecoverySnapshotService
         {
             allowed.Add("dispositions.json");
             var dispositions = FoodVocabularyDefinitions.ReadStrict<Dictionary<string, string>>(SnapshotText(ReadArtifact("dispositions.json")));
-            FoodVocabularyDefinitions.Require(dispositions.OrderBy(x => x.Key).SequenceEqual(CurrentDemoDispositions.OrderBy(x => x.Key)));
+            var expectedDispositions = expectedTables.Contains("hosting_occasions", StringComparer.Ordinal)
+                ? CurrentDemoDispositions
+                : CurrentDemoDispositions.Where(kv => !HostingTables.Contains(kv.Key, StringComparer.Ordinal)).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+            FoodVocabularyDefinitions.Require(dispositions.OrderBy(x => x.Key).SequenceEqual(expectedDispositions.OrderBy(x => x.Key)));
         }
         foreach (var name in entries.Keys)
         {

@@ -20,35 +20,121 @@ public class ManagementController(
     CronScheduleCalculator scheduleCalculator) : ControllerBase
 {
     /// <summary>
-    /// POST /api/management/backup — trigger an asynchronous export.
+    /// POST /api/management/sync/to-disk — trigger an asynchronous operational sync to disk.
     /// </summary>
-    [HttpPost("backup")]
-    public async Task<IActionResult> Backup()
+    [HttpPost("sync/to-disk")]
+    public async Task<IActionResult> SyncToDisk()
     {
-        var instance = await orchestrator.TriggerAsync("db-backup", []);
-        return Accepted(new { message = "Backup task enqueued.", taskId = instance.Id });
+        var instance = await orchestrator.TriggerAsync("sync-to-disk", []);
+        return Accepted(new { message = "Sync to disk task enqueued.", taskId = instance.Id });
     }
 
     /// <summary>
-    /// POST /api/management/seed — trigger an asynchronous restore.
+    /// POST /api/management/sync/from-disk — trigger an asynchronous operational sync from disk.
     /// </summary>
-    [HttpPost("seed")]
+    [HttpPost("sync/from-disk")]
     [DemoManagementAction]
-    public async Task<IActionResult> Restore()
+    public async Task<IActionResult> SyncFromDisk()
     {
-        var instance = await orchestrator.TriggerAsync("db-restore", []);
-        return Accepted(new { message = "Restore task enqueued.", taskId = instance.Id });
+        var instance = await orchestrator.TriggerAsync("sync-from-disk", []);
+        return Accepted(new { message = "Sync from disk task enqueued.", taskId = instance.Id });
     }
 
     /// <summary>
-    /// POST /api/management/disaster-recovery — trigger an asynchronous disaster recovery.
+    /// POST /api/management/recipes/export — enqueue a disconnected, scrubbed recipe export.
     /// </summary>
-    [HttpPost("disaster-recovery")]
-    [DemoManagementAction]
-    public async Task<IActionResult> DisasterRecovery()
+    [HttpPost("recipes/export")]
+    public async Task<IActionResult> ExportRecipes()
     {
-        var instance = await orchestrator.TriggerAsync("db-disaster-recovery", []);
-        return Accepted(new { message = "Disaster recovery task enqueued.", taskId = instance.Id });
+        var includeEmbeddings = true;
+        var includeNotes = false;
+        string? exportId = null;
+
+        if (Request.HasJsonContentType())
+        {
+            using var reader = new StreamReader(Request.Body);
+            var raw = await reader.ReadToEndAsync(HttpContext.RequestAborted);
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                try
+                {
+                    var body = JsonSerializer.Deserialize<ExportRecipesRequest>(raw, JsonDefaults.CamelCase);
+                    if (body is not null)
+                    {
+                        includeEmbeddings = body.IncludeEmbeddings ?? true;
+                        includeNotes = body.IncludeNotes ?? false;
+                        exportId = body.ExportId;
+                    }
+                }
+                catch (JsonException)
+                {
+                    return BadRequest(new { message = "Invalid JSON payload." });
+                }
+            }
+        }
+
+        exportId = string.IsNullOrWhiteSpace(exportId)
+            ? $"recipes-{clock.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}"
+            : exportId.Trim();
+
+        if (!Services.Management.RecipeLibraryExportService.IsValidExportId(exportId))
+            return BadRequest(new { message = "Invalid exportId. Use only letters, digits, dots, hyphens, or underscores." });
+
+        var parameters = new Dictionary<string, string>
+        {
+            ["exportId"] = exportId,
+            ["includeEmbeddings"] = includeEmbeddings ? "true" : "false",
+            ["includeNotes"] = includeNotes ? "true" : "false"
+        };
+
+        var instance = await orchestrator.TriggerAsync("recipes-export", parameters);
+        return Accepted(new { message = "Recipe export task enqueued.", taskId = instance.Id, exportId });
+    }
+
+    /// <summary>
+    /// POST /api/management/recipes/import — enqueue an import from a disconnected recipe export.
+    /// </summary>
+    [HttpPost("recipes/import")]
+    [DemoManagementAction]
+    public async Task<IActionResult> ImportRecipes()
+    {
+        ImportRecipesRequest? body;
+        using (var reader = new StreamReader(Request.Body))
+        {
+            var raw = await reader.ReadToEndAsync(HttpContext.RequestAborted);
+            if (string.IsNullOrWhiteSpace(raw))
+                return BadRequest(new { message = "exportId is required." });
+
+            try
+            {
+                body = JsonSerializer.Deserialize<ImportRecipesRequest>(raw, JsonDefaults.CamelCase);
+            }
+            catch (JsonException)
+            {
+                return BadRequest(new { message = "Invalid JSON payload." });
+            }
+        }
+
+        if (body is null || !Services.Management.RecipeLibraryExportService.IsValidExportId(body.ExportId))
+            return BadRequest(new { message = "Invalid exportId. Use a single folder name with letters, digits, dots, hyphens, or underscores." });
+
+        var conflictPolicy = string.IsNullOrWhiteSpace(body.ConflictPolicy)
+            ? "skip"
+            : body.ConflictPolicy.Trim().ToLowerInvariant();
+        if (conflictPolicy is not ("skip" or "overwrite"))
+            return BadRequest(new { message = "Invalid conflictPolicy. Use 'skip' or 'overwrite'." });
+
+        var parameters = new Dictionary<string, string>
+        {
+            ["exportId"] = body.ExportId!.Trim(),
+            ["recomputeEmbeddings"] = body.RecomputeEmbeddings == true ? "true" : "false",
+            ["conflictPolicy"] = conflictPolicy
+        };
+        if (body.AttributedMemberId.HasValue)
+            parameters["attributedMemberId"] = body.AttributedMemberId.Value.ToString();
+
+        var instance = await orchestrator.TriggerAsync("recipes-import", parameters);
+        return Accepted(new { message = "Recipe import task enqueued.", taskId = instance.Id });
     }
 
     /// <summary>
@@ -144,13 +230,19 @@ public class ManagementController(
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record BackfillSearchRequest(bool Force = false);
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
+    private sealed record ExportRecipesRequest(string? ExportId = null, bool? IncludeEmbeddings = null, bool? IncludeNotes = null);
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
+    private sealed record ImportRecipesRequest(string? ExportId = null, Guid? AttributedMemberId = null, bool? RecomputeEmbeddings = null, string? ConflictPolicy = null);
+
     /// <summary>
     /// GET /api/management/status — get the status of the most recent management workflow.
     /// </summary>
     [HttpGet("status")]
     public async Task<IActionResult> GetStatus()
     {
-        var managementWorkflows = new[] { "db-backup", "db-restore", "db-disaster-recovery", "demo-capture", "demo-restore" };
+        var managementWorkflows = new[] { "sync-to-disk", "sync-from-disk", "recipes-export", "recipes-import", "demo-capture", "demo-restore" };
         var lastInstance = await db.WorkflowInstances
             .Where(i => managementWorkflows.Contains(i.WorkflowId))
             .Include(i => i.Tasks)

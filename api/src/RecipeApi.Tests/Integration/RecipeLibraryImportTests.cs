@@ -1,0 +1,258 @@
+using System.Net;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using RecipeApi.Data;
+using RecipeApi.Infrastructure;
+using RecipeApi.Models;
+using RecipeApi.Services;
+using RecipeApi.Services.Processors;
+using RecipeApi.Tests.Infrastructure;
+using Xunit;
+
+namespace RecipeApi.Tests.Integration;
+
+public class RecipeLibraryImportTests
+{
+    [Fact]
+    public async Task ImportEndpoint_ValidRequest_Returns202AndEnqueuesRecipesImport()
+    {
+        await using var factory = await TestWebApplicationFactory.CreateAsync();
+        var instanceId = Guid.NewGuid();
+        Dictionary<string, string>? capturedParams = null;
+        factory.WorkflowOrchestratorMock
+            .Setup(o => o.TriggerAsync("recipes-import", It.IsAny<Dictionary<string, string>>(), It.IsAny<DateTimeOffset?>()))
+            .Callback<string, Dictionary<string, string>, DateTimeOffset?>((_, p, _) => capturedParams = p)
+            .ReturnsAsync(new WorkflowInstance { Id = instanceId, WorkflowId = "recipes-import", Status = WorkflowStatus.Pending });
+
+        using var client = factory.CreateClient();
+        var response = await client.PostAsJsonAsync("/api/management/recipes/import", new { exportId = "2026-12-05-cookbook" });
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Recipe import task enqueued.", body.GetProperty("message").GetString());
+        Assert.Equal(instanceId, body.GetProperty("taskId").GetGuid());
+        Assert.NotNull(capturedParams);
+        Assert.Equal("2026-12-05-cookbook", capturedParams!["exportId"]);
+        Assert.Equal("skip", capturedParams["conflictPolicy"]);
+        Assert.Equal("false", capturedParams["recomputeEmbeddings"]);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("../escape")]
+    [InlineData("sub/dir")]
+    [InlineData("sub\\dir")]
+    public async Task ImportEndpoint_InvalidExportId_Returns400(string badExportId)
+    {
+        await using var factory = await TestWebApplicationFactory.CreateAsync();
+        using var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/management/recipes/import", new { exportId = badExportId });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ImportRecipesProcessor_RoundTripIntoCleanDb_HydratesRecipesWithoutGhostMembersAndHandlesEmbeddings()
+    {
+        // 1. Source household exports a clean disconnected bundle
+        await using var sourceFactory = await TestWebApplicationFactory.CreateAsync();
+        string exportDir;
+        Guid recipeId = Guid.NewGuid();
+        var exportId = "roundtrip-export";
+
+        using (var sourceScope = sourceFactory.Services.CreateScope())
+        {
+            var db = sourceScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var store = sourceScope.ServiceProvider.GetRequiredService<IRecipeStore>();
+            var dataRoot = sourceScope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
+            var memberId = Guid.NewGuid();
+            db.FamilyMembers.Add(new FamilyMember { Id = memberId, Name = "Alex", CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
+
+            var recipe = new Recipe
+            {
+                Id = recipeId,
+                Name = "Lentil Curry",
+                Description = "Cozy red lentil curry",
+                Ingredients = "[\"1 cup red lentils\",\"1 can coconut milk\"]",
+                RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Lentil Curry","recipeIngredient":["1 cup red lentils","1 can coconut milk"],"recipeInstructions":[{"@type":"HowToStep","text":"Simmer lentils."}]}""",
+                AddedBy = memberId,
+                Notes = null,
+                Rating = RecipeRating.Love,
+                CuisineType = "Indian",
+                MealTypes = ["Supper"],
+                IsVegetarian = true,
+                TotalTime = "PT35M",
+                ImageCount = 1,
+                FinishedDishIndex = 0,
+                IsReady = true,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            };
+            db.Recipes.Add(recipe);
+            db.IngredientCategories.Add(new IngredientCategory
+            {
+                NormalizedKey = "red lentils",
+                GrocerySection = "Pantry",
+                Confidence = 0.99,
+                Source = "ai",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+
+            var builder = new RecipeSearchDocumentBuilder();
+            var content = builder.Build(recipe);
+            var fp = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
+            db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+            {
+                RecipeId = recipeId,
+                DocumentText = content.DocumentText,
+                SearchMetadata = content.SearchMetadata,
+                IndexStatus = "ready",
+                EmbeddingStatus = "ready",
+                EmbeddingModel = GeminiEmbeddingProvider.ResolveModelId(),
+                EmbeddingFingerprint = fp,
+                SourceFingerprint = fp,
+                EmbeddingJson = "[0.25,0.5,0.75]",
+                SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion,
+                LastIndexedAt = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+
+            using (var hero = new MemoryStream("fake-hero"u8.ToArray()))
+                await store.SaveHeroImageAsync(recipeId, hero);
+
+            var exportProcessor = new ManagementProcessor(
+                sourceScope.ServiceProvider.GetRequiredService<ManagementService>(),
+                db,
+                "ExportRecipes");
+
+            await exportProcessor.ExecuteAsync(new WorkflowTask
+            {
+                TaskId = Guid.NewGuid(),
+                InstanceId = Guid.NewGuid(),
+                TaskName = "export_recipes",
+                ProcessorName = "ExportRecipes",
+                Payload = JsonSerializer.Serialize(new { exportId, includeEmbeddings = "true", includeNotes = "false" })
+            }, CancellationToken.None);
+
+            exportDir = Path.Combine(dataRoot, "exports", exportId);
+            Assert.True(Directory.Exists(exportDir));
+
+            // 2. Destination household (brand-new clean DB, zero family members)
+            await using var destFactory = await TestWebApplicationFactory.CreateAsync();
+            destFactory.WorkflowOrchestratorMock
+                .Setup(o => o.TriggerAsync("search-reconciliation", It.IsAny<Dictionary<string, string>>(), It.IsAny<DateTimeOffset?>()))
+                .ReturnsAsync(new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "search-reconciliation", Status = WorkflowStatus.Pending });
+
+            using var destScope = destFactory.Services.CreateScope();
+            var destDb = destScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var destDataRoot = destScope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
+            var destRecipesRoot = destScope.ServiceProvider.GetRequiredService<RecipesRootResolver>().Root;
+
+            CopyDir(exportDir, Path.Combine(destDataRoot, "exports", exportId));
+
+            var importProcessor = new ManagementProcessor(
+                destScope.ServiceProvider.GetRequiredService<ManagementService>(),
+                destDb,
+                "ImportRecipes");
+
+            var initialMembersCount = await destDb.FamilyMembers.CountAsync();
+
+            // 2a. Import with compatible embeddings -> 0 AI calls, no search-reconciliation queued
+            await importProcessor.ExecuteAsync(new WorkflowTask
+            {
+                TaskId = Guid.NewGuid(),
+                InstanceId = Guid.NewGuid(),
+                TaskName = "import_recipes",
+                ProcessorName = "ImportRecipes",
+                Payload = JsonSerializer.Serialize(new { exportId, conflictPolicy = "skip", recomputeEmbeddings = "false" })
+            }, CancellationToken.None);
+
+            Assert.Equal(initialMembersCount, await destDb.FamilyMembers.CountAsync());
+            var imported = await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
+            Assert.Equal("Lentil Curry", imported.Name);
+            Assert.Null(imported.AddedBy);
+            Assert.True(imported.IsReady);
+            Assert.True(imported.IsVegetarian);
+            Assert.Equal(RecipeRating.Unknown, imported.Rating);
+            Assert.True(File.Exists(Path.Combine(destRecipesRoot, recipeId.ToString(), "hero.webp")));
+            Assert.Equal(1, await destDb.IngredientCategories.CountAsync(c => c.NormalizedKey == "red lentils"));
+
+            var searchDoc = await destDb.RecipeSearchDocuments.AsNoTracking().SingleAsync(d => d.RecipeId == recipeId);
+            Assert.Equal("ready", searchDoc.IndexStatus);
+            Assert.Equal("ready", searchDoc.EmbeddingStatus);
+            destFactory.WorkflowOrchestratorMock.Verify(
+                o => o.TriggerAsync("search-reconciliation", It.IsAny<Dictionary<string, string>>(), It.IsAny<DateTimeOffset?>()),
+                Times.Never);
+
+            // 2b. Re-import with conflictPolicy = skip leaves local edit intact
+            var tracked = await destDb.Recipes.SingleAsync(r => r.Id == recipeId);
+            tracked.Notes = "New household note";
+            await destDb.SaveChangesAsync();
+            destDb.ChangeTracker.Clear();
+
+            await importProcessor.ExecuteAsync(new WorkflowTask
+            {
+                TaskId = Guid.NewGuid(),
+                InstanceId = Guid.NewGuid(),
+                TaskName = "import_recipes",
+                ProcessorName = "ImportRecipes",
+                Payload = JsonSerializer.Serialize(new { exportId, conflictPolicy = "skip", recomputeEmbeddings = "false" })
+            }, CancellationToken.None);
+
+            Assert.Equal("New household note", (await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId)).Notes);
+
+            // 2c. Re-import with conflictPolicy = overwrite & recomputeEmbeddings = true marks pending and enqueues search-reconciliation
+            await importProcessor.ExecuteAsync(new WorkflowTask
+            {
+                TaskId = Guid.NewGuid(),
+                InstanceId = Guid.NewGuid(),
+                TaskName = "import_recipes",
+                ProcessorName = "ImportRecipes",
+                Payload = JsonSerializer.Serialize(new { exportId, conflictPolicy = "overwrite", recomputeEmbeddings = "true" })
+            }, CancellationToken.None);
+
+            Assert.Null((await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId)).Notes);
+            var pendingDoc = await destDb.RecipeSearchDocuments.AsNoTracking().SingleAsync(d => d.RecipeId == recipeId);
+            Assert.Equal("pending", pendingDoc.EmbeddingStatus);
+            destFactory.WorkflowOrchestratorMock.Verify(
+                o => o.TriggerAsync("search-reconciliation", It.IsAny<Dictionary<string, string>>(), It.IsAny<DateTimeOffset?>()),
+                Times.Once);
+        }
+    }
+
+    [Fact]
+    public async Task ImportRecipesProcessor_MissingManifest_ThrowsWithoutMutatingDb()
+    {
+        await using var factory = await TestWebApplicationFactory.CreateAsync();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+
+        var importProcessor = new ManagementProcessor(
+            scope.ServiceProvider.GetRequiredService<ManagementService>(),
+            db,
+            "ImportRecipes");
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => importProcessor.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = Guid.NewGuid(),
+            TaskName = "import_recipes",
+            ProcessorName = "ImportRecipes",
+            Payload = JsonSerializer.Serialize(new { exportId = "does-not-exist", conflictPolicy = "skip", recomputeEmbeddings = "false" })
+        }, CancellationToken.None));
+
+        Assert.Equal(0, await db.Recipes.CountAsync());
+    }
+
+    private static void CopyDir(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.GetFiles(source))
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: true);
+        foreach (var dir in Directory.GetDirectories(source))
+            CopyDir(dir, Path.Combine(destination, Path.GetFileName(dir)));
+    }
+}

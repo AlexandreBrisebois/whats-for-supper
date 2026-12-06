@@ -1,0 +1,115 @@
+import { renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { UILocalScheduleDay } from '@/store/weekStore';
+import { usePlannerDetailVerification } from './usePlannerDetailVerification';
+
+const mocks = vi.hoisted(() => ({
+  getSchedule: vi.fn(),
+}));
+
+vi.mock('@/lib/api/planner', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/planner')>();
+  return {
+    ...actual,
+    getSchedule: mocks.getSchedule,
+  };
+});
+
+const hostingDay: UILocalScheduleDay = {
+  _uiId: 'ui-sat',
+  day: 'Sat',
+  date: '2026-12-19',
+  status: 0,
+  occurrenceId: 'occ-1',
+  plan: {
+    kind: 'hosting',
+    occasionId: 'host-1',
+    title: "Grandma's Birthday",
+    status: 'chosen',
+    canShare: true,
+    votedCount: 2,
+    voterCount: 2,
+    headcount: 4,
+    dishes: [
+      {
+        role: 'main',
+        recipe: {
+          id: 'r-main',
+          name: 'Roast Chicken',
+          image: '',
+        },
+      },
+      {
+        role: 'side',
+        recipe: {
+          id: 'r-side',
+          name: 'Caesar Salad',
+          image: '',
+        },
+      },
+    ],
+  },
+};
+
+describe('usePlannerDetailVerification', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('verifies main and added dishes on a chosen hosting day without triggering plan-changed review', async () => {
+    mocks.getSchedule.mockResolvedValue({
+      calendar: {
+        timeZone: 'America/Toronto',
+        today: '2026-12-14',
+        currentWeekStartDate: '2026-12-14',
+        referenceWeekStartDate: '2026-12-14',
+        capturedAtUtc: '2026-12-14T12:00:00Z',
+        nextDayAtUtc: '2026-12-15T05:00:00Z',
+      },
+      days: [
+        { day: 'Mon', date: '2026-12-14', status: 0, plan: { kind: 'empty' } },
+        { day: 'Tue', date: '2026-12-15', status: 0, plan: { kind: 'empty' } },
+        { day: 'Wed', date: '2026-12-16', status: 0, plan: { kind: 'empty' } },
+        { day: 'Thu', date: '2026-12-17', status: 0, plan: { kind: 'empty' } },
+        { day: 'Fri', date: '2026-12-18', status: 0, plan: { kind: 'empty' } },
+        hostingDay,
+        { day: 'Sun', date: '2026-12-20', status: 0, plan: { kind: 'empty' } },
+      ],
+    });
+
+    const schedule = [
+      { day: 'Mon', date: '2026-12-14', status: 0, plan: { kind: 'empty' } },
+      { day: 'Tue', date: '2026-12-15', status: 0, plan: { kind: 'empty' } },
+      { day: 'Wed', date: '2026-12-16', status: 0, plan: { kind: 'empty' } },
+      { day: 'Thu', date: '2026-12-17', status: 0, plan: { kind: 'empty' } },
+      { day: 'Fri', date: '2026-12-18', status: 0, plan: { kind: 'empty' } },
+      hostingDay,
+      { day: 'Sun', date: '2026-12-20', status: 0, plan: { kind: 'empty' } },
+    ] as UILocalScheduleDay[];
+
+    const { result } = renderHook(() =>
+      usePlannerDetailVerification({
+        openDetailRecipeId: 'r-main',
+        detailSource: {
+          context: 'assigned',
+          dayIndex: 5,
+          weekOffset: 0,
+          reference: '2026-12-14',
+          date: '2026-12-19',
+          occurrenceId: 'occ-1',
+        },
+        schedule,
+        calendarVersion: 1,
+        referenceWeekStartDate: '2026-12-14',
+        closeIfCurrent: vi.fn(),
+        openChooseDay: vi.fn(),
+        router: { push: vi.fn() } as unknown as ReturnType<
+          typeof import('next/navigation').useRouter
+        >,
+      })
+    );
+
+    await waitFor(() => expect(result.current.verifiedDetail).toBe(result.current.detailIdentity));
+    expect(result.current.detailReview).toBeNull();
+  });
+});

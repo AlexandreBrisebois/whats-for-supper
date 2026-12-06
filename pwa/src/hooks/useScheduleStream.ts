@@ -1,6 +1,7 @@
 'use client';
 
 import { demoSession } from '@/lib/api/demo-session';
+import { publishHostingUpdated, type HostingUpdatedPayload } from '@/lib/api/hosting';
 import { useEffect } from 'react';
 import { useWeekStore } from '@/store/weekStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
@@ -294,6 +295,26 @@ export function useScheduleStream() {
         return;
       }
       state.applyGroceryExtrasUpdate(weekStartDate, groceryExtras);
+    });
+
+    // ── hosting_updated ────────────────────────────────────────────────────
+    // A hosting occasion changed (vote, participant, dish, status, or opening).
+    // Notify active hosting views and refresh schedule when schedule revision advanced.
+    source.addEventListener('hosting_updated', (e: MessageEvent) => {
+      const payload = JSON.parse(e.data) as HostingUpdatedPayload;
+      if (!payload?.occasionId) return;
+      publishHostingUpdated(payload);
+
+      const weekState = useWeekStore.getState();
+      if (typeof payload.revision === 'number' && payload.revision > weekState.acceptedRevision) {
+        const eventMonday = absoluteMonday(payload.weekStartDate);
+        if (!eventMonday || eventMonday === weekState.weekStartDate) {
+          void weekState.sync();
+        }
+        if (weekState.weekOffset !== 0 && payload.supperDate === weekState.calendar?.today) {
+          void weekState.syncToday();
+        }
+      }
     });
 
     // ── cleanup ────────────────────────────────────────────────────────────

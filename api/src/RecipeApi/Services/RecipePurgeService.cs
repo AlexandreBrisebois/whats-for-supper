@@ -86,7 +86,10 @@ public class RecipePurgeService(
 
                     if (entry.Dishes.Count == 0)
                     {
-                        db.CalendarEvents.Remove(entry);
+                        var hasActiveHosting = await db.HostingOccasions.AsNoTracking()
+                            .AnyAsync(h => h.ScheduleEntryId == entry.Id && h.Status != "cancelled");
+                        if (!hasActiveHosting)
+                            db.CalendarEvents.Remove(entry);
                     }
                     else if (!entry.Dishes.Any(d => d.Position == 0))
                     {

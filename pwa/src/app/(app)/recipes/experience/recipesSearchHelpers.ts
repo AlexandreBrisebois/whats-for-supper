@@ -17,6 +17,9 @@ export interface RecipesEntryContext {
   addToDay: string | null;
   weekOffset: string | null;
   referenceWeekStartDate: string | null;
+  hostingOccasion: string | null;
+  addDishIntent: boolean;
+  hostingReturnTo: 'setup' | 'overview';
 }
 
 export function buildRecipesEntryContext(
@@ -30,7 +33,36 @@ export function buildRecipesEntryContext(
     addToDay: searchParams.get('addToDay'),
     weekOffset: searchParams.get('weekOffset'),
     referenceWeekStartDate: searchParams.get('referenceWeekStartDate'),
+    hostingOccasion: searchParams.get('hostingOccasion'),
+    addDishIntent: searchParams.get('intent') === 'addDish',
+    hostingReturnTo: searchParams.get('returnTo') === 'overview' ? 'overview' : 'setup',
   };
+}
+
+export function buildHostingPlannerReturnUrl({
+  occasionId,
+  returnTo,
+  weekOffset,
+  referenceWeekStartDate,
+}: {
+  occasionId?: string | null;
+  returnTo?: 'setup' | 'overview' | null;
+  weekOffset?: string | null;
+  referenceWeekStartDate?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (weekOffset !== null && weekOffset !== undefined && /^-?\d+$/.test(weekOffset)) {
+    params.set('weekOffset', weekOffset);
+  }
+  if (referenceWeekStartDate) {
+    params.set('referenceWeekStartDate', referenceWeekStartDate);
+  }
+  if (occasionId && returnTo) {
+    params.set('hostingOccasion', occasionId);
+    params.set('hostingSheet', returnTo);
+  }
+  const query = params.toString();
+  return query ? `/planner?${query}` : '/planner';
 }
 
 export function hasSearchIntent(

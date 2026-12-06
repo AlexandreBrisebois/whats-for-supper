@@ -142,6 +142,8 @@ try
     builder.Services.AddSingleton<VotingSession>();
     builder.Services.AddScoped<DiscoveryService>();
     builder.Services.AddScoped<ScheduleService>();
+    builder.Services.AddSingleton<HostingWriteCoordinator>();
+    builder.Services.AddScoped<HostingService>();
     builder.Services.AddSingleton<GroceryCheckCoordinator>();
     builder.Services.AddScoped<GroceryRecomputeService>();
     builder.Services.AddScoped<SupperServingsService>();
@@ -268,15 +270,19 @@ try
     builder.Services.AddScoped<IWorkflowProcessor>(sp => new ManagementProcessor(
        sp.GetRequiredService<ManagementService>(),
        sp.GetRequiredService<RecipeDbContext>(),
-       "BackupDatabase"));
+       "SyncToDisk"));
     builder.Services.AddScoped<IWorkflowProcessor>(sp => new ManagementProcessor(
        sp.GetRequiredService<ManagementService>(),
        sp.GetRequiredService<RecipeDbContext>(),
-       "RestoreDatabase"));
+       "SyncFromDisk"));
     builder.Services.AddScoped<IWorkflowProcessor>(sp => new ManagementProcessor(
        sp.GetRequiredService<ManagementService>(),
        sp.GetRequiredService<RecipeDbContext>(),
-       "DisasterRecovery"));
+       "ExportRecipes"));
+    builder.Services.AddScoped<IWorkflowProcessor>(sp => new ManagementProcessor(
+       sp.GetRequiredService<ManagementService>(),
+       sp.GetRequiredService<RecipeDbContext>(),
+       "ImportRecipes"));
     builder.Services.AddScoped<IWorkflowProcessor>(sp => new ManagementProcessor(
        sp.GetRequiredService<ManagementService>(),
        sp.GetRequiredService<RecipeDbContext>(),
@@ -380,7 +386,7 @@ try
             policy.WithOrigins(allowedOrigins)
                   .AllowAnyHeader()
                   .AllowAnyMethod()
-                  .WithExposedHeaders(DemoGenerationProtocol.Header);
+                  .WithExposedHeaders(DemoGenerationProtocol.Header, "Retry-After");
 
             if (allowedOrigins.Any() && !allowedOrigins.Contains("*"))
             {
@@ -446,8 +452,7 @@ try
     app.UseMiddleware<ErrorHandlingMiddleware>();
     app.UseSerilogRequestLogging(opts =>
     {
-        opts.MessageTemplate =
-            "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
+        HostingPathMasker.ConfigureRequestLogging(opts);
     });
 
     app.UseCors();

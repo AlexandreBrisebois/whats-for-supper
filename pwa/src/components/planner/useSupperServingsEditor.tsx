@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import Image from 'next/image';
-import { Calendar, Minus, Plus, Utensils } from 'lucide-react';
+import { Calendar, Minus, Plus, Users, Utensils } from 'lucide-react';
 import { getLocale, t, tWithVars } from '@/locales';
+import { displayHostingTitle } from '@/lib/api/hosting';
 import { readSupperServings, saveSupperServings } from '@/lib/api/supper-servings';
 import type { SupperServings } from '@/lib/api/generated/models';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
@@ -777,8 +778,11 @@ export function useSupperServingsEditor(
         const meal = schedule.find((item) => item.date === key);
         const mealPlan = meal ? (meal.plan ?? resolveDayPlan(meal)) : null;
         const isMealNonCooking = mealPlan?.kind === 'notCooking' || mealPlan?.kind === 'mystery';
+        const isHosting = mealPlan?.kind === 'hosting';
         const mealRecipe =
-          mealPlan?.kind === 'meal' ? (headlineDish(mealPlan)?.recipe ?? null) : null;
+          mealPlan?.kind === 'meal' || mealPlan?.kind === 'hosting'
+            ? (headlineDish(mealPlan)?.recipe ?? null)
+            : null;
         const isToday = civilDate(key) !== null && !!resolvedToday && key === resolvedToday;
         const isPast = !!resolvedToday && civilDate(key) !== null && key < resolvedToday;
         const parsedDayDate = new Date(`${key}T12:00:00Z`);
@@ -863,11 +867,17 @@ export function useSupperServingsEditor(
               >
                 <div className="flex min-h-[72px] flex-wrap items-center gap-2 px-[12px] py-2.5">
                   <div
-                    className="flex h-[48px] w-[48px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-charcoal/5"
+                    className={`flex h-[48px] w-[48px] shrink-0 items-center justify-center overflow-hidden rounded-xl ${
+                      isHosting && !mealRecipe?.image
+                        ? 'bg-ochre-50 text-sunlight-ink'
+                        : 'bg-charcoal/5'
+                    }`}
                     aria-label={
                       isMealNonCooking
                         ? nonCookingLabel(mealPlan)
-                        : t('portions.photo', 'Supper photo')
+                        : isHosting && !mealRecipe?.image
+                          ? displayHostingTitle(mealPlan.title)
+                          : t('portions.photo', 'Supper photo')
                     }
                   >
                     {isMealNonCooking ? (
@@ -884,6 +894,8 @@ export function useSupperServingsEditor(
                           event.currentTarget.style.display = 'none';
                         }}
                       />
+                    ) : isHosting ? (
+                      <Users size={20} aria-hidden="true" />
                     ) : (
                       <Utensils aria-hidden="true" />
                     )}
@@ -892,6 +904,33 @@ export function useSupperServingsEditor(
                     <span className="text-sm font-semibold text-ink-muted">
                       {nonCookingLabel(mealPlan)}
                     </span>
+                  ) : isHosting ? (
+                    isPast ? null : (
+                      <div
+                        data-testid={`portion-hosting-status-${key}`}
+                        className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 pl-0.5"
+                      >
+                        <span className="min-w-0 break-words text-sm font-semibold leading-tight text-ink-body">
+                          {tWithVars('hostingHost.fromHosting', 'From {{title}}', {
+                            title: displayHostingTitle(mealPlan.title),
+                          })}
+                        </span>
+                        <span
+                          data-testid={`portion-hosting-count-${key}`}
+                          className="shrink-0 text-sm font-bold tabular-nums text-ink-body"
+                        >
+                          {tWithVars(
+                            (numericCount ?? mealPlan.headcount) === 1
+                              ? 'portions.countOne'
+                              : 'portions.countOther',
+                            (numericCount ?? mealPlan.headcount) === 1
+                              ? '{{count}} portion'
+                              : '{{count}} portions',
+                            { count: numericCount ?? mealPlan.headcount }
+                          )}
+                        </span>
+                      </div>
+                    )
                   ) : day.editable ? (
                     <div
                       data-testid={`portion-controls-${key}`}
@@ -983,7 +1022,7 @@ export function useSupperServingsEditor(
                         {t('portions.invalidCount', 'Choose a whole number from 1 to 2147483647.')}
                       </p>
                     )}
-                  {!isMealNonCooking && day.editable && usual === null && (
+                  {!isMealNonCooking && !isHosting && day.editable && usual === null && (
                     <p className="w-full text-sm text-ink-muted">
                       {t('portions.usualUnavailable', 'Usual portions unavailable')}
                     </p>

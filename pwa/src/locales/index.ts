@@ -5,6 +5,10 @@ import frDemoReset from './fr/demo-reset.json';
 
 import enCommon from './en/common.json';
 import frCommon from './fr/common.json';
+import enHostingHost from './en/hosting-host.json';
+import frHostingHost from './fr/hosting-host.json';
+import enHostingGuest from './en/hosting-guest.json';
+import frHostingGuest from './fr/hosting-guest.json';
 
 export type { Locale };
 
@@ -36,8 +40,8 @@ function mergeTranslations(...tables: Array<Record<string, unknown>>): Record<st
 
 // Eagerly merged translation tables — small enough for Phase 0
 const translations: Record<Locale, Record<string, unknown>> = {
-  en: mergeTranslations(enCommon, enDemoReset),
-  fr: mergeTranslations(frCommon, frDemoReset),
+  en: mergeTranslations(enCommon, enDemoReset, enHostingHost, enHostingGuest),
+  fr: mergeTranslations(frCommon, frDemoReset, frHostingHost, frHostingGuest),
 };
 
 export function getLocale(): Locale {

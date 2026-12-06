@@ -1,0 +1,117 @@
+# Recipe Library Export Specification
+
+## ADDED Requirements
+
+### Requirement: Accept disconnected recipe export requests as background work
+
+An authenticated `POST /api/management/recipes/export` request SHALL enqueue a `recipes-export` background workflow and return HTTP 202 with `message` (`"Recipe export task enqueued."`), `taskId`, and the allocated `exportId`. The request body MAY specify `includeEmbeddings` (default `true`) and `includeNotes` (default `false`). Invalid request payloads SHALL return HTTP 400.
+
+#### Scenario: Default export acceptance
+
+- **WHEN** an authenticated caller sends `POST /api/management/recipes/export` with an empty or default JSON body
+- **THEN** the API returns HTTP 202 with `taskId`, an `exportId`, and enqueues `recipes-export` with `includeEmbeddings: true` and `includeNotes: false`
+
+#### Scenario: Export requesting embeddings dropped
+
+- **WHEN** an authenticated caller sends `POST /api/management/recipes/export` with `{"includeEmbeddings": false}`
+- **THEN** the API returns HTTP 202 and passes `includeEmbeddings: false` to `recipes-export`
+
+#### Scenario: Malformed export request
+
+- **WHEN** an authenticated caller sends invalid JSON or unsupported parameter types to `POST /api/management/recipes/export`
+- **THEN** the API returns HTTP 400 without enqueueing a workflow
+
+### Requirement: Write a clean disconnected recipe export folder
+
+The `recipes-export` workflow SHALL write a self-contained directory under `DATA_ROOT/exports/<exportId>/` containing `manifest.json`, `ingredient-categories.csv`, and `recipes/<recipeId>/` folders for ready, non-deleted recipes only. It SHALL omit soft-deleted recipes, unfinished recipes, and household files (`family-members.json`, plans, calendar events, grocery extras, import reports, and household interest).
+
+#### Scenario: Ready recipes exported cleanly
+
+- **WHEN** `recipes-export` runs against a household containing ready recipes, soft-deleted recipes, and weekly plans
+- **THEN** `DATA_ROOT/exports/<exportId>/recipes/` contains only the ready, non-deleted recipes with their `recipe.info`, top-level `https://schema.org/Recipe` `recipe.json`, and retained media (hero, originals, PDFs)
+- **AND** `DATA_ROOT/exports/<exportId>/` contains `manifest.json` and `ingredient-categories.csv` without any household planning or member files
+
+#### Scenario: Live recipe store untouched
+
+- **WHEN** `recipes-export` executes
+- **THEN** no files under `DATA_ROOT/recipes/` or root household JSON files are modified or deleted
+
+### Requirement: Scrub household-specific recipe metadata on export
+
+Each exported `recipe.info` SHALL set `addedBy` to `null`, `rating` to `Unknown` (`0`), `lastCookedDate` to `null`, `deletedAt` to `null`, `cookedSuppressed` to `false`, and `rotationHumanOff` to `false` (resetting `rotationSource` from `Human` to `Unknown`). When `includeNotes` is `false`, `notes` SHALL be set to `null`. Classification facts (`cuisineType`, `mealTypes`, `isVegetarian`, `supperSuitable`, `totalTime`) SHALL be preserved.
+
+#### Scenario: Personal metadata scrubbed by default
+
+- **WHEN** a ready recipe with `addedBy`, rating, notes, `lastCookedDate`, and `rotationHumanOff: true` is exported with default options
+- **THEN** the exported `recipe.info` clears `addedBy`, `rating`, `notes`, `lastCookedDate`, and human rotation overrides while preserving `cuisineType`, `mealTypes`, `isVegetarian`, and `totalTime`
+
+#### Scenario: Notes preserved when explicitly requested
+
+- **WHEN** `recipes-export` runs with `includeNotes: true`
+- **THEN** the exported `recipe.info` retains the recipe's `notes` value while still scrubbing `addedBy`, `rating`, `lastCookedDate`, and rotation overrides
+
+### Requirement: Control search embedding sidecars on export
+
+When `includeEmbeddings` is `true`, `recipes-export` SHALL write `search.index.json` alongside each exported recipe that has a ready search document, using the exported recipe's scrubbed facts to qualify embedding reuse. When `includeEmbeddings` is `false`, `recipes-export` SHALL omit all `search.index.json` files and record `includeEmbeddings: false` in `manifest.json`.
+
+#### Scenario: Embeddings included for unchanged fingerprint
+
+- **WHEN** `includeEmbeddings` is `true` and an exported recipe has a ready embedding matching its scrubbed recipe facts
+- **THEN** the exported `search.index.json` records `embeddingStatus: "ready"` and includes the embedding vector
+
+#### Scenario: Embeddings dropped on request
+
+- **WHEN** `includeEmbeddings` is `false`
+- **THEN** no `search.index.json` file is written inside `DATA_ROOT/exports/<exportId>/recipes/` and `manifest.json` records `includeEmbeddings: false`
+
+### Requirement: Accept disconnected recipe import requests as background work
+
+An authenticated `POST /api/management/recipes/import` request SHALL validate `exportId` as a single path segment (rejecting path traversal or empty values with HTTP 400), enforce demo-mode management restrictions, enqueue `recipes-import`, and return HTTP 202 with `message` (`"Recipe import task enqueued."`) and `taskId`. The request MAY specify `attributedMemberId`, `recomputeEmbeddings` (default `false`), and `conflictPolicy` (`"skip"` default or `"overwrite"`).
+
+#### Scenario: Valid import acceptance
+
+- **WHEN** an authenticated caller sends `POST /api/management/recipes/import` with `{"exportId": "2026-12-05-cookbook"}`
+- **THEN** the API returns HTTP 202 with `taskId` and enqueues `recipes-import`
+
+#### Scenario: Path traversal rejected
+
+- **WHEN** an authenticated caller sends `exportId` containing `/`, `\`, or `..`
+- **THEN** the API returns HTTP 400 without enqueueing a workflow
+
+#### Scenario: Demo mode blocks import
+
+- **WHEN** Demo Mode is enabled and a caller invokes `POST /api/management/recipes/import`
+- **THEN** the API rejects the request with the standard demo management restriction
+
+### Requirement: Hydrate recipes from a disconnected export without ghost members
+
+The `recipes-import` workflow SHALL validate `manifest.json` in `DATA_ROOT/exports/<exportId>/`, copy each recipe's files and media into `DATA_ROOT/recipes/<recipeId>/` according to `conflictPolicy`, merge `ingredient-categories.csv`, and upsert ready `recipes` rows with zero LLM extraction, image generation, or categorization calls. When `attributedMemberId` is omitted, `AddedBy` SHALL remain `null` and no placeholder family members SHALL be created.
+
+#### Scenario: Clean household import without family members
+
+- **WHEN** `recipes-import` runs against a clean database with no family members and `attributedMemberId` omitted
+- **THEN** all exported recipes and their media and ingredient categories are hydrated as ready with `AddedBy` set to `null` and zero family members created
+
+#### Scenario: Conflict policy skip preserves existing recipe
+
+- **WHEN** `conflictPolicy` is `"skip"` and a recipe ID already exists in the destination database
+- **THEN** `recipes-import` leaves the existing database row and live recipe files unchanged and increments the skipped count
+
+#### Scenario: Missing or invalid manifest fails workflow
+
+- **WHEN** `DATA_ROOT/exports/<exportId>/manifest.json` is absent or has an unsupported `schemaVersion`
+- **THEN** `recipes-import` fails before mutating live recipe files or database rows
+
+### Requirement: Reuse compatible embeddings or trigger recomputation on import
+
+During `recipes-import`, when `recomputeEmbeddings` is `false` and a compatible `search.index.json` exists with matching `schemaVersion`, `EMBEDDING_MODEL_ID`, and source fingerprint, the workflow SHALL rehydrate the search document as `ready` with zero AI calls. When `recomputeEmbeddings` is `true`, a sidecar is absent, or compatibility checks fail, the workflow SHALL mark the search document `pending` and enqueue `search-reconciliation` once after the import completes.
+
+#### Scenario: Zero-AI import with compatible embeddings
+
+- **WHEN** `recipes-import` imports an export created with `includeEmbeddings: true`, `recomputeEmbeddings` is `false`, and `EMBEDDING_MODEL_ID` matches
+- **THEN** imported recipes with unchanged fingerprints are marked `index_status: "ready"` and `embedding_status: "ready"` without enqueueing `search-reconciliation`
+
+#### Scenario: Recompute embeddings on clean household import
+
+- **WHEN** `recipes-import` imports an export created with `includeEmbeddings: false` (or with `recomputeEmbeddings: true`)
+- **THEN** imported recipes are marked `embedding_status: "pending"` and `recipes-import` enqueues a single `search-reconciliation` workflow so the destination household computes fresh embeddings

@@ -83,7 +83,19 @@ const DEFAULT_MAIN: RecipeSearchMainDefinitionDto[] = [
   { id: 'pasta', concept: 'pasta' },
   { id: 'vegetarian', concept: 'vegetarian' },
 ];
-const DEFAULT_MEAL_TYPES = ['Supper', 'Lunch', 'Breakfast', 'Dessert'];
+const PRIMARY_MEAL_TYPES = ['Supper', 'Lunch', 'Breakfast', 'Dessert'];
+const DEFAULT_MEAL_TYPES = [
+  ...PRIMARY_MEAL_TYPES,
+  'Brunch',
+  'Snack',
+  'Sides',
+  'Appetizer',
+  'Beverage',
+  'Celebration',
+  'Holiday',
+  'Tradition',
+  'Party',
+];
 const PRIMARY_EXISTING_FILTERS: RecipeBooleanFilterKey[] = [
   'discoverableOnly',
   'gotoOnly',
@@ -193,6 +205,7 @@ export function RecipeFiltersSheet({
     ...activePreferences,
   });
   const [existingExpanded, setExistingExpanded] = useState(false);
+  const [mealExpanded, setMealExpanded] = useState(false);
   const [mainExpanded, setMainExpanded] = useState(false);
   const [cuisineExpanded, setCuisineExpanded] = useState(false);
   const main = filterMetadata?.main?.length ? filterMetadata.main : DEFAULT_MAIN;
@@ -242,6 +255,14 @@ export function RecipeFiltersSheet({
   const existingVisible = [
     ...PRIMARY_EXISTING_FILTERS,
     ...SECONDARY_EXISTING_FILTERS.filter((key) => existingExpanded || Boolean(draftFilters[key])),
+  ];
+  const primaryMealTypes = mealTypes.filter((item) => PRIMARY_MEAL_TYPES.includes(item));
+  const secondaryMealTypes = mealTypes.filter((item) => !PRIMARY_MEAL_TYPES.includes(item));
+  const mealVisible = [
+    ...primaryMealTypes,
+    ...secondaryMealTypes.filter(
+      (item) => mealExpanded || (draftFilters.mealTypes ?? []).includes(item)
+    ),
   ];
   const mainVisible = [
     ...main.slice(0, 6),
@@ -324,7 +345,7 @@ export function RecipeFiltersSheet({
               {t('recipes.filterMeal', 'Meal')}
             </h3>
             <div className="flex flex-wrap gap-2">
-              {mealTypes.map((mealType) => (
+              {mealVisible.map((mealType) => (
                 <Chip
                   key={mealType}
                   label={t(`recipes.filterMeal${mealType}`, mealType)}
@@ -334,6 +355,16 @@ export function RecipeFiltersSheet({
                 />
               ))}
             </div>
+            {secondaryMealTypes.length > 0 && (
+              <Disclosure
+                label={t('recipes.filterAllMealTypes', 'All meal types')}
+                expanded={mealExpanded}
+                onClick={() => setMealExpanded((current) => !current)}
+                controls="more-meal-filters"
+                testId="mobile-all-meal-types"
+              />
+            )}
+            <div id="more-meal-filters" hidden={!mealExpanded} />
           </section>
           <section>
             <h3 className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-ink-muted">

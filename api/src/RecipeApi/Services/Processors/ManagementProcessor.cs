@@ -18,9 +18,19 @@ public class ManagementProcessor(
     {
         return ProcessorName switch
         {
-            "BackupDatabase" => await managementService.BackupAsync(),
-            "RestoreDatabase" => await managementService.RestoreAsync(ct),
-            "DisasterRecovery" => await managementService.DisasterRecoveryAsync(),
+            "SyncToDisk" => await managementService.BackupAsync(),
+            "SyncFromDisk" => await managementService.RestoreAsync(ct),
+            "ExportRecipes" => await managementService.ExportRecipesAsync(
+                GetRequiredString(task.Payload, "exportId"),
+                GetBool(task.Payload, "includeEmbeddings", defaultValue: true),
+                GetBool(task.Payload, "includeNotes", defaultValue: false),
+                ct),
+            "ImportRecipes" => await managementService.ImportRecipesAsync(
+                GetRequiredString(task.Payload, "exportId"),
+                GetOptionalGuid(task.Payload, "attributedMemberId"),
+                GetBool(task.Payload, "recomputeEmbeddings", defaultValue: false),
+                GetOptionalString(task.Payload, "conflictPolicy") ?? "skip",
+                ct),
             "CaptureDemoState" => await managementService.CaptureDemoStateAsync(ct),
             "RestoreDemoState" => await managementService.RestoreDemoStateAsync(ct, task.InstanceId),
             "PruneWorkflows" => await managementService.PruneWorkflowsAsync(GetRetentionDays(task.Payload), ct),
@@ -36,6 +46,65 @@ public class ManagementProcessor(
                 await GetGroceryExtraRolloverResultAsync(task, ct),
                 ct),
             _ => throw new NotSupportedException($"Processor {ProcessorName} is not supported by ManagementProcessor.")
+        };
+    }
+
+    private static string GetRequiredString(string? payload, string propertyName)
+    {
+        if (string.IsNullOrWhiteSpace(payload))
+            throw new InvalidOperationException($"Missing required payload property '{propertyName}'.");
+
+        using var document = JsonDocument.Parse(payload);
+        if (document.RootElement.TryGetProperty(propertyName, out var property)
+            && property.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(property.GetString()))
+        {
+            return property.GetString()!;
+        }
+
+        throw new InvalidOperationException($"Missing required payload property '{propertyName}'.");
+    }
+
+    private static string? GetOptionalString(string? payload, string propertyName)
+    {
+        if (string.IsNullOrWhiteSpace(payload))
+            return null;
+
+        using var document = JsonDocument.Parse(payload);
+        if (document.RootElement.TryGetProperty(propertyName, out var property)
+            && property.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(property.GetString()))
+        {
+            return property.GetString();
+        }
+
+        return null;
+    }
+
+    private static Guid? GetOptionalGuid(string? payload, string propertyName)
+    {
+        var raw = GetOptionalString(payload, propertyName);
+        if (raw is null) return null;
+        return Guid.TryParse(raw, out var parsed)
+            ? parsed
+            : throw new InvalidDataException($"Invalid GUID value for payload property '{propertyName}'.");
+    }
+
+    private static bool GetBool(string? payload, string propertyName, bool defaultValue)
+    {
+        if (string.IsNullOrWhiteSpace(payload))
+            return defaultValue;
+
+        using var document = JsonDocument.Parse(payload);
+        if (!document.RootElement.TryGetProperty(propertyName, out var property))
+            return defaultValue;
+
+        return property.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.String when bool.TryParse(property.GetString(), out var parsed) => parsed,
+            _ => defaultValue
         };
     }
 

@@ -1,8 +1,15 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import type { useRouter } from 'next/navigation';
+import { useSearchParams, type useRouter } from 'next/navigation';
 import { FamilyNudgeDialog } from '@/components/discovery/FamilyNudgeDialog';
+import { HostingCancelConfirmDialog } from '@/components/hosting/HostingCancelConfirmDialog';
+import { HostingChangeDishSheet } from '@/components/hosting/HostingChangeDishSheet';
+import { HostingFindDateSheet } from '@/components/hosting/HostingFindDateSheet';
+import { HostingGuestInviteDialog } from '@/components/hosting/HostingGuestInviteDialog';
+import { HostingOverviewSheet } from '@/components/hosting/HostingOverviewSheet';
+import { HostingSetupSheet } from '@/components/hosting/HostingSetupSheet';
 import { SkipRecoveryDialog } from '@/components/home/SkipRecoveryDialog';
 import { CookedDeferConfirmSheet } from '@/components/planner/CookedDeferConfirmSheet';
 import { NonCookingDaySheet } from '@/components/planner/NonCookingDaySheet';
@@ -20,10 +27,15 @@ import {
 } from '@/lib/api/planner';
 import {
   isNonCookingTarget,
+  subscribeHostingFindDateRequest,
+  subscribeHostingOverviewRequest,
+  type HostingOverlayState,
   type NonCookingTarget,
   type PlannerOverlay,
   type RecoverySlot,
 } from '@/lib/planner/plannerOverlay';
+import { displayHostingTitle } from '@/lib/api/hosting';
+import { civilDate } from '@/lib/deployment-calendar';
 import { rememberPlanningResult } from '@/lib/planner/planningResult';
 import { t } from '@/locales';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
@@ -91,6 +103,59 @@ export function PlannerOverlays({
   onChooseDaySelect,
   recovery,
 }: PlannerOverlaysProps) {
+  const searchParams = useSearchParams();
+  const [hostingOverlay, setHostingOverlay] = useState<HostingOverlayState>({ kind: 'none' });
+  const [inviteContext, setInviteContext] = useState<{
+    occasionId: string;
+    occasionTitle: string;
+    supperDate: unknown;
+  } | null>(null);
+  const consumedHostingReturnRef = useRef<string | null>(null);
+
+  const returnHostingOccasion = searchParams?.get('hostingOccasion') ?? null;
+  const returnHostingSheet = searchParams?.get('hostingSheet') ?? null;
+
+  useEffect(() => {
+    if (
+      !returnHostingOccasion ||
+      (returnHostingSheet !== 'setup' && returnHostingSheet !== 'overview')
+    ) {
+      return;
+    }
+    const key = `${returnHostingOccasion}:${returnHostingSheet}`;
+    if (consumedHostingReturnRef.current === key) return;
+    consumedHostingReturnRef.current = key;
+    setHostingOverlay(
+      returnHostingSheet === 'setup'
+        ? { kind: 'setup', occasionId: returnHostingOccasion, supperDate: null }
+        : { kind: 'overview', occasionId: returnHostingOccasion }
+    );
+    const cleaned = new URLSearchParams(searchParams?.toString() ?? '');
+    cleaned.delete('hostingOccasion');
+    cleaned.delete('hostingSheet');
+    const query = cleaned.toString();
+    router.replace(query ? `/planner?${query}` : '/planner');
+  }, [returnHostingOccasion, returnHostingSheet, searchParams, router]);
+
+  useEffect(() => {
+    return subscribeHostingOverviewRequest((occasionId) => {
+      setHostingOverlay({ kind: 'overview', occasionId });
+    });
+  }, []);
+
+  useEffect(() => {
+    return subscribeHostingFindDateRequest((request) => {
+      setHostingOverlay({
+        kind: 'findDate',
+        occasionId: request.occasionId,
+        occasionTitle: request.occasionTitle,
+        currentDate: request.currentDate,
+        initialTargetDate: request.targetDate ?? null,
+        returnToOverview: false,
+      });
+    });
+  }, []);
+
   const pivot = overlay.kind === 'pivot' ? overlay : null;
   const quickFindDayIndex = overlay.kind === 'quickFind' ? overlay.dayIndex : null;
   const nonCookingTarget = overlay.kind === 'nonCooking' ? overlay.target : null;
@@ -107,6 +172,95 @@ export function PlannerOverlays({
   const pivotPlan = pivotDay ? (pivotDay.plan ?? resolveDayPlan(pivotDay)) : null;
   const pivotRecipe = pivotPlan?.kind === 'meal' ? (headlineDish(pivotPlan)?.recipe ?? null) : null;
   const pivotIsNonCooking = pivotPlan?.kind === 'notCooking' || pivotPlan?.kind === 'mystery';
+  const pivotIsHosting = pivotPlan?.kind === 'hosting';
+  const pivotHosting =
+    pivot !== null && pivotPlan?.kind === 'hosting'
+      ? {
+          title: displayHostingTitle(pivotPlan.title),
+          status: pivotPlan.status,
+          headlineDishName: headlineDish(pivotPlan)?.recipe?.name ?? null,
+          onManage: () => {
+            const occasionId = pivotPlan.occasionId;
+            closeOverlay();
+            setHostingOverlay({ kind: 'overview', occasionId });
+          },
+          onAddDish:
+            pivotPlan.status === 'chosen'
+              ? () => {
+                  const targetDayIndex = pivot.dayIndex;
+                  closeOverlay();
+                  if (onAddDish) {
+                    onAddDish();
+                  } else {
+                    const ref =
+                      referenceWeekStartDate ??
+                      useWeekStore.getState().calendar?.referenceWeekStartDate ??
+                      '';
+                    router.push(
+                      `/recipes?addToDay=${targetDayIndex}&weekOffset=${currentWeekOffset}&referenceWeekStartDate=${ref}&intent=addDish`
+                    );
+                  }
+                }
+              : undefined,
+          onChangeDish:
+            pivotPlan.status === 'chosen'
+              ? () => {
+                  const occasionId = pivotPlan.occasionId;
+                  const occasionTitle = displayHostingTitle(pivotPlan.title);
+                  const currentRecipeId = headlineDish(pivotPlan)?.recipe?.id ?? null;
+                  closeOverlay();
+                  setHostingOverlay({
+                    kind: 'changeDish',
+                    occasionId,
+                    occasionTitle,
+                    currentRecipeId,
+                    returnToOverview: false,
+                  });
+                }
+              : undefined,
+          onFindNewDate: pivotDay?.date
+            ? () => {
+                const occasionId = pivotPlan.occasionId;
+                const occasionTitle = displayHostingTitle(pivotPlan.title);
+                const currentDate = pivotDay.date!;
+                closeOverlay();
+                setHostingOverlay({
+                  kind: 'findDate',
+                  occasionId,
+                  occasionTitle,
+                  currentDate,
+                  returnToOverview: false,
+                });
+              }
+            : undefined,
+          onCancelHosting: () => {
+            const occasionId = pivotPlan.occasionId;
+            const title = displayHostingTitle(pivotPlan.title);
+            const status = pivotPlan.status;
+            const head = headlineDish(pivotPlan)?.recipe;
+            closeOverlay();
+            setHostingOverlay({
+              kind: 'cancel',
+              occasionId,
+              title,
+              status,
+              chosenRecipe: head
+                ? { id: String(head.id), name: head.name ?? '', image: head.image ?? null }
+                : null,
+            });
+          },
+        }
+      : null;
+  const calendarToday = useWeekStore.getState().calendar?.today ?? null;
+  const pivotIsPast =
+    currentWeekOffset < 0 ||
+    Boolean(calendarToday && pivotDay?.date && pivotDay.date < calendarToday);
+  const pivotCanHost =
+    pivot !== null &&
+    !pivotIsPast &&
+    pivotPlan?.kind === 'empty' &&
+    !pivotDay?._isPending &&
+    Boolean(pivotDay?.date);
 
   return (
     <>
@@ -158,8 +312,24 @@ export function PlannerOverlays({
         recipeName={pivotRecipe?.name ?? null}
         dishCount={pivotPlan?.kind === 'meal' ? pivotPlan.dishes.length : undefined}
         isNonCooking={pivotIsNonCooking}
+        onHosting={
+          pivotCanHost
+            ? () => {
+                const targetDate = pivotDay?.date ?? null;
+                closeOverlay();
+                setHostingOverlay({
+                  kind: 'setup',
+                  supperDate: targetDate,
+                  occasionId: null,
+                });
+              }
+            : undefined
+        }
         onNoCooking={
-          pivot !== null && currentWeekOffset >= 0 && (!pivotRecipe?.id || pivotDay?._isPending)
+          pivot !== null &&
+          currentWeekOffset >= 0 &&
+          !pivotIsHosting &&
+          (!pivotRecipe?.id || pivotDay?._isPending)
             ? () => {
                 const pivotDayIndex = pivot.dayIndex;
                 const day = schedule[pivotDayIndex];
@@ -185,14 +355,202 @@ export function PlannerOverlays({
         }}
         onSearchLibrary={onSearchLibrary}
         onAddDish={
-          pivot !== null && !pivotIsNonCooking && Boolean(pivotRecipe?.id) ? onAddDish : undefined
+          pivot !== null && !pivotIsNonCooking && !pivotIsHosting && Boolean(pivotRecipe?.id)
+            ? onAddDish
+            : undefined
         }
         onRemoveRecipe={onRemoveRecipe}
         onPlanLater={
-          pivot !== null && !pivotIsNonCooking ? () => void onPlanLater(pivot.dayIndex) : undefined
+          pivot !== null && !pivotIsNonCooking && !pivotIsHosting
+            ? () => void onPlanLater(pivot.dayIndex)
+            : undefined
         }
         hasRecipe={!!(pivot !== null && (pivotRecipe?.id || pivotIsNonCooking))}
+        hosting={pivotHosting}
       />
+
+      {hostingOverlay.kind === 'setup' && (
+        <HostingSetupSheet
+          isOpen
+          occasionId={hostingOverlay.occasionId}
+          supperDate={hostingOverlay.supperDate}
+          weekOffset={currentWeekOffset}
+          referenceWeekStartDate={
+            referenceWeekStartDate ?? useWeekStore.getState().calendar?.referenceWeekStartDate
+          }
+          onClose={() => setHostingOverlay({ kind: 'none' })}
+          onSaved={(saved) =>
+            setHostingOverlay({
+              kind: 'overview',
+              occasionId: String(saved.id),
+              initialOverview: saved,
+            })
+          }
+        />
+      )}
+
+      {hostingOverlay.kind === 'overview' && (
+        <>
+          <HostingOverviewSheet
+            isOpen
+            occasionId={hostingOverlay.occasionId}
+            initialOverview={hostingOverlay.initialOverview}
+            weekOffset={currentWeekOffset}
+            referenceWeekStartDate={
+              referenceWeekStartDate ?? useWeekStore.getState().calendar?.referenceWeekStartDate
+            }
+            onClose={() => setHostingOverlay({ kind: 'none' })}
+            onEdit={(overview) =>
+              setHostingOverlay({
+                kind: 'setup',
+                occasionId: String(overview.id),
+                supperDate: overview.supperDate ? String(overview.supperDate) : null,
+              })
+            }
+            onChangeDish={(overview) =>
+              setHostingOverlay({
+                kind: 'changeDish',
+                occasionId: String(overview.id),
+                occasionTitle: displayHostingTitle(overview.title),
+                currentRecipeId: overview.chosenRecipeId ? String(overview.chosenRecipeId) : null,
+                returnToOverview: true,
+              })
+            }
+            onFindNewDate={(overview) =>
+              setHostingOverlay({
+                kind: 'findDate',
+                occasionId: String(overview.id),
+                occasionTitle: displayHostingTitle(overview.title),
+                currentDate: civilDate(overview.supperDate) ?? '',
+                returnToOverview: true,
+              })
+            }
+            onCancelled={() => setHostingOverlay({ kind: 'none' })}
+            onInvite={(participant, overview) => {
+              setInviteContext({
+                occasionId: String(overview.id),
+                occasionTitle: displayHostingTitle(overview.title),
+                supperDate: overview.supperDate,
+              });
+              setHostingOverlay((current) =>
+                current.kind === 'overview'
+                  ? { ...current, inviteParticipant: participant }
+                  : current
+              );
+            }}
+          />
+          <HostingGuestInviteDialog
+            isOpen={Boolean(hostingOverlay.inviteParticipant)}
+            occasionId={inviteContext?.occasionId ?? hostingOverlay.occasionId}
+            occasionTitle={inviteContext?.occasionTitle ?? displayHostingTitle(null)}
+            supperDate={inviteContext?.supperDate ?? ''}
+            participant={hostingOverlay.inviteParticipant ?? null}
+            onClose={() =>
+              setHostingOverlay((current) =>
+                current.kind === 'overview' ? { ...current, inviteParticipant: null } : current
+              )
+            }
+          />
+        </>
+      )}
+
+      {hostingOverlay.kind === 'cancel' && (
+        <HostingCancelConfirmDialog
+          isOpen
+          overview={
+            hostingOverlay.overview ?? {
+              id: hostingOverlay.occasionId,
+              title: hostingOverlay.title,
+              status: hostingOverlay.status ?? 'open',
+              chosenRecipeId: hostingOverlay.chosenRecipe?.id ?? null,
+              shortlist: hostingOverlay.chosenRecipe
+                ? [
+                    {
+                      recipeId: hostingOverlay.chosenRecipe.id,
+                      title: hostingOverlay.chosenRecipe.name,
+                      heroUrl: hostingOverlay.chosenRecipe.image ?? null,
+                      ingredientLines: [],
+                      voteCount: 0,
+                    },
+                  ]
+                : [],
+              tally: [],
+              myVotes: {},
+              participants: [],
+              headcount: 1,
+              portions: 1,
+              version: 1,
+              canShare: false,
+            }
+          }
+          onClose={() => setHostingOverlay({ kind: 'none' })}
+          onCancelled={() => setHostingOverlay({ kind: 'none' })}
+        />
+      )}
+
+      {hostingOverlay.kind === 'findDate' && (
+        <HostingFindDateSheet
+          isOpen
+          occasionId={hostingOverlay.occasionId}
+          occasionTitle={hostingOverlay.occasionTitle}
+          currentDate={hostingOverlay.currentDate}
+          weekOffset={currentWeekOffset}
+          referenceWeekStartDate={
+            referenceWeekStartDate ?? useWeekStore.getState().calendar?.referenceWeekStartDate
+          }
+          initialTargetDate={hostingOverlay.initialTargetDate ?? null}
+          onClose={() =>
+            setHostingOverlay(
+              hostingOverlay.returnToOverview
+                ? { kind: 'overview', occasionId: hostingOverlay.occasionId }
+                : { kind: 'none' }
+            )
+          }
+          onMoved={async (result) => {
+            await useWeekStore
+              .getState()
+              .init?.(
+                currentWeekOffset,
+                referenceWeekStartDate ?? useWeekStore.getState().calendar?.referenceWeekStartDate
+              );
+            setHostingOverlay(
+              hostingOverlay.returnToOverview
+                ? {
+                    kind: 'overview',
+                    occasionId: String(result.overview.id ?? hostingOverlay.occasionId),
+                    initialOverview: result.overview,
+                  }
+                : { kind: 'none' }
+            );
+          }}
+        />
+      )}
+
+      {hostingOverlay.kind === 'changeDish' && (
+        <HostingChangeDishSheet
+          occasionId={hostingOverlay.occasionId}
+          occasionTitle={hostingOverlay.occasionTitle}
+          currentRecipeId={hostingOverlay.currentRecipeId}
+          onClose={() =>
+            setHostingOverlay(
+              hostingOverlay.returnToOverview
+                ? { kind: 'overview', occasionId: hostingOverlay.occasionId }
+                : { kind: 'none' }
+            )
+          }
+          onChanged={(updated) => {
+            setHostingOverlay(
+              hostingOverlay.returnToOverview
+                ? {
+                    kind: 'overview',
+                    occasionId: String(updated.id ?? hostingOverlay.occasionId),
+                    initialOverview: updated,
+                  }
+                : { kind: 'none' }
+            );
+          }}
+        />
+      )}
 
       <CookedDeferConfirmSheet
         isOpen={pendingCookedDefer !== null}

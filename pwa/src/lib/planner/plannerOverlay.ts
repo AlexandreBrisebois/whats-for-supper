@@ -1,7 +1,84 @@
 import { useMemo, useReducer } from 'react';
+import type { HostingOverviewDto, HostingParticipantDto } from '@/lib/api/hosting';
 import type { NonCookingPlanDto } from '@/lib/api/generated/models';
 import type { AddOrReplacePrimary } from '@/components/recipes/addOrReplace';
 import type { AssignmentRecipe, PlannerSlot } from './slotAssignment';
+
+export type HostingOverlayState =
+  | { kind: 'none' }
+  | { kind: 'setup'; supperDate: string | null; occasionId: string | null }
+  | {
+      kind: 'overview';
+      occasionId: string;
+      initialOverview?: HostingOverviewDto | null;
+      inviteParticipant?: HostingParticipantDto | null;
+    }
+  | {
+      kind: 'changeDish';
+      occasionId: string;
+      occasionTitle: string;
+      currentRecipeId?: string | null;
+      returnToOverview?: boolean;
+    }
+  | {
+      kind: 'findDate';
+      occasionId: string;
+      occasionTitle: string;
+      currentDate: string;
+      initialTargetDate?: string | null;
+      returnToOverview?: boolean;
+    }
+  | {
+      kind: 'cancel';
+      occasionId: string;
+      overview?: HostingOverviewDto | null;
+      title?: string;
+      status?: 'open' | 'chosen';
+      chosenRecipe?: { id: string; name: string; image?: string | null } | null;
+    };
+
+type HostingOverviewOpenListener = (occasionId: string) => void;
+const hostingOverviewOpenListeners = new Set<HostingOverviewOpenListener>();
+
+export function subscribeHostingOverviewRequest(listener: HostingOverviewOpenListener): () => void {
+  hostingOverviewOpenListeners.add(listener);
+  return () => {
+    hostingOverviewOpenListeners.delete(listener);
+  };
+}
+
+export function requestHostingOverview(occasionId: string): boolean {
+  if (!occasionId || hostingOverviewOpenListeners.size === 0) return false;
+  for (const listener of hostingOverviewOpenListeners) {
+    listener(occasionId);
+  }
+  return true;
+}
+
+export interface HostingFindDateRequest {
+  occasionId: string;
+  occasionTitle: string;
+  currentDate: string;
+  targetDate?: string | null;
+}
+
+type HostingFindDateListener = (request: HostingFindDateRequest) => void;
+const hostingFindDateListeners = new Set<HostingFindDateListener>();
+
+export function subscribeHostingFindDateRequest(listener: HostingFindDateListener): () => void {
+  hostingFindDateListeners.add(listener);
+  return () => {
+    hostingFindDateListeners.delete(listener);
+  };
+}
+
+export function requestHostingFindDate(request: HostingFindDateRequest): boolean {
+  if (!request.occasionId || hostingFindDateListeners.size === 0) return false;
+  for (const listener of hostingFindDateListeners) {
+    listener(request);
+  }
+  return true;
+}
 
 export type NonCookingTarget = {
   date: string;

@@ -3,7 +3,7 @@ import { DateOnly } from '@microsoft/kiota-abstractions';
 import { useLayoutEffect, useRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupperServings } from '@/lib/api/generated/models';
-import { emptyPlan, notCookingPlan } from '@/lib/planner/supperPlan';
+import { emptyPlan, hostingPlan, notCookingPlan } from '@/lib/planner/supperPlan';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 
 const { read, save } = vi.hoisted(() => ({ read: vi.fn(), save: vi.fn() }));
@@ -642,4 +642,98 @@ describe('Planner Portions Meals-parity layout, photo-only past rows, and quiet 
     expect(count).toHaveTextContent('6 portions');
     expect(count).toHaveClass('text-ink-muted');
   });
+
+  it.each([
+    { locale: 'en', expectedPrefix: 'From' },
+    { locale: 'fr', expectedPrefix: 'De' },
+  ])(
+    'renders active Open and Chosen hosting rows read-only with $expectedPrefix <Title> and headcount in %s (no stepper)',
+    async ({ locale, expectedPrefix }) => {
+      localStorage.setItem('locale', locale);
+      try {
+        const state = snapshot();
+        state.days = state.days?.map((day) => {
+          const d = String(day.date);
+          if (d === '2026-10-16') return { ...day, servings: 7, editable: false };
+          if (d === sunday) return { ...day, servings: 8, editable: false };
+          return day;
+        });
+        read.mockResolvedValue(state);
+        await openEditor(
+          schedule.map((day) => {
+            if (day.date === monday) {
+              return {
+                ...day,
+                plan: hostingPlan({
+                  occasionId: 'occ-past',
+                  title: 'Past Dinner',
+                  status: 'open',
+                  headcount: 5,
+                }),
+              };
+            }
+            if (day.date === '2026-10-16') {
+              return {
+                ...day,
+                plan: hostingPlan({
+                  occasionId: 'occ-open',
+                  title: "Grandma's Birthday",
+                  status: 'open',
+                  headcount: 7,
+                }),
+              };
+            }
+            if (day.date === sunday) {
+              return {
+                ...day,
+                plan: hostingPlan({
+                  occasionId: 'occ-chosen',
+                  title: 'Sunday Roast',
+                  status: 'chosen',
+                  headcount: 8,
+                  dishes: [
+                    {
+                      role: 'main',
+                      recipe: {
+                        id: 'rec-1',
+                        name: 'Homemade Lasagna',
+                        image: '/api/recipes/rec-1/hero',
+                      },
+                    },
+                  ],
+                }),
+              };
+            }
+            return day;
+          }),
+          '2026-10-14'
+        );
+
+        const openRow = screen.getByTestId('portion-row-2026-10-16');
+        expect(within(openRow).queryByTestId('portion-input-2026-10-16')).toBeNull();
+        expect(within(openRow).queryByTestId('portion-controls-2026-10-16')).toBeNull();
+        expect(within(openRow).queryByRole('group')).toBeNull();
+        expect(within(openRow).queryByText(/follow/i)).toBeNull();
+        expect(openRow).toHaveTextContent(`${expectedPrefix} Grandma's Birthday`);
+        expect(within(openRow).getByTestId('portion-hosting-count-2026-10-16')).toHaveTextContent(
+          '7 portions'
+        );
+
+        const chosenRow = screen.getByTestId(`portion-row-${sunday}`);
+        expect(within(chosenRow).queryByTestId(`portion-input-${sunday}`)).toBeNull();
+        expect(within(chosenRow).queryByRole('group')).toBeNull();
+        expect(chosenRow).toHaveTextContent(`${expectedPrefix} Sunday Roast`);
+        expect(within(chosenRow).getByTestId(`portion-hosting-count-${sunday}`)).toHaveTextContent(
+          '8 portions'
+        );
+
+        // Past hosting row stays photo/fallback-only with no portions label or count
+        const pastRow = screen.getByTestId(`portion-row-${monday}`);
+        expect(within(pastRow).queryByTestId(`portion-hosting-status-${monday}`)).toBeNull();
+        expect(pastRow).not.toHaveTextContent(/Past Dinner|\b5\b/);
+      } finally {
+        localStorage.removeItem('locale');
+      }
+    }
+  );
 });

@@ -8,8 +8,6 @@ import {
   type BackfillSearchRequestBuilder,
 } from './backfillSearch/index';
 // @ts-ignore
-import { BackupRequestBuilderRequestsMetadata, type BackupRequestBuilder } from './backup/index';
-// @ts-ignore
 import {
   DemoCaptureRequestBuilderRequestsMetadata,
   type DemoCaptureRequestBuilder,
@@ -21,9 +19,9 @@ import {
 } from './demoRestore/index';
 // @ts-ignore
 import {
-  DisasterRecoveryRequestBuilderRequestsMetadata,
-  type DisasterRecoveryRequestBuilder,
-} from './disasterRecovery/index';
+  RecipesRequestBuilderNavigationMetadata,
+  type RecipesRequestBuilder,
+} from './recipes/index';
 // @ts-ignore
 import {
   RecoveryRequestBuilderNavigationMetadata,
@@ -35,9 +33,9 @@ import {
   type SearchStatusRequestBuilder,
 } from './searchStatus/index';
 // @ts-ignore
-import { SeedRequestBuilderRequestsMetadata, type SeedRequestBuilder } from './seed/index';
-// @ts-ignore
 import { StatusRequestBuilderRequestsMetadata, type StatusRequestBuilder } from './status/index';
+// @ts-ignore
+import { SyncRequestBuilderNavigationMetadata, type SyncRequestBuilder } from './sync/index';
 // @ts-ignore
 import {
   type BaseRequestBuilder,
@@ -54,10 +52,6 @@ export interface ManagementRequestBuilder extends BaseRequestBuilder<ManagementR
    */
   get backfillSearch(): BackfillSearchRequestBuilder;
   /**
-   * The backup property
-   */
-  get backup(): BackupRequestBuilder;
-  /**
    * The demoCapture property
    */
   get demoCapture(): DemoCaptureRequestBuilder;
@@ -66,9 +60,9 @@ export interface ManagementRequestBuilder extends BaseRequestBuilder<ManagementR
    */
   get demoRestore(): DemoRestoreRequestBuilder;
   /**
-   * The disasterRecovery property
+   * The recipes property
    */
-  get disasterRecovery(): DisasterRecoveryRequestBuilder;
+  get recipes(): RecipesRequestBuilder;
   /**
    * The recovery property
    */
@@ -78,13 +72,13 @@ export interface ManagementRequestBuilder extends BaseRequestBuilder<ManagementR
    */
   get searchStatus(): SearchStatusRequestBuilder;
   /**
-   * The seed property
-   */
-  get seed(): SeedRequestBuilder;
-  /**
    * The status property
    */
   get status(): StatusRequestBuilder;
+  /**
+   * The sync property
+   */
+  get sync(): SyncRequestBuilder;
 }
 /**
  * Uri template for the request builder.
@@ -100,17 +94,14 @@ export const ManagementRequestBuilderNavigationMetadata: Record<
   backfillSearch: {
     requestsMetadata: BackfillSearchRequestBuilderRequestsMetadata,
   },
-  backup: {
-    requestsMetadata: BackupRequestBuilderRequestsMetadata,
-  },
   demoCapture: {
     requestsMetadata: DemoCaptureRequestBuilderRequestsMetadata,
   },
   demoRestore: {
     requestsMetadata: DemoRestoreRequestBuilderRequestsMetadata,
   },
-  disasterRecovery: {
-    requestsMetadata: DisasterRecoveryRequestBuilderRequestsMetadata,
+  recipes: {
+    navigationMetadata: RecipesRequestBuilderNavigationMetadata,
   },
   recovery: {
     navigationMetadata: RecoveryRequestBuilderNavigationMetadata,
@@ -118,11 +109,11 @@ export const ManagementRequestBuilderNavigationMetadata: Record<
   searchStatus: {
     requestsMetadata: SearchStatusRequestBuilderRequestsMetadata,
   },
-  seed: {
-    requestsMetadata: SeedRequestBuilderRequestsMetadata,
-  },
   status: {
     requestsMetadata: StatusRequestBuilderRequestsMetadata,
+  },
+  sync: {
+    navigationMetadata: SyncRequestBuilderNavigationMetadata,
   },
 };
 /* tslint:enable */

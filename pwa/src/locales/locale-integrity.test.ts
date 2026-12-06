@@ -6,6 +6,10 @@ import enDemoReset from './en/demo-reset.json';
 import frDemoReset from './fr/demo-reset.json';
 import enCommon from './en/common.json';
 import frCommon from './fr/common.json';
+import enHostingHost from './en/hosting-host.json';
+import frHostingHost from './fr/hosting-host.json';
+import enHostingGuest from './en/hosting-guest.json';
+import frHostingGuest from './fr/hosting-guest.json';
 
 type TranslationTable = Record<string, unknown>;
 
@@ -87,8 +91,8 @@ function allSourceContents(): string {
 }
 
 describe('locale integrity', () => {
-  const en = flatten(mergeTranslations(enCommon, enDemoReset));
-  const fr = flatten(mergeTranslations(frCommon, frDemoReset));
+  const en = flatten(mergeTranslations(enCommon, enDemoReset, enHostingHost, enHostingGuest));
+  const fr = flatten(mergeTranslations(frCommon, frDemoReset, frHostingHost, frHostingGuest));
 
   it('keeps English and French catalogs in structural parity', () => {
     expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());

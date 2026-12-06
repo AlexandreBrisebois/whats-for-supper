@@ -3,6 +3,8 @@
 import React, { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BackgroundBlobs } from '@/components/ui/BackgroundBlobs';
+import { displayHostingTitle, formatHostingShortDate } from '@/lib/api/hosting';
+import { t } from '@/locales';
 import { RecipesListView } from './experience/RecipesListView';
 import { RecipesModalsSurface } from './experience/RecipesModalsSurface';
 import { RecipesStackView } from './experience/RecipesStackView';
@@ -97,6 +99,22 @@ function RecipesContent() {
         planningCalendarError={planningTarget.planningCalendarError}
         onRetryPlanningCalendar={planningTarget.retryPlanningCalendar}
         onCancelPlanningMode={() => slotAssignment.router.push('/planner')}
+        hostingBanner={
+          planningTarget.isHostingAddDish
+            ? {
+                status: planningTarget.hostingLoadState,
+                title: displayHostingTitle(planningTarget.hostingOverview?.title),
+                dateLabel: formatHostingShortDate(planningTarget.hostingOverview?.supperDate),
+                backLabel:
+                  planningTarget.hostingLoadState === 'notFound'
+                    ? t('hostingHost.backToPlanner', 'Back to Planner')
+                    : t('hostingHost.backToHosting', 'Back to hosting'),
+                onBack: () => slotAssignment.router.push(slotAssignment.hostingBackUrl),
+                onCancel: () => slotAssignment.router.push(slotAssignment.hostingCancelUrl),
+                onRetry: planningTarget.retryHostingOverview,
+              }
+            : null
+        }
         searchActive={search.searchActive}
         searchControlsExpanded={search.searchControlsExpanded}
         isDiscoverableOnly={search.isDiscoverableOnly}

@@ -20,7 +20,21 @@ const metadata = (overrides: Partial<RecipeSearchFilterDiscoveryDto> = {}) =>
       { id: 'vegetarian', concept: 'vegetarian' },
       { id: 'taco-night', concept: 'tacos', label: 'Taco night' },
     ],
-    mealTypes: ['Supper', 'Lunch', 'Breakfast', 'Dessert'],
+    mealTypes: [
+      'Supper',
+      'Lunch',
+      'Breakfast',
+      'Dessert',
+      'Brunch',
+      'Snack',
+      'Sides',
+      'Appetizer',
+      'Beverage',
+      'Celebration',
+      'Holiday',
+      'Tradition',
+      'Party',
+    ],
     cuisines: { promoted: ['Japanese', 'Mexican'], all: ['French', 'Japanese', 'Mexican'] },
     ...overrides,
   }) as RecipeSearchFilterDiscoveryDto;
@@ -188,6 +202,61 @@ describe('RecipeFiltersSheet', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('shows primary meal types initially, reveals all 9 secondary meal types behind All meal types, and retains selected secondary choices on collapse', () => {
+    const { onApply } = renderSheet();
+
+    for (const primary of ['Supper', 'Lunch', 'Breakfast', 'Dessert']) {
+      expect(screen.getByTestId(`mobile-filter-meal-${primary}`)).toBeVisible();
+    }
+    for (const secondary of [
+      'Brunch',
+      'Snack',
+      'Sides',
+      'Appetizer',
+      'Beverage',
+      'Celebration',
+      'Holiday',
+      'Tradition',
+      'Party',
+    ]) {
+      expect(screen.queryByTestId(`mobile-filter-meal-${secondary}`)).not.toBeInTheDocument();
+    }
+
+    const toggle = screen.getByTestId('mobile-all-meal-types');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('All meal types');
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    for (const secondary of [
+      'Brunch',
+      'Snack',
+      'Sides',
+      'Appetizer',
+      'Beverage',
+      'Celebration',
+      'Holiday',
+      'Tradition',
+      'Party',
+    ]) {
+      expect(screen.getByTestId(`mobile-filter-meal-${secondary}`)).toBeVisible();
+    }
+
+    fireEvent.click(screen.getByTestId('mobile-filter-meal-Celebration'));
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Celebration' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByTestId('mobile-filter-meal-Celebration-active')).toBeVisible();
+    expect(screen.queryByTestId('mobile-filter-meal-Party')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Filters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+    expect(onApply).toHaveBeenLastCalledWith({ filters: {}, preferences: {} });
   });
 });
 

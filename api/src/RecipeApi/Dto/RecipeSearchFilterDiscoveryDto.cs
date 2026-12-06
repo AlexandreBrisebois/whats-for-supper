@@ -6,7 +6,12 @@ namespace RecipeApi.Dto;
 /// <summary>Materialized vocabulary served to the Search filter sheet.</summary>
 public sealed class RecipeSearchFilterDiscoveryDto
 {
-    public static readonly string[] FixedMealTypes = ["Supper", "Lunch", "Breakfast", "Dessert"];
+    public static readonly string[] FixedMealTypes =
+    [
+        "Supper", "Lunch", "Breakfast", "Dessert",
+        "Brunch", "Snack", "Sides", "Appetizer", "Beverage",
+        "Celebration", "Holiday", "Tradition", "Party"
+    ];
 
     [JsonPropertyName("generatedAt")]
     public required DateTimeOffset? GeneratedAt { get; init; }

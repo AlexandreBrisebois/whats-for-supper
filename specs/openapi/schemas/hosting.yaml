@@ -1,0 +1,392 @@
+    # --- Hosting Occasions ---
+    HostingShortlistItemDto:
+      type: object
+      required: [recipeId, title, heroUrl, ingredientLines, voteCount]
+      properties:
+        recipeId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        heroUrl: { type: string }
+        ingredientLines:
+          type: array
+          items: { type: string }
+        voteCount: { type: integer, minimum: 0 }
+
+    HostingTallyItemDto:
+      type: object
+      required: [recipeId, title, likes, passes]
+      properties:
+        recipeId: { type: string, format: uuid }
+        title: { type: string }
+        likes: { type: integer, minimum: 0 }
+        passes: { type: integer, minimum: 0 }
+
+    HostingParticipantDto:
+      type: object
+      required: [id, kind, displayName, status, included]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [household, guest] }
+        familyMemberId: { type: [string, 'null'], format: uuid }
+        displayName: { type: string }
+        status: { type: string, enum: [notYet, opened, voted] }
+        addedByName: { type: [string, 'null'] }
+        included: { type: boolean }
+        dietaryRestrictions: { type: [string, 'null'] }
+        dietaryRestrictionsFrom: { type: [string, 'null'] }
+
+    HostingOverviewDto:
+      type: object
+      required: [id, status, version, title, supperDate, canShare, shortlist, tally, myVotes, participants, headcount, portions]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [open, chosen, cancelled] }
+        version: { type: integer, minimum: 1 }
+        title: { type: string }
+        supperDate: { type: string, format: date }
+        canShare: { type: boolean }
+        shortlist:
+          type: array
+          items: { $ref: '#/components/schemas/HostingShortlistItemDto' }
+        tally:
+          type: array
+          items: { $ref: '#/components/schemas/HostingTallyItemDto' }
+        myVotes:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [like, pass]
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/HostingParticipantDto' }
+        headcount: { type: integer, minimum: 1 }
+        portions: { type: integer, minimum: 1 }
+        chosenRecipeId: { type: [string, 'null'], format: uuid }
+
+    HostingSetupDefaultMemberDto:
+      type: object
+      required: [familyMemberId, displayName]
+      properties:
+        familyMemberId: { type: string, format: uuid }
+        displayName: { type: string }
+        dietaryRestrictions: { type: [string, 'null'] }
+        dietaryRestrictionsFrom: { type: [string, 'null'] }
+
+    HostingSetupDefaultsDto:
+      type: object
+      required: [members]
+      properties:
+        members:
+          type: array
+          items: { $ref: '#/components/schemas/HostingSetupDefaultMemberDto' }
+
+    CreateHostingGuestInputDto:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+
+    CreateHostingMemberDietaryInputDto:
+      type: object
+      required: [familyMemberId]
+      properties:
+        familyMemberId: { type: string, format: uuid }
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+
+    CreateHostingOccasionDto:
+      type: object
+      required: [supperDate, mutationId]
+      properties:
+        supperDate: { type: string, format: date }
+        title: { type: [string, 'null'], maxLength: 80 }
+        excludedFamilyMemberIds:
+          type: [array, 'null']
+          items: { type: string, format: uuid }
+        guests:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/CreateHostingGuestInputDto' }
+        memberDietaryRestrictions:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/CreateHostingMemberDietaryInputDto' }
+        mutationId: { type: string, format: uuid }
+
+    AddHostingCandidateDto:
+      type: object
+      required: [recipeId, mutationId]
+      properties:
+        recipeId: { type: string, format: uuid }
+        mutationId: { type: string, format: uuid }
+
+    IssueHostingLinkDto:
+      type: object
+      required: [mutationId]
+      properties:
+        mutationId: { type: string, format: uuid }
+
+    HostingParticipantLinkDto:
+      type: object
+      required: [participantId, token, path]
+      properties:
+        participantId: { type: string, format: uuid }
+        token: { type: string }
+        path: { type: string }
+
+    HostingGuestOccasionSummaryDto:
+      type: object
+      required: [title, supperDate, dateChanged]
+      properties:
+        title: { type: string }
+        supperDate: { type: string, format: date }
+        dateChanged: { type: boolean }
+
+    HostingGuestMeDto:
+      type: object
+      required: [name, hasVoted, hasCompletedOnce]
+      properties:
+        name: { type: string }
+        dietaryRestrictions: { type: [string, 'null'] }
+        hasVoted: { type: boolean }
+        hasCompletedOnce: { type: boolean }
+
+    HostingGuestDishDto:
+      type: object
+      required: [recipeId, title, heroUrl, ingredientLines]
+      properties:
+        recipeId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        heroUrl: { type: string }
+        ingredientLines:
+          type: array
+          items: { type: string }
+        myVote:
+          type: [string, 'null']
+          enum: [like, pass]
+
+    HostingGuestOtherGuestDto:
+      type: object
+      required: [participantId, name, voted]
+      properties:
+        participantId: { type: string, format: uuid }
+        name: { type: string }
+        voted: { type: boolean }
+
+    HostingGuestMenuDto:
+      type: object
+      required: [recipeId, title, heroUrl, ingredientLines]
+      properties:
+        recipeId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        heroUrl: { type: string }
+        ingredientLines:
+          type: array
+          items: { type: string }
+
+    HostingGuestViewDto:
+      type: object
+      required: [state, occasion, me, dishes, newDishIds, otherGuests]
+      properties:
+        state: { type: string, enum: [voting, menuReveal, expired] }
+        expiredReason:
+          type: [string, 'null']
+          enum: [supperPassed, cancelled, notActive]
+        occasion: { $ref: '#/components/schemas/HostingGuestOccasionSummaryDto' }
+        me: { $ref: '#/components/schemas/HostingGuestMeDto' }
+        dishes:
+          type: array
+          items: { $ref: '#/components/schemas/HostingGuestDishDto' }
+        newDishIds:
+          type: array
+          items: { type: string, format: uuid }
+        otherGuests:
+          type: array
+          items: { $ref: '#/components/schemas/HostingGuestOtherGuestDto' }
+        menu:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/HostingGuestMenuDto' }]
+
+    HostingGuestVoteDto:
+      type: object
+      required: [vote, mutationId]
+      properties:
+        vote: { type: string, enum: [like, pass] }
+        mutationId: { type: string, format: uuid }
+
+    HostingGuestVoteResultDto:
+      type: object
+      required: [recipeId, vote, hasCompletedOnce]
+      properties:
+        recipeId: { type: string, format: uuid }
+        vote: { type: string, enum: [like, pass] }
+        hasCompletedOnce: { type: boolean }
+
+    HostingErrorDto:
+      type: object
+      required: [status, code, message]
+      properties:
+        status: { type: integer }
+        code: { type: string }
+        message: { type: string }
+        currentStatus: { type: [string, 'null'] }
+        occasionId: { type: [string, 'null'], format: uuid }
+        occasionTitle: { type: [string, 'null'] }
+
+    PatchHostingOccasionDto:
+      type: object
+      required: [mutationId]
+      properties:
+        title: { type: [string, 'null'], maxLength: 80 }
+        toggleFamilyMemberId: { type: [string, 'null'], format: uuid }
+        included: { type: [boolean, 'null'] }
+        mutationId: { type: string, format: uuid }
+
+    AddHostingParticipantDto:
+      type: object
+      required: [name, mutationId]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+        mutationId: { type: string, format: uuid }
+
+    UpdateHostingDietaryRestrictionsDto:
+      type: object
+      required: [mutationId]
+      properties:
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+        mutationId: { type: string, format: uuid }
+
+    HostingPastGuestItemDto:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        dietaryRestrictions: { type: [string, 'null'] }
+
+    HostingPastOccasionDto:
+      type: object
+      required: [occasionId, title, supperDate, guestCount, guests]
+      properties:
+        occasionId: { type: string, format: uuid }
+        title: { type: string }
+        supperDate: { type: string, format: date }
+        guestCount: { type: integer, minimum: 0 }
+        guests:
+          type: array
+          items: { $ref: '#/components/schemas/HostingPastGuestItemDto' }
+
+    HostingPastGuestsDto:
+      type: object
+      required: [occasions]
+      properties:
+        occasions:
+          type: array
+          items: { $ref: '#/components/schemas/HostingPastOccasionDto' }
+
+    HostingGuestDietaryResultDto:
+      type: object
+      required: [dietaryRestrictions]
+      properties:
+        dietaryRestrictions: { type: [string, 'null'] }
+
+    HostingHandoffRequestDto:
+      type: object
+      required: [participantId, mutationId]
+      properties:
+        participantId: { type: string, format: uuid }
+        mutationId: { type: string, format: uuid }
+
+    HostingPlusOneRequestDto:
+      type: object
+      required: [name, mutationId]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+        mutationId: { type: string, format: uuid }
+
+    HostingHandoffGrantDto:
+      type: object
+      required: [grant, expiresAtUtc, targetParticipantId, targetName, hasDietaryRestrictions, unvotedRecipeIds]
+      properties:
+        grant: { type: string }
+        expiresAtUtc: { type: string, format: date-time }
+        targetParticipantId: { type: string, format: uuid }
+        targetName: { type: string }
+        hasDietaryRestrictions: { type: boolean }
+        unvotedRecipeIds:
+          type: array
+          items: { type: string, format: uuid }
+
+    HostingParticipantVotesDto:
+      type: object
+      required: [participantId, displayName, votes]
+      properties:
+        participantId: { type: string, format: uuid }
+        displayName: { type: string }
+        votes:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [like, pass]
+
+    CastHostingHouseholdVoteDto:
+      type: object
+      required: [participantId, recipeId, vote, mutationId]
+      properties:
+        participantId: { type: string, format: uuid }
+        recipeId: { type: string, format: uuid }
+        vote: { type: string, enum: [like, pass] }
+        mutationId: { type: string, format: uuid }
+
+    ChooseHostingWinnerDto:
+      type: object
+      required: [recipeId, expectedStatus, mutationId]
+      properties:
+        recipeId: { type: string, format: uuid }
+        expectedStatus: { type: string, enum: [open, chosen, cancelled] }
+        mutationId: { type: string, format: uuid }
+
+    ChangeHostingDishDto:
+      type: object
+      required: [recipeId, mutationId]
+      properties:
+        recipeId: { type: string, format: uuid }
+        mutationId: { type: string, format: uuid }
+
+    CancelHostingOccasionDto:
+      type: object
+      required: [expectedStatus, mutationId]
+      properties:
+        expectedStatus: { type: string, enum: [open, chosen, cancelled] }
+        dishDisposition:
+          type: [string, 'null']
+          enum: [keep, clear]
+        mutationId: { type: string, format: uuid }
+
+    MoveHostingDisplacedDto:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [tomorrow, next_week, drop] }
+        expectedPlanToken: { type: [string, 'null'] }
+        cookedDisposition:
+          type: [string, 'null']
+          enum: [reset, preserve, null]
+
+    MoveHostingDateDto:
+      type: object
+      required: [date, mutationId]
+      properties:
+        date: { type: string, format: date }
+        displaced:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/MoveHostingDisplacedDto' }]
+        mutationId: { type: string, format: uuid }
+
+    MoveHostingDateResultDto:
+      type: object
+      required: [overview]
+      properties:
+        overview: { $ref: '#/components/schemas/HostingOverviewDto' }
+        displacedDestinationDate: { type: [string, 'null'], format: date }

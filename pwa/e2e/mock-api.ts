@@ -13,6 +13,20 @@ import { type Page, type Route } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import type { CalendarContext } from '../src/lib/deployment-calendar';
 import {
+  type HostingGuestDietaryResultDto,
+  type HostingGuestDishDto,
+  type HostingGuestViewDto,
+  type HostingGuestVoteResultDto,
+  type HostingHandoffGrantDto,
+  type HostingOverviewDto,
+  type HostingParticipantLinkDto,
+  type HostingParticipantVotesDto,
+  type HostingPastGuestsDto,
+  type HostingPastOccasionDto,
+  type HostingPlanDto,
+  type HostingSetupDefaultsDto,
+  type MoveHostingDateResultDto,
+  type MoveHostingDisplacedDto,
   type RecipeDto,
   type RecoveryResult,
   type RecipeImportIssueDto,
@@ -38,7 +52,12 @@ import { builders, currentMonday, deriveSupperPlan, toDateStr } from '../src/tes
 export { MOCK_IDS, builders, currentMonday, planHeadlineRecipe, planNonCooking, toDateStr };
 
 function planHeadlineRecipe(plan?: SupperPlanDto | null): ScheduleRecipeDto | null {
-  if (!plan || plan.kind !== 'meal' || !('dishes' in plan) || !Array.isArray(plan.dishes))
+  if (
+    !plan ||
+    (plan.kind !== 'meal' && plan.kind !== 'hosting') ||
+    !('dishes' in plan) ||
+    !Array.isArray(plan.dishes)
+  )
     return null;
   return plan.dishes[0]?.recipe ?? null;
 }
@@ -54,7 +73,11 @@ function dayAllRecipes(
   day?: { plan?: SupperPlanDto | null; recipe?: ScheduleRecipeDto | null } | null
 ): ScheduleRecipeDto[] {
   if (!day) return [];
-  if (day.plan?.kind === 'meal' && 'dishes' in day.plan && Array.isArray(day.plan.dishes)) {
+  if (
+    (day.plan?.kind === 'meal' || day.plan?.kind === 'hosting') &&
+    'dishes' in day.plan &&
+    Array.isArray(day.plan.dishes)
+  ) {
     return day.plan.dishes
       .map((dish) => dish.recipe)
       .filter((recipe): recipe is ScheduleRecipeDto => Boolean(recipe));
@@ -416,6 +439,30 @@ export async function setupCommonRoutes(
       activeIndexingJobs: number;
       demoMode?: boolean;
     };
+    hostingOccasions?: Array<{
+      id?: string;
+      supperDate: string;
+      status?: 'open' | 'chosen' | 'cancelled';
+      title?: string;
+      shortlist?: string[];
+      chosenRecipeId?: string | null;
+      createdAt?: string;
+      issueLinks?: boolean;
+      participants?: Array<{
+        id?: string;
+        kind?: 'household' | 'guest';
+        familyMemberId?: string | null;
+        name: string;
+        included?: boolean;
+        addedBy?: string | null;
+        active?: boolean;
+        dietaryRestrictions?: string | null;
+        votes?: Record<string, 'like' | 'pass'>;
+        firstOpenedAt?: string | null;
+        issuedForDate?: string | null;
+        completedAt?: string | null;
+      }>;
+    }>;
   } = {}
 ) {
   return runAsDefaultRoutes(page, async () => {
@@ -546,6 +593,26 @@ export async function setupCommonRoutes(
     }
     const addDays = (date: string, days: number) =>
       toDateStr(new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000));
+    const mondayOf = (date: string): string => {
+      const d = new Date(`${date}T00:00:00Z`);
+      const dayOfWeek = (d.getUTCDay() + 6) % 7;
+      return addDays(date, -dayOfWeek);
+    };
+    const isActiveHostingDate = (date: string): boolean => {
+      const entry = scheduleEntries.get(date);
+      if (entry?.plan?.kind === 'hosting') return true;
+      return [...hostingOccasions.values()].some(
+        (occ) => occ.supperDate === date && occ.status !== 'cancelled'
+      );
+    };
+    const isAnchoredScheduleDate = (date: string): boolean => {
+      if (isActiveHostingDate(date)) return true;
+      const entry = scheduleEntries.get(date);
+      if (!entry) return false;
+      if (entry.plan?.kind === 'notCooking' || entry.plan?.kind === 'mystery') return true;
+      if (entry.status === 3 && !dayRecipe(entry)) return true;
+      return false;
+    };
     let scheduleRevision = 0;
     const makeSchedule = (weekOffset: number, reference: string) => {
       const schedule: ReturnType<typeof builders.scheduleDays> &
@@ -979,12 +1046,52 @@ export async function setupCommonRoutes(
           body: JSON.stringify({ data: builders.familyMember() }),
         });
       } else if (route.request().method() === 'DELETE') {
-        const id = new URL(route.request().url()).pathname.split('/')[3];
-        const index = familyMembers.findIndex((member) => member.id === id);
+        const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+        const index = familyMembers.findIndex(
+          (member) => (member.id ?? '').toLowerCase() === id.toLowerCase()
+        );
         if (index < 0) return fulfill(route, { status: 404 });
+        const removedMember = familyMembers[index]!;
+        const removedMemberId = (removedMember.id ?? id).toLowerCase();
         familyMembers.splice(index, 1);
+
+        const affectedHostingOccasions: MockHostingOccasion[] = [];
+        for (const occ of hostingOccasions.values()) {
+          if (occ.status === 'cancelled' || occ.supperDate < scheduleCalendar.today) continue;
+          let changed = false;
+          for (const p of occ.participants) {
+            if (
+              p.kind === 'household' &&
+              p.active &&
+              p.familyMemberId?.toLowerCase() === removedMemberId
+            ) {
+              p.active = false;
+              p.dietaryRestrictions = null;
+              p.dietaryRestrictionsFrom = null;
+              p.dietaryRestrictionsUpdatedAt = null;
+              delete occ.votes[p.id];
+              for (const [tokenKey, tokenRec] of hostingGuestTokens.entries()) {
+                if (tokenRec.occasionId === occ.id && tokenRec.participantId === p.id) {
+                  hostingGuestTokens.delete(tokenKey);
+                }
+              }
+              changed = true;
+            }
+          }
+          if (changed) {
+            occ.version++;
+            scheduleRevision++;
+            syncHostingScheduleEntry(occ);
+            syncOccasionPortions(occ);
+            affectedHostingOccasions.push(occ);
+          }
+        }
+
         await servingMock.membershipChanged();
         await fulfill(route, { status: 204 });
+        for (const occ of affectedHostingOccasions) {
+          await emitHostingUpdated(occ, true);
+        }
       } else if (route.request().method() === 'GET') {
         await fulfill(route, {
           status: 200,
@@ -1237,7 +1344,21 @@ export async function setupCommonRoutes(
             { id: FILTER_MAIN_IDS.PASTA, concept: 'pasta', label: null },
             { id: FILTER_MAIN_IDS.VEGETARIAN, concept: 'vegetarian', label: null },
           ],
-          mealTypes: ['Supper', 'Lunch', 'Breakfast', 'Dessert'],
+          mealTypes: [
+            'Supper',
+            'Lunch',
+            'Breakfast',
+            'Dessert',
+            'Brunch',
+            'Snack',
+            'Sides',
+            'Appetizer',
+            'Beverage',
+            'Celebration',
+            'Holiday',
+            'Tradition',
+            'Party',
+          ],
           cuisines: { promoted: [], all: [] },
         }),
       });
@@ -1589,8 +1710,55 @@ export async function setupCommonRoutes(
             .request()
             .url()
             .match(/\/recipes\/([0-9a-f-]+)$/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
+
+        const upcomingChosen = [...hostingOccasions.values()]
+          .filter((occ) => occ.status === 'chosen' && occ.supperDate >= scheduleCalendar.today)
+          .sort((a, b) => a.supperDate.localeCompare(b.supperDate));
+        for (const occ of upcomingChosen) {
+          const dishIdx = occ.dishes.findIndex(
+            (d) => d.recipe?.id?.toLowerCase() === id.toLowerCase()
+          );
+          const isHeadline =
+            dishIdx === 0 ||
+            (occ.dishes.length === 0 && occ.chosenRecipeId?.toLowerCase() === id.toLowerCase());
+          const isSide = dishIdx > 0;
+          if (isHeadline || isSide) {
+            const title = hostingDisplayTitle(occ.title);
+            const shortDate = formatHostingShortDate(occ.supperDate);
+            const occasionRole = isHeadline ? 'headline' : 'side';
+            const message = isHeadline
+              ? `Used for ${title} on ${shortDate} — change the dish first.`
+              : `Used for ${title} on ${shortDate} — remove it in Planner first.`;
+            return fulfill(route, {
+              status: 409,
+              json: {
+                errorCode: 'RECIPE_ASSIGNED_TO_PLANNER',
+                message,
+                assignedDays: [occ.supperDate],
+                occasionId: occ.id,
+                occasionTitle: title,
+                occasionRole,
+              },
+            });
+          }
+        }
+
         const deletedAt = new Date();
         recipeUpdates.set(id, { ...recipeUpdates.get(id), deletedAt });
+
+        const healedOccasions: MockHostingOccasion[] = [];
+        for (const occ of hostingOccasions.values()) {
+          if (
+            occ.status === 'open' &&
+            occ.shortlist.some((item) => item.recipeId.toLowerCase() === id.toLowerCase())
+          ) {
+            occ.version++;
+            scheduleRevision++;
+            syncHostingScheduleEntry(occ);
+            healedOccasions.push(occ);
+          }
+        }
+
         await fulfill(route, {
           status: 200,
           contentType: 'application/json',
@@ -1598,6 +1766,9 @@ export async function setupCommonRoutes(
             data: builders.recipe({ id, deletedAt }),
           }),
         });
+        for (const occ of healedOccasions) {
+          await emitHostingUpdated(occ, true);
+        }
       } else if (route.request().method() === 'PATCH') {
         const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
         const changes = route.request().postDataJSON() as Partial<RecipeDto>;
@@ -1978,6 +2149,11 @@ export async function setupCommonRoutes(
         });
       if (body.requireEmpty && existing)
         return fulfill(route, { status: 409, json: { message: 'That supper slot changed.' } });
+      if (existing?.plan?.kind === 'hosting')
+        return fulfill(route, {
+          status: 409,
+          json: { message: 'This date has a hosting occasion.' },
+        });
       let displacedRecipe = null;
       const existingRecipe = dayRecipe(existing);
       if (body.dayIndex === 6 && existingRecipe) {
@@ -1988,19 +2164,21 @@ export async function setupCommonRoutes(
         const nextMonday = nextWeek.days[0]?.date;
         if (!nextMonday) throw new Error('Expected Monday in nextWeek schedule');
         const destination = scheduleEntries.get(nextMonday);
-        const carried: MockScheduleEntry = {
-          plan: deriveSupperPlan({ recipe: existingRecipe, status: 0 }),
-          status: 0,
-        };
-        if (destination && entryIds.has(destination))
-          entryIds.set(carried, entryIds.get(destination)!);
-        scheduleEntries.set(nextMonday, carried);
-        displacedRecipe = {
-          id: existingRecipe.id,
-          name: existingRecipe.name,
-          movedToWeekOffset: body.weekOffset + 1,
-          movedToDayIndex: 0,
-        };
+        if (destination?.plan?.kind !== 'hosting') {
+          const carried: MockScheduleEntry = {
+            plan: deriveSupperPlan({ recipe: existingRecipe, status: 0 }),
+            status: 0,
+          };
+          if (destination && entryIds.has(destination))
+            entryIds.set(carried, entryIds.get(destination)!);
+          scheduleEntries.set(nextMonday, carried);
+          displacedRecipe = {
+            id: existingRecipe.id,
+            name: existingRecipe.name,
+            movedToWeekOffset: body.weekOffset + 1,
+            movedToDayIndex: 0,
+          };
+        }
       }
       const fullAssigned = builders.recipe({
         id: body.recipeId,
@@ -2155,17 +2333,34 @@ export async function setupCommonRoutes(
             },
           });
         const source = scheduleEntries.get(sourceDate);
+        if (isActiveHostingDate(sourceDate)) {
+          return fulfill(route, {
+            status: 409,
+            json: { message: 'Hosting occasions cannot be moved to tomorrow.' },
+          });
+        }
         const sourceRecipe = dayRecipe(source);
-        const chain: string[] = [];
-        let empty = destination;
-        while (scheduleEntries.has(empty)) {
-          chain.push(empty);
-          empty = addDays(empty, 1);
+        let cursor = destination;
+        while (isAnchoredScheduleDate(cursor)) {
+          cursor = addDays(cursor, 1);
+        }
+        const actualLandingDate = cursor;
+        const movableChain: Array<{ fromDate: string; toDate: string; entry: MockScheduleEntry }> =
+          [];
+        let scan = actualLandingDate;
+        while (scheduleEntries.has(scan) && !isAnchoredScheduleDate(scan)) {
+          const entry = scheduleEntries.get(scan)!;
+          let nextSlot = addDays(scan, 1);
+          while (isAnchoredScheduleDate(nextSlot)) {
+            nextSlot = addDays(nextSlot, 1);
+          }
+          movableChain.push({ fromDate: scan, toDate: nextSlot, entry });
+          scan = nextSlot;
         }
         if (
           !source ||
           sourceRecipe?.id !== body.recipeId ||
-          [source, ...chain.map((date) => scheduleEntries.get(date)!)].some(
+          [source, ...movableChain.map((step) => step.entry)].some(
             (entry) => entry.status === 2 || entry.status === 4
           )
         )
@@ -2175,13 +2370,12 @@ export async function setupCommonRoutes(
           });
         const changedDates = [
           sourceDate,
-          destination,
-          ...chain,
-          ...chain.map((date) => addDays(date, 1)),
+          actualLandingDate,
+          ...movableChain.flatMap((step) => [step.fromDate, step.toDate]),
         ];
-        for (const date of chain.reverse()) {
-          scheduleEntries.set(addDays(date, 1), scheduleEntries.get(date)!);
-          scheduleEntries.delete(date);
+        for (const step of [...movableChain].reverse()) {
+          scheduleEntries.set(step.toDate, step.entry);
+          scheduleEntries.delete(step.fromDate);
         }
         const resolvedNonCooking =
           normalizedNonCooking.value ??
@@ -2204,13 +2398,13 @@ export async function setupCommonRoutes(
             plan: deriveSupperPlan({ recipe: null, status: 3, nonCooking: nextNonCooking }),
             status: 3,
           });
-          scheduleEntries.set(destination, {
+          scheduleEntries.set(actualLandingDate, {
             plan: preservedPlan,
             status: 0,
           });
         } else {
           scheduleEntries.delete(sourceDate);
-          scheduleEntries.set(destination, source);
+          scheduleEntries.set(actualLandingDate, source);
         }
         const offsets = [
           ...new Set(
@@ -2229,7 +2423,7 @@ export async function setupCommonRoutes(
             json: {
               data: builders.tomorrowMoveResult(
                 sourceDate,
-                destination,
+                actualLandingDate,
                 offsets.map((offset) => addDays(reference, offset * 7)),
                 refreshComplete
               ),
@@ -2298,6 +2492,11 @@ export async function setupCommonRoutes(
             },
           });
         const source = scheduleEntries.get(deferSourceDate);
+        if (isActiveHostingDate(deferSourceDate))
+          return fulfill(route, {
+            status: 409,
+            json: { message: 'Hosting occasions cannot be deferred.' },
+          });
         const sourceRecipe = dayRecipe(source);
         if (!source || !sourceRecipe || sourceRecipe.id !== body.recipeId)
           return fulfill(route, { status: 404, json: { message: 'Scheduled recipe not found.' } });
@@ -2308,7 +2507,8 @@ export async function setupCommonRoutes(
           });
         const start = toDateStr(new Date(destinationTime));
         let destination = start;
-        while (scheduleEntries.has(destination)) destination = addDays(destination, 1);
+        while (scheduleEntries.has(destination) || isActiveHostingDate(destination))
+          destination = addDays(destination, 1);
         const wasCooked = source.status === 2;
         const sourceDishes: Array<{ role: string; recipe: any; preparation?: any }> =
           source.plan?.kind === 'meal' &&
@@ -2428,9 +2628,15 @@ export async function setupCommonRoutes(
             dayRecipe(entry)?.id === body.recipeId && date >= monday && date <= addDays(monday, 6)
         )?.[0];
       const source = sourceDate ? scheduleEntries.get(sourceDate) : undefined;
+      const destination = addDays(monday, body.toIndex);
+      if ((sourceDate && isActiveHostingDate(sourceDate)) || isActiveHostingDate(destination)) {
+        return fulfill(route, {
+          status: 409,
+          json: { message: 'Hosting occasions cannot be moved or displaced by swap.' },
+        });
+      }
       const changedDates: string[] = [];
       if (sourceDate && source && dayRecipe(source)?.id === body.recipeId) {
-        const destination = addDays(monday, body.toIndex);
         const occupied = scheduleEntries.get(destination);
         if (occupied) {
           removalToken(sourceDate, source);
@@ -2515,6 +2721,12 @@ export async function setupCommonRoutes(
             status: 409,
             json: { message: 'That supper plan changed. Refresh it before removing it.' },
           });
+      }
+      if (scheduleEntries.get(date)?.plan?.kind === 'hosting') {
+        return fulfill(route, {
+          status: 409,
+          json: { message: 'Hosting occasions cannot be removed from the day slot directly.' },
+        });
       }
       const removed = scheduleEntries.delete(date);
       if (removed) {
@@ -2603,12 +2815,20 @@ export async function setupCommonRoutes(
       }
 
       const entry = scheduleEntries.get(date);
+      const isHostingEntry = entry?.plan?.kind === 'hosting';
+      const hostingPlan = isHostingEntry ? (entry!.plan as HostingPlanDto) : null;
+      const hostingOccasion =
+        isHostingEntry && hostingPlan?.occasionId
+          ? hostingOccasions.get(String(hostingPlan.occasionId))
+          : undefined;
       const existingDishes: SupperDishDto[] | null =
         entry?.plan?.kind === 'meal' &&
         'dishes' in entry.plan &&
         Array.isArray((entry.plan as MealPlan).dishes)
           ? ((entry.plan as MealPlan).dishes ?? [])
-          : null;
+          : isHostingEntry && hostingPlan?.status === 'chosen' && Array.isArray(hostingPlan.dishes)
+            ? (hostingPlan.dishes as SupperDishDto[])
+            : null;
       const fullyPrepared =
         Boolean(entry?.preparation) ||
         entry?.status === 2 ||
@@ -2646,9 +2866,18 @@ export async function setupCommonRoutes(
       let mutated = false;
       if (method === 'PUT') {
         const promoteToHeadline = body?.headline === true;
+        if (isHostingEntry && promoteToHeadline) {
+          return fulfill(route, {
+            status: 409,
+            json: {
+              message:
+                'Cannot replace or promote the Chosen hosting headline here. Use Change dish instead.',
+            },
+          });
+        }
         const existingIndex = existingDishes.findIndex((dish) => dish.recipe?.id === recipeId);
         if (existingIndex >= 0) {
-          if (promoteToHeadline && existingIndex !== 0) {
+          if (!isHostingEntry && promoteToHeadline && existingIndex !== 0) {
             const target = existingDishes[existingIndex]!;
             const remaining = existingDishes.filter((_, i) => i !== existingIndex);
             entry.plan = {
@@ -2674,13 +2903,28 @@ export async function setupCommonRoutes(
           const newDish: SupperDishDto = { role, recipe: scheduleRecipe, preparation: null };
           const currentHeadline = existingDishes[0]!;
           const promoteAuto =
-            promoteToHeadline || (currentHeadline.role !== 'main' && role === 'main');
-          entry.plan = {
-            kind: 'meal',
-            dishes: promoteAuto
-              ? [newDish, ...sortMockDishesByCourse(existingDishes)]
-              : [currentHeadline, ...sortMockDishesByCourse([...existingDishes.slice(1), newDish])],
-          } as MealPlan;
+            !isHostingEntry &&
+            (promoteToHeadline || (currentHeadline.role !== 'main' && role === 'main'));
+          const nextDishes = promoteAuto
+            ? [newDish, ...sortMockDishesByCourse(existingDishes)]
+            : [currentHeadline, ...sortMockDishesByCourse([...existingDishes.slice(1), newDish])];
+          if (isHostingEntry) {
+            if (hostingOccasion) {
+              hostingOccasion.dishes = nextDishes;
+              hostingOccasion.version++;
+              entry.plan = buildHostingPlan(hostingOccasion) as unknown as SupperPlanDto;
+            } else {
+              entry.plan = {
+                ...hostingPlan!,
+                dishes: nextDishes,
+              } as unknown as SupperPlanDto;
+            }
+          } else {
+            entry.plan = {
+              kind: 'meal',
+              dishes: nextDishes,
+            } as MealPlan;
+          }
           mutated = true;
         }
       } else {
@@ -2691,6 +2935,15 @@ export async function setupCommonRoutes(
             json: { message: 'Dish not found on this supper.' },
           });
         }
+        if (isHostingEntry && existingIndex === 0) {
+          return fulfill(route, {
+            status: 409,
+            json: {
+              message:
+                'Cannot remove the Chosen hosting headline dish. Use Change dish or cancel hosting instead.',
+            },
+          });
+        }
         if (existingDishes.length <= 1) {
           return fulfill(route, {
             status: 409,
@@ -2699,10 +2952,24 @@ export async function setupCommonRoutes(
         }
         const remaining = existingDishes.filter((_, i) => i !== existingIndex);
         if (existingIndex > 0) {
-          entry.plan = {
-            kind: 'meal',
-            dishes: [remaining[0]!, ...sortMockDishesByCourse(remaining.slice(1))],
-          } as MealPlan;
+          const nextDishes = [remaining[0]!, ...sortMockDishesByCourse(remaining.slice(1))];
+          if (isHostingEntry) {
+            if (hostingOccasion) {
+              hostingOccasion.dishes = nextDishes;
+              hostingOccasion.version++;
+              entry.plan = buildHostingPlan(hostingOccasion) as unknown as SupperPlanDto;
+            } else {
+              entry.plan = {
+                ...hostingPlan!,
+                dishes: nextDishes,
+              } as unknown as SupperPlanDto;
+            }
+          } else {
+            entry.plan = {
+              kind: 'meal',
+              dishes: nextDishes,
+            } as MealPlan;
+          }
         } else {
           const nextMainIndex = remaining.findIndex((dish) => dish.role === 'main');
           if (nextMainIndex >= 0) {
@@ -2767,7 +3034,10 @@ export async function setupCommonRoutes(
           status: 409,
           json: { message: 'This supper or its quantities changed.' },
         });
-      const dishes = entry?.plan?.kind === 'meal' ? ((entry.plan as MealPlan).dishes ?? []) : [];
+      const dishes =
+        entry?.plan?.kind === 'meal' || entry?.plan?.kind === 'hosting'
+          ? ((entry.plan as { dishes?: SupperDishDto[] | null }).dishes ?? [])
+          : [];
       const targetDish = dishes.find((d) => d.recipe?.id === body.recipeId);
       if (!entry || !targetDish || snapshot?.occurrenceId !== body.expectedOccurrenceId)
         return conflict();
@@ -2843,6 +3113,23 @@ export async function setupCommonRoutes(
         const body = route.request().postDataJSON();
         const previous = scheduleEntries.get(date);
         const previousRecipe = dayRecipe(previous);
+        if (previous?.plan?.kind === 'hosting') {
+          const hostingPlan = previous.plan as HostingPlanDto;
+          if (
+            body.status === 3 ||
+            body.replaceRecipe === true ||
+            body.nonCooking ||
+            hostingPlan.status !== 'chosen'
+          ) {
+            return fulfill(route, {
+              status: 409,
+              json: {
+                status: 409,
+                message: 'Hosting occasions cannot be replaced by non-cooking plans.',
+              },
+            });
+          }
+        }
         if (body.replaceRecipe === true) {
           const kind = body.nonCooking?.kind;
           const raw = body.nonCooking?.customLabel;
@@ -2900,7 +3187,8 @@ export async function setupCommonRoutes(
               ? { preparation: previous.preparation }
               : {}),
             plan:
-              !replacingWithNonCooking && previous?.plan?.kind === 'meal'
+              !replacingWithNonCooking &&
+              (previous?.plan?.kind === 'meal' || previous?.plan?.kind === 'hosting')
                 ? previous.plan
                 : deriveSupperPlan({
                     recipe: nextRecipe,
@@ -3405,23 +3693,16 @@ export async function setupCommonRoutes(
       });
     }
 
-    // POST /api/management/backup
-    await page.route('**/api/management/backup', async (route) => {
-      await fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ taskId: MOCK_IDS.RECIPE_LASAGNA }),
-      });
-    });
-
-    // POST /api/management/disaster-recovery
-    await page.route('**/api/management/disaster-recovery', async (route) => {
+    // POST /api/management/sync/to-disk
+    await page.route('**/api/management/sync/to-disk', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
-      if (recoveryOptions.demoMode) return refuseDemoManagement(route);
       await fulfill(route, {
-        status: 200,
+        status: 202,
         contentType: 'application/json',
-        body: JSON.stringify({ taskId: MOCK_IDS.RECIPE_LASAGNA }),
+        body: JSON.stringify({
+          message: 'Sync to disk task enqueued.',
+          taskId: MOCK_IDS.RECIPE_LASAGNA,
+        }),
       });
     });
 
@@ -3485,14 +3766,45 @@ export async function setupCommonRoutes(
       });
     });
 
-    // POST /api/management/seed
-    await page.route('**/api/management/seed', async (route) => {
+    // POST /api/management/sync/from-disk
+    await page.route('**/api/management/sync/from-disk', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
       if (recoveryOptions.demoMode) return refuseDemoManagement(route);
       await fulfill(route, {
-        status: 200,
+        status: 202,
         contentType: 'application/json',
-        body: JSON.stringify({ taskId: MOCK_IDS.RECIPE_LASAGNA }),
+        body: JSON.stringify({
+          message: 'Sync from disk task enqueued.',
+          taskId: MOCK_IDS.RECIPE_LASAGNA,
+        }),
+      });
+    });
+
+    // POST /api/management/recipes/export
+    await page.route('**/api/management/recipes/export', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await fulfill(route, {
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'Recipe export task enqueued.',
+          taskId: MOCK_IDS.RECIPE_LASAGNA,
+          exportId: 'recipes-mock-export',
+        }),
+      });
+    });
+
+    // POST /api/management/recipes/import
+    await page.route('**/api/management/recipes/import', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (recoveryOptions.demoMode) return refuseDemoManagement(route);
+      await fulfill(route, {
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'Recipe import task enqueued.',
+          taskId: MOCK_IDS.RECIPE_LASAGNA,
+        }),
       });
     });
 
@@ -3627,7 +3939,7 @@ export async function setupCommonRoutes(
       const workflow = new URL(route.request().url()).pathname.split('/').at(-2);
       if (
         recoveryOptions.demoMode &&
-        ['demo-capture', 'demo-restore', 'db-restore', 'db-disaster-recovery'].includes(workflow!)
+        ['demo-capture', 'demo-restore', 'sync-from-disk', 'recipes-import'].includes(workflow!)
       )
         return refuseDemoManagement(route);
       await fulfill(route, {
@@ -3878,6 +4190,3681 @@ export async function setupCommonRoutes(
           },
         }),
       });
+    });
+
+    // -------------------------------------------------------------------------
+    // Hosting Occasions (Slice 1)
+    // -------------------------------------------------------------------------
+    type MockHostingVote = 'like' | 'pass';
+    type MockHostingParticipant = {
+      id: string;
+      kind: 'household' | 'guest';
+      familyMemberId: string | null;
+      name: string;
+      included: boolean;
+      addedBy: string | null;
+      active: boolean;
+      tokenVersion: number;
+      firstOpenedAt: string | null;
+      issuedForDate: string | null;
+      completedAt: string | null;
+      dietaryRestrictions: string | null;
+      dietaryRestrictionsFrom: string | null;
+      dietaryRestrictionsUpdatedAt: string | null;
+    };
+    type MockHostingOccasion = {
+      id: string;
+      supperDate: string;
+      status: 'open' | 'chosen' | 'cancelled';
+      version: number;
+      title: string;
+      shortlist: Array<{ recipeId: string; addedAt: string }>;
+      participants: MockHostingParticipant[];
+      votes: Record<string, Record<string, MockHostingVote>>;
+      chosenRecipeId: string | null;
+      dishes: SupperDishDto[];
+      createdAt: string;
+    };
+    const hostingOccasions = new Map<string, MockHostingOccasion>();
+    const hostingGuestTokens = new Map<
+      string,
+      { occasionId: string; participantId: string; tokenVersion: number }
+    >();
+    const hostingHandoffGrants = new Map<
+      string,
+      {
+        occasionId: string;
+        ownerParticipantId: string;
+        targetParticipantId: string;
+        targetTokenVersion: number;
+        expiresAtMs: number;
+      }
+    >();
+    const plusOneCreationTimes = new Map<string, number[]>();
+    const PLUS_ONE_THROTTLE_LIMIT = 12;
+    const PLUS_ONE_THROTTLE_WINDOW_MS = 60_000;
+    const HANDOFF_GRANT_TTL_MS = 30 * 60_000;
+    const hostingMutationOutcomes = new Map<string, unknown>();
+    const usedParticipantIds = new Set<string>();
+    const hostingUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isValidHostingDate = (value: unknown): value is string => {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const parsed = new Date(`${value}T00:00:00Z`);
+      return Number.isFinite(parsed.getTime()) && toDateStr(parsed) === value;
+    };
+    const hostingDisplayTitle = (rawTitle: string) =>
+      rawTitle.trim() ? rawTitle.trim() : "We're hosting";
+    const formatHostingShortDate = (isoDate: string): string => {
+      const d = new Date(`${isoDate}T00:00:00Z`);
+      const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
+      return `${weekdays[d.getUTCDay()]}, ${months[d.getUTCMonth()]} ${d.getUTCDate()}`;
+    };
+    const buildHostingSupperDish = (recipeId: string): SupperDishDto => {
+      const baseBrowse = browseRecipes.find((r) => r.id === recipeId);
+      const full = builders.recipe({
+        ...(baseBrowse ?? {}),
+        id: recipeId,
+        ...recipeUpdates.get(recipeId),
+      });
+      return {
+        role: deriveMockDishRole(full.mealTypes),
+        recipe: builders.scheduleRecipe({
+          id: recipeId,
+          name: full.name ?? 'Planned recipe',
+          image: full.imageUrl ?? `/api/recipes/${recipeId}/hero`,
+          description: full.description ?? null,
+          ingredients: full.ingredients ?? [],
+          totalTime: full.totalTime ?? null,
+        }),
+        preparation: null,
+      };
+    };
+    const isLiveHouseholdParticipant = (p: MockHostingParticipant): boolean =>
+      p.kind !== 'household' ||
+      (p.familyMemberId != null &&
+        familyMembers.some((m) => m.id?.toLowerCase() === p.familyMemberId!.toLowerCase()));
+    const hostingRelSegments = (urlString: string) => {
+      const pathname = new URL(urlString).pathname;
+      const idx = pathname.indexOf('/api/hosting');
+      const rel = idx >= 0 ? pathname.slice(idx) : pathname;
+      return rel.split('/');
+    };
+    const hostingRequestHeaders = (route: Route): Record<string, string> => {
+      const req = route.request() as { headers?: () => Record<string, string> };
+      const raw = typeof req.headers === 'function' ? req.headers() : {};
+      const normalized: Record<string, string> = {};
+      for (const [k, v] of Object.entries(raw)) {
+        normalized[k.toLowerCase()] = v;
+      }
+      return normalized;
+    };
+    const isGuestTokenAuthHeader = (headers: Record<string, string>): boolean => {
+      const secret = headers['x-hearth-secret'];
+      if (secret && (secret.startsWith('t_') || hostingGuestTokens.has(secret))) return true;
+      const auth = headers['authorization'];
+      if (auth) {
+        const bearer = auth.replace(/^Bearer\s+/i, '').trim();
+        if (bearer.startsWith('t_') || hostingGuestTokens.has(bearer)) return true;
+      }
+      return false;
+    };
+    const hasHouseholdAuth = async (route: Route): Promise<boolean> => {
+      const headers = hostingRequestHeaders(route);
+      if (isGuestTokenAuthHeader(headers)) return false;
+      if (typeof page.context !== 'function') return true;
+      const cookies = await page.context().cookies();
+      return (
+        cookies.some(
+          (c) => c.name === 'h_access' && Boolean(c.value) && !c.value.startsWith('t_')
+        ) ||
+        Boolean(headers['x-hearth-secret']) ||
+        Boolean(headers['authorization'])
+      );
+    };
+    const checkHostingDemoGeneration = (route: Route): boolean => {
+      if (!recoveryOptions.demoMode) return true;
+      const headers = hostingRequestHeaders(route);
+      return headers['x-demo-generation'] === generation();
+    };
+    const rejectUnauthorized = (route: Route) =>
+      fulfill(route, {
+        status: 401,
+        json: {
+          status: 401,
+          code: 'UNAUTHORIZED',
+          message: 'Household authorization required.',
+        },
+      });
+    const rejectStaleDemoGeneration = (route: Route) =>
+      fulfill(route, {
+        status: 412,
+        json: {
+          status: 412,
+          code: 'DEMO_RESET_REQUIRED',
+          message: 'The demo has reset. Refresh before continuing.',
+          generation: generation(),
+        },
+      });
+    const resolveHostingRecipe = (recipeId: string) => {
+      const baseBrowse = browseRecipes.find((r) => r.id === recipeId);
+      const full = builders.recipe({
+        ...(baseBrowse ?? {}),
+        id: recipeId,
+        ...recipeUpdates.get(recipeId),
+      });
+      const ingredientLines =
+        Array.isArray(full.ingredientLines) && full.ingredientLines.length > 0
+          ? full.ingredientLines.map((line) => line.description ?? '').filter(Boolean)
+          : (full.ingredients ?? []);
+      return {
+        recipeId,
+        title: full.name ?? 'Mock Recipe',
+        description: full.description ?? null,
+        heroUrl: `/api/recipes/${recipeId}/hero`,
+        ingredientLines,
+      };
+    };
+    const liveShortlistOf = (occasion: MockHostingOccasion) =>
+      occasion.shortlist.filter((item) => isKnownRecipe(item.recipeId));
+    const liveParticipantName = (p: MockHostingParticipant): string => {
+      if (p.kind === 'household' && p.familyMemberId) {
+        const member = familyMembers.find(
+          (m) => m.id?.toLowerCase() === p.familyMemberId!.toLowerCase()
+        );
+        if (member?.name) return member.name;
+      }
+      return p.name;
+    };
+    const hostingParticipantStatus = (
+      occasion: MockHostingOccasion,
+      p: MockHostingParticipant
+    ): 'notYet' | 'opened' | 'voted' => {
+      const live = liveShortlistOf(occasion);
+      const participantVotes = occasion.votes[p.id] ?? {};
+      if (live.length > 0 && live.every((item) => participantVotes[item.recipeId] != null)) {
+        return 'voted';
+      }
+      if (p.firstOpenedAt != null) return 'opened';
+      return 'notYet';
+    };
+    const buildHostingPlan = (occasion: MockHostingOccasion): HostingPlanDto => {
+      const activeIncluded = occasion.participants.filter(
+        (p) => p.active && p.included && isLiveHouseholdParticipant(p)
+      );
+      const headcount = Math.max(1, activeIncluded.length);
+      const voterCount = activeIncluded.length;
+      const votedCount = activeIncluded.filter(
+        (p) => hostingParticipantStatus(occasion, p) === 'voted'
+      ).length;
+      const live = liveShortlistOf(occasion);
+      return {
+        kind: 'hosting',
+        occasionId: occasion.id as any,
+        title: hostingDisplayTitle(occasion.title),
+        status: occasion.status === 'chosen' ? 'chosen' : 'open',
+        canShare: live.length >= 2,
+        votedCount,
+        voterCount,
+        headcount,
+        dishes: occasion.status === 'chosen' ? occasion.dishes.map((d) => ({ ...d })) : null,
+      };
+    };
+    const syncHostingScheduleEntry = (occasion: MockHostingOccasion) => {
+      if (occasion.status === 'cancelled') return;
+      const existing = scheduleEntries.get(occasion.supperDate);
+      const plan = buildHostingPlan(occasion);
+      if (existing) {
+        existing.plan = plan as unknown as SupperPlanDto;
+        existing.status = 0;
+      } else {
+        scheduleEntries.set(occasion.supperDate, {
+          plan: plan as unknown as SupperPlanDto,
+          status: 0,
+        });
+      }
+    };
+    const buildHostingOverview = (
+      occasion: MockHostingOccasion,
+      actingMemberId?: string | null
+    ): HostingOverviewDto => {
+      const live = liveShortlistOf(occasion);
+      const activeParticipants = occasion.participants.filter(
+        (p) => p.active && isLiveHouseholdParticipant(p)
+      );
+      const activeIncluded = activeParticipants.filter((p) => p.included);
+      const headcount = Math.max(1, activeIncluded.length);
+      const shortlist = live.map((item) => {
+        const recipe = resolveHostingRecipe(item.recipeId);
+        const voteCount = activeIncluded.filter(
+          (p) => occasion.votes[p.id]?.[item.recipeId] != null
+        ).length;
+        return {
+          recipeId: item.recipeId as any,
+          title: recipe.title,
+          description: recipe.description,
+          heroUrl: recipe.heroUrl,
+          ingredientLines: recipe.ingredientLines,
+          voteCount,
+        };
+      });
+      const tally = live
+        .map((item, idx) => {
+          const recipe = resolveHostingRecipe(item.recipeId);
+          let likes = 0;
+          let passes = 0;
+          for (const p of activeIncluded) {
+            const v = occasion.votes[p.id]?.[item.recipeId];
+            if (v === 'like') likes++;
+            else if (v === 'pass') passes++;
+          }
+          return {
+            idx,
+            recipeId: item.recipeId as any,
+            title: recipe.title,
+            likes,
+            passes,
+          };
+        })
+        .sort((a, b) => b.likes - a.likes || a.idx - b.idx)
+        .map(({ idx: _idx, ...row }) => row);
+      const actingParticipant = actingMemberId
+        ? activeIncluded.find(
+            (p) =>
+              p.kind === 'household' &&
+              p.familyMemberId?.toLowerCase() === actingMemberId.toLowerCase()
+          )
+        : undefined;
+      const myVotes: Record<string, MockHostingVote> = {};
+      if (actingParticipant) {
+        const rawVotes = occasion.votes[actingParticipant.id] ?? {};
+        for (const item of live) {
+          const v = rawVotes[item.recipeId];
+          if (v) myVotes[item.recipeId] = v;
+        }
+      }
+      const statusRank = { notYet: 0, opened: 1, voted: 2 } as const;
+      const participants = activeParticipants
+        .map((p, index) => {
+          const status = hostingParticipantStatus(occasion, p);
+          const addedByName = p.addedBy
+            ? (() => {
+                const owner = occasion.participants.find((o) => o.id === p.addedBy);
+                return owner ? liveParticipantName(owner) : null;
+              })()
+            : null;
+          return {
+            index,
+            status,
+            dto: {
+              id: p.id as any,
+              kind: p.kind as any,
+              familyMemberId: p.familyMemberId as any,
+              displayName: liveParticipantName(p),
+              status: status as any,
+              addedByName,
+              included: p.included,
+              dietaryRestrictions: p.dietaryRestrictions,
+              dietaryRestrictionsFrom: p.dietaryRestrictionsFrom,
+            },
+          };
+        })
+        .sort((a, b) => {
+          const aRank = statusRank[a.status] < 2 ? 0 : 1;
+          const bRank = statusRank[b.status] < 2 ? 0 : 1;
+          return aRank - bRank || a.index - b.index;
+        })
+        .map((entry) => entry.dto);
+      return {
+        id: occasion.id as any,
+        status: occasion.status as any,
+        version: occasion.version,
+        title: hostingDisplayTitle(occasion.title),
+        supperDate: occasion.supperDate as any,
+        canShare: live.length >= 2,
+        shortlist,
+        tally,
+        myVotes: myVotes as any,
+        participants,
+        headcount,
+        portions: headcount,
+        chosenRecipeId: (occasion.status === 'chosen' ? occasion.chosenRecipeId : null) as any,
+      };
+    };
+    const resolveActingMemberId = async (route: Route): Promise<string | null> => {
+      const headers = hostingRequestHeaders(route);
+      if (headers['x-family-member-id']) return headers['x-family-member-id'];
+      if (typeof page.context === 'function') {
+        const cookies = await page.context().cookies();
+        const found = cookies.find((c) => c.name === 'x-family-member-id');
+        if (found?.value) return found.value;
+      }
+      return null;
+    };
+    const emitHostingUpdated = async (occasion: MockHostingOccasion, scheduleChanged: boolean) => {
+      const d = new Date(`${occasion.supperDate}T00:00:00Z`);
+      const dayOfWeek = (d.getUTCDay() + 6) % 7;
+      const weekStartDate = addDays(occasion.supperDate, -dayOfWeek);
+      const weekOffset = Math.round(
+        (Date.parse(`${weekStartDate}T00:00:00Z`) -
+          Date.parse(`${scheduleCalendar.referenceWeekStartDate}T00:00:00Z`)) /
+          (7 * 86400000)
+      );
+      if (typeof page.evaluate === 'function') {
+        try {
+          await page.evaluate(
+            (payload) => {
+              const source = (window as any).__sseSource as EventSource | undefined;
+              source?.dispatchEvent(
+                new MessageEvent('hosting_updated', {
+                  data: JSON.stringify(payload),
+                })
+              );
+            },
+            {
+              type: 'hosting_updated',
+              occasionId: occasion.id,
+              supperDate: occasion.supperDate,
+              weekStartDate,
+              revision: scheduleChanged ? scheduleRevision : null,
+              occasionVersion: occasion.version,
+            }
+          );
+        } catch (error) {
+          if (!droppedNotification(error)) throw error;
+        }
+      }
+      if (scheduleChanged) {
+        await emitSchedule(weekOffset, scheduleCalendar.referenceWeekStartDate);
+      }
+    };
+    const allocateOccasionId = (): string => {
+      if (!hostingOccasions.has(MOCK_IDS.HOSTING_OCCASION)) return MOCK_IDS.HOSTING_OCCASION;
+      if (!hostingOccasions.has(MOCK_IDS.HOSTING_OCCASION_SECOND))
+        return MOCK_IDS.HOSTING_OCCASION_SECOND;
+      return randomUUID();
+    };
+    const allocateParticipantId = (preferred?: string | null): string => {
+      if (preferred && !usedParticipantIds.has(preferred)) {
+        usedParticipantIds.add(preferred);
+        return preferred;
+      }
+      const next = randomUUID();
+      usedParticipantIds.add(next);
+      return next;
+    };
+    const issueDeterministicToken = (participant: MockHostingParticipant): string =>
+      participant.tokenVersion === 1
+        ? `t_mock_${participant.id}`
+        : `t_mock_${participant.id}_v${participant.tokenVersion}`;
+
+    const resolveGuestOwnerToken = (
+      token: string
+    ):
+      | {
+          ok: true;
+          occasion: MockHostingOccasion;
+          owner: MockHostingParticipant;
+        }
+      | {
+          ok: false;
+          status: 410;
+          json: Record<string, unknown>;
+        } => {
+      const record = hostingGuestTokens.get(token);
+      const occasion = record ? hostingOccasions.get(record.occasionId) : undefined;
+      const owner =
+        record && occasion
+          ? occasion.participants.find((p) => p.id === record.participantId)
+          : undefined;
+      if (
+        !record ||
+        !occasion ||
+        !owner ||
+        !owner.active ||
+        !isLiveHouseholdParticipant(owner) ||
+        owner.tokenVersion !== record.tokenVersion ||
+        (owner.kind === 'household' && !owner.included)
+      ) {
+        return {
+          ok: false,
+          status: 410,
+          json: {
+            status: 410,
+            code: 'LINK_NOT_ACTIVE',
+            message: 'This invite link is no longer active.',
+          },
+        };
+      }
+      if (occasion.status === 'cancelled') {
+        return {
+          ok: false,
+          status: 410,
+          json: {
+            status: 410,
+            code: 'OCCASION_CANCELLED',
+            message: 'This hosting occasion was cancelled.',
+            currentStatus: 'cancelled',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        };
+      }
+      if (scheduleCalendar.today > occasion.supperDate) {
+        return {
+          ok: false,
+          status: 410,
+          json: {
+            status: 410,
+            code: 'SUPPER_PASSED',
+            message: 'This supper date has passed.',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        };
+      }
+      return { ok: true, occasion, owner };
+    };
+
+    const resolveHandoffGrant = (
+      occasion: MockHostingOccasion,
+      owner: MockHostingParticipant,
+      grantHeader: string
+    ): MockHostingParticipant | null => {
+      const grantRecord = hostingHandoffGrants.get(grantHeader);
+      if (
+        !grantRecord ||
+        grantRecord.occasionId !== occasion.id ||
+        grantRecord.ownerParticipantId !== owner.id ||
+        grantRecord.expiresAtMs <= Date.now()
+      ) {
+        return null;
+      }
+      const target = occasion.participants.find((p) => p.id === grantRecord.targetParticipantId);
+      if (
+        !target ||
+        !target.active ||
+        target.kind !== 'guest' ||
+        target.tokenVersion !== grantRecord.targetTokenVersion
+      ) {
+        return null;
+      }
+      return target;
+    };
+
+    const issueHandoffGrantForTarget = (
+      occasion: MockHostingOccasion,
+      owner: MockHostingParticipant,
+      target: MockHostingParticipant
+    ): HostingHandoffGrantDto => {
+      const expiresAtMs = Date.now() + HANDOFF_GRANT_TTL_MS;
+      const grant = `h_mock_${randomUUID()}`;
+      hostingHandoffGrants.set(grant, {
+        occasionId: occasion.id,
+        ownerParticipantId: owner.id,
+        targetParticipantId: target.id,
+        targetTokenVersion: target.tokenVersion,
+        expiresAtMs,
+      });
+      const targetVotes = occasion.votes[target.id] ?? {};
+      const unvotedRecipeIds = liveShortlistOf(occasion)
+        .filter((item) => targetVotes[item.recipeId] == null)
+        .map((item) => item.recipeId as any);
+      return {
+        grant,
+        expiresAtUtc: new Date(expiresAtMs).toISOString() as any,
+        targetParticipantId: target.id as any,
+        targetName: liveParticipantName(target),
+        hasDietaryRestrictions: Boolean(target.dietaryRestrictions?.trim()),
+        unvotedRecipeIds,
+      };
+    };
+
+    const syncOccasionPortions = (occasion: MockHostingOccasion) => {
+      if (occasion.status === 'cancelled') return;
+      const headcount = Math.max(
+        1,
+        occasion.participants.filter((p) => p.active && p.included).length
+      );
+      servingMock.syncHostingDate(occasion.supperDate, headcount);
+      servingMock.calendarChanged([occasion.supperDate], scheduleCalendar.referenceWeekStartDate);
+    };
+
+    const seedHostingOccasion = (seed: {
+      id?: string;
+      supperDate: string;
+      status?: 'open' | 'chosen' | 'cancelled';
+      title?: string;
+      shortlist?: string[];
+      chosenRecipeId?: string | null;
+      createdAt?: string;
+      issueLinks?: boolean;
+      participants?: Array<{
+        id?: string;
+        kind?: 'household' | 'guest';
+        familyMemberId?: string | null;
+        name: string;
+        included?: boolean;
+        addedBy?: string | null;
+        active?: boolean;
+        dietaryRestrictions?: string | null;
+        votes?: Record<string, 'like' | 'pass'>;
+        firstOpenedAt?: string | null;
+        issuedForDate?: string | null;
+        completedAt?: string | null;
+      }>;
+    }): MockHostingOccasion => {
+      const id = seed.id ?? allocateOccasionId();
+      const votes: Record<string, Record<string, MockHostingVote>> = {};
+      const participants: MockHostingParticipant[] = (seed.participants ?? []).map((p) => {
+        const pid = allocateParticipantId(p.id ?? null);
+        if (p.votes && Object.keys(p.votes).length > 0) {
+          votes[pid] = { ...p.votes };
+        }
+        return {
+          id: pid,
+          kind: p.kind ?? (p.familyMemberId ? 'household' : 'guest'),
+          familyMemberId: p.familyMemberId ?? null,
+          name: p.name,
+          included: p.included ?? true,
+          addedBy: p.addedBy ?? null,
+          active: p.active ?? true,
+          tokenVersion: 1,
+          firstOpenedAt: p.firstOpenedAt ?? null,
+          issuedForDate: p.issuedForDate ?? null,
+          completedAt: p.completedAt ?? null,
+          dietaryRestrictions: p.dietaryRestrictions ?? null,
+          dietaryRestrictionsFrom: null,
+          dietaryRestrictionsUpdatedAt: p.dietaryRestrictions
+            ? (seed.createdAt ?? FIXED_E2E_TIMESTAMP)
+            : null,
+        };
+      });
+      const seededStatus = seed.status ?? 'open';
+      const seededChosenId =
+        seededStatus === 'chosen' ? (seed.chosenRecipeId ?? seed.shortlist?.[0] ?? null) : null;
+      const occasion: MockHostingOccasion = {
+        id,
+        supperDate: seed.supperDate,
+        status: seededStatus,
+        version: 1,
+        title: (seed.title ?? '').trim(),
+        shortlist: (seed.shortlist ?? []).map((recipeId) => ({
+          recipeId,
+          addedAt: seed.createdAt ?? FIXED_E2E_TIMESTAMP,
+        })),
+        participants,
+        votes,
+        chosenRecipeId: seededChosenId,
+        dishes: seededChosenId ? [buildHostingSupperDish(seededChosenId)] : [],
+        createdAt: seed.createdAt ?? FIXED_E2E_TIMESTAMP,
+      };
+      hostingOccasions.set(occasion.id, occasion);
+      if (occasion.status !== 'cancelled') {
+        syncHostingScheduleEntry(occasion);
+        syncOccasionPortions(occasion);
+      }
+      if (seed.issueLinks) {
+        for (const p of occasion.participants) {
+          if (p.active && p.included) {
+            const token = issueDeterministicToken(p);
+            hostingGuestTokens.set(token, {
+              occasionId: occasion.id,
+              participantId: p.id,
+              tokenVersion: p.tokenVersion,
+            });
+            if (p.issuedForDate == null) p.issuedForDate = occasion.supperDate;
+          }
+        }
+      }
+      return occasion;
+    };
+
+    for (const seed of recoveryOptions.hostingOccasions ?? []) {
+      seedHostingOccasion(seed);
+    }
+
+    // 1. GET /api/hosting/{id} and PATCH /api/hosting/{id}
+    await page.route('**/api/hosting/*', async (route) => {
+      const segments = hostingRelSegments(route.request().url());
+      if (
+        segments.length !== 4 ||
+        segments[3] === 'setup-defaults' ||
+        segments[3] === 'past-guests' ||
+        segments[3] === 'guest'
+      ) {
+        return route.fallback();
+      }
+      const method = route.request().method();
+      if (method !== 'GET' && method !== 'PATCH') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      const id = segments[3] ?? '';
+      const occasion = hostingOccasions.get(id);
+
+      if (method === 'GET') {
+        if (!occasion) {
+          return fulfill(route, {
+            status: 404,
+            json: {
+              status: 404,
+              code: 'OCCASION_NOT_FOUND',
+              message: 'Hosting occasion not found.',
+            },
+          });
+        }
+        const actingMemberId = await resolveActingMemberId(route);
+        return fulfill(route, {
+          status: 200,
+          json: { data: buildHostingOverview(occasion, actingMemberId) },
+        });
+      }
+
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+      const body = route.request().postDataJSON() as {
+        title?: unknown;
+        toggleFamilyMemberId?: unknown;
+        included?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'Valid mutationId is required.',
+          },
+        });
+      }
+
+      const hasTitle = body.title !== undefined && body.title !== null;
+      const hasToggle =
+        body.toggleFamilyMemberId !== undefined && body.toggleFamilyMemberId !== null;
+      if ((hasTitle && hasToggle) || (!hasTitle && !hasToggle)) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_PATCH',
+            message: 'Specify either title or toggleFamilyMemberId.',
+          },
+        });
+      }
+      if (!hasToggle && body.included !== undefined && body.included !== null) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_PATCH',
+            message: 'toggleFamilyMemberId is required with included.',
+          },
+        });
+      }
+
+      if (hasTitle) {
+        if (typeof body.title !== 'string') {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'INVALID_TITLE',
+              message: 'Title must be a string.',
+            },
+          });
+        }
+        if ([...body.title.trim()].length > 80) {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'TITLE_TOO_LONG',
+              message: 'Keep the name under 80 characters',
+            },
+          });
+        }
+      }
+
+      if (hasToggle) {
+        if (
+          typeof body.toggleFamilyMemberId !== 'string' ||
+          !hostingUuidPattern.test(body.toggleFamilyMemberId) ||
+          typeof body.included !== 'boolean'
+        ) {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'INVALID_TOGGLE',
+              message: 'Valid toggleFamilyMemberId and boolean included are required.',
+            },
+          });
+        }
+      }
+
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      const mutationKey = `patch:${id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: buildHostingOverview(occasion, actingMemberId) },
+        });
+      }
+
+      if (occasion.status === 'cancelled') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_CANCELLED',
+            message: 'Occasion is cancelled.',
+            currentStatus: 'cancelled',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      let scheduleChanged = false;
+      if (hasTitle) {
+        const nextTitle = (body.title as string).trim();
+        if (nextTitle !== occasion.title) {
+          occasion.title = nextTitle;
+          occasion.version++;
+          scheduleRevision++;
+          syncHostingScheduleEntry(occasion);
+          scheduleChanged = true;
+        }
+      } else if (hasToggle) {
+        const memberId = body.toggleFamilyMemberId as string;
+        const included = body.included as boolean;
+        let participant = occasion.participants.find(
+          (p) =>
+            p.kind === 'household' &&
+            p.active &&
+            p.familyMemberId?.toLowerCase() === memberId.toLowerCase()
+        );
+        if (!participant) {
+          const member = familyMembers.find((m) => m.id?.toLowerCase() === memberId.toLowerCase());
+          if (!member || !included) {
+            return fulfill(route, {
+              status: 404,
+              json: {
+                status: 404,
+                code: 'PARTICIPANT_NOT_FOUND',
+                message: 'Occasion or household participant not found.',
+              },
+            });
+          }
+          participant = {
+            id: allocateParticipantId(null),
+            kind: 'household',
+            familyMemberId: member.id ?? memberId,
+            name: member.name ?? '',
+            included: true,
+            addedBy: null,
+            active: true,
+            tokenVersion: 1,
+            firstOpenedAt: null,
+            issuedForDate: null,
+            completedAt: null,
+            dietaryRestrictions: null,
+            dietaryRestrictionsFrom: null,
+            dietaryRestrictionsUpdatedAt: null,
+          };
+          occasion.participants.push(participant);
+          occasion.version++;
+          scheduleRevision++;
+          syncHostingScheduleEntry(occasion);
+          syncOccasionPortions(occasion);
+          scheduleChanged = true;
+        } else if (participant.included !== included) {
+          participant.included = included;
+          occasion.version++;
+          scheduleRevision++;
+          syncHostingScheduleEntry(occasion);
+          syncOccasionPortions(occasion);
+          scheduleChanged = true;
+        }
+      }
+
+      hostingMutationOutcomes.set(mutationKey, true);
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, scheduleChanged);
+    });
+
+    // 2. GET /api/hosting/setup-defaults (registered after **/api/hosting/* for LIFO priority)
+    await page.route('**/api/hosting/setup-defaults', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      const priorOccasions = [...hostingOccasions.values()].sort(
+        (a, b) => b.supperDate.localeCompare(a.supperDate) || b.createdAt.localeCompare(a.createdAt)
+      );
+      const defaults: HostingSetupDefaultsDto = {
+        members: familyMembers.map((member) => {
+          let rememberedText: string | null = null;
+          let rememberedFrom: string | null = null;
+          for (const occ of priorOccasions) {
+            const match = occ.participants.find(
+              (p) =>
+                p.kind === 'household' &&
+                p.active &&
+                p.familyMemberId?.toLowerCase() === (member.id ?? '').toLowerCase() &&
+                p.dietaryRestrictions
+            );
+            if (match?.dietaryRestrictions) {
+              rememberedText = match.dietaryRestrictions;
+              rememberedFrom = hostingDisplayTitle(occ.title);
+              break;
+            }
+          }
+          return {
+            familyMemberId: member.id as any,
+            displayName: member.name ?? '',
+            dietaryRestrictions: rememberedText,
+            dietaryRestrictionsFrom: rememberedFrom,
+          };
+        }),
+      };
+      return fulfill(route, {
+        status: 200,
+        json: { data: defaults },
+      });
+    });
+
+    // 3. POST /api/hosting
+    await page.route('**/api/hosting', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const body = route.request().postDataJSON() as {
+        supperDate?: unknown;
+        title?: unknown;
+        excludedFamilyMemberIds?: unknown;
+        guests?: unknown;
+        memberDietaryRestrictions?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'Valid mutationId is required.',
+          },
+        });
+      }
+
+      const mutationKey = `create:${body.mutationId}`;
+      const actingMemberId = await resolveActingMemberId(route);
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        const occasionId = hostingMutationOutcomes.get(mutationKey) as string;
+        const existingOccasion = hostingOccasions.get(occasionId);
+        if (existingOccasion) {
+          return fulfill(route, {
+            status: 201,
+            json: { data: buildHostingOverview(existingOccasion, actingMemberId) },
+          });
+        }
+      }
+
+      if (!isValidHostingDate(body.supperDate) || body.supperDate < scheduleCalendar.today) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_SUPPER_DATE',
+            message: 'Choose today or a future date.',
+          },
+        });
+      }
+
+      if (body.title != null && typeof body.title !== 'string') {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_TITLE',
+            message: 'Title must be a string.',
+          },
+        });
+      }
+      const trimmedTitle = typeof body.title === 'string' ? body.title.trim() : '';
+      if ([...trimmedTitle].length > 80) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'TITLE_TOO_LONG',
+            message: 'Keep the name under 80 characters',
+          },
+        });
+      }
+
+      if (body.excludedFamilyMemberIds != null && !Array.isArray(body.excludedFamilyMemberIds)) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_EXCLUDED_MEMBERS',
+            message: 'excludedFamilyMemberIds must be an array.',
+          },
+        });
+      }
+      const excludedSet = new Set(
+        ((body.excludedFamilyMemberIds as unknown[] | null | undefined) ?? [])
+          .filter((id): id is string => typeof id === 'string')
+          .map((id) => id.toLowerCase())
+      );
+
+      if (body.guests != null && !Array.isArray(body.guests)) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_GUESTS',
+            message: 'guests must be an array.',
+          },
+        });
+      }
+
+      const memberDietaryMap = new Map<string, string | null>();
+      if (Array.isArray(body.memberDietaryRestrictions)) {
+        for (const entry of body.memberDietaryRestrictions as Array<{
+          familyMemberId?: unknown;
+          dietaryRestrictions?: unknown;
+        }>) {
+          if (typeof entry?.familyMemberId !== 'string') continue;
+          const note =
+            typeof entry.dietaryRestrictions === 'string'
+              ? entry.dietaryRestrictions.trim() || null
+              : null;
+          if (note && [...note].length > 200) {
+            return fulfill(route, {
+              status: 400,
+              json: {
+                status: 400,
+                code: 'DIETARY_TOO_LONG',
+                message: 'Keep dietary restrictions under 200 characters.',
+              },
+            });
+          }
+          memberDietaryMap.set(entry.familyMemberId.toLowerCase(), note);
+        }
+      }
+
+      const participants: MockHostingParticipant[] = familyMembers.map((member) => {
+        const mId = member.id ?? '';
+        const preferred =
+          mId.toLowerCase() === MOCK_IDS.MEMBER_ALEX.toLowerCase()
+            ? MOCK_IDS.HOSTING_PARTICIPANT_ALEX
+            : mId.toLowerCase() === MOCK_IDS.MEMBER_JORDAN.toLowerCase()
+              ? MOCK_IDS.HOSTING_PARTICIPANT_JORDAN
+              : null;
+        const dietary = memberDietaryMap.get(mId.toLowerCase()) ?? null;
+        return {
+          id: allocateParticipantId(preferred),
+          kind: 'household',
+          familyMemberId: mId,
+          name: member.name ?? '',
+          included: !excludedSet.has(mId.toLowerCase()),
+          addedBy: null,
+          active: true,
+          tokenVersion: 1,
+          firstOpenedAt: null,
+          issuedForDate: null,
+          completedAt: null,
+          dietaryRestrictions: dietary,
+          dietaryRestrictionsFrom: null,
+          dietaryRestrictionsUpdatedAt: dietary ? new Date().toISOString() : null,
+        };
+      });
+
+      const seenNames = new Set(participants.map((p) => p.name.trim().toLowerCase()));
+      for (const rawGuest of (body.guests as
+        | Array<{
+            name?: unknown;
+            dietaryRestrictions?: unknown;
+          }>
+        | null
+        | undefined) ?? []) {
+        const guestName = typeof rawGuest?.name === 'string' ? rawGuest.name.trim() : '';
+        const guestLen = [...guestName].length;
+        if (guestLen < 1 || guestLen > 60) {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'INVALID_GUEST_NAME',
+              message: 'Enter a name (1-60 characters)',
+            },
+          });
+        }
+        const normalized = guestName.toLowerCase();
+        if (seenNames.has(normalized)) {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'DUPLICATE_PARTICIPANT_NAME',
+              message: `${guestName} is already on the list`,
+            },
+          });
+        }
+        seenNames.add(normalized);
+        const guestDietary =
+          typeof rawGuest?.dietaryRestrictions === 'string'
+            ? rawGuest.dietaryRestrictions.trim() || null
+            : null;
+        if (guestDietary && [...guestDietary].length > 200) {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'DIETARY_TOO_LONG',
+              message: 'Keep dietary restrictions under 200 characters.',
+            },
+          });
+        }
+        const preferredGuestId =
+          normalized === 'grandma'
+            ? MOCK_IDS.HOSTING_PARTICIPANT_GRANDMA
+            : normalized === 'grandpa'
+              ? MOCK_IDS.HOSTING_PARTICIPANT_GRANDPA
+              : null;
+        participants.push({
+          id: allocateParticipantId(preferredGuestId),
+          kind: 'guest',
+          familyMemberId: null,
+          name: guestName,
+          included: true,
+          addedBy: null,
+          active: true,
+          tokenVersion: 1,
+          firstOpenedAt: null,
+          issuedForDate: null,
+          completedAt: null,
+          dietaryRestrictions: guestDietary,
+          dietaryRestrictionsFrom: null,
+          dietaryRestrictionsUpdatedAt: guestDietary ? new Date().toISOString() : null,
+        });
+      }
+
+      const activeOnDate = [...hostingOccasions.values()].find(
+        (occ) => occ.supperDate === body.supperDate && occ.status !== 'cancelled'
+      );
+      if (activeOnDate || scheduleEntries.get(body.supperDate)?.plan?.kind === 'hosting') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'DATE_HAS_OCCASION',
+            message: 'There is already a hosting occasion on this date.',
+          },
+        });
+      }
+      if (scheduleEntries.has(body.supperDate)) {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'DATE_OCCUPIED',
+            message: 'This date already has a supper plan.',
+          },
+        });
+      }
+
+      const occasion: MockHostingOccasion = {
+        id: allocateOccasionId(),
+        supperDate: body.supperDate,
+        status: 'open',
+        version: 1,
+        title: trimmedTitle,
+        shortlist: [],
+        participants,
+        votes: {},
+        chosenRecipeId: null,
+        dishes: [],
+        createdAt: new Date().toISOString(),
+      };
+      hostingOccasions.set(occasion.id, occasion);
+      syncHostingScheduleEntry(occasion);
+      syncOccasionPortions(occasion);
+      scheduleRevision++;
+      hostingMutationOutcomes.set(mutationKey, occasion.id);
+
+      await fulfill(route, {
+        status: 201,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, true);
+    });
+
+    // 4. POST /api/hosting/{id}/candidates
+    await page.route('**/api/hosting/*/candidates', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 5 || segments[4] !== 'candidates') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const id = segments[3] ?? '';
+      const body = route.request().postDataJSON() as {
+        recipeId?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.recipeId !== 'string' ||
+        !hostingUuidPattern.test(body.recipeId) ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_CANDIDATE',
+            message: 'Valid recipeId and mutationId are required.',
+          },
+        });
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      const mutationKey = `candidate:${id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: buildHostingOverview(occasion, actingMemberId) },
+        });
+      }
+
+      if (occasion.status !== 'open' && occasion.status !== 'chosen') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_LOCKED',
+            message:
+              'Shortlist is locked because the menu is already set or occasion was cancelled.',
+            currentStatus: occasion.status,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      if (!isKnownRecipe(body.recipeId)) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'RECIPE_NOT_FOUND',
+            message: 'Recipe not found.',
+          },
+        });
+      }
+
+      const alreadyAdded = occasion.shortlist.some(
+        (item) => item.recipeId.toLowerCase() === body.recipeId!.toString().toLowerCase()
+      );
+      let scheduleChanged = false;
+      if (!alreadyAdded) {
+        occasion.shortlist.push({
+          recipeId: body.recipeId,
+          addedAt: new Date().toISOString(),
+        });
+        occasion.version++;
+        scheduleRevision++;
+        syncHostingScheduleEntry(occasion);
+        scheduleChanged = true;
+      }
+      hostingMutationOutcomes.set(mutationKey, true);
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      if (scheduleChanged) {
+        await emitHostingUpdated(occasion, true);
+      }
+    });
+
+    // 5. POST /api/hosting/{id}/participants/{pid}/link
+    await page.route('**/api/hosting/*/participants/*/link', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 7 || segments[4] !== 'participants' || segments[6] !== 'link') {
+        return route.fallback();
+      }
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const id = segments[3] ?? '';
+      const pid = segments[5] ?? '';
+      const body = route.request().postDataJSON() as { mutationId?: unknown } | null;
+      if (
+        !body ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'Valid mutationId is required.',
+          },
+        });
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+      if (occasion.status === 'cancelled') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_CANCELLED',
+            message: 'Occasion is cancelled.',
+            currentStatus: 'cancelled',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const participant = occasion.participants.find(
+        (p) => p.id.toLowerCase() === pid.toLowerCase()
+      );
+      if (
+        !participant ||
+        !participant.active ||
+        (participant.kind === 'household' && !participant.included)
+      ) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'PARTICIPANT_NOT_FOUND',
+            message: 'Occasion or active included participant not found.',
+          },
+        });
+      }
+
+      const mutationKey = `link:${id}:${participant.id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: hostingMutationOutcomes.get(mutationKey) as HostingParticipantLinkDto },
+        });
+      }
+
+      const token = issueDeterministicToken(participant);
+      hostingGuestTokens.set(token, {
+        occasionId: occasion.id,
+        participantId: participant.id,
+        tokenVersion: participant.tokenVersion,
+      });
+      if (participant.issuedForDate == null) {
+        participant.issuedForDate = occasion.supperDate;
+      }
+      const linkDto: HostingParticipantLinkDto = {
+        participantId: participant.id as any,
+        token,
+        path: `/hosting/${token}`,
+      };
+      hostingMutationOutcomes.set(mutationKey, linkDto);
+      await fulfill(route, {
+        status: 200,
+        json: { data: linkDto },
+      });
+    });
+
+    // 5b. GET /api/hosting/past-guests
+    await page.route('**/api/hosting/past-guests*', async (route) => {
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 4 || segments[3] !== 'past-guests') return route.fallback();
+      if (route.request().method() !== 'GET') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+
+      const url = new URL(route.request().url());
+      const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+      const excludeOccasionId = (url.searchParams.get('excludeOccasionId') ?? '')
+        .trim()
+        .toLowerCase();
+
+      const matching: HostingPastOccasionDto[] = [...hostingOccasions.values()]
+        .filter((occ) => {
+          if (excludeOccasionId && occ.id.toLowerCase() === excludeOccasionId) return false;
+          const isPastOrCancelled =
+            occ.supperDate < scheduleCalendar.today || occ.status === 'cancelled';
+          if (!isPastOrCancelled) return false;
+          if (q && !hostingDisplayTitle(occ.title).toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort(
+          (a, b) =>
+            b.supperDate.localeCompare(a.supperDate) || b.createdAt.localeCompare(a.createdAt)
+        )
+        .slice(0, 50)
+        .map((occ) => {
+          const guests = occ.participants
+            .filter((p) => {
+              if (p.kind !== 'guest' || !p.active) return false;
+              if (occ.status === 'cancelled' && p.addedBy != null) {
+                const voteCount = Object.keys(occ.votes[p.id] ?? {}).length;
+                if (voteCount === 0) return false;
+              }
+              return true;
+            })
+            .map((p) => ({
+              name: p.name,
+              dietaryRestrictions: p.dietaryRestrictions,
+            }));
+          return {
+            occasionId: occ.id as any,
+            title: hostingDisplayTitle(occ.title),
+            supperDate: occ.supperDate as any,
+            guestCount: guests.length,
+            guests,
+          };
+        });
+
+      const payload: HostingPastGuestsDto = { occasions: matching };
+      return fulfill(route, { status: 200, json: { data: payload } });
+    });
+
+    // 5c. POST /api/hosting/{id}/participants
+    await page.route('**/api/hosting/*/participants', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 5 || segments[4] !== 'participants') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const id = segments[3] ?? '';
+      const body = route.request().postDataJSON() as {
+        name?: unknown;
+        dietaryRestrictions?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'Valid mutationId is required.',
+          },
+        });
+      }
+
+      const rawName = typeof body.name === 'string' ? body.name.trim() : '';
+      const nameLen = [...rawName].length;
+      if (nameLen < 1 || nameLen > 60) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_GUEST_NAME',
+            message: 'Enter a name (1-60 characters)',
+          },
+        });
+      }
+
+      if (body.dietaryRestrictions != null && typeof body.dietaryRestrictions !== 'string') {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_DIETARY_RESTRICTIONS',
+            message: 'Dietary restrictions must be a string.',
+          },
+        });
+      }
+      const dietary =
+        typeof body.dietaryRestrictions === 'string'
+          ? body.dietaryRestrictions.trim() || null
+          : null;
+      if (dietary && [...dietary].length > 200) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'DIETARY_TOO_LONG',
+            message: 'Keep dietary restrictions under 200 characters.',
+          },
+        });
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      const mutationKey = `participant-add:${id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: buildHostingOverview(occasion, actingMemberId) },
+        });
+      }
+
+      if (occasion.status === 'cancelled') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_CANCELLED',
+            message: 'Occasion is cancelled.',
+            currentStatus: 'cancelled',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const lowered = rawName.toLowerCase();
+      const duplicate = occasion.participants.find(
+        (p) => p.active && liveParticipantName(p).trim().toLowerCase() === lowered
+      );
+      if (duplicate) {
+        const dupName = liveParticipantName(duplicate).trim();
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'DUPLICATE_PARTICIPANT_NAME',
+            message: `${dupName} is already on the list`,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const preferredGuestId =
+        lowered === 'grandma'
+          ? MOCK_IDS.HOSTING_PARTICIPANT_GRANDMA
+          : lowered === 'grandpa'
+            ? MOCK_IDS.HOSTING_PARTICIPANT_GRANDPA
+            : null;
+      occasion.participants.push({
+        id: allocateParticipantId(preferredGuestId),
+        kind: 'guest',
+        familyMemberId: null,
+        name: rawName,
+        included: true,
+        addedBy: null,
+        active: true,
+        tokenVersion: 1,
+        firstOpenedAt: null,
+        issuedForDate: null,
+        completedAt: null,
+        dietaryRestrictions: dietary,
+        dietaryRestrictionsFrom: null,
+        dietaryRestrictionsUpdatedAt: dietary ? new Date().toISOString() : null,
+      });
+      occasion.version++;
+      scheduleRevision++;
+      syncHostingScheduleEntry(occasion);
+      syncOccasionPortions(occasion);
+      hostingMutationOutcomes.set(mutationKey, true);
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, true);
+    });
+
+    // 5d. DELETE /api/hosting/{id}/participants/{pid}
+    await page.route('**/api/hosting/*/participants/*', async (route) => {
+      if (route.request().method() !== 'DELETE') return route.fallback();
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 6 || segments[4] !== 'participants') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const id = segments[3] ?? '';
+      const pid = segments[5] ?? '';
+      const headers = hostingRequestHeaders(route);
+      const mutationId = headers['x-mutation-id'];
+      if (mutationId !== undefined && !hostingUuidPattern.test(mutationId)) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'X-Mutation-Id must be a valid UUID.',
+          },
+        });
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      if (mutationId) {
+        const mutationKey = `participant-del:${id}:${pid}:${mutationId}`;
+        if (hostingMutationOutcomes.has(mutationKey)) {
+          return fulfill(route, {
+            status: 200,
+            json: { data: buildHostingOverview(occasion, actingMemberId) },
+          });
+        }
+      }
+
+      if (occasion.status === 'cancelled') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_CANCELLED',
+            message: 'Occasion is cancelled.',
+            currentStatus: 'cancelled',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const participant = occasion.participants.find(
+        (p) => p.id.toLowerCase() === pid.toLowerCase() && p.active
+      );
+      if (!participant) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'PARTICIPANT_NOT_FOUND',
+            message: 'Hosting occasion or guest participant not found.',
+          },
+        });
+      }
+      if (participant.kind !== 'guest') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'PARTICIPANT_NOT_REMOVABLE',
+            message: 'Household members cannot be removed as guests.',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      participant.active = false;
+      participant.dietaryRestrictions = null;
+      participant.dietaryRestrictionsFrom = null;
+      participant.dietaryRestrictionsUpdatedAt = null;
+      delete occasion.votes[participant.id];
+      for (const [tokenKey, tokenRec] of hostingGuestTokens.entries()) {
+        if (tokenRec.occasionId === occasion.id && tokenRec.participantId === participant.id) {
+          hostingGuestTokens.delete(tokenKey);
+        }
+      }
+      occasion.version++;
+      scheduleRevision++;
+      syncHostingScheduleEntry(occasion);
+      syncOccasionPortions(occasion);
+      if (mutationId) {
+        hostingMutationOutcomes.set(`participant-del:${id}:${pid}:${mutationId}`, true);
+      }
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, true);
+    });
+
+    // 5e. DELETE /api/hosting/{id}/candidates/{recipeId}
+    await page.route('**/api/hosting/*/candidates/*', async (route) => {
+      if (route.request().method() !== 'DELETE') return route.fallback();
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 6 || segments[4] !== 'candidates') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const id = segments[3] ?? '';
+      const recipeId = segments[5] ?? '';
+      const headers = hostingRequestHeaders(route);
+      const mutationId = headers['x-mutation-id'];
+      if (mutationId !== undefined && !hostingUuidPattern.test(mutationId)) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'X-Mutation-Id must be a valid UUID.',
+          },
+        });
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      if (mutationId) {
+        const mutationKey = `candidate-del:${id}:${recipeId}:${mutationId}`;
+        if (hostingMutationOutcomes.has(mutationKey)) {
+          return fulfill(route, {
+            status: 200,
+            json: { data: buildHostingOverview(occasion, actingMemberId) },
+          });
+        }
+      }
+
+      if (occasion.status !== 'open') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_LOCKED',
+            message:
+              'Shortlist is locked because the menu is already set or occasion was cancelled.',
+            currentStatus: occasion.status,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const idx = occasion.shortlist.findIndex(
+        (item) => item.recipeId.toLowerCase() === recipeId.toLowerCase()
+      );
+      if (idx < 0) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'CANDIDATE_NOT_FOUND',
+            message: 'Hosting occasion or shortlisted dish not found.',
+          },
+        });
+      }
+
+      const [removed] = occasion.shortlist.splice(idx, 1);
+      if (removed) {
+        for (const pVotes of Object.values(occasion.votes)) {
+          delete pVotes[removed.recipeId];
+        }
+      }
+      occasion.version++;
+      scheduleRevision++;
+      syncHostingScheduleEntry(occasion);
+      if (mutationId) {
+        hostingMutationOutcomes.set(`candidate-del:${id}:${recipeId}:${mutationId}`, true);
+      }
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, true);
+    });
+
+    // 5f. PUT /api/hosting/{id}/participants/{pid}/dietary-restrictions
+    await page.route('**/api/hosting/*/participants/*/dietary-restrictions', async (route) => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      const segments = hostingRelSegments(route.request().url());
+      if (
+        segments.length !== 7 ||
+        segments[4] !== 'participants' ||
+        segments[6] !== 'dietary-restrictions'
+      ) {
+        return route.fallback();
+      }
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const id = segments[3] ?? '';
+      const pid = segments[5] ?? '';
+      const body = route.request().postDataJSON() as {
+        dietaryRestrictions?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'Valid mutationId is required.',
+          },
+        });
+      }
+
+      if (body.dietaryRestrictions != null && typeof body.dietaryRestrictions !== 'string') {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_DIETARY_RESTRICTIONS',
+            message: 'Dietary restrictions must be a string.',
+          },
+        });
+      }
+      const note =
+        typeof body.dietaryRestrictions === 'string'
+          ? body.dietaryRestrictions.trim() || null
+          : null;
+      if (note && [...note].length > 200) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'DIETARY_TOO_LONG',
+            message: 'Keep dietary restrictions under 200 characters.',
+          },
+        });
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      const mutationKey = `host-dietary:${id}:${pid}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: buildHostingOverview(occasion, actingMemberId) },
+        });
+      }
+
+      if (occasion.status === 'cancelled') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_CANCELLED',
+            message: 'Occasion is cancelled.',
+            currentStatus: 'cancelled',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const participant = occasion.participants.find(
+        (p) => p.id.toLowerCase() === pid.toLowerCase() && p.active
+      );
+      if (!participant) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'PARTICIPANT_NOT_FOUND',
+            message: 'Occasion or active participant not found.',
+          },
+        });
+      }
+
+      participant.dietaryRestrictions = note;
+      participant.dietaryRestrictionsFrom = null;
+      participant.dietaryRestrictionsUpdatedAt = note ? new Date().toISOString() : null;
+      occasion.version++;
+      hostingMutationOutcomes.set(mutationKey, true);
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, false);
+    });
+
+    // 5g. GET /api/hosting/{id}/votes?participantId= and POST /api/hosting/{id}/votes
+    await page.route('**/api/hosting/*/votes*', async (route) => {
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 5 || segments[4] !== 'votes') return route.fallback();
+      const method = route.request().method();
+      if (method !== 'GET' && method !== 'POST') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+
+      const id = segments[3] ?? '';
+      const occasion = hostingOccasions.get(id);
+
+      if (method === 'GET') {
+        const url = new URL(route.request().url());
+        const participantId = url.searchParams.get('participantId') ?? '';
+        if (!hostingUuidPattern.test(participantId)) {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'INVALID_PARTICIPANT_ID',
+              message: 'Valid participantId is required.',
+            },
+          });
+        }
+        if (!occasion) {
+          return fulfill(route, {
+            status: 404,
+            json: {
+              status: 404,
+              code: 'OCCASION_NOT_FOUND',
+              message: 'Hosting occasion not found.',
+            },
+          });
+        }
+        const participant = occasion.participants.find(
+          (p) =>
+            p.id.toLowerCase() === participantId.toLowerCase() &&
+            p.active &&
+            p.kind === 'household' &&
+            p.included &&
+            isLiveHouseholdParticipant(p)
+        );
+        if (!participant) {
+          return fulfill(route, {
+            status: 404,
+            json: {
+              status: 404,
+              code: 'PARTICIPANT_NOT_FOUND',
+              message: 'Occasion or included household participant not found.',
+            },
+          });
+        }
+        const live = liveShortlistOf(occasion);
+        const rawVotes = occasion.votes[participant.id] ?? {};
+        const votes: Record<string, MockHostingVote> = {};
+        for (const item of live) {
+          const v = rawVotes[item.recipeId];
+          if (v) votes[item.recipeId] = v;
+        }
+        const dto: HostingParticipantVotesDto = {
+          participantId: participant.id as any,
+          displayName: liveParticipantName(participant),
+          votes: votes as any,
+        };
+        return fulfill(route, { status: 200, json: { data: dto } });
+      }
+
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+      const body = route.request().postDataJSON() as {
+        participantId?: unknown;
+        recipeId?: unknown;
+        vote?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.participantId !== 'string' ||
+        !hostingUuidPattern.test(body.participantId) ||
+        typeof body.recipeId !== 'string' ||
+        !hostingUuidPattern.test(body.recipeId) ||
+        (body.vote !== 'like' && body.vote !== 'pass') ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_VOTE',
+            message: 'Valid participantId, recipeId, vote, and mutationId are required.',
+          },
+        });
+      }
+
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      const mutationKey = `household-vote:${id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: buildHostingOverview(occasion, actingMemberId) },
+        });
+      }
+
+      if (occasion.status !== 'open') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: occasion.status === 'chosen' ? 'OCCASION_CHOSEN' : 'OCCASION_CANCELLED',
+            message:
+              occasion.status === 'chosen' ? 'The menu is already set.' : 'Occasion is cancelled.',
+            currentStatus: occasion.status,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const participant = occasion.participants.find(
+        (p) =>
+          p.id.toLowerCase() === (body.participantId as string).toLowerCase() &&
+          p.active &&
+          p.kind === 'household' &&
+          p.included &&
+          isLiveHouseholdParticipant(p)
+      );
+      if (!participant) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'PARTICIPANT_NOT_FOUND',
+            message: 'Occasion or included household participant not found.',
+          },
+        });
+      }
+
+      const live = liveShortlistOf(occasion);
+      const shortlistItem = live.find(
+        (item) => item.recipeId.toLowerCase() === (body.recipeId as string).toLowerCase()
+      );
+      if (!shortlistItem) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'DISH_NOT_ON_SHORTLIST',
+            message: 'Dish is not on the live shortlist.',
+          },
+        });
+      }
+
+      const participantVotes = (occasion.votes[participant.id] ??= {});
+      participantVotes[shortlistItem.recipeId] = body.vote;
+      if (
+        live.length > 0 &&
+        live.every((item) => participantVotes[item.recipeId] != null) &&
+        participant.completedAt == null
+      ) {
+        participant.completedAt = new Date().toISOString();
+      }
+      occasion.version++;
+      scheduleRevision++;
+      syncHostingScheduleEntry(occasion);
+      hostingMutationOutcomes.set(mutationKey, true);
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, true);
+    });
+
+    // 5h. POST /api/hosting/{id}/choose
+    await page.route('**/api/hosting/*/choose', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 5 || segments[4] !== 'choose') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const id = segments[3] ?? '';
+      const body = route.request().postDataJSON() as {
+        recipeId?: unknown;
+        expectedStatus?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.recipeId !== 'string' ||
+        !hostingUuidPattern.test(body.recipeId) ||
+        (body.expectedStatus !== 'open' &&
+          body.expectedStatus !== 'chosen' &&
+          body.expectedStatus !== 'cancelled') ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_CHOOSE',
+            message: 'Valid recipeId, expectedStatus, and mutationId are required.',
+          },
+        });
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      const mutationKey = `choose:${id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: buildHostingOverview(occasion, actingMemberId) },
+        });
+      }
+
+      if (occasion.status !== body.expectedStatus || occasion.status !== 'open') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code:
+              occasion.status !== body.expectedStatus
+                ? 'STATUS_MISMATCH'
+                : occasion.status === 'chosen'
+                  ? 'OCCASION_CHOSEN'
+                  : 'OCCASION_CANCELLED',
+            message:
+              occasion.status === 'chosen'
+                ? 'A winning dish was already chosen.'
+                : occasion.status === 'cancelled'
+                  ? 'This hosting occasion was cancelled.'
+                  : 'Occasion status changed.',
+            currentStatus: occasion.status,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      if (!isKnownRecipe(body.recipeId)) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'RECIPE_NOT_FOUND',
+            message: 'Recipe not found.',
+          },
+        });
+      }
+
+      occasion.status = 'chosen';
+      occasion.chosenRecipeId = body.recipeId;
+      occasion.dishes = [buildHostingSupperDish(body.recipeId)];
+      occasion.version++;
+      scheduleRevision++;
+      syncHostingScheduleEntry(occasion);
+      servingMock.calendarChanged([occasion.supperDate], scheduleCalendar.referenceWeekStartDate);
+      hostingMutationOutcomes.set(mutationKey, true);
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, true);
+    });
+
+    // 5i. PUT /api/hosting/{id}/dish
+    await page.route('**/api/hosting/*/dish', async (route) => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 5 || segments[4] !== 'dish') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const id = segments[3] ?? '';
+      const body = route.request().postDataJSON() as {
+        recipeId?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.recipeId !== 'string' ||
+        !hostingUuidPattern.test(body.recipeId) ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_DISH',
+            message: 'Valid recipeId and mutationId are required.',
+          },
+        });
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      const mutationKey = `change-dish:${id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: buildHostingOverview(occasion, actingMemberId) },
+        });
+      }
+
+      if (occasion.status !== 'chosen') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: occasion.status === 'cancelled' ? 'OCCASION_CANCELLED' : 'OCCASION_NOT_CHOSEN',
+            message:
+              occasion.status === 'cancelled'
+                ? 'This hosting occasion was cancelled.'
+                : 'Choose a winning dish before changing it.',
+            currentStatus: occasion.status,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      if (!isKnownRecipe(body.recipeId)) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'RECIPE_NOT_FOUND',
+            message: 'Recipe not found.',
+          },
+        });
+      }
+
+      const targetId = body.recipeId;
+      const existingIdx = occasion.dishes.findIndex(
+        (d) => d.recipe?.id?.toLowerCase() === targetId.toLowerCase()
+      );
+      if (existingIdx > 0) {
+        const promoted = occasion.dishes[existingIdx]!;
+        const remaining = occasion.dishes.filter((_, i) => i !== existingIdx);
+        occasion.dishes = [promoted, ...sortMockDishesByCourse(remaining)];
+      } else if (existingIdx < 0) {
+        const newHeadline = buildHostingSupperDish(targetId);
+        const sides = occasion.dishes.slice(1);
+        occasion.dishes = [newHeadline, ...sortMockDishesByCourse(sides)];
+      }
+      occasion.chosenRecipeId = occasion.dishes[0]?.recipe?.id ?? targetId;
+      occasion.version++;
+      scheduleRevision++;
+      syncHostingScheduleEntry(occasion);
+      servingMock.calendarChanged([occasion.supperDate], scheduleCalendar.referenceWeekStartDate);
+      hostingMutationOutcomes.set(mutationKey, true);
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, true);
+    });
+
+    // 5j. POST /api/hosting/{id}/cancel
+    await page.route('**/api/hosting/*/cancel', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 5 || segments[4] !== 'cancel') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const id = segments[3] ?? '';
+      const body = route.request().postDataJSON() as {
+        expectedStatus?: unknown;
+        dishDisposition?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        (body.expectedStatus !== 'open' &&
+          body.expectedStatus !== 'chosen' &&
+          body.expectedStatus !== 'cancelled') ||
+        (body.dishDisposition != null &&
+          body.dishDisposition !== 'keep' &&
+          body.dishDisposition !== 'clear') ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_CANCEL',
+            message: 'Valid expectedStatus and mutationId are required.',
+          },
+        });
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      const mutationKey = `cancel:${id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: buildHostingOverview(occasion, actingMemberId) },
+        });
+      }
+
+      if (occasion.status === 'cancelled' || occasion.status !== body.expectedStatus) {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: occasion.status === 'cancelled' ? 'OCCASION_CANCELLED' : 'STATUS_MISMATCH',
+            message:
+              occasion.status === 'cancelled'
+                ? 'This hosting occasion was already cancelled.'
+                : 'Occasion status changed.',
+            currentStatus: occasion.status,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      if (occasion.status === 'chosen') {
+        if (body.dishDisposition !== 'keep' && body.dishDisposition !== 'clear') {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'MISSING_DISH_DISPOSITION',
+              message: 'Choose whether to keep or clear the dish.',
+            },
+          });
+        }
+        if (body.dishDisposition === 'keep') {
+          const existingEntry = scheduleEntries.get(occasion.supperDate);
+          const keptDishes =
+            occasion.dishes.length > 0
+              ? occasion.dishes.map((d) => ({ ...d }))
+              : occasion.chosenRecipeId
+                ? [buildHostingSupperDish(occasion.chosenRecipeId)]
+                : [];
+          if (keptDishes.length > 0) {
+            const mealPlanEntry: MealPlan = { kind: 'meal', dishes: keptDishes };
+            if (existingEntry) {
+              existingEntry.plan = mealPlanEntry as unknown as SupperPlanDto;
+            } else {
+              scheduleEntries.set(occasion.supperDate, {
+                plan: mealPlanEntry as unknown as SupperPlanDto,
+                status: 0,
+              });
+            }
+          } else {
+            scheduleEntries.delete(occasion.supperDate);
+          }
+        } else {
+          scheduleEntries.delete(occasion.supperDate);
+        }
+      } else {
+        scheduleEntries.delete(occasion.supperDate);
+      }
+
+      // Retain hostingGuestTokens rows so guest reads return expired/cancelled (not notActive).
+      occasion.status = 'cancelled';
+      occasion.chosenRecipeId = null;
+      occasion.dishes = [];
+      occasion.version++;
+      scheduleRevision++;
+      servingMock.syncHostingDate(occasion.supperDate, null);
+      servingMock.calendarChanged([occasion.supperDate], scheduleCalendar.referenceWeekStartDate);
+      hostingMutationOutcomes.set(mutationKey, true);
+
+      await fulfill(route, {
+        status: 200,
+        json: { data: buildHostingOverview(occasion, actingMemberId) },
+      });
+      await emitHostingUpdated(occasion, true);
+    });
+
+    // 5k. POST /api/hosting/{id}/date
+    await page.route('**/api/hosting/*/date*', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const url = new URL(route.request().url());
+      const segments = hostingRelSegments(url.href);
+      if (segments.length !== 5 || segments[4] !== 'date') return route.fallback();
+      if (!(await hasHouseholdAuth(route))) return rejectUnauthorized(route);
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const hasExplicitRef = url.searchParams.has('referenceWeekStartDate');
+      const refFromQuery = readReference(url);
+      if (hasExplicitRef && !refFromQuery) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_REFERENCE_WEEK',
+            message: 'referenceWeekStartDate must be a yyyy-MM-dd Monday.',
+          },
+        });
+      }
+      const refMonday = refFromQuery ?? scheduleCalendar.referenceWeekStartDate;
+
+      const id = segments[3] ?? '';
+      const body = route.request().postDataJSON() as {
+        date?: unknown;
+        displaced?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'Valid mutationId is required.',
+          },
+        });
+      }
+
+      if (!isValidHostingDate(body.date) || body.date < scheduleCalendar.today) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_SUPPER_DATE',
+            message: 'Choose today or a future date.',
+          },
+        });
+      }
+
+      let displacedInput: MoveHostingDisplacedDto | null = null;
+      if (body.displaced !== undefined && body.displaced !== null) {
+        if (typeof body.displaced !== 'object') {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'INVALID_DISPLACED',
+              message: 'Invalid displaced supper instruction.',
+            },
+          });
+        }
+        const rawDisplaced = body.displaced as Record<string, unknown>;
+        if (
+          rawDisplaced.action !== 'tomorrow' &&
+          rawDisplaced.action !== 'next_week' &&
+          rawDisplaced.action !== 'drop'
+        ) {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'INVALID_DISPLACED',
+              message: "Displaced action must be 'tomorrow', 'next_week', or 'drop'.",
+            },
+          });
+        }
+        if (
+          rawDisplaced.expectedPlanToken !== undefined &&
+          rawDisplaced.expectedPlanToken !== null &&
+          (typeof rawDisplaced.expectedPlanToken !== 'string' ||
+            !/^v1\.[A-Za-z0-9_-]{43}$/.test(rawDisplaced.expectedPlanToken))
+        ) {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'INVALID_PLAN_TOKEN',
+              message: 'Invalid expectedPlanToken.',
+            },
+          });
+        }
+        if (
+          rawDisplaced.cookedDisposition !== undefined &&
+          rawDisplaced.cookedDisposition !== null &&
+          rawDisplaced.cookedDisposition !== 'reset' &&
+          rawDisplaced.cookedDisposition !== 'preserve'
+        ) {
+          return fulfill(route, {
+            status: 400,
+            json: {
+              status: 400,
+              code: 'INVALID_COOKED_DISPOSITION',
+              message: "cookedDisposition must be 'reset' or 'preserve'.",
+            },
+          });
+        }
+        displacedInput = {
+          action: rawDisplaced.action,
+          expectedPlanToken: (rawDisplaced.expectedPlanToken as string | null | undefined) ?? null,
+          cookedDisposition:
+            (rawDisplaced.cookedDisposition as
+              MoveHostingDisplacedDto['cookedDisposition'] | undefined) ?? null,
+        };
+      }
+
+      const occasion = hostingOccasions.get(id);
+      if (!occasion) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'OCCASION_NOT_FOUND',
+            message: 'Hosting occasion not found.',
+          },
+        });
+      }
+
+      const actingMemberId = await resolveActingMemberId(route);
+      const mutationKey = `move-date:${id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        const cached = hostingMutationOutcomes.get(mutationKey) as {
+          displacedDestinationDate: string | null;
+        };
+        const replayResult: MoveHostingDateResultDto = {
+          overview: buildHostingOverview(occasion, actingMemberId),
+          displacedDestinationDate: cached.displacedDestinationDate as any,
+        };
+        return fulfill(route, { status: 200, json: { data: replayResult } });
+      }
+
+      if (occasion.status === 'cancelled') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_CANCELLED',
+            message: 'Cancelled hosting occasions cannot be moved.',
+            currentStatus: 'cancelled',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const newDate = body.date;
+      const oldDate = occasion.supperDate;
+      if (newDate === oldDate) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'SAME_DATE',
+            message: 'Choose a different date.',
+          },
+        });
+      }
+
+      const targetOccasion = [...hostingOccasions.values()].find(
+        (occ) => occ.id !== occasion.id && occ.supperDate === newDate && occ.status !== 'cancelled'
+      );
+      if (targetOccasion || scheduleEntries.get(newDate)?.plan?.kind === 'hosting') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'TARGET_DATE_HAS_OCCASION',
+            message: 'There is already a hosting occasion on that date.',
+            occasionId: targetOccasion?.id ?? null,
+            occasionTitle: targetOccasion ? hostingDisplayTitle(targetOccasion.title) : null,
+          },
+        });
+      }
+
+      const targetEntry = scheduleEntries.get(newDate);
+      const targetOccupied = Boolean(targetEntry && targetEntry.plan?.kind !== 'empty');
+      if (targetOccupied) {
+        if (
+          !displacedInput ||
+          (displacedInput.expectedPlanToken != null &&
+            removalToken(newDate, targetEntry!) !== displacedInput.expectedPlanToken)
+        ) {
+          return fulfill(route, {
+            status: 409,
+            json: {
+              status: 409,
+              code: 'TARGET_DATE_OCCUPIED',
+              message: !displacedInput
+                ? 'Target date already has a supper plan.'
+                : 'Target date supper plan changed. Refresh and try again.',
+            },
+          });
+        }
+      } else if (displacedInput?.expectedPlanToken != null) {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'TARGET_DATE_OCCUPIED',
+            message: 'Target date supper plan changed. Refresh and try again.',
+          },
+        });
+      }
+
+      const isAnchoredForDisplaced = (d: string): boolean => {
+        if (d === oldDate) return false;
+        if (d === newDate) return true;
+        return isAnchoredScheduleDate(d);
+      };
+      const isOccupiedForDisplaced = (d: string): boolean => {
+        if (d === oldDate) return false;
+        if (d === newDate) return true;
+        return scheduleEntries.has(d) || isActiveHostingDate(d);
+      };
+
+      let displacedDestinationDate: string | null = null;
+      const changedDates = new Set<string>([oldDate, newDate]);
+      let pendingTomorrow: {
+        landingDate: string;
+        movableChain: Array<{ fromDate: string; toDate: string; entry: MockScheduleEntry }>;
+        displacedEntry: MockScheduleEntry;
+      } | null = null;
+      let pendingNextWeek: {
+        destDate: string;
+        movedEntry: MockScheduleEntry;
+      } | null = null;
+
+      if (targetOccupied && targetEntry && displacedInput) {
+        if (displacedInput.action === 'tomorrow') {
+          let cursor = addDays(newDate, 1);
+          while (isAnchoredForDisplaced(cursor)) {
+            cursor = addDays(cursor, 1);
+          }
+          const landingDate = cursor;
+          const movableChain: Array<{
+            fromDate: string;
+            toDate: string;
+            entry: MockScheduleEntry;
+          }> = [];
+          let scan = landingDate;
+          while (scan !== oldDate && scheduleEntries.has(scan) && !isAnchoredForDisplaced(scan)) {
+            const entry = scheduleEntries.get(scan)!;
+            let nextSlot = addDays(scan, 1);
+            while (isAnchoredForDisplaced(nextSlot)) {
+              nextSlot = addDays(nextSlot, 1);
+            }
+            movableChain.push({ fromDate: scan, toDate: nextSlot, entry });
+            scan = nextSlot;
+          }
+          const displacedHasRecipe = dayRecipe(targetEntry) != null;
+          if (
+            targetEntry.status === 4 ||
+            (displacedHasRecipe && targetEntry.status === 2) ||
+            movableChain.some((step) => step.entry.status === 2 || step.entry.status === 4)
+          ) {
+            return fulfill(route, {
+              status: 409,
+              json: {
+                status: 409,
+                code: 'DISPLACED_BLOCKED',
+                message:
+                  'A cooked or awaiting-consensus meal blocks moving the displaced supper to tomorrow.',
+              },
+            });
+          }
+          displacedDestinationDate = landingDate;
+          pendingTomorrow = {
+            landingDate,
+            movableChain,
+            displacedEntry: targetEntry,
+          };
+          changedDates.add(landingDate);
+          for (const step of movableChain) {
+            changedDates.add(step.fromDate);
+            changedDates.add(step.toDate);
+          }
+        } else if (displacedInput.action === 'next_week') {
+          if (targetEntry.status === 4) {
+            return fulfill(route, {
+              status: 409,
+              json: {
+                status: 409,
+                code: 'DISPLACED_BLOCKED',
+                message: 'Meals awaiting consensus cannot be deferred.',
+              },
+            });
+          }
+          let dest = addDays(mondayOf(newDate), 7);
+          while (isOccupiedForDisplaced(dest)) {
+            dest = addDays(dest, 1);
+          }
+          let movedEntry: MockScheduleEntry;
+          if (targetEntry.plan?.kind === 'meal') {
+            const wasCooked = targetEntry.status === 2;
+            const sourceDishes: Array<{ role: string; recipe: any; preparation?: any }> =
+              Array.isArray((targetEntry.plan as any).dishes)
+                ? (targetEntry.plan as any).dishes
+                : [];
+            const hasAnyPrepared =
+              wasCooked || sourceDishes.some((dish) => dish.preparation != null);
+            const preservePrepared =
+              hasAnyPrepared && displacedInput.cookedDisposition === 'preserve';
+            const preserveCooked = wasCooked && preservePrepared;
+            movedEntry = {
+              plan: {
+                kind: 'meal',
+                dishes: sourceDishes.map((dish) => ({
+                  ...dish,
+                  preparation: preservePrepared ? (dish.preparation ?? null) : null,
+                })),
+              } as SupperPlanDto,
+              status: preserveCooked ? 2 : 0,
+              ...(preserveCooked && targetEntry.preparation
+                ? { preparation: targetEntry.preparation }
+                : {}),
+            };
+          } else {
+            movedEntry = {
+              plan: structuredClone(targetEntry.plan),
+              status: targetEntry.status,
+            };
+          }
+          if (entryIds.has(targetEntry)) {
+            entryIds.set(movedEntry, entryIds.get(targetEntry)!);
+          }
+          displacedDestinationDate = dest;
+          pendingNextWeek = { destDate: dest, movedEntry };
+          changedDates.add(dest);
+        } else if (displacedInput.action === 'drop') {
+          displacedDestinationDate = null;
+        }
+      }
+
+      // Apply all mutations atomically now that validation & conflict checks passed.
+      const oldEntry = scheduleEntries.get(oldDate);
+      scheduleEntries.delete(oldDate);
+      scheduleEntries.delete(newDate);
+
+      if (pendingTomorrow) {
+        for (const step of [...pendingTomorrow.movableChain].reverse()) {
+          scheduleEntries.set(step.toDate, step.entry);
+          scheduleEntries.delete(step.fromDate);
+        }
+        scheduleEntries.set(pendingTomorrow.landingDate, pendingTomorrow.displacedEntry);
+      } else if (pendingNextWeek) {
+        scheduleEntries.set(pendingNextWeek.destDate, pendingNextWeek.movedEntry);
+      }
+
+      occasion.supperDate = newDate;
+      occasion.version++;
+      // Note: NEVER overwrite participant.issuedForDate here. Participants whose links were
+      // issued/opened before the move keep their original issuedForDate and see dateChanged: true.
+
+      const movedHostingEntry: MockScheduleEntry = {
+        plan: buildHostingPlan(occasion) as unknown as SupperPlanDto,
+        status: oldEntry?.status ?? 0,
+        ...(oldEntry?.preparation ? { preparation: oldEntry.preparation } : {}),
+      };
+      if (oldEntry && entryIds.has(oldEntry)) {
+        entryIds.set(movedHostingEntry, entryIds.get(oldEntry)!);
+      }
+      scheduleEntries.set(newDate, movedHostingEntry);
+
+      const headcount = Math.max(
+        1,
+        occasion.participants.filter((p) => p.active && p.included).length
+      );
+      servingMock.syncHostingDate(oldDate, null);
+      servingMock.syncHostingDate(newDate, headcount);
+      const changedDateList = [...changedDates];
+      servingMock.calendarChanged(changedDateList, refMonday);
+
+      scheduleRevision++;
+      hostingMutationOutcomes.set(mutationKey, { displacedDestinationDate });
+
+      const resultDto: MoveHostingDateResultDto = {
+        overview: buildHostingOverview(occasion, actingMemberId),
+        displacedDestinationDate: displacedDestinationDate as any,
+      };
+      await fulfill(route, {
+        status: 200,
+        json: { data: resultDto },
+      });
+
+      const affectedWeekOffsets = [
+        ...new Set(
+          changedDateList.map((d) =>
+            Math.round(
+              (Date.parse(`${mondayOf(d)}T00:00:00Z`) - Date.parse(`${refMonday}T00:00:00Z`)) /
+                (7 * 86400000)
+            )
+          )
+        ),
+      ].sort((a, b) => a - b);
+      const defaultNewWeekOffset = Math.round(
+        (Date.parse(`${mondayOf(occasion.supperDate)}T00:00:00Z`) -
+          Date.parse(`${scheduleCalendar.referenceWeekStartDate}T00:00:00Z`)) /
+          (7 * 86400000)
+      );
+      await emitHostingUpdated(occasion, true);
+      for (const offset of affectedWeekOffsets) {
+        if (
+          refMonday === scheduleCalendar.referenceWeekStartDate &&
+          offset === defaultNewWeekOffset
+        ) {
+          continue;
+        }
+        await emitSchedule(offset, refMonday);
+      }
+    });
+
+    // 6. GET /api/hosting/guest/{token}
+    await page.route('**/api/hosting/guest/*', async (route) => {
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 5 || segments[3] !== 'guest') return route.fallback();
+      if (route.request().method() !== 'GET') return route.fallback();
+      const headers = hostingRequestHeaders(route);
+      if (headers['x-hosting-grant'] !== undefined) {
+        return fulfill(route, {
+          status: 403,
+          json: {
+            status: 403,
+            code: 'GRANT_NOT_ALLOWED',
+            message: 'Borrowed-turn grants cannot read guest invitations.',
+          },
+        });
+      }
+
+      const token = decodeURIComponent(segments[4] ?? '');
+      const record = hostingGuestTokens.get(token);
+      const occasion = record ? hostingOccasions.get(record.occasionId) : undefined;
+      const participant =
+        record && occasion
+          ? occasion.participants.find((p) => p.id === record.participantId)
+          : undefined;
+
+      const isNotActive =
+        !record ||
+        !occasion ||
+        !participant ||
+        !participant.active ||
+        !isLiveHouseholdParticipant(participant) ||
+        participant.tokenVersion !== record.tokenVersion ||
+        (participant.kind === 'household' && !participant.included);
+
+      if (isNotActive) {
+        const view: HostingGuestViewDto = {
+          state: 'expired',
+          expiredReason: 'notActive',
+          occasion: {
+            title: occasion ? hostingDisplayTitle(occasion.title) : "We're hosting",
+            supperDate: (occasion ? occasion.supperDate : scheduleCalendar.today) as any,
+            dateChanged: false,
+          },
+          me: {
+            name: participant ? liveParticipantName(participant) : '',
+            dietaryRestrictions: null,
+            hasVoted: false,
+            hasCompletedOnce: false,
+          },
+          dishes: [],
+          newDishIds: [],
+          otherGuests: [],
+          menu: null,
+        };
+        return fulfill(route, { status: 200, json: { data: view } });
+      }
+
+      if (occasion.status === 'cancelled') {
+        const view: HostingGuestViewDto = {
+          state: 'expired',
+          expiredReason: 'cancelled',
+          occasion: {
+            title: hostingDisplayTitle(occasion.title),
+            supperDate: occasion.supperDate as any,
+            dateChanged: Boolean(
+              participant.issuedForDate && participant.issuedForDate !== occasion.supperDate
+            ),
+          },
+          me: {
+            name: liveParticipantName(participant),
+            dietaryRestrictions: participant.dietaryRestrictions,
+            hasVoted: false,
+            hasCompletedOnce: participant.completedAt != null,
+          },
+          dishes: [],
+          newDishIds: [],
+          otherGuests: [],
+          menu: null,
+        };
+        return fulfill(route, { status: 200, json: { data: view } });
+      }
+
+      if (scheduleCalendar.today > occasion.supperDate) {
+        const view: HostingGuestViewDto = {
+          state: 'expired',
+          expiredReason: 'supperPassed',
+          occasion: {
+            title: hostingDisplayTitle(occasion.title),
+            supperDate: occasion.supperDate as any,
+            dateChanged: Boolean(
+              participant.issuedForDate && participant.issuedForDate !== occasion.supperDate
+            ),
+          },
+          me: {
+            name: liveParticipantName(participant),
+            dietaryRestrictions: participant.dietaryRestrictions,
+            hasVoted: false,
+            hasCompletedOnce: participant.completedAt != null,
+          },
+          dishes: [],
+          newDishIds: [],
+          otherGuests: [],
+          menu: null,
+        };
+        return fulfill(route, { status: 200, json: { data: view } });
+      }
+
+      let openedNow = false;
+      if (participant.firstOpenedAt == null) {
+        participant.firstOpenedAt = new Date().toISOString();
+        occasion.version++;
+        openedNow = true;
+      }
+      if (participant.issuedForDate == null) {
+        participant.issuedForDate = occasion.supperDate;
+      }
+
+      const live = liveShortlistOf(occasion);
+      const participantVotes = occasion.votes[participant.id] ?? {};
+      const hasVoted = live.some((item) => participantVotes[item.recipeId] != null);
+      const newDishIds =
+        participant.completedAt != null
+          ? live
+              .filter((item) => participantVotes[item.recipeId] == null)
+              .map((item) => item.recipeId as any)
+          : [];
+      const otherGuests = occasion.participants
+        .filter((p) => p.kind === 'guest' && p.active && p.id !== participant.id)
+        .map((p) => ({
+          participantId: p.id as any,
+          name: p.name,
+          voted: hostingParticipantStatus(occasion, p) === 'voted',
+        }));
+
+      if (occasion.status === 'chosen') {
+        const chosenId =
+          occasion.dishes[0]?.recipe?.id ?? occasion.chosenRecipeId ?? live[0]?.recipeId ?? null;
+        const chosenRecipe = chosenId ? resolveHostingRecipe(chosenId) : null;
+        const view: HostingGuestViewDto = {
+          state: 'menuReveal',
+          expiredReason: null,
+          occasion: {
+            title: hostingDisplayTitle(occasion.title),
+            supperDate: occasion.supperDate as any,
+            dateChanged: Boolean(
+              participant.issuedForDate && participant.issuedForDate !== occasion.supperDate
+            ),
+          },
+          me: {
+            name: liveParticipantName(participant),
+            dietaryRestrictions: participant.dietaryRestrictions,
+            hasVoted,
+            hasCompletedOnce: participant.completedAt != null,
+          },
+          dishes: [],
+          newDishIds: [],
+          otherGuests,
+          menu: chosenRecipe
+            ? {
+                recipeId: chosenRecipe.recipeId as any,
+                title: chosenRecipe.title,
+                description: chosenRecipe.description,
+                heroUrl: chosenRecipe.heroUrl,
+                ingredientLines: chosenRecipe.ingredientLines,
+              }
+            : null,
+        };
+        await fulfill(route, { status: 200, json: { data: view } });
+      } else {
+        const dishes: HostingGuestDishDto[] = live.map((item) => {
+          const recipe = resolveHostingRecipe(item.recipeId);
+          return {
+            recipeId: item.recipeId as any,
+            title: recipe.title,
+            description: recipe.description,
+            heroUrl: recipe.heroUrl,
+            ingredientLines: recipe.ingredientLines,
+            myVote: (participantVotes[item.recipeId] ?? null) as any,
+          };
+        });
+        const view: HostingGuestViewDto = {
+          state: 'voting',
+          expiredReason: null,
+          occasion: {
+            title: hostingDisplayTitle(occasion.title),
+            supperDate: occasion.supperDate as any,
+            dateChanged: Boolean(
+              participant.issuedForDate && participant.issuedForDate !== occasion.supperDate
+            ),
+          },
+          me: {
+            name: liveParticipantName(participant),
+            dietaryRestrictions: participant.dietaryRestrictions,
+            hasVoted,
+            hasCompletedOnce: participant.completedAt != null,
+          },
+          dishes,
+          newDishIds,
+          otherGuests,
+          menu: null,
+        };
+        await fulfill(route, { status: 200, json: { data: view } });
+      }
+
+      if (openedNow) {
+        await emitHostingUpdated(occasion, false);
+      }
+    });
+
+    // 7. PUT /api/hosting/guest/{token}/votes/{recipeId}
+    await page.route('**/api/hosting/guest/*/votes/*', async (route) => {
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 7 || segments[3] !== 'guest' || segments[5] !== 'votes') {
+        return route.fallback();
+      }
+      if (route.request().method() !== 'PUT') return route.fallback();
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const token = decodeURIComponent(segments[4] ?? '');
+      const recipeId = segments[6] ?? '';
+      const body = route.request().postDataJSON() as {
+        vote?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !hostingUuidPattern.test(recipeId) ||
+        !body ||
+        (body.vote !== 'like' && body.vote !== 'pass') ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_VOTE',
+            message: 'Valid vote and mutationId are required.',
+          },
+        });
+      }
+
+      const ownerResolution = resolveGuestOwnerToken(token);
+      if (!ownerResolution.ok) {
+        return fulfill(route, { status: 410, json: ownerResolution.json });
+      }
+      const { occasion, owner } = ownerResolution;
+
+      const headers = hostingRequestHeaders(route);
+      const grantHeader = headers['x-hosting-grant'];
+      const isBorrowedTurn = grantHeader !== undefined;
+      let participant = owner;
+      if (isBorrowedTurn) {
+        const target = resolveHandoffGrant(occasion, owner, grantHeader);
+        if (!target) {
+          return fulfill(route, {
+            status: 403,
+            json: {
+              status: 403,
+              code: 'INVALID_HANDOFF_GRANT',
+              message: 'Invalid or expired borrowed-turn grant.',
+            },
+          });
+        }
+        participant = target;
+      }
+
+      if (occasion.status === 'chosen') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_CHOSEN',
+            message: 'The menu is already set.',
+            currentStatus: 'chosen',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const live = liveShortlistOf(occasion);
+      const shortlistItem = live.find(
+        (item) => item.recipeId.toLowerCase() === recipeId.toLowerCase()
+      );
+      if (!shortlistItem) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'DISH_NOT_ON_SHORTLIST',
+            message: 'Dish is not on the shortlist.',
+          },
+        });
+      }
+
+      const mutationKey = `vote:${occasion.id}:${participant.id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: hostingMutationOutcomes.get(mutationKey) as HostingGuestVoteResultDto },
+        });
+      }
+
+      if (!isBorrowedTurn) {
+        if (participant.firstOpenedAt == null) {
+          participant.firstOpenedAt = new Date().toISOString();
+        }
+        if (participant.issuedForDate == null) {
+          participant.issuedForDate = occasion.supperDate;
+        }
+      }
+
+      const participantVotes = (occasion.votes[participant.id] ??= {});
+      const prevStatus = hostingParticipantStatus(occasion, participant);
+      participantVotes[shortlistItem.recipeId] = body.vote;
+      if (
+        live.length > 0 &&
+        live.every((item) => participantVotes[item.recipeId] != null) &&
+        participant.completedAt == null
+      ) {
+        participant.completedAt = new Date().toISOString();
+      }
+      const nextStatus = hostingParticipantStatus(occasion, participant);
+      const scheduleChanged = prevStatus !== nextStatus;
+      occasion.version++;
+      if (scheduleChanged) {
+        scheduleRevision++;
+        syncHostingScheduleEntry(occasion);
+      }
+
+      const resultDto: HostingGuestVoteResultDto = {
+        recipeId: shortlistItem.recipeId as any,
+        vote: body.vote as any,
+        hasCompletedOnce: participant.completedAt != null,
+      };
+      hostingMutationOutcomes.set(mutationKey, resultDto);
+
+      await fulfill(route, { status: 200, json: { data: resultDto } });
+      await emitHostingUpdated(occasion, scheduleChanged);
+    });
+
+    // 8. PUT /api/hosting/guest/{token}/dietary-restrictions
+    await page.route('**/api/hosting/guest/*/dietary-restrictions', async (route) => {
+      const segments = hostingRelSegments(route.request().url());
+      if (
+        segments.length !== 6 ||
+        segments[3] !== 'guest' ||
+        segments[5] !== 'dietary-restrictions'
+      ) {
+        return route.fallback();
+      }
+      if (route.request().method() !== 'PUT') return route.fallback();
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const token = decodeURIComponent(segments[4] ?? '');
+      const body = route.request().postDataJSON() as {
+        dietaryRestrictions?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'Valid mutationId is required.',
+          },
+        });
+      }
+
+      if (body.dietaryRestrictions != null && typeof body.dietaryRestrictions !== 'string') {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_DIETARY_RESTRICTIONS',
+            message: 'Dietary restrictions must be a string.',
+          },
+        });
+      }
+      const note =
+        typeof body.dietaryRestrictions === 'string'
+          ? body.dietaryRestrictions.trim() || null
+          : null;
+      if (note && [...note].length > 200) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'DIETARY_TOO_LONG',
+            message: 'Keep dietary restrictions under 200 characters.',
+          },
+        });
+      }
+
+      const ownerResolution = resolveGuestOwnerToken(token);
+      if (!ownerResolution.ok) {
+        return fulfill(route, { status: 410, json: ownerResolution.json });
+      }
+      const { occasion, owner } = ownerResolution;
+
+      const headers = hostingRequestHeaders(route);
+      const grantHeader = headers['x-hosting-grant'];
+      const isBorrowedTurn = grantHeader !== undefined;
+      let target = owner;
+      if (isBorrowedTurn) {
+        const resolvedTarget = resolveHandoffGrant(occasion, owner, grantHeader);
+        if (!resolvedTarget) {
+          return fulfill(route, {
+            status: 403,
+            json: {
+              status: 403,
+              code: 'INVALID_HANDOFF_GRANT',
+              message: 'Invalid or expired borrowed-turn grant.',
+            },
+          });
+        }
+        if (occasion.status !== 'open') {
+          return fulfill(route, {
+            status: 409,
+            json: {
+              status: 409,
+              code: 'OCCASION_CHOSEN',
+              message: 'The menu is already set.',
+              currentStatus: occasion.status,
+              occasionId: occasion.id,
+              occasionTitle: hostingDisplayTitle(occasion.title),
+            },
+          });
+        }
+        target = resolvedTarget;
+      }
+
+      const mutationKey = `guest-dietary:${occasion.id}:${target.id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: {
+            data: hostingMutationOutcomes.get(mutationKey) as HostingGuestDietaryResultDto,
+          },
+        });
+      }
+
+      if (
+        isBorrowedTurn &&
+        target.dietaryRestrictions != null &&
+        target.dietaryRestrictions !== ''
+      ) {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'DIETARY_ALREADY_RECORDED',
+            message: 'Dietary restrictions are already recorded for this guest.',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      target.dietaryRestrictions = note;
+      target.dietaryRestrictionsFrom = null;
+      target.dietaryRestrictionsUpdatedAt = note ? new Date().toISOString() : null;
+      occasion.version++;
+
+      const resultDto: HostingGuestDietaryResultDto = {
+        dietaryRestrictions: target.dietaryRestrictions,
+      };
+      hostingMutationOutcomes.set(mutationKey, resultDto);
+
+      await fulfill(route, { status: 200, json: { data: resultDto } });
+      await emitHostingUpdated(occasion, false);
+    });
+
+    // 9. POST /api/hosting/guest/{token}/handoff
+    await page.route('**/api/hosting/guest/*/handoff', async (route) => {
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 6 || segments[3] !== 'guest' || segments[5] !== 'handoff') {
+        return route.fallback();
+      }
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const headers = hostingRequestHeaders(route);
+      if (headers['x-hosting-grant'] !== undefined) {
+        return fulfill(route, {
+          status: 403,
+          json: {
+            status: 403,
+            code: 'HANDOFF_FORBIDDEN_WITH_GRANT',
+            message: 'Handoff cannot be initiated from a borrowed-turn grant.',
+          },
+        });
+      }
+
+      const token = decodeURIComponent(segments[4] ?? '');
+      const body = route.request().postDataJSON() as {
+        participantId?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.participantId !== 'string' ||
+        !hostingUuidPattern.test(body.participantId) ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_HANDOFF',
+            message: 'Valid participantId and mutationId are required.',
+          },
+        });
+      }
+
+      const ownerResolution = resolveGuestOwnerToken(token);
+      if (!ownerResolution.ok) {
+        return fulfill(route, { status: 410, json: ownerResolution.json });
+      }
+      const { occasion, owner } = ownerResolution;
+
+      if (occasion.status !== 'open') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_CHOSEN',
+            message: 'The menu is already set.',
+            currentStatus: occasion.status,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const mutationKey = `handoff:${occasion.id}:${owner.id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 200,
+          json: { data: hostingMutationOutcomes.get(mutationKey) as HostingHandoffGrantDto },
+        });
+      }
+
+      const target = occasion.participants.find(
+        (p) => p.id.toLowerCase() === (body.participantId as string).toLowerCase() && p.active
+      );
+      if (!target) {
+        return fulfill(route, {
+          status: 404,
+          json: {
+            status: 404,
+            code: 'PARTICIPANT_NOT_FOUND',
+            message: 'Target guest not found.',
+          },
+        });
+      }
+      if (target.kind === 'household') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'HANDOFF_HOUSEHOLD_MEMBER',
+            message: 'Cannot pass the phone to a household member.',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+      if (target.id === owner.id) {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'HANDOFF_SELF',
+            message: 'You are already voting as this guest.',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+      if (hostingParticipantStatus(occasion, target) === 'voted') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'TARGET_ALREADY_VOTED',
+            message: 'This guest has already voted on all dishes.',
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const grantDto = issueHandoffGrantForTarget(occasion, owner, target);
+      hostingMutationOutcomes.set(mutationKey, grantDto);
+      return fulfill(route, { status: 200, json: { data: grantDto } });
+    });
+
+    // 10. POST /api/hosting/guest/{token}/plus-ones
+    await page.route('**/api/hosting/guest/*/plus-ones', async (route) => {
+      const segments = hostingRelSegments(route.request().url());
+      if (segments.length !== 6 || segments[3] !== 'guest' || segments[5] !== 'plus-ones') {
+        return route.fallback();
+      }
+      if (route.request().method() !== 'POST') return route.fallback();
+      if (!checkHostingDemoGeneration(route)) return rejectStaleDemoGeneration(route);
+
+      const headers = hostingRequestHeaders(route);
+      if (headers['x-hosting-grant'] !== undefined) {
+        return fulfill(route, {
+          status: 403,
+          json: {
+            status: 403,
+            code: 'PLUS_ONE_FORBIDDEN_WITH_GRANT',
+            message: 'Plus-ones cannot be created from a borrowed-turn grant.',
+          },
+        });
+      }
+
+      const token = decodeURIComponent(segments[4] ?? '');
+      const body = route.request().postDataJSON() as {
+        name?: unknown;
+        dietaryRestrictions?: unknown;
+        mutationId?: unknown;
+      } | null;
+
+      if (
+        !body ||
+        typeof body.mutationId !== 'string' ||
+        !hostingUuidPattern.test(body.mutationId)
+      ) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_MUTATION_ID',
+            message: 'Valid mutationId is required.',
+          },
+        });
+      }
+
+      const rawName = typeof body.name === 'string' ? body.name.trim() : '';
+      const nameLen = [...rawName].length;
+      if (nameLen < 1 || nameLen > 60) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_GUEST_NAME',
+            message: 'Enter a name (1-60 characters)',
+          },
+        });
+      }
+
+      if (body.dietaryRestrictions != null && typeof body.dietaryRestrictions !== 'string') {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'INVALID_DIETARY_RESTRICTIONS',
+            message: 'Dietary restrictions must be a string.',
+          },
+        });
+      }
+      const note =
+        typeof body.dietaryRestrictions === 'string'
+          ? body.dietaryRestrictions.trim() || null
+          : null;
+      if (note && [...note].length > 200) {
+        return fulfill(route, {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'DIETARY_TOO_LONG',
+            message: 'Keep dietary restrictions under 200 characters.',
+          },
+        });
+      }
+
+      const ownerResolution = resolveGuestOwnerToken(token);
+      if (!ownerResolution.ok) {
+        return fulfill(route, { status: 410, json: ownerResolution.json });
+      }
+      const { occasion, owner } = ownerResolution;
+
+      if (occasion.status !== 'open') {
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'OCCASION_CHOSEN',
+            message: 'The menu is already set.',
+            currentStatus: occasion.status,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const mutationKey = `plus-one:${occasion.id}:${owner.id}:${body.mutationId}`;
+      if (hostingMutationOutcomes.has(mutationKey)) {
+        return fulfill(route, {
+          status: 201,
+          json: { data: hostingMutationOutcomes.get(mutationKey) as HostingHandoffGrantDto },
+        });
+      }
+
+      const lowered = rawName.toLowerCase();
+      const duplicate = occasion.participants.find(
+        (p) => p.active && liveParticipantName(p).trim().toLowerCase() === lowered
+      );
+      if (duplicate) {
+        const dupName = liveParticipantName(duplicate).trim();
+        return fulfill(route, {
+          status: 409,
+          json: {
+            status: 409,
+            code: 'DUPLICATE_PARTICIPANT_NAME',
+            message: `${dupName} is already on the list`,
+            occasionId: occasion.id,
+            occasionTitle: hostingDisplayTitle(occasion.title),
+          },
+        });
+      }
+
+      const now = Date.now();
+      const throttleKey = `${occasion.id}:${owner.id}`;
+      const timestamps = (plusOneCreationTimes.get(throttleKey) ?? []).filter(
+        (t) => t > now - PLUS_ONE_THROTTLE_WINDOW_MS
+      );
+      if (timestamps.length >= PLUS_ONE_THROTTLE_LIMIT) {
+        plusOneCreationTimes.set(throttleKey, timestamps);
+        const retryAfter = Math.max(
+          1,
+          Math.ceil((timestamps[0]! + PLUS_ONE_THROTTLE_WINDOW_MS - now) / 1000)
+        );
+        return fulfill(route, {
+          status: 429,
+          headers: { 'Retry-After': String(retryAfter) },
+          json: {
+            status: 429,
+            code: 'PLUS_ONE_THROTTLED',
+            message: 'Slow down — try again in a moment',
+          },
+        });
+      }
+      timestamps.push(now);
+      plusOneCreationTimes.set(throttleKey, timestamps);
+
+      const plusOne: MockHostingParticipant = {
+        id: allocateParticipantId(
+          usedParticipantIds.has(MOCK_IDS.HOSTING_PARTICIPANT_PLUS_ONE)
+            ? null
+            : MOCK_IDS.HOSTING_PARTICIPANT_PLUS_ONE
+        ),
+        kind: 'guest',
+        familyMemberId: null,
+        name: rawName,
+        included: true,
+        addedBy: owner.id,
+        active: true,
+        tokenVersion: 1,
+        firstOpenedAt: null,
+        issuedForDate: null,
+        completedAt: null,
+        dietaryRestrictions: note,
+        dietaryRestrictionsFrom: null,
+        dietaryRestrictionsUpdatedAt: note ? new Date().toISOString() : null,
+      };
+      occasion.participants.push(plusOne);
+      occasion.version++;
+      scheduleRevision++;
+      syncHostingScheduleEntry(occasion);
+      syncOccasionPortions(occasion);
+
+      const grantDto = issueHandoffGrantForTarget(occasion, owner, plusOne);
+      hostingMutationOutcomes.set(mutationKey, grantDto);
+
+      await fulfill(route, { status: 201, json: { data: grantDto } });
+      await emitHostingUpdated(occasion, true);
     });
 
     // Register last so demo POST refusal precedes ordinary stateful mutations.
@@ -4153,7 +8140,7 @@ export async function setupCommonRoutes(
       });
     });
 
-    return { ...servingMock, readFamilyCount, groceryRows };
+    return { ...servingMock, readFamilyCount, groceryRows, seedHostingOccasion };
   });
 }
 
@@ -4735,7 +8722,13 @@ export async function mockSupperServings(
       defaultServingsSource: savedUsual === null ? 'family' : 'explicit',
       version: `${sequence}|${savedUsual === null ? `family:${usual()}` : `explicit:${savedUsual}`}|${JSON.stringify(
         schedule.days
-          .filter((day: any) => day.preparation || day.status === 2 || day.status === 3)
+          .filter(
+            (day: any) =>
+              day.preparation ||
+              day.status === 2 ||
+              day.status === 3 ||
+              day.plan?.kind === 'hosting'
+          )
           .map((day: any) => [
             dateString(day.date),
             day.status,
@@ -4743,18 +8736,26 @@ export async function mockSupperServings(
             dayRecipe(day)?.id ?? null,
             day.preparation?.preparedAtUtc ?? null,
             day.preparation?.servings ?? null,
+            day.plan?.kind === 'hosting' ? day.plan.occasionId : null,
+            day.plan?.kind === 'hosting' ? day.plan.headcount : null,
           ])
       )}`,
       days: schedule.days.map((day: any) => ({
         date: dateString(day.date),
         servings: day.preparation
           ? day.preparation.servings
-          : (overrides.get(dateString(day.date)) ??
-            (day.status === 2 || dateString(day.date) < dateString(schedule.calendar.today)
-              ? (inherited.get(dateString(day.date)) ?? null)
-              : usual())),
-        overrideServings: overrides.get(dateString(day.date)) ?? null,
+          : day.plan?.kind === 'hosting'
+            ? day.plan.headcount
+            : (overrides.get(dateString(day.date)) ??
+              (day.status === 2 || dateString(day.date) < dateString(schedule.calendar.today)
+                ? (inherited.get(dateString(day.date)) ?? null)
+                : usual())),
+        overrideServings:
+          day.plan?.kind === 'hosting'
+            ? day.plan.headcount
+            : (overrides.get(dateString(day.date)) ?? null),
         editable:
+          day.plan?.kind !== 'hosting' &&
           (day.status !== 2 || dateString(day.date) === dateString(schedule.calendar.today)) &&
           day.status !== 3 &&
           !day.preparation &&
@@ -4938,6 +8939,7 @@ export async function mockSupperServings(
     for (const day of schedule.days) {
       const date = dateString(day.date);
       if (
+        day.plan?.kind === 'hosting' ||
         (!dayRecipe(day) && !day.removalToken) ||
         day.preparation ||
         overrides.has(date) ||
@@ -5200,8 +9202,8 @@ export async function mockSupperServings(
       .digest('hex')
       .toUpperCase();
     const matchingDish =
-      occurrence?.plan?.kind === 'meal'
-        ? occurrence.plan.dishes.find((dish: any) => dish.recipe?.id === id)
+      occurrence?.plan?.kind === 'meal' || occurrence?.plan?.kind === 'hosting'
+        ? occurrence.plan.dishes?.find((dish: any) => dish.recipe?.id === id)
         : null;
     const dishPreparation =
       matchingDish?.preparation ??
@@ -5282,8 +9284,8 @@ export async function mockSupperServings(
       (item: any) => item.date === date
     );
     const hasAssignedDish =
-      occurrence?.plan?.kind === 'meal'
-        ? occurrence.plan.dishes.some((dish: any) => dish.recipe?.id === id)
+      occurrence?.plan?.kind === 'meal' || occurrence?.plan?.kind === 'hosting'
+        ? Boolean(occurrence.plan.dishes?.some((dish: any) => dish.recipe?.id === id))
         : dayRecipe(occurrence)?.id === id;
     if (
       context === 'assigned' &&
@@ -5424,5 +9426,10 @@ export async function mockSupperServings(
       for (const state of saved.values()) complete(state, fail);
     },
     decorateSchedule: decorateGrocery,
+    syncHostingDate: (date: string, headcount: number | null) => {
+      if (headcount === null) overrides.delete(date);
+      else overrides.set(date, headcount);
+      sequence++;
+    },
   };
 }

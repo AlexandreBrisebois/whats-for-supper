@@ -1,0 +1,102 @@
+{
+  "hostingGuest": {
+    "wordmark": "What's For Supper",
+    "defaultOccasionTitle": "We're hosting",
+    "languageSwitcherLabel": "Language",
+    "loading": "Setting the table for you…",
+    "loadError": "Couldn't open your invitation right now.",
+    "tryAgain": "Try again",
+    "emptyTitle": "Hi {{name}} — {{title}}",
+    "emptyBody": "The host hasn't added any menu choices yet. Check back soon!",
+    "refreshDishes": "Refresh dishes",
+    "dateChanged": "Date changed",
+    "welcome": {
+      "greeting": "Hi {{name}}!",
+      "dishCountOne": "1 dish · only you see your picks",
+      "dishCountOther": "{{count}} dishes · only you see your picks",
+      "startVoting": "Start voting"
+    },
+    "voting": {
+      "counter": "{{current}} of {{total}}",
+      "likeBadge": "LIKE",
+      "passBadge": "PASS",
+      "likeAria": "Like {{title}}",
+      "passAria": "Pass {{title}}",
+      "savingBanner": "Saving your picks… we'll keep trying"
+    },
+    "complete": {
+      "title": "Thanks, {{name}}!",
+      "body": "The hosts will pick the menu. Check back on this link to see it.",
+      "newDishOne": "1 new dish to vote on",
+      "newDishOther": "{{count}} new dishes to vote on",
+      "voteNewDishes": "Vote",
+      "dietaryPrompt": "Any dietary restrictions?",
+      "dietaryOptionalPrompt": "Any dietary restrictions? (optional)",
+      "dietaryPlaceholder": "e.g. no peanuts, easy on the spice",
+      "dietaryHelper": "Only the hosts see this.",
+      "dietarySummary": "Dietary restrictions: {{text}}",
+      "dietaryEdit": "Edit",
+      "dietarySave": "Save",
+      "dietarySaving": "Saving…",
+      "dietaryCancel": "Cancel",
+      "dietaryTooLong": "Keep dietary restrictions under 200 characters",
+      "dietarySaveError": "Couldn't save your dietary restrictions right now.",
+      "reviewVotes": "Review & edit my votes",
+      "passThePhone": "Pass the phone"
+    },
+    "review": {
+      "heading": "My votes · {{name}}",
+      "like": "Like",
+      "liked": "Liked",
+      "pass": "Pass",
+      "passed": "Passed",
+      "viewIngredients": "View ingredients",
+      "hideIngredients": "Hide ingredients",
+      "noIngredients": "No ingredients listed.",
+      "done": "Done"
+    },
+    "passThePhone": {
+      "back": "Back",
+      "chooserHeading": "Who's voting next?",
+      "voted": "Voted ✓",
+      "noOtherGuests": "No other guests on this invite yet.",
+      "plusOneHeading": "Add a plus-one",
+      "plusOnePlaceholder": "Guest name",
+      "plusOneAction": "Add & pass phone to {{name}}",
+      "plusOneActionDefault": "Add & pass phone",
+      "plusOneBusy": "Adding…",
+      "plusOneInvalid": "Enter a name (1-60 characters)",
+      "plusOneDuplicate": "{{name}} is already on the list",
+      "plusOneThrottled": "Slow down — try again in a moment",
+      "plusOneError": "Couldn't add plus-one right now.",
+      "curtainHeading": "Hand the phone to {{name}}",
+      "curtainConfirm": "Let's go, {{name}}!",
+      "curtainBusy": "Getting {{name}}'s cards ready…",
+      "curtainCancel": "Cancel",
+      "switchError": "Couldn't switch to {{name}} just now.",
+      "stillSelected": "{{name}} is still selected.",
+      "dockTurn": "{{name}}'s turn",
+      "dockReturn": "← Back to {{name}}",
+      "dockReturnAria": "Back to {{name}}",
+      "kidWrapUpTitle": "Nice picks, {{name}}!",
+      "exitConfirmTitle": "Return to {{name}}?",
+      "exitConfirmBody": "{{name}}'s votes so far are saved.",
+      "exitConfirmAction": "Back to {{name}}",
+      "exitKeepVoting": "Keep voting",
+      "welcomeBackToast": "Welcome back, {{owner}} — {{guest}}'s votes are saved."
+    },
+    "menuReveal": {
+      "badge": "Menu's in!",
+      "heading": "We're having {{title}}!",
+      "addDietary": "Add dietary restrictions"
+    },
+    "expired": {
+      "supperPassedTitle": "This supper invite has ended",
+      "supperPassedBody": "{{title}} on {{date}} has passed.",
+      "cancelledTitle": "Plans changed for this evening",
+      "cancelledBody": "The host cancelled this supper vote.",
+      "notActiveTitle": "This invite link isn't active",
+      "notActiveBody": "Ask the host for a fresh invite link if you think this is a mistake."
+    }
+  }
+}

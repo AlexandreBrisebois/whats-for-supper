@@ -20,35 +20,35 @@ Design: host §1A.
 
 ### Requirement: Show hosting occasions on Planner day cards
 
-An Open occasion card SHALL show `We're hosting`, title, `<voted>/<voters> voted` and `Manage & pick winner`; a Chosen card SHALL keep ordinary day layout with `Menu's in`, title, headline recipe, `<n> at the table` and `Manage` (Overview); a past unwon card SHALL show muted title and `no menu set`. Multi-dish Chosen cards SHALL add `with …` (`avec …`) and expand inline with `Remove` on non-headlines only and no `Show first`.
+An Open hosting card SHALL keep ordinary Planner layout with the `Users` icon tile, occasion title, and `<voted>/<voters> voted` pill (or `Needs 2+ dishes`); a Chosen card SHALL show the headline recipe and `Users` icon + title as plain text (no pill, no guest count); past unwon cards SHALL show muted title and `no menu set`. Multi-dish Chosen cards SHALL add `with …` (`avec …`) and expand inline with protected Slot 1 headline and `+ Add a dish`.
 
 Design: host §1B.
 
 #### Scenario: Open occasion card
 
 - **WHEN** Saturday has Open occasion `Grandma's Birthday` with 5 of 7 voters done
-- **THEN** Saturday's card shows `We're hosting`, `Grandma's Birthday · 5/7 voted` and `Manage & pick winner`
+- **THEN** Saturday's card shows `Grandma's Birthday` and `5/7 voted` in the pill
 
 #### Scenario: Chosen occasion card
 
 - **WHEN** Saturday's occasion is Chosen with `Homemade Lasagna` and 8 participants
-- **THEN** Saturday's card shows `Menu's in`, `Grandma's Birthday`, `Homemade Lasagna` and `8 at the table · Manage`
+- **THEN** Saturday's card shows `Homemade Lasagna` and the `Users` icon + `Grandma's Birthday` as normal text (without a `Menu's in` pill or guest count)
 
 #### Scenario: Chosen occasion with sides expands inline
 
 - **WHEN** Saturday's Chosen `Grandma's Birthday` holds `Homemade Lasagna`, `Caesar Salad` and `Tiramisu`
-- **THEN** Saturday's card shows `with Caesar Salad, Tiramisu`, and expanding it lists all three dishes without `Show first` and with `Remove` offered only on `Caesar Salad` and `Tiramisu`
+- **THEN** Saturday's card shows `with Caesar Salad, Tiramisu`, and expanding it shows the `<n> dishes · Hide` header, all three dishes without `Show first`, remove/reorder only on `Caesar Salad` and `Tiramisu`, and the `+ Add a dish` footer
 
 ### Requirement: Offer hosting-safe actions on a hosting day's pivot
 
-The pivot of a hosting day SHALL offer `Manage occasion`, `Find a new date` and `Cancel occasion`, and when Chosen also `Change dish` (Suggestions and Search replacing the headline dish on the same date, deduplicating/promoting if the chosen recipe is already a side on that supper, and keeping other dishes and the occasion Chosen). It SHALL NOT offer `Remove recipe`, `Leave this day unplanned`, `Other plans`, `We're hosting`, `Move to Tomorrow` or `Save for Next Week`.
+A hosting day's pivot SHALL offer `Manage guests & votes`, `Find a new date` and `Cancel hosting`, plus `Add a dish` (opening Recipes in add-dish mode) and `Change dish` (replacing the Chosen headline in place, promoting if already a side, keeping sides and Chosen status) when Chosen. It SHALL NOT offer `Remove recipe`, `Leave this day unplanned`, `Other plans`, `We're hosting`, `Move to Tomorrow` or `Save for Next Week`.
 
 Design: host §1C.
 
 #### Scenario: Chosen hosting day pivot
 
 - **WHEN** a member opens the pivot for Chosen `Grandma's Birthday`
-- **THEN** the options are `Manage occasion`, `Change dish`, `Find a new date` and `Cancel occasion`
+- **THEN** the options are `Add a dish`, `Manage guests & votes`, `Change dish`, `Find a new date` and `Cancel hosting`
 
 #### Scenario: Change the dish keeps the occasion and sides on its date
 
@@ -57,7 +57,7 @@ Design: host §1C.
 
 ### Requirement: Treat hosting days as taken
 
-A hosting day SHALL count as planned everywhere availability matters: suggestions, Close Voting and next-week searches SHALL NOT place a recipe there. Direct recipe assignment, non-cooking plans and supper removal on a hosting day SHALL be refused (`409`) outside the hosting actions (`Set the menu`, `Change dish`, `Cook something else`, `Cancel occasion`).
+A hosting day SHALL count as planned everywhere availability matters: suggestions, Close Voting and next-week searches SHALL NOT place a recipe there. Direct recipe assignment, non-cooking plans and supper removal on a hosting day SHALL be refused (`409`) outside the hosting actions (`Set the menu`, `Change dish`, `Cook something else`, `Cancel hosting`).
 
 #### Scenario: Close Voting skips an Open hosting day
 
@@ -88,9 +88,9 @@ An Open hosting day SHALL refuse all dish operations (`409`) and show `Voting op
 - **WHEN** a dish `DELETE` or `headline: true` `PUT` targets the headline dish of Chosen `Grandma's Birthday` (even when sides are present)
 - **THEN** the request is refused with `409` and the Chosen headline is unchanged
 
-### Requirement: Display hosting occasion title on Home Tonight
+### Requirement: Display hosting title on Home Tonight
 
-When Today is a Chosen occasion's date, Home's Tonight card SHALL show `Hosting · <Title>` above the recipe with `Cook`, `Change plan` and `Ingredients`. When Today holds an Open occasion, Home SHALL show `<Title> is tonight (no winner yet)` with `Pick tonight's winner in Planner` in place of the empty-night choices; it SHALL open Planner on Today's week with the Overview open. Later-date occasions SHALL stay hidden.
+When Today is a Chosen hosting date, Home's Tonight card SHALL show `Hosting · <Title>` above the recipe with `Cook`, `Change plan` and `Ingredients`. When Today holds an Open hosting date, Home SHALL show `TonightPivotCard` with `<Title>`, `Voting open · <voted>/<voters> voted`, and `Pick tonight's menu` (opening Planner on Today's week with Overview open). Later-date hosting days SHALL stay hidden.
 
 Design: host §1E.
 
@@ -101,14 +101,14 @@ Design: host §1E.
 
 #### Scenario: Open occasion tonight
 
-- **WHEN** Today is the date of an Open occasion
-- **THEN** Home shows `Grandma's Birthday is tonight (no winner yet)` and `Pick tonight's winner in Planner` instead of the `Take Out` choices, and activating it opens the Overview
+- **WHEN** Today is the date of an Open occasion (`Grandma's Birthday`, 5 of 7 voted)
+- **THEN** Home shows `TonightPivotCard` with `Grandma's Birthday`, `Voting open · 5/7 voted`, and `Pick tonight's menu` instead of the `Take Out` choices, and activating it opens the Overview
 
 ## MODIFIED Requirements
 
 ### Requirement: Switch Planner rows into At the table inline
 
-Planner SHALL expose Portions as a quiet plate-and-label control aligned with Ask the Family that switches the loaded week's rows inline into portions editing. Portions SHALL reuse Meals view's date column, Today divider and card surfaces, and SHALL keep Week, Grocery and voting available.
+Planner SHALL expose Portions as a quiet plate-and-label control aligned with Ask the Family, using Meals view's date column, Today divider and card surfaces. Editable rows SHALL right-align a joined minus/value/plus stepper without per-row reset buttons; past rows SHALL show photo-only with no portions or Cooked label, upcoming prepared rows SHALL show quiet plain-text Already prepared and portions, and hosting days SHALL show read-only headcount (`From <Title>`).
 
 #### Scenario: Enter portions mode on a phone
 
@@ -126,7 +126,7 @@ Planner SHALL expose Portions as a quiet plate-and-label control aligned with As
 
 - **WHEN** Portions renders an editable day, a past day, or a current/future read-only prepared day
 - **THEN** an editable day right-aligns its joined minus/value/plus stepper in the card's trailing thumb zone without a per-row reset button shifting the controls
-- **AND** the only per-row reset is `Follow guest count` on a hosting day whose portions are set by hand
+- **AND** editable days keep no per-row reset button so controls never shift
 - **AND** past days show photo-only (or neutral fallback) on their quiet cream surface with no portions control, no portions count, and no `Cooked` badge
 - **AND** current or future read-only prepared days omit the stepper and input box and show quiet plain-text `Already prepared` (`Déjà préparé`) alongside subtle plain-text portions when a count is saved, matching Recipes view without greying out the row
 
@@ -144,7 +144,7 @@ Planner SHALL expose Portions as a quiet plate-and-label control aligned with As
 #### Scenario: Hosting day portions
 
 - **WHEN** a future hosting day is shown in Portions
-- **THEN** it permits portions editing and shows `Synced from <Title>` while following the guest count, or `Set by hand · <n> at the table` with `Follow guest count` below the stepper once edited, without shifting the stepper
+- **THEN** it shows the headcount (`<n>`) read-only with `From <Title>` (no stepper, managed via the invites/family list)
 
 #### Scenario: Large text and tablet
 

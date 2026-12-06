@@ -127,6 +127,7 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
             ["Logging:LogLevel:Default"]              = "Warning",
             ["Logging:LogLevel:Microsoft.AspNetCore"] = "Warning",
             ["DataRoot"]                              = _dataRoot,
+            ["HEARTH_SECRET"]                         = TestSecret,
         };
         foreach (var (key, value) in _configurationOverrides)
         {
@@ -188,6 +189,8 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         builder.Services.AddScoped<GroceryExtraRolloverService>();
         builder.Services.AddScoped<IngredientCategoryService>();
         builder.Services.AddScoped<ScheduleService>();
+        builder.Services.AddSingleton<HostingWriteCoordinator>();
+        builder.Services.AddScoped<HostingService>();
         builder.Services.AddSingleton<VotingSession>();
         builder.Services.AddScoped<DiscoveryService>();
         builder.Services.AddSingleton<HistoricalInterestOptions>();

@@ -321,4 +321,21 @@ describe('Tonight captured dated ingredients', () => {
     expect(await screen.findByText('700 g pasta')).toBeVisible();
     expect(screen.getByTestId('ingredients-info-title')).toHaveTextContent('7 portions');
   });
+
+  it('shows Hosting · <Title> above the recipe when hostingTitle is provided while preserving Cook, Change plan, and Ingredients', () => {
+    render(
+      <TonightMenuCard
+        {...recipe}
+        hostingTitle="Grandma's Birthday"
+        onCookMode={vi.fn()}
+        onSkip={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('tonight-hosting-badge')).toHaveTextContent(
+      "Hosting · Grandma's Birthday"
+    );
+    expect(screen.getByTestId('cook-mode-btn')).toBeVisible();
+    expect(screen.getByTestId('skip-tonight-btn')).toBeVisible();
+    expect(screen.getByTestId('tonight-ingredients-toggle')).toBeVisible();
+  });
 });

@@ -48,7 +48,7 @@ internal sealed class ManagementDreamingReportService(
 
         var latestBackup = await db.WorkflowInstances
             .AsNoTracking()
-            .Where(i => i.WorkflowId == "db-backup")
+            .Where(i => i.WorkflowId == "sync-to-disk")
             .OrderByDescending(i => i.UpdatedAt)
             .FirstOrDefaultAsync(ct);
 
@@ -154,11 +154,11 @@ internal sealed class ManagementDreamingReportService(
         report.AppendLine();
         if (latestBackup == null)
         {
-            report.AppendLine("- No db-backup workflow history found.");
+            report.AppendLine("- No sync-to-disk workflow history found.");
         }
         else
         {
-            report.AppendLine($"- db-backup: {latestBackup.Status} at {latestBackup.UpdatedAt:O}");
+            report.AppendLine($"- sync-to-disk: {latestBackup.Status} at {latestBackup.UpdatedAt:O}");
         }
 
         report.AppendLine();

@@ -35,7 +35,9 @@ describe('filter discovery contract', () => {
     expect(spec).toContain('required: [id, concept, label]');
     expect(spec).toContain('concept: { type: string }');
     expect(spec).toContain("label: { type: [string, 'null']");
-    expect(spec).toContain('enum: [Supper, Lunch, Breakfast, Dessert]');
+    expect(spec).toContain(
+      'enum: [Supper, Lunch, Breakfast, Dessert, Brunch, Snack, Sides, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]'
+    );
     expect(spec).toContain('concept-only requests are ranked searches');
     expect(spec).toContain('lexical fallback uses the non-blank selected concepts');
   });

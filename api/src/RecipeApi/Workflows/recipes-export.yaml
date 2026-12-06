@@ -1,0 +1,12 @@
+name: recipes-export
+parameters:
+    - exportId
+    - includeEmbeddings?
+    - includeNotes?
+tasks:
+    - name: export_recipes
+      processor: ExportRecipes
+      payload:
+          exportId: "{{ exportId }}"
+          includeEmbeddings: "{{ includeEmbeddings }}"
+          includeNotes: "{{ includeNotes }}"

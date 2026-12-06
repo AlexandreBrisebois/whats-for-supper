@@ -1,5 +1,8 @@
 # `hosting-occasion-voting` — Pre-Implementation Working Checklist
 
+> [!WARNING]
+> **HISTORICAL / SUPERSEDED (2026-12-05):** This file is a historical pre-implementation review log from 2026-12-03. Several items recorded here (including `Forget` past guests, manual portions overrides/`Set by hand`, `Cast your vote`, `HostingShortlistPickerSheet`, `Pick tonight's winner in Planner`, and old delta folder names) have since been superseded. **Do not implement from this file.** Use [proposal.md](proposal.md), [design.md](design.md), [tasks.md](tasks.md), and the active delta specs under `specs/` as the sole authority.
+
 > [!NOTE]
 > **Smart defaults (2026-12-03):** every item now has a **Smart default (for review)** line. Mechanical items default to the proposal (W-01 and W-07 are refined); UX items default to Option A except **W-21 (Option B)** and the noted refinements in W-04 and W-13. Nothing is decided until you tick the box.
 

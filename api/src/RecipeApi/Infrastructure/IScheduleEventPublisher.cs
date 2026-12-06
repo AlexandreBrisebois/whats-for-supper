@@ -33,4 +33,8 @@ public interface IScheduleEventPublisher
         => PublishGroceryUpdatedAsync(weekOffset, snapshot.Checks, snapshot.WeekStartDate, excludeConnectionId);
     Task PublishGroceryExtrasUpdatedAsync(DateOnly weekStartDate, IReadOnlyList<GroceryExtraDto> groceryExtras, string? excludeConnectionId = null)
         => Task.CompletedTask;
+    Task PublishHostingUpdatedAsync(Guid occasionId, DateOnly supperDate, DateOnly weekStartDate, long? revision, int occasionVersion, string? excludeConnectionId = null)
+        => Task.CompletedTask;
+    Task PublishWeekUpdatedWithoutVotingRefreshAsync(ScheduleDays schedule, string? excludeConnectionId = null)
+        => Task.CompletedTask;
 }
