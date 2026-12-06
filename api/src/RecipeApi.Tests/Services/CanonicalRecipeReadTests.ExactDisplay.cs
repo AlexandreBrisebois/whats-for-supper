@@ -186,4 +186,74 @@ public sealed partial class CanonicalRecipeReadTests
         AssertExactDisplayWireText(line, "3 1/3 cans tomatoes (400 g / cans; net)");
         AssertExactDisplayWireText(Assert.Single(ExactDisplayRead(recipe, null)), "2 cans tomatoes (400 g / cans; net)");
     }
+
+    [Theory]
+    [InlineData(2, 3, "125", "ml", "milk", "187.5 ml milk")]
+    [InlineData(2, 3, "250", "g", "flour", "375 g flour")]
+    [InlineData(3, 2, "250", "g", "flour", "166.67 g flour")]
+    [InlineData(3, 2, "250", "gramme", "flour", "166.67 gramme flour")]
+    [InlineData(2, 3, "125", "millilitre", "milk", "187.5 millilitre milk")]
+    [InlineData(2, 3, "1", "L", "broth", "1.5 L broth")]
+    [InlineData(3, 2, "1", "kg", "potatoes", "0.67 kg potatoes")]
+    [InlineData(2, 3, "15", "cl", "cream", "22.5 cl cream")]
+    [InlineData(2, 3, "1", "dl", "stock", "1.5 dl stock")]
+    [InlineData(3, 2, "10", "mg", "saffron", "6.67 mg saffron")]
+    public void ExactPublicDisplay_MetricUnitsRenderAsDecimalsUpToTwoPlaces(
+        int basis, int target, string amount, string unit, string name, string expected)
+    {
+        var recipe = ExactDisplayRecipe(basis, ExactDisplayLine(name, amount, unit));
+        var line = Assert.Single(ExactDisplayRead(recipe, target));
+        AssertExactDisplayWireText(line, expected);
+        if (amount == "250" && target == 2)
+        {
+            Assert.Equal(QuantityMath.Parse("500/3"), line.GroceryObservation.Quantity);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, 3, "1", "cup", "flour", "1 1/2 cup flour")]
+    [InlineData(2, 3, "1/2", "tbsp", "oil", "3/4 tbsp oil")]
+    [InlineData(2, 3, "2", "cloves", "garlic", "3 cloves garlic")]
+    public void ExactPublicDisplay_ImperialAndCountUnitsRenderAsMixedFractions(
+        int basis, int target, string amount, string unit, string name, string expected)
+    {
+        var recipe = ExactDisplayRecipe(basis, ExactDisplayLine(name, amount, unit));
+        var line = Assert.Single(ExactDisplayRead(recipe, target));
+        AssertExactDisplayWireText(line, expected);
+    }
+
+    [Fact]
+    public void ExactPublicDisplay_MetricAndImperialRangesFormatBothEndpointsByUnit()
+    {
+        var recipe = ExactDisplayRecipe(3,
+            ExactDisplayLine("oil", "10–20", "ml"),
+            ExactDisplayLine("broth", "2–3", "cups"));
+        var lines = ExactDisplayRead(recipe, 5);
+        AssertExactDisplayWireText(lines[0], "16.67–33.33 ml oil");
+        AssertExactDisplayWireText(lines[1], "3 1/3–5 cups broth");
+    }
+
+    [Fact]
+    public void ExactPublicDisplay_MetricPackageCapacityFormatsAsDecimalWhileKeepingCountAsFraction()
+    {
+        var row = ExactDisplayLine("olive oil", "1", "bottle", shoppingName: "olive oil") with
+        {
+            Package = new(new("bottle", null), new(QuantityMath.Parse("3/2")!, new("L", null)), "net")
+        };
+        var recipe = ExactDisplayRecipe(2, row);
+        var scaled = Assert.Single(ExactDisplayRead(recipe, 3));
+        Assert.Equal("1 bottle olive oil (1.5 L / bottle; net)", scaled.OriginalText);
+        AssertExactDisplayWireText(scaled, "1 1/2 bottle olive oil (1.5 L / bottle; net)");
+    }
+
+    [Fact]
+    public void ExactPublicDisplay_NullAmountTextOnUnscaledLineUsesUnitAwareFallback()
+    {
+        var metricRow = ExactDisplayLine("broth", "3/2", "L") with { AmountText = null };
+        var imperialRow = ExactDisplayLine("flour", "3/2", "cup") with { AmountText = null };
+        var recipe = ExactDisplayRecipe(2, metricRow, imperialRow);
+        var lines = ExactDisplayRead(recipe, null);
+        Assert.Equal("1.5 L broth", lines[0].OriginalText);
+        Assert.Equal("1 1/2 cup flour", lines[1].OriginalText);
+    }
 }

@@ -1,5 +1,10 @@
 /** Conservative disposable mock companion. No read-time discovery of ingredient uses. */
 import { isDeepStrictEqual as same } from 'node:util';
+import {
+  formatDecimalRational,
+  formatMixedRational,
+  isMetricUnit,
+} from '../src/lib/ingredient-unit-format';
 function valid(recipe: any, step: any, binding: any) {
   const span = binding?.span;
   const boundary = (n: number) =>
@@ -387,7 +392,13 @@ function mixedRationalText(n: bigint, d: bigint) {
   if (whole === 0n) return `${rem}/${d}`;
   return `${whole} ${rem}/${d}`;
 }
-function mixedAmountText(amount: any, numerator: number, denominator: number) {
+function unitAwareAmountText(
+  amount: any,
+  numerator: number,
+  denominator: number,
+  unitText?: string | null
+) {
+  const useDecimal = isMetricUnit(unitText);
   const scalar = (q: any) => {
     let n = BigInt(q.n) * BigInt(numerator),
       d = BigInt(q.d) * BigInt(denominator);
@@ -401,14 +412,14 @@ function mixedAmountText(amount: any, numerator: number, denominator: number) {
     n /= a;
     d /= a;
     if (n.toString().length > 38 || d.toString().length > 38) throw new Error('Unresolved amount');
-    return mixedRationalText(n, d);
+    return useDecimal ? formatDecimalRational(n, d) : formatMixedRational(n, d);
   };
   return amount.kind === 'scalar'
     ? scalar(amount.value)
     : `${scalar(amount.min)}–${scalar(amount.max)}`;
 }
 // Exact terminating decimal for an existing annotation only; other role formatting stays unchanged.
-function annotationAmountText(text: string) {
+function annotationAmountText(text: string, unitText?: string | null) {
   if (!/^\d+\/\d+$/.test(text)) return text;
   const [nText, dText] = text.split('/');
   if (!nText || !dText) return text;
@@ -421,18 +432,22 @@ function annotationAmountText(text: string) {
     digits += String(remainder / d);
     remainder %= d;
   }
-  return remainder === 0n ? `${n / d}.${digits}` : mixedRationalText(n, d);
+  if (remainder === 0n) return `${n / d}.${digits}`;
+  return isMetricUnit(unitText) ? formatDecimalRational(n, d) : mixedRationalText(n, d);
 }
 export function declaredPackageSuffix(pack: any) {
-  return pack
-    ? ` (${amountText(pack.capacity.amount, 1, 1)} ${pack.capacity.unit.text} / ${pack.countUnit.text}; ${pack.basis})`
-    : '';
+  if (!pack) return '';
+  const capacity = isMetricUnit(pack.capacity?.unit?.text)
+    ? unitAwareAmountText(pack.capacity.amount, 1, 1, pack.capacity?.unit?.text)
+    : amountText(pack.capacity.amount, 1, 1);
+  return ` (${capacity} ${pack.capacity.unit.text} / ${pack.countUnit.text}; ${pack.basis})`;
 }
 export function structuredIngredientText(row: any, count?: string | null) {
   return (
     [
       count === undefined
-        ? (row.amountText ?? (row.amount ? amountText(row.amount, 1, 1) : null))
+        ? (row.amountText ??
+          (row.amount ? unitAwareAmountText(row.amount, 1, 1, row.unit?.text) : null))
         : count,
       row.unit?.text,
       row.description,
@@ -489,12 +504,16 @@ export function structuredIngredientLines(
       ...(row.package
         ? {
             displayText: exact
-              ? structuredIngredientText(row, mixedAmountText(exact, 1, 1))
+              ? structuredIngredientText(row, unitAwareAmountText(exact, 1, 1, row.unit?.text))
               : structuredIngredientText(row),
           }
         : target != null && exact != null
           ? {
-              displayText: [mixedAmountText(exact, 1, 1), row.unit?.text, row.shopping.name]
+              displayText: [
+                unitAwareAmountText(exact, 1, 1, row.unit?.text),
+                row.unit?.text,
+                row.shopping.name,
+              ]
                 .filter((value) => value != null)
                 .join(' '),
             }
@@ -565,9 +584,15 @@ export function cookingProjection(recipe: any, target: number | null) {
           const replacement = [
             binding.role === 'fraction' && binding.payload.annotationSpan
               ? annotationAmountText(
-                  amountText(amount, fixed ? 1 : target!, fixed ? 1 : recipe.servings)
+                  amountText(amount, fixed ? 1 : target!, fixed ? 1 : recipe.servings),
+                  row.unit?.text
                 )
-              : mixedAmountText(amount, fixed ? 1 : target!, fixed ? 1 : recipe.servings),
+              : unitAwareAmountText(
+                  amount,
+                  fixed ? 1 : target!,
+                  fixed ? 1 : recipe.servings,
+                  row.unit?.text
+                ),
             row.unit?.text,
           ]
             .filter(Boolean)

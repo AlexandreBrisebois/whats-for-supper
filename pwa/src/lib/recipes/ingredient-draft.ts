@@ -1,11 +1,12 @@
 import type {
+  GroceryRange,
+  GroceryScalar,
   RecipeIngredientLine,
   RecipeIngredientLineInput,
-  GroceryScalar,
-  GroceryRange,
 } from '@/lib/api/generated/models';
 import { parseIngredientAmount } from './ingredient-amount';
 import { normalizeGroceryQuantity } from '@/lib/api/grocery-quantities';
+import { formatQuantityForUnit } from '@/lib/ingredient-unit-format';
 
 export type IngredientDraft = {
   key: string;
@@ -22,18 +23,18 @@ export type IngredientDraft = {
   packageCapacityUnit?: string;
   packageBasis?: 'net' | 'drained' | 'unspecified';
 };
-const numberText = (q: { n?: string | null; d?: string | null }) =>
+const rawNumberText = (q: { n?: string | null; d?: string | null }) =>
   q.d === '1' ? (q.n ?? '') : `${q.n}/${q.d}`;
-function quantityText(amount: RecipeIngredientLine['amount']) {
+function rawQuantityText(amount: RecipeIngredientLine['amount']) {
   const q = amount as (GroceryScalar & GroceryRange) | null;
   return q?.value
-    ? numberText(q.value)
+    ? rawNumberText(q.value)
     : q?.min && q.max
-      ? `${numberText(q.min)}–${numberText(q.max)}`
+      ? `${rawNumberText(q.min)}–${rawNumberText(q.max)}`
       : '';
 }
 function amountText(row: RecipeIngredientLine) {
-  return row.amountText ?? quantityText(row.amount);
+  return row.amountText ?? formatQuantityForUnit(row.amount, row.unit?.text) ?? '';
 }
 export function ingredientPackageDraft(row: IngredientDraft) {
   const saved = row.source.packageEscaped;
@@ -41,7 +42,8 @@ export function ingredientPackageDraft(row: IngredientDraft) {
     enabled: row.packageEnabled ?? saved != null,
     countUnit: row.packageCountUnit ?? saved?.countUnit?.text ?? '',
     capacityAmount:
-      row.packageCapacityAmount ?? quantityText(normalizeGroceryQuantity(saved?.capacity?.amount)),
+      row.packageCapacityAmount ??
+      rawQuantityText(normalizeGroceryQuantity(saved?.capacity?.amount)),
     capacityUnit: row.packageCapacityUnit ?? saved?.capacity?.unit?.text ?? '',
     basis: row.packageBasis ?? saved?.basis ?? 'unspecified',
   };

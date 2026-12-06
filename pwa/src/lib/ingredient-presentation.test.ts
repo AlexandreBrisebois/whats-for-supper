@@ -80,4 +80,56 @@ describe('server-owned package presentation', () => {
       ingredientProjectionText({ originalText: 'Fresh basil leaves', status: 'unquantified' })
     ).toBe('Fresh basil leaves');
   });
+
+  it('formats metric displayText fractions and quantity fallbacks as decimals up to two places', () => {
+    expect(
+      ingredientProjectionText({
+        originalText: '125 ml milk',
+        displayText: '125/2 ml milk',
+        quantity: 62.5,
+        unitText: 'ml',
+        name: 'milk',
+        status: 'scaled',
+      })
+    ).toBe('62.5 ml milk');
+    expect(
+      ingredientProjectionText({
+        originalText: '250 g flour',
+        displayText: '500/3 g flour',
+        quantity: 500 / 3,
+        unitText: 'g',
+        name: 'flour',
+        status: 'scaled',
+      })
+    ).toBe('166.67 g flour');
+    expect(
+      ingredientProjectionText({
+        originalText: '10–20 ml oil',
+        displayText: '50/3–100/3 ml oil',
+        quantity: null,
+        unitText: 'ml',
+        name: 'oil',
+        status: 'scaled',
+      })
+    ).toBe('16.67–33.33 ml oil');
+    expect(
+      ingredientProjectionText({
+        originalText: '1 L broth',
+        displayText: '3/2 L broth',
+        quantity: 1.5,
+        unitText: 'L',
+        name: 'broth',
+        status: 'scaled',
+      })
+    ).toBe('1.5 L broth');
+    expect(
+      ingredientProjectionText({
+        originalText: '250 g flour',
+        quantity: 500 / 3,
+        unitText: 'g',
+        name: 'flour',
+        status: 'scaled',
+      })
+    ).toBe('166.67 g flour');
+  });
 });

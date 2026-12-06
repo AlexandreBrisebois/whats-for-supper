@@ -217,7 +217,7 @@ Grocery lines SHALL expose stable row identity, exact scalar/range or null total
 
 ### Requirement: Show trusted grocery amounts without inventing units
 
-A grocery row SHALL show its trusted nonnegative scalar or range amount (including zero) even when its unit is null or blank, keeping the parenthesized hint with a supplied suffix or none when unitless. Nonintegers SHALL round to three decimals without trailing zeros; unreadable amounts SHALL NOT invent numbers, and incomplete subtotals SHALL show localized wording once. Rendering SHALL NOT infer units or alter math, grouping, checks, contributors or persistence.
+A grocery row SHALL show its trusted nonnegative scalar or range amount (including zero) with a supplied unit suffix or none when unitless. Imperial culinary units SHALL render as reduced whole or mixed fractions, and metric or unitless amounts SHALL round to up to two decimals without trailing zeros. Unreadable amounts SHALL NOT invent numbers; incomplete subtotals SHALL show localized wording once without altering math or persistence.
 
 #### Scenario: Known scalar without a unit
 
@@ -232,12 +232,17 @@ A grocery row SHALL show its trusted nonnegative scalar or range amount (includi
 #### Scenario: Fraction and range without a unit
 
 - **WHEN** complete rows have trusted amount one half or range two through three with no display unit
-- **THEN** their hints are `(0.5)` and `(2–3)` under the existing display convention, without changing the exact supplied amounts
+- **THEN** their hints are `(0.5)` and `(2–3)` under the unitless decimal convention, without changing the exact supplied amounts
 
 #### Scenario: Amount shown
 
-- **WHEN** a complete row has amount 1.23456 and display unit kg
-- **THEN** its hint remains `(1.235 kg)` with the existing rounding and unit presentation
+- **WHEN** a complete row has amount 1.23456 and display unit kg (or `500/3` and display unit `g`)
+- **THEN** its hint is `(1.23 kg)` (or `(166.67 g)`) with up to two decimal places and no trailing zeros
+
+#### Scenario: Imperial culinary amount shown as fraction
+
+- **WHEN** a complete row has trusted amount `1/2` or `4/3` and display unit `cup` (or `tbsp`, `tsp`, `tasse`, `c. à soupe`)
+- **THEN** its hint is `(1/2 cup)` or `(1 1/3 cup)` as a reduced whole or mixed fraction
 
 #### Scenario: Missing amount or unit
 

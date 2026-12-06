@@ -7,7 +7,20 @@ namespace RecipeApi.Services;
 internal readonly record struct GroceryUnit(string? Text, int Numerator, int Denominator)
 {
     internal string Bucket => Text ?? "";
-    internal static GroceryUnit Read(string? raw) => (raw is null ? null : Regex.Replace(raw.Normalize(NormalizationForm.FormC).Trim().ToLowerInvariant(), @"\s+", " ")) switch
+
+    private static string? Normalize(string? raw) =>
+        raw is null ? null : Regex.Replace(raw.Normalize(NormalizationForm.FormC).Trim().ToLowerInvariant(), @"\s+", " ");
+
+    internal static bool UsesDecimalDisplay(string? raw) => Normalize(raw) is
+        "mg" or "milligram" or "milligrams" or "milligramme" or "milligrammes" or
+        "g" or "gram" or "grams" or "gramme" or "grammes" or
+        "kg" or "kilogram" or "kilograms" or "kilogramme" or "kilogrammes" or
+        "ml" or "milliliter" or "milliliters" or "millilitre" or "millilitres" or
+        "cl" or "centiliter" or "centiliters" or "centilitre" or "centilitres" or
+        "dl" or "deciliter" or "deciliters" or "decilitre" or "decilitres" or
+        "l" or "liter" or "liters" or "litre" or "litres";
+
+    internal static GroceryUnit Read(string? raw) => Normalize(raw) switch
     {
         "g" or "gram" or "grams" or "gramme" or "grammes" => new("g", 1, 1),
         "kg" or "kilogram" or "kilograms" or "kilogramme" or "kilogrammes" => new("g", 1000, 1),

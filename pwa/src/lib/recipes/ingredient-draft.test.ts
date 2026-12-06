@@ -41,4 +41,73 @@ describe('exact original amount drafts', () => {
     expect(prepareIngredientDrafts([{ ...row, description: '', amount: '1' }]).invalid).toBe(true);
     expect(prepareIngredientDrafts([ingredientDraft()]).lines).toEqual([]);
   });
+
+  it('formats null amountText using unit-aware fallback while preserving saved amountText verbatim', () => {
+    const metric = ingredientDraft({
+      id: '10000000-0000-0000-0000-000000000001',
+      description: 'flour',
+      amount: { kind: 'scalar', value: { n: '500', d: '3' } },
+      amountText: null,
+      unit: { text: 'g', definitionId: null },
+      scaling: 'proportional',
+      packageEscaped: null,
+      shopping: { name: 'flour', foodId: null, mappingRevision: null },
+    });
+    expect(metric.amount).toBe('166.67');
+
+    const metricMl = ingredientDraft({
+      id: '10000000-0000-0000-0000-000000000002',
+      description: 'milk',
+      amount: { kind: 'scalar', value: { n: '3', d: '2' } },
+      amountText: null,
+      unit: { text: 'ml', definitionId: null },
+      scaling: 'proportional',
+      packageEscaped: null,
+      shopping: { name: 'milk', foodId: null, mappingRevision: null },
+    });
+    expect(metricMl.amount).toBe('1.5');
+
+    const imperial = ingredientDraft({
+      id: '10000000-0000-0000-0000-000000000003',
+      description: 'flour',
+      amount: { kind: 'scalar', value: { n: '3', d: '2' } },
+      amountText: null,
+      unit: { text: 'cup', definitionId: null },
+      scaling: 'proportional',
+      packageEscaped: null,
+      shopping: { name: 'flour', foodId: null, mappingRevision: null },
+    });
+    expect(imperial.amount).toBe('1 1/2');
+
+    const preserved = ingredientDraft({
+      id: '10000000-0000-0000-0000-000000000004',
+      description: 'water',
+      amount: { kind: 'scalar', value: { n: '1', d: '2' } },
+      amountText: '0.50',
+      unit: { text: 'cup', definitionId: null },
+      scaling: 'proportional',
+      packageEscaped: null,
+      shopping: { name: 'water', foodId: null, mappingRevision: null },
+    });
+    expect(preserved.amount).toBe('0.50');
+
+    const packaged = ingredientDraft({
+      id: '10000000-0000-0000-0000-000000000005',
+      description: 'olive oil',
+      amount: { kind: 'scalar', value: { n: '1', d: '1' } },
+      amountText: '1',
+      unit: { text: 'bottle', definitionId: null },
+      scaling: 'proportional',
+      packageEscaped: {
+        countUnit: { text: 'bottle', definitionId: null },
+        capacity: {
+          amount: { kind: 'scalar', value: { n: '3', d: '2' } },
+          unit: { text: 'L', definitionId: null },
+        },
+        basis: 'net',
+      },
+      shopping: { name: 'olive oil', foodId: null, mappingRevision: null },
+    });
+    expect(packaged.packageCapacityAmount).toBe('3/2');
+  });
 });
