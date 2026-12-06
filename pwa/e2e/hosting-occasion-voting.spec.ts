@@ -140,7 +140,7 @@ test.describe('Hosting occasion voting — Slice 1 tracer bullet', () => {
     await page.getByTestId('hosting-setup-save').click();
     await expect(page.getByTestId('hosting-at-the-table')).toBeVisible();
     await expect(page.getByTestId('hosting-share-gate-hint')).toContainText(
-      'Add at least 2 dishes to share invites'
+      'Add at least 2 menu ideas to share invites'
     );
     const grandmaInviteBtn = page.getByTestId(
       `hosting-invite-button-${MOCK_IDS.HOSTING_PARTICIPANT_GRANDMA}`

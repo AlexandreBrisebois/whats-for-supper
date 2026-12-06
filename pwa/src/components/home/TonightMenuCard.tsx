@@ -157,7 +157,7 @@ function SecondaryDishIngredients({
           if (!expanded) resetProjection();
           setExpanded((prev) => !prev);
         }}
-        className="flex min-h-11 items-center justify-start gap-1.5 rounded-xl px-1 py-1.5 text-sm font-medium text-hearth-ink hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+        className="flex min-h-12 min-w-12 items-center justify-start gap-1.5 rounded-xl px-1 py-1.5 text-sm font-medium text-hearth-ink hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
       >
         {expanded
           ? t('home.hideIngredients', 'Hide ingredients')
@@ -190,7 +190,7 @@ function SecondaryDishIngredients({
                   <button
                     type="button"
                     data-testid={`tonight-dish-ingredients-retry-${dishId}`}
-                    className="min-h-11 rounded-xl px-2 font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                    className="min-h-12 min-w-12 rounded-xl px-2 font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                     onClick={() => reloadProjection.current()}
                   >
                     {t('common.retry', 'Retry')}

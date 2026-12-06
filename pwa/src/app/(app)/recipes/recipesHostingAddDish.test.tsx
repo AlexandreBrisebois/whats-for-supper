@@ -290,7 +290,7 @@ describe('RecipesExperience hosting add-dish mode', () => {
 
     await waitFor(() => {
       expect(
-        screen.getAllByText("The dishes for Grandma's Birthday are locked.").length
+        screen.getAllByText("Menu ideas for Grandma's Birthday are locked.").length
       ).toBeGreaterThan(0);
     });
 
@@ -339,7 +339,7 @@ describe('RecipesExperience hosting add-dish mode', () => {
     render(<RecipesExperience />);
     await waitFor(() => {
       expect(screen.getByTestId('hosting-add-dish-banner')).toHaveTextContent(
-        "The dishes for Grandma's Birthday are locked."
+        "Menu ideas for Grandma's Birthday are locked."
       );
     });
     fireEvent.click(screen.getByTestId('hosting-add-dish-back'));

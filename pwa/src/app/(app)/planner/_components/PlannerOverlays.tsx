@@ -262,12 +262,17 @@ export function PlannerOverlays({
           },
         }
       : null;
+  const pivotHasPreparedDish =
+    pivotPlan?.kind === 'meal' && pivotPlan.dishes.some((dish) => dish.preparation != null);
   const pivotCanHost =
     pivot !== null &&
     !pivotIsPast &&
-    pivotPlan?.kind === 'empty' &&
+    !pivotIsHosting &&
     !pivotDay?._isPending &&
-    Boolean(pivotDay?.date);
+    Boolean(pivotDay?.date) &&
+    pivotDay?.status !== 2 &&
+    pivotDay?.status !== 4 &&
+    !pivotHasPreparedDish;
 
   return (
     <>
@@ -323,11 +328,29 @@ export function PlannerOverlays({
           pivotCanHost
             ? () => {
                 const targetDate = pivotDay?.date ?? null;
+                const resolvedRef =
+                  referenceWeekStartDate ??
+                  useWeekStore.getState().calendar?.referenceWeekStartDate;
+                const displacedSlot: PlannerSlot | null =
+                  pivot !== null && pivotDay?.date && pivotPlan && pivotPlan.kind !== 'empty'
+                    ? {
+                        weekOffset: currentWeekOffset,
+                        dayIndex: pivot.dayIndex,
+                        date: pivotDay.date,
+                        referenceWeekStartDate: resolvedRef,
+                        plan: pivotPlan,
+                        recipe: pivotRecipe,
+                        status: pivotDay.status,
+                        occurrenceId: pivotDay.occurrenceId ?? null,
+                        removalToken: pivotDay.removalToken ?? null,
+                      }
+                    : null;
                 closeOverlay();
                 setHostingOverlay({
                   kind: 'setup',
                   supperDate: targetDate,
                   occasionId: null,
+                  displacedSlot,
                 });
               }
             : undefined
@@ -381,6 +404,7 @@ export function PlannerOverlays({
           isOpen
           occasionId={hostingOverlay.occasionId}
           supperDate={hostingOverlay.supperDate}
+          displacedSlot={hostingOverlay.displacedSlot ?? null}
           weekOffset={currentWeekOffset}
           referenceWeekStartDate={
             referenceWeekStartDate ?? useWeekStore.getState().calendar?.referenceWeekStartDate

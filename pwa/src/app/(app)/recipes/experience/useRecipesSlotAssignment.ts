@@ -32,6 +32,7 @@ import {
 } from '@/components/recipes/addOrReplace';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { usePlannerStore } from '@/store/plannerStore';
+import { useUiStore } from '@/store/uiStore';
 import { t, tWithVars } from '@/locales';
 import { buildDetailSheetPlanningProps } from './recipesDetailPlanningProps';
 import { buildHostingPlannerReturnUrl } from './recipesSearchHelpers';
@@ -298,6 +299,16 @@ export function useRecipesSlotAssignment({
         t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
       );
     if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
+      if (!slot.isPast) {
+        try {
+          await addHostingCandidate(slotPlan.occasionId, recipe.id, newHostingMutationId());
+        } catch {
+          throw new Error(
+            t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.')
+          );
+        }
+        if (!active()) return;
+      }
       setDetailRecipeId(null);
       router.push(
         buildHostingPlannerReturnUrl({
@@ -532,7 +543,7 @@ export function useRecipesSlotAssignment({
             : ('status' as const),
         planningMessage:
           hostingLoadState === 'locked'
-            ? tWithVars('hostingHost.dishesLocked', 'The dishes for {{title}} are locked.', {
+            ? tWithVars('hostingHost.dishesLocked', 'Menu ideas for {{title}} are locked.', {
                 title: displayHostingTitle(hostingOverview?.title),
               })
             : hostingLoadState === 'notFound'
@@ -547,7 +558,7 @@ export function useRecipesSlotAssignment({
                 ? tWithVars('hostingHost.addDishAction', 'Add to {{title}}', {
                     title: displayHostingTitle(hostingOverview.title),
                   })
-                : t('hostingHost.addDish', 'Add a dish'),
+                : t('hostingHost.addDish', 'Add a menu idea'),
         onChangeDay: undefined,
         onRetryTarget:
           hostingLoadState === 'locked' || hostingLoadState === 'notFound'
@@ -625,6 +636,17 @@ export function useRecipesSlotAssignment({
     ) => {
       const slotPlan = slot.plan ?? resolveDayPlan(slot);
       if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
+        if (!slot.isPast && detailRecipeId && !originalSourceReview) {
+          try {
+            await addHostingCandidate(slotPlan.occasionId, detailRecipeId, newHostingMutationId());
+          } catch {
+            useUiStore.getState().addToast({
+              type: 'error',
+              message: t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.'),
+            });
+            return;
+          }
+        }
         setShowDayChooser(null);
         setDetailRecipeId(null);
         router.push(

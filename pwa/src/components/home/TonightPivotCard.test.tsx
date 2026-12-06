@@ -439,7 +439,7 @@ it('renders Needs 2+ dishes, Finish setting up menu, and Change plan on Open hos
       }}
     />
   );
-  expect(screen.getByText('Needs 2+ dishes')).toBeInTheDocument();
+  expect(screen.getByText('Needs 2+ menu ideas')).toBeInTheDocument();
   expect(screen.queryByText(/Voting open/)).toBeNull();
   expect(screen.getByTestId('pick-tonight-menu-btn')).toHaveTextContent('Finish setting up menu');
   const changePlanBtn = screen.getByTestId('skip-tonight-btn');

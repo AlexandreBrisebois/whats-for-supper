@@ -395,7 +395,7 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
           <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
         </button>
 
-        {!hasRecipe && !isNonCooking && onHosting && (
+        {onHosting && (
           <button
             type="button"
             onClick={onHosting}

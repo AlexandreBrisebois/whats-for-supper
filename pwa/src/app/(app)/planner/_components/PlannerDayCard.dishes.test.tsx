@@ -663,7 +663,7 @@ describe('Planner multi-dish inline card and list', () => {
     // Open card < 2 dishes
     const wedCard = screen.getByTestId('day-card-2');
     expect(within(wedCard).getByText('Midweek Host')).toBeInTheDocument();
-    expect(within(wedCard).getByText('Needs 2+ dishes')).toBeInTheDocument();
+    expect(within(wedCard).getByText('Needs 2+ menu ideas')).toBeInTheDocument();
 
     // Open card >= 2 dishes
     const friCard = screen.getByTestId('day-card-4');

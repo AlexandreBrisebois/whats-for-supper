@@ -2,6 +2,8 @@
 
 import type { useRouter } from 'next/navigation';
 import { buildHostingPlannerReturnUrl } from '@/app/(app)/recipes/experience/recipesSearchHelpers';
+import { addHostingCandidate, newHostingMutationId } from '@/lib/api/hosting';
+import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
 import { formatShortSupperPlanDate } from '@/lib/planner/nonCooking';
 import type { DetailSource, PlannerOverlay, RecoverySlot } from '@/lib/planner/plannerOverlay';
 import { rememberPlanningResult } from '@/lib/planner/planningResult';
@@ -99,6 +101,18 @@ export function usePlannerReplacementActions({
   const handleChooseDaySelect = async (slot: PlannerSlot, retainedRecipe: AssignmentRecipe) => {
     const slotPlan = slot.plan ?? resolveDayPlan(slot);
     if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
+      if (!slot.isPast) {
+        try {
+          await addHostingCandidate(slotPlan.occasionId, retainedRecipe.id, newHostingMutationId());
+          await syncHostingWeek([slot.date], slotPlan.occasionId);
+        } catch {
+          useUiStore.getState().addToast({
+            type: 'error',
+            message: t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.'),
+          });
+          return;
+        }
+      }
       closeIfCurrent((current) => current.kind === 'chooseDay');
       router.push(
         buildHostingPlannerReturnUrl({

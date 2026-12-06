@@ -153,7 +153,7 @@ export function PlannerDayMealBody({
                   )}
                 >
                   {!plan.canShare
-                    ? t('hostingHost.cardNeedsDishes', 'Needs 2+ dishes')
+                    ? t('hostingHost.cardNeedsDishes', 'Needs 2+ menu ideas')
                     : tWithVars('hostingHost.cardVotedPill', '{{voted}}/{{voters}} voted', {
                         voted: plan.votedCount,
                         voters: plan.voterCount,

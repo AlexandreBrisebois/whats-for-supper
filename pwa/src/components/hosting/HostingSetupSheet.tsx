@@ -13,7 +13,11 @@ import {
   HostingPastGuestsSheet,
   type SelectedPastGuest,
 } from '@/components/hosting/HostingPastGuestsSheet';
+import { formatMealDishLine } from '@/components/recipes/addOrReplace';
 import { RecipeThumb } from '@/components/recipes/RecipeThumb';
+import { removeRecipeFromDay } from '@/lib/api/planner';
+import { nonCookingLabel } from '@/lib/planner/nonCooking';
+import { resolveOccupiedSlot, type PlannerSlot } from '@/lib/planner/slotAssignment';
 import {
   addHostingParticipant,
   createHostingOccasion,
@@ -63,6 +67,7 @@ export interface HostingSetupSheetProps {
   isOpen: boolean;
   occasionId?: string | null;
   supperDate?: string | null;
+  displacedSlot?: PlannerSlot | null;
   weekOffset: number;
   referenceWeekStartDate?: string | null;
   onClose: () => void;
@@ -91,6 +96,7 @@ export function HostingSetupSheet({
   isOpen,
   occasionId,
   supperDate,
+  displacedSlot = null,
   weekOffset,
   referenceWeekStartDate,
   onClose,
@@ -123,9 +129,28 @@ export function HostingSetupSheet({
   const [dishError, setDishError] = useState<string | null>(null);
   const [pendingRemoveDishId, setPendingRemoveDishId] = useState<string | null>(null);
   const [pastGuestsOpen, setPastGuestsOpen] = useState(false);
+  const [expandedDietaryKeys, setExpandedDietaryKeys] = useState<Record<string, boolean>>({});
+  const [displacedAction, setDisplacedAction] = useState<'tomorrow' | 'next_week' | 'drop' | null>(
+    null
+  );
+  const displacedClearedRef = useRef<boolean>(false);
+  const focusDietaryTestIdRef = useRef<string | null>(null);
 
   const createMutationIdRef = useRef<string>(newHostingMutationId());
   const savedTitleRef = useRef<string>('');
+
+  useEffect(() => {
+    const testId = focusDietaryTestIdRef.current;
+    if (!testId) return;
+    focusDietaryTestIdRef.current = null;
+    const input = document.querySelector<HTMLInputElement>(`[data-testid="${testId}"]`);
+    input?.focus();
+  }, [expandedDietaryKeys]);
+
+  const expandDietaryField = (key: string, testId: string) => {
+    focusDietaryTestIdRef.current = testId;
+    setExpandedDietaryKeys((prev) => ({ ...prev, [key]: true }));
+  };
 
   const applyOverview = (overview: HostingOverviewDto, resetDrafts = false) => {
     setExistingOverview(overview);
@@ -138,6 +163,7 @@ export function HostingSetupSheet({
       setSaveError(null);
       setDishError(null);
       setPendingRemoveDishId(null);
+      setExpandedDietaryKeys({});
     }
 
     const participants = overview.participants ?? [];
@@ -214,6 +240,7 @@ export function HostingSetupSheet({
     } else {
       createMutationIdRef.current = newHostingMutationId();
       savedTitleRef.current = '';
+      displacedClearedRef.current = false;
       void getHostingSetupDefaults()
         .then((defaults) => {
           if (!active) return;
@@ -245,6 +272,8 @@ export function HostingSetupSheet({
           setSaveError(null);
           setDishError(null);
           setPendingRemoveDishId(null);
+          setExpandedDietaryKeys({});
+          setDisplacedAction(null);
           setGuests([]);
           setMembers(rows.filter((m) => Boolean(m.familyMemberId)));
           setSettledState({ key, loadError: null });
@@ -255,6 +284,7 @@ export function HostingSetupSheet({
           if (fallbackMembers.length > 0) {
             setExistingOverview(null);
             setTitleInput('');
+            setDisplacedAction(null);
             setGuests([]);
             setMembers(
               fallbackMembers.map((m) => ({
@@ -671,6 +701,31 @@ export function HostingSetupSheet({
 
     setSavingAction(action);
     try {
+      const displacedPlan = displacedSlot?.plan ?? null;
+      const hasDisplacedMeal = displacedPlan?.kind === 'meal';
+      const hasDisplacedNonCooking =
+        displacedPlan?.kind === 'notCooking' || displacedPlan?.kind === 'mystery';
+      const effectiveDisplacedAction = hasDisplacedNonCooking ? 'drop' : displacedAction;
+
+      if (
+        displacedSlot &&
+        (hasDisplacedMeal || hasDisplacedNonCooking) &&
+        !displacedClearedRef.current
+      ) {
+        if (!effectiveDisplacedAction) {
+          setSaveError(t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.'));
+          return null;
+        }
+        if (hasDisplacedMeal) {
+          await resolveOccupiedSlot(displacedSlot, effectiveDisplacedAction);
+        } else if (displacedSlot.removalToken) {
+          await resolveOccupiedSlot(displacedSlot, 'drop');
+        } else {
+          await removeRecipeFromDay(displacedSlot.date);
+        }
+        displacedClearedRef.current = true;
+      }
+
       const excludedIds = members.filter((m) => !m.included).map((m) => m.familyMemberId);
       const memberDietary = members
         .filter((m) => m.included && normalizeDietaryRestrictions(m.dietaryRestrictions) !== null)
@@ -691,8 +746,11 @@ export function HostingSetupSheet({
       });
       await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
       return created;
-    } catch {
-      setSaveError(t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.'));
+    } catch (error) {
+      setSaveError(
+        (error instanceof Error && error.message) ||
+          t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.')
+      );
       return null;
     } finally {
       setSavingAction(null);
@@ -721,6 +779,11 @@ export function HostingSetupSheet({
   };
 
   const pending = Boolean(savingAction) || mutating;
+  const displacedPlan = !occasionId ? (displacedSlot?.plan ?? null) : null;
+  const isDisplacedMeal = displacedPlan?.kind === 'meal';
+  const isDisplacedNonCooking =
+    displacedPlan?.kind === 'notCooking' || displacedPlan?.kind === 'mystery';
+  const missingDisplacedChoice = isDisplacedMeal && displacedAction === null;
   const showFooter = !loading && !loadError;
 
   return (
@@ -750,7 +813,7 @@ export function HostingSetupSheet({
               <button
                 type="button"
                 onClick={() => void handleSave()}
-                disabled={pending}
+                disabled={pending || missingDisplacedChoice}
                 data-testid="hosting-setup-save"
                 className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-hearth-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
               >
@@ -781,6 +844,95 @@ export function HostingSetupSheet({
           </div>
         ) : (
           <div className="space-y-4">
+            {(isDisplacedMeal || isDisplacedNonCooking) && displacedPlan && (
+              <div
+                data-testid="hosting-setup-displaced"
+                className="space-y-2.5 rounded-2xl border border-sunlight-line bg-ochre-50/70 p-3.5"
+              >
+                {isDisplacedMeal ? (
+                  <>
+                    <p className="text-xs font-semibold text-ink-body">
+                      {tWithVars(
+                        'hostingHost.findNewDateDisplacedPrompt',
+                        '{{date}} has {{supper}}. What should happen to it?',
+                        {
+                          date: dateLabel,
+                          supper:
+                            formatMealDishLine(displacedPlan) ||
+                            t('recipes.emptySupper', 'No supper planned'),
+                        }
+                      )}
+                    </p>
+                    <div className="grid grid-cols-1 gap-2">
+                      {(
+                        [
+                          {
+                            id: 'tomorrow',
+                            label: t(
+                              'hostingHost.findNewDateDisplacedTomorrow',
+                              'Move existing supper to tomorrow'
+                            ),
+                          },
+                          {
+                            id: 'next_week',
+                            label: t(
+                              'hostingHost.findNewDateDisplacedNextWeek',
+                              'Save for next week'
+                            ),
+                          },
+                          {
+                            id: 'drop',
+                            label: t('hostingHost.findNewDateDisplacedDrop', 'Clear that supper'),
+                          },
+                        ] as const
+                      ).map((choice) => {
+                        const selected = displacedAction === choice.id;
+                        return (
+                          <button
+                            key={choice.id}
+                            type="button"
+                            disabled={pending}
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setDisplacedAction(choice.id);
+                              if (saveError) setSaveError(null);
+                            }}
+                            data-testid={`hosting-setup-displaced-${choice.id}`}
+                            className={cn(
+                              'flex min-h-12 w-full items-center justify-between rounded-xl border px-3.5 py-2 text-left text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body',
+                              selected
+                                ? 'border-garden-fill bg-sage-50 text-garden-ink'
+                                : 'border-chrome-line bg-white text-ink-body hover:bg-charcoal-50'
+                            )}
+                          >
+                            <span>{choice.label}</span>
+                            {selected && <Check size={15} aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-xs font-semibold text-ink-body">
+                    {displacedPlan.kind === 'mystery'
+                      ? tWithVars(
+                          'hostingHost.findNewDateMysteryNotice',
+                          '{{date}} is a mystery night — moving here will replace it.',
+                          { date: dateLabel }
+                        )
+                      : tWithVars(
+                          'hostingHost.findNewDateNoCookNotice',
+                          '{{date}} is marked {{plan}} — moving here will replace it.',
+                          {
+                            date: dateLabel,
+                            plan: nonCookingLabel(displacedPlan),
+                          }
+                        )}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div>
               <label htmlFor={nameInputId} className="block text-xs font-bold text-ink-body">
                 {t('hostingHost.nameLabel', 'Name')}
@@ -817,7 +969,7 @@ export function HostingSetupSheet({
 
             <div>
               <h3 className="text-xs font-bold text-ink-body">
-                {tWithVars('hostingHost.dishesHeading', 'Dishes ({{count}})', {
+                {tWithVars('hostingHost.dishesHeading', 'Menu ideas ({{count}})', {
                   count: shortlist.length,
                 })}
               </h3>
@@ -916,7 +1068,7 @@ export function HostingSetupSheet({
                   <button
                     type="button"
                     onClick={() => void handleAddDish()}
-                    disabled={Boolean(savingAction) || mutating}
+                    disabled={Boolean(savingAction) || mutating || missingDisplacedChoice}
                     data-testid="hosting-setup-add-dish"
                     className="flex min-h-12 w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink-body disabled:opacity-50"
                   >
@@ -924,7 +1076,7 @@ export function HostingSetupSheet({
                       <Plus size={18} aria-hidden="true" />
                     </span>
                     <span className="text-sm font-bold text-hearth-ink">
-                      {t('hostingHost.addDish', 'Add a dish')}
+                      {t('hostingHost.addDish', 'Add a menu idea')}
                     </span>
                   </button>
                 )}
@@ -975,55 +1127,88 @@ export function HostingSetupSheet({
                           {member.displayName}
                         </span>
                       </button>
-                      {member.included && (
-                        <div
-                          className="mt-1.5 pb-1 pl-9"
-                          onBlur={() => {
-                            if (occasionId) {
-                              void commitParticipantDietary(
-                                member.participantId,
-                                member.dietaryRestrictions,
-                                member.savedDietaryRestrictions,
-                                'member',
-                                member.familyMemberId
-                              ).catch(() => {});
-                            }
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' && occasionId) {
-                              event.preventDefault();
-                              void commitParticipantDietary(
-                                member.participantId,
-                                member.dietaryRestrictions,
-                                member.savedDietaryRestrictions,
-                                'member',
-                                member.familyMemberId
-                              ).catch(() => {});
-                            }
-                          }}
-                        >
-                          <HostingDietaryRestrictionsField
-                            value={member.dietaryRestrictions}
-                            onChange={(next) =>
-                              handleMemberDietaryChange(member.familyMemberId, next)
-                            }
-                            label={t('hostingHost.dietaryLabel', 'Dietary restrictions (optional)')}
-                            placeholder={t(
-                              'hostingHost.dietaryPlaceholder',
-                              'e.g. no peanuts, vegetarian'
-                            )}
-                            fromLabel={
-                              member.dietaryRestrictionsFrom
-                                ? tWithVars('hostingHost.fromHosting', 'From {{title}}', {
-                                    title: member.dietaryRestrictionsFrom,
-                                  })
-                                : null
-                            }
-                            error={member.dietaryError}
-                            testId={`hosting-dietary-member-${member.familyMemberId}`}
-                          />
-                        </div>
-                      )}
+                      {member.included &&
+                        (() => {
+                          const dietaryKey = `member:${member.familyMemberId}`;
+                          const dietaryTestId = `hosting-dietary-member-${member.familyMemberId}`;
+                          const showDietaryInput =
+                            Boolean(expandedDietaryKeys[dietaryKey]) ||
+                            member.dietaryRestrictions.length > 0 ||
+                            Boolean(member.dietaryError);
+                          if (!showDietaryInput) {
+                            return (
+                              <div className="pl-9">
+                                <button
+                                  type="button"
+                                  disabled={mutating || Boolean(savingAction)}
+                                  onClick={() => expandDietaryField(dietaryKey, dietaryTestId)}
+                                  aria-label={tWithVars(
+                                    'hostingHost.addDietaryNoteAria',
+                                    'Add dietary note for {{name}}',
+                                    { name: member.displayName }
+                                  )}
+                                  data-testid={`hosting-dietary-toggle-member-${member.familyMemberId}`}
+                                  className="inline-flex min-h-12 items-center gap-1.5 rounded-xl px-1 text-xs font-semibold text-ink-muted transition-colors hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
+                                >
+                                  <Plus size={14} aria-hidden="true" />
+                                  <span>{t('hostingHost.addDietaryNote', 'Dietary note')}</span>
+                                </button>
+                              </div>
+                            );
+                          }
+                          return (
+                            <div
+                              className="mt-1.5 pb-1 pl-9"
+                              onBlur={() => {
+                                if (occasionId) {
+                                  void commitParticipantDietary(
+                                    member.participantId,
+                                    member.dietaryRestrictions,
+                                    member.savedDietaryRestrictions,
+                                    'member',
+                                    member.familyMemberId
+                                  ).catch(() => {});
+                                }
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter' && occasionId) {
+                                  event.preventDefault();
+                                  void commitParticipantDietary(
+                                    member.participantId,
+                                    member.dietaryRestrictions,
+                                    member.savedDietaryRestrictions,
+                                    'member',
+                                    member.familyMemberId
+                                  ).catch(() => {});
+                                }
+                              }}
+                            >
+                              <HostingDietaryRestrictionsField
+                                value={member.dietaryRestrictions}
+                                onChange={(next) =>
+                                  handleMemberDietaryChange(member.familyMemberId, next)
+                                }
+                                label={t(
+                                  'hostingHost.dietaryLabel',
+                                  'Dietary restrictions (optional)'
+                                )}
+                                placeholder={t(
+                                  'hostingHost.dietaryPlaceholder',
+                                  'e.g. no peanuts, vegetarian'
+                                )}
+                                fromLabel={
+                                  member.dietaryRestrictionsFrom
+                                    ? tWithVars('hostingHost.fromHosting', 'From {{title}}', {
+                                        title: member.dietaryRestrictionsFrom,
+                                      })
+                                    : null
+                                }
+                                error={member.dietaryError}
+                                testId={dietaryTestId}
+                              />
+                            </div>
+                          );
+                        })()}
                     </div>
                   ))}
                 </div>
@@ -1120,50 +1305,85 @@ export function HostingSetupSheet({
                           <Trash2 size={18} aria-hidden="true" />
                         </button>
                       </div>
-                      <div
-                        onBlur={() => {
-                          if (occasionId) {
-                            void commitParticipantDietary(
-                              guest.participantId,
-                              guest.dietaryRestrictions,
-                              guest.savedDietaryRestrictions,
-                              'guest',
-                              guest.localId
-                            ).catch(() => {});
-                          }
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' && occasionId) {
-                            event.preventDefault();
-                            void commitParticipantDietary(
-                              guest.participantId,
-                              guest.dietaryRestrictions,
-                              guest.savedDietaryRestrictions,
-                              'guest',
-                              guest.localId
-                            ).catch(() => {});
-                          }
-                        }}
-                      >
-                        <HostingDietaryRestrictionsField
-                          value={guest.dietaryRestrictions}
-                          onChange={(next) => handleGuestDietaryChange(guest.localId, next)}
-                          label={t('hostingHost.dietaryLabel', 'Dietary restrictions (optional)')}
-                          placeholder={t(
-                            'hostingHost.dietaryPlaceholder',
-                            'e.g. no peanuts, vegetarian'
-                          )}
-                          fromLabel={
-                            guest.dietaryRestrictionsFrom
-                              ? tWithVars('hostingHost.fromHosting', 'From {{title}}', {
-                                  title: guest.dietaryRestrictionsFrom,
-                                })
-                              : null
-                          }
-                          error={guest.dietaryError}
-                          testId={`hosting-dietary-guest-${guest.participantId ?? guest.localId}`}
-                        />
-                      </div>
+                      {(() => {
+                        const guestKeyId = guest.participantId ?? guest.localId;
+                        const dietaryKey = `guest:${guest.localId}`;
+                        const dietaryTestId = `hosting-dietary-guest-${guestKeyId}`;
+                        const showDietaryInput =
+                          Boolean(expandedDietaryKeys[dietaryKey]) ||
+                          guest.dietaryRestrictions.length > 0 ||
+                          Boolean(guest.dietaryError);
+                        if (!showDietaryInput) {
+                          return (
+                            <div>
+                              <button
+                                type="button"
+                                disabled={mutating || Boolean(savingAction)}
+                                onClick={() => expandDietaryField(dietaryKey, dietaryTestId)}
+                                aria-label={tWithVars(
+                                  'hostingHost.addDietaryNoteAria',
+                                  'Add dietary note for {{name}}',
+                                  { name: guest.name }
+                                )}
+                                data-testid={`hosting-dietary-toggle-guest-${guestKeyId}`}
+                                className="inline-flex min-h-12 items-center gap-1.5 rounded-xl px-1 text-xs font-semibold text-ink-muted transition-colors hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
+                              >
+                                <Plus size={14} aria-hidden="true" />
+                                <span>{t('hostingHost.addDietaryNote', 'Dietary note')}</span>
+                              </button>
+                            </div>
+                          );
+                        }
+                        return (
+                          <div
+                            onBlur={() => {
+                              if (occasionId) {
+                                void commitParticipantDietary(
+                                  guest.participantId,
+                                  guest.dietaryRestrictions,
+                                  guest.savedDietaryRestrictions,
+                                  'guest',
+                                  guest.localId
+                                ).catch(() => {});
+                              }
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' && occasionId) {
+                                event.preventDefault();
+                                void commitParticipantDietary(
+                                  guest.participantId,
+                                  guest.dietaryRestrictions,
+                                  guest.savedDietaryRestrictions,
+                                  'guest',
+                                  guest.localId
+                                ).catch(() => {});
+                              }
+                            }}
+                          >
+                            <HostingDietaryRestrictionsField
+                              value={guest.dietaryRestrictions}
+                              onChange={(next) => handleGuestDietaryChange(guest.localId, next)}
+                              label={t(
+                                'hostingHost.dietaryLabel',
+                                'Dietary restrictions (optional)'
+                              )}
+                              placeholder={t(
+                                'hostingHost.dietaryPlaceholder',
+                                'e.g. no peanuts, vegetarian'
+                              )}
+                              fromLabel={
+                                guest.dietaryRestrictionsFrom
+                                  ? tWithVars('hostingHost.fromHosting', 'From {{title}}', {
+                                      title: guest.dietaryRestrictionsFrom,
+                                    })
+                                  : null
+                              }
+                              error={guest.dietaryError}
+                              testId={dietaryTestId}
+                            />
+                          </div>
+                        );
+                      })()}
                     </li>
                   ))}
                 </ul>

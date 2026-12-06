@@ -396,8 +396,9 @@ describe('Tonight captured dated ingredients', () => {
       )
     ).toBe(true);
 
-    // Secondary dish has its own View ingredients toggle that doesn't trigger onCookMode
+    // Secondary dish has its own View ingredients toggle (>= 48x48 target) that doesn't trigger onCookMode
     const sideToggle = screen.getByTestId('tonight-dish-ingredients-toggle-side-1');
+    expect(sideToggle.className).toContain('min-h-12');
     expect(sideToggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(sideToggle);
 

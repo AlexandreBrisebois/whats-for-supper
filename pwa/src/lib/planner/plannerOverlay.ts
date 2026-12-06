@@ -7,7 +7,12 @@ import type { SupperDish } from './supperPlan';
 
 export type HostingOverlayState =
   | { kind: 'none' }
-  | { kind: 'setup'; supperDate: string | null; occasionId: string | null }
+  | {
+      kind: 'setup';
+      supperDate: string | null;
+      occasionId: string | null;
+      displacedSlot?: PlannerSlot | null;
+    }
   | {
       kind: 'overview';
       occasionId: string;

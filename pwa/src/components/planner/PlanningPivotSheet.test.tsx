@@ -399,7 +399,7 @@ describe('PlanningPivotSheet', () => {
     );
   });
 
-  it("hides We're hosting when hasRecipe or isNonCooking is true or onHosting is omitted", () => {
+  it("shows We're hosting whenever onHosting is provided (including occupied days) and hides it when omitted", () => {
     const { rerender } = render(
       <PlanningPivotSheet
         isOpen
@@ -412,7 +412,7 @@ describe('PlanningPivotSheet', () => {
         onNoCooking={vi.fn()}
       />
     );
-    expect(screen.queryByTestId('pivot-hosting')).toBeNull();
+    expect(screen.getByTestId('pivot-hosting')).toBeInTheDocument();
 
     rerender(
       <PlanningPivotSheet
@@ -427,7 +427,7 @@ describe('PlanningPivotSheet', () => {
         onNoCooking={vi.fn()}
       />
     );
-    expect(screen.queryByTestId('pivot-hosting')).toBeNull();
+    expect(screen.getByTestId('pivot-hosting')).toBeInTheDocument();
 
     rerender(
       <PlanningPivotSheet

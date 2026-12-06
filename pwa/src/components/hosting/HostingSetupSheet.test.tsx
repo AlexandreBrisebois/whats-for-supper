@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   weekSync: vi.fn().mockResolvedValue(undefined),
   weekInit: vi.fn().mockResolvedValue(undefined),
+  resolveOccupiedSlot: vi.fn().mockResolvedValue(undefined),
+  removeRecipeFromDay: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -54,6 +56,22 @@ vi.mock('@/store/weekStore', () => ({
     }),
   },
 }));
+
+vi.mock('@/lib/planner/slotAssignment', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/planner/slotAssignment')>();
+  return {
+    ...actual,
+    resolveOccupiedSlot: mocks.resolveOccupiedSlot,
+  };
+});
+
+vi.mock('@/lib/api/planner', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/planner')>();
+  return {
+    ...actual,
+    removeRecipeFromDay: mocks.removeRecipeFromDay,
+  };
+});
 
 import { setLocale } from '@/locales';
 import { HostingSetupSheet } from './HostingSetupSheet';
@@ -300,7 +318,7 @@ describe('HostingSetupSheet', () => {
       expect(screen.getByDisplayValue("Grandma's Birthday")).toBeInTheDocument();
     });
     expect(screen.getByText('Homemade Lasagna')).toBeInTheDocument();
-    expect(screen.getByText('Dishes (1)')).toBeInTheDocument();
+    expect(screen.getByText('Menu ideas (1)')).toBeInTheDocument();
     expect(screen.getByText('Grandma')).toBeInTheDocument();
   });
 
@@ -339,12 +357,18 @@ describe('HostingSetupSheet', () => {
       'From Christmas Eve'
     );
 
+    // Empty member dietary input is collapsed behind an inline trigger until tapped
+    expect(screen.queryByTestId('hosting-dietary-member-fam-1')).toBeNull();
+    fireEvent.click(screen.getByTestId('hosting-dietary-toggle-member-fam-1'));
     const alexField = screen.getByTestId('hosting-dietary-member-fam-1');
     fireEvent.change(alexField, { target: { value: 'vegetarian' } });
 
     fireEvent.change(screen.getByPlaceholderText('Guest name'), { target: { value: 'Grandma' } });
     fireEvent.click(screen.getByRole('button', { name: /^Add$/i }));
 
+    // Newly added guest dietary input is collapsed until tapped
+    expect(screen.queryByTestId(/^hosting-dietary-guest-/)).toBeNull();
+    fireEvent.click(screen.getByTestId(/^hosting-dietary-toggle-guest-/));
     const grandmaDietary = screen.getByTestId(/^hosting-dietary-guest-/);
     fireEvent.change(grandmaDietary, { target: { value: 'no peanuts' } });
 
@@ -720,7 +744,9 @@ describe('HostingSetupSheet', () => {
 
     await waitFor(() => expect(screen.getByDisplayValue("Grandma's Birthday")).toBeInTheDocument());
 
-    // Rejects >200 dietary characters
+    // Rejects >200 dietary characters (after expanding empty dietary note trigger)
+    expect(screen.queryByTestId('hosting-dietary-member-fam-1')).toBeNull();
+    fireEvent.click(screen.getByTestId('hosting-dietary-toggle-member-fam-1'));
     const memberDietary = screen.getByTestId('hosting-dietary-member-fam-1');
     fireEvent.change(memberDietary, { target: { value: 'x'.repeat(201) } });
     expect(screen.getByText('Keep dietary restrictions under 200 characters')).toBeInTheDocument();
@@ -878,5 +904,69 @@ describe('HostingSetupSheet', () => {
     expect(header.lastElementChild?.lastElementChild).toBe(closeBtn);
     fireEvent.click(closeBtn);
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('requires a displaced-meal disposition on an occupied meal day and resolves it before creating the hosting occasion', async () => {
+    const onSaved = vi.fn();
+    mocks.createHostingOccasion.mockResolvedValue({
+      id: 'occ-displaced',
+      status: 'open',
+      version: 1,
+      title: "We're hosting",
+      supperDate: '2026-12-19',
+      canShare: false,
+      shortlist: [],
+      tally: [],
+      myVotes: {},
+      participants: [],
+      headcount: 2,
+      portions: 2,
+    });
+
+    const displacedSlot = {
+      weekOffset: 0,
+      dayIndex: 5,
+      date: '2026-12-19',
+      referenceWeekStartDate: '2026-12-14',
+      removalToken: 'tok-meal',
+      recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' },
+      plan: {
+        kind: 'meal' as const,
+        dishes: [
+          { role: 'main' as const, recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' } },
+        ],
+      },
+    };
+
+    render(
+      <HostingSetupSheet
+        isOpen
+        supperDate="2026-12-19"
+        weekOffset={0}
+        referenceWeekStartDate="2026-12-14"
+        displacedSlot={displacedSlot}
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />
+    );
+
+    await waitFor(() => expect(mocks.getHostingSetupDefaults).toHaveBeenCalled());
+
+    expect(screen.getByTestId('hosting-setup-displaced')).toHaveTextContent(/Homemade Lasagna/);
+    expect(screen.getByTestId('hosting-setup-save')).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('hosting-setup-displaced-next_week'));
+    expect(screen.getByTestId('hosting-setup-save')).toBeEnabled();
+
+    fireEvent.click(screen.getByTestId('hosting-setup-save'));
+
+    await waitFor(() => {
+      expect(mocks.resolveOccupiedSlot).toHaveBeenCalledWith(displacedSlot, 'next_week');
+      expect(mocks.createHostingOccasion).toHaveBeenCalled();
+    });
+    expect(mocks.resolveOccupiedSlot.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.createHostingOccasion.mock.invocationCallOrder[0]!
+    );
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'occ-displaced' }));
   });
 });

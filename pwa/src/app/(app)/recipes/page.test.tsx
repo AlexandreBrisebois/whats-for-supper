@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
   const saveSetting = vi.fn();
   const assignRecipeToDay = vi.fn();
   const upsertSupperDish = vi.fn();
+  const addHostingCandidate = vi.fn();
   const getSchedule = vi.fn();
   const getFillTheGap = vi.fn();
   const getTrashItems = vi.fn();
@@ -49,6 +50,7 @@ const mocks = vi.hoisted(() => {
     saveSetting,
     assignRecipeToDay,
     upsertSupperDish,
+    addHostingCandidate,
     getSchedule,
     getFillTheGap,
     getTrashItems,
@@ -87,6 +89,14 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
   useSearchParams: () => mocks.getSearchParams(),
 }));
+
+vi.mock('@/lib/api/hosting', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/hosting')>();
+  return {
+    ...actual,
+    addHostingCandidate: mocks.addHostingCandidate,
+  };
+});
 
 vi.mock('next/image', () => ({
   default: ({ src, alt, ...props }: React.ImgHTMLAttributes<HTMLImageElement>) => (
@@ -3007,7 +3017,8 @@ describe('RecipesPage', () => {
       );
     });
 
-    it('navigates to Planner Hosting Overview when selecting an Open hosting day in PlanningDayChooser', async () => {
+    it('adds the selected recipe to an Open hosting occasion vote when selecting it in PlanningDayChooser', async () => {
+      mocks.addHostingCandidate.mockResolvedValue({ id: 'host-open-1', version: 2 });
       const base = await mocks.getSchedule();
       mocks.getSchedule.mockResolvedValue({
         ...base,
@@ -3037,9 +3048,16 @@ describe('RecipesPage', () => {
 
       fireEvent.click(await screen.findByTestId('action-change-day'));
       const openHostingDay = await screen.findByTestId('planning-day-3');
-      expect(openHostingDay).toHaveTextContent('Manage occasion');
+      expect(openHostingDay).toHaveTextContent("Add to Grandma's Birthday's vote");
       fireEvent.click(openHostingDay);
 
+      await waitFor(() =>
+        expect(mocks.addHostingCandidate).toHaveBeenCalledWith(
+          'host-open-1',
+          '11111111-1111-1111-1111-111111111111',
+          expect.any(String)
+        )
+      );
       await waitFor(() =>
         expect(mocks.push).toHaveBeenCalledWith(
           '/planner?weekOffset=0&referenceWeekStartDate=2026-05-04&hostingOccasion=host-open-1&hostingSheet=overview'

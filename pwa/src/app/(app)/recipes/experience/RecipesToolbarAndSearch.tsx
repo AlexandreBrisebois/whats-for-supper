@@ -88,7 +88,7 @@ export function RecipesToolbarAndSearch({
         >
           <p className="min-w-0 flex-1 py-1 font-heading text-sm font-bold text-sunlight-ink">
             {hostingBanner.status === 'locked'
-              ? tWithVars('hostingHost.dishesLocked', 'The dishes for {{title}} are locked.', {
+              ? tWithVars('hostingHost.dishesLocked', 'Menu ideas for {{title}} are locked.', {
                   title: hostingBanner.title,
                 })
               : hostingBanner.status === 'notFound'

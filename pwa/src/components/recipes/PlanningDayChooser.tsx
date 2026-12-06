@@ -291,6 +291,13 @@ export function PlanningDayChooser({
                     {t('recipes.openVoteInPlannerCue', 'Open vote in Planner')}
                     <ChevronRight size={14} aria-hidden="true" />
                   </span>
+                ) : isHostingOpen && !isPast && Boolean(selectedRecipeId) ? (
+                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-hearth-ink">
+                    {tWithVars('hostingHost.chooserAddToVote', "Add to {{title}}'s vote", {
+                      title: displayHostingTitle(plan.title),
+                    })}
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </span>
                 ) : isHostingOpen ? (
                   <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-ink-muted">
                     {t('hostingHost.chooserManageOccasion', 'Manage occasion')}

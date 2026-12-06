@@ -110,7 +110,7 @@ describe('HostingOverviewSheet', () => {
       expect(screen.getByText('At the table (3)')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('Add at least 2 dishes to share invites')).toBeInTheDocument();
+    expect(screen.getByText('Add at least 2 menu ideas to share invites')).toBeInTheDocument();
     expect(screen.getByTestId('hosting-invite-button-p-fam')).toBeDisabled();
     expect(screen.getByTestId('hosting-invite-button-p-guest-1')).toBeDisabled();
     expect(screen.getByTestId('hosting-invite-button-p-guest-2')).toBeDisabled();
@@ -153,7 +153,7 @@ describe('HostingOverviewSheet', () => {
       expect(screen.getByTestId('hosting-invite-button-p-fam')).toBeEnabled();
     });
 
-    expect(screen.queryByText('Add at least 2 dishes to share invites')).toBeNull();
+    expect(screen.queryByText('Add at least 2 menu ideas to share invites')).toBeNull();
     const famBtn = screen.getByTestId('hosting-invite-button-p-fam');
     const guestBtn = screen.getByTestId('hosting-invite-button-p-guest-1');
     const plusOneBtn = screen.getByTestId('hosting-invite-button-p-guest-2');

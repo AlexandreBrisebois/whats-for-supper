@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   getHostingOverview: vi.fn(),
   changeHostingDish: vi.fn(),
+  addHostingCandidate: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -31,6 +32,7 @@ vi.mock('@/lib/api/hosting', async (importOriginal) => {
     getHostingSetupDefaults: vi.fn().mockResolvedValue({ members: [] }),
     getHostingOverview: mocks.getHostingOverview,
     changeHostingDish: mocks.changeHostingDish,
+    addHostingCandidate: mocks.addHostingCandidate,
   };
 });
 
@@ -112,7 +114,7 @@ describe('PlannerOverlays hosting seam', () => {
     expect(screen.getByTestId('hosting-setup-sheet')).toBeInTheDocument();
   });
 
-  it("never offers We're hosting on past dates or dates with hosting/meal/notCooking plans", () => {
+  it("never offers We're hosting on past dates, existing hosting dates, or prepared/voting days", () => {
     const { unmount } = renderOverlays({
       date: '2026-12-15',
       plan: { kind: 'empty' },
@@ -136,11 +138,42 @@ describe('PlannerOverlays hosting seam', () => {
     expect(screen.queryByTestId('pivot-hosting')).toBeNull();
     unmountHosting();
 
-    renderOverlays({
+    const { unmount: unmountPrepared } = renderOverlays({
       date: '2026-12-19',
-      plan: { kind: 'notCooking', notCooking: { kind: 'order_in' } },
+      status: 2,
+      plan: {
+        kind: 'meal',
+        dishes: [{ role: 'main', recipe: { id: 'r-1', name: 'Lasagna', image: '' } }],
+      },
     });
     expect(screen.queryByTestId('pivot-hosting')).toBeNull();
+    unmountPrepared();
+
+    renderOverlays({
+      date: '2026-12-19',
+      status: 4,
+      plan: { kind: 'empty' },
+    });
+    expect(screen.queryByTestId('pivot-hosting')).toBeNull();
+  });
+
+  it("offers We're hosting on unprepared occupied future days and opens HostingSetupSheet with displaced meal prompt", async () => {
+    const { closeOverlay } = renderOverlays({
+      date: '2026-12-19',
+      removalToken: 'tok-1',
+      plan: {
+        kind: 'meal',
+        dishes: [{ role: 'main', recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' } }],
+      },
+    });
+
+    const hostingBtn = screen.getByTestId('pivot-hosting');
+    fireEvent.click(hostingBtn);
+    expect(closeOverlay).toHaveBeenCalled();
+    expect(await screen.findByTestId('hosting-setup-sheet')).toBeInTheDocument();
+    expect(await screen.findByTestId('hosting-setup-displaced')).toHaveTextContent(
+      /Homemade Lasagna/
+    );
   });
 
   it('reopens HostingSetupSheet or HostingOverviewSheet when returning from Recipes', () => {
@@ -366,6 +399,7 @@ describe('PlannerOverlays hosting seam', () => {
     );
 
     // Open hosting slot -> navigates to Planner Hosting Overview
+    mocks.addHostingCandidate.mockResolvedValue({ id: 'occ-open', version: 2 });
     await result.current.handleChooseDaySelect(
       {
         weekOffset: 1,
@@ -387,6 +421,7 @@ describe('PlannerOverlays hosting seam', () => {
       },
       { id: 'r-new', name: 'Tiramisu', image: '' }
     );
+    expect(mocks.addHostingCandidate).toHaveBeenCalledWith('occ-open', 'r-new', expect.any(String));
     expect(closeIfCurrent).toHaveBeenCalled();
     expect(mocks.push).toHaveBeenCalledWith(
       '/planner?weekOffset=1&referenceWeekStartDate=2026-12-14&hostingOccasion=occ-open&hostingSheet=overview'

@@ -428,7 +428,7 @@ export function HostingOverviewSheet({
 
             <div>
               <h4 className="font-heading text-sm font-extrabold text-ink-body">
-                {t('hostingHost.dishesSection', 'Dishes')}
+                {t('hostingHost.dishesSection', 'Menu ideas')}
               </h4>
               <div className="mt-2 space-y-2">
                 {orderedDishes.map((dish) => {
@@ -494,7 +494,10 @@ export function HostingOverviewSheet({
                     data-testid="hosting-share-gate-hint"
                     className="text-xs font-semibold text-hearth-ink"
                   >
-                    {t('hostingHost.needTwoDishesHint', 'Add at least 2 dishes to share invites')}
+                    {t(
+                      'hostingHost.needTwoDishesHint',
+                      'Add at least 2 menu ideas to share invites'
+                    )}
                   </p>
                 )}
 
@@ -511,7 +514,7 @@ export function HostingOverviewSheet({
                     )}
                   >
                     <Plus size={16} aria-hidden="true" />
-                    <span>{t('hostingHost.addDish', 'Add a dish')}</span>
+                    <span>{t('hostingHost.addDish', 'Add a menu idea')}</span>
                   </button>
                 )}
 

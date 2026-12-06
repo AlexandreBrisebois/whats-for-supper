@@ -3,8 +3,14 @@
 import React, { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BackgroundBlobs } from '@/components/ui/BackgroundBlobs';
-import { displayHostingTitle, formatHostingShortDate } from '@/lib/api/hosting';
+import {
+  addHostingCandidate,
+  displayHostingTitle,
+  formatHostingShortDate,
+  newHostingMutationId,
+} from '@/lib/api/hosting';
 import { t } from '@/locales';
+import { useUiStore } from '@/store/uiStore';
 import { RecipesListView } from './experience/RecipesListView';
 import { RecipesModalsSurface } from './experience/RecipesModalsSurface';
 import { RecipesStackView } from './experience/RecipesStackView';
@@ -233,9 +239,23 @@ function RecipesContent() {
           slotAssignment.setRecoveryDayChooser(null);
           planningTarget.setDetailRecipeId(recipeId);
         }}
-        onSelectRecoveryDay={(slot, recipeId) => {
+        onSelectRecoveryDay={async (slot, recipeId) => {
           const slotPlan = slot.plan ?? resolveDayPlan(slot);
           if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
+            if (!slot.isPast && recipeId) {
+              try {
+                await addHostingCandidate(slotPlan.occasionId, recipeId, newHostingMutationId());
+              } catch {
+                useUiStore.getState().addToast({
+                  type: 'error',
+                  message: t(
+                    'hostingHost.addCandidateFailed',
+                    'Could not add this dish. Try again.'
+                  ),
+                });
+                return;
+              }
+            }
             slotAssignment.setRecoveryDayChooser(null);
             slotAssignment.router.push(
               buildHostingPlannerReturnUrl({

@@ -89,7 +89,7 @@ export function TonightPivotCard({
               }
             >
               {needsDishes
-                ? t('hostingHost.cardNeedsDishes', 'Needs 2+ dishes')
+                ? t('hostingHost.cardNeedsDishes', 'Needs 2+ menu ideas')
                 : tWithVars(
                     'hostingHost.tonightVotingOpen',
                     'Voting open · {{voted}}/{{voters}} voted',
