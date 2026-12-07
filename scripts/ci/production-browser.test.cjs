@@ -20,25 +20,27 @@ function fixture(t) {
   const { suites } = require('./e2e-suites.cjs');
   for (const name of Object.values(suites).flat()) fs.writeFileSync(path.join(dir, 'pwa/e2e', `${name}.spec.ts`), '');
   const log = path.join(dir, 'calls.jsonl');
+  const startReady = path.join(dir, 'start-ready');
   // Command tests use task/npm/port doubles; actual build/start/browser acceptance
   // runs separately in an owned runtime with a free port 3000.
   const preload = path.join(dir, 'port-double.cjs');
   fs.writeFileSync(preload, `const {EventEmitter}=require('node:events');
+const fs=require('node:fs');
 const net=require('node:net');
 net.createServer=()=>{const server=new EventEmitter();
 server.listen=(_port,_host,ready)=>{queueMicrotask(()=>process.env.FIXTURE_OCCUPIED ? server.emit('error',Object.assign(new Error('occupied'),{code:'EADDRINUSE'})):ready());};
 server.close=done=>queueMicrotask(done);return server;};
-net.createConnection=()=>{const sock=new EventEmitter();sock.destroy=()=>{};queueMicrotask(()=>sock.emit('connect'));return sock;};`);
+net.createConnection=()=>{const sock=new EventEmitter();sock.destroy=()=>{};queueMicrotask(()=>{if(!process.env.START_READY||fs.existsSync(process.env.START_READY))sock.emit('connect');else sock.emit('error',Object.assign(new Error('ECONNREFUSED'),{code:'ECONNREFUSED'}));});return sock;};`);
   fs.writeFileSync(path.join(dir, 'bin/npm'), `#!${process.execPath}
 const fs = require('node:fs');
 if(process.argv.includes('--version')) { console.log('11.21.1'); process.exit(0); }
 fs.appendFileSync(process.env.CALL_LOG, JSON.stringify({args:process.argv.slice(2), CI:process.env.CI, BASE_URL:process.env.BASE_URL, suite:process.env.WFS_E2E_SUITE, api:process.env.NEXT_PUBLIC_API_BASE_URL})+'\\n');
-if(process.argv.includes('start')) { setInterval(()=>{}, 10000); return; }
+if(process.argv.includes('start')) { if(process.env.START_READY) fs.writeFileSync(process.env.START_READY, ''); setInterval(()=>{}, 10000); return; }
 if(process.argv.includes('build')) {fs.mkdirSync('.next',{recursive:true});fs.writeFileSync('.next/BUILD_ID','fixture-build');}
 if(process.argv.includes('test:e2e')) {fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/results.json',JSON.stringify({stats:{expected:1,unexpected:0,flaky:0,skipped:0}}));fs.writeFileSync('test-results/trace-fixture.txt','retained diagnostic');fs.mkdirSync('blob-report',{recursive:true});fs.writeFileSync('blob-report/report.zip','blob fixture');}
 process.exit(Number(process.env.CHILD_EXIT || 0));
 `, { mode: 0o755 });
-  const env = { ...process.env, PATH: `${dir}/bin:${process.env.PATH}`, CALL_LOG: log, NODE_OPTIONS: `--require=${preload}` };
+  const env = { ...process.env, PATH: `${dir}/bin:${process.env.PATH}`, CALL_LOG: log, START_READY: startReady, NODE_OPTIONS: `--require=${preload}` };
   for (const key of ['CI', 'BASE_URL', 'WFS_E2E_SUITE', 'WFS_PUSH_E2E_SUITES', 'WFS_PWA_PORT']) delete env[key];
   return { dir, env, calls: () => fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse) : [] };
 }
