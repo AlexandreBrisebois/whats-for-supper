@@ -11,6 +11,9 @@ import {
   readQuickVotesSettings,
   saveQuickVotesSettings,
 } from '@/lib/api/quick-votes';
+import { readSettingsStatusCache, writeSettingsStatusCache } from '@/lib/settingsStatusCache';
+
+const QUICK_VOTES_CACHE_KEY = 'quick-votes-settings';
 
 const AUTO_SAVE_DEBOUNCE_MS = 450;
 
@@ -22,10 +25,17 @@ function parseTargetText(text: string): number | null {
 }
 
 export function QuickVotesSettingsSection() {
-  const [saved, setSaved] = useState<QuickVotesSettings>(DEFAULT_QUICK_VOTES_SETTINGS);
-  const [enabled, setEnabled] = useState(false);
-  const [targetText, setTargetText] = useState(String(DEFAULT_QUICK_VOTES_TARGET_LIKES));
-  const [reading, setReading] = useState(true);
+  const [initialCache] = useState(() =>
+    readSettingsStatusCache<QuickVotesSettings>(QUICK_VOTES_CACHE_KEY)
+  );
+  const [saved, setSaved] = useState<QuickVotesSettings>(
+    initialCache ?? DEFAULT_QUICK_VOTES_SETTINGS
+  );
+  const [enabled, setEnabled] = useState(initialCache?.enabled ?? false);
+  const [targetText, setTargetText] = useState(
+    String(initialCache?.targetLikes ?? DEFAULT_QUICK_VOTES_TARGET_LIKES)
+  );
+  const [reading, setReading] = useState(!initialCache);
   const [saving, setSaving] = useState(false);
   const [errorMode, setErrorMode] = useState<'load' | 'save' | null>(null);
   const [failedSettings, setFailedSettings] = useState<QuickVotesSettings | null>(null);
@@ -54,6 +64,7 @@ export function QuickVotesSettingsSection() {
   }, []);
 
   const applyReadResult = useCallback((seq: number, result: QuickVotesSettings) => {
+    writeSettingsStatusCache(QUICK_VOTES_CACHE_KEY, result);
     if (!mountedRef.current || seq !== requestSeqRef.current) return;
     setSaved(result);
     setEnabled(result.enabled);
@@ -113,6 +124,7 @@ export function QuickVotesSettingsSection() {
       setFailedSettings(null);
       try {
         const persisted = await saveQuickVotesSettings(next);
+        writeSettingsStatusCache(QUICK_VOTES_CACHE_KEY, persisted);
         if (!mountedRef.current || seq !== requestSeqRef.current) return;
         setSaved(persisted);
         setEnabled(persisted.enabled);

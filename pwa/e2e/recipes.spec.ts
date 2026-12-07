@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { swipeCurrentStackCard } from './helpers/stack-swipe';
+import { waitForStableBox } from './helpers/animations';
 import { test, expect } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 import { expectDiscoveryGeometry } from './helpers/discovery-geometry';
@@ -842,7 +843,7 @@ test.describe('Recipes Search Page', () => {
     });
 
     await page.goto('/recipes?focus=search');
-    await expect(page.getByTestId('browse-all-loader')).not.toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('main').getByTestId('browse-all-loader')).not.toBeVisible();
 
     await page.getByTestId('mobile-filters-button').click();
     await page.getByTestId('mobile-filter-never-tried').click();
@@ -856,8 +857,8 @@ test.describe('Recipes Search Page', () => {
 
   test('RecipeDetailSheet omits Find Similar from reading body and gear menu', async ({ page }) => {
     await page.goto('/recipes?focus=search');
-    await expect(page.getByTestId('browse-all-loader')).not.toBeVisible({ timeout: 15_000 });
-    await page.getByTestId('recipe-search-input').fill('chicken');
+    await expect(page.getByRole('main').getByTestId('browse-all-loader')).not.toBeVisible();
+    await page.getByRole('main').getByTestId('recipe-search-input').fill('chicken');
     await page.getByTestId('recipe-search-input').press('Enter');
 
     await expect(page.getByTestId('stack-card-front')).toBeVisible();
@@ -1491,7 +1492,7 @@ for (const scenario of [
       await page.goto('/recipes');
       if (scenario.enlarged) await page.addStyleTag({ content: 'html { font-size: 32px; }' });
       await expect(page.getByTestId('stack-card-front')).toHaveCount(1, { timeout: 15_000 });
-      await page.waitForTimeout(700);
+      await waitForStableBox(page.getByTestId('stack-card-front'));
       await startStackFrames(page);
       for (let advance = 0; advance < 4; advance++) {
         const expectedName = names[advance];
@@ -1527,7 +1528,7 @@ for (const scenario of [
         await page.screenshot({ path: testInfo.outputPath(`advance-${advance + 1}-entry.png`) });
         await page.waitForTimeout(80);
         await page.screenshot({ path: testInfo.outputPath(`advance-${advance + 1}-mid.png`) });
-        await page.waitForTimeout(650);
+        await waitForStableBox(page.getByTestId('stack-card-front'));
         await page.screenshot({ path: testInfo.outputPath(`advance-${advance + 1}-settled.png`) });
       }
       const settledName = names[4];

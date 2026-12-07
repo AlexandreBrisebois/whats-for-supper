@@ -107,11 +107,12 @@ test.describe('PDF import', () => {
             value: 'hidden',
           });
           document.dispatchEvent(new Event('visibilitychange'));
-          await new Promise((resolve) => window.setTimeout(resolve, 50));
+          await new Promise<void>((resolve) => queueMicrotask(() => resolve()));
           Object.defineProperty(document, 'visibilityState', {
             configurable: true,
             value: 'visible',
           });
+          (window as unknown as { __pdfClaimSettled?: boolean }).__pdfClaimSettled = true;
           return {
             token,
             file: new File(['%PDF'], 'interrupted.pdf', { type: 'application/pdf' }),
@@ -125,8 +126,9 @@ test.describe('PDF import', () => {
       window.history.pushState(null, '', '/capture?share=interrupted');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    await expect(page.getByTestId('pdf-confirmation')).toHaveCount(0);
-    await page.waitForTimeout(100);
+    await page.waitForFunction(() =>
+      Boolean((window as unknown as { __pdfClaimSettled?: boolean }).__pdfClaimSettled)
+    );
     await expect(page.getByTestId('pdf-confirmation')).toHaveCount(0);
   });
 

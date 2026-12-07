@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { waitForAnimationsToSettle } from './helpers/animations';
 import {
   setupCommonRoutes,
   builders,
@@ -417,7 +418,7 @@ for (const locale of ['en', 'fr'] as const)
         }
         await expect(page.getByTestId('portions-save-continue')).toBeEnabled();
         // Let the shared Button finish its opacity/color transition before measuring contrast.
-        await page.waitForTimeout(500);
+        await waitForAnimationsToSettle(page.getByTestId('portions-departure'));
         await assertCookbookVisualA11y(page, {
           rootSelector: '[data-testid="portions-departure"]',
           contrastLevel: 'aa',

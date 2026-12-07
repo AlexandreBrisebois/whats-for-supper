@@ -10,9 +10,14 @@ import {
 } from '@/lib/api/captures';
 import { FailedCaptureRow } from '@/components/captures/FailedCaptureRow';
 import { t } from '@/locales';
+import { readSettingsStatusCache, writeSettingsStatusCache } from '@/lib/settingsStatusCache';
+
+const CAPTURE_FAILURES_CACHE_KEY = 'capture-failures';
 
 export function FailedCapturesSection() {
-  const [failures, setFailures] = useState<CaptureFailure[]>([]);
+  const [failures, setFailures] = useState<CaptureFailure[]>(
+    () => readSettingsStatusCache<CaptureFailure[]>(CAPTURE_FAILURES_CACHE_KEY) ?? []
+  );
   const [retryingIds, setRetryingIds] = useState<Set<string>>(new Set());
   const [clearingIds, setClearingIds] = useState<Set<string>>(new Set());
   const [confirmingClearId, setConfirmingClearId] = useState<string | null>(null);
@@ -20,7 +25,10 @@ export function FailedCapturesSection() {
 
   useEffect(() => {
     getCaptureFailures()
-      .then(setFailures)
+      .then((next) => {
+        writeSettingsStatusCache(CAPTURE_FAILURES_CACHE_KEY, next);
+        setFailures(next);
+      })
       .catch(() => {});
   }, []);
 
@@ -47,7 +55,11 @@ export function FailedCapturesSection() {
     setClearingIds((prev) => new Set(prev).add(id));
     try {
       await clearCaptureFailure(id);
-      setFailures((prev) => prev.filter((failure) => failure.id !== id));
+      setFailures((prev) => {
+        const next = prev.filter((failure) => failure.id !== id);
+        writeSettingsStatusCache(CAPTURE_FAILURES_CACHE_KEY, next);
+        return next;
+      });
       setConfirmingClearId((prev) => (prev === id ? null : prev));
       setErrorIds((prev) => {
         const next = new Set(prev);

@@ -10,6 +10,21 @@ const state = vi.hoisted(() => ({
   hasLoaded: true,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: state.push }) }));
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    ...props
+  }: {
+    href: string;
+    children: React.ReactNode;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock('@/locales', () => ({
   t: (_key: string, fallback: string) => fallback,
   tWithVars: (_key: string, fallback: string, vars: Record<string, string>) =>
@@ -63,8 +78,7 @@ describe('ProfilePage', () => {
   }
   it('Settings requests its route', () => {
     render(<ProfilePage />);
-    fireEvent.click(screen.getByTestId('settings-btn'));
-    expect(state.push).toHaveBeenCalledExactlyOnceWith('/profile/settings');
+    expect(screen.getByTestId('settings-btn')).toHaveAttribute('href', '/profile/settings');
   });
   it('member choice retains selection, onboarding and Home consequences', async () => {
     render(<ProfilePage />);

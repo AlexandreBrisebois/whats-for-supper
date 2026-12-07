@@ -122,7 +122,6 @@ test.describe('Grocery List — store aisle order', () => {
       handleBox!.y + handleBox!.height / 2
     );
     await page.mouse.down();
-    await page.waitForTimeout(320);
     await expect(dragHandle).toHaveAttribute('data-grabbed', 'true');
     await page.mouse.move(
       targetBox!.x + targetBox!.width / 2,

@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { waitForAnimationsToSettle } from './helpers/animations';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import { setupCommonRoutes, MOCK_IDS } from './mock-api';
 
@@ -148,7 +149,7 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     await page.evaluate(() => {
       document.documentElement.dataset.contrast = 'high';
     });
-    await page.waitForTimeout(250);
+    await waitForAnimationsToSettle(page);
     for (const rootSelector of [
       '[data-testid="usual-portions-section"]',
       '[data-testid="search-index-section"]',
@@ -259,7 +260,7 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
         await page.evaluate(() => {
           document.documentElement.dataset.contrast = 'high';
         });
-        await page.waitForTimeout(250);
+        await waitForAnimationsToSettle(page);
         for (const rootSelector of [
           '[data-testid="search-index-section"]',
           '[data-testid="discovery-settings-section"]',

@@ -30,6 +30,9 @@ const nextConfig = {
     ],
   },
   typedRoutes: true,
+  env: {
+    NEXT_PUBLIC_APP_VERSION: process.env.WFS_VERSION?.trim() || process.env.TAG?.trim() || '',
+  },
   async headers() {
     return [
       {

@@ -9,11 +9,17 @@ import {
   type SearchIndexStatus,
 } from '@/lib/api/management';
 import { t, tWithVars } from '@/locales';
+import { readSettingsStatusCache, writeSettingsStatusCache } from '@/lib/settingsStatusCache';
+
+const SEARCH_INDEX_CACHE_KEY = 'search-index-status';
 
 export function SearchIndexSection() {
   const id = useId();
-  const [status, setStatus] = useState<SearchIndexStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initialCache] = useState(() =>
+    readSettingsStatusCache<SearchIndexStatus>(SEARCH_INDEX_CACHE_KEY)
+  );
+  const [status, setStatus] = useState<SearchIndexStatus | null>(initialCache);
+  const [loading, setLoading] = useState(!initialCache);
   const [loadError, setLoadError] = useState(false);
   const [confirmingRebuild, setConfirmingRebuild] = useState(false);
   const [submitting, setSubmitting] = useState<'missing' | 'full' | null>(null);
@@ -25,6 +31,7 @@ export function SearchIndexSection() {
     setLoadError(false);
     try {
       const next = await getSearchIndexStatus();
+      writeSettingsStatusCache(SEARCH_INDEX_CACHE_KEY, next);
       setStatus(next);
     } catch {
       setLoadError(true);
@@ -37,6 +44,7 @@ export function SearchIndexSection() {
     let active = true;
     getSearchIndexStatus()
       .then((next) => {
+        writeSettingsStatusCache(SEARCH_INDEX_CACHE_KEY, next);
         if (active) setStatus(next);
       })
       .catch(() => {

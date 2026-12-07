@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { expectTonightLayout, recordTonightControlStates } from './helpers/tonight-card-layout';
+import { waitForStableBox } from './helpers/animations';
 import { test, expect, type Page } from './fixtures';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import type { NonCookingPlanDto, ScheduleDays } from '../src/lib/api/generated/models';
@@ -276,7 +277,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
           await page.getByTestId('recovery-action-order-in').scrollIntoViewIfNeeded();
           await expect(page.getByTestId('recovery-action-order-in')).toBeInViewport();
           if (width === 393) {
-            await page.waitForTimeout(700); // Capture the settled spring, not its first visible frame.
+            await waitForStableBox(page.getByTestId('recovery-action-order-in')); // Capture the settled spring, not its first visible frame.
             await writeFile(
               `test-results/home-choices-${appLocale}-393.png`,
               await page.screenshot()

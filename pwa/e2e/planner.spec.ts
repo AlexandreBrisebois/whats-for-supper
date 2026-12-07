@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { waitForAnimationsToSettle } from './helpers/animations';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import type { ScheduleDays } from '../src/lib/api/generated/models';
 import {
@@ -446,7 +447,7 @@ test.describe('Supper Planner', () => {
               await page.mouse.up();
               await button.focus();
             }
-            await page.waitForTimeout(250);
+            await waitForAnimationsToSettle(button);
             await measure(`plan text ${state}`, button.locator('span'), 4.5);
             await measure(`Plus ${state}`, button.locator('svg'), 3);
             if (state === 'pressed') await page.mouse.move(0, 0);
@@ -464,7 +465,7 @@ test.describe('Supper Planner', () => {
               await expect(handle).toHaveAttribute('data-grabbed', 'true');
               await page.mouse.move(5, 120);
             }
-            await page.waitForTimeout(250);
+            await waitForAnimationsToSettle(handle);
             await measure(`grip ${state}`, handle.locator('svg'), 3);
           }
           await page.keyboard.press('Escape');
@@ -673,7 +674,7 @@ test.describe('Supper Planner', () => {
                   .getByTestId('day-card-3')
                   .getByTestId('ordered-in-indicator');
                 await nonCooking.hover();
-                await page.waitForTimeout(250);
+                await waitForAnimationsToSettle(nonCooking);
                 const contrast = await renderedContrast(
                   nonCooking.getByTestId('non-cooking-indicator')
                 );
@@ -1210,6 +1211,7 @@ test.describe('Supper Planner', () => {
             if (r.url().includes('/api/') && r.method() !== 'GET')
               writes.push(r.method() + ' ' + new URL(r.url()).pathname);
           });
+          await page.clock.install();
           await returnToPlan(page, {
             action: 'next_week',
             recipeName: 'Original supper',
@@ -1224,7 +1226,7 @@ test.describe('Supper Planner', () => {
           await expect(feedback).toContainText(locale === 'en' ? 'May 18' : '18 mai');
           await expect(page.getByTestId('planner-confirmation-refresh')).toHaveCount(0);
           // Replacement details outlive the ordinary five-second toast.
-          await page.waitForTimeout(5200);
+          await page.clock.runFor(5200);
           await expect(feedback).toBeVisible();
           const dismiss = page.getByTestId('planner-confirmation-dismiss');
           await expect(dismiss).toHaveAccessibleName(locale === 'en' ? 'Close' : 'Fermer');

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import type { Route } from 'next';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Settings } from 'lucide-react';
 
@@ -45,14 +47,14 @@ export default function ProfilePage() {
             {t('profile.title', "Table's Set!")}
           </h1>
         </div>
-        <button
-          onClick={() => router.push(ROUTES.PROFILE_SETTINGS as any)}
+        <Link
+          href={ROUTES.PROFILE_SETTINGS as Route}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white border border-chrome-line text-hearth-ink shadow-glass hover:bg-terracotta-50 active:bg-terracotta-100 scroll-mb-[calc(8rem+env(safe-area-inset-bottom))] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hearth-ink"
           data-testid="settings-btn"
           aria-label={t('profile.settings', 'Settings')}
         >
           <Settings aria-hidden="true" className="h-5 w-5" />
-        </button>
+        </Link>
       </header>
 
       <div className="flex w-full flex-col gap-6">

@@ -1533,8 +1533,9 @@ test('Search keeps the next match visible beneath a swipe with controls hidden',
     })
   );
   await page.goto('/recipes?focus=search');
-  await page.getByTestId('recipe-search-input').fill('dinner');
-  await page.getByTestId('recipe-search-input').press('Enter');
+  const searchInput = page.getByRole('main').getByTestId('recipe-search-input');
+  await searchInput.fill('dinner');
+  await searchInput.press('Enter');
   await expect(page.getByTestId('stack-card-front')).toHaveAttribute(
     'data-recipe-id',
     MOCK_IDS.RECIPE_LASAGNA

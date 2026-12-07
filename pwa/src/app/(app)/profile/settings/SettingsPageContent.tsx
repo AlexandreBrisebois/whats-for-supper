@@ -22,7 +22,7 @@ export function SettingsPageContent({ buildVersion }: SettingsPageContentProps) 
   return (
     <div
       data-testid="settings-content"
-      className="flex w-[min(calc(100vw-2rem),24rem)] min-w-0 flex-col gap-10 py-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 ease-out"
+      className="flex w-[min(calc(100vw-2rem),24rem)] min-w-0 flex-col gap-10 py-8 animate-in fade-in slide-in-from-bottom-2 duration-150 ease-out motion-reduce:animate-none"
     >
       {/* Decorative background element */}
       <div className="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_50%_-20%,#FDFCF0_0%,#FFFFFF_100%)]" />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { requestPortionsDeparture } from '@/lib/planner/portionsNavigation';
@@ -35,6 +35,12 @@ export function Navigation({ className = '' }: NavigationProps) {
   const { session } = useDiscoveryStore();
   const { selectedFamilyMemberId } = useFamily();
   const handoffLock = useHandoffLock();
+  const prefetchedRef = useRef(new Set<string>());
+  const prefetchRoute = (href: Route) => {
+    if (prefetchedRef.current.has(href)) return;
+    prefetchedRef.current.add(href);
+    router.prefetch(href);
+  };
 
   const converged = session?.phase === 'converged' && Boolean(session.roundId);
   const convergedMonday = converged ? absoluteMonday(session?.weekStartDate) : null;
@@ -118,6 +124,9 @@ export function Navigation({ className = '' }: NavigationProps) {
               key={item.href}
               href={target}
               prefetch={false}
+              onPointerEnter={() => prefetchRoute(target)}
+              onTouchStart={() => prefetchRoute(target)}
+              onFocus={() => prefetchRoute(target)}
               onNavigate={(event) => {
                 if (converged && convergedMonday) {
                   event.preventDefault();
@@ -170,6 +179,9 @@ export function Navigation({ className = '' }: NavigationProps) {
             key={item.href}
             href={item.href}
             prefetch={false}
+            onPointerEnter={() => prefetchRoute(item.href)}
+            onTouchStart={() => prefetchRoute(item.href)}
+            onFocus={() => prefetchRoute(item.href)}
             onNavigate={(event) => {
               if (requestPortionsDeparture(() => router.push(item.href))) event.preventDefault();
             }}

@@ -78,6 +78,10 @@ describe('SettingsPage', () => {
     expect(getBuildVersion({ TAG: '0.1.0-beta.1' })).toBe('0.1.0-beta.1');
   });
 
+  it('falls back to NEXT_PUBLIC_APP_VERSION baked at build time', () => {
+    expect(getBuildVersion({ NEXT_PUBLIC_APP_VERSION: '0.1.81' })).toBe('0.1.81');
+  });
+
   it('renders all settings sections', () => {
     render(<SettingsPageContent />);
 

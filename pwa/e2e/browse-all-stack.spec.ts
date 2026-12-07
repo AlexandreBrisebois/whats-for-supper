@@ -636,11 +636,14 @@ test.describe('Browse All Stack — Discoverable Toggle', () => {
 
   // Requirement 4.6, 4.8
   test('tapping discoverable toggle shows loading state', async ({ page }) => {
-    // Set up a slow PATCH response to observe loading state
+    let releasePatch!: () => void;
+    const patchGate = new Promise<void>((resolve) => {
+      releasePatch = resolve;
+    });
+    // Hold the PATCH response until the loading state is observed
     await page.route('**/api/recipes/*', async (route) => {
       if (route.request().method() === 'PATCH') {
-        // Delay to allow loading state to be observed
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        await patchGate;
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -656,12 +659,14 @@ test.describe('Browse All Stack — Discoverable Toggle', () => {
     // Loading state should appear
     await expect(
       page.getByTestId(`card-toggle-discovery-${MOCK_IDS.RECIPE_LASAGNA}-loading`)
-    ).toBeVisible({ timeout: 2_000 });
+    ).toBeVisible();
+
+    releasePatch();
 
     // Loading state should disappear after request completes
     await expect(
       page.getByTestId(`card-toggle-discovery-${MOCK_IDS.RECIPE_LASAGNA}-loading`)
-    ).not.toBeVisible({ timeout: 5_000 });
+    ).not.toBeVisible();
   });
 
   // Requirement 4.7

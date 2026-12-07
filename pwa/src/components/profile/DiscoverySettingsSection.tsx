@@ -6,14 +6,20 @@ import { ChevronDown, ChevronRight, Compass } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getDiscoveryStatus, type DiscoveryStatus } from '@/lib/api/management';
 import { t } from '@/locales';
+import { readSettingsStatusCache, writeSettingsStatusCache } from '@/lib/settingsStatusCache';
+
+const DISCOVERY_STATUS_CACHE_KEY = 'discovery-status';
 
 export function DiscoverySettingsSection() {
   const id = useId();
   const headingId = `${id}-heading`;
   const howItWorksId = `${id}-how-it-works`;
 
-  const [status, setStatus] = useState<DiscoveryStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initialCache] = useState(() =>
+    readSettingsStatusCache<DiscoveryStatus>(DISCOVERY_STATUS_CACHE_KEY)
+  );
+  const [status, setStatus] = useState<DiscoveryStatus | null>(initialCache);
+  const [loading, setLoading] = useState(!initialCache);
   const [loadError, setLoadError] = useState(false);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
 
@@ -22,6 +28,7 @@ export function DiscoverySettingsSection() {
     setLoadError(false);
     try {
       const next = await getDiscoveryStatus();
+      writeSettingsStatusCache(DISCOVERY_STATUS_CACHE_KEY, next);
       setStatus(next);
     } catch {
       setLoadError(true);
@@ -34,6 +41,7 @@ export function DiscoverySettingsSection() {
     let active = true;
     getDiscoveryStatus()
       .then((next) => {
+        writeSettingsStatusCache(DISCOVERY_STATUS_CACHE_KEY, next);
         if (active) setStatus(next);
       })
       .catch(() => {

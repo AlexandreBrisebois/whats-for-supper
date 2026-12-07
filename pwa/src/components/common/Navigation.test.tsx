@@ -4,11 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   pathname: '/recipes',
   push: vi.fn(),
+  prefetch: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
-  useRouter: () => ({ push: (...args: unknown[]) => mocks.push(...args) }),
+  useRouter: () => ({
+    push: (...args: unknown[]) => mocks.push(...args),
+    prefetch: (...args: unknown[]) => mocks.prefetch(...args),
+  }),
 }));
 vi.mock('next/link', () => ({
   default: ({
@@ -572,6 +576,27 @@ describe('Navigation', () => {
     for (const id of ['home', 'recipes', 'discovery', 'planner', 'profile']) {
       expect(screen.getByTestId(`nav-item-${id}`)).toHaveAttribute('data-prefetch', 'false');
     }
+  });
+
+  it('prefetches dock routes once on pointer/touch/focus intent', async () => {
+    mocks.pathname = '/home';
+    mocks.prefetch.mockClear();
+    useDiscoveryStore.setState({ session: sessionFor('unowned'), sessionStatus: 'ready' });
+
+    await act(async () => {
+      render(<Navigation />);
+    });
+
+    const recipesLink = screen.getByTestId('nav-item-recipes');
+    fireEvent.pointerEnter(recipesLink);
+    fireEvent.touchStart(recipesLink);
+    fireEvent.focus(recipesLink);
+    expect(mocks.prefetch).toHaveBeenCalledTimes(1);
+    expect(mocks.prefetch).toHaveBeenCalledWith('/recipes');
+
+    const discoveryLink = screen.getByTestId('nav-item-discovery');
+    fireEvent.pointerEnter(discoveryLink);
+    expect(mocks.prefetch).toHaveBeenCalledWith('/discovery');
   });
 
   it('derives collecting pulse from session.pendingDiscoveryMemberIds for the selected member without polling', async () => {

@@ -2295,8 +2295,9 @@ for (const appLocale of ['en', 'fr'] as const) {
         await page.goto(
           `/recipes?focus=search&addToDay=4&weekOffset=0&referenceWeekStartDate=${reference}`
         );
-        await page.getByTestId('recipe-search-input').fill('spaghetti');
-        await page.getByTestId('recipe-search-input').press('Enter');
+        const searchInput = page.getByRole('main').getByTestId('recipe-search-input');
+        await searchInput.fill('spaghetti');
+        await searchInput.press('Enter');
         const card = configured
           ? page.getByTestId('stack-card-front')
           : page.getByTestId('browse-list-recipe-card').first();
