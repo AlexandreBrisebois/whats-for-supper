@@ -9,6 +9,7 @@ Recipe editing currently supports nine meal types (`Breakfast`, `Brunch`, `Snack
 Household members can tag recipes with all 13 meal types—the existing 9 plus 4 new generic occasion/holiday meal types (`Celebration`, `Holiday`, `Tradition`, `Party`)—and filter by any of them in Search. In the Search Filters chooser, the 4 primary meal types (`Supper`, `Lunch`, `Breakfast`, `Dessert`) remain visible initially, while the remaining 9 secondary meal types are collapsed behind an `"All meal types"` disclosure control (matching the existing Cuisine expansion pattern, so any selected secondary meal types stay visible even when collapsed).
 
 Exclusions:
+
 - Does not change `supper-dishes` course-role derivation (`Sides`, `Dessert`, `Appetizer`, `Beverage` keep their specific roles; all other meal types including the 4 new ones continue to derive `main` when used alone).
 - Does not change `/api/discovery` queue semantics beyond accepting any valid meal type.
 

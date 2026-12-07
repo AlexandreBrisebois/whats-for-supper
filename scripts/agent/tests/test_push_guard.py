@@ -3,7 +3,6 @@ import os
 import subprocess
 import sys
 import tempfile
-import unittest
 from unittest import mock
 from git_fixture import IsolatedGitTestCase
 

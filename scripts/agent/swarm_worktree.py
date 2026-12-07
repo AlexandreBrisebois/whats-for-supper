@@ -10,7 +10,6 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")

@@ -11,6 +11,7 @@ import { ROUTES } from '@/lib/constants/routes';
 import { PreviewFeaturesSection } from '@/components/profile/PreviewFeaturesSection';
 import { UsualPortionsSection } from '@/components/profile/UsualPortionsSection';
 import { SearchIndexSection } from '@/components/profile/SearchIndexSection';
+import { DiscoverySettingsSection } from '@/components/profile/DiscoverySettingsSection';
 
 interface SettingsPageContentProps {
   buildVersion?: string;
@@ -56,6 +57,8 @@ export function SettingsPageContent({ buildVersion }: SettingsPageContentProps) 
         <PassThePhoneSettingsSection />
 
         <SearchIndexSection />
+
+        <DiscoverySettingsSection />
 
         <FailedCapturesSection />
 

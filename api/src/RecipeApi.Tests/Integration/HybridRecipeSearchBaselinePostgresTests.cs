@@ -67,7 +67,9 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
     [PostgresFact]
     public async Task BaselineHarness_RecordsVersionedRelevanceMeasurements()
     {
-        var service = new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new ConfigurationBuilder().Build())), _db, new FixtureEmbeddingProvider(), lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: new RecipeSearchRolloutOptions
+        var clock = new SystemClock();
+        var calendar = new DeploymentCalendar(new ConfigurationBuilder().Build());
+        var service = new RecipeSearchService(clock, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), _db, new LoggingSearchTelemetry(Microsoft.Extensions.Logging.Abstractions.NullLogger<LoggingSearchTelemetry>.Instance), new RecipeSearchContinuationStore(clock), new GoToService(clock, _db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance), calendar, new FixtureEmbeddingProvider(), lexicalRepository: new RecipeLexicalSearchRepository(_db, clock), semanticRepository: new RecipeSemanticSearchRepository(_db, clock), rolloutOptions: new RecipeSearchRolloutOptions
             {
                 Semantic = new RecipeSemanticSearchOptions
                 {

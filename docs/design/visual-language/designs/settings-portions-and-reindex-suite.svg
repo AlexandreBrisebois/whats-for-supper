@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1600" viewBox="0 0 1440 1600" role="img" aria-labelledby="suite-title suite-desc">
-  <title id="suite-title">Settings Auto-Save Usual Portions &amp; Search Reindex Visual Design Suite (Era 3)</title>
-  <desc id="suite-desc">Complete Era 3 visual design specification for Journey 2: /profile/settings showing Usual portions with no Save button (checked Use family size vs. unchecked auto-saving number input), Search index card strictly below Usual portions (Index missing recipes vs. Rebuild full search index), R3 contextual single-recipe Reindex in RecipeDetailSheet overflow menu, plus French 320px reflow and High Contrast AAA adaptation.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1958" viewBox="0 0 1440 1958" role="img" aria-labelledby="suite-title suite-desc">
+  <title id="suite-title">Settings Auto-Save Usual Portions, Search Reindex &amp; Discovery Status Visual Design Suite (Era 3)</title>
+  <desc id="suite-desc">Complete Era 3 visual design specification for Journey 2: /profile/settings showing Usual portions with no Save button (checked Use family size vs. unchecked auto-saving number input), Search index card strictly below Usual portions (Index missing recipes vs. Rebuild full search index), Discovery &amp; cooldown status card strictly below Search index with navigation to /recipes?discoverableOnly=true, R3 contextual single-recipe Reindex in RecipeDetailSheet overflow menu, plus French 320px reflow and High Contrast AAA adaptation.</desc>
 
   <defs>
     <filter id="sheetShadow" x="-12%" y="-10%" width="124%" height="126%">
@@ -17,7 +17,7 @@
   </style>
 
   <!-- Canvas -->
-  <rect x="0" y="0" width="1440" height="1600" fill="#FDFCF0"/>
+  <rect x="0" y="0" width="1440" height="1958" fill="#FDFCF0"/>
 
   <!-- ====================================================================== -->
   <!-- HEADER                                                                 -->
@@ -37,13 +37,13 @@
 
   <!-- ==================== FRAME 1 · FAMILY SIZE CHECKED + SEARCH INDEX ==================== -->
   <g transform="translate(40, 188)">
-    <rect x="0" y="0" width="668" height="848" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="0" y="0" width="668" height="1126" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
     <rect x="20" y="16" width="310" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
     <text x="175" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">State A · Checked (Family Size) + Search Card</text>
     <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">No Save button</text>
 
     <!-- Phone Viewport (left half) -->
-    <rect x="20" y="56" width="396" height="770" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
+    <rect x="20" y="56" width="396" height="1048" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
     <path d="M 48 56 H 388 Q 416 56 416 76 V 80 H 20 V 76 Q 20 56 48 56 Z" fill="#B85542" opacity="0.92"/>
     <text x="38" y="72" font-size="12" font-weight="600" fill="#FFFFFF">5:18</text>
     <text x="218" y="72" font-size="12" font-weight="500" fill="#FDFCF0" text-anchor="middle">/profile/settings</text>
@@ -65,42 +65,74 @@
     <path d="M234 248 L238 252 L246 243" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="262" y="253" font-size="13.5" font-weight="500" fill="#28231F">Use family size</text>
 
-    <!-- Card 2: Search index (STRICTLY BELOW PORTIONS) -->
-    <rect x="36" y="310" width="364" height="332" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <!-- Card 2: Search index (STRICTLY BELOW PORTIONS, ZERO REPETITION) -->
+    <rect x="36" y="310" width="364" height="310" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
     <text x="56" y="340" font-size="12" font-weight="700" fill="#4E6E52">Search index</text>
     <text x="56" y="368" font-size="18" font-weight="800" fill="#28231F" class="heading">142 of 145 searchable</text>
-    <text x="56" y="389" font-size="12.5" fill="#6E645B">139 smart-search enriched · 3 missing or paused</text>
 
     <!-- Dual Progress Bar -->
-    <rect x="56" y="406" width="324" height="10" rx="5" fill="#F3EFEA"/>
-    <rect x="56" y="406" width="316" height="10" rx="5" fill="#C7CFB0"/>
-    <rect x="56" y="406" width="302" height="10" rx="5" fill="#4E6E52"/>
-    <text x="56" y="434" font-size="12" fill="#6E645B">139 smart-search · 3 keyword-only · 3 not indexed</text>
+    <rect x="56" y="386" width="324" height="10" rx="5" fill="#F3EFEA"/>
+    <rect x="56" y="386" width="316" height="10" rx="5" fill="#C7CFB0"/>
+    <rect x="56" y="386" width="302" height="10" rx="5" fill="#4E6E52"/>
+    <text x="56" y="414" font-size="12" fill="#6E645B">139 smart-search · 3 keyword-only · 3 not indexed</text>
 
     <!-- Primary CTA: RefreshCw + Index missing -->
-    <rect x="56" y="454" width="324" height="50" rx="14" fill="#B85542"/>
-    <g transform="translate(114, 471) scale(0.68)" fill="none" stroke="#FDFCF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="56" y="434" width="324" height="50" rx="14" fill="#B85542"/>
+    <g transform="translate(114, 451) scale(0.68)" fill="none" stroke="#FDFCF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16 M21 21v-5h-5"/>
     </g>
-    <text x="137" y="484" font-size="13.5" font-weight="700" fill="#FDFCF0">Index missing recipes (3)</text>
+    <text x="137" y="464" font-size="13.5" font-weight="700" fill="#FDFCF0">Index missing recipes (3)</text>
 
     <!-- Secondary CTA: RotateCcw + Rebuild full index -->
-    <rect x="56" y="516" width="324" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
-    <g transform="translate(96, 532) scale(0.68)" fill="none" stroke="#A44A37" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="56" y="496" width="324" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <g transform="translate(96, 512) scale(0.68)" fill="none" stroke="#A44A37" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5"/>
     </g>
-    <text x="119" y="545" font-size="13" font-weight="700" fill="#A44A37">Rebuild full search index (all 145)</text>
+    <text x="119" y="525" font-size="13" font-weight="700" fill="#A44A37">Rebuild full search index (all 145)</text>
 
-    <text x="56" y="588" font-size="12" fill="#6E645B">Existing keyword search keeps working while</text>
-    <text x="56" y="605" font-size="12" fill="#6E645B">missing or full reindex runs in the background.</text>
+    <text x="56" y="568" font-size="12" fill="#6E645B">Existing keyword search keeps working while</text>
+    <text x="56" y="585" font-size="12" fill="#6E645B">missing or full reindex runs in the background.</text>
 
-    <!-- Failed captures sits below Search index -->
-    <rect x="36" y="660" width="364" height="52" rx="18" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-    <text x="56" y="691" font-size="13" font-weight="700" fill="#6E645B">Failed captures · Preview features (below)</text>
+    <!-- Card 3: Discovery & Cooldown Status (STRICTLY BELOW SEARCH INDEX, ZERO REPETITION) -->
+    <rect x="36" y="638" width="364" height="252" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <text x="56" y="668" font-size="17" font-weight="800" fill="#28231F" class="heading">Discovery</text>
+
+    <!-- Two status tiles: In discovery (Garden) vs. In cooldown (Neutral resting) -->
+    <rect x="56" y="686" width="156" height="76" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="70" y="714" font-size="20" font-weight="800" fill="#4E6E52" class="heading">98</text>
+    <text x="70" y="734" font-size="12" font-weight="700" fill="#4E6E52">In discovery</text>
+    <text x="70" y="750" font-size="12" fill="#524A43">Ready to vote</text>
+
+    <rect x="224" y="686" width="156" height="76" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="238" y="714" font-size="20" font-weight="800" fill="#28231F" class="heading">14</text>
+    <text x="238" y="734" font-size="12" font-weight="700" fill="#28231F">In cooldown</text>
+    <text x="238" y="750" font-size="12" fill="#6E645B">Searchable · resting</text>
+
+    <!-- Navigation CTA to /recipes?discoverableOnly=true (Solid Garden button: non-mutating, distinct from sage-50 status tile) -->
+    <rect x="56" y="776" width="324" height="48" rx="14" fill="#4E6E52"/>
+    <g transform="translate(86, 792) scale(0.68)" fill="none" stroke="#FDFCF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+    </g>
+    <text x="112" y="805" font-size="13.5" font-weight="700" fill="#FDFCF0">View discovery recipes</text>
+    <g transform="translate(344, 792) scale(0.68)" fill="none" stroke="#FDFCF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 18 6-6-6-6"/>
+    </g>
+
+    <!-- How it works flyout (collapsed, >= 48px touch target, matches QuickVotes/PassThePhone) -->
+    <line x1="56" y1="836" x2="380" y2="836" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="56" y="866" font-size="13.5" font-weight="700" fill="#4E6E52">How it works</text>
+    <g transform="translate(344, 853) scale(0.68)" fill="none" stroke="#4E6E52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"/>
+    </g>
+
+    <!-- Failed captures sits below Discovery -->
+    <rect x="36" y="908" width="364" height="52" rx="18" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="56" y="939" font-size="13" font-weight="700" fill="#6E645B">Failed captures · Preview features (below)</text>
 
     <!-- Right-side Annotation Column -->
     <g transform="translate(432, 56)">
-      <rect x="0" y="0" width="216" height="770" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <rect x="0" y="0" width="216" height="1048" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
       <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">Settings Order &amp; Rules</text>
       <text x="16" y="58" font-size="12" font-weight="700" fill="#4E6E52">1. Family management</text>
       <text x="16" y="82" font-size="12" font-weight="700" fill="#28231F">2. Usual portions (compact)</text>
@@ -119,21 +151,30 @@
       <text x="24" y="302" font-size="12" fill="#6E645B">index rebuild</text>
 
       <line x1="16" y1="324" x2="200" y2="324" stroke="#E5DFD7" stroke-width="1"/>
-      <text x="16" y="350" font-size="12" font-weight="700" fill="#6E645B">4. Failed captures</text>
-      <text x="16" y="368" font-size="12" fill="#6E645B">(Shared with Home sheet)</text>
-      <text x="16" y="396" font-size="12" font-weight="700" fill="#6E645B">5. Preview features</text>
+      <text x="16" y="350" font-size="12" font-weight="700" fill="#4E6E52">4. Discovery status</text>
+      <text x="16" y="368" font-size="12" fill="#6E645B">• Strictly below Search index</text>
+      <text x="16" y="386" font-size="12" fill="#6E645B">• Shows In discovery count</text>
+      <text x="16" y="404" font-size="12" fill="#6E645B">• Shows In cooldown count</text>
+      <text x="24" y="420" font-size="12" fill="#6E645B">(searchable, resting)</text>
+      <text x="16" y="438" font-size="12" fill="#6E645B">• CTA opens /recipes?</text>
+      <text x="24" y="454" font-size="12" fill="#6E645B">discoverableOnly=true</text>
+
+      <line x1="16" y1="476" x2="200" y2="476" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="502" font-size="12" font-weight="700" fill="#6E645B">5. Failed captures</text>
+      <text x="16" y="520" font-size="12" fill="#6E645B">(Shared with Home sheet)</text>
+      <text x="16" y="548" font-size="12" font-weight="700" fill="#6E645B">6. Preview features</text>
     </g>
   </g>
 
   <!-- ==================== FRAME 2 · UNCHECKED (CUSTOM NUMBER) + INLINE FULL REBUILD CONFIRM ==================== -->
   <g transform="translate(732, 188)">
-    <rect x="0" y="0" width="668" height="848" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="0" y="0" width="668" height="1126" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
     <rect x="20" y="16" width="346" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
     <text x="193" y="33.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">State B · Unchecked (Custom Box) + Rebuild Confirm</text>
     <text x="648" y="33.5" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="end">Auto-saves valid entry</text>
 
     <!-- Phone Viewport -->
-    <rect x="20" y="56" width="396" height="770" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
+    <rect x="20" y="56" width="396" height="1048" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
     <path d="M 48 56 H 388 Q 416 56 416 76 V 80 H 20 V 76 Q 20 56 48 56 Z" fill="#B85542" opacity="0.92"/>
     <text x="38" y="72" font-size="12" font-weight="600" fill="#FFFFFF">5:18</text>
     <text x="218" y="72" font-size="12" font-weight="500" fill="#FDFCF0" text-anchor="middle">/profile/settings</text>
@@ -156,32 +197,68 @@
     <rect x="228" y="236" width="24" height="24" rx="6" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
     <text x="262" y="253" font-size="13.5" font-weight="500" fill="#6E645B">Use family size</text>
 
-    <!-- Card 2: Search index with Inline Full Rebuild Confirmation -->
-    <rect x="36" y="310" width="364" height="396" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <!-- Card 2: Search index with Inline Full Rebuild Confirmation (ZERO REPETITION) -->
+    <rect x="36" y="310" width="364" height="374" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
     <text x="56" y="340" font-size="12" font-weight="700" fill="#4E6E52">Search index</text>
     <text x="56" y="368" font-size="18" font-weight="800" fill="#28231F" class="heading">145 of 145 searchable</text>
-    <text x="56" y="389" font-size="12.5" fill="#4E6E52">145 of 145 smart-search enriched</text>
 
-    <rect x="56" y="406" width="324" height="10" rx="5" fill="#4E6E52"/>
-    <text x="56" y="434" font-size="12" fill="#4E6E52">Everything indexed &amp; enriched</text>
+    <rect x="56" y="386" width="324" height="10" rx="5" fill="#4E6E52"/>
+    <text x="56" y="414" font-size="12" fill="#4E6E52">145 smart-search enriched</text>
 
     <!-- Inline Rebuild Confirmation Box (never window.confirm) -->
-    <rect x="56" y="456" width="324" height="164" rx="18" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.3"/>
-    <text x="72" y="482" font-size="13.5" font-weight="800" fill="#A44A37">Rebuild full search index?</text>
-    <text x="72" y="502" font-size="12" fill="#28231F">Re-indexes all 145 saved recipes in</text>
-    <text x="72" y="519" font-size="12" fill="#28231F">batches of 50. Search stays working.</text>
-    <rect x="72" y="544" width="138" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
-    <text x="141" y="573" font-size="13" font-weight="700" fill="#28231F" text-anchor="middle">Cancel</text>
-    <rect x="220" y="544" width="144" height="48" rx="12" fill="#B85542"/>
-    <text x="292" y="573" font-size="13" font-weight="700" fill="#FDFCF0" text-anchor="middle">Rebuild all</text>
+    <rect x="56" y="436" width="324" height="164" rx="18" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.3"/>
+    <text x="72" y="462" font-size="13.5" font-weight="800" fill="#A44A37">Rebuild full search index?</text>
+    <text x="72" y="482" font-size="12" fill="#28231F">Re-indexes all 145 saved recipes in</text>
+    <text x="72" y="499" font-size="12" fill="#28231F">batches of 50. Search stays working.</text>
+    <rect x="72" y="524" width="138" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="141" y="553" font-size="13" font-weight="700" fill="#28231F" text-anchor="middle">Cancel</text>
+    <rect x="220" y="524" width="144" height="48" rx="12" fill="#B85542"/>
+    <text x="292" y="553" font-size="13" font-weight="700" fill="#FDFCF0" text-anchor="middle">Rebuild all</text>
 
     <!-- Quiet queued status -->
-    <rect x="56" y="634" width="324" height="48" rx="12" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-    <text x="218" y="663" font-size="12.5" font-weight="700" fill="#4E6E52" text-anchor="middle">Reindexing in background… (updates live)</text>
+    <rect x="56" y="614" width="324" height="48" rx="12" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="218" y="643" font-size="12.5" font-weight="700" fill="#4E6E52" text-anchor="middle">Reindexing in background… (updates live)</text>
+
+    <!-- Card 3: Discovery & Cooldown Status (0 in cooldown + Expanded "How it works" flyout) -->
+    <rect x="36" y="702" width="364" height="378" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <text x="56" y="732" font-size="17" font-weight="800" fill="#28231F" class="heading">Discovery</text>
+
+    <rect x="56" y="750" width="156" height="76" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="70" y="778" font-size="20" font-weight="800" fill="#4E6E52" class="heading">112</text>
+    <text x="70" y="798" font-size="12" font-weight="700" fill="#4E6E52">In discovery</text>
+    <text x="70" y="814" font-size="12" fill="#524A43">Ready to vote</text>
+
+    <rect x="224" y="750" width="156" height="76" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="238" y="778" font-size="20" font-weight="800" fill="#28231F" class="heading">0</text>
+    <text x="238" y="798" font-size="12" font-weight="700" fill="#28231F">In cooldown</text>
+    <text x="238" y="814" font-size="12" fill="#6E645B">None resting now</text>
+
+    <rect x="56" y="840" width="324" height="48" rx="14" fill="#4E6E52"/>
+    <g transform="translate(86, 856) scale(0.68)" fill="none" stroke="#FDFCF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+    </g>
+    <text x="112" y="869" font-size="13.5" font-weight="700" fill="#FDFCF0">View discovery recipes</text>
+    <g transform="translate(344, 856) scale(0.68)" fill="none" stroke="#FDFCF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 18 6-6-6-6"/>
+    </g>
+
+    <!-- Expanded "How it works" / "Hide details" flyout (matches QuickVotes/PassThePhone) -->
+    <line x1="56" y1="900" x2="380" y2="900" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="56" y="924" font-size="13.5" font-weight="700" fill="#4E6E52">Hide details</text>
+    <g transform="translate(344, 911) scale(0.68)" fill="none" stroke="#4E6E52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m18 15-6-6-6 6"/>
+    </g>
+    <rect x="56" y="936" width="324" height="128" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="70" y="958" font-size="13" font-weight="700" fill="#28231F">Keep voting fresh without hiding recipes.</text>
+    <text x="70" y="978" font-size="12.5" fill="#6E645B">Supper recipes with Ask the Family on appear</text>
+    <text x="70" y="995" font-size="12.5" fill="#6E645B">in Discovery. Meals planned this week or cooked</text>
+    <text x="70" y="1012" font-size="12.5" fill="#6E645B">in the last 4 weeks pause, then return later.</text>
+    <text x="70" y="1040" font-size="12" font-weight="600" fill="#4E6E52">Cooldown recipes stay searchable in Recipes anytime.</text>
 
     <!-- Right-side Annotation Column -->
     <g transform="translate(432, 56)">
-      <rect x="0" y="0" width="216" height="770" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <rect x="0" y="0" width="216" height="1048" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
       <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">Auto-Save &amp; Conflict</text>
       <text x="16" y="56" font-size="12" font-weight="700" fill="#28231F">1. Unchecked behavior</text>
       <text x="16" y="74" font-size="12" fill="#6E645B">Unchecking enables the</text>
@@ -201,17 +278,28 @@
       <text x="16" y="302" font-size="12" fill="#6E645B">uses inline Cancel / Rebuild</text>
       <text x="16" y="318" font-size="12" fill="#6E645B">all confirmation before</text>
       <text x="16" y="334" font-size="12" fill="#6E645B">queueing all recipes.</text>
+
+      <line x1="16" y1="356" x2="200" y2="356" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="382" font-size="12" font-weight="700" fill="#4E6E52">4. Discovery &amp; cooldown</text>
+      <text x="16" y="400" font-size="12" fill="#6E645B">• 0 in cooldown stays visible</text>
+      <text x="24" y="416" font-size="12" fill="#6E645B">(honest empty state)</text>
+      <text x="16" y="434" font-size="12" fill="#6E645B">• sage-50 tile = status;</text>
+      <text x="24" y="450" font-size="12" fill="#6E645B">solid Garden = navigate CTA</text>
+      <text x="16" y="468" font-size="12" fill="#6E645B">• Navigates directly to</text>
+      <text x="24" y="484" font-size="12" fill="#6E645B">/recipes?discoverableOnly=true</text>
+      <text x="16" y="502" font-size="12" fill="#6E645B">• “How this works” flyout</text>
+      <text x="24" y="518" font-size="12" fill="#6E645B">explains rotation &amp; search</text>
     </g>
   </g>
 
   <!-- ====================================================================== -->
   <!-- SECTION 2 · R3 CONTEXTUAL SINGLE-RECIPE REINDEX + FR & AAA PROOFS      -->
   <!-- ====================================================================== -->
-  <text x="40" y="1076" font-size="18" font-weight="700" fill="#28231F" class="heading">2. R3 Contextual Single-Recipe Reindex (RecipeDetailSheet •••) + French 320px Reflow &amp; High Contrast AAA</text>
+  <text x="40" y="1354" font-size="18" font-weight="700" fill="#28231F" class="heading">2. R3 Contextual Single-Recipe Reindex (RecipeDetailSheet •••) + French 320px Reflow &amp; High Contrast AAA</text>
 
   <!-- Card 1: R3 RecipeDetailSheet ••• -->
-  <g transform="translate(40, 1096)">
-    <rect x="0" y="0" width="436" height="464" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(40, 1374)">
+    <rect x="0" y="0" width="436" height="544" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
     <rect x="20" y="16" width="268" height="26" rx="13" fill="#FFFBE6" stroke="#FFE666" stroke-width="1"/>
     <text x="154" y="33.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">R3 · RecipeDetailSheet ••• Menu</text>
 
@@ -273,63 +361,73 @@
   </g>
 
   <!-- Card 2: French 320px Reflow Proof -->
-  <g transform="translate(502, 1096)">
-    <rect x="0" y="0" width="436" height="464" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(502, 1374)">
+    <rect x="0" y="0" width="436" height="544" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
     <rect x="20" y="16" width="248" height="26" rx="13" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <text x="144" y="33.5" font-size="12" font-weight="700" fill="#28231F" text-anchor="middle">French Expansion · 320px Reflow</text>
 
-    <rect x="58" y="56" width="320" height="388" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <rect x="58" y="56" width="320" height="468" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
     <text x="72" y="80" font-size="12" font-weight="700" fill="#6E645B">320px PHONE WIDTH (FR)</text>
 
     <!-- FR Portions (compact single row: 4 portions left, checkbox right) -->
-    <rect x="70" y="92" width="296" height="96" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
-    <text x="84" y="116" font-size="14.5" font-weight="800" fill="#28231F" class="heading">Portions habituelles</text>
-    <text x="84" y="150" font-size="16" font-weight="800" fill="#28231F">4 <tspan font-size="13.5" font-weight="600" fill="#28231F">portions</tspan></text>
-    <rect x="176" y="134" width="20" height="20" rx="5" fill="#B85542"/>
-    <path d="M181 144 L184.5 147.5 L191 140" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="204" y="149" font-size="12" font-weight="500" fill="#28231F">Taille famille</text>
+    <rect x="70" y="92" width="296" height="82" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="84" y="114" font-size="14.5" font-weight="800" fill="#28231F" class="heading">Portions habituelles</text>
+    <text x="84" y="148" font-size="16" font-weight="800" fill="#28231F">4 <tspan font-size="13.5" font-weight="600" fill="#28231F">portions</tspan></text>
+    <rect x="176" y="132" width="20" height="20" rx="5" fill="#B85542"/>
+    <path d="M181 142 L184.5 145.5 L191 138" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="204" y="147" font-size="12" font-weight="500" fill="#28231F">Taille famille</text>
 
     <!-- FR Search Index -->
-    <rect x="70" y="202" width="296" height="226" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
-    <text x="84" y="226" font-size="12" font-weight="700" fill="#4E6E52">Index de recherche</text>
-    <text x="84" y="248" font-size="14" font-weight="800" fill="#28231F" class="heading">142 sur 145 cherchables</text>
-    <rect x="84" y="264" width="268" height="54" rx="12" fill="#B85542"/>
-    <text x="218" y="287" font-size="12.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Indexer les recettes</text>
-    <text x="218" y="304" font-size="12.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">manquantes (3)</text>
-    <rect x="84" y="328" width="268" height="52" rx="12" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
-    <text x="218" y="350" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Reconstruire tout l’index</text>
-    <text x="218" y="367" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">(Annuler / Tout reconstruire)</text>
-    <text x="84" y="406" font-size="12" fill="#6E645B">0px de décalage au basculement</text>
+    <rect x="70" y="186" width="296" height="164" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="84" y="208" font-size="12" font-weight="700" fill="#4E6E52">Index de recherche</text>
+    <text x="84" y="229" font-size="14" font-weight="800" fill="#28231F" class="heading">142 sur 145 cherchables</text>
+    <rect x="84" y="242" width="268" height="48" rx="12" fill="#B85542"/>
+    <text x="218" y="263" font-size="12" font-weight="700" fill="#FDFCF0" text-anchor="middle">Indexer les recettes</text>
+    <text x="218" y="279" font-size="12" font-weight="700" fill="#FDFCF0" text-anchor="middle">manquantes (3)</text>
+    <rect x="84" y="298" width="268" height="42" rx="12" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="218" y="323" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Reconstruire tout l’index</text>
+
+    <!-- FR Discovery & Cooldown (zero repetition + flyout) -->
+    <rect x="70" y="362" width="296" height="150" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="84" y="384" font-size="14" font-weight="800" fill="#28231F" class="heading">Découverte</text>
+    <text x="84" y="405" font-size="12.5" font-weight="700" fill="#4E6E52">98 en découverte · <tspan fill="#6E645B" font-weight="600">14 en pause</tspan></text>
+    <rect x="84" y="420" width="268" height="48" rx="12" fill="#4E6E52"/>
+    <text x="218" y="449" font-size="12.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Voir les recettes en découverte ›</text>
+    <text x="84" y="494" font-size="12.5" font-weight="700" fill="#4E6E52">Comment ça fonctionne ⌄</text>
   </g>
 
   <!-- Card 3: High Contrast AAA Adaptation -->
-  <g transform="translate(964, 1096)">
-    <rect x="0" y="0" width="436" height="464" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.5"/>
+  <g transform="translate(964, 1374)">
+    <rect x="0" y="0" width="436" height="544" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.5"/>
     <rect x="20" y="16" width="290" height="26" rx="13" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
     <text x="165" y="33.5" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">High Contrast AAA (:root[data-contrast=“high”])</text>
 
-    <rect x="20" y="56" width="396" height="388" rx="22" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.6"/>
-    <text x="38" y="84" font-size="15.5" font-weight="800" fill="#191512" class="heading">Portions &amp; Search Index (AAA)</text>
-    <text x="38" y="106" font-size="12" font-weight="700" fill="#324D36">142 of 145 searchable</text>
+    <rect x="20" y="56" width="396" height="468" rx="22" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.6"/>
+    <text x="38" y="84" font-size="15.5" font-weight="800" fill="#191512" class="heading">Portions, Index &amp; Discovery (AAA)</text>
+    <text x="38" y="106" font-size="12" font-weight="700" fill="#324D36">142 of 145 searchable · 98 in discovery · 14 cooldown</text>
 
     <!-- AAA Checkbox + Input -->
     <rect x="38" y="122" width="360" height="48" rx="12" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.3"/>
     <text x="54" y="151" font-size="13" font-weight="700" fill="#191512">☐ Use family size · Custom: 6</text>
 
     <!-- AAA Primary CTA -->
-    <rect x="38" y="186" width="360" height="50" rx="14" fill="#7B3829"/>
-    <text x="218" y="216" font-size="13.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Index missing (3) · #7B3829 (8.34:1)</text>
+    <rect x="38" y="182" width="360" height="48" rx="14" fill="#7B3829"/>
+    <text x="218" y="211" font-size="13.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Index missing (3) · #7B3829 (8.34:1)</text>
 
     <!-- AAA Secondary CTA -->
-    <rect x="38" y="248" width="360" height="48" rx="14" fill="#FFFFFF" stroke="#A44A37" stroke-width="1.5"/>
-    <text x="218" y="277" font-size="13" font-weight="700" fill="#7B3829" text-anchor="middle">Rebuild full index · #7B3829 (8.61:1)</text>
+    <rect x="38" y="242" width="360" height="48" rx="14" fill="#FFFFFF" stroke="#A44A37" stroke-width="1.5"/>
+    <text x="218" y="271" font-size="13" font-weight="700" fill="#7B3829" text-anchor="middle">Rebuild full index · #7B3829 (8.61:1)</text>
 
     <!-- AAA R3 pill -->
-    <rect x="38" y="312" width="360" height="48" rx="14" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
-    <text x="218" y="341" font-size="13" font-weight="700" fill="#324D36" text-anchor="middle">Reindex · #324D36 (8.34:1)</text>
+    <rect x="38" y="302" width="360" height="48" rx="14" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
+    <text x="218" y="331" font-size="13" font-weight="700" fill="#324D36" text-anchor="middle">Reindex (R3) · #324D36 (8.34:1)</text>
 
-    <text x="38" y="388" font-size="12" font-weight="600" fill="#191512">Focus ring: 2px #191512 · offset 4px</text>
-    <text x="38" y="408" font-size="12" fill="#524A43">Crisp #6E645B borders · Forced Colors preserved</text>
-    <text x="38" y="428" font-size="12" fill="#524A43">≥48×48 CSS px touch targets throughout</text>
+    <!-- AAA Discovery CTA (Solid Garden Fill) -->
+    <rect x="38" y="362" width="360" height="48" rx="14" fill="#324D36"/>
+    <text x="218" y="391" font-size="13" font-weight="700" fill="#FDFCF0" text-anchor="middle">View discovery recipes › · #324D36 (9.00:1)</text>
+
+    <text x="38" y="440" font-size="12" font-weight="600" fill="#191512">Focus ring: 2px #191512 · offset 4px</text>
+    <text x="38" y="460" font-size="12" fill="#524A43">Crisp #6E645B borders · Forced Colors preserved</text>
+    <text x="38" y="480" font-size="12" fill="#524A43">≥48×48 CSS px touch targets throughout</text>
   </g>
 </svg>

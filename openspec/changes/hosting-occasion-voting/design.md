@@ -9,6 +9,7 @@ This change adds hosting occasions without changing weekly discovery voting. His
   2. `2026-12-04-supper-dishes` shipped `supper_dishes` with `SupperDishes` (`api/src/RecipeApi/Services/ScheduleService.Dishes.cs`), dropped `calendar_events.recipe_id`, and added Planner multi-dish inline cards (`PlannerDayMealBody.tsx`, `useDishOrderDrag.ts`), `AddOrReplaceSheet.tsx` / `addOrReplace.ts`, `RecipeThumb.tsx`, and `intent=addDish` recipe search.
 
   This change adds the `hosting` kind on top of that live baseline. Note that `SupperDishes.SetHeadlineAsync` does not exist yet in `ScheduleService.Dishes.cs` (only `SetSingleDishAsync` and synchronous `SetHeadline`) and is added in Slice 3.
+
 - **Planner date pivot & day cards**: `pwa/src/components/planner/PlanningPivotSheet.tsx` renders `Suggestions`, `Search library`, `Other plans` and `Remove recipe`. Day cards and overlays live under `pwa/src/app/(app)/planner/_components/` (`PlannerDayCard.tsx`, `PlannerDayMealBody.tsx`, `PlannerOverlays.tsx`, `usePlannerCalendarAndQuery.ts`, `usePlannerSlotActions.ts`) with overlay state in `pwa/src/lib/planner/plannerOverlay.ts`. `api/src/RecipeApi/Controllers/ScheduleController.cs` resolves any valid week through `DeploymentCalendar` (`calendar.Capture(clock.UtcNow).Today`).
 - **Movement**: `POST /api/schedule/move` (`specs/openapi/paths/schedule.yaml`) owns `swap` (same-week drag), `tomorrow` (chain shift across weeks, `ScheduleService.Tomorrow.cs`) and `defer` (first date with no entry from next week, `ScheduleService.Defer.cs`). Planner drag lives in `pwa/src/components/planner/usePlannerDrag.ts`; `rereadTomorrow` lives in `pwa/src/lib/planner/slotAssignment.ts`. Home recovery lives in `pwa/src/components/home/SkipRecoveryDialog.tsx`, `TonightPivotCard.tsx`, and `pwa/src/components/home/command-center/{useTonightRecoveryFlow.ts,HomeCommandOverlays.tsx}`.
 - **Non-cooking plans**: `pwa/src/components/planner/NonCookingDaySheet.tsx` stays recipe-free. `We're hosting` is a peer in `PlanningPivotSheet.tsx`, not inside `NonCookingDaySheet.tsx`.
@@ -19,7 +20,7 @@ This change adds hosting occasions without changing weekly discovery voting. His
 - **Response envelope trap**: `api/src/RecipeApi/Infrastructure/SuccessWrappingFilter.cs:54-59` silently skips `{ data }` wrapping for any C# DTO type ending in `Response`, `ResponseDto`, or `BundleDto`. All hosting C# DTO types MUST end in `Dto` (never `Response`/`ResponseDto`).
 - **Recipe deletion & hero images**: `RecipeLifecycleService.SoftDeleteRecipe` refuses to soft-delete a recipe planned for today or later (`409 RECIPE_ASSIGNED_TO_PLANNER`). `GET /api/recipes/{id}/hero` is `[AllowAnonymous]` (`RecipeController.cs:433`). Unscaled ingredient display lines come from `RecipeMapper.cs` (`StructuredRecipeContentStore.Read`), not `SupperPlanDto.ToRecipeDto`.
 - **Shell bootstrap and unified schedule state**: `pwa/src/app/(app)/layout.tsx` mounts `<AppShellBootstrap>` and `useScheduleStream()`; `pwa/src/store/weekStore.ts` owns the displayed Planner week and `pinnedCurrentWeek` (Home Tonight via `selectTodayState()`), guarded by monotonic `revision` and `pendingMutations`. `/hosting/[token]` sits outside `(app)`, so neither mounts on guest routes.
-- **Database schema & recovery**: Declarative `psqldef` `api/database/schema.sql` (DDL-only; no `BETWEEN` in `CHECK`, no `COMMENT ON CONSTRAINT`) plus `api/database/compatibility.sql` (additive upgrade DDL run *before* `schema.sql` by `migrate.sh`, so DDL referencing existing tables must guard with `to_regclass(...) IS NOT NULL`). `RecoverySnapshotService` (`Tables`, `DemoClearTables`, `CurrentDemoDispositions`, including `QuickVotesKey`) enforces `pg_tables == CurrentDemoDispositions.Keys` in Demo mode and handles backup/restore and demo reset.
+- **Database schema & recovery**: Declarative `psqldef` `api/database/schema.sql` (DDL-only; no `BETWEEN` in `CHECK`, no `COMMENT ON CONSTRAINT`) plus `api/database/compatibility.sql` (additive upgrade DDL run _before_ `schema.sql` by `migrate.sh`, so DDL referencing existing tables must guard with `to_regclass(...) IS NOT NULL`). `RecoverySnapshotService` (`Tables`, `DemoClearTables`, `CurrentDemoDispositions`, including `QuickVotesKey`) enforces `pg_tables == CurrentDemoDispositions.Keys` in Demo mode and handles backup/restore and demo reset.
 - **Tagline**: `Menu's in!` / `Le menu est prêt !` (`discovery.menuIsIn`) is reused for the host celebration card, guest Menu Reveal, and Chosen Overview/Cancel eyebrow. Planner Chosen day cards use no pill (headline dish + `Users` icon + occasion title as plain text). Profile keeps `Table's Set!` / `À table !`.
 
 ## Design References
@@ -98,24 +99,24 @@ Where an SVG and a spec disagree, the spec wins and the SVG is corrected.
 
 15. **Decoupled hosting UI that copies the Discovery Pass the phone turn.** Guests and voting household members share identical `HostingVoteCard` swipe/button behavior (drag thresholds, haptics, Like/Pass badges, round ✕/♥ buttons, no cook time, no extra controls). `HostingPassThePhone` copies the curtain (`Let's go, <Name>!`), dock, `Nice picks, <Name>!`, `Return to <Owner>?` and `Welcome back` toast, reusing shipped `discovery.passThePhone.*` copy where matching. Components under `pwa/src/components/hosting/` do not import or modify `DiscoveryCard.tsx`, `PassThePhone.tsx`, `InviteLinkDialog.tsx`, `QuickFindModal.tsx` or `NonCookingDaySheet.tsx`. They share only tokens, `button.tsx`, `RecipeThumb.tsx`, `PivotSheetShell.tsx` and, below 375 CSS px, `PlanningDayChooser.tsx`.
 
-    | Component                                                    | Panels                    |
-    | ------------------------------------------------------------ | ------------------------- |
-    | `HostingSetupSheet.tsx`                                      | host §2A                  |
-    | `HostingPastGuestsSheet.tsx`                                 | host §2C                  |
-    | `HostingOverviewSheet.tsx` (tally, At the table, Dietary restrictions) | host §3A, §3D            |
-    | `HostingFamilyVoteSheet.tsx` (with who's-voting picker)      | host §3B                  |
-    | `HostingChooseWinnerDialog.tsx` (confirm + Menu's in card)   | host §3C                  |
-    | `HostingGuestInviteDialog.tsx`                               | host §4A                  |
-    | `HostingFindDateSheet.tsx` (grid ≥ 375 px, list below)       | host §4B                  |
-    | `HostingCancelConfirmDialog.tsx`                             | host §4C                  |
-    | `HostingDietaryRestrictionsField.tsx` (optional free text)   | guest §2A, §3A, §3B, §4A; host §2A, §3D |
-    | `HostingGuestShell.tsx` (frame, EN\|FR, loading/error/empty) | guest §1A, §1B            |
-    | `HostingWelcomeCard.tsx` (short text-only, no photo)         | guest §1A                 |
-    | `HostingVoteCard.tsx` (identical for guests & family; no cook time) | guest §1C, §3C; host §3B |
-    | `HostingVoteReview.tsx` (wrap-up, review, new dishes)        | guest §2A, §2B            |
-    | `HostingPassThePhone.tsx` (chooser, plus-one, curtain, dock) | guest §3A–§3C             |
-    | `HostingMenuRevealCard.tsx`                                  | guest §4A                 |
-    | `HostingExpiredCard.tsx`                                     | guest §4B                 |
+    | Component                                                              | Panels                                  |
+    | ---------------------------------------------------------------------- | --------------------------------------- |
+    | `HostingSetupSheet.tsx`                                                | host §2A                                |
+    | `HostingPastGuestsSheet.tsx`                                           | host §2C                                |
+    | `HostingOverviewSheet.tsx` (tally, At the table, Dietary restrictions) | host §3A, §3D                           |
+    | `HostingFamilyVoteSheet.tsx` (with who's-voting picker)                | host §3B                                |
+    | `HostingChooseWinnerDialog.tsx` (confirm + Menu's in card)             | host §3C                                |
+    | `HostingGuestInviteDialog.tsx`                                         | host §4A                                |
+    | `HostingFindDateSheet.tsx` (grid ≥ 375 px, list below)                 | host §4B                                |
+    | `HostingCancelConfirmDialog.tsx`                                       | host §4C                                |
+    | `HostingDietaryRestrictionsField.tsx` (optional free text)             | guest §2A, §3A, §3B, §4A; host §2A, §3D |
+    | `HostingGuestShell.tsx` (frame, EN\|FR, loading/error/empty)           | guest §1A, §1B                          |
+    | `HostingWelcomeCard.tsx` (short text-only, no photo)                   | guest §1A                               |
+    | `HostingVoteCard.tsx` (identical for guests & family; no cook time)    | guest §1C, §3C; host §3B                |
+    | `HostingVoteReview.tsx` (wrap-up, review, new dishes)                  | guest §2A, §2B                          |
+    | `HostingPassThePhone.tsx` (chooser, plus-one, curtain, dock)           | guest §3A–§3C                           |
+    | `HostingMenuRevealCard.tsx`                                            | guest §4A                               |
+    | `HostingExpiredCard.tsx`                                               | guest §4B                               |
 
     Edits to existing files are bounded to these exact seams:
     - **Planner / shared plan model:** `pwa/src/lib/planner/{supperPlan.ts,plannerOverlay.ts,slotAssignment.ts}`, `pwa/src/testing/builders.ts`, `pwa/src/store/weekStore.ts`, `pwa/src/hooks/useScheduleStream.ts`, `pwa/src/components/planner/{PlanningPivotSheet.tsx,usePlannerDrag.ts,useSupperServingsEditor.tsx}`, `pwa/src/app/(app)/planner/_components/{PlannerDayCard.tsx,PlannerDayMealBody.tsx,PlannerOverlays.tsx,usePlannerCalendarAndQuery.ts,usePlannerSlotActions.ts}`.
@@ -140,31 +141,31 @@ All `/api/hosting/*` and `/api/hosting/guest/*` JSON responses use `SuccessWrapp
 
 **`hosting_occasions.document` (`schemaVersion: 1`)**
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `schemaVersion` | int | `1` |
-| `title` | string | optional, 0–80 Unicode scalars, trimmed (`""` displays as `We're hosting`) |
-| `shortlist` | `[{ recipeId, addedAt }]` | insertion order; soft-deleted recipes dropped on read |
-| `participants` | `[Participant]` | see below |
-| `votes` | `{ participantId: { recipeId: "like" \| "pass" } }` | one value per pair |
+| Field           | Type                                                | Notes                                                                      |
+| --------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
+| `schemaVersion` | int                                                 | `1`                                                                        |
+| `title`         | string                                              | optional, 0–80 Unicode scalars, trimmed (`""` displays as `We're hosting`) |
+| `shortlist`     | `[{ recipeId, addedAt }]`                           | insertion order; soft-deleted recipes dropped on read                      |
+| `participants`  | `[Participant]`                                     | see below                                                                  |
+| `votes`         | `{ participantId: { recipeId: "like" \| "pass" } }` | one value per pair                                                         |
 
 **`Participant`**
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `id` | uuid | |
-| `kind` | `household \| guest` | |
-| `familyMemberId` | uuid? | household only; deleted members dropped on read; `displayName` read live from `family_members.name` |
-| `name` | string | guest name rule (guests); fallback for household |
-| `included` | boolean | household toggle (`false` deactivates scoped link) |
-| `addedBy` | uuid? | plus-one's creating root owner participant |
-| `active` | boolean | `false` once removed (link not active) |
-| `tokenVersion` | int | all participants (starts at `1`; bumped on rotation) |
-| `firstOpenedAt` | timestamp? | first successful scoped link read |
-| `issuedForDate` | date? | stamped once on first link issuance or first scoped link open |
-| `completedAt` | timestamp? | stamped once when participant first votes on all current shortlist dishes (distinguishes mid-voting from new dishes added later) |
-| `dietaryRestrictions` | string? | ≤ 200 Unicode scalars |
-| `dietaryRestrictionsUpdatedAt` | timestamp? | |
+| Field                          | Type                 | Notes                                                                                                                            |
+| ------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                           | uuid                 |                                                                                                                                  |
+| `kind`                         | `household \| guest` |                                                                                                                                  |
+| `familyMemberId`               | uuid?                | household only; deleted members dropped on read; `displayName` read live from `family_members.name`                              |
+| `name`                         | string               | guest name rule (guests); fallback for household                                                                                 |
+| `included`                     | boolean              | household toggle (`false` deactivates scoped link)                                                                               |
+| `addedBy`                      | uuid?                | plus-one's creating root owner participant                                                                                       |
+| `active`                       | boolean              | `false` once removed (link not active)                                                                                           |
+| `tokenVersion`                 | int                  | all participants (starts at `1`; bumped on rotation)                                                                             |
+| `firstOpenedAt`                | timestamp?           | first successful scoped link read                                                                                                |
+| `issuedForDate`                | date?                | stamped once on first link issuance or first scoped link open                                                                    |
+| `completedAt`                  | timestamp?           | stamped once when participant first votes on all current shortlist dishes (distinguishes mid-voting from new dishes added later) |
+| `dietaryRestrictions`          | string?              | ≤ 200 Unicode scalars                                                                                                            |
+| `dietaryRestrictionsUpdatedAt` | timestamp?           |                                                                                                                                  |
 
 **Guest `GET /api/hosting/guest/{token}` (`HostingGuestViewDto`)**: `state` (`voting | menuReveal | expired`), `expiredReason` (`supperPassed | cancelled | notActive` | null), `occasion` (`title`, `supperDate`, `dateChanged`), `me` (`name`, `dietaryRestrictions`, `hasVoted`, `hasCompletedOnce`), `dishes[]` (`recipeId`, `title`, `description`, `heroUrl`, `ingredientLines[]`, `myVote`), `newDishIds[]` (unvoted dish IDs added after `completedAt`), `otherGuests[]` (`participantId`, `name`, `voted` — external guests only, never household members), `menu` (`recipeId`, `title`, `description`, `heroUrl`, `ingredientLines[]` when `menuReveal`).
 

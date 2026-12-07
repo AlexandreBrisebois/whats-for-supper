@@ -14,7 +14,6 @@ import secrets
 import shutil
 import signal
 import subprocess
-import sys
 import time
 import uuid
 import xml.etree.ElementTree as ET
@@ -266,7 +265,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--filter', dest='filter_expression', help='Further narrow the PostgreSQL suite')
     args = parser.parse_args()
-    def interrupted(signum, frame):
+    def interrupted(signum, _frame):
         raise KeyboardInterrupt()
     signal.signal(signal.SIGTERM, interrupted)
     status, _ = run_database_tests(args.filter_expression)

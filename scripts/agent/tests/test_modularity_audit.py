@@ -1,5 +1,4 @@
 """Tests for read-only SRP and multi-agent contention modularity audit."""
-import json
 import subprocess
 import sys
 import tempfile

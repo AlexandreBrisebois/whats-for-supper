@@ -194,6 +194,27 @@ public class ManagementController(
     }
 
     /// <summary>
+    /// GET /api/management/discovery-status — return persisted Discovery and cooked cooldown counts across ready recipes.
+    /// </summary>
+    [HttpGet("discovery-status")]
+    public async Task<IActionResult> GetDiscoveryStatus(CancellationToken ct)
+    {
+        var readyRecipes = db.Recipes
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(r => r.IsReady && r.DeletedAt == null);
+
+        var inDiscoveryCount = await readyRecipes.CountAsync(r => r.IsDiscoverable, ct);
+        var inCooldownCount = await readyRecipes.CountAsync(r => r.CookedSuppressed, ct);
+
+        return Ok(new
+        {
+            inDiscoveryCount,
+            inCooldownCount,
+        });
+    }
+
+    /// <summary>
     /// POST /api/management/backfill-search — trigger a search index backfill.
     /// </summary>
     [HttpPost("backfill-search")]

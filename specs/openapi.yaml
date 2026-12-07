@@ -1711,6 +1711,13 @@ components:
         activeIndexingJobs: { type: integer }
         demoMode: { type: boolean }
 
+    ManagementDiscoveryStatusResponse:
+      type: object
+      required: [inDiscoveryCount, inCooldownCount]
+      properties:
+        inDiscoveryCount: { type: integer }
+        inCooldownCount: { type: integer }
+
     RecipeReindexAcceptedResponse:
       type: object
       required: [message, queued]
@@ -5580,6 +5587,22 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ManagementSearchStatusResponse' }
+
+  /api/management/discovery-status:
+    get:
+      summary: Get persisted Discovery and cooked cooldown counts across ready recipes
+      operationId: getManagementDiscoveryStatus
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Persisted Discovery and cooked cooldown counts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementDiscoveryStatusResponse' }
 
   /api/management/backfill-search:
     post:

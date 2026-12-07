@@ -139,7 +139,7 @@ public class RecipeSimilarityScorerTests
     [Fact]
     public void SimilarRankedRecipe_OmitsSimilarityCategoryDiagnostic_AndReportsMealTypesWeight()
     {
-        var method = typeof(RecipeSearchService).GetMethod("ToSimilarRankedRecipe",
+        var method = typeof(RecipeSearchRanking).GetMethod("ToSimilarRankedRecipe",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
         var source = new RecipeSimilarityInput("[\"tomato\"]", "Italian", ["Supper"], true, "PT20M");
         var candidate = new Recipe

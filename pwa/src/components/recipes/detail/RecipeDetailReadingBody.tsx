@@ -1,0 +1,174 @@
+'use client';
+
+import type { RefObject } from 'react';
+import type { IngredientContext, Recipe } from '@/lib/api/recipes';
+import type { useRecipeDetailController } from './useRecipeDetailController';
+import { RecipeDetailHeroAndHeader } from './RecipeDetailHeroAndHeader';
+import { RecipePortionsAndIngredientsSection } from './RecipePortionsAndIngredientsSection';
+import { RecipeInstructionsSection } from './RecipeInstructionsSection';
+import { RecipeNotesAndParticipationSection } from './RecipeNotesAndParticipationSection';
+
+type RecipeDetailControllerState = ReturnType<typeof useRecipeDetailController>;
+
+interface RecipeDetailReadingBodyProps {
+  recipeId: string;
+  recipe: Recipe;
+  controller: RecipeDetailControllerState;
+  ingredientContext?: IngredientContext;
+  planningMessage?: string;
+  sourceDayLabel?: string;
+  hasBeginPlanning: boolean;
+  onFindSimilar?: (recipeId: string) => void;
+  readingRef: RefObject<HTMLDivElement | null>;
+  originalButtonRef: RefObject<HTMLButtonElement | null>;
+  portionsHeadingRef: RefObject<HTMLHeadingElement | null>;
+  servingsInputRef: RefObject<HTMLInputElement | null>;
+}
+
+export function RecipeDetailReadingBody({
+  recipeId,
+  recipe,
+  controller,
+  ingredientContext,
+  planningMessage,
+  sourceDayLabel,
+  hasBeginPlanning,
+  onFindSimilar,
+  readingRef,
+  originalButtonRef,
+  portionsHeadingRef,
+  servingsInputRef,
+}: RecipeDetailReadingBodyProps) {
+  const {
+    isEditing,
+    setIsEditing,
+    displayedServings,
+    readyTime,
+    departureBlocked,
+    messageTone,
+    isScrollableStatusBanner,
+    actions,
+    portions,
+    editor,
+    importIssues,
+  } = controller;
+
+  return (
+    <div
+      ref={readingRef}
+      data-testid="recipe-detail-reading"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[20px] pb-[32px] pt-[20px] md:px-8"
+    >
+      <RecipeDetailHeroAndHeader
+        recipe={recipe}
+        isEditing={isEditing}
+        isScrollableStatusBanner={isScrollableStatusBanner}
+        planningMessage={planningMessage}
+        messageTone={messageTone}
+        failedHero={actions.failedHero}
+        onFailedHero={actions.setFailedHero}
+        readyTime={readyTime}
+        shareError={actions.shareError}
+        departureBlocked={departureBlocked}
+        originalButtonRef={originalButtonRef}
+        fileInputRef={actions.fileInputRef}
+        onOpenOriginalPhotos={() => actions.setShowOriginals(true)}
+        onOpenIssueReview={importIssues.openIssueReview}
+        onHeroRegenerate={() => void actions.handleHeroRegenerateClick()}
+        onHeroCameraClick={actions.handleHeroCameraClick}
+        onFileChange={actions.handleFileChange}
+        onFindSimilar={onFindSimilar}
+        editorMetadataProps={{
+          isSavingRecipe: editor.isSavingRecipe,
+          draftName: editor.draftName,
+          onDraftNameChange: editor.setDraftName,
+          draftCuisineType: editor.draftCuisineType,
+          onDraftCuisineTypeChange: editor.setDraftCuisineType,
+          draftTotalTime: editor.draftTotalTime,
+          onDraftTotalTimeChange: editor.setDraftTotalTime,
+          totalTimeInvalid: editor.totalTimeInvalid,
+          parsedDraftTotalTimeMinutes: editor.parsedDraftTotalTimeMinutes,
+          draftMealTypes: editor.draftMealTypes,
+          onToggleMealType: (mealType) =>
+            editor.setDraftMealTypes((current) =>
+              current.includes(mealType)
+                ? current.filter((value) => value !== mealType)
+                : [...current, mealType]
+            ),
+          draftDescription: editor.draftDescription,
+          onDraftDescriptionChange: editor.setDraftDescription,
+        }}
+      />
+
+      <div className="mb-5 grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <RecipePortionsAndIngredientsSection
+          recipe={recipe}
+          isEditing={isEditing}
+          portionsHeadingRef={portionsHeadingRef}
+          displayedServings={displayedServings}
+          previewTarget={portions.previewTarget}
+          showingOriginalEvidence={portions.showingOriginalEvidence}
+          readingBasisServings={portions.readingBasisServings}
+          headingServings={portions.headingServings}
+          preview={portions.preview}
+          previewError={portions.previewError}
+          ingredientContext={ingredientContext}
+          projection={portions.projection}
+          projectionError={portions.projectionError}
+          displayedProjection={portions.displayedProjection}
+          originalIngredientTexts={portions.originalIngredientTexts}
+          sourceDayLabel={sourceDayLabel}
+          hasBeginPlanning={hasBeginPlanning}
+          onSelectPreviewTarget={portions.selectPreviewTarget}
+          onSetOriginalYield={() => {
+            portions.clearPreviewSelection();
+            editor.resetDrafts(recipe);
+            setIsEditing(true);
+            requestAnimationFrame(() => servingsInputRef.current?.focus());
+          }}
+          onRetryPreview={portions.retryPreview}
+          onRetryProjection={portions.retryProjection}
+          editorIngredientsProps={{
+            servingsInputRef,
+            isSavingRecipe: editor.isSavingRecipe,
+            draftServings: editor.draftServings,
+            onDraftServingsChange: editor.setDraftServings,
+            parsedDraftServings: editor.parsedDraftServings,
+            servingsInvalid: editor.servingsInvalid,
+            structuredEditing: editor.structuredEditing,
+            ingredientDrafts: editor.ingredientDrafts,
+            setIngredientDrafts: editor.setIngredientDrafts,
+            preparedDraftsInvalid: editor.preparedDrafts.invalid,
+            draftIngredients: editor.draftIngredients,
+            setDraftIngredients: editor.setDraftIngredients,
+          }}
+        />
+
+        <RecipeInstructionsSection
+          recipe={recipe}
+          isEditing={isEditing}
+          isSavingRecipe={editor.isSavingRecipe}
+          structuredEditing={editor.structuredEditing}
+          draftInstructions={editor.draftInstructions}
+          setDraftInstructions={editor.setDraftInstructions}
+          previewTarget={portions.previewTarget}
+          displayedProjection={portions.displayedProjection}
+        />
+      </div>
+
+      <RecipeNotesAndParticipationSection
+        recipeId={recipeId}
+        isEditing={isEditing}
+        rating={actions.rating}
+        onRatingChange={(next) => void actions.handleRatingChange(next)}
+        notes={actions.notes}
+        notesStatus={actions.notesDraft?.status}
+        notesSaved={actions.notesSaved}
+        isDiscoverable={actions.isDiscoverable}
+        isUpdatingDiscovery={actions.isUpdatingDiscovery}
+        onToggleDiscovery={actions.handleToggleDiscovery}
+        editError={editor.editError}
+      />
+    </div>
+  );
+}

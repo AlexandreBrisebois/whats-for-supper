@@ -33,9 +33,9 @@ public partial class ManagementService(
     DemoModeOptions demoMode,
     RecoverySnapshotService recovery,
     DeploymentCalendar calendar,
-    IScheduleEventPublisher? publisher = null,
-    FoodVocabularyStore? vocabulary = null,
-    IWorkflowOrchestrator? orchestrator = null)
+    IScheduleEventPublisher publisher,
+    FoodVocabularyStore vocabulary,
+    IWorkflowOrchestrator orchestrator)
 {
     private ManagementSearchService? _search;
     private ManagementBackupService? _backup;

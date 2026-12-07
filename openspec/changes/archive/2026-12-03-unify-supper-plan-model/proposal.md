@@ -3,16 +3,19 @@
 ## Why
 
 The kind of supper a date holds is not stated anywhere. Every reader works it out from three fields:
+
 - a nullable `recipe`;
 - a `status` from 0 to 4;
 - a nullable `nonCooking` whose `kind` can be `mystery`.
 
 Observed today:
+
 - `ScheduleDayDto` and the SSE `slot_updated` event (`specs/openapi/schemas/schedule.yaml`, `sse-stream-events.yaml`) carry only these three fields.
 - About 39 PWA files repeat checks such as `day.nonCooking`, `status === 3` and `!day.recipe` (for example `lib/planner/nonCooking.ts`, `store/weekStore.ts`, `components/home/command-center/*`, `components/planner/PlanningPivotSheet.tsx`, `components/recipes/PlanningDayChooser.tsx`).
 - On the server, `ScheduleService.*`, `SupperServingsService` and the movement guards repeat the same checks against `CalendarEvent`.
 
 Two planned changes build on this shape:
+
 - `supper-dishes` lets one supper hold several dishes (mains, sides, desserts and other courses).
 - `hosting-occasion-voting` adds a hosting day.
 
@@ -21,6 +24,7 @@ Doing either on top of implicit inference would add new branches to every one of
 ## Outcome and Scope
 
 Every schedule day and every `slot_updated` event carries one `plan` object with a `kind`:
+
 - `empty`
 - `meal`, which holds an ordered list of `dishes`. Each dish has a `role` and a `recipe`. The first dish is the headline.
 - `notCooking`, which holds the `order_in`, `eating_out` or `custom` plan and its label
@@ -29,6 +33,7 @@ Every schedule day and every `slot_updated` event carries one `plan` object with
 The server and the PWA each work out the kind in exactly one place, and each reader reads the headline dish through one accessor. Households see no difference: every screen, movement, removal, serving and grocery result stays the same.
 
 Boundaries:
+
 - **One dish in this change.** A `meal` always has exactly one dish, with role `main`, taken from the stored recipe. Adding, removing and ordering dishes is `supper-dishes`.
 - **Storage is unchanged.** `calendar_events` and its columns stay as they are. The kind and the dish list are built from them when the response is built.
 - **Requests are unchanged.** `POST /api/schedule/day/{date}/validate`, assign, move, defer and remove keep their current request bodies. Only the response and event shapes change.

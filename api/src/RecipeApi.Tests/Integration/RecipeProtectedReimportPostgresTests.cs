@@ -117,8 +117,8 @@ public sealed class RecipeProtectedReimportPostgresTests(ITestOutputHelper outpu
             var prompts = new Mock<IPromptRepository>();
             prompts.Setup(p => p.GetPrompt(It.IsAny<PromptType>())).Returns("Extract recipe.");
 
-            var agent = new RecipeAgent(chat.Object, prompts.Object, new ConfigurationManager(), NullLogger<RecipeAgent>.Instance,
-                "ExtractRecipe", db, recipeStore, recipeRepository, vocabulary, clock);
+            var agent = new ExtractRecipeProcessor(chat.Object, prompts.Object, new ConfigurationManager(), NullLogger<ExtractRecipeProcessor>.Instance,
+                db, recipeStore, recipeRepository, vocabulary, clock);
             await agent.ExecuteAsync(new WorkflowTask
             {
                 TaskId = Guid.NewGuid(),

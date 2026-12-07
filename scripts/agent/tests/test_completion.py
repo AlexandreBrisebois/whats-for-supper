@@ -1,5 +1,4 @@
 from git_fixture import IsolatedGitTestCase
-import importlib.util
 import contextlib
 import io
 import os

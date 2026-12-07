@@ -12,6 +12,7 @@
     <SuppressTfmSupportCheck>true</SuppressTfmSupportCheck>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <IncludeOpenAPIAnalyzers>true</IncludeOpenAPIAnalyzers>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
   <!-- Disable optimizer in Debug so hot-reload / edit-and-continue work reliably. -->

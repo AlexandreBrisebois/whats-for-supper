@@ -87,7 +87,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
             db.SupperServings.AddRange(new SupperServing { Date = monday, OverrideServings = 4 },
                 new SupperServing { Date = monday.AddDays(1), OverrideServings = 4 });
             await db.SaveChangesAsync();
-            var schedule = services.GetRequiredService<ScheduleService>();
+            var schedule = services.GetRequiredService<ScheduleAssignmentService>();
             await schedule.AssignRecipeAsync(new(0, 0, imports["en"].Id), referenceWeekStartDate: monday);
             await schedule.AssignRecipeAsync(new(0, 1, imports["fr"].Id), referenceWeekStartDate: monday);
             var originalRecipes = await db.Recipes.AsNoTracking().Where(x => imports.Values.Select(value => value.Id).Contains(x.Id)).ToArrayAsync();

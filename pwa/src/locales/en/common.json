@@ -76,5 +76,24 @@
     "saveError": "Couldn't save. Try again.",
     "enabled": "Preview enabled",
     "disabled": "Preview turned off"
+  },
+  "settings": {
+    "discovery": {
+      "title": "Discovery",
+      "loading": "Checking discovery status…",
+      "loadError": "Unable to check discovery status.",
+      "retry": "Retry discovery status",
+      "inDiscoveryLabel": "In discovery",
+      "inDiscoverySubline": "Ready to vote",
+      "inCooldownLabel": "In cooldown",
+      "inCooldownSubline": "Searchable · resting",
+      "inCooldownEmptySubline": "None resting now",
+      "viewRecipes": "View discovery recipes",
+      "howItWorks": "How it works",
+      "hideDetails": "Hide details",
+      "howItWorksLead": "Keep voting fresh without hiding recipes.",
+      "howItWorksBody": "Supper recipes with Ask the Family on appear in Discovery. Meals planned this week or cooked in the last 4 weeks pause, then return later.",
+      "howItWorksClosing": "Cooldown recipes stay searchable in Recipes anytime."
+    }
   }
 }

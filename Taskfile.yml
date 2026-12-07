@@ -111,6 +111,12 @@ tasks:
     cmds:
       - dotnet test src/RecipeApi.Tests/RecipeApi.Tests.csproj {{.CLI_ARGS}}
 
+  test:api:coverage:
+    desc: "🧪 Run API tests with coverage report (Coverlet)"
+    dir: api
+    cmds:
+      - dotnet test src/RecipeApi.Tests/RecipeApi.Tests.csproj --collect:"XPlat Code Coverage" {{.CLI_ARGS}}
+
   test:database:
     desc: "Run real PostgreSQL tests using an isolated local database; no API/PWA deployment"
     cmds:
@@ -133,6 +139,12 @@ tasks:
     dir: pwa
     cmds:
       - npm run test:unit:coverage
+
+  test:coverage:
+    desc: "🧪 Run API + PWA unit tests with coverage reports"
+    cmds:
+      - task: test:api:coverage
+      - task: test:unit:coverage
 
   test:unit:watch:
     desc: "Run PWA unit tests in watch mode"
@@ -279,10 +291,11 @@ tasks:
       - npm run format:check
 
   lint:
-    desc: "🔍 Lint code (API + PWA)"
+    desc: "🔍 Lint code (API + PWA + Python)"
     cmds:
       - task: lint:api
       - task: lint:pwa
+      - task: lint:python
       - echo "✓ No lint errors"
 
   lint:api:
@@ -296,6 +309,16 @@ tasks:
     dir: pwa
     cmds:
       - npm run lint
+      - npm run deadcode
+
+  lint:python:
+    desc: "Lint Python scripts for dead code and unused symbols"
+    preconditions:
+      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+        msg: "Python venv not found. Run: task init:python"
+    cmds:
+      - .venv/bin/ruff check --select F401,F841 scripts
+      - .venv/bin/vulture scripts --min-confidence 80
 
   typecheck:
     desc: "Type check TypeScript code"

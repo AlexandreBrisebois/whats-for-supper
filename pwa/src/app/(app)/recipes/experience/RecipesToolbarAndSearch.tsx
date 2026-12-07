@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Compass, Grid3X3, Layers3, Recycle, RotateCcw, Search, Star } from 'lucide-react';
+import { Grid3X3, Layers3, Recycle, RotateCcw, Search, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { t, tWithVars } from '@/locales';
 import type { BrowseViewMode } from './recipesSearchHelpers';
@@ -24,7 +24,6 @@ interface RecipesToolbarAndSearchProps {
   } | null;
   searchActive: boolean;
   searchControlsExpanded: boolean;
-  isDiscoverableOnly: boolean;
   gotoOnly: boolean;
   browseViewMode: BrowseViewMode;
   query: string;
@@ -36,7 +35,6 @@ interface RecipesToolbarAndSearchProps {
   filtersTriggerRef: React.RefObject<HTMLButtonElement | null>;
   recycleTriggerRef: React.RefObject<HTMLButtonElement | null>;
   onToggleSearchControls: () => void;
-  onToggleDiscoverable: () => void;
   onToggleGotoOnly: () => void;
   onChangeViewMode: (mode: BrowseViewMode) => void;
   onOpenRecycleBin: () => void;
@@ -57,7 +55,6 @@ export function RecipesToolbarAndSearch({
   hostingBanner,
   searchActive,
   searchControlsExpanded,
-  isDiscoverableOnly,
   gotoOnly,
   browseViewMode,
   query,
@@ -69,7 +66,6 @@ export function RecipesToolbarAndSearch({
   filtersTriggerRef,
   recycleTriggerRef,
   onToggleSearchControls,
-  onToggleDiscoverable,
   onToggleGotoOnly,
   onChangeViewMode,
   onOpenRecycleBin,
@@ -202,30 +198,6 @@ export function RecipesToolbarAndSearch({
               className="absolute ml-7 -mt-7 h-2.5 w-2.5 rounded-full bg-hearth-fill"
             />
           )}
-        </button>
-        <button
-          onClick={onToggleDiscoverable}
-          data-testid="stack-toggle-discoverable"
-          aria-pressed={isDiscoverableOnly}
-          className={`flex h-12 min-w-12 shrink-0 items-center gap-1 rounded-full px-2 transition-all duration-300 border ${
-            isDiscoverableOnly
-              ? 'bg-ochre/15 text-sunlight-ink border-ochre/25 shadow-sm shadow-ochre/10'
-              : 'bg-white text-ink-muted border-charcoal/8 hover:bg-white active:scale-95'
-          } backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body`}
-          aria-label={
-            isDiscoverableOnly
-              ? t('recipes.showingDiscovery', 'Showing recipes marked Discovery')
-              : t('recipes.showingAll', 'Showing all recipes')
-          }
-        >
-          <Compass
-            className={`h-4 w-4 ${isDiscoverableOnly ? 'text-sunlight-ink fill-ochre/20' : ''}`}
-          />
-          <span className="hidden min-[390px]:inline text-xs font-semibold tracking-wide">
-            {isDiscoverableOnly
-              ? t('recipes.scopeDiscovery', 'Discovery')
-              : t('recipes.scopeAll', 'All')}
-          </span>
         </button>
 
         <button

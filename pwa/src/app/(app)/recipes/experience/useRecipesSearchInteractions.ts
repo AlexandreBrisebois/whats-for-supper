@@ -17,7 +17,6 @@ interface UseRecipesSearchInteractionsParams {
   activeFilters: RecipeSearchFiltersDto;
   activePreferences: RecipeSearchPreferencesDto;
   isDiscoverableOnly: boolean;
-  setIsDiscoverableOnly: React.Dispatch<React.SetStateAction<boolean>>;
   gotoOnly: boolean;
   setGotoOnly: React.Dispatch<React.SetStateAction<boolean>>;
   searchActive: boolean;
@@ -52,7 +51,6 @@ export function useRecipesSearchInteractions({
   activeFilters,
   activePreferences,
   isDiscoverableOnly,
-  setIsDiscoverableOnly,
   gotoOnly,
   setGotoOnly,
   searchActive,
@@ -233,24 +231,6 @@ export function useRecipesSearchInteractions({
     ]
   );
 
-  const handleGlobalToggleDiscoverable = useCallback(() => {
-    setStackRenderVersion((version) => version + 1);
-    const next = !isDiscoverableOnly;
-    setIsDiscoverableOnly(next);
-    if (searchActive)
-      void runSearch(query, activeFilters, activePreferences, { discoverableOnly: next, gotoOnly });
-  }, [
-    setStackRenderVersion,
-    isDiscoverableOnly,
-    setIsDiscoverableOnly,
-    searchActive,
-    runSearch,
-    query,
-    activeFilters,
-    activePreferences,
-    gotoOnly,
-  ]);
-
   const handleToggleGotoOnly = useCallback(() => {
     setStackRenderVersion((version) => version + 1);
     const next = !gotoOnly;
@@ -298,7 +278,6 @@ export function useRecipesSearchInteractions({
     handleCloseFilters,
     handleRemoveSimilarChip,
     handleFindSimilar,
-    handleGlobalToggleDiscoverable,
     handleToggleGotoOnly,
     handleRecipeDeleted,
   };

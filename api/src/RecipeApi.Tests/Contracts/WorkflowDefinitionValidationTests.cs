@@ -1,14 +1,9 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Services.Agents;
 using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Workflow;
@@ -23,13 +18,6 @@ namespace RecipeApi.Tests.Contracts;
 /// </summary>
 public class WorkflowDefinitionValidationTests
 {
-    private static readonly string[] ParameterizedRecipeAgentNames =
-    [
-        "ExtractRecipe",
-        "GenerateDescription",
-        "SynthesizeRecipe",
-    ];
-
     private static readonly string[] ParameterizedManagementProcessorNames =
     [
         "SyncToDisk",
@@ -257,7 +245,10 @@ public class WorkflowDefinitionValidationTests
 
     private static HashSet<string> DiscoverRegisteredProcessorNames(RecipeDbContext db, string repoRoot)
     {
-        var programCs = File.ReadAllText(Path.Combine(repoRoot, "api", "src", "RecipeApi", "Program.cs"));
+        var diDir = Path.Combine(repoRoot, "api", "src", "RecipeApi", "Infrastructure", "DependencyInjection");
+        var registrationFiles = new[] { Path.Combine(repoRoot, "api", "src", "RecipeApi", "Program.cs") }
+            .Concat(Directory.Exists(diDir) ? Directory.GetFiles(diDir, "*.cs") : []);
+        var programCs = string.Join("\n", registrationFiles.Select(File.ReadAllText));
         var processorTypes = typeof(IWorkflowProcessor).Assembly.GetTypes()
             .Where(static t => typeof(IWorkflowProcessor).IsAssignableFrom(t) && t is { IsClass: true, IsAbstract: false })
             .ToArray();
@@ -265,7 +256,6 @@ public class WorkflowDefinitionValidationTests
         var names = new HashSet<string>(StringComparer.Ordinal);
         var parameterizedTypes = new HashSet<Type>
         {
-            typeof(RecipeAgent),
             typeof(ManagementProcessor),
             typeof(DemoModeBypassProcessor),
         };
@@ -285,17 +275,6 @@ public class WorkflowDefinitionValidationTests
                 Regex.IsMatch(programCs, $@"\b{Regex.Escape(type.Name)}\b"),
                 $"IWorkflowProcessor implementation '{type.Name}' is not registered in Program.cs.");
             names.Add(instance.ProcessorName);
-        }
-
-        var chatClient = new Mock<IChatClient>().Object;
-        var prompts = new EmbeddedPromptRepository();
-        var config = new ConfigurationBuilder().Build();
-
-        foreach (var agentProcessorName in ParameterizedRecipeAgentNames)
-        {
-            Assert.Contains($"\"{agentProcessorName}\"", programCs, StringComparison.Ordinal);
-            var agent = new RecipeAgent(chatClient, prompts, config, NullLogger<RecipeAgent>.Instance, agentProcessorName);
-            names.Add(agent.ProcessorName);
         }
 
         foreach (var managementProcessorName in ParameterizedManagementProcessorNames)

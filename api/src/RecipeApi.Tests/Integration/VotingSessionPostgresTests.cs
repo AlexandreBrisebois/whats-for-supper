@@ -303,7 +303,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
             using var scope = app.Services.CreateScope();
             try
             {
-                await scope.ServiceProvider.GetRequiredService<ScheduleService>().AssignRecipeAsync(
+                await scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>().AssignRecipeAsync(
                     new(1, index + 4, recipe.Id, true), referenceWeekStartDate: new DateOnly(2026, 10, 12));
                 return true;
             }

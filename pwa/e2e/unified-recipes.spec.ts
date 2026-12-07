@@ -400,7 +400,7 @@ test('stable Search anchor across scope and disclosure', async ({ page }) => {
     const search = page.getByTestId('recipes-search-disclosure');
     const left = async () => (await search.boundingBox())!.x;
     const initial = await left();
-    await page.getByTestId('stack-toggle-discoverable').click();
+    await page.getByTestId('browse-filter-goto').click();
     expect(Math.abs((await left()) - initial)).toBeLessThanOrEqual(1);
     await search.click();
     expect(Math.abs((await left()) - initial)).toBeLessThanOrEqual(1);
@@ -431,7 +431,7 @@ test.describe('French Search anchor', () => {
     });
     const search = page.getByTestId('recipes-search-disclosure');
     const first = (await search.boundingBox())!.x;
-    await page.getByTestId('stack-toggle-discoverable').click();
+    await page.getByTestId('browse-filter-goto').click();
     expect(Math.abs((await search.boundingBox())!.x - first)).toBeLessThanOrEqual(1);
     await search.click();
     await page.getByTestId('browse-view-list').click();
@@ -488,7 +488,7 @@ test.describe('French list viewport with reduced motion', () => {
     page,
   }, testInfo) => {
     test.setTimeout(60_000);
-    await page.setViewportSize({ width: 393, height: 852 });
+    await page.setViewportSize({ width: 393, height: 640 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await prepareNavigationMember(page);
     const { recipes } = await setupViewportRecipes(page);
@@ -1037,13 +1037,7 @@ test.describe('French Recipes controls', () => {
   test('localizes scope and view controls with explicit selected state', async ({ page }) => {
     await prepareNavigationMember(page);
     await page.goto('/recipes');
-    await expect(page.getByTestId('stack-toggle-discoverable')).toHaveAccessibleName(
-      'Afficher toutes les recettes'
-    );
-    await expect(page.getByTestId('stack-toggle-discoverable')).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
+    await expect(page.getByTestId('stack-toggle-discoverable')).toHaveCount(0);
     await expect(page.getByTestId('browse-view-stack')).toHaveAccessibleName(
       'Afficher les fiches de recettes'
     );
@@ -1054,7 +1048,7 @@ test.describe('French Recipes controls', () => {
       'placeholder',
       "Ex. 'Poulet' ou 'Rapide'…"
     );
-    await page.getByTestId('stack-toggle-discoverable').click();
+    await page.getByTestId('browse-filter-goto').click();
     await expect(page.getByTestId('mobile-filters-button')).toHaveAccessibleName(
       'Filtres actifs : 1'
     );
@@ -1098,7 +1092,7 @@ test('expanded Search restores field cues, applied count and ordinary list headi
   const input = page.getByTestId('recipe-search-input');
   await expect(input).toHaveAttribute('placeholder', "Try 'Chicken' or 'Quick'…");
   await expect(input.locator('..').locator('.lucide-search')).toBeVisible();
-  await page.getByTestId('stack-toggle-discoverable').click();
+  await page.getByTestId('browse-filter-goto').click();
   await expect(page.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
   await input.fill('lasagna');
   await input.press('Enter');
@@ -1123,7 +1117,6 @@ test('short-screen Recipes toolbar and content stay above app navigation', async
       navTop: nav.top,
       targets: [
         'recipes-search-disclosure',
-        'stack-toggle-discoverable',
         'browse-filter-goto',
         'browse-view-stack',
         'browse-view-list',
@@ -1192,7 +1185,6 @@ for (const locale of ['en', 'fr'] as const) {
             viewportWidth: innerWidth,
             targets: [
               'recipes-search-disclosure',
-              'stack-toggle-discoverable',
               'browse-filter-goto',
               'browse-view-stack',
               'browse-view-list',
@@ -1244,7 +1236,7 @@ test('keyboard disclosure and sheets return focus to their connected Recipes tri
   const search = page.getByTestId('recipes-search-disclosure');
   await search.focus();
   await search.press('Tab');
-  await expect(page.getByTestId('stack-toggle-discoverable')).toBeFocused();
+  await expect(page.getByTestId('browse-filter-goto')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(search).toBeFocused();
   await search.press('Space');
@@ -1606,11 +1598,11 @@ test('stack photo and time remain readable on short and enlarged screens', async
         };
       });
     expect(titleGeometry.contained, JSON.stringify({ scenario, titleGeometry })).toBe(true);
-    const discovery = page.getByTestId('stack-toggle-discoverable');
-    await discovery.scrollIntoViewIfNeeded();
-    const discoveryBox = await discovery.boundingBox();
+    const gotoButton = page.getByTestId('browse-filter-goto');
+    await gotoButton.scrollIntoViewIfNeeded();
+    const gotoBox = await gotoButton.boundingBox();
     const dockBox = await page.getByTestId('app-bottom-navigation').boundingBox();
-    expect(discoveryBox!.y + discoveryBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
+    expect(gotoBox!.y + gotoBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
@@ -1708,12 +1700,11 @@ test('rendered toolbar and empty recovery text meet measured composite contrast'
       return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
     };
     return {
-      toolbarScope: ratio('stack-toggle-discoverable'),
+      toolbarScope: ratio('browse-filter-goto'),
       emptyClear: ratio('search-empty-clear-search'),
       rawScope: [
-        getComputedStyle(document.querySelector('[data-testid="stack-toggle-discoverable"]')!)
-          .color,
-        getComputedStyle(document.querySelector('[data-testid="stack-toggle-discoverable"]')!)
+        getComputedStyle(document.querySelector('[data-testid="browse-filter-goto"]')!).color,
+        getComputedStyle(document.querySelector('[data-testid="browse-filter-goto"]')!)
           .backgroundColor,
       ],
       rawClear: [

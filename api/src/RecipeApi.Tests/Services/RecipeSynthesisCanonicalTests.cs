@@ -62,7 +62,7 @@ public sealed partial class RecipeSynthesisCanonicalTests
             });
         var prompts = new Mock<IPromptRepository>();
         prompts.Setup(x => x.GetPrompt(It.IsAny<PromptType>())).Returns("Generate the selected recipe response.");
-        var agent = ActivatorUtilities.CreateInstance<RecipeAgent>(services, chat.Object, prompts.Object, "SynthesizeRecipe");
+        var agent = ActivatorUtilities.CreateInstance<SynthesizeRecipeProcessor>(services, chat.Object, prompts.Object);
         var returned = await agent.ExecuteAsync(task, default);
         db.ChangeTracker.Clear();
         var saved = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
@@ -237,7 +237,7 @@ public sealed partial class RecipeSynthesisCanonicalTests
         var prompts = new Mock<IPromptRepository>();
         prompts.Setup(x => x.GetPrompt(It.IsAny<PromptType>())).Returns("Prompt");
 
-        var agent = ActivatorUtilities.CreateInstance<RecipeAgent>(services, chat.Object, prompts.Object, "SynthesizeRecipe");
+        var agent = ActivatorUtilities.CreateInstance<SynthesizeRecipeProcessor>(services, chat.Object, prompts.Object);
         await agent.ExecuteAsync(synthTask, default);
 
         var recipeRepo = services.GetRequiredService<RecipeRepository>();
@@ -372,7 +372,7 @@ public sealed partial class RecipeSynthesisCanonicalTests
         var prompts = new Mock<IPromptRepository>();
         prompts.Setup(x => x.GetPrompt(It.IsAny<PromptType>())).Returns("Prompt");
 
-        var agent = ActivatorUtilities.CreateInstance<RecipeAgent>(services, chat.Object, prompts.Object, "SynthesizeRecipe");
+        var agent = ActivatorUtilities.CreateInstance<SynthesizeRecipeProcessor>(services, chat.Object, prompts.Object);
         await agent.ExecuteAsync(synthTask, default);
 
         Assert.Equal(2, recordedOptions.Count);
@@ -448,7 +448,7 @@ public sealed partial class RecipeSynthesisCanonicalTests
         var prompts = new Mock<IPromptRepository>();
         prompts.Setup(x => x.GetPrompt(It.IsAny<PromptType>())).Returns("Prompt");
 
-        var agent = ActivatorUtilities.CreateInstance<RecipeAgent>(services, chat.Object, prompts.Object, "SynthesizeRecipe");
+        var agent = ActivatorUtilities.CreateInstance<SynthesizeRecipeProcessor>(services, chat.Object, prompts.Object);
         await agent.ExecuteAsync(synthTask, default);
 
         db.ChangeTracker.Clear();
@@ -493,7 +493,7 @@ public sealed partial class RecipeSynthesisCanonicalTests
         var prompts = new Mock<IPromptRepository>();
         prompts.Setup(x => x.GetPrompt(It.IsAny<PromptType>())).Returns("Prompt");
 
-        var agent = ActivatorUtilities.CreateInstance<RecipeAgent>(services, chat.Object, prompts.Object, "SynthesizeRecipe");
+        var agent = ActivatorUtilities.CreateInstance<SynthesizeRecipeProcessor>(services, chat.Object, prompts.Object);
         await agent.DoSynthesizeRecipeAsync(recipeId, "First line title\nSecond line ingredients\nThird line steps", default);
 
         db.ChangeTracker.Clear();

@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Models;
 
@@ -43,11 +44,14 @@ public partial class ScheduleService
         }
     }
 
-    private async Task RecalculateLastCookedDateAsync(Guid recipeId, CancellationToken ct, DateTimeOffset? observedLegacyCookingAt = null)
+    private Task RecalculateLastCookedDateAsync(Guid recipeId, CancellationToken ct, DateTimeOffset? observedLegacyCookingAt = null) =>
+        RecalculateLastCookedDateAsync(_dbContext, recipeId, ct, observedLegacyCookingAt);
+
+    internal static async Task RecalculateLastCookedDateAsync(RecipeDbContext dbContext, Guid recipeId, CancellationToken ct, DateTimeOffset? observedLegacyCookingAt = null)
     {
-        var recipe = await _dbContext.Recipes.FindAsync([recipeId], ct);
+        var recipe = await dbContext.Recipes.FindAsync([recipeId], ct);
         if (recipe is null) return;
-        var latest = await _dbContext.SupperDishes
+        var latest = await dbContext.SupperDishes
             .Where(d => d.RecipeId == recipeId
                 && d.Occurrence!.Status != CalendarEventStatus.Skipped
                 && (d.Occurrence.Status == CalendarEventStatus.Cooked
@@ -61,19 +65,22 @@ public partial class ScheduleService
             : latest.Select(e => (DateTimeOffset?)(e.PreparedAtUtc ?? new DateTimeOffset(e.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero))).Max();
     }
 
-    private async Task SaveChangesAndRecalculateLastCookedDatesAsync(IEnumerable<Guid> recipeIds, CancellationToken ct)
+    private Task SaveChangesAndRecalculateLastCookedDatesAsync(IEnumerable<Guid> recipeIds, CancellationToken ct) =>
+        SaveChangesAndRecalculateLastCookedDatesAsync(_dbContext, recipeIds, ct);
+
+    internal static async Task SaveChangesAndRecalculateLastCookedDatesAsync(RecipeDbContext dbContext, IEnumerable<Guid> recipeIds, CancellationToken ct)
     {
-        await using var transaction = _dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction is null
-            ? await _dbContext.Database.BeginTransactionAsync(ct) : null;
-        await _dbContext.SaveChangesAsync(ct);
+        await using var transaction = dbContext.Database.IsRelational() && dbContext.Database.CurrentTransaction is null
+            ? await dbContext.Database.BeginTransactionAsync(ct) : null;
+        await dbContext.SaveChangesAsync(ct);
 
         foreach (var recipeId in recipeIds.Distinct())
-            await RecalculateLastCookedDateAsync(recipeId, ct);
+            await RecalculateLastCookedDateAsync(dbContext, recipeId, ct);
 
-        await _dbContext.SaveChangesAsync(ct);
+        await dbContext.SaveChangesAsync(ct);
         if (transaction is not null)
         {
-            await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
+            await ScheduleRevisionClock.BumpAsync(dbContext, ct);
             await transaction.CommitAsync(ct);
         }
     }
@@ -264,7 +271,27 @@ public partial class ScheduleService
         return dto.Status == 2;
     }
 
-    private static NonCookingPlanDto NormalizeNonCookingPlan(NonCookingPlanDto plan, bool allowMystery)
+    private async Task<bool> RefreshCommittedWeekAsync(DateOnly monday, DeploymentCalendarContext context, string? excludeConnectionId)
+    {
+        var complete = true;
+        var workflowId = _dbContext.WeeklyPlans.Local.SingleOrDefault(x => x.WeekStartDate == monday)?.ServingRefreshWorkflowId;
+        try { await _groceryRecomputeService.RecomputeForWeekAsync(monday, CancellationToken.None, context); }
+        catch (Exception ex)
+        {
+            complete = false;
+            try
+            {
+                if (workflowId is { } ownedJob) await projectionInvalidation.MarkFailedAsync(monday, ownedJob, CancellationToken.None);
+            }
+            catch (Exception statusEx) { _logger.LogWarning(statusEx, "Plan committed; refresh failure status could not be persisted for {Week}", monday); }
+            _logger.LogWarning(ex, "Plan committed; grocery refresh failed for {Week}", monday);
+        }
+        try { await _publisher.PublishWeekUpdatedAsync(await ReadScheduleAsync(GetWeekOffset(monday, context), context), excludeConnectionId); }
+        catch (Exception ex) { complete = false; _logger.LogWarning(ex, "Plan committed; schedule publication failed for {Week}", monday); }
+        return complete;
+    }
+
+    internal static NonCookingPlanDto NormalizeNonCookingPlan(NonCookingPlanDto plan, bool allowMystery)
     {
         var label = plan.CustomLabel?.Trim();
         var validKind = plan.Kind is "order_in" or "eating_out" or "custom" || (allowMystery && plan.Kind == "mystery");

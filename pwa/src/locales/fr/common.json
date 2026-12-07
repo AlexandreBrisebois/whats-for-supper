@@ -76,5 +76,24 @@
     "saveError": "Impossible d’enregistrer. Réessayez.",
     "enabled": "Aperçu activé",
     "disabled": "Aperçu désactivé"
+  },
+  "settings": {
+    "discovery": {
+      "title": "Découverte",
+      "loading": "Vérification de l’état de découverte…",
+      "loadError": "Impossible de vérifier l’état de découverte.",
+      "retry": "Réessayer",
+      "inDiscoveryLabel": "En découverte",
+      "inDiscoverySubline": "Prêtes au vote",
+      "inCooldownLabel": "En pause",
+      "inCooldownSubline": "Cherchables · en pause",
+      "inCooldownEmptySubline": "Aucune en pause",
+      "viewRecipes": "Voir les recettes en découverte",
+      "howItWorks": "Comment ça fonctionne",
+      "hideDetails": "Masquer les détails",
+      "howItWorksLead": "Gardez le vote vivant sans cacher de recettes.",
+      "howItWorksBody": "Les soupers avec Demander à la famille activé apparaissent dans Découverte. Les repas prévus cette semaine ou cuisinés dans les 4 dernières semaines font une pause, puis reviennent plus tard.",
+      "howItWorksClosing": "Les recettes en pause restent cherchables dans Recettes en tout temps."
+    }
   }
 }

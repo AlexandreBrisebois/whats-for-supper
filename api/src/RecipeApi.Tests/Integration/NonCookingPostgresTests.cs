@@ -68,10 +68,13 @@ public class NonCookingPostgresTests
             var publisher = new Mock<IScheduleEventPublisher>().Object;
             var clock = new FixedClock();
             var emptyConfig = new ConfigurationBuilder().Build();
-            var service = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(emptyConfig)), new SupperProjectionInvalidation(db,clock,new DeploymentCalendar(emptyConfig)), new ScheduleReadService(db, clock, new DeploymentCalendar(emptyConfig), null, null, null));
+            var readService = new ScheduleReadService(db, clock, new DeploymentCalendar(emptyConfig), null, null, null);
+            var service = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(emptyConfig)), new SupperProjectionInvalidation(db,clock,new DeploymentCalendar(emptyConfig)), readService);
+            var movement = new ScheduleMovementService(db, NullLogger<ScheduleMovementService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(emptyConfig)), readService);
+            var voting = new ScheduleVotingService(db, publisher, clock, new DeploymentCalendar(emptyConfig), readService);
             await service.ValidateDayAsync("2026-10-13", new ValidationDto(3, NonCooking: new NonCookingPlanDto("custom", "Supper at Grandma’s")));
-            await service.OpenVotingAsync(0);
-            await service.LockScheduleAsync(0);
+            await voting.OpenVotingAsync(0);
+            await voting.LockScheduleAsync(0);
             db.ChangeTracker.Clear();
             var plan = await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(1));
             Assert.Equal(CalendarEventStatus.Skipped, plan.Status);
@@ -80,7 +83,7 @@ public class NonCookingPostgresTests
             db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta", Ingredients = "[]" });
             db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipeId), Status = CalendarEventStatus.Planned });
             await db.SaveChangesAsync();
-            await service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, FromIndex: 0));
+            await movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, FromIndex: 0));
             db.ChangeTracker.Clear();
             Assert.Equal("Supper at Grandma’s", (await db.CalendarEvents.SingleAsync(e => e.Date == monday)).NonCookingLabel);
             Assert.Null((await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(1))).NonCookingKind);

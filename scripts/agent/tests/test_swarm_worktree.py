@@ -1,5 +1,4 @@
 """Tests for isolated swarm worktree provisioning, port derivation, and cleanup."""
-import json
 from pathlib import Path
 import subprocess
 import sys

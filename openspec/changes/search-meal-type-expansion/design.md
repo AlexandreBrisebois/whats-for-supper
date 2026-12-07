@@ -18,7 +18,7 @@
    - Keep `PRIMARY_MEAL_TYPES = ['Supper', 'Lunch', 'Breakfast', 'Dessert']` always visible initially, matching the current 4 chips so everyday searches stay uncluttered.
    - Derive secondary meal types as any value in `mealTypes` not in `PRIMARY_MEAL_TYPES` (preserving API order: `Brunch`, `Snack`, `Sides`, `Appetizer`, `Beverage`, `Celebration`, `Holiday`, `Tradition`, `Party`).
    - Show secondary chips when `mealExpanded` is `true` **or** when included in `draftFilters.mealTypes`, matching `cuisineVisible` and `existingVisible`.
-   - *Alternative*: Hardcode a split in `RecipeSearchFilterDiscoveryDto` (`promoted`/`all` like cuisines). Rejected because meal types are a small fixed vocabulary of 13 items rather than a materialized dynamic list; keeping `mealTypes` as a flat `string[]` avoids unnecessary DTO churn while preserving `RecipeSearchFilterDiscoveryDto` compatibility.
+   - _Alternative_: Hardcode a split in `RecipeSearchFilterDiscoveryDto` (`promoted`/`all` like cuisines). Rejected because meal types are a small fixed vocabulary of 13 items rather than a materialized dynamic list; keeping `mealTypes` as a flat `string[]` avoids unnecessary DTO churn while preserving `RecipeSearchFilterDiscoveryDto` compatibility.
 
 2. **Localization of all 13 meal types**:
    - Add `recipes.filterMeal*` keys in `pwa/src/locales/en/common.json` and `pwa/src/locales/fr/common.json` for `Brunch`, `Snack`, `Sides`, `Appetizer`, `Beverage`, `Celebration`, `Holiday`, `Tradition`, and `Party` (e.g., FR: `Brunch`, `Collation`, `Accompagnements`, `Entrée`, `Boisson`, `Célébration`, `Fêtes`, `Tradition`, `Fête`), plus the `"All meal types"` disclosure label.
@@ -29,6 +29,7 @@
 ## First Observable Slice
 
 End-to-end support for the expanded meal-type vocabulary:
+
 1. Update OpenAPI partials (`specs/openapi/schemas/recipes.yaml`, `specs/openapi/schemas/schedule.yaml`, `specs/openapi/paths/recipes.yaml`), bundle `specs/openapi.yaml`, and regenerate the Kiota client (`task gen:client`).
 2. Update `MealTypeMapping.ValidMealTypes`, `RecipeSearchFilterDiscoveryDto.FixedMealTypes`, and `CategorizeRecipeProcessor.cs`, verified by `RecipeApi.Tests` (filter discovery response + search predicate + meal-type normalization).
 3. Update `pwa/e2e/mock-api.ts` filter discovery payload, `MEAL_TYPE_OPTIONS`, `RecipeFiltersSheet.tsx` `"All meal types"` disclosure, and `en`/`fr` locale files, verified by Vitest (`RecipeFiltersSheet.test.tsx`, `RecipeDetailSheet.test.tsx`, `locale-integrity.test.ts`).

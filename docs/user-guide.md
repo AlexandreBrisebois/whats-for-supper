@@ -57,6 +57,7 @@ Drag a recipe to a different day if plans change. Dragging it onto a saved suppe
 A supper can hold a main dish alongside sides, desserts, appetizers, beverages, or a second main. When a day has more than one dish, the planner card shows a **with …** line below the headline recipe. Tap that line to expand the dish list, where the current lead shows **Shown first** and each other dish offers **Show first** to make it the headline, or **Remove** to drop a single dish without clearing the whole meal.
 
 Choosing a recipe for a day that already has a supper adapts to the recipe's role:
+
 - Selecting a **side, dessert, appetizer, or beverage** opens a quick choice with **Add to \<Day\>'s supper** first and **Replace \<Day\>'s supper** second.
 - Selecting a **main** recipe from a recipe's detail page or the day chooser offers **Replace \<Day\>'s supper** first and **Add to \<Day\>'s supper** second. Choosing a main from the planner's **Options → Suggestions / Search** or Home's **Change plan** goes straight into replacement recovery.
 
@@ -123,6 +124,7 @@ When you're ready, tap **Choose** on a dish and confirm **Set the menu** for the
 ### Finding a new date (and how other meals move around hosting days)
 
 Hosting dates are **anchored** on your schedule:
+
 - Quick moves for ordinary meals—**Move to tomorrow**, **Save for next week**, and dragging other recipes—automatically **jump over hosting days and non-cooking days** without shifting or overwriting your gathering. Other meals cannot be dropped onto a hosting day.
 - To move the hosting evening itself (either open or chosen), tap **Find a new date** from the hosting Overview, Planner options, Home's **Change plan**, or simply drag the hosting card onto another date.
 - Pick any non-past date on the calendar (or weekly list on compact screens). If that date already holds another supper, choose right in the sheet whether to move that supper to tomorrow, save it for next week, or clear it—both changes commit together, portions follow the occasion's new date, and guests whose links were already shared or opened see a **Date changed** badge next to the new date.
@@ -130,6 +132,7 @@ Hosting dates are **anchored** on your schedule:
 ### Cancelling a hosting occasion
 
 Tap **Cancel hosting** from the Overview or Planner options:
+
 - While voting is still open, cancelling returns the day cleanly while keeping your household recipes and weekly votes safe.
 - After a menu is picked, choose **Cancel hosting, keep dish** to leave the chosen meal on your planner as an ordinary household supper (with portions returning to your usual household size), or **Cancel & clear day** to empty the date.
 - Guests opening an invite link after cancellation or after the supper date passes see a clear explanation that plans changed or the invitation ended.
@@ -137,6 +140,7 @@ Tap **Cancel hosting** from the Overview or Planner options:
 ### Remote guest links and HTTPS reachability
 
 Guest invite links (`/hosting/...`) work across the internet only when your app is hosted at an **HTTPS-reachable public domain or tunnel URL** (such as a reverse proxy or Cloudflare/Tailscale Funnel public HTTPS hostname) matching your configured public origin. If your household only runs the app on a private `http://localhost` or LAN-only IP address:
+
 - Remote guests outside your home network will not be able to reach the invite link, and messaging apps or browsers may block link previews or clipboard features.
 - In local/LAN-only setups, you can still use **Vote to help pick the menu** in the app or share one device with **Pass the phone**, which works without external HTTPS.
 

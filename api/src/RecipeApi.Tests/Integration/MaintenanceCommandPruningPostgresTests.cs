@@ -262,7 +262,10 @@ public sealed class MaintenanceCommandPruningPostgresTests : IAsyncLifetime, IDi
         NullLogger<ManagementService>.Instance,
         scope.ServiceProvider.GetRequiredService<DemoModeOptions>(),
         scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>(),
-        scope.ServiceProvider.GetRequiredService<DeploymentCalendar>());
+        scope.ServiceProvider.GetRequiredService<DeploymentCalendar>(),
+        scope.ServiceProvider.GetRequiredService<IScheduleEventPublisher>(),
+        scope.ServiceProvider.GetRequiredService<FoodVocabularyStore>(),
+        scope.ServiceProvider.GetRequiredService<IWorkflowOrchestrator>());
 
     private static MaintenanceCommand Command(string status, DateTimeOffset? completedAt) => new()
     {

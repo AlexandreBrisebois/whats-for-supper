@@ -11,16 +11,16 @@
 
 ## Progress Dashboard
 
-| Track       | Scope                                                | Items               | Mix                               | Decided      |
-| ----------- | ---------------------------------------------------- | ------------------- | --------------------------------- | ------------ |
-| **Track 1** | Guest Tokens, Handoff Security & Privacy             | `W-01` – `W-05`     | 3 Mechanical · 2 UX/Product       | `5 / 5`      |
-| **Track 2** | Planner, Tonight Recovery, Occupancy & Moves         | `W-06` – `W-09`     | 2 Mechanical · 2 UX/Product       | `4 / 4`      |
-| **Track 3** | Visual Contract, Accessibility & UX Honesty          | `W-10` – `W-13`     | 0 Mechanical · 4 UX/Product       | `4 / 4`      |
-| **Track 4** | Routing, SSE Live Updates, Demo Mode & Snapshots     | `W-14` – `W-17`     | 3 Mechanical · 1 UX/Product       | `4 / 4`      |
-| **Track 5** | Concurrency, Lifecycle Integrity & API Contracts     | `W-18` – `W-22`     | 2 Mechanical · 3 UX/Product       | `5 / 5`      |
-| **Track 6** | EN/FR Copy Table, Empty/Busy States & Focus/Keyboard | `W-23`              | 0 Mechanical · 1 UX/Product       | `1 / 1`      |
-| **Track 7** | Slice Sequencing & Test Plan Hardening               | `W-24`              | 1 Mechanical · 0 UX/Product       | `1 / 1`      |
-| **Track 8** | Dietary Restrictions                                 | `W-25` – `W-28`     | 0 Mechanical · 4 UX/Product       | `4 / 4`      |
+| Track       | Scope                                                | Items               | Mix                               | Decided       |
+| ----------- | ---------------------------------------------------- | ------------------- | --------------------------------- | ------------- |
+| **Track 1** | Guest Tokens, Handoff Security & Privacy             | `W-01` – `W-05`     | 3 Mechanical · 2 UX/Product       | `5 / 5`       |
+| **Track 2** | Planner, Tonight Recovery, Occupancy & Moves         | `W-06` – `W-09`     | 2 Mechanical · 2 UX/Product       | `4 / 4`       |
+| **Track 3** | Visual Contract, Accessibility & UX Honesty          | `W-10` – `W-13`     | 0 Mechanical · 4 UX/Product       | `4 / 4`       |
+| **Track 4** | Routing, SSE Live Updates, Demo Mode & Snapshots     | `W-14` – `W-17`     | 3 Mechanical · 1 UX/Product       | `4 / 4`       |
+| **Track 5** | Concurrency, Lifecycle Integrity & API Contracts     | `W-18` – `W-22`     | 2 Mechanical · 3 UX/Product       | `5 / 5`       |
+| **Track 6** | EN/FR Copy Table, Empty/Busy States & Focus/Keyboard | `W-23`              | 0 Mechanical · 1 UX/Product       | `1 / 1`       |
+| **Track 7** | Slice Sequencing & Test Plan Hardening               | `W-24`              | 1 Mechanical · 0 UX/Product       | `1 / 1`       |
+| **Track 8** | Dietary Restrictions                                 | `W-25` – `W-28`     | 0 Mechanical · 4 UX/Product       | `4 / 4`       |
 | **Total**   | **All Review Findings & Guess-List Items**           | **`W-01` – `W-28`** | **11 Mechanical · 17 UX/Product** | **`28 / 28`** |
 
 ---

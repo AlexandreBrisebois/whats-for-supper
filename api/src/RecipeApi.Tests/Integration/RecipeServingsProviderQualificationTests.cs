@@ -54,8 +54,8 @@ public class RecipeServingsProviderQualificationTests(ITestOutputHelper output)
                 db.Recipes.Add(new Recipe { Id = id, IsReady = true }); await db.SaveChangesAsync();
                 var api = new OpenAIClient(new ApiKeyCredential(key), new OpenAIClientOptions { Endpoint = new Uri(endpoint), NetworkTimeout = TimeSpan.FromMinutes(5) }).GetChatClient(model).AsIChatClient();
                 using var chat = new RecordingClient(api, Path.Combine(evidence, example.Id));
-                var agent = new RecipeAgent(chat, prompts, configuration, NullLogger<RecipeAgent>.Instance,
-                    "ExtractRecipe", db, recipeRepository: repository, vocabulary: TestPublicationStore.Vocabulary(db, repository.StorageProvider, new SystemClock()));
+                var agent = new ExtractRecipeProcessor(chat, prompts, configuration, NullLogger<ExtractRecipeProcessor>.Instance,
+                    db, recipeStore: null, recipeRepository: repository, vocabulary: TestPublicationStore.Vocabulary(db, repository.StorageProvider, new SystemClock()), clock: null);
                 var producer = await RecipeServingsTests.ProducerTask(db, id);
                 await agent.ExecuteAsync(producer, CancellationToken.None);
                 var normalized = await repository.GetRecipeJsonAsync(id, CancellationToken.None);
@@ -70,7 +70,7 @@ public class RecipeServingsProviderQualificationTests(ITestOutputHelper output)
                     targetLanguage = configuration["IMPORT_TARGET_LANGUAGE"], normalized = JsonDocument.Parse(normalized).RootElement,
                     httpStatus = (int)response.StatusCode, detail = JsonDocument.Parse(detail).RootElement,
                     runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-                    assemblySha256 = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(typeof(RecipeAgent).Assembly.Location))),
+                    assemblySha256 = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(typeof(ExtractRecipeProcessor).Assembly.Location))),
                 };
                 await File.WriteAllTextAsync(Path.Combine(evidence, example.Id + ".json"), JsonSerializer.Serialize(record, new JsonSerializerOptions { WriteIndented = true }));
                 Assert.Equal(example.Count, saved.Servings);

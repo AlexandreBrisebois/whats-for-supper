@@ -3,6 +3,7 @@
 ## Why
 
 Management endpoints and workflows in What's For Supper currently overlap in naming and responsibility:
+
 - `POST /api/management/backup` (`db-backup`) and `POST /api/management/seed` (`db-restore`) are operational in-place disk syncs between PostgreSQL and `DATA_ROOT` that live with the evolving app, yet their names collide with true full-fidelity point-in-time recovery (`api/management/recovery/*` and Demo snapshots).
 - `POST /api/management/disaster-recovery` (`db-disaster-recovery`) is named as full disaster recovery, but in source (`api/src/RecipeApi/Services/Management/ManagementMemberRecoveryService.cs`) it only scans `recipes/` for missing `AddedBy` IDs and appends `"Recovered Member xxxx"` placeholders to `family-members.json`.
 - Operators wanting to gift or migrate a clean, scrubbed recipe library (200+ recipes) to a brand-new household with minimal AI calls have no workflow-backed disconnected export/import path: `POST /api/recipes/imports/bulk` runs expensive AI extraction/image generation, single-recipe share bundles (`api/src/RecipeApi/Services/Recipes/RecipeShareBundleService.cs`) drop `IsVegetarian`, PDFs, `ingredient-categories.csv`, and search embeddings, and copying in-place `DATA_ROOT` leaks household history/ratings/notes and creates placeholder members.
@@ -10,12 +11,14 @@ Management endpoints and workflows in What's For Supper currently overlap in nam
 ## Outcome and Scope
 
 Establish a clear, non-overlapping management surface across four distinct concerns:
+
 1. **Operational Disk Sync** (`sync/to-disk` & `sync/from-disk`): in-place sync between PostgreSQL and `DATA_ROOT` that evolves with the app and runs nightly in Dreaming.
 2. **Disconnected Recipe Export & Import** (`recipes/export` & `recipes/import`): workflow-backed creation and ingestion of a clean, scrubbed, disconnected recipe bundle in `DATA_ROOT/exports/<exportId>/` with explicit controls for embeddings and notes so a new household can import a library with zero (or embedding-only) AI calls.
 3. **Full-Fidelity Point-in-Time Snapshots & Recovery** (`api/management/recovery/*`, `demo-capture`, `demo-restore`): retained as the authoritative full-fidelity snapshot mechanism for Demo Mode and App Administrators.
 4. **AI Capture / Extraction** (`api/recipes/*`): unchanged and clearly distinct from disk sync and disconnected recipe import.
 
 **Exclusions:**
+
 - No changes to full-fidelity snapshot/recovery (`api/management/recovery/*`) or Demo Mode snapshot semantics (`demo-capture`, `demo-restore`).
 - No changes to single-recipe HTTP share bundles (`GET /api/recipes/{id}/share-bundle`, `POST /api/recipes/import-bundle`) or AI extraction workflows (`recipe-import`, `url-import`, `goto-synthesis`).
 - No browser ZIP upload/download UI in this increment; export and import operate via authenticated API endpoints triggering background workflows against `DATA_ROOT/exports/<exportId>/`.

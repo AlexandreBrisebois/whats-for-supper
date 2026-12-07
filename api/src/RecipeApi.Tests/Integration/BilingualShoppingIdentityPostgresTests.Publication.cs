@@ -21,7 +21,7 @@ namespace RecipeApi.Tests.Integration;
 public sealed partial class BilingualShoppingIdentityPostgresTests
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    internal sealed record ImportedSource(Guid Id, WorkflowTask Extraction, RecipeAgent Agent, Mock<IChatClient> Provider);
+    internal sealed record ImportedSource(Guid Id, WorkflowTask Extraction, ExtractRecipeProcessor Agent, Mock<IChatClient> Provider);
 
     internal static async Task<ImportedSource> ImportAsync(IServiceProvider services, string locale, string? sourceJson = null)
     {
@@ -64,8 +64,8 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
         provider.Setup(x => x.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, source)));
         var extraction = workflow.Tasks.Single(x => x.ProcessorName == "ExtractRecipe");
-        var agent = new RecipeAgent(provider.Object, prompts.Object, new ConfigurationBuilder().Build(), NullLogger<RecipeAgent>.Instance,
-            "ExtractRecipe", db, recipeStore, recipeRepository, vocabulary, clock);
+        var agent = new ExtractRecipeProcessor(provider.Object, prompts.Object, new ConfigurationBuilder().Build(), NullLogger<ExtractRecipeProcessor>.Instance,
+            db, recipeStore, recipeRepository, vocabulary, clock);
         await agent.ExecuteAsync(extraction, default);
         using (var heroStream = new MemoryStream([7, 8, 9]))
         {

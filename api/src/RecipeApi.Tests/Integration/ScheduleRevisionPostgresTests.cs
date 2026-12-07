@@ -186,7 +186,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                     });
                 await db.SaveChangesAsync();
 
-                var schedule = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+                var schedule = scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
                 await schedule.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeA), referenceWeekStartDate: new DateOnly(2026, 10, 5));
             }
 
@@ -198,7 +198,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 tasks.Add(Task.Run(async () =>
                 {
                     using var scope = factory.Services.CreateScope();
-                    var svc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+                    var svc = scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
                     if (idx % 2 == 0)
                     {
                         await svc.AssignRecipeAsync(new AssignScheduleDto(0, (idx / 2) + 1, recipeB),

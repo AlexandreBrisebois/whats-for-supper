@@ -25,6 +25,9 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     private IServiceScope _scope = null!;
     private RecipeDbContext _db = null!;
     private ScheduleService _service = null!;
+    private ScheduleMovementService _movement = null!;
+    private ScheduleAssignmentService _assignment = null!;
+    private ScheduleVotingService _voting = null!;
     private GroceryMutationService _groceryMutations = null!;
     private DiscoveryService _discoveryService = null!;
     private Mock<IScheduleEventPublisher> _publisherMock = null!;
@@ -40,7 +43,11 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var groceryRecomputeService = _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>();
         var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
-        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), new SupperProjectionInvalidation(_db, clock, calendar), new ScheduleReadService(_db, clock, calendar, null, null, null));
+        var readService = new ScheduleReadService(_db, clock, calendar, null, null, null);
+        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), new SupperProjectionInvalidation(_db, clock, calendar), readService);
+        _movement = new ScheduleMovementService(_db, _scope.ServiceProvider.GetRequiredService<ILogger<ScheduleMovementService>>(), _publisherMock.Object, groceryRecomputeService, clock, calendar, new SupperProjectionInvalidation(_db, clock, calendar), readService);
+        _assignment = new ScheduleAssignmentService(_db, _scope.ServiceProvider.GetRequiredService<ILogger<ScheduleAssignmentService>>(), _publisherMock.Object, groceryRecomputeService, clock, calendar, new SupperProjectionInvalidation(_db, clock, calendar), readService);
+        _voting = new ScheduleVotingService(_db, _publisherMock.Object, clock, calendar, readService);
         _groceryMutations = new GroceryMutationService(
             _db,
             _scope.ServiceProvider.GetRequiredService<ILogger<GroceryMutationService>>(),
@@ -96,7 +103,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta" });
         await _db.SaveChangesAsync();
-        await _service.AssignRecipeAsync(new AssignScheduleDto(0, ((int)new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc).DayOfWeek + 6) % 7, recipeId));
+        await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, ((int)new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc).DayOfWeek + 6) % 7, recipeId));
         var conflict = await client.PostAsJsonAsync($"/api/schedule/day/{date}/validate", new { status = 3, nonCooking = new { kind = "eating_out" } });
         Assert.Equal(System.Net.HttpStatusCode.Conflict, conflict.StatusCode);
         var conflictBody = await conflict.Content.ReadFromJsonAsync<JsonElement>();
@@ -147,7 +154,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act
-        await _service.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
+        await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
 
         // Assert: a CalendarEvent exists with the correct RecipeId and today's Monday date
         var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
@@ -185,7 +192,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act: assign a different recipe to the same slot
-        await _service.AssignRecipeAsync(new AssignScheduleDto(0, 0, newRecipeId));
+        await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, newRecipeId));
 
         // Assert: still only one CalendarEvent for that date, with the new RecipeId
         var eventsForDate = _db.CalendarEvents.Include(e => e.Dishes).Where(e => e.Date == monday).ToList();
@@ -213,7 +220,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act: assign a real recipe back into that skipped slot
-        await _service.AssignRecipeAsync(new AssignScheduleDto(0, 0, newRecipeId));
+        await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, newRecipeId));
 
         // Assert: same slot now carries the recipe and is back to Planned
         var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == monday);
@@ -392,7 +399,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act: Open voting for week 0
-        await _service.OpenVotingAsync(0);
+        await _voting.OpenVotingAsync(0);
 
         // Assert
         var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
@@ -415,7 +422,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.Recipes.Add(recipe);
 
         // Open voting first
-        await _service.OpenVotingAsync(0);
+        await _voting.OpenVotingAsync(0);
         await _db.SaveChangesAsync();
 
         // Add votes while voting is open
@@ -427,7 +434,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.Equal(1, votesBeforeLock);
 
         // Act: Lock the schedule (Menu's In!)
-        await _service.LockScheduleAsync(0);
+        await _voting.LockScheduleAsync(0);
 
         // Assert
         var plan = _db.WeeklyPlans.FirstOrDefault();
@@ -460,7 +467,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
 
         // Act: Lock the schedule (Menu's In!)
         // This should NOT update LastCookedDate yet
-        await _service.LockScheduleAsync(0);
+        await _voting.LockScheduleAsync(0);
 
         // Assert
         var updatedRecipe = _db.Recipes.Find(recipeId);
@@ -512,7 +519,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.Recipes.Add(recipe);
 
         // Open voting
-        await _service.OpenVotingAsync(0);
+        await _voting.OpenVotingAsync(0);
         await _db.SaveChangesAsync();
 
         // Act: Add votes incrementally and verify count increases
@@ -568,7 +575,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        await _service.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
+        await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
 
         var reloaded = await ReloadWeeklyPlanAsync(monday);
         Assert.All(JsonSerializer.Deserialize<Dictionary<string, bool>>(reloaded.GroceryState)!.Values, value => Assert.False(value));
@@ -606,7 +613,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
 
         await _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(monday, CancellationToken.None);
         await CheckPersistedRowAsync(monday);
-        await _service.RemoveRecipeAsync(monday);
+        await _assignment.RemoveRecipeAsync(monday);
 
         var reloaded = await ReloadWeeklyPlanAsync(monday);
         Assert.Equal(groceryState, reloaded.GroceryState);
@@ -644,7 +651,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
 
         await _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(monday, CancellationToken.None);
         var checkedRow = await CheckPersistedRowAsync(monday);
-        await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "swap", FromIndex: 0));
+        await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "swap", FromIndex: 0));
 
         var reloaded = await ReloadWeeklyPlanAsync(monday);
         Assert.True(JsonSerializer.Deserialize<Dictionary<string, bool>>(reloaded.GroceryState)![checkedRow]);
@@ -681,7 +688,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
 
         await _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(sourceMonday, CancellationToken.None);
         var sourceRow = await CheckPersistedRowAsync(sourceMonday);
-        await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, Intent: "defer", TargetWeekOffset: 1, FromIndex: 0));
+        await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, Intent: "defer", TargetWeekOffset: 1, FromIndex: 0));
 
         var source = await ReloadWeeklyPlanAsync(sourceMonday);
         var target = await ReloadWeeklyPlanAsync(targetMonday);
@@ -934,7 +941,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Step 1: Open voting
-        await _service.OpenVotingAsync(0);
+        await _voting.OpenVotingAsync(0);
         var planAfterVotingOpen = _db.WeeklyPlans.FirstOrDefault();
         Assert.NotNull(planAfterVotingOpen);
         Assert.Equal(WeeklyPlanStatus.VotingOpen, planAfterVotingOpen.Status);
@@ -953,7 +960,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         // The server-side persistence is handled via grocery state in GroceryState column
 
         // Step 4: Lock the schedule (Menu's In!)
-        await _service.LockScheduleAsync(0);
+        await _voting.LockScheduleAsync(0);
         var planAfterLock = _db.WeeklyPlans.FirstOrDefault();
         Assert.NotNull(planAfterLock);
         Assert.Equal(WeeklyPlanStatus.Locked, planAfterLock.Status);
@@ -995,7 +1002,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act
-        await _service.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
+        await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
 
         // Assert: week_updated published once
         _publisherMock.Verify(
@@ -1051,7 +1058,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act
-        await _service.LockScheduleAsync(0);
+        await _voting.LockScheduleAsync(0);
 
         // Assert: week_updated published once
         _publisherMock.Verify(
@@ -1078,7 +1085,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act
-        await _service.RemoveRecipeAsync(today);
+        await _assignment.RemoveRecipeAsync(today);
 
         // Assert: week_updated published once
         _publisherMock.Verify(

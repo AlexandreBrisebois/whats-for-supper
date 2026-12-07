@@ -7,23 +7,9 @@ import { selectTodayState } from './week/projections';
 import { createScheduleActions } from './week/scheduleActions';
 import { createSseActions } from './week/sseActions';
 import { createTonightActions } from './week/tonightActions';
-import type {
-  PendingCalendarAction,
-  PendingScheduleMutation,
-  PinnedCurrentWeek,
-  TodayProjection,
-  UILocalScheduleDay,
-  WeekState,
-} from './week/types';
+import type { TodayProjection, UILocalScheduleDay, WeekState } from './week/types';
 
-export type {
-  PendingCalendarAction,
-  PendingScheduleMutation,
-  PinnedCurrentWeek,
-  TodayProjection,
-  UILocalScheduleDay,
-  WeekState,
-};
+export type { TodayProjection, UILocalScheduleDay, WeekState };
 export { selectTodayState };
 
 export const useWeekStore = create<WeekState>((set, get) => {

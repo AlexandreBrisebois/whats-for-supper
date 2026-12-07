@@ -128,8 +128,8 @@ public class RecipeServingsTests
             .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "Radiatore with beef and pasta.")));
         var prompts = new Mock<IPromptRepository>();
         prompts.Setup(p => p.GetPrompt(It.IsAny<PromptType>())).Returns("Extract the supplied recipe.");
-        var agent = new RecipeAgent(chat.Object, prompts.Object, new ConfigurationBuilder().Build(), NullLogger<RecipeAgent>.Instance,
-            "ExtractRecipe", db, recipeRepository: repository, vocabulary: TestPublicationStore.Vocabulary(db, repository.StorageProvider, new SystemClock()));
+        var agent = new ExtractRecipeProcessor(chat.Object, prompts.Object, new ConfigurationBuilder().Build(), NullLogger<ExtractRecipeProcessor>.Instance,
+            db, recipeStore: null, recipeRepository: repository, vocabulary: TestPublicationStore.Vocabulary(db, repository.StorageProvider, new SystemClock()), clock: null);
         db.Recipes.Add(new Recipe { Id = id, Name = "Pending", IsReady = true });
         await db.SaveChangesAsync();
         var task = await ProducerTask(db, id);

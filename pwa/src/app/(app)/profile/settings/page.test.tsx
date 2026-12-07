@@ -52,6 +52,10 @@ vi.mock('@/components/profile/SearchIndexSection', () => ({
   SearchIndexSection: () => <div data-testid="search-index-stub" />,
 }));
 
+vi.mock('@/components/profile/DiscoverySettingsSection', () => ({
+  DiscoverySettingsSection: () => <div data-testid="discovery-settings-stub" />,
+}));
+
 vi.mock('@/components/profile/PreviewFeaturesSection', () => ({
   PreviewFeaturesSection: () => <div data-testid="preview-features-stub" />,
 }));
@@ -92,6 +96,7 @@ describe('SettingsPage', () => {
       'quick-votes-stub',
       'pass-the-phone-stub',
       'search-index-stub',
+      'discovery-settings-stub',
       'failed-captures-stub',
       'preview-features-stub',
     ];

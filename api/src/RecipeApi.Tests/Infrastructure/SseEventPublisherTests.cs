@@ -384,8 +384,8 @@ public class SseEventPublisherTests
             db.Recipes.Add(recipe);
             await db.SaveChangesAsync();
 
-            var schedule = seedScope.ServiceProvider.GetRequiredService<ScheduleService>();
-            await schedule.OpenVotingAsync(1);
+            var voting = seedScope.ServiceProvider.GetRequiredService<ScheduleVotingService>();
+            await voting.OpenVotingAsync(1);
         }
 
         var manager = factory.Services.GetRequiredService<SseConnectionManager>();

@@ -473,7 +473,7 @@ def run_impacted(
     if not external_base_url and isolated_port != 3000:
         try:
             with managed_isolated_pwa_server(ROOT / "pwa", isolated_port) as owned_url:
-                with mock.patch.dict(os.environ, {"BASE_URL": owned_url}) if False else _scoped_env(BASE_URL=owned_url):
+                with _scoped_env(BASE_URL=owned_url):
                     status, detail = run_command(command, timeout=900, cwd=ROOT / "pwa")
         except (OSError, RuntimeError, TimeoutError) as exc:
             print(f"blocked: impact tests: {exc}")

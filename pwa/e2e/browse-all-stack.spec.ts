@@ -476,7 +476,10 @@ test.describe('Browse All Stack — Card Navigation', () => {
 
     await page.goto('/recipes');
     await expect(page.getByTestId('stack-card-front')).toBeVisible({ timeout: 10_000 });
-    await page.getByTestId('stack-toggle-discoverable').click();
+    await page.getByTestId('recipes-search-disclosure').click();
+    await page.getByTestId('mobile-filters-button').click();
+    await page.getByTestId('mobile-filter-discovery').click();
+    await page.getByTestId('mobile-filter-apply').click();
     await expect(page.getByTestId(`stack-card-${MOCK_IDS.RECIPE_LASAGNA}`)).toBeVisible();
 
     await swipeRight(page);
@@ -810,27 +813,25 @@ test.describe('Browse All Stack — Recycle Bin', () => {
     await expect(page.getByTestId('trash-list')).toBeVisible();
   });
 
-  test('toolbar buttons are ordered Search -> Discovery -> Go-To -> View -> Recycle', async ({
+  test('toolbar buttons are ordered Search -> Go-To -> View -> Recycle (without Discovery toggle)', async ({
     page,
   }) => {
-    const discovery = page.getByTestId('stack-toggle-discoverable');
+    await expect(page.getByTestId('stack-toggle-discoverable')).toHaveCount(0);
     // Get the container of the view toggle (the flex div with p-1)
     const viewContainer = page.locator('div:has(> [data-testid="browse-view-stack"])').first();
     const recycle = page.getByTestId('recycle-bin-entry');
     const search = page.getByTestId('recipes-search-disclosure');
 
-    const discoveryBox = await discovery.boundingBox();
     const viewBox = await viewContainer.boundingBox();
     const recycleBox = await recycle.boundingBox();
     const searchBox = await search.boundingBox();
 
-    if (!discoveryBox || !viewBox || !recycleBox || !searchBox) {
+    if (!viewBox || !recycleBox || !searchBox) {
       throw new Error('Could not get bounding boxes for header buttons');
     }
 
     const starBox = await page.getByTestId('browse-filter-goto').boundingBox();
-    expect(searchBox.x).toBeLessThan(discoveryBox.x);
-    expect(discoveryBox.x).toBeLessThan(starBox!.x);
+    expect(searchBox.x).toBeLessThan(starBox!.x);
     expect(starBox!.x).toBeLessThan(viewBox.x);
     expect(viewBox.x).toBeLessThan(recycleBox.x);
   });
@@ -979,7 +980,10 @@ test('a delayed All wrap cannot replace the new Discovery collection', async ({ 
   await page.goto('/recipes');
   await swipeRight(page);
   await expect.poll(() => Boolean(release)).toBe(true);
-  await page.getByTestId('stack-toggle-discoverable').click();
+  await page.getByTestId('recipes-search-disclosure').click();
+  await page.getByTestId('mobile-filters-button').click();
+  await page.getByTestId('mobile-filter-discovery').click();
+  await page.getByTestId('mobile-filter-apply').click();
   await expectFrontRecipe(page, RECIPE_1.id as string);
   release!();
   await expect.poll(() => completed).toBe(true);
@@ -997,7 +1001,10 @@ test.describe('Browse GOTO filtering', () => {
     await page.getByTestId('browse-filter-goto').click();
     await expect(page.getByTestId('stack-depth-indicator')).toHaveText('1 / 2');
     await expectFrontRecipe(page, RECIPE_2.id!);
-    await page.getByTestId('stack-toggle-discoverable').click();
+    await page.getByTestId('recipes-search-disclosure').click();
+    await page.getByTestId('mobile-filters-button').click();
+    await page.getByTestId('mobile-filter-discovery').click();
+    await page.getByTestId('mobile-filter-apply').click();
     await expect(page.getByTestId('stack-depth-indicator')).toHaveText('1 / 1');
     await expectFrontRecipe(page, RECIPE_3.id!);
     await page.getByTestId('browse-filter-goto').click();
@@ -1100,7 +1107,10 @@ test('GOTO stack wraps, retries its failed filtered page and ignores a departed 
   await swipeLeft(page);
   await expectFrontRecipe(page, firstId);
   // Start a new filtered collection to clear cached last-page data.
-  await page.getByTestId('stack-toggle-discoverable').click();
+  await page.getByTestId('recipes-search-disclosure').click();
+  await page.getByTestId('mobile-filters-button').click();
+  await page.getByTestId('mobile-filter-discovery').click();
+  await page.getByTestId('mobile-filter-apply').click();
   await expectFrontRecipe(page, firstId);
   delayPage = true;
   // The explicit Previous control invokes the same wrap handler and lets this

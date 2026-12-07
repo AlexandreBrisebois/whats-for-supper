@@ -130,6 +130,11 @@ vi.mock('@/lib/api/api-client', () => ({
         librarySummary: {
           get: (...args: unknown[]) => mocks.librarySummaryGet(...args),
         },
+        search: {
+          filters: {
+            get: vi.fn().mockResolvedValue({}),
+          },
+        },
         get: (...args: unknown[]) => mocks.recipesGet(...args),
       },
       family: {
@@ -1151,7 +1156,10 @@ describe('stack page recovery', () => {
     await act(async () => {
       await mocks.getCapturedOnDragEnd()!(null, makeDragInfo(120));
     });
-    fireEvent.click(screen.getByTestId('stack-toggle-discoverable'));
+    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Discovery' }));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     await waitFor(() =>
       expect(screen.getByTestId('stack-card-front')).toHaveAttribute('data-recipe-id', ids[3])
     );

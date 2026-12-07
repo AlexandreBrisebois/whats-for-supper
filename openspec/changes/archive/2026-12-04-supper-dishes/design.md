@@ -3,6 +3,7 @@
 ## Context and Existing Ownership
 
 Motivation and scope are in `proposal.md`. This change builds on `unify-supper-plan-model`. After that change:
+
 - the schedule exposes `plan.kind = meal` with `dishes[]` (exactly one, role `main`);
 - the server builds it in `SupperPlan.From(CalendarEvent?)`;
 - `PlannerSlot` (`pwa/src/lib/planner/slotAssignment.ts`) carries `plan` and `occurrenceId`;
@@ -28,6 +29,7 @@ Observed facts in current source:
   - Calendar and portions mutations serialize under `SupperServingsService.BeginAsync` (`LOCK TABLE weekly_plans, calendar_events, supper_servings, family_settings, family_members IN SHARE ROW EXCLUSIVE MODE`), end with `ScheduleRevisionClock.BumpAsync` before commit, and publish via `RefreshCommittedWeekAsync` + `PublishFillTheGapInvalidatedAsync`.
 
 Terms (owned by `supper-dishes`):
+
 - **Dish:** one recipe in a supper, with a derived course role.
 - **Role:** `main | side | dessert | appetizer | beverage`, derived automatically from `recipe.MealTypes`.
 - **Headline:** the dish at `position = 0`, shown first everywhere.
@@ -64,6 +66,7 @@ CREATE INDEX supper_dishes_recipe_id_idx ON supper_dishes (recipe_id);
 `SupperDishes` (`ScheduleService.Dishes.cs`) is the sole writer of `supper_dishes`, and `supper_dishes` is added immediately after `calendar_events` in `SupperServingsService.BeginAsync`'s `LOCK TABLE` statement so dish edits, swaps, moves, portions and preparation share one deadlock-free lock order.
 
 `SupperDishes` owns:
+
 - **Derived role on insert:** first match in `Sides → side`, `Dessert → dessert`, `Appetizer → appetizer`, `Beverage → beverage`; everything else (`Supper`, `Breakfast`, `Brunch`, `Lunch`, `Snack`, untagged) → `main`.
 - **Headline selection:**
   - When adding a dish without `headline: true`: if the current `position = 0` dish is not `main` and the new dish is `main`, the new dish becomes `position = 0`; otherwise the existing headline stays `position = 0` (so planning a Breakfast recipe and then a Supper recipe, or two Supper recipes, keeps the first `main` planned).
@@ -92,10 +95,10 @@ CREATE INDEX supper_dishes_recipe_id_idx ON supper_dishes (recipe_id);
 
 Both endpoints sit under `/api/schedule/day/{date}/dishes/{recipeId}` and return `{ data: ScheduleDayDto }`:
 
-| Operation | Body / Query | Behaviour |
-|---|---|---|
-| `PUT /api/schedule/day/{date}/dishes/{recipeId}` | `{ occurrenceId, headline? }` | Adds the dish (with derived role and auto-headline rule) or, when `headline: true`, makes an existing/added dish `position = 0`. Idempotent no-ops do not bump `revision`. |
-| `DELETE /api/schedule/day/{date}/dishes/{recipeId}?occurrenceId=` | `occurrenceId` query param | Removes the dish and promotes the next headline if needed. Refused with `409` for the last dish of a supper. |
+| Operation                                                         | Body / Query                  | Behaviour                                                                                                                                                                  |
+| ----------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /api/schedule/day/{date}/dishes/{recipeId}`                  | `{ occurrenceId, headline? }` | Adds the dish (with derived role and auto-headline rule) or, when `headline: true`, makes an existing/added dish `position = 0`. Idempotent no-ops do not bump `revision`. |
+| `DELETE /api/schedule/day/{date}/dishes/{recipeId}?occurrenceId=` | `occurrenceId` query param    | Removes the dish and promotes the next headline if needed. Refused with `409` for the last dish of a supper.                                                               |
 
 - **Guards and errors.** `404` for an unknown or soft-deleted recipe; `409` for stale `occurrenceId`, past date, `Cooked` or fully prepared supper, empty/recipe-free date, or removing the last dish.
 - **Removal token (`PlanToken`).** Includes the ordered `(recipeId, role, position == 0)` list (excluding dish preparation timestamps so parallel cooks do not churn plan tokens unnecessarily, while guarded whole-supper removal notices dish-set changes).
@@ -104,6 +107,7 @@ Both endpoints sit under `/api/schedule/day/{date}/dishes/{recipeId}` and return
 ### 5. Role-smart Add vs. Replace (discoverable without cluttering single-recipe households)
 
 When a recipe is selected for an editable current/future `meal` date:
+
 - **Non-`main` recipe (`side | dessert | appetizer | beverage`):** Every route—Recipe Detail, `PlanningDayChooser`, Planner `Options → Suggestions / Search`, and Home `Change plan → Search / Suggestions`—opens a compact sheet with **`Add to <Day>'s supper`** (primary) and **`Replace <Day>'s supper`** (secondary).
 - **`main` recipe (`Supper`, `Breakfast`, `Brunch`, etc.):**
   - Started from Planner `Options → Suggestions / Search` or Home `Change plan`: goes **straight to existing replacement recovery** (`SkipRecoveryDialog`), keeping 100% zero-extra-step behaviour for single-recipe households.
@@ -140,6 +144,7 @@ When a recipe is selected for an editable current/future `meal` date:
 ## First Observable Slice
 
 Slice 1 delivers an end-to-end vertical tracer bullet across database, API, client, mocks, groceries and Planner UI:
+
 1. `PUT /api/schedule/day/{saturday}/dishes/{caesarSalad}` and `DELETE …/dishes/{caesarSalad}` against PostgreSQL (`supper_dishes` + reconciling backfill + dual-write).
 2. `GET /api/schedule` returns ordered dishes (headline first, then course order), week groceries scale all dishes to Saturday's portions, and `week_updated` publishes.
 3. Planner shows `with Caesar Salad, Tiramisu`, expands the flat dish list inline, supports `Show first` and `Remove` (collapsing cleanly at 1 dish), and updates `PlanningPivotSheet` multi-dish copy.

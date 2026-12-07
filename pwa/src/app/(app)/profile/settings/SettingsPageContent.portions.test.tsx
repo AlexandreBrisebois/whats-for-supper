@@ -27,6 +27,9 @@ vi.mock('@/components/profile/QuickVotesSettingsSection', () => ({
 vi.mock('@/components/profile/SearchIndexSection', () => ({
   SearchIndexSection: () => <div data-testid="search-index-stub" />,
 }));
+vi.mock('@/components/profile/DiscoverySettingsSection', () => ({
+  DiscoverySettingsSection: () => <div data-testid="discovery-settings-stub" />,
+}));
 vi.mock('@/components/profile/FailedCapturesSection', () => ({
   FailedCapturesSection: () => <div data-testid="failed-captures-stub" />,
 }));

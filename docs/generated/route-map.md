@@ -6,21 +6,21 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 1. PWA App Routes (`pwa/src/app/**/page.tsx`)
 
-| Route               | Page                                          | Direct Stores / Wrappers / Entry                                                                 |
-| ------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `/`                 | `pwa/src/app/page.tsx`                        | —                                                                                                |
-| `/browse-all-stack` | `pwa/src/app/(app)/browse-all-stack/page.tsx` | —                                                                                                |
-| `/capture`          | `pwa/src/app/(app)/capture/page.tsx`          | `CaptureWithPdf`                                                                                 |
-| `/discovery`        | `pwa/src/app/(app)/discovery/page.tsx`        | `discoveryStore`, `plannerStore`, `uiStore`, `api/discovery`, `api/quick-votes`, `DiscoveryCard` |
-| `/home`             | `pwa/src/app/(app)/home/page.tsx`             | `HomeCommandCenter`                                                                              |
-| `/hosting/[token]`  | `pwa/src/app/hosting/[token]/page.tsx`        | `api/hosting-guest`, `HostingGuestShell`                                                         |
-| `/invite`           | `pwa/src/app/(auth)/invite/page.tsx`          | `onboardingStore`                                                                                |
-| `/onboarding`       | `pwa/src/app/(auth)/onboarding/page.tsx`      | `onboardingStore`, `FamilySelector`                                                              |
-| `/planner`          | `pwa/src/app/(app)/planner/page.tsx`          | `plannerStore`, `weekStore`, `usePlannerDrag`                                                    |
-| `/profile`          | `pwa/src/app/(app)/profile/page.tsx`          | `onboardingStore`, `ContrastSelection`                                                           |
-| `/profile/settings` | `pwa/src/app/(app)/profile/settings/page.tsx` | —                                                                                                |
-| `/recipes`          | `pwa/src/app/(app)/recipes/page.tsx`          | —                                                                                                |
-| `/welcome`          | `pwa/src/app/(auth)/welcome/page.tsx`         | —                                                                                                |
+| Route               | Page                                          | Direct Stores / Wrappers / Entry              |
+| ------------------- | --------------------------------------------- | --------------------------------------------- |
+| `/`                 | `pwa/src/app/page.tsx`                        | —                                             |
+| `/browse-all-stack` | `pwa/src/app/(app)/browse-all-stack/page.tsx` | —                                             |
+| `/capture`          | `pwa/src/app/(app)/capture/page.tsx`          | `CaptureWithPdf`                              |
+| `/discovery`        | `pwa/src/app/(app)/discovery/page.tsx`        | `DiscoveryCard`, `FamilyNudgeDialog`          |
+| `/home`             | `pwa/src/app/(app)/home/page.tsx`             | `HomeCommandCenter`                           |
+| `/hosting/[token]`  | `pwa/src/app/hosting/[token]/page.tsx`        | `api/hosting-guest`, `HostingGuestShell`      |
+| `/invite`           | `pwa/src/app/(auth)/invite/page.tsx`          | `onboardingStore`                             |
+| `/onboarding`       | `pwa/src/app/(auth)/onboarding/page.tsx`      | `onboardingStore`, `FamilySelector`           |
+| `/planner`          | `pwa/src/app/(app)/planner/page.tsx`          | `plannerStore`, `weekStore`, `usePlannerDrag` |
+| `/profile`          | `pwa/src/app/(app)/profile/page.tsx`          | `onboardingStore`, `ContrastSelection`        |
+| `/profile/settings` | `pwa/src/app/(app)/profile/settings/page.tsx` | —                                             |
+| `/recipes`          | `pwa/src/app/(app)/recipes/page.tsx`          | —                                             |
+| `/welcome`          | `pwa/src/app/(auth)/welcome/page.tsx`         | —                                             |
 
 ## 2. PWA Zustand Stores (`pwa/src/store/*.ts`)
 
@@ -82,7 +82,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `HealthController`         | `/api/health`              | 1 (GET)                        | `IClock`, `RecipeDbContext`, `DemoModeOptions`, `CronScheduleCalculator`                |
 | `HostingController`        | `/api/hosting`             | 22 (DELETE/GET/PATCH/POST/PUT) | `HostingService`                                                                        |
 | `IngredientsController`    | `/api/ingredients`         | 1 (PATCH)                      | `IngredientCategoryService`                                                             |
-| `ManagementController`     | `/api/management`          | 9 (GET/POST)                   | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`                 |
+| `ManagementController`     | `/api/management`          | 10 (GET/POST)                  | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`                 |
 | `PdfCaptureController`     | `/api/recipes`             | 1 (POST)                       | `RecipeDbContext`, `PdfCaptureService`                                                  |
 | `RecipeController`         | `/api/recipes`             | 28 (DELETE/GET/PATCH/POST)     | `RecipeService`, `RecipeSearchService`, `ImageService`, `RecipeImportService`           |
 | `RecipeImportController`   | `/api/recipe-imports`      | 1 (GET)                        | `RecipeImportService`                                                                   |
@@ -97,8 +97,8 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 | Directory                               | Units | Representative Types                                                                                                                                                                              |
 | --------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/src/RecipeApi/Services`            | 130   | `AisleMapper`, `BootstrapService`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection` (+125 more)                                                                     |
-| `api/src/RecipeApi/Services/Agents`     | 3     | `RecipeAgent`, `RecipeHeroAgent`, `WebAcquisitionAgent`                                                                                                                                           |
+| `api/src/RecipeApi/Services`            | 138   | `AisleMapper`, `BootstrapService`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection` (+133 more)                                                                     |
+| `api/src/RecipeApi/Services/Agents`     | 6     | `ExtractRecipeProcessor`, `GenerateDescriptionProcessor`, `RecipeAgentSupport`, `RecipeHeroAgent`, `SynthesizeRecipeProcessor` (+1 more)                                                          |
 | `api/src/RecipeApi/Services/Ai`         | 2     | `AiExceptionHandler`, `GeminiOptions`                                                                                                                                                             |
 | `api/src/RecipeApi/Services/Hosting`    | 5     | `HostingGuestAccessService`, `HostingOccasionService`, `HostingParticipantService`, `HostingSharedContext`, `HostingVotingService`                                                                |
 | `api/src/RecipeApi/Services/Management` | 12    | `DemoManagementService`, `ManagementArtifactRestoreService`, `ManagementBackupService`, `ManagementDreamingReportService`, `ManagementMaintenanceService` (+7 more)                               |

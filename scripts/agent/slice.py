@@ -61,7 +61,6 @@ def find_in_backend(target_path):
                     if norm_path.lower() == target_path.lower():
                         # Extract the method body (rough approximation)
                         body_start = content.find(match.group(0))
-                        body_end = content.find("}", body_start) + 1 # This is very rough
                         results.append({
                             "file": os.path.relpath(path, ROOT),
                             "method": http_method,
@@ -71,8 +70,6 @@ def find_in_backend(target_path):
     return results
 
 def find_in_client(target_path):
-    # Kiota maps /api/recipes/search to apiClient.api.recipes.search
-    parts = [p for p in target_path.split("/") if p and p != "api"]
     # We'll just search for the path string in the generated files for now
     # as a more reliable "grep" approach
     found = []

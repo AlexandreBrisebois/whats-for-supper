@@ -31,9 +31,55 @@ public sealed partial class StructuredRecipeContentStore(
     IValidationService? validation = null,
     IOptions<GeminiOptions>? geminiOptions = null)
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private static readonly string[] ProtectedFacts = ["description", "amount", "amountText", "unit", "scaling", "package", "shopping"];
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    internal static readonly string[] ProtectedFacts = ["description", "amount", "amountText", "unit", "scaling", "package", "shopping"];
     private readonly GeminiOptions _geminiOptions = geminiOptions?.Value ?? GeminiOptions.FromConfiguration();
+
+    internal static void RejectRetiredRecipeWrapper(JsonElement root) =>
+        SchemaOrgRecipeMapper.RejectRetiredRecipeWrapper(root);
+
+    public static void ValidateContent(StructuredRecipeContent content, bool retainedHistory = false, string? rawMetadata = null) =>
+        SchemaOrgRecipeMapper.ValidateContent(content, retainedHistory, rawMetadata);
+
+    public static (StructuredRecipeContent Content, string? Evidence) FromSchemaOrg(
+        Guid recipeId,
+        string schemaOrgJson,
+        string? sourceUrl = null,
+        FoodVocabularyAuthority? authority = null,
+        Guid? operationId = null,
+        string origin = "source",
+        int? explicitServings = null,
+        IReadOnlyList<string>? overrideIngredientTexts = null) =>
+        SchemaOrgRecipeMapper.FromSchemaOrg(recipeId, schemaOrgJson, sourceUrl, authority, operationId, origin, explicitServings, overrideIngredientTexts);
+
+    public static string ToSchemaOrgJson(
+        StructuredRecipeContent content,
+        string? existingRawMetadata = null,
+        string? name = null,
+        string? description = null,
+        string? sourceName = null,
+        bool syncTotalTime = false,
+        string? totalTime = null) =>
+        SchemaOrgRecipeMapper.ToSchemaOrgJson(content, existingRawMetadata, name, description, sourceName, syncTotalTime, totalTime);
+
+    internal static RecipeIngredientLineDto ParseTolerantIngredientLine(
+        string rawText,
+        string? sourceRef,
+        string origin,
+        string[] protectedFields,
+        string? supplyNameHint,
+        Func<Guid> newId) =>
+        SchemaOrgRecipeMapper.ParseTolerantIngredientLine(rawText, sourceRef, origin, protectedFields, supplyNameHint, newId);
+
+    internal static StructuredRecipeExport PreparePhotoIngredientRepair(RecipePublicationFields captured, string raw, string revision) =>
+        StructuredRecipeRepairPlanner.PreparePhotoIngredientRepair(captured, raw, revision);
+
+    internal static StructuredRecipeExport PrepareContentRepair(RecipePublicationFields captured, string raw,
+        string[] reasons, StructuredRecipeContent? originalSteps, string revision, StructuredRecipeContent? recorded = null) =>
+        StructuredRecipeRepairPlanner.PrepareContentRepair(captured, raw, reasons, originalSteps, revision, recorded);
+
+    internal static bool SameOriginalSteps(StructuredRecipeContent current, StructuredRecipeContent original) =>
+        StructuredRecipeRepairPlanner.SameOriginalSteps(current, original);
 
     public static string InspectContentRevision(Recipe recipe) => Read(recipe)?.ContentRevision ?? RecipeContentRevision.Legacy(recipe);
     public static string InspectSourceRevision(Recipe recipe) => Read(recipe)?.SourceRevision ?? "source." + Hash(new { recipe.SourceUrl, Source = NormalizeJson(recipe.RawMetadata) });
@@ -326,7 +372,7 @@ public sealed partial class StructuredRecipeContentStore(
         return result;
     }
 
-    private static Dictionary<int, JsonElement> BindSupplies(List<string> ingredients, JsonElement supply)
+    internal static Dictionary<int, JsonElement> BindSupplies(List<string> ingredients, JsonElement supply)
     {
         if (supply.ValueKind != JsonValueKind.Array) return [];
         var entries = supply.EnumerateArray().ToArray();
@@ -389,13 +435,13 @@ public sealed partial class StructuredRecipeContentStore(
 
     private static string NormalizeName(string text) => Regex.Replace(text.Normalize(NormalizationForm.FormC).ToUpperInvariant(), @"\s+", " ").Trim();
 
-    private static JsonDocument? Metadata(string? raw)
+    internal static JsonDocument? Metadata(string? raw)
     {
         try { return string.IsNullOrWhiteSpace(raw) ? null : JsonDocument.Parse(raw); }
         catch (JsonException) { return null; }
     }
 
-    private static string? Text(JsonElement item, string key)
+    internal static string? Text(JsonElement item, string key)
         => item.ValueKind == JsonValueKind.Object && item.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String
             ? string.IsNullOrWhiteSpace(value.GetString()) ? null : value.GetString() : null;
 
@@ -403,7 +449,7 @@ public sealed partial class StructuredRecipeContentStore(
         item.ValueKind == JsonValueKind.Object && item.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number
             ? value.GetRawText() : null;
 
-    private static IReadOnlyList<RecipeInstructionSectionDto> ConvertInstructions(string? raw, Func<Guid> sectionId, Func<Guid> stepId, Func<string> textRevision)
+    internal static IReadOnlyList<RecipeInstructionSectionDto> ConvertInstructions(string? raw, Func<Guid> sectionId, Func<Guid> stepId, Func<string> textRevision)
     {
         if (string.IsNullOrWhiteSpace(raw)) return [];
         using var document = JsonDocument.Parse(raw);
@@ -470,7 +516,7 @@ public sealed partial class StructuredRecipeContentStore(
         if (whole.IsZero) return $"{rem.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{d.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         return $"{whole.ToString(System.Globalization.CultureInfo.InvariantCulture)} {rem.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{d.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
     }
-    private static string NewRevision() => Guid.NewGuid().ToString("N");
+    internal static string NewRevision() => Guid.NewGuid().ToString("N");
     private static void RequireOperation(Guid id) { if (id == Guid.Empty) throw new ArgumentException("Operation ID is required."); }
     private static RecipeContentConflictException Conflict(Recipe recipe) => new(InspectContentRevision(recipe), false);
     private static void Guard(Recipe recipe, string? content, string source)

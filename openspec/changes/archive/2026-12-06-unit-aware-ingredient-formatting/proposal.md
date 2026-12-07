@@ -3,6 +3,7 @@
 ## Why
 
 Scaled and derived ingredient quantities are currently formatted without regard to their measurement unit across all views:
+
 - Recipe detail, Home (`TonightMenuCard`), Cook's Mode (ingredient list and inline cooking steps), Hosting, Quick Find, Share bundles, and package capacities format scaled or unannotated quantities as whole/mixed fractions (for example, `62 1/2 ml` or `166 2/3 g` instead of `62.5 ml` or `166.67 g`), because `StructuredRecipeContentStore.Format` and `ingredientProjectionText` always emit or reduce fractions.
 - Conversely, the Grocery List (`formatQuantityHint` in `pwa/src/components/planner/grocery-list/helpers.ts`) formats every unit as a decimal (for example, `(0.5 cup)` or `(1.333 cup)` instead of `(1/2 cup)` or `(1 1/3 cup)`).
 

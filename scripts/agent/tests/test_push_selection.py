@@ -7,8 +7,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import unittest
-from unittest import mock
 
 import yaml
 from git_fixture import IsolatedGitTestCase

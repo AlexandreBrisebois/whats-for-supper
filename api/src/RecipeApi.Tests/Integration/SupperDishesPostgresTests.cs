@@ -441,7 +441,7 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                 });
                 await db.SaveChangesAsync();
 
-                var scheduleSvc = seedScope.ServiceProvider.GetRequiredService<ScheduleService>();
+                var scheduleSvc = seedScope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
                 await scheduleSvc.AssignRecipeAsync(new AssignScheduleDto(0, 5, lasagnaId), referenceWeekStartDate: Monday); // Saturday
                 await scheduleSvc.AssignRecipeAsync(new AssignScheduleDto(0, 6, eggsId), referenceWeekStartDate: Monday);    // Sunday
                 await scheduleSvc.AssignRecipeAsync(new AssignScheduleDto(0, 3, thuSideId), referenceWeekStartDate: Monday); // Thursday

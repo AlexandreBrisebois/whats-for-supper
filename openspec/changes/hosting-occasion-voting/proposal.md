@@ -48,6 +48,7 @@ END-TO-END JOURNEY
   2. `2026-12-04-supper-dishes` stores every dish in `supper_dishes` via `SupperDishes` (`ScheduleService.Dishes.cs`), retired `calendar_events.recipe_id`, and shipped Planner multi-dish inline cards (`PlannerDayMealBody.tsx`, `useDishOrderDrag.ts`) and `intent=addDish` recipe search.
 
   This change adds the `hosting` kind on top of both. The winning vote becomes the hosting day's headline dish, and hosts add sides, desserts and drinks with the ordinary dish tools, which feed the grocery list. Guests see only the headline dish.
+
 - **Single evening**: occasions are anchored to one civil date and isolated from the weekly round, convergence and `weekly-household-interest`.
 - **From-scratch shortlist**: not derived from the Discovery queue.
 - **Recipe-free plans stay recipe-free**: `We're hosting` is a peer of `Other plans`, which stays recipe-free.

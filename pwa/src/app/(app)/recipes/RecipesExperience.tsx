@@ -125,7 +125,6 @@ function RecipesContent() {
         }
         searchActive={search.searchActive}
         searchControlsExpanded={search.searchControlsExpanded}
-        isDiscoverableOnly={search.isDiscoverableOnly}
         gotoOnly={search.gotoOnly}
         browseViewMode={browse.browseViewMode}
         query={search.query}
@@ -137,7 +136,6 @@ function RecipesContent() {
         filtersTriggerRef={filtersTriggerRef}
         recycleTriggerRef={recycleTriggerRef}
         onToggleSearchControls={search.handleToggleSearchControls}
-        onToggleDiscoverable={search.handleGlobalToggleDiscoverable}
         onToggleGotoOnly={search.handleToggleGotoOnly}
         onChangeViewMode={browse.handleViewModeChange}
         onOpenRecycleBin={() => setIsTrashOpen(true)}

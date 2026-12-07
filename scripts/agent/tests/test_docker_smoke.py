@@ -229,7 +229,7 @@ class DockerSmokeTests(unittest.TestCase):
             with self.subTest(port=failing_port), \
                  mock.patch.object(self.smoke.subprocess, 'run', side_effect=self.fake_run), \
                  mock.patch.object(self.smoke.time, 'sleep'), \
-                 mock.patch.object(self.smoke, 'probe', side_effect=lambda url, **kw: failing_port not in url), \
+                 mock.patch.object(self.smoke, 'probe', side_effect=lambda url, **_kw: failing_port not in url), \
                  contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertNotEqual(self.smoke.run_smoke(), 0)
                 self.assertIn('down', self.calls[-1])

@@ -73,7 +73,7 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
     private async Task<Guid> SeedThreeDishSupperAsync(DateOnly date, Recipe main, Recipe side, Recipe dessert)
     {
         var dayIndex = ((int)date.DayOfWeek + 6) % 7;
-        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
         await schedule.AssignRecipeAsync(new AssignScheduleDto(0, dayIndex, main.Id), referenceWeekStartDate: Monday);
         var occId = (await _db.CalendarEvents.AsNoTracking().SingleAsync(e => e.Date == date)).Id;
 
@@ -126,7 +126,7 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         Assert.Equal("empty", (await GetDayAsync(0, Thursday)).GetProperty("plan").GetProperty("kind").GetString());
 
         // 2. Seed Tacos on Saturday and swap Friday <-> Saturday (4 -> 5)
-        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
         await schedule.AssignRecipeAsync(new AssignScheduleDto(0, 5, tacos.Id), referenceWeekStartDate: Monday);
 
         var swapTacos = await _client.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Monday:yyyy-MM-dd}", new
@@ -272,7 +272,7 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         await SeedThreeDishSupperAsync(Sunday, lasagna, caesar, tiramisu);
 
         // Replace Sunday with Roast Chicken -> carries all 3 dishes to NextMonday
-        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
         var displaced = await schedule.AssignRecipeAsync(new AssignScheduleDto(0, 6, roast.Id), referenceWeekStartDate: Monday);
         Assert.NotNull(displaced);
         Assert.Equal(lasagna.Id, displaced!.Id);
@@ -382,7 +382,7 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
     private async Task<Guid> AssignSingleAndAddDessertAsync(DateOnly date, Recipe main, Recipe dessert, DateTimeOffset preparedUtc)
     {
         var dayIndex = ((int)date.DayOfWeek + 6) % 7;
-        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
         await schedule.AssignRecipeAsync(new AssignScheduleDto(0, dayIndex, main.Id), referenceWeekStartDate: Monday);
         var occId = (await _db.CalendarEvents.AsNoTracking().SingleAsync(e => e.Date == date)).Id;
         var addResp = await _client.PutAsJsonAsync($"/api/schedule/day/{date:yyyy-MM-dd}/dishes/{dessert.Id}", new { occurrenceId = occId });

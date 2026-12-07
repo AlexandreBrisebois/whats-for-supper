@@ -231,6 +231,16 @@ export async function registerManagementAndWorkflowRoutes(ctx: MockCommonContext
     });
   });
 
+  // GET /api/management/discovery-status
+  await page.route('**/api/management/discovery-status', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    await ctx.fulfill(route, {
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(ctx.discoveryStatusState),
+    });
+  });
+
   // POST /api/management/backfill-search
   await page.route('**/api/management/backfill-search', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();

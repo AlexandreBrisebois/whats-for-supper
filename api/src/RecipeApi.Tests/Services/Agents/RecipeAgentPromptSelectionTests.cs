@@ -24,7 +24,7 @@ public class RecipeAgentPromptSelectionTests
 {
     // ── Factory helpers ───────────────────────────────────────────────────────
 
-    private static (RecipeAgent agent, InMemoryStorageProvider storage, RecipeRepository repo, Mock<IPromptRepository> promptRepoMock, Mock<IChatClient> chatClientMock, List<IEnumerable<ChatMessage>> capturedMessages)
+    private static (ExtractRecipeProcessor agent, InMemoryStorageProvider storage, RecipeRepository repo, Mock<IPromptRepository> promptRepoMock, Mock<IChatClient> chatClientMock, List<IEnumerable<ChatMessage>> capturedMessages)
         CreateSut(
             RecipeDbContext db,
             string aiExtractionResponse,
@@ -75,15 +75,16 @@ public class RecipeAgentPromptSelectionTests
             db.SaveChanges();
         }
 
-        var agent = new RecipeAgent(
+        var agent = new ExtractRecipeProcessor(
             chatClientMock.Object,
             promptRepoMock.Object,
             mockConfig.Object,
-            new Mock<ILogger<RecipeAgent>>().Object,
-            "ExtractRecipe",
+            new Mock<ILogger<ExtractRecipeProcessor>>().Object,
             db,
+            recipeStore: null,
             recipeRepository: repo,
-            vocabulary: TestPublicationStore.Vocabulary(db, repo.StorageProvider, new SystemClock()));
+            vocabulary: TestPublicationStore.Vocabulary(db, repo.StorageProvider, new SystemClock()),
+            clock: null);
 
         return (agent, storage, repo, promptRepoMock, chatClientMock, capturedMessages);
     }

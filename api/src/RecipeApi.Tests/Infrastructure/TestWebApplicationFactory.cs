@@ -11,10 +11,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
+using RecipeApi.Infrastructure.DependencyInjection;
 using RecipeApi.Middleware;
 using RecipeApi.Models;
 using RecipeApi.Services;
@@ -173,59 +173,13 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
             });
 
         PdfCaptureOpenApi.AddServices(builder.Services);
-        builder.Services.AddSingleton<IPromptRepository, EmbeddedPromptRepository>();
-
-        builder.Services.AddSingleton<AisleMapper>();
-        builder.Services.AddSingleton<SseConnectionManager>();
-        builder.Services.AddScoped<IScheduleEventPublisher, SseEventPublisher>();
-        builder.Services.AddSingleton<GroceryCheckCoordinator>();
-        builder.Services.AddScoped<GroceryRecomputeService>();
-        builder.Services.AddScoped<SupperServingsService>();
-        builder.Services.AddScoped<IngredientProjectionService>();
-        builder.Services.AddScoped<SupperProjectionInvalidation>();
-        builder.Services.AddScoped<ISupperProjectionPublisher, SupperProjectionPublisher>();
-        builder.Services.AddScoped<RecipeApi.Workflow.IWorkflowProcessor, RecipeApi.Services.Processors.RefreshSupperGroceriesProcessor>();
-        builder.Services.AddScoped<GroceryExtraService>();
-        builder.Services.AddScoped<GroceryExtraRolloverService>();
-        builder.Services.AddScoped<IngredientCategoryService>();
-        builder.Services.AddScoped<ScheduleReadService>();
-        builder.Services.AddScoped<SupperDishService>();
-        builder.Services.AddScoped<ScheduleService>();
-        builder.Services.AddScoped<GroceryMutationService>();
-        builder.Services.AddSingleton<HostingWriteCoordinator>();
-        builder.Services.AddScoped<HostingService>();
-        builder.Services.AddSingleton<VotingSession>();
-        builder.Services.AddScoped<DiscoveryService>();
-        builder.Services.AddSingleton<HistoricalInterestOptions>();
-        builder.Services.AddScoped<HistoricalInterestService>();
-        builder.Services.AddScoped<FamilyService>();
-        builder.Services.AddScoped<BootstrapService>();
-        builder.Services.AddScoped<GoToService>();
-        builder.Services.AddScoped<IValidationService, ValidationService>();
-        builder.Services.AddScoped<ImageService>();
-        builder.Services.AddScoped<RecipeService>();
-        builder.Services.AddScoped<FoodVocabularyStore>();
-        builder.Services.AddScoped<FoodVocabularySeeder>();
-        builder.Services.AddScoped<RecipeStartupMigrator>();
-        builder.Services.AddScoped<GroceryPresentationService>();
-    builder.Services.AddScoped<HouseholdFoodOverrideStore>();
-        builder.Services.AddScoped<StructuredRecipeContentStore>();
-        builder.Services.AddScoped<RecipeRepository>();
-        builder.Services.AddScoped<PdfCaptureService>();
-        builder.Services.AddSingleton<FeatureFlagRegistry>();
-        builder.Services.AddScoped<FeatureFlagService>();
-        builder.Services.AddScoped<RecipePurgeService>();
-        builder.Services.AddScoped<CaptureFailureService>();
-        builder.Services.AddScoped<RecipeSearchService>();
-        if (_configurationOverrides.GetValueOrDefault("Tests:PostgresConnectionString") is not null)
-        {
-            builder.Services.AddScoped<RecipeLexicalSearchRepository>();
-            builder.Services.AddScoped<RecipeSemanticSearchRepository>();
-        }
-        builder.Services.AddSingleton(sp => new RecipeSearchFilterOptions(
-            builder.Configuration,
-            sp.GetRequiredService<ILogger<RecipeSearchFilterOptions>>()));
-        builder.Services.AddSingleton<RecipeSearchContinuationStore>();
+        builder.Services
+            .AddRecoveryAndStorageServices()
+            .AddRecipeServices(builder.Configuration)
+            .AddScheduleAndGroceryServices()
+            .AddSearchServices(
+                builder.Configuration,
+                registerPostgresRepositories: _configurationOverrides.GetValueOrDefault("Tests:PostgresConnectionString") is not null);
 
         var mockEmbedding = new Mock<IEmbeddingProvider>();
         mockEmbedding.Setup(e => e.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -237,21 +191,10 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
             builder.Services.AddSingleton(_chatClient);
         else
             builder.Services.AddSingleton<IChatClient>(_ => new StubChatClient(null));
-        builder.Services.AddScoped<RecipeImportService>();
-        builder.Services.AddScoped<RecipeImportReportService>();
-        builder.Services.AddScoped<RecipeImportBulkService>();
-        builder.Services.AddScoped<SettingsService>();
-        builder.Services.AddSingleton<IClock>(_clock ?? new SystemClock());
-        builder.Services.AddSingleton<DeploymentCalendar>();
-        builder.Services.AddSingleton<CronScheduleCalculator>();
-        builder.Services.AddSingleton<DemoModeOptions>();
-        builder.Services.AddScoped<ManagementService>();
-        builder.Services.AddSingleton<IRecipeSearchDocumentBuilder, RecipeSearchDocumentBuilder>();
-        builder.Services.AddScoped<SearchIndexWorkflow>();
+        if (_clock is not null)
+            builder.Services.AddSingleton(_clock);
         if (_telemetry is not null)
-            builder.Services.AddSingleton<ISearchTelemetry>(_telemetry);
-        else
-            builder.Services.AddSingleton<ISearchTelemetry, LoggingSearchTelemetry>();
+            builder.Services.AddSingleton(_telemetry);
 
         var orchestratorMock = new Mock<IWorkflowOrchestrator>();
         orchestratorMock.Setup(o => o.TriggerAsync(
@@ -370,12 +313,6 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
             builder.Services.AddScoped<IWorkflowOrchestrator, WorkflowOrchestrator>();
         }
 
-        builder.Services.AddSingleton<DataRootResolver>();
-        builder.Services.AddSingleton<RecipesRootResolver>();
-        builder.Services.AddScoped<RecoverySnapshotService>();
-        builder.Services.AddScoped<RecoveryBoundary>();
-        builder.Services.AddSingleton<WorkflowRootResolver>();
-        builder.Services.AddSingleton<IStorageProvider, LocalStorageProvider>();
         if (_configurationOverrides.GetValueOrDefault("Tests:LocalRecipeStore") == "true")
             builder.Services.AddSingleton<IRecipeStore, LocalRecipeStore>();
         else

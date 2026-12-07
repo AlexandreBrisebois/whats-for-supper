@@ -177,7 +177,6 @@ export function useRecipesSearchController({
     activeFilters,
     activePreferences,
     isDiscoverableOnly,
-    setIsDiscoverableOnly,
     gotoOnly,
     setGotoOnly,
     searchActive,

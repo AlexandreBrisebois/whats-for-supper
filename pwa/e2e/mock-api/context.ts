@@ -52,6 +52,10 @@ export type SetupCommonRecoveryOptions = {
     activeIndexingJobs: number;
     demoMode?: boolean;
   };
+  discoveryStatus?: {
+    inDiscoveryCount?: number;
+    inCooldownCount?: number;
+  };
   hostingOccasions?: Array<{
     id?: string;
     supperDate: string;
@@ -155,6 +159,10 @@ export interface MockCommonContext {
     enrichedRecipes: number;
     activeIndexingJobs: number;
     demoMode: boolean;
+  };
+  discoveryStatusState: {
+    inDiscoveryCount: number;
+    inCooldownCount: number;
   };
   gotoItems: any[];
   scheduleEntries: Map<string, MockScheduleEntry>;
@@ -352,6 +360,10 @@ export async function createMockCommonContext(
       enrichedRecipes: recoveryOptions.searchStatus?.enrichedRecipes ?? 139,
       activeIndexingJobs: recoveryOptions.searchStatus?.activeIndexingJobs ?? 0,
       demoMode: recoveryOptions.searchStatus?.demoMode ?? Boolean(recoveryOptions.demoMode),
+    },
+    discoveryStatusState: {
+      inDiscoveryCount: recoveryOptions.discoveryStatus?.inDiscoveryCount ?? 98,
+      inCooldownCount: recoveryOptions.discoveryStatus?.inCooldownCount ?? 14,
     },
     gotoItems: [] as any[],
     scheduleEntries,

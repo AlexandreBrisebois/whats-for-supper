@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
@@ -24,45 +22,6 @@ public partial class GroceryRecomputeService(
     IScheduleEventPublisher? publisher = null,
     FoodVocabularyStore? vocabulary = null)
 {
-    private sealed record IntermediateItem(
-        string DisplayName,
-        string NormalizedKey,
-        string LegacyNormalizedKey,
-        string Section,
-        int CategoryMatchPriority,
-        string? CategorySource,
-        double? Quantity,
-        string? UnitText,
-        Guid RecipeId,
-        bool QuantityComplete,
-        GroceryQuantity? ExactQuantity,
-        string Member,
-        string InputFingerprint,
-        GroceryContributor? Contributor,
-        RecipePackageDto? Package,
-        Guid? FoodId);
-
-    private sealed record RecomputedGroup(
-        GroceryLineItemDto Line,
-        IReadOnlySet<string> LegacyNormalizedKeys,
-        string BucketUnit,
-        RecipePackageDto? Package,
-        GroceryDemandEvidence Evidence);
-
-    // Maps GrocerySection enum values to the display strings used in GroceryLineItemDto.
-    private static readonly Dictionary<GrocerySection, string> SectionDisplayNames = new()
-    {
-        [GrocerySection.Produce] = "Produce",
-        [GrocerySection.Meat] = "Meat",
-        [GrocerySection.Seafood] = "Seafood",
-        [GrocerySection.DairyAndEggs] = "Dairy & Eggs",
-        [GrocerySection.Frozen] = "Frozen",
-        [GrocerySection.Bakery] = "Bakery",
-        [GrocerySection.Pantry] = "Pantry",
-        [GrocerySection.Beverages] = "Beverages",
-        [GrocerySection.Deli] = "Deli",
-        [GrocerySection.Grocery] = "Grocery",
-    };
 
     /// <summary>
     /// Recomputes <c>grocery_items</c> for the week starting on <paramref name="monday"/>.
@@ -100,10 +59,14 @@ public partial class GroceryRecomputeService(
                 : new FoodVocabularyAuthority(null, []);
             FoodMappingQualification.Validate(content, recipe.FoodMappingEvidence, authority, recipe.Id);
         }
-        var supplyEntries = new List<(string DisplayName, double? Quantity, string? UnitText, Guid RecipeId, bool QuantityComplete, GroceryQuantity? ExactQuantity, string Member, string InputFingerprint, GroceryContributor? Contributor, RecipePackageDto? Package, Guid? FoodId)>();
+        var supplyEntries = new List<GrocerySupplyEntry>();
         foreach (var input in inputs)
         {
-            var supplies = input.Lines.Select(line => (DisplayName: line.Name, line.Quantity, line.UnitText, RecipeId: input.EffectiveRecipeId,
+            var supplies = input.Lines.Select(line => new GrocerySupplyEntry(
+                DisplayName: line.Name,
+                Quantity: line.Quantity,
+                UnitText: line.UnitText,
+                RecipeId: input.EffectiveRecipeId,
                 // Canonical null is an independently unknown amount, including
                 // when it shares a bucket with a measured contribution. Legacy
                 // qualitative classification retains its existing compatibility.
@@ -146,7 +109,7 @@ public partial class GroceryRecomputeService(
             .OrderBy(k => k, StringComparer.Ordinal)
             .ToList();
         var legacyNormalizedKeys = supplyEntries
-            .Select(s => LegacyNormalize(s.DisplayName))
+            .Select(s => GroceryLineAggregator.LegacyNormalize(s.DisplayName))
             .Where(k => !string.IsNullOrEmpty(k))
             .Distinct(StringComparer.Ordinal)
             .OrderBy(k => k, StringComparer.Ordinal)
@@ -168,123 +131,9 @@ public partial class GroceryRecomputeService(
                 categoryMap[cat.NormalizedKey] = cat;
         }
 
-        // 4. Build intermediate items with section resolved.
-        var intermediate = new List<IntermediateItem>();
-
-        foreach (var (displayName, quantity, unitText, recipeId, quantityComplete, exactQuantity, member, inputFingerprint, contributor, package, foodId) in supplyEntries)
-        {
-            var normalizedKey = IngredientNormalizer.Normalize(displayName);
-            if (string.IsNullOrEmpty(normalizedKey))
-                continue;
-            var legacyNormalizedKey = LegacyNormalize(displayName);
-
-            string section;
-            var categoryMatchPriority = 0;
-            string? categorySource = null;
-            if (categoryMap.TryGetValue(normalizedKey, out var dbSection))
-            {
-                section = dbSection.GrocerySection;
-                categorySource = dbSection.Source;
-                categoryMatchPriority = 2;
-            }
-            else if (categoryMap.TryGetValue(legacyNormalizedKey, out var legacyDbSection))
-            {
-                section = legacyDbSection.GrocerySection;
-                categorySource = legacyDbSection.Source;
-                categoryMatchPriority = 1;
-            }
-            else
-            {
-                // Fallback to AisleMapper keyword matching.
-                var grocerySection = aisleMapper.MapToSection(normalizedKey);
-                section = SectionDisplayNames[grocerySection];
-            }
-
-            intermediate.Add(new IntermediateItem(displayName, normalizedKey, legacyNormalizedKey, section, categoryMatchPriority, categorySource, quantity, unitText, recipeId, quantityComplete, exactQuantity, member, inputFingerprint, contributor, package, foodId));
-        }
-
-        // 5. Group compatible counts by name/unit and exact declared purchase.
-        // Package capacity/count label/basis remain fixed, never a conversion.
-        //    Entries with unknown units stay in their own bucket keyed by the raw unitText.
-        var grouped = intermediate
-            .OrderBy(item => item.NormalizedKey, StringComparer.Ordinal)
-            .ThenBy(item => GroceryUnit.Read(item.UnitText).Bucket, StringComparer.Ordinal)
-            .ThenBy(item => item.DisplayName, StringComparer.Ordinal)
-            .ThenBy(item => item.Section, StringComparer.Ordinal)
-            .ThenBy(item => item.UnitText, StringComparer.Ordinal)
-            .ThenBy(item => item.Quantity)
-            .ThenBy(item => item.RecipeId)
-            .GroupBy(item =>
-            {
-                var bucketUnit = GroceryUnit.Read(item.UnitText).Bucket;
-                return (Identity: item.FoodId is { } food ? "food:" + food.ToString("D") : "fallback:" + item.NormalizedKey, BucketUnit: bucketUnit, PackageKey: DeclaredPackagePresentation.Key(item.Package));
-            })
-            .Select(g =>
-            {
-                var first = g.First();
-                var section = g
-                    .Where(item => item.CategoryMatchPriority > 0)
-                    .OrderByDescending(item => item.CategoryMatchPriority)
-                    .ThenBy(item => item.LegacyNormalizedKey, StringComparer.Ordinal)
-                    .ThenBy(item => item.Section, StringComparer.Ordinal)
-                    .Select(item => item.Section)
-                    .FirstOrDefault() ?? first.Section;
-
-                if (first.FoodId is not null)
-                {
-                    var manual = g.SelectMany(item => CategoryKeys(item.DisplayName)).Distinct(StringComparer.Ordinal)
-                        .Select(key => categoryMap.GetValueOrDefault(key)).Where(category => category?.Source == "manual")
-                        .Select(category => category!.GrocerySection).Distinct(StringComparer.Ordinal).ToArray();
-                    if (manual.Length > 0) section = manual.Length == 1 ? manual[0] : "Grocery";
-                    var correction = presentation?.Overrides.SingleOrDefault(row => row.FoodId == first.FoodId);
-                    if (correction?.ProtectedFields.Contains("grocerySection") == true) section = correction.GrocerySection ?? "Grocery";
-                }
-                var unit = GroceryUnit.Read(first.UnitText);
-
-                // Invalid conversions and overflow remain unresolved, never JSON numbers.
-                GroceryQuantity? exactTotal = null;
-                var bounded = true;
-                foreach (var item in g.Where(item => item.ExactQuantity is not null))
-                {
-                    var definition = GroceryUnit.Read(item.UnitText);
-                    var converted = QuantityMath.Scale(item.ExactQuantity, definition.Numerator, definition.Denominator);
-                    if (converted is null) { bounded = false; break; }
-                    exactTotal = QuantityMath.Add(exactTotal, converted);
-                    if (exactTotal is null) { bounded = false; break; }
-                }
-                if (!bounded) exactTotal = null;
-                double? totalQuantity = exactTotal?.Value is { } scalar
-                    ? double.Parse(scalar.N, CultureInfo.InvariantCulture) / double.Parse(scalar.D, CultureInfo.InvariantCulture) : null;
-                var quantityComplete = g.All(item => item.QuantityComplete) && bounded;
-
-                // Emit canonical unit for known families; raw unit for unknowns.
-                var emittedUnit = unit.Text;
-
-                var recipeIds = g.Select(x => x.RecipeId).Distinct().OrderBy(id => id).ToList();
-
-                return new RecomputedGroup(
-                    new GroceryLineItemDto(
-                        DisplayName: DeclaredPackagePresentation.Append(first.NormalizedKey, first.Package),
-                        NormalizedKey: first.NormalizedKey,
-                        Section: section,
-                        Quantity: totalQuantity,
-                        UnitText: emittedUnit,
-                        RecipeIds: recipeIds,
-                        QuantityComplete: quantityComplete)
-                    { ExactQuantity = exactTotal, FoodId = first.FoodId },
-                    g.Select(item => item.LegacyNormalizedKey).ToHashSet(StringComparer.Ordinal),
-                    g.Key.BucketUnit,
-                    first.Package,
-                    new GroceryDemandEvidence(GroceryDemandEvidence.Fingerprint(g.Select(item => item.InputFingerprint).Order(StringComparer.Ordinal)),
-                        g.Select(item => item.Member).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
-                        g.All(item => item.Contributor is not null)
-                            ? g.Select(item => item.Contributor!).OrderBy(x => x.OccurrenceId).ThenBy(x => x.RecipeId).ThenBy(x => x.IngredientLineId).ToArray() : null));
-            })
-            .OrderBy(group => group.Line.NormalizedKey, StringComparer.Ordinal)
-            .ThenBy(group => group.BucketUnit, StringComparer.Ordinal)
-            .ThenBy(group => DeclaredPackagePresentation.Key(group.Package), StringComparer.Ordinal)
-            .ThenBy(group => group.Line.DisplayName, StringComparer.Ordinal)
-            .ToList();
+        // 4. Build intermediate items and group compatible counts by name/unit and exact declared purchase.
+        var intermediate = GroceryLineAggregator.BuildIntermediateItems(supplyEntries, categoryMap, aisleMapper);
+        var grouped = GroceryLineAggregator.AggregateGroups(intermediate, categoryMap, presentation);
 
         // 6. Persist demand and retained acknowledgements at the same coordinated position.
         var plan = await db.WeeklyPlans.FirstOrDefaultAsync(p => p.WeekStartDate == monday, ct);
@@ -331,7 +180,7 @@ public partial class GroceryRecomputeService(
                 // saved occurrence/recipe/line contributors prove they are disjoint.
                 && !(evidence.HasLineage && group.Evidence.HasLineage
                     && !evidence.SharesSavedContributor(group.Evidence)
-                    && IsKnownPackageTransition(row.DemandIdentity, group.Package)))
+                    && GroceryLineAggregator.IsKnownPackageTransition(row.DemandIdentity, group.Package)))
             || previousEvidence.TryGetValue(row.RowId, out var lineage) && lineage.SharesSavedContributor(group.Evidence)).ToArray()).ToArray();
         var nextBaselines = new Dictionary<string, GroceryCheckedDemand?>(StringComparer.Ordinal);
         var reset = false;
@@ -473,49 +322,7 @@ public partial class GroceryRecomputeService(
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    internal static string[] CategoryKeys(string name) => new[] { IngredientNormalizer.Normalize(name), LegacyNormalize(name) }
-        .Where(key => !string.IsNullOrWhiteSpace(key)).Distinct(StringComparer.Ordinal).ToArray();
-
-    private static string LegacyNormalize(string raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-            return string.Empty;
-
-        var decomposed = raw.Normalize(NormalizationForm.FormD);
-        var stripped = new StringBuilder(decomposed.Length);
-        foreach (var character in decomposed)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
-                stripped.Append(character);
-        }
-
-        return string.Join(' ', stripped.ToString().ToLowerInvariant().Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-    }
-
-    private static bool IsKnownPackageTransition(string previousIdentity, RecipePackageDto? currentPackage)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(previousIdentity);
-            var identity = document.RootElement;
-            if (identity.ValueKind != JsonValueKind.Object
-                || !identity.TryGetProperty("fallback", out var name) || name.ValueKind != JsonValueKind.String
-                || !identity.TryGetProperty("bucket", out var bucket) || bucket.ValueKind != JsonValueKind.String)
-                return false;
-            if (!identity.TryGetProperty("package", out var package)) return currentPackage is not null;
-            return package.ValueKind == JsonValueKind.Object
-                && package.TryGetProperty("countUnit", out var count) && count.ValueKind == JsonValueKind.Object
-                && count.TryGetProperty("text", out var countText) && countText.ValueKind == JsonValueKind.String
-                && package.TryGetProperty("capacity", out var capacity) && capacity.ValueKind == JsonValueKind.Object
-                && capacity.TryGetProperty("amount", out var amount) && amount.ValueKind == JsonValueKind.Object
-                && QuantityMath.IsCanonical(amount.Deserialize<GroceryQuantity>())
-                && capacity.TryGetProperty("unit", out var unit) && unit.ValueKind == JsonValueKind.Object
-                && unit.TryGetProperty("text", out var unitText) && unitText.ValueKind == JsonValueKind.String
-                && package.TryGetProperty("basis", out var basis) && basis.ValueKind == JsonValueKind.String
-                && basis.GetString() is ("net" or "drained" or "unspecified");
-        }
-        catch (JsonException) { return false; }
-    }
+    internal static string[] CategoryKeys(string name) => GroceryLineAggregator.CategoryKeys(name);
 
     private static int GetWeekOffset(DateOnly monday, DeploymentCalendarContext context) =>
         (monday.DayNumber - context.ReferenceWeekStartDate.DayNumber) / 7;

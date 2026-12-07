@@ -167,7 +167,9 @@ public partial class RecipeLexicalSearchPostgresTests
         bool useSemanticRepository = true,
         RecipeSemanticSearchRepository? semanticRepository = null)
     {
-        return new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), _db, lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: semanticRepository ?? (useSemanticRepository ? new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()) : null), rolloutOptions: SearchOptions(candidateLimit), continuationStore: new RecipeSearchContinuationStore(new RecipeApi.Services.SystemClock()));
+        var clock = new SystemClock();
+        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        return new RecipeSearchService(clock, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), _db, new LoggingSearchTelemetry(Microsoft.Extensions.Logging.Abstractions.NullLogger<LoggingSearchTelemetry>.Instance), new RecipeSearchContinuationStore(clock), new GoToService(clock, _db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance), calendar, lexicalRepository: new RecipeLexicalSearchRepository(_db, clock), semanticRepository: semanticRepository ?? (useSemanticRepository ? new RecipeSemanticSearchRepository(_db, clock) : null), rolloutOptions: SearchOptions(candidateLimit));
     }
 
     private sealed class FailingSemanticRepository(RecipeDbContext db) : RecipeSemanticSearchRepository(db, new SystemClock())
