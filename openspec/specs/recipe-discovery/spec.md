@@ -56,7 +56,7 @@ The household Discovery page SHALL request meal type `Supper` directly, preserve
 
 ### Requirement: Read eligible unvoted recipes
 
-A discovery queue read SHALL include only persistently discoverable, ready, undeleted recipes without a vote by the requesting member. Recipe readiness and deletion remain owned by recipe-library; recipe-rotation owns cooldown reconciliation and rotation reasons. Reads SHALL not recompute cooked cooldown and SHALL exclude recipes selected on the current-week persisted meal plan.
+A discovery queue read SHALL include only persistently discoverable, ready, undeleted recipes without a vote by the requesting member. Recipe readiness and deletion remain owned by recipe-library; recipe-rotation owns cooldown reconciliation and rotation reasons. Reads SHALL not recompute cooked cooldown and SHALL exclude recipes selected on the current-week persisted meal plan or the active voting-open week's persisted meal plan.
 
 #### Scenario: Member already voted
 
@@ -393,9 +393,9 @@ Historical ranking SHALL operate only within the existing member-eligible Discov
 - **WHEN** A and B share live count and cooked date but B has greater H
 - **THEN** B precedes A without changing either displayed vote count
 
-### Requirement: Exclude current-week selected recipes from Discovery
+### Requirement: Exclude current-week and voting-open selected recipes from Discovery
 
-Discovery SHALL exclude matching recipe-backed CalendarEvents in the current deployment-calendar week with status Planned (0), Locked (1) or Cooked (2). This includes manual assignment before voting closes. Uncommitted suggestions, Skipped (3) and AwaitingConsensus (4) SHALL not count as committed selections. This gate SHALL use existing week events, not a new selection-history store, and SHALL not restrict Search/Browse.
+Discovery SHALL exclude recipe-backed CalendarEvents in the current week and any active `VotingOpen` week with status Planned (0), Locked (1) or Cooked (2), including manual assignments before voting closes. Uncommitted suggestions, Skipped (3) and AwaitingConsensus (4) SHALL not count as committed selections. This gate SHALL use existing week events and SHALL not restrict Search/Browse.
 
 #### Scenario: Manual selection before close
 
@@ -409,8 +409,13 @@ Discovery SHALL exclude matching recipe-backed CalendarEvents in the current dep
 
 #### Scenario: Future-week plan
 
-- **WHEN** a recipe is assigned only to a future week
+- **WHEN** a recipe is assigned only to a future week that does not own active voting
 - **THEN** that assignment alone does not exclude it from current-week Discovery under the current-week scope
+
+#### Scenario: Future-week plan when that week is open for voting
+
+- **WHEN** a future week owns active voting (`WeeklyPlanStatus.VotingOpen`) and a recipe is assigned to that week with status Planned (0), Locked (1) or Cooked (2)
+- **THEN** it is excluded from Discovery and from pending-member eligibility for that round
 
 #### Scenario: Remove the selected meal
 

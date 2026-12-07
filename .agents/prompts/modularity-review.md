@@ -17,9 +17,10 @@ remediation proposals; do not edit files, stage changes, or authorize refactors.
 ## 1. Gather Quantitative Evidence First
 
 Before loading full source files, run `task agent:modularity` (or pass
-`-- --area <keyword>`, `-- --paths <file...>`, or `-- --include-tests`) to
-establish deterministic measurements excluding generated SDKs, coverage output,
-lockfiles, migrations, fixtures, bundled `specs/openapi.yaml`, and archives:
+`-- --area <keyword>`, `-- --paths <file...>`, or `-- --include-tests`) and
+`task agent:boundaries` to establish deterministic measurements excluding
+generated SDKs, coverage output, lockfiles, migrations, fixtures, bundled
+`specs/openapi.yaml`, and archives:
 
 1. **Size & Partial-Class Aggregation:** Inspect file LOC and summed C#
    `partial class` clusters (`<Type>.*.cs`) so disguised god-classes are

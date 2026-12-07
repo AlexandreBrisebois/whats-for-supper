@@ -24,19 +24,22 @@ function fixture(t) {
   // runs separately in an owned runtime with a free port 3000.
   const preload = path.join(dir, 'port-double.cjs');
   fs.writeFileSync(preload, `const {EventEmitter}=require('node:events');
-require('node:net').createServer=()=>{const server=new EventEmitter();
+const net=require('node:net');
+net.createServer=()=>{const server=new EventEmitter();
 server.listen=(_port,_host,ready)=>{queueMicrotask(()=>process.env.FIXTURE_OCCUPIED ? server.emit('error',Object.assign(new Error('occupied'),{code:'EADDRINUSE'})):ready());};
-server.close=done=>queueMicrotask(done);return server;};`);
+server.close=done=>queueMicrotask(done);return server;};
+net.createConnection=()=>{const sock=new EventEmitter();sock.destroy=()=>{};queueMicrotask(()=>sock.emit('connect'));return sock;};`);
   fs.writeFileSync(path.join(dir, 'bin/npm'), `#!${process.execPath}
 const fs = require('node:fs');
 if(process.argv.includes('--version')) { console.log('11.21.1'); process.exit(0); }
 fs.appendFileSync(process.env.CALL_LOG, JSON.stringify({args:process.argv.slice(2), CI:process.env.CI, BASE_URL:process.env.BASE_URL, suite:process.env.WFS_E2E_SUITE, api:process.env.NEXT_PUBLIC_API_BASE_URL})+'\\n');
+if(process.argv.includes('start')) { setInterval(()=>{}, 10000); return; }
 if(process.argv.includes('build')) {fs.mkdirSync('.next',{recursive:true});fs.writeFileSync('.next/BUILD_ID','fixture-build');}
 if(process.argv.includes('test:e2e')) {fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/results.json',JSON.stringify({stats:{expected:1,unexpected:0,flaky:0,skipped:0}}));fs.writeFileSync('test-results/trace-fixture.txt','retained diagnostic');fs.mkdirSync('blob-report',{recursive:true});fs.writeFileSync('blob-report/report.zip','blob fixture');}
 process.exit(Number(process.env.CHILD_EXIT || 0));
 `, { mode: 0o755 });
   const env = { ...process.env, PATH: `${dir}/bin:${process.env.PATH}`, CALL_LOG: log, NODE_OPTIONS: `--require=${preload}` };
-  for (const key of ['CI', 'BASE_URL', 'WFS_E2E_SUITE', 'WFS_PUSH_E2E_SUITES']) delete env[key];
+  for (const key of ['CI', 'BASE_URL', 'WFS_E2E_SUITE', 'WFS_PUSH_E2E_SUITES', 'WFS_PWA_PORT']) delete env[key];
   return { dir, env, calls: () => fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse) : [] };
 }
 
@@ -146,3 +149,19 @@ for (const alias of ['task', 'npm']) {
     assert.deepEqual(browser.map(c => c.suite), ['tonight', 'planning', 'recipes', 'household']);
   });
 }
+
+test('WFS_PWA_PORT runs an owned isolated Next.js server and clears external BASE_URL', (t) => {
+  const f = fixture(t);
+  assert.equal(owner(f, 'build').status, 0);
+  const occupied = owner(f, 'run', ['--suites', 'household'], { WFS_PWA_PORT: '3240', FIXTURE_OCCUPIED: 'true' });
+  assert.notEqual(occupied.status, 0);
+  assert.match(occupied.stderr, /port 3240 is unavailable/);
+
+  const ok = owner(f, 'run', ['--suites', 'household'], { WFS_PWA_PORT: '3240', BASE_URL: 'http://external.invalid' });
+  assert.equal(ok.status, 0, ok.stderr);
+  const calls = f.calls();
+  const startCall = calls.find(c => c.args.includes('start'));
+  const e2eCall = calls.find(c => c.args.includes('test:e2e'));
+  assert.ok(startCall && startCall.args.includes('3240'), 'owned production server must bind WFS_PWA_PORT');
+  assert.equal(e2eCall.BASE_URL, 'http://127.0.0.1:3240');
+});

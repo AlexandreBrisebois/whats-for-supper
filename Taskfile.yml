@@ -585,6 +585,7 @@ tasks:
         echo "Source: api/src/RecipeApi/ and pwa/src/"
         echo "Contract: specs/openapi.yaml"
         echo "Specifications: openspec/specs/ and openspec/changes/"
+        echo "Feature map: docs/generated/feature-map.md (refresh: task agent:features)"
         echo "Codebase map: docs/generated/route-map.md (refresh: task agent:map)"
         echo "Targeted discovery: task agent:slice -- <route>"
         echo "Resume or state ambiguity: task agent:status"
@@ -593,6 +594,11 @@ tasks:
     desc: "🤖 Generate or verify codebase route map (docs/generated/route-map.md; pass -- --check to verify)"
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/route_map.py {{.CLI_ARGS}}'
+
+  agent:features:
+    desc: "🤖 Generate or verify user-facing feature & capability map (docs/generated/feature-map.md; pass -- --check or --active-changes)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/feature_map.py {{.CLI_ARGS}}'
 
   agent:api:
     desc: "🤖 Map all API endpoints (Low token discovery)"
@@ -656,6 +662,16 @@ tasks:
     desc: "🤖 SRP & Multi-Agent Contention Audit (pass -- --area <kw>, --paths <files>, --include-tests, --format json)"
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/modularity_audit.py {{.CLI_ARGS}}'
+
+  agent:boundaries:
+    desc: "🤖 Enforce ratcheted architectural boundaries (controller DbContext, ctor '= null' ratchet, PWA route/client isolation)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/boundary_guard.py {{.CLI_ARGS}}'
+
+  agent:worktree:
+    desc: "🤖 Manage isolated multi-agent swarm worktrees and derived ports (create, list, env, remove)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/swarm_worktree.py {{.CLI_ARGS}}'
 
   agent:test:impact:
     desc: "🤖 Impact-Aware Test Runner (tests affected by current Git changes)"

@@ -67,6 +67,40 @@ public class DiscoveryServiceTests
         Assert.Equal(visible ? 1 : 0, (await service.GetRecipesForDiscoveryAsync(member)).Count);
     }
 
+    [Theory]
+    [InlineData(CalendarEventStatus.Planned, 7, false)]
+    [InlineData(CalendarEventStatus.Locked, 7, false)]
+    [InlineData(CalendarEventStatus.Cooked, 7, false)]
+    [InlineData(CalendarEventStatus.AwaitingConsensus, 7, true)]
+    [InlineData(CalendarEventStatus.Skipped, 7, true)]
+    [InlineData(CalendarEventStatus.Planned, 14, true)]
+    public async Task VotingOpenPlan_ExcludesDiscoveryForVotingWeek(CalendarEventStatus status, int days, bool visible)
+    {
+        await using var ctx = TestDbContextFactory.Create();
+        var id = Guid.NewGuid();
+        var member = Guid.NewGuid();
+        var currentMonday = new DateOnly(2026, 10, 12);
+        var votingMonday = currentMonday.AddDays(7);
+        ctx.WeeklyPlans.Add(new WeeklyPlan
+        {
+            WeekStartDate = votingMonday,
+            Status = WeeklyPlanStatus.VotingOpen,
+            VotingRoundId = Guid.NewGuid()
+        });
+        ctx.DiscoveryRecipes.Add(new DiscoveryRecipe { Id = id, MealTypes = ["Supper"] });
+        var eventId = Guid.NewGuid();
+        ctx.CalendarEvents.Add(new CalendarEvent
+        {
+            Id = eventId,
+            Date = currentMonday.AddDays(days),
+            Status = status,
+            Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = id, Role = "main", Position = 0 }]
+        });
+        await ctx.SaveChangesAsync();
+        var service = MakeService(ctx);
+        Assert.Equal(visible ? 1 : 0, (await service.GetRecipesForDiscoveryAsync(member)).Count);
+    }
+
     private static DiscoveryService MakeService(RecipeDbContext ctx)
         {
         var clock = new RecipeApi.Tests.Integration.DeploymentCalendarIntegrationTests.CalendarClock();
@@ -323,10 +357,4 @@ public class DiscoveryServiceTests
         Assert.Single(results);
         Assert.Equal(lunchByMealType.Id, results[0].Id);
     }
-
-    // TODO: Test for filtering planned recipes from discovery
-    // When a recipe is already planned for a week, it should not appear in discovery during voting
-    // This requires enhancing GetRecipesForDiscoveryAsync to accept a weekOffset parameter
-    // Test name: GetRecipesForDiscoveryAsync_ExcludesPlannedRecipes_FromCurrentWeek
-    // Implementation: Pass weekOffset to GetRecipesForDiscoveryAsync, verify planned recipes are filtered out
 }

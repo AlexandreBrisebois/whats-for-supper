@@ -15,7 +15,13 @@ public class DiscoveryService(RecipeDbContext dbContext, IScheduleEventPublisher
     {
         await using var rankingBoundary = await VotingBoundary.BeginAsync(_dbContext);
         var history = await historicalInterest.CaptureAsync();
-        var query = EligibleQueue(familyMemberId);
+        var currentMonday = calendar.Capture(clock.UtcNow).CurrentWeekStartDate;
+        var votingOpenMonday = await _dbContext.WeeklyPlans.AsNoTracking()
+            .Where(p => p.Status == WeeklyPlanStatus.VotingOpen && p.WeekStartDate >= currentMonday)
+            .OrderBy(p => p.WeekStartDate)
+            .Select(p => (DateOnly?)p.WeekStartDate)
+            .FirstOrDefaultAsync();
+        var query = EligibleQueue(familyMemberId, currentMonday, votingOpenMonday);
 
         if (!string.IsNullOrEmpty(mealType))
         {
@@ -53,13 +59,17 @@ public class DiscoveryService(RecipeDbContext dbContext, IScheduleEventPublisher
         }).ToList();
     }
 
-    private IQueryable<DiscoveryRecipe> EligibleQueue(Guid memberId)
+    private IQueryable<DiscoveryRecipe> EligibleQueue(Guid memberId, DateOnly currentMonday, DateOnly? votingOpenMonday)
     {
-        var monday = calendar.Capture(clock.UtcNow).CurrentWeekStartDate;
-        var sunday = monday.AddDays(6);
+        var currentSunday = currentMonday.AddDays(6);
+        var votingSunday = votingOpenMonday?.AddDays(6);
         return _dbContext.DiscoveryRecipes.Where(r =>
-            !_dbContext.SupperDishes.Any(d => d.RecipeId == r.Id && d.Occurrence != null && d.Occurrence.Date >= monday && d.Occurrence.Date <= sunday &&
-                (d.Occurrence.Status == CalendarEventStatus.Planned || d.Occurrence.Status == CalendarEventStatus.Locked || d.Occurrence.Status == CalendarEventStatus.Cooked)) &&
+            !_dbContext.SupperDishes.Any(d =>
+                d.RecipeId == r.Id &&
+                d.Occurrence != null &&
+                (d.Occurrence.Status == CalendarEventStatus.Planned || d.Occurrence.Status == CalendarEventStatus.Locked || d.Occurrence.Status == CalendarEventStatus.Cooked) &&
+                ((d.Occurrence.Date >= currentMonday && d.Occurrence.Date <= currentSunday) ||
+                 (votingOpenMonday != null && votingSunday != null && d.Occurrence.Date >= votingOpenMonday.Value && d.Occurrence.Date <= votingSunday.Value))) &&
             !_dbContext.RecipeVotes.Any(v => v.RecipeId == r.Id && v.FamilyMemberId == memberId));
     }
 

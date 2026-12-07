@@ -7,10 +7,13 @@ A registry of custom scripts and tools designed to optimize agent efficiency.
 | Tool              | Purpose                                                                   | Usage                                        |
 | :---------------- | :------------------------------------------------------------------------ | :------------------------------------------- |
 | `api_tools.py`    | Multi-purpose tool for API Discovery and Parity Reconciliation.           | `task agent:api` or `task agent:reconcile`   |
-| `slice.py`        | Vertical Slice Viewer for full-stack route context.                       | `task agent:slice -- /api/route`             |
+| `slice.py`            | Vertical Slice Viewer for full-stack route context.                             | `task agent:slice -- /api/route`             |
+| `feature_map.py`      | Top-down user journey → OpenSpec capability → code/E2E navigation generator.    | `task agent:features`                        |
 | `drift.py`        | Live endpoint comparison and static DTO property/requiredness checks.     | `task agent:drift`                           |
 | `test_ops.py`         | Explainable, cache-aware impact runner with untracked-file coverage.           | `task agent:test:impact`                     |
 | `modularity_audit.py` | Read-only SRP, partial-class, and multi-agent contention hotspot ranker.       | `task agent:modularity`                      |
+| `boundary_guard.py`   | Ratcheted architectural boundary checker (controllers, ctors, PWA routes).     | `task agent:boundaries`                      |
+| `swarm_worktree.py`   | Ephemeral Git worktree + deterministic port (`WFS_PWA_PORT`) lifecycle tool.   | `task agent:worktree -- <action>`            |
 | `kiota_client.py`     | Runtime-safe Kiota generation and drift checking with a one-shot timeout.      | `task gen:client` or `task gen:client:check` |
 
 ---
@@ -103,3 +106,21 @@ Static navigation/parity does not prove live services or database behavior.
 - **Source**: [scripts/agent/modularity_audit.py](file:///Users/alex/Code/whats-for-supper/scripts/agent/modularity_audit.py)
 - **Problem Solved**: Raw line counts mislead refactoring priorities while disguised C# `partial class` clusters, `= null` optional constructor defaults, and high-churn shared files serialize parallel agent teams.
 - **Usage**: `task agent:modularity` (supports `-- --area <keyword>`, `-- --paths <file...>`, `-- --include-tests`, and `-- --format json`). Read-only and advisory; pair with `.agents/prompts/modularity-review.md` and `task verify:plan -- <path>`.
+
+### boundary_guard.py
+
+- **Source**: [scripts/agent/boundary_guard.py](file:///Users/alex/Code/whats-for-supper/scripts/agent/boundary_guard.py)
+- **Problem Solved**: Prevents new controller-to-`RecipeDbContext` leaks, new `= null` optional constructor service workarounds, `'use client'` server imports, and cross-route private `_components` imports across parallel agent branches. Runs automatically inside `task test:agent`.
+- **Usage**: `task agent:boundaries` (or `-- --format json`).
+
+### swarm_worktree.py
+
+- **Source**: [scripts/agent/swarm_worktree.py](file:///Users/alex/Code/whats-for-supper/scripts/agent/swarm_worktree.py)
+- **Problem Solved**: Shared checkouts fail content-identity verification under concurrent edits and collide on port `3000` and `HANDOVER.md`.
+- **Usage**: `task agent:worktree -- create <slug>`, `task agent:worktree -- env <slug>`, `task agent:worktree -- list`, `task agent:worktree -- remove <slug>`. Provisions `.task/worktrees/<slug>` with deterministic `WFS_PWA_PORT` / `WFS_API_PORT` and a worktree-local `.task/handover.md`.
+
+### feature_map.py
+
+- **Source**: [scripts/agent/feature_map.py](file:///Users/alex/Code/whats-for-supper/scripts/agent/feature_map.py)
+- **Problem Solved**: Translates household feature language into the 39 OpenSpec capabilities, PWA/API entry seams, and Playwright E2E suite owners without loading dozens of spec files; fails closed in `test:agent` when new `openspec/specs/*` capabilities are unassigned, while ignoring unrelated draft changes under `openspec/changes/`.
+- **Usage**: `task agent:features` (refresh `docs/generated/feature-map.md`), `task agent:features -- --check` (verify parity), or `task agent:features -- --active-changes` (inspect in-flight change proposals).

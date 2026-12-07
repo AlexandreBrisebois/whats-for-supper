@@ -1,4 +1,4 @@
-# Clean Code Adapted for Agent Swarms
+# Clean Code & Architecture Adapted for Agent Swarms
 
 Grounded in [mission](../../../core/mission.md),
 [context loading](../../../core/context-loading.md), and
@@ -20,9 +20,10 @@ Multi-agent swarms operating in parallel worktrees under WFS's
    has 13 constructor parameters with `= null` optional defaults or inline
    `DbContext` queries in a controller, agents copy that pattern instead of
    creating a clean collaborator.
-4. **Harness Blast-Radius Amplification:** Editing shared unmapped hubs (`Program.cs`,
+4. **Harness & Runtime Contention:** Editing shared unmapped hubs (`Program.cs`,
    cross-domain overlays, catch-all mocks/tests) forces `task verify` into
-   full-inventory Playwright E2E and database gates across concurrent runs.
+   full-inventory Playwright E2E and database gates, while shared checkouts and
+   hardcoded port `3000` cause cross-agent aborts.
 
 ## 2. Core Principles for Swarm-Ready Code
 
@@ -31,30 +32,51 @@ Multi-agent swarms operating in parallel worktrees under WFS's
 | **Vertical Single Responsibility** | One file owns **one capability seam** (one reason to change, one owning team at a time). | Horizontal catch-alls (`PlannerOverlays.tsx` importing 16 dialogs across 5 features). |
 | **Bounded File Budgets** | Aim for **<350 LOC** (soft cap **500 LOC**) for production code; **<600 LOC** for test suites. | 900-LOC services/pages or 3,000–4,500-LOC append-only `.test.ts(x)` files. |
 | **Constructor & Prop Honesty** | Max **5–6 injected services**; max **10–12 component props**. Every dependency is real and required. | Nullable `Service? x = null` constructor hacks or `x ?? new Service(...)` inline fallbacks added to avoid updating unit tests. |
-| **Open/Closed Composition Roots** | Register features via domain modules (`AddHostingServices()`, `IEntityTypeConfiguration<T>`). | Central append lists (`Program.cs`, `OnModelCreating`, giant `switch (ProcessorName)` dispatchers). |
+| **Shared Composition Modules** | Register features via domain modules (`AddHostingServices()`, `IEntityTypeConfiguration<T>`) shared by prod and `TestWebApplicationFactory`. | Hand-mirroring 60+ registrations separately in `Program.cs` and `TestWebApplicationFactory.cs`. |
+| **Domain Events Over Fan-Out** | Publish domain notifications/outbox intents so downstream slices react independently. | Injecting 8+ downstream services (Grocery, Interest, Search, SSE) directly into `ScheduleService`. |
 | **True Decomposition Over `partial`** | Split classes by **state and interface ownership** once workflows diverge. | Splitting a 2,400-LOC class into 14 `partial class` files that still share one 14-dependency constructor and one test fixture. |
-| **Blast-Radius Alignment** | Co-locate slice tests and keep `test_ops.py` / `select-e2e.cjs` mappings aligned with module boundaries. | Moving routes/components into unmapped paths that silently widen E2E selection to `all`. |
+| **Enforced Feature Boundaries** | Keep route `_components` private to their route and keep `RecipeDbContext` out of controllers. | Reaching across `app/(app)/<other>/_components/` or querying EF tables inline inside HTTP controllers. |
+| **Worktree & Port Isolation** | Run concurrent writers in `task agent:worktree` checkouts with dedicated `WFS_PWA_PORT` and `.task/handover.md`. | Running parallel agents in one dirty working tree or fighting over `127.0.0.1:3000` and global `HANDOVER.md`. |
 
-## 3. Candidate Scoring & Detection Heuristics
+## 3. Two-Phase Swarm Execution Protocol
+
+```text
+Phase 0 (Single Lead — Serialized Anchor)
+  └─ Update specs/openapi/{paths,schemas}/<domain>.yaml
+  └─ Run task gen:client + define shared C# interface/DTO/schema stubs
+  └─ Commit anchor base
+
+Phase 1 (Parallel Fan-Out — Separate Worktrees & Ports)
+  ├─ Worker A (API): Services/<Domain>/* + API/DB tests
+  ├─ Worker B (PWA): components/<domain>/* + store/hook + Vitest
+  └─ Worker C (QA):  e2e/mock-api/routes/<domain>.ts + builders + Playwright spec (WFS_PWA_PORT=31xx)
+
+Phase 2 (Single-Lane Integration Queue)
+  └─ Rebase branch → regenerate bundled artifacts (openapi:bundle, gen:client, agent:map) → task verify
+```
+
+## 4. Candidate Scoring & Detection Heuristics
 
 Prioritize refactoring by **Swarm Friction**, never raw LOC alone:
 
 `Swarm Friction = Context Cost (LOC + Partial Cluster) × Contention (Recent Churn + Co-Change Peers) × Structural Coupling × Blast Radius`
 
-### High-Signal Smells
+### High-Signal Smells (`task agent:modularity` & `task agent:boundaries`)
 
 1. **Cross-Domain Co-Change Hubs:** >15 recent commits and >50 co-changed peer
    files across multiple capabilities.
 2. **Constructor Optional-Default Accretion:** >=7 constructor dependencies or
-   any nullable service parameter defaulted to `= null`.
+   any nullable service parameter defaulted to `= null` (ratcheted by `boundary_guard.py`).
 3. **Disguised `partial class` Clusters:** Summed `<Class>.*.cs` LOC >800
    sharing a single constructor and mock surface.
-4. **Multi-Journey Union Modals / Switchers:** Single components or processors
-   branching across >=8 action kinds or >=3 workflow processor names.
-5. **Route-Page State Machines:** `page.tsx` or single custom hooks managing
-   >=20 React state/effect/ref hooks across network sync, turn locks, and UI.
-6. **Append-Only Test Monoliths:** Test files >1,500 LOC where unrelated slices
-   append `describe` blocks at EOF.
+4. **Controller Persistence Leaks:** Any controller injecting `RecipeDbContext`
+   directly instead of delegating to a domain service (ratcheted by `boundary_guard.py`).
+5. **Cross-Route Private UI Imports:** Importing `app/(app)/<routeB>/_components/*`
+   from outside `<routeB>` (blocked by `boundary_guard.py`).
+6. **Multi-Journey Union Modals / Route State Machines:** Single components or
+   `page.tsx` files branching across >=8 action kinds or >=20 React hooks.
+7. **Append-Only Test & Builder Monoliths:** Test files >1,500 LOC or single
+   shared fixture/builder objects edited by every feature team.
 
 ### Mandatory False-Positive Filter (`NO / DEFER` Rule)
 

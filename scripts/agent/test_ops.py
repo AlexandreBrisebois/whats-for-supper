@@ -14,6 +14,11 @@ import shutil
 from typing import NamedTuple
 
 import argparse
+import contextlib
+import re
+import signal
+import socket
+import time
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,11 +68,126 @@ def get_changed_files() -> list[str]:
     return sorted(set(filter(None, changed)) - VOLATILE_GENERATED_PATHS)
 
 
-def matching_specs(prefix: str) -> set[str]:
+CONTROLLER_SPEC_PREFIXES: dict[str, tuple[str, ...]] = {
+    "recipe": ("recipes", "recipe-", "home-recipe"),
+    "hosting": ("hosting",),
+    "schedule": ("planner", "supper-servings", "prepared-supper", "tomorrow-push"),
+    "supperservings": ("supper-servings", "planner-portions"),
+    "groceryextras": ("grocery",),
+    "captures": ("capture", "url-capture"),
+    "pdfcapture": ("pdf-capture", "capture"),
+    "discovery": ("discovery",),
+    "goto": ("goto-layout", "home-goto"),
+    "settings": ("settings", "aisle-order"),
+    "foods": ("settings", "grocery"),
+    "ingredients": ("grocery", "settings"),
+    "family": ("member-creation", "onboarding", "identity-persistence"),
+}
+CS_DECL_RE = re.compile(r"\b(?:class|interface|record|struct|enum)\s+(\w+)")
+DI_REGISTRATION_LINE_RE = re.compile(r"\bServices\.Add(?:Scoped|Singleton|Transient|HostedService|Options|HttpClient)\b")
+
+
+def matching_specs(prefix: str, *, exclude_live: bool = False) -> set[str]:
     return {
         str(test_file)
         for test_file in E2E_DIR.glob(f"{prefix}*.spec.ts")
+        if not (exclude_live and test_file.name.endswith("-live.spec.ts"))
     }
+
+
+def controller_mapped_specs(controller_stem: str) -> set[str]:
+    prefixes = CONTROLLER_SPEC_PREFIXES.get(controller_stem)
+    if prefixes:
+        out: set[str] = set()
+        for pref in prefixes:
+            out.update(matching_specs(pref, exclude_live=True))
+        return out
+    return matching_specs(controller_stem, exclude_live=True)
+
+
+def trace_backend_service_specs(rel_file: str, root: Path | None = None) -> tuple[set[str], list[str]] | None:
+    """Conservatively trace an API service file to its owning controller E2E specs."""
+    repo_root = ROOT if root is None else root
+    api_dir = repo_root / "api/src/RecipeApi"
+    target = repo_root / rel_file
+    if not rel_file.startswith("api/src/RecipeApi/Services/") or not rel_file.endswith(".cs") or not target.is_file():
+        return None
+
+    cs_texts: dict[str, str] = {}
+    type_to_files: dict[str, set[str]] = {}
+    file_to_types: dict[str, set[str]] = {}
+    for path in sorted(api_dir.rglob("*.cs")):
+        rel = path.relative_to(repo_root).as_posix()
+        if rel.startswith("api/src/RecipeApi/Migrations/"):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return None
+        cs_texts[rel] = text
+        declared = set(CS_DECL_RE.findall(text))
+        file_to_types[rel] = declared
+        for tname in declared:
+            type_to_files.setdefault(tname, set()).add(rel)
+
+    # Expand seed to all sibling partial files declaring the same type(s)
+    seed_types = file_to_types.get(rel_file, set())
+    if not seed_types:
+        return None
+
+    visited_files = set()
+    for tname in seed_types:
+        visited_files.update(type_to_files.get(tname, set()))
+    queue = list(visited_files)
+    controllers_reached: set[str] = set()
+
+    while queue:
+        cur = queue.pop(0)
+        cur_text = cs_texts.get(cur, "")
+        if re.search(r":\s*(?:BackgroundService|IWorkflowProcessor|IMiddleware)\b", cur_text):
+            return None
+        if cur.startswith("api/src/RecipeApi/Middleware/"):
+            return None
+        if cur == "api/src/RecipeApi/Program.cs":
+            # Non-DI usage in Program.cs (startup migration/seeder/middleware) affects the whole app
+            non_di = "\n".join(
+                line for line in cur_text.splitlines() if not DI_REGISTRATION_LINE_RE.search(line)
+            )
+            if any(re.search(rf"\b{re.escape(t)}\b", non_di) for t in file_to_types.get(rel_file, set())):
+                return None
+            continue
+        if cur.startswith("api/src/RecipeApi/Controllers/") and cur.endswith("Controller.cs"):
+            stem = Path(cur).name.removesuffix("Controller.cs").lower()
+            mapped = controller_mapped_specs(stem)
+            if not mapped:
+                return None
+            controllers_reached.add(Path(cur).name)
+            continue
+
+        cur_types = file_to_types.get(cur, set())
+        if not cur_types:
+            continue
+        pattern = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in sorted(cur_types)) + r")\b")
+        for other_rel, other_text in cs_texts.items():
+            if other_rel in visited_files:
+                continue
+            if other_rel == "api/src/RecipeApi/Program.cs":
+                non_di = "\n".join(
+                    line for line in other_text.splitlines() if not DI_REGISTRATION_LINE_RE.search(line)
+                )
+                if pattern.search(non_di):
+                    return None
+                continue
+            if pattern.search(other_text):
+                visited_files.add(other_rel)
+                queue.append(other_rel)
+
+    if not controllers_reached:
+        return None
+    specs: set[str] = set()
+    for ctrl_file in controllers_reached:
+        specs.update(controller_mapped_specs(ctrl_file.removesuffix("Controller.cs").lower()))
+    return (specs, sorted(controllers_reached)) if specs else None
 
 
 def build_impact_plan(changed_files: list[str]) -> ImpactPlan:
@@ -99,13 +219,18 @@ def build_impact_plan(changed_files: list[str]) -> ImpactPlan:
         before = len(reasons)
         if "Controllers" in file:
             controller_name = Path(file).name.replace("Controller.cs", "").lower()
-            if controller_name == "recipe":
-                mapped = matching_specs("recipes") | matching_specs("home-recipe")
-            else:
-                mapped = matching_specs(controller_name)
+            mapped = controller_mapped_specs(controller_name)
             impacted.update(mapped)
             if mapped:
                 reasons.append(f"{file}: controller maps to {len(mapped)} feature E2E file(s)")
+        elif file.startswith("api/src/RecipeApi/Services/") and file.endswith(".cs"):
+            traced = trace_backend_service_specs(file)
+            if traced is not None:
+                mapped, ctrls = traced
+                impacted.update(mapped)
+                reasons.append(
+                    f"{file}: reverse-traces to {', '.join(ctrls)} ({len(mapped)} feature E2E file(s))"
+                )
         if len(reasons) == before and not non_application_path(file):
             reasons.append(f"{file}: unknown/unmapped impact requires all E2E")
             return ImpactPlan((str(E2E_DIR),), tuple(reasons), True)
@@ -238,6 +363,69 @@ def build_smoke_plan(e2e_dir: Path | None = None) -> ImpactPlan:
     )
 
 
+@contextlib.contextmanager
+def _scoped_env(**updates: str):
+    previous = {k: os.environ.get(k) for k in updates}
+    os.environ.update(updates)
+    try:
+        yield
+    finally:
+        for k, val in previous.items():
+            if val is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = val
+
+
+@contextlib.contextmanager
+def managed_isolated_pwa_server(pwa_dir: Path, port: int):
+    """Start an owned Next.js dev server on a dedicated port when WFS_PWA_PORT != 3000."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if probe.connect_ex(("127.0.0.1", port)) == 0:
+            raise RuntimeError(
+                f"Isolated PWA port {port} is already occupied; pick another WFS_PWA_PORT."
+            )
+    env = {
+        **os.environ,
+        "NEXT_PUBLIC_ENVIRONMENT": "test",
+        "PORT": str(port),
+        "API_INTERNAL_URL": os.environ.get("API_INTERNAL_URL", "http://127.0.0.1:5001"),
+        "NEXT_PUBLIC_API_BASE_URL": "",
+        "HEARTH_SECRET": "Paris-Montreal",
+    }
+    next_bin = pwa_dir / "node_modules" / "next" / "dist" / "bin" / "next"
+    cmd = [shutil.which("node") or "node", str(next_bin), "dev", "-p", str(port), "-H", "127.0.0.1"]
+    proc = subprocess.Popen(
+        cmd, cwd=pwa_dir, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True
+    )
+    try:
+        deadline = time.monotonic() + 60.0
+        while time.monotonic() < deadline:
+            if proc.poll() is not None:
+                err = (proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else "").strip()
+                raise RuntimeError(f"Isolated Next.js dev server exited early ({proc.returncode}): {err}")
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                if sock.connect_ex(("127.0.0.1", port)) == 0:
+                    break
+            time.sleep(0.2)
+        else:
+            raise TimeoutError(f"Timed out waiting for isolated Next.js server on 127.0.0.1:{port}")
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+
+
 def run_impacted(
     run_all: bool = False,
     changed_files: list[str] | None = None,
@@ -264,9 +452,11 @@ def run_impacted(
     tests = list(plan.tests)
     active_cache_path = SMOKE_CACHE_PATH if run_smoke else CACHE_PATH
     digest = build_impact_digest(ROOT, changed_files, tests)
+    external_base_url = os.environ.get("BASE_URL")
+    isolated_port = int(os.environ.get("WFS_PWA_PORT", "3000"))
     cache_enabled = (not os.environ.get("CI") and os.environ.get("WFS_DISABLE_TEST_CACHE") != "1"
                      and os.environ.get("WFS_ISOLATED_RUNNER") == "1"
-                     and not os.environ.get("BASE_URL"))
+                     and not external_base_url)
     if cache_enabled and has_success_cache(active_cache_path, digest, tests):
         print(f"✅ Reusing successful impact result for unchanged digest {digest[:12]}.")
         return
@@ -280,7 +470,16 @@ def run_impacted(
     # Local installed CLI avoids npx downloading a different candidate at run time.
     command = [shutil.which("node") or "node", str(ROOT / "pwa/node_modules/playwright/cli.js"),
                "test", *tests]
-    status, detail = run_command(command, timeout=900, cwd=ROOT / "pwa")
+    if not external_base_url and isolated_port != 3000:
+        try:
+            with managed_isolated_pwa_server(ROOT / "pwa", isolated_port) as owned_url:
+                with mock.patch.dict(os.environ, {"BASE_URL": owned_url}) if False else _scoped_env(BASE_URL=owned_url):
+                    status, detail = run_command(command, timeout=900, cwd=ROOT / "pwa")
+        except (OSError, RuntimeError, TimeoutError) as exc:
+            print(f"blocked: impact tests: {exc}")
+            raise SystemExit(2)
+    else:
+        status, detail = run_command(command, timeout=900, cwd=ROOT / "pwa")
     if status != 'passed':
         print(f"{status}: impact tests: {detail}")
         raise SystemExit(2 if status == 'blocked' else 1)
