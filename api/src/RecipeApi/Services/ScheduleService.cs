@@ -6,7 +6,7 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-public partial class ScheduleService(RecipeDbContext dbContext, ILogger<ScheduleService> logger, IScheduleEventPublisher publisher, GroceryRecomputeService groceryRecomputeService, IClock clock, DeploymentCalendar calendar, HistoricalInterestService historicalInterest, GroceryCheckCoordinator groceryChecks, SupperProjectionInvalidation projectionInvalidation, GroceryExtraService? groceryExtras = null, GroceryExtraRolloverService? groceryExtraRollover = null, GroceryPresentationService? groceryPresentation = null, FoodVocabularyStore? groceryVocabulary = null, RecoveryBoundary? groceryRecoveryBoundary = null)
+public partial class ScheduleService(RecipeDbContext dbContext, ILogger<ScheduleService> logger, IScheduleEventPublisher publisher, GroceryRecomputeService groceryRecomputeService, IClock clock, DeploymentCalendar calendar, HistoricalInterestService historicalInterest, SupperProjectionInvalidation projectionInvalidation, ScheduleReadService scheduleRead)
 {
     private readonly RecipeDbContext _dbContext = dbContext;
     private readonly ILogger<ScheduleService> _logger = logger;
@@ -15,8 +15,34 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
     private readonly IClock _clock = clock;
     private readonly DeploymentCalendar _calendar = calendar;
     private readonly HistoricalInterestService _historicalInterest = historicalInterest;
-    private readonly GroceryExtraService? _groceryExtras = groceryExtras;
-    private readonly GroceryExtraRolloverService? _groceryExtraRollover = groceryExtraRollover;
+
+    public Task<ScheduleDays> GetScheduleAsync(int weekOffset, DateOnly? referenceWeekStartDate = null) =>
+        scheduleRead.GetScheduleAsync(weekOffset, referenceWeekStartDate);
+
+    internal Task<ScheduleDays> ReadScheduleAsync(int weekOffset, DeploymentCalendarContext context) =>
+        scheduleRead.ReadScheduleAsync(weekOffset, context);
+
+    public Task<SmartDefaultsDto> GetSmartDefaultsAsync(int weekOffset, DateOnly? referenceWeekStartDate = null) =>
+        scheduleRead.GetSmartDefaultsAsync(weekOffset, referenceWeekStartDate);
+
+    private Task<HostingOccasion?> GetActiveHostingOccasionAsync(Guid scheduleEntryId, CancellationToken ct = default) =>
+        _dbContext.HostingOccasions.AsNoTracking()
+            .SingleOrDefaultAsync(h => h.ScheduleEntryId == scheduleEntryId && h.Status != "cancelled", ct);
+
+    private Task<bool> IsActiveHostingEntryAsync(Guid scheduleEntryId, CancellationToken ct = default) =>
+        _dbContext.HostingOccasions.AsNoTracking()
+            .AnyAsync(h => h.ScheduleEntryId == scheduleEntryId && h.Status != "cancelled", ct);
+
+    private Task<bool> HasActiveHostingOnDateAsync(DateOnly date, CancellationToken ct = default) =>
+        _dbContext.HostingOccasions.AsNoTracking()
+            .AnyAsync(h => h.SupperDate == date && h.Status != "cancelled", ct);
+
+    private async Task<SupperPlanDto> BuildHostingPlanAsync(HostingOccasion occasion, CalendarEvent? entry, CancellationToken ct = default)
+    {
+        var liveMembers = await _dbContext.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
+        var liveRecipeIds = await _dbContext.Recipes.AsNoTracking().Select(r => r.Id).ToHashSetAsync(ct);
+        return HostingProjection.ToPlanDto(occasion, entry, liveMembers, liveRecipeIds);
+    }
 
     private async Task EnsureWeekPlanExistsAsync(DateOnly monday)
     {

@@ -7,7 +7,7 @@ namespace RecipeApi.Services;
 
 public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar calendar,
     SupperProjectionInvalidation projectionInvalidation, ISupperProjectionPublisher projectionPublisher, VotingSession votingSession,
-    IScheduleEventPublisher? publisher = null, ScheduleService? scheduleService = null, ILogger<FamilyService>? logger = null)
+    IScheduleEventPublisher? publisher = null, ScheduleReadService? scheduleRead = null, ILogger<FamilyService>? logger = null)
 {
     public const string BrowseViewModeStack = "stack";
     public const string BrowseViewModeList = "list";
@@ -243,7 +243,7 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
                 }
             }
 
-            if (scheduleService is not null)
+            if (scheduleRead is not null)
             {
                 foreach (var monday in affectedHosting.Select(h => DeploymentCalendar.Monday(h.SupperDate)).Distinct().Order())
                 {
@@ -251,7 +251,7 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
                     {
                         var currentMonday = calendar.Capture(clock.UtcNow).CurrentWeekStartDate;
                         var weekOffset = (monday.DayNumber - currentMonday.DayNumber) / 7;
-                        var schedule = await scheduleService.GetScheduleAsync(weekOffset);
+                        var schedule = await scheduleRead.GetScheduleAsync(weekOffset);
                         await publisher.PublishWeekUpdatedWithoutVotingRefreshAsync(schedule);
                     }
                     catch (Exception ex)

@@ -73,7 +73,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
 
     private RecipeDbContext Context() => new(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connection).Options);
     private ScheduleService Schedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
-        new(context, NullLogger<ScheduleService>.Instance, publisher ?? Mock.Of<IScheduleEventPublisher>(), null!, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar), TestGroceryCoordinator.For(context), new SupperProjectionInvalidation(context, clock, calendar));
+        new(context, NullLogger<ScheduleService>.Instance, publisher ?? Mock.Of<IScheduleEventPublisher>(), null!, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar), new SupperProjectionInvalidation(context, clock, calendar), new ScheduleReadService(context, clock, calendar, null, null, null));
     private DiscoveryService Voting(RecipeDbContext context) => new(context, Mock.Of<IScheduleEventPublisher>(), clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar));
 
     [DeploymentCalendarPostgresTests.CalendarLiveFact]
@@ -275,7 +275,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
             for (var i = 0; i < rows.Length; i++)
                 db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(rows[i].Id), Date = cutoff.AddDays(i - 1), Status = CalendarEventStatus.Planned });
             await db.SaveChangesAsync();
-            var schedule = new ScheduleService(db, NullLogger<ScheduleService>.Instance, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), new SupperProjectionInvalidation(db,calendarClock,localCalendar));
+            var schedule = new ScheduleService(db, NullLogger<ScheduleService>.Instance, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), new SupperProjectionInvalidation(db,calendarClock,localCalendar), new ScheduleReadService(db, calendarClock, localCalendar, null, null, null));
             await schedule.FinalizeOverdueMealsAsync();
             for (var i = 0; i < rows.Length; i++)
             {

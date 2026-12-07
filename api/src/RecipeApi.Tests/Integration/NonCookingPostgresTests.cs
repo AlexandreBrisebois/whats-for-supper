@@ -68,7 +68,7 @@ public class NonCookingPostgresTests
             var publisher = new Mock<IScheduleEventPublisher>().Object;
             var clock = new FixedClock();
             var emptyConfig = new ConfigurationBuilder().Build();
-            var service = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(emptyConfig)), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), new SupperProjectionInvalidation(db,clock,new DeploymentCalendar(emptyConfig)));
+            var service = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(emptyConfig)), new SupperProjectionInvalidation(db,clock,new DeploymentCalendar(emptyConfig)), new ScheduleReadService(db, clock, new DeploymentCalendar(emptyConfig), null, null, null));
             await service.ValidateDayAsync("2026-10-13", new ValidationDto(3, NonCooking: new NonCookingPlanDto("custom", "Supper at Grandma’s")));
             await service.OpenVotingAsync(0);
             await service.LockScheduleAsync(0);
@@ -124,7 +124,7 @@ public class NonCookingPostgresTests
             {
                 await using var concurrentDb = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>()
                     .UseNpgsql(settings.ConnectionString).AddInterceptors(barrier).Options);
-                var concurrentService = new ScheduleService(concurrentDb, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(concurrentDb, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(concurrentDb), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(concurrentDb, clock, new DeploymentCalendar(emptyConfig)), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(concurrentDb), new SupperProjectionInvalidation(concurrentDb,clock,new DeploymentCalendar(emptyConfig)));
+                var concurrentService = new ScheduleService(concurrentDb, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(concurrentDb, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(concurrentDb), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(concurrentDb, clock, new DeploymentCalendar(emptyConfig)), new SupperProjectionInvalidation(concurrentDb,clock,new DeploymentCalendar(emptyConfig)), new ScheduleReadService(concurrentDb, clock, new DeploymentCalendar(emptyConfig), null, null, null));
                 try
                 {
                     await concurrentService.ValidateDayAsync("2026-10-16", new ValidationDto(3, NonCooking: new NonCookingPlanDto("eating_out")));
@@ -191,7 +191,7 @@ public class NonCookingPostgresTests
             var publisher = new Mock<IScheduleEventPublisher>().Object;
             var clock = new FixedClock();
             var emptyConfig = new ConfigurationBuilder().Build();
-            var service = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(emptyConfig)), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(emptyConfig)));
+            var service = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(emptyConfig)), new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(emptyConfig)), new ScheduleReadService(db, clock, new DeploymentCalendar(emptyConfig), null, null, null));
 
             var monday = new DateOnly(2026, 10, 12);
             var plannedRecipeId = Guid.NewGuid();

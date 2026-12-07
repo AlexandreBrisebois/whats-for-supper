@@ -16,7 +16,7 @@ public sealed class HostingSharedContext(
     DeploymentCalendar calendar,
     IConfiguration configuration,
     IScheduleEventPublisher publisher,
-    ScheduleService scheduleService,
+    ScheduleReadService scheduleRead,
     SupperProjectionInvalidation projectionInvalidation,
     ILogger<HostingService> logger,
     GroceryRecomputeService? groceryRecomputeService = null)
@@ -27,7 +27,7 @@ public sealed class HostingSharedContext(
     public DeploymentCalendar Calendar => calendar;
     public IConfiguration Configuration => configuration;
     public IScheduleEventPublisher Publisher => publisher;
-    public ScheduleService ScheduleService => scheduleService;
+    public ScheduleReadService ScheduleReadService => scheduleRead;
     public SupperProjectionInvalidation ProjectionInvalidation => projectionInvalidation;
     public ILogger<HostingService> Logger => logger;
     public GroceryRecomputeService? GroceryRecomputeService => groceryRecomputeService;
@@ -218,7 +218,7 @@ public sealed class HostingSharedContext(
         {
             var currentMonday = calendar.Capture(clock.UtcNow).CurrentWeekStartDate;
             var weekOffset = (weekStart.DayNumber - currentMonday.DayNumber) / 7;
-            var schedule = await scheduleService.GetScheduleAsync(weekOffset);
+            var schedule = await scheduleRead.GetScheduleAsync(weekOffset);
             await publisher.PublishWeekUpdatedWithoutVotingRefreshAsync(schedule, excludeConnectionId);
         }
         catch (Exception ex)

@@ -66,7 +66,7 @@ public sealed class GroceryMutationEpochTests
     {
         await using var factory = await Factory(); await Seed(factory); SelectGeneration(factory, Guid.NewGuid());
         var before = await Observe(factory);
-        using var scope = factory.Services.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        using var scope = factory.Services.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<GroceryMutationService>();
         var json = JsonSerializer.Serialize(Body(bulk, Guid.NewGuid(), Guid.NewGuid()), Json);
         var error = await Assert.ThrowsAsync<GroceryMutationConflictException>(() => bulk
             ? service.MutateGroceryBulkAsync(0, JsonSerializer.Deserialize<GroceryBulkMutationDto>(json, Json)!)
@@ -94,10 +94,10 @@ public sealed class GroceryMutationEpochTests
     {
         await using var factory = await Factory(); await Seed(factory); var before = await Observe(factory);
         using var scope = factory.Services.CreateScope();
-        var constructor = typeof(ScheduleService).GetConstructors().Single();
+        var constructor = typeof(GroceryMutationService).GetConstructors().Single();
         var args = constructor.GetParameters().Select(parameter => parameter.Name is "groceryVocabulary" or "groceryRecoveryBoundary"
             ? null : scope.ServiceProvider.GetService(parameter.ParameterType)).ToArray();
-        var service = (ScheduleService)constructor.Invoke(args);
+        var service = (GroceryMutationService)constructor.Invoke(args);
         var request = JsonSerializer.Deserialize<GroceryItemMutationDto>(JsonSerializer.Serialize(Body(false, Guid.NewGuid(), null), Json), Json)!;
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.MutateGroceryItemAsync(0, request));
         Assert.Equal(before, await Observe(factory));
@@ -153,7 +153,7 @@ public sealed class GroceryMutationEpochTests
         try
         {
             var before = await Observe(factory);
-            using var scope = factory.Services.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+            using var scope = factory.Services.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<GroceryMutationService>();
             var json = JsonSerializer.Serialize(Body(bulk, Guid.NewGuid(), null), Json);
             await Assert.ThrowsAsync<RecoveryBusyException>(() => bulk
                 ? service.MutateGroceryBulkAsync(0, JsonSerializer.Deserialize<GroceryBulkMutationDto>(json, Json)!)

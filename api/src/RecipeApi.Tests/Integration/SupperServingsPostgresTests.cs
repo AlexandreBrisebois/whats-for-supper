@@ -140,7 +140,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
             publisher.Setup(p => p.PublishWeekUpdatedAsync(Moq.It.IsAny<RecipeApi.Dto.ScheduleDays>(), null)).ThrowsAsync(new IOException("Publication unavailable"));
             var controller = new RecipeApi.Controllers.SupperServingsController(
                 scope.ServiceProvider.GetRequiredService<SupperServingsService>(),
-                scope.ServiceProvider.GetRequiredService<ScheduleService>(), publisher.Object,
+                scope.ServiceProvider.GetRequiredService<ScheduleReadService>(), publisher.Object,
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<RecipeApi.Controllers.SupperServingsController>.Instance);
             controller.ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext {HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext()};
             var result = await controller.Save(new RecipeApi.Dto.SupperServingsSaveDto(new(2026,10,12),0,baseline.GetProperty("version").GetString()!,

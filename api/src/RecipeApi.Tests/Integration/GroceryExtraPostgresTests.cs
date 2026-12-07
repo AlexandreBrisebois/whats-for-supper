@@ -142,7 +142,7 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
         var recompute = new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance,
             clock, calendar, RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher);
         var schedule = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, recompute, clock,
-            calendar, TestHistoricalInterest.Create(db, clock, calendar), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), new SupperProjectionInvalidation(db,clock,calendar), extras, rollover);
+            calendar, TestHistoricalInterest.Create(db, clock, calendar), new SupperProjectionInvalidation(db,clock,calendar), new ScheduleReadService(db, clock, calendar, extras, rollover, null));
 
         var first = await schedule.GetScheduleAsync(0);
         var second = await schedule.GetScheduleAsync(0);

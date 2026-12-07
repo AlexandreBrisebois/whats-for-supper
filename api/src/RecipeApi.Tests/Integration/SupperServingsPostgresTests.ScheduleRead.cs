@@ -111,8 +111,9 @@ public partial class SupperServingsPostgresTests
             var rollover = new GroceryExtraRolloverService(db, clock, calendar, publisher.Object);
             var service = new ScheduleService(db, Microsoft.Extensions.Logging.Abstractions.NullLogger<ScheduleService>.Instance,
                 publisher.Object, scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>(), clock, calendar,
-                scope.ServiceProvider.GetRequiredService<HistoricalInterestService>(), scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(),
-                scope.ServiceProvider.GetRequiredService<SupperProjectionInvalidation>(), scope.ServiceProvider.GetRequiredService<GroceryExtraService>(), rollover);
+                scope.ServiceProvider.GetRequiredService<HistoricalInterestService>(),
+                scope.ServiceProvider.GetRequiredService<SupperProjectionInvalidation>(),
+                new ScheduleReadService(db, clock, calendar, scope.ServiceProvider.GetRequiredService<GroceryExtraService>(), rollover, null));
             await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead)) {
                 var snapshot = await service.GetScheduleAsync(0, current);
                 Assert.Same(tx, db.Database.CurrentTransaction);

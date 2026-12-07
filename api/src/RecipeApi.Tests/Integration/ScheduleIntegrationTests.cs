@@ -25,6 +25,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     private IServiceScope _scope = null!;
     private RecipeDbContext _db = null!;
     private ScheduleService _service = null!;
+    private GroceryMutationService _groceryMutations = null!;
     private DiscoveryService _discoveryService = null!;
     private Mock<IScheduleEventPublisher> _publisherMock = null!;
     private HttpClient _client = null!;
@@ -39,7 +40,17 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var groceryRecomputeService = _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>();
         var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
-        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db, clock, calendar), groceryVocabulary: _scope.ServiceProvider.GetRequiredService<FoodVocabularyStore>(), groceryRecoveryBoundary: _scope.ServiceProvider.GetRequiredService<RecoveryBoundary>());
+        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), new SupperProjectionInvalidation(_db, clock, calendar), new ScheduleReadService(_db, clock, calendar, null, null, null));
+        _groceryMutations = new GroceryMutationService(
+            _db,
+            _scope.ServiceProvider.GetRequiredService<ILogger<GroceryMutationService>>(),
+            _publisherMock.Object,
+            clock,
+            calendar,
+            _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(),
+            _scope.ServiceProvider.GetRequiredService<FoodVocabularyStore>(),
+            _scope.ServiceProvider.GetRequiredService<RecoveryBoundary>(),
+            _scope.ServiceProvider.GetRequiredService<GroceryPresentationService>());
         _discoveryService = new DiscoveryService(_db, _publisherMock.Object, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar));
         _client = _factory.CreateClient();
     }
@@ -531,7 +542,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     {
         var plan = await ReloadWeeklyPlanAsync(monday);
         var row = Assert.Single(ReadGroceryItems(plan));
-        await _service.MutateGroceryItemAsync(0, new(Guid.Parse(row.RowId), monday, row.RowVersion, true, Guid.NewGuid()), reference: monday);
+        await _groceryMutations.MutateGroceryItemAsync(0, new(Guid.Parse(row.RowId), monday, row.RowVersion, true, Guid.NewGuid()), reference: monday);
         return row.RowId;
     }
 
@@ -810,7 +821,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             { "tomatoes", true },
             { "milk", false },
         };
-        await _service.UpdateGroceryStateAsync(0, groceryState);
+        await _groceryMutations.UpdateGroceryStateAsync(0, groceryState);
 
         // Assert
         var retrieved = _db.WeeklyPlans.FirstOrDefault(p => p.Id == plan.Id);
@@ -843,7 +854,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         };
 
         // Act
-        await _service.UpdateGroceryStateAsync(0, groceryState);
+        await _groceryMutations.UpdateGroceryStateAsync(0, groceryState);
 
         // Assert: grocery_updated published with weekOffset 0 and the grocery state
         _publisherMock.Verify(

@@ -6,16 +6,19 @@ namespace RecipeApi.Controllers;
 
 [ApiController]
 [Route("api/schedule")]
-public class ScheduleController(ScheduleService scheduleService) : ControllerBase
+public class ScheduleController(ScheduleService scheduleService, GroceryMutationService groceryMutations, ScheduleReadService scheduleRead, SupperDishService supperDishes) : ControllerBase
 {
     private readonly ScheduleService _scheduleService = scheduleService;
+    private readonly GroceryMutationService _groceryMutations = groceryMutations;
+    private readonly ScheduleReadService _scheduleRead = scheduleRead;
+    private readonly SupperDishService _supperDishes = supperDishes;
 
     [HttpGet]
     public async Task<IActionResult> GetSchedule([FromQuery] int weekOffset = 0, [FromQuery] string? referenceWeekStartDate = null)
     {
         if (!TryReadReference(referenceWeekStartDate, out var reference))
             return BadRequest(new { message = "referenceWeekStartDate must be a yyyy-MM-dd Monday." });
-        try { return Ok(await _scheduleService.GetScheduleAsync(weekOffset, reference)); }
+        try { return Ok(await _scheduleRead.GetScheduleAsync(weekOffset, reference)); }
         catch (GroceryMutationConflictException ex) { return GroceryConflict(ex); }
     }
 
@@ -79,7 +82,7 @@ public class ScheduleController(ScheduleService scheduleService) : ControllerBas
     {
         if (!TryReadReference(referenceWeekStartDate, out var reference))
             return BadRequest(new { message = "referenceWeekStartDate must be a yyyy-MM-dd Monday." });
-        var defaults = await _scheduleService.GetSmartDefaultsAsync(weekOffset, reference);
+        var defaults = await _scheduleRead.GetSmartDefaultsAsync(weekOffset, reference);
         return Ok(defaults);
     }
 
@@ -134,7 +137,7 @@ public class ScheduleController(ScheduleService scheduleService) : ControllerBas
             return BadRequest(new { message = "Capture a valid supper date, recipe, and occurrenceId." });
         try
         {
-            return Ok(new { data = await _scheduleService.UpsertSupperDishAsync(day, parsedRecipeId, body, GetConnectionId(), HttpContext.RequestAborted) });
+            return Ok(new { data = await _supperDishes.UpsertSupperDishAsync(day, parsedRecipeId, body, GetConnectionId(), HttpContext.RequestAborted) });
         }
         catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
         catch (DishConflictException ex) { return Conflict(new { message = ex.Message }); }
@@ -149,7 +152,7 @@ public class ScheduleController(ScheduleService scheduleService) : ControllerBas
             return BadRequest(new { message = "Capture a valid supper date, recipe, and occurrenceId." });
         try
         {
-            return Ok(new { data = await _scheduleService.RemoveSupperDishAsync(day, parsedRecipeId, parsedOccurrenceId, GetConnectionId(), HttpContext.RequestAborted) });
+            return Ok(new { data = await _supperDishes.RemoveSupperDishAsync(day, parsedRecipeId, parsedOccurrenceId, GetConnectionId(), HttpContext.RequestAborted) });
         }
         catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
         catch (DishConflictException ex) { return Conflict(new { message = ex.Message }); }
@@ -174,7 +177,7 @@ public class ScheduleController(ScheduleService scheduleService) : ControllerBas
     {
         if (!TryReadReference(referenceWeekStartDate, out var reference))
             return BadRequest(new { message = "referenceWeekStartDate must be a yyyy-MM-dd Monday." });
-        try { return Ok(await _scheduleService.MutateGroceryItemAsync(weekOffset, dto, GetConnectionId(), HttpContext.RequestAborted, reference)); }
+        try { return Ok(await _groceryMutations.MutateGroceryItemAsync(weekOffset, dto, GetConnectionId(), HttpContext.RequestAborted, reference)); }
         catch (GroceryMutationConflictException ex) { return GroceryConflict(ex); }
         catch (Exception ex) when (ex is ArgumentOutOfRangeException or OverflowException)
         { return BadRequest(new { message = "weekOffset must resolve to a supported calendar date." }); }
@@ -189,7 +192,7 @@ public class ScheduleController(ScheduleService scheduleService) : ControllerBas
             return BadRequest(new { message = "referenceWeekStartDate must be a yyyy-MM-dd Monday." });
         try
         {
-            var result = await _scheduleService.MutateGroceryBulkAsync(weekOffset, groceryState, GetConnectionId(), HttpContext.RequestAborted, reference);
+            var result = await _groceryMutations.MutateGroceryBulkAsync(weekOffset, groceryState, GetConnectionId(), HttpContext.RequestAborted, reference);
             return Ok(new { data = result });
         }
         catch (GroceryMutationConflictException ex) { return GroceryConflict(ex); }

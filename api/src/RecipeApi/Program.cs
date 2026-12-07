@@ -141,7 +141,10 @@ try
     builder.Services.AddScoped<RecipeImportReportService>();
     builder.Services.AddSingleton<VotingSession>();
     builder.Services.AddScoped<DiscoveryService>();
+    builder.Services.AddScoped<ScheduleReadService>();
+    builder.Services.AddScoped<SupperDishService>();
     builder.Services.AddScoped<ScheduleService>();
+    builder.Services.AddScoped<GroceryMutationService>();
     builder.Services.AddSingleton<HostingWriteCoordinator>();
     builder.Services.AddScoped<HostingService>();
     builder.Services.AddSingleton<GroceryCheckCoordinator>();

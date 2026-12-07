@@ -8,7 +8,7 @@ public sealed class BootstrapService(
     FeatureFlagService featureFlagService,
     FeatureFlagRegistry featureFlagRegistry,
     DemoModeOptions demoMode,
-    ScheduleService scheduleService,
+    ScheduleReadService scheduleRead,
     VotingSession votingSession,
     CaptureFailureService captureFailureService,
     GoToService goToService)
@@ -29,7 +29,7 @@ public sealed class BootstrapService(
             ? await featureFlagService.GetSnapshotAsync(boundMemberId, cancellationToken)
             : ResolveUnboundFeatureFlags();
 
-        var currentWeek = await scheduleService.GetScheduleAsync(0);
+        var currentWeek = await scheduleRead.GetScheduleAsync(0);
         var voting = await votingSession.ReadAsync(cancellationToken);
         var captureActivity = await captureFailureService.GetActivityAsync(cancellationToken);
 

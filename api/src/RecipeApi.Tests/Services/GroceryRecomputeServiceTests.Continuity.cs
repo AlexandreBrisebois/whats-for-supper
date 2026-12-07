@@ -43,7 +43,7 @@ public partial class GroceryRecomputeServiceTests
         var before = await GetGroceryItemsAsync(TestMonday);
         foreach (var row in before)
         {
-            await _scope.ServiceProvider.GetRequiredService<RecipeApi.Services.ScheduleService>().MutateGroceryItemAsync(0,
+            await _scope.ServiceProvider.GetRequiredService<RecipeApi.Services.GroceryMutationService>().MutateGroceryItemAsync(0,
                 new(Guid.Parse(row.RowId), TestMonday, row.RowVersion, true, Guid.NewGuid()), reference: TestMonday);
         }
         await SetRangeAsync(second, "3", split ? "cup" : "g");

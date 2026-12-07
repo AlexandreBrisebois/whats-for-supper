@@ -168,7 +168,7 @@ public partial class GroceryRecomputeServiceTests
     private async Task CheckPackageRows()
     {
         foreach (var row in await GetGroceryItemsAsync(TestMonday))
-            await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0,
+            await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0,
                 new(Guid.Parse(row.RowId), TestMonday, row.RowVersion, true, Guid.NewGuid()), reference: TestMonday);
         _db.ChangeTracker.Clear();
     }
