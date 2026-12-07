@@ -17,7 +17,8 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
     private static readonly Guid Id = TomorrowPushPostgresTests.Selected;
     private static StructuredRecipeContentStore Store(IServiceProvider services) => new(
         services.GetRequiredService<RecipeDbContext>(), services.GetRequiredService<IClock>(),
-        services.GetRequiredService<SupperProjectionInvalidation>(), services.GetRequiredService<FoodVocabularyStore>());
+        services.GetRequiredService<SupperProjectionInvalidation>(), services.GetRequiredService<FoodVocabularyStore>(),
+        services.GetRequiredService<IValidationService>());
 
     private static async Task Seed(IServiceProvider services)
     {

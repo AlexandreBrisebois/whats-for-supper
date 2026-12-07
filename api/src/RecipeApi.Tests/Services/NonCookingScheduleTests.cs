@@ -29,9 +29,9 @@ public class NonCookingScheduleTests : IDisposable
         var clock = new FixedClock(new DateTimeOffset(2026, 10, 12, 12, 0, 0, TimeSpan.Zero));
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         var coordinator = RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(_db);
-        var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, calendar, coordinator, publisher.Object);
+        var grocery = RecipeApi.Tests.Infrastructure.TestGroceryRecomputeService.Create(_db, new AisleMapper(), clock, calendar, coordinator, publisher.Object);
         var readService = new ScheduleReadService(_db, clock, calendar, null, null, null);
-        _service = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, publisher.Object, grocery, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), new SupperProjectionInvalidation(_db, clock, calendar), readService);
+        _service = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(_db, publisher.Object, grocery, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), new SupperProjectionInvalidation(_db, clock, calendar), readService);
         _movement = new ScheduleMovementService(_db, NullLogger<ScheduleMovementService>.Instance, publisher.Object, grocery, clock, calendar, new SupperProjectionInvalidation(_db, clock, calendar), readService);
         _assignment = new ScheduleAssignmentService(_db, NullLogger<ScheduleAssignmentService>.Instance, publisher.Object, grocery, clock, calendar, new SupperProjectionInvalidation(_db, clock, calendar), readService);
         _voting = new ScheduleVotingService(_db, publisher.Object, clock, calendar, readService);

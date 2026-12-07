@@ -3663,6 +3663,11 @@ export function deserializeIntoFamilyMemberDto(
   familyMemberDto: Partial<FamilyMemberDto> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    browseSortMode: (n) => {
+      familyMemberDto.browseSortMode =
+        n.getEnumValue<FamilyMemberDto_browseSortMode>(FamilyMemberDto_browseSortModeObject) ??
+        FamilyMemberDto_browseSortModeObject.Alphabetical;
+    },
     browseViewMode: (n) => {
       familyMemberDto.browseViewMode = n.getEnumValue<FamilyMemberDto_browseViewMode>(
         FamilyMemberDto_browseViewModeObject
@@ -8604,6 +8609,10 @@ export interface DisplacedRecipeDto extends AdditionalDataHolder, Parsable {
 export interface EmptyPlan extends Parsable, SupperPlanDto {}
 export interface FamilyMemberDto extends AdditionalDataHolder, Parsable {
   /**
+   * The browseSortMode property
+   */
+  browseSortMode?: FamilyMemberDto_browseSortMode | null;
+  /**
    * The browseViewMode property
    */
   browseViewMode?: FamilyMemberDto_browseViewMode | null;
@@ -8636,6 +8645,8 @@ export interface FamilyMemberDto extends AdditionalDataHolder, Parsable {
    */
   updatedAt?: Date | null;
 }
+export type FamilyMemberDto_browseSortMode =
+  (typeof FamilyMemberDto_browseSortModeObject)[keyof typeof FamilyMemberDto_browseSortModeObject];
 export type FamilyMemberDto_browseViewMode =
   (typeof FamilyMemberDto_browseViewModeObject)[keyof typeof FamilyMemberDto_browseViewModeObject];
 export type FamilyMemberDto_contrastMode =
@@ -12285,6 +12296,10 @@ export function serializeFamilyMemberDto(
   if (!familyMemberDto || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<FamilyMemberDto_browseSortMode>(
+    'browseSortMode',
+    familyMemberDto.browseSortMode ?? FamilyMemberDto_browseSortModeObject.Alphabetical
+  );
   writer.writeEnumValue<FamilyMemberDto_browseViewMode>(
     'browseViewMode',
     familyMemberDto.browseViewMode
@@ -17499,6 +17514,10 @@ export const DemoManagementUnavailableError_codeObject = {
 } as const;
 export const DemoResetRequiredError_codeObject = {
   DEMO_RESET_REQUIRED: 'DEMO_RESET_REQUIRED',
+} as const;
+export const FamilyMemberDto_browseSortModeObject = {
+  Alphabetical: 'alphabetical',
+  Smart: 'smart',
 } as const;
 export const FamilyMemberDto_browseViewModeObject = {
   Stack: 'stack',

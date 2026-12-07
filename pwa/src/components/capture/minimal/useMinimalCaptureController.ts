@@ -33,6 +33,18 @@ export interface MinimalCaptureProps {
   initialTitle?: string;
   /** Text passed from server component searchParams */
   initialText?: string;
+  /** Return route passed from server component searchParams */
+  initialReturnTo?: string;
+}
+
+export function resolveSafeReturnTo(raw: string | null | undefined): string {
+  if (!raw) return ROUTES.HOME;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return ROUTES.HOME;
+  if (/[\r\n\t\0]/.test(trimmed) || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return ROUTES.HOME;
+  }
+  return trimmed;
 }
 
 function extractUrl(text: string | null): string | null {
@@ -57,6 +69,7 @@ export function useMinimalCaptureController({
   mode,
   initialUrl,
   initialText,
+  initialReturnTo,
 }: MinimalCaptureProps) {
   const { locale } = useLocale();
   const photoNotesId = useId();
@@ -97,6 +110,7 @@ export function useMinimalCaptureController({
   const sharedUrl = initialUrl || searchParams.get('url');
   const sharedText = initialText || searchParams.get('text');
   const extractedUrl = sharedUrl || extractUrl(sharedText);
+  const returnTarget = resolveSafeReturnTo(initialReturnTo ?? searchParams.get('returnTo'));
 
   const [isUrlCapturing, setIsUrlCapturing] = useState(false);
   const [urlCaptureError, setUrlCaptureError] = useState<string | null>(null);
@@ -282,7 +296,7 @@ export function useMinimalCaptureController({
         if (id) {
           useCaptureStore.getState().addPending({ recipeId: id });
         }
-        router.push(ROUTES.HOME as any);
+        router.push(returnTarget as any);
       } catch (err) {
         setUrlCaptureError(
           err instanceof Error
@@ -293,7 +307,7 @@ export function useMinimalCaptureController({
         setIsUrlCapturing(false);
       }
     },
-    [appendGotoItem, locale, router, submitUrl]
+    [appendGotoItem, locale, returnTarget, router, submitUrl]
   );
 
   const handleCapture = () => {
@@ -442,7 +456,7 @@ export function useMinimalCaptureController({
       if (id) {
         await appendGotoItem('Your captured recipe', id);
         useCaptureStore.getState().addPending({ recipeId: id });
-        router.push(ROUTES.HOME as any);
+        router.push(returnTarget as any);
       }
     } finally {
       photoSubmitLockRef.current = false;
@@ -485,7 +499,7 @@ export function useMinimalCaptureController({
       setBundleRating(0);
       setBundleNotes('');
       setBundleStepsExpanded(false);
-      router.push(ROUTES.HOME as any);
+      router.push(returnTarget as any);
     } catch (error) {
       setBundleImportError(
         error instanceof Error
@@ -516,7 +530,7 @@ export function useMinimalCaptureController({
       useCaptureStore
         .getState()
         .addPending({ recipeId: id, name: describeName.trim() || undefined });
-      router.push(ROUTES.HOME as any);
+      router.push(returnTarget as any);
     } catch (err) {
       setDescribeError(
         err instanceof Error
@@ -547,7 +561,7 @@ export function useMinimalCaptureController({
     setSelectedBundleFileName(null);
     setBundleImportError(null);
     setFileDuplicate(null);
-    router.push(ROUTES.HOME as any);
+    router.push(returnTarget as any);
   };
 
   return {

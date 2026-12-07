@@ -22,7 +22,14 @@ public class DemoSearchTests
         await db.SaveChangesAsync();
         var provider = new ForbiddenEmbedding();
         var semantic = new PreparedSemantic(db);
-        var service = ActivatorUtilities.CreateInstance<RecipeSearchService>(scope.ServiceProvider, provider, semantic, Options());
+        var retrieval = new RecipeSearchRetrievalService(
+            db,
+            provider,
+            scope.ServiceProvider.GetService<RecipeLexicalSearchRepository>(),
+            semantic,
+            Options(),
+            scope.ServiceProvider.GetRequiredService<DemoModeOptions>());
+        var service = ActivatorUtilities.CreateInstance<RecipeSearchService>(scope.ServiceProvider, retrieval);
         var response = await service.SearchAsync(new RecipeSearchRequestDto { Query = "lentil" });
         Assert.Equal(recipe.Id, response.TopPick!.Id);
         Assert.Equal(0, provider.Calls);

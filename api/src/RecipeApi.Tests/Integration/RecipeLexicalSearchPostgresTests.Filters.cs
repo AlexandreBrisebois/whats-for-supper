@@ -221,7 +221,15 @@ public partial class RecipeLexicalSearchPostgresTests
     {
         var clock = new SystemClock();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
-        return new RecipeSearchService(clock, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), _db, new LoggingSearchTelemetry(Microsoft.Extensions.Logging.Abstractions.NullLogger<LoggingSearchTelemetry>.Instance), new RecipeSearchContinuationStore(clock), new GoToService(clock, _db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance), calendar, provider, lexicalRepository: new RecipeLexicalSearchRepository(_db, clock), semanticRepository: new RecipeSemanticSearchRepository(_db, clock), rolloutOptions: new() { Semantic = new() { Enabled = enabled, CandidateLimit = candidateLimit, EmbeddingModel = "task4", EmbeddingVersion = "v1" } });
+        return RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(
+            clock,
+            RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar),
+            _db,
+            calendar,
+            embeddingProvider: provider,
+            lexicalRepository: new RecipeLexicalSearchRepository(_db, clock),
+            semanticRepository: new RecipeSemanticSearchRepository(_db, clock),
+            rolloutOptions: new() { Semantic = new() { Enabled = enabled, CandidateLimit = candidateLimit, EmbeddingModel = "task4", EmbeddingVersion = "v1" } });
     }
 
     private static Guid[] ResultIds(RecipeSearchResponseDto response) => response.Results

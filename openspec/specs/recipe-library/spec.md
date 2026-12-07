@@ -1087,7 +1087,7 @@ Both collections and presentations SHALL retain existing detail, editing, member
 
 ### Requirement: Redirect legacy Browse entry with supplied context
 
-`/browse-all-stack` SHALL redirect to `/recipes` while preserving supported `gotoOnly`, `discoverableOnly`, `focus=search`, `similarTo`, `open`, `addToDay`, `weekOffset` and `referenceWeekStartDate` context. Retired `manageGoto` SHALL NOT reopen management. Scope-only entry SHALL use Explore; Search, Similar, detail and planner entry SHALL follow their existing contextual meanings.
+`/browse-all-stack` SHALL redirect to `/recipes` while preserving supported `gotoOnly`, `discoverableOnly`, `focus=search`, `open`, `addToDay`, `weekOffset` and `referenceWeekStartDate` context. Retired `manageGoto` SHALL NOT reopen management, and retired `similarTo` SHALL NOT activate a Similar search mode. Scope-only entry SHALL use Explore; Search, detail and planner entry SHALL follow their existing contextual meanings.
 
 #### Scenario: Legacy scope entry
 
@@ -1096,8 +1096,13 @@ Both collections and presentations SHALL retain existing detail, editing, member
 
 #### Scenario: Legacy contextual entry
 
-- **WHEN** a supported legacy link supplies focused Search, Similar, detail identity or planner context alongside scope
+- **WHEN** a supported legacy link supplies focused Search, detail identity or planner context alongside scope
 - **THEN** the redirect retains those supported values and Recipes honors them without assigning a meal on entry
+
+#### Scenario: Retired similarTo parameter
+
+- **WHEN** `/browse-all-stack?similarTo=<id>` opens
+- **THEN** `/recipes` opens without activating any Similar search mode or displaying a `Similar ×` chip
 
 ### Requirement: Fill the Recipes canvas while bounding its content
 
@@ -1724,26 +1729,6 @@ The next best enabled action SHALL use the established terracotta primary treatm
 
 - **WHEN** target resolution fails or an assignment needs reconciliation
 - **THEN** the applicable safe Retry/Review action owns primary emphasis; disabled or unrelated actions cannot bypass the unresolved operation
-
-### Requirement: Expose Find Similar without opening a menu
-
-Loaded readable detail SHALL show one quiet labeled Find Similar action in its overview before Ingredients, outside both docks. It SHALL reuse the existing Similar function, current recipe identity and applicable navigation/draft guards, without a menu duplicate, ranking change or saved recipe/plan mutation. Rating → Notes → Ask the Family SHALL retain their ending order. Loading/edit/unavailable states SHALL retain existing eligibility.
-
-#### Scenario: Discover and activate Similar from both entry points
-
-- **WHEN** a loaded recipe is read from Planner or Recipes and Find Similar is activated
-- **THEN** the existing Similar flow opens for that recipe without first opening the three-dot menu or writing recipe/plan state
-- **AND** only one actionable Similar entry exists in detail, with its existing Search icon/localized label
-
-#### Scenario: Keep notes and owned recovery safe
-
-- **WHEN** notes contain a pending/failed draft or a planning operation owns unresolved state
-- **THEN** Similar follows existing draft-retention/departure safeguards and cannot silently discard or bypass that state
-
-#### Scenario: Bilingual and constrained layouts
-
-- **WHEN** detail uses French, a 320 CSS px viewport, tablet or 200% text
-- **THEN** the visible Similar label wraps legibly with a 48 CSS px target and keyboard focus, without adding a bottom action row or displacing required reading controls
 
 ### Requirement: Reveal portions explanation after a deliberate reading change
 

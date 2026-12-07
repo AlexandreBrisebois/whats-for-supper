@@ -10,12 +10,13 @@ interface CapturePageProps {
     url?: string;
     title?: string;
     text?: string;
+    returnTo?: string;
   }>;
 }
 
 export default async function CapturePage({ searchParams }: CapturePageProps) {
   const params = await searchParams;
-  const { intent, mode, url, title, text } = params;
+  const { intent, mode, url, title, text, returnTo } = params;
   return (
     <div className="px-4 sm:px-6 pb-12 max-w-md mx-auto w-full">
       <Suspense
@@ -29,6 +30,7 @@ export default async function CapturePage({ searchParams }: CapturePageProps) {
           initialUrl={url}
           initialTitle={title}
           initialText={text}
+          initialReturnTo={returnTo}
         />
       </Suspense>
     </div>

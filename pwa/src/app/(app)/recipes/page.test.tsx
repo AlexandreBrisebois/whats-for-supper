@@ -71,7 +71,12 @@ const mocks = vi.hoisted(() => {
     },
     getFamilySettings: () => familySettings,
     setFamilyMembers: (
-      members: Array<{ id: string; name: string; browseViewMode?: string | null }>,
+      members: Array<{
+        id: string;
+        name: string;
+        browseViewMode?: string | null;
+        browseSortMode?: string | null;
+      }>,
       selectedId: string | null = members[0]?.id ?? null
     ) => {
       familyMembers = members;
@@ -440,10 +445,12 @@ describe('RecipesPage', () => {
       'false'
     );
     expect(screen.queryByTestId('stack-toggle-discoverable')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('browse-filter-goto')).not.toBeInTheDocument();
     const toolbar = [
       'recipes-search-disclosure',
+      'recipes-sort-toggle',
       'mobile-filters-button',
-      'browse-filter-goto',
+      'recipes-add-capture',
       'browse-view-stack',
       'browse-view-list',
       'recycle-bin-entry',
@@ -452,9 +459,54 @@ describe('RecipesPage', () => {
     expect(firstToolbarItem).toBeDefined();
     if (!firstToolbarItem) return;
     expect(toolbar.map((element) => element.compareDocumentPosition(firstToolbarItem))).toEqual([
-      0, 2, 2, 2, 2, 2,
+      0, 2, 2, 2, 2, 2, 2,
     ]);
     expect(screen.queryByTestId('browse-all-exit')).not.toBeInTheDocument();
+  });
+
+  it('defaults Sort to alphabetical (order=alphabetical), toggles to Smart Sort (order=explore), and persists browseSortMode', async () => {
+    mocks.setSearchParams('');
+    mocks.setFamilyMembers(
+      [{ id: 'member-1', name: 'Alex', browseViewMode: 'list', browseSortMode: 'alphabetical' }],
+      'member-1'
+    );
+
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
+    expect(mocks.recipesGet).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        queryParameters: expect.objectContaining({ order: 'alphabetical' }),
+      })
+    );
+    const sortButton = screen.getByTestId('recipes-sort-toggle');
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(sortButton);
+
+    expect(sortButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mocks.updateMemberPreferences).toHaveBeenCalledWith('member-1', {
+      browseSortMode: 'smart',
+    });
+    await waitFor(() =>
+      expect(mocks.recipesGet).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          queryParameters: expect.objectContaining({ order: 'explore' }),
+        })
+      )
+    );
+  });
+
+  it('navigates to /capture?returnTo=/recipes when + Add is clicked', async () => {
+    mocks.setSearchParams('');
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    fireEvent.click(screen.getByTestId('recipes-add-capture'));
+    expect(mocks.push).toHaveBeenCalledWith('/capture?returnTo=/recipes');
   });
 
   it('defaults library presentation to list (limit 12) when member has no saved stack preference', async () => {
@@ -470,7 +522,7 @@ describe('RecipesPage', () => {
       expect.objectContaining({
         queryParameters: expect.objectContaining({
           limit: 12,
-          order: 'explore',
+          order: 'alphabetical',
           discoverableOnly: false,
         }),
       })
@@ -525,7 +577,7 @@ describe('RecipesPage', () => {
       await waitFor(() =>
         expect(screen.queryByTestId('recipe-detail-sheet')).not.toBeInTheDocument()
       );
-      const filter = screen.getByTestId('browse-filter-goto');
+      const filter = screen.getByTestId('mobile-filters-button');
       filter.focus();
       expect(filter).toHaveFocus();
       await act(async () => {
@@ -556,7 +608,9 @@ describe('RecipesPage', () => {
     expect(input.parentElement?.querySelector('.lucide-search')).toBeInTheDocument();
     expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters');
 
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
     fireEvent.click(screen.getByTestId('mobile-filters-button'));
     fireEvent.click(screen.getByRole('button', { name: 'Discovery' }));
@@ -608,13 +662,15 @@ describe('RecipesPage', () => {
     }
   });
 
-  it('keeps toolbar scope and Filters drafts separate in Explore', async () => {
+  it('keeps Filters drafts separate in Explore', async () => {
     mocks.setSearchParams('');
     await act(async () => {
       render(<UnifiedRecipesPage />);
     });
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
     fireEvent.click(screen.getByTestId('mobile-filters-button'));
@@ -622,7 +678,7 @@ describe('RecipesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Discovery' }));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByTestId('stack-toggle-discoverable')).not.toBeInTheDocument();
-    expect(screen.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
     fireEvent.click(screen.getByTestId('mobile-filters-button'));
     expect(screen.getByRole('button', { name: 'Discovery' })).toHaveAttribute(
       'aria-pressed',
@@ -926,7 +982,9 @@ describe('RecipesPage', () => {
       render(<UnifiedRecipesPage />);
     });
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
     const input = screen.getByTestId('recipe-search-input');

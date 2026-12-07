@@ -186,7 +186,7 @@ public sealed class FoodVocabularyReferenceInventoryTests
                 break;
             case "physical":
                 var canonical = new StructuredRecipeContentStore(db, clock,
-                    new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new ConfigurationBuilder().Build())), vocabulary);
+                    new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new ConfigurationBuilder().Build())), vocabulary, new ValidationService());
                 var authority = await vocabulary.CaptureAuthorityAsync(null);
                 var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
                     recipe.Id, recipe.RawMetadata!, recipe.SourceUrl, authority, Guid.NewGuid(), "unknown");

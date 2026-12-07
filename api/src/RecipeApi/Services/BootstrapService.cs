@@ -86,6 +86,7 @@ public sealed class BootstrapService(
         Id = member.Id,
         Name = member.Name,
         BrowseViewMode = member.BrowseViewMode,
+        BrowseSortMode = member.BrowseSortMode,
         PreferredLanguage = member.PreferredLanguage,
         CookingViewMode = member.CookingViewMode,
         ContrastMode = member.ContrastMode,

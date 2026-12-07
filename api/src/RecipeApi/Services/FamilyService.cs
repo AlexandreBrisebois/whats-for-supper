@@ -11,6 +11,8 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
 {
     public const string BrowseViewModeStack = "stack";
     public const string BrowseViewModeList = "list";
+    public const string BrowseSortModeAlphabetical = "alphabetical";
+    public const string BrowseSortModeSmart = "smart";
     public const string CookingViewModeStepByStep = "step-by-step";
     public const string CookingViewModeAllSteps = "all-steps";
     public const string ContrastModeStandard = "standard";
@@ -80,7 +82,8 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
         string? browseViewMode,
         string? preferredLanguage,
         string? cookingViewMode,
-        string? contrastMode = null)
+        string? contrastMode = null,
+        string? browseSortMode = null)
     {
         var member = await db.FamilyMembers.FindAsync(id)
             ?? throw new KeyNotFoundException($"Family member {id} not found.");
@@ -117,10 +120,19 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
             member.ContrastMode = normalizedContrastMode;
         }
 
+        if (!string.IsNullOrEmpty(browseSortMode))
+        {
+            var normalizedSortMode = browseSortMode.Trim().ToLowerInvariant();
+            if (normalizedSortMode is not (BrowseSortModeAlphabetical or BrowseSortModeSmart))
+                throw new ArgumentException("browseSortMode must be alphabetical or smart.");
+            member.BrowseSortMode = normalizedSortMode;
+        }
+
         if (string.IsNullOrEmpty(browseViewMode)
             && string.IsNullOrEmpty(preferredLanguage)
             && string.IsNullOrEmpty(cookingViewMode)
-            && string.IsNullOrEmpty(contrastMode))
+            && string.IsNullOrEmpty(contrastMode)
+            && string.IsNullOrEmpty(browseSortMode))
             throw new ArgumentException("At least one preference must be supplied.");
 
         member.UpdatedAt = clock.UtcNow;

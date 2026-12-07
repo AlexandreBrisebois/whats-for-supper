@@ -1,0 +1,181 @@
+using Microsoft.EntityFrameworkCore;
+using RecipeApi.Data;
+using RecipeApi.Dto;
+using RecipeApi.Models;
+
+namespace RecipeApi.Services;
+
+internal sealed record RecipeSearchRetrievalResult(
+    List<RankedRecipe> Candidates,
+    string ResultPath,
+    string? FailureClass,
+    long LexicalDurationMs,
+    long SemanticAttemptDurationMs);
+
+/// <summary>
+/// Executes lexical, semantic vector, and fallback candidate retrieval plus search index coverage reads.
+/// </summary>
+public sealed class RecipeSearchRetrievalService(
+    RecipeDbContext db,
+    IEmbeddingProvider? embeddingProvider,
+    RecipeLexicalSearchRepository? lexicalRepository,
+    RecipeSemanticSearchRepository? semanticRepository,
+    RecipeSearchRolloutOptions? rolloutOptions,
+    DemoModeOptions? demoMode)
+{
+    private const int LexicalCandidateLimit = 50;
+
+    internal string ConfigurationVersion => rolloutOptions?.ConfigurationVersion ?? "hybrid-search-v1";
+
+    private RecipeSemanticSearchOptions SemanticOptions => rolloutOptions?.Semantic ?? new RecipeSemanticSearchOptions();
+
+    internal async Task<RecipeSearchRetrievalResult> RetrieveAsync(
+        IQueryable<Recipe> recipesQuery,
+        string query,
+        string semanticQuery,
+        RecipeSearchFiltersDto appliedFilters,
+        Guid[]? gotoRecipeIds,
+        CancellationToken ct)
+    {
+        long lexicalDurationMs = 0;
+        long semanticAttemptDurationMs = 0;
+        string? failureClass = null;
+
+        List<RankedRecipe> candidates;
+        var resultPath = "lexical-only";
+        var conceptOnly = string.IsNullOrWhiteSpace(query);
+        var lexicalCandidates = new List<RankedRecipe>();
+        if (!conceptOnly)
+        {
+            var lexicalStopwatch = System.Diagnostics.Stopwatch.StartNew();
+            lexicalCandidates = await GetLexicalCandidatesAsync(recipesQuery, query, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds);
+            lexicalStopwatch.Stop();
+            lexicalDurationMs = lexicalStopwatch.ElapsedMilliseconds;
+        }
+
+        if (demoMode?.Enabled != true && embeddingProvider is not null && semanticRepository is not null && SemanticOptions.Enabled)
+        {
+            var semanticAttemptStopwatch = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                // The provider call and PostgreSQL vector query share one 2000 ms budget.
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                cts.CancelAfter(TimeSpan.FromMilliseconds(2000));
+
+                var vectorCandidates = await VectorSearchAsync(semanticQuery, recipesQuery, appliedFilters, cts.Token, gotoRecipeIds);
+                candidates = conceptOnly ? vectorCandidates : RecipeSearchRanking.MergeCandidates(lexicalCandidates, vectorCandidates, SemanticOptions);
+                resultPath = conceptOnly ? "semantic-only" : "hybrid";
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                candidates = conceptOnly
+                    ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds, prioritizeMultiTermMatches: false)
+                    : lexicalCandidates;
+                resultPath = "fallback-lexical";
+                failureClass = "semantic_budget_exhausted";
+            }
+            catch (Exception)
+            {
+                candidates = conceptOnly
+                    ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds, prioritizeMultiTermMatches: false)
+                    : lexicalCandidates;
+                resultPath = "fallback-lexical";
+                failureClass = "semantic_provider_or_vector_error";
+            }
+            finally
+            {
+                semanticAttemptStopwatch.Stop();
+                semanticAttemptDurationMs = semanticAttemptStopwatch.ElapsedMilliseconds;
+            }
+        }
+        else
+        {
+            candidates = conceptOnly
+                ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds, prioritizeMultiTermMatches: false)
+                : lexicalCandidates;
+            resultPath = conceptOnly ? "fallback-lexical" : resultPath;
+        }
+
+        return new RecipeSearchRetrievalResult(candidates, resultPath, failureClass, lexicalDurationMs, semanticAttemptDurationMs);
+    }
+
+    internal async Task<SearchIndexCoverage> GetIndexCoverageAsync(CancellationToken ct)
+    {
+        var eligibleRecipeCount = await db.Recipes.AsNoTracking()
+            .CountAsync(recipe => recipe.DeletedAt == null && recipe.IsReady, ct);
+        var readyDocuments = db.RecipeSearchDocuments.AsNoTracking()
+            .Join(db.Recipes.AsNoTracking(), document => document.RecipeId, recipe => recipe.Id, (document, recipe) => new { document, recipe })
+            .Where(item => item.recipe.DeletedAt == null && item.recipe.IsReady && item.document.IndexStatus == "ready");
+        var readyDocumentCount = await readyDocuments.CountAsync(ct);
+        var readyEmbeddingCount = await readyDocuments
+            .CountAsync(item => item.document.EmbeddingStatus == "ready" && item.document.EmbeddingFingerprint == item.document.SourceFingerprint, ct);
+        return new SearchIndexCoverage(eligibleRecipeCount, readyDocumentCount, readyEmbeddingCount);
+    }
+
+    private async Task<List<RankedRecipe>> VectorSearchAsync(
+        string query,
+        IQueryable<Recipe> recipesQuery,
+        RecipeSearchFiltersDto filters,
+        CancellationToken ct,
+        Guid[]? gotoRecipeIds)
+    {
+        if (embeddingProvider is null || semanticRepository is null) return [];
+
+        var queryVector = await embeddingProvider.GenerateAsync(query, ct);
+        var vectorCandidates = await semanticRepository.SearchAsync(queryVector, filters, SemanticOptions, null, ct, gotoRecipeIds);
+        var ids = vectorCandidates.Select(candidate => candidate.RecipeId).ToArray();
+        var recipes = ids.Length == 0
+            ? new Dictionary<Guid, Recipe>()
+            : await recipesQuery.Where(recipe => ids.Contains(recipe.Id)).ToDictionaryAsync(recipe => recipe.Id, ct);
+
+        return vectorCandidates
+            .Where(candidate => recipes.ContainsKey(candidate.RecipeId))
+            .Select(candidate => new RankedRecipe(
+                recipes[candidate.RecipeId],
+                candidate.Score,
+                [new RecipeSearchReasonDto { Source = "semantic-match", Label = "Matches the meaning of your search" }],
+                new Dictionary<string, double> { ["retrieval.semantic.raw"] = candidate.Score }))
+            .ToList();
+    }
+
+    private async Task<List<RankedRecipe>> GetLexicalCandidatesAsync(
+        IQueryable<Recipe> recipesQuery,
+        string query,
+        RecipeSearchFiltersDto? filters,
+        CancellationToken ct,
+        Guid? excludedRecipeId = null,
+        Guid[]? gotoRecipeIds = null,
+        bool prioritizeMultiTermMatches = true)
+    {
+        if (lexicalRepository is null)
+        {
+            if (db.Database.IsRelational())
+                throw new InvalidOperationException("Database lexical retrieval must be registered.");
+
+            // The integration factory uses EF's in-memory provider, which cannot execute
+            // PostgreSQL's trigram query. This branch is deliberately unavailable to
+            // relational serving and keeps the public endpoint testable there.
+            var recipes = await recipesQuery.ToListAsync(ct);
+            return RecipeSearchRanking.BuildInMemoryTestCandidates(recipes, query, prioritizeMultiTermMatches).Take(LexicalCandidateLimit).ToList();
+        }
+
+        var databaseCandidates = await lexicalRepository.SearchAsync(query, filters ?? new RecipeSearchFiltersDto(), LexicalCandidateLimit, excludedRecipeId, ct, gotoRecipeIds, prioritizeMultiTermMatches);
+        var candidateIds = databaseCandidates.Select(candidate => candidate.RecipeId).ToArray();
+        var recipesById = candidateIds.Length == 0
+            ? new Dictionary<Guid, Recipe>()
+            : await recipesQuery.Where(recipe => candidateIds.Contains(recipe.Id)).ToDictionaryAsync(recipe => recipe.Id, ct);
+
+        return databaseCandidates
+            .Where(candidate => recipesById.ContainsKey(candidate.RecipeId))
+            .Select(candidate => new RankedRecipe(
+                recipesById[candidate.RecipeId],
+                candidate.Score,
+                [new RecipeSearchReasonDto { Source = "name-match", Label = "Matches your search" }],
+                new Dictionary<string, double> { ["retrieval.lexical.raw"] = candidate.Score }))
+            .ToList();
+    }
+}

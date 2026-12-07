@@ -28,7 +28,7 @@ public partial class OnlineRecoveryPostgresTests
         recipe.StructuredContent = JsonSerializer.Serialize(initialContent, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
-        var store = new StructuredRecipeContentStore(db, services.GetRequiredService<IClock>(), services.GetRequiredService<SupperProjectionInvalidation>(), TestPublicationStore.Vocabulary(services));
+        var store = new StructuredRecipeContentStore(db, services.GetRequiredService<IClock>(), services.GetRequiredService<SupperProjectionInvalidation>(), TestPublicationStore.Vocabulary(services), services.GetRequiredService<IValidationService>());
         var source = initialContent.SourceRevision;
         var operation = Guid.NewGuid();
         var firstInput = new UpdateRecipeDto { ExpectedContentRevision = initialContent.ContentRevision, Name = "Exact original edited" };

@@ -1,3 +1,4 @@
+using RecipeApi.Data;
 using RecipeApi.Services;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
@@ -12,6 +13,20 @@ public static class SearchServiceCollectionExtensions
         IConfiguration configuration,
         bool registerPostgresRepositories = true)
     {
+        services.AddScoped<RecipeSearchBrowseService>(sp => new RecipeSearchBrowseService(
+            sp.GetRequiredService<IClock>(),
+            sp.GetRequiredService<HistoricalInterestService>(),
+            sp.GetRequiredService<RecipeDbContext>(),
+            sp.GetRequiredService<RecipeSearchContinuationStore>(),
+            sp.GetRequiredService<DeploymentCalendar>(),
+            sp.GetService<RecipeSearchFilterOptions>()));
+        services.AddScoped<RecipeSearchRetrievalService>(sp => new RecipeSearchRetrievalService(
+            sp.GetRequiredService<RecipeDbContext>(),
+            sp.GetService<IEmbeddingProvider>(),
+            sp.GetService<RecipeLexicalSearchRepository>(),
+            sp.GetService<RecipeSemanticSearchRepository>(),
+            sp.GetService<RecipeSearchRolloutOptions>(),
+            sp.GetService<DemoModeOptions>()));
         services.AddScoped<RecipeSearchService>();
         services.AddScoped<RecipeSearchFilterMaterializer>();
         services.AddScoped<RecipeSearchFilterBackfillService>();

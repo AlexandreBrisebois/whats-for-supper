@@ -24,12 +24,14 @@ public class IngredientCategoryServiceTests : IAsyncLifetime
         _scope = _factory.Services.CreateScope();
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
 
-        var logger = _scope.ServiceProvider.GetRequiredService<ILogger<GroceryRecomputeService>>();
 #pragma warning disable CS8625
-        _recomputeMock = new Mock<GroceryRecomputeService>(_db, new AisleMapper(), logger,
+        _recomputeMock = new Mock<GroceryRecomputeService>(
+            _db,
             _scope.ServiceProvider.GetRequiredService<IClock>(),
             _scope.ServiceProvider.GetRequiredService<DeploymentCalendar>(),
-            _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), null, null)
+            _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(),
+            _scope.ServiceProvider.GetRequiredService<GroceryWeekPlanReconciler>(),
+            null)
 #pragma warning restore CS8625
         {
             CallBase = false

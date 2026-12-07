@@ -1,22 +1,11 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using RecipeApi.Data;
-using RecipeApi.Infrastructure;
-using RecipeApi.Infrastructure.DependencyInjection;
 using RecipeApi.Middleware;
-using RecipeApi.Models;
 using RecipeApi.Services;
 
 namespace RecipeApi.Tests.Infrastructure;
@@ -49,6 +38,7 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
     private readonly Dictionary<string, string?> _configurationOverrides = [];
 
     private ISearchTelemetry? _telemetry;
+
     private TestWebApplicationFactory(
         bool enableAuth = false,
         Dictionary<string, string?>? configurationOverrides = null,
@@ -109,7 +99,12 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         Action<WebApplication>? configureApplication = null,
         Action<IServiceCollection>? configureServices = null)
     {
-        var factory = new TestWebApplicationFactory(enableAuth: true, configurationOverrides, clock: clock, configureApplication: configureApplication, configureServices: configureServices);
+        var factory = new TestWebApplicationFactory(
+            enableAuth: true,
+            configurationOverrides,
+            clock: clock,
+            configureApplication: configureApplication,
+            configureServices: configureServices);
         await factory.StartAsync();
         return factory;
     }
@@ -117,248 +112,25 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
     private async Task StartAsync()
     {
         var builder = WebApplication.CreateBuilder();
+        var options = new TestHostOptions(
+            DataRoot: _dataRoot,
+            DbName: _dbName,
+            TestSecret: TestSecret,
+            EnableAuth: _enableAuth,
+            ChatClient: _chatClient,
+            Clock: _clock,
+            Telemetry: _telemetry,
+            ConfigurationOverrides: _configurationOverrides,
+            GetServices: () => _app!.Services);
 
-        // ── Override config ──────────────────────────────────────────────────
-        Directory.CreateDirectory(_dataRoot);
-
-        var configuration = new Dictionary<string, string?>
-        {
-            ["Serilog:MinimumLevel:Default"]          = "Warning",
-            ["Logging:LogLevel:Default"]              = "Warning",
-            ["Logging:LogLevel:Microsoft.AspNetCore"] = "Warning",
-            ["DataRoot"]                              = _dataRoot,
-            ["HEARTH_SECRET"]                         = TestSecret,
-        };
-        foreach (var (key, value) in _configurationOverrides)
-        {
-            configuration[key] = value;
-        }
-
-        builder.Configuration.AddInMemoryCollection(configuration);
-
-        // ── Services (mirrors Program.cs, minus Npgsql) ──────────────────────
-        // Auth is omitted by default so business-logic tests are not coupled to
-        // credential plumbing. Pass enableAuth: true (via CreateWithAuthAsync) to
-        // get the full HearthSecret stack for auth contract tests.
-        // AddApplicationPart is required because WebApplication.CreateBuilder()
-        // in the test assembly only scans RecipeApi.Tests.dll by default.
-        if (_enableAuth)
-        {
-            builder.Services
-                .AddAuthentication(HearthAuthenticationOptions.DefaultScheme)
-                .AddScheme<HearthAuthenticationOptions, HearthAuthenticationHandler>(
-                    HearthAuthenticationOptions.DefaultScheme,
-                    opts => opts.Secret = TestSecret);
-            builder.Services.AddAuthorization();
-        }
-
-        builder.Services
-            .AddControllers(options =>
-            {
-                options.Filters.Add<SuccessWrappingFilter>();
-                if (_enableAuth)
-                {
-                    var policy = new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .Build();
-                    options.Filters.Add(new AuthorizeFilter(policy));
-                }
-            })
-            .AddApplicationPart(typeof(RecipeApi.Controllers.HealthController).Assembly)
-            .AddJsonOptions(opts =>
-            {
-                opts.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
-                opts.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
-                opts.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
-            });
-
-        PdfCaptureOpenApi.AddServices(builder.Services);
-        builder.Services
-            .AddRecoveryAndStorageServices()
-            .AddRecipeServices(builder.Configuration)
-            .AddScheduleAndGroceryServices()
-            .AddSearchServices(
-                builder.Configuration,
-                registerPostgresRepositories: _configurationOverrides.GetValueOrDefault("Tests:PostgresConnectionString") is not null);
-
-        var mockEmbedding = new Mock<IEmbeddingProvider>();
-        mockEmbedding.Setup(e => e.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new float[1536]);
-        builder.Services.AddSingleton<IEmbeddingProvider>(mockEmbedding.Object);
-
-        // The default stub inspects prompts and returns shape-correct payloads for each test path.
-        if (_chatClient is not null)
-            builder.Services.AddSingleton(_chatClient);
-        else
-            builder.Services.AddSingleton<IChatClient>(_ => new StubChatClient(null));
-        if (_clock is not null)
-            builder.Services.AddSingleton(_clock);
-        if (_telemetry is not null)
-            builder.Services.AddSingleton(_telemetry);
-
-        var orchestratorMock = new Mock<IWorkflowOrchestrator>();
-        orchestratorMock.Setup(o => o.TriggerAsync(
-                It.IsAny<string>(),
-                It.IsAny<Dictionary<string, string>>(),
-                It.IsAny<DateTimeOffset?>()))
-            .ReturnsAsync((string workflowId, Dictionary<string, string> parameters, DateTimeOffset? scheduledAt) =>
-            {
-                var instance = new WorkflowInstance
-                {
-                    Id = Guid.NewGuid(),
-                    WorkflowId = workflowId,
-                    Status = WorkflowStatus.Processing,
-                    Parameters = JsonSerializer.Serialize(parameters),
-                    CreatedAt = DateTimeOffset.UtcNow,
-                    UpdatedAt = DateTimeOffset.UtcNow
-                };
-
-                // Use a scope to access the DB from the singleton orchestrator mock
-                using (var scope = _app!.Services.CreateScope())
-                {
-                    var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                    db.WorkflowInstances.Add(instance);
-                    db.WorkflowTasks.Add(new WorkflowTask
-                    {
-                        TaskId = Guid.NewGuid(),
-                        InstanceId = instance.Id,
-                        TaskName = _configurationOverrides.GetValueOrDefault("Tests:PdfWorkflow") == "true" && workflowId == "recipe-import" ? "convert_pdf" : "mock",
-                        ProcessorName = _configurationOverrides.GetValueOrDefault("Tests:PdfWorkflow") == "true" && workflowId == "recipe-import" ? "ConvertPdf" : "Mock",
-                        Payload = JsonSerializer.Serialize(parameters),
-                        Status = RecipeApi.Models.TaskStatus.Pending,
-                        ScheduledAt = scheduledAt,
-                        CreatedAt = DateTimeOffset.UtcNow,
-                        UpdatedAt = DateTimeOffset.UtcNow
-                    });
-                    db.SaveChanges();
-                }
-
-                return instance;
-            });
-        orchestratorMock.Setup(o => o.TriggerReportAsync(It.IsAny<Guid>(), It.IsAny<Guid>(),
-                It.IsAny<string>(), It.IsAny<Dictionary<string, string>>()))
-            .ReturnsAsync((Guid instanceId, Guid recipeId, string workflowId, Dictionary<string, string> parameters) =>
-            {
-                using var scope = _app!.Services.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                var now = DateTimeOffset.UtcNow;
-                var instance = new WorkflowInstance
-                {
-                    Id = instanceId, WorkflowId = workflowId, Status = WorkflowStatus.Processing,
-                    Parameters = JsonSerializer.Serialize(parameters), CreatedAt = now, UpdatedAt = now
-                };
-                instance.Tasks.Add(new WorkflowTask
-                {
-                    TaskId = Guid.NewGuid(), InstanceId = instanceId, TaskName = "mock", ProcessorName = "Mock",
-                    Payload = JsonSerializer.Serialize(parameters), Status = RecipeApi.Models.TaskStatus.Pending,
-                    CreatedAt = now, UpdatedAt = now
-                });
-                var report = db.RecipeImportReports.Single(x => x.RecipeId == recipeId);
-                report.Status = RecipeImportReportStatus.Reimporting;
-                report.LastWorkflowInstanceId = instanceId;
-                report.LastAttemptAt = now;
-                report.ReimportedAt = null;
-                report.LastError = null;
-                report.UpdatedAt = now;
-                db.WorkflowInstances.Add(instance);
-                db.SaveChanges();
-                return instance;
-            });
-        orchestratorMock.Setup(o => o.InitializeUrlCaptureAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Guid id, CancellationToken ct) =>
-            {
-                using var scope = _app!.Services.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                var instance = db.WorkflowInstances.Include(w => w.Tasks).Single(w => w.Id == id);
-                if (instance.Status != WorkflowStatus.Paused) return instance;
-                db.WorkflowTasks.RemoveRange(instance.Tasks);
-                instance.Tasks.Clear();
-                instance.Tasks.Add(new WorkflowTask
-                {
-                    TaskId = Guid.NewGuid(), InstanceId = id, TaskName = "mock", ProcessorName = "Mock",
-                    Payload = instance.Parameters, Status = RecipeApi.Models.TaskStatus.Pending,
-                    CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
-                });
-                db.WorkflowTasks.AddRange(instance.Tasks);
-                instance.Status = WorkflowStatus.Processing;
-                db.SaveChanges();
-                return instance;
-            });
-        orchestratorMock.Setup(o => o.InitializeRecipeFollowupAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Guid id, CancellationToken ct) =>
-            {
-                using var scope = _app!.Services.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                var instance = db.WorkflowInstances.Include(w => w.Tasks).Single(w => w.Id == id);
-                if (instance.Status != WorkflowStatus.Paused) return instance;
-                db.WorkflowTasks.RemoveRange(instance.Tasks);
-                instance.Tasks.Clear();
-                instance.Tasks.Add(new WorkflowTask
-                {
-                    TaskId = Guid.NewGuid(), InstanceId = id, TaskName = _configurationOverrides.GetValueOrDefault("Tests:PdfWorkflow") == "true" && instance.WorkflowId == "recipe-import" ? "convert_pdf" : "mock",
-                    ProcessorName = _configurationOverrides.GetValueOrDefault("Tests:PdfWorkflow") == "true" && instance.WorkflowId == "recipe-import" ? "ConvertPdf" : "Mock",
-                    Payload = instance.Parameters, Status = RecipeApi.Models.TaskStatus.Pending,
-                    CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
-                });
-                db.WorkflowTasks.AddRange(instance.Tasks);
-                instance.Status = WorkflowStatus.Processing;
-                db.SaveChanges();
-                return instance;
-            });
-        WorkflowOrchestratorMock = orchestratorMock;
-        builder.Services.AddSingleton<IWorkflowOrchestrator>(orchestratorMock.Object);
-        if (_configurationOverrides.GetValueOrDefault("Tests:RealWorkflowOrchestrator") == "true")
-        {
-            builder.Services.AddScoped<WorkflowRepository>();
-            builder.Services.AddScoped<IWorkflowOrchestrator, WorkflowOrchestrator>();
-        }
-
-        if (_configurationOverrides.GetValueOrDefault("Tests:LocalRecipeStore") == "true")
-            builder.Services.AddSingleton<IRecipeStore, LocalRecipeStore>();
-        else
-            builder.Services.AddSingleton<IRecipeStore, InMemoryRecipeStore>();
-
-        builder.Services.AddDbContext<RecipeDbContext>(opts =>
-        {
-            var postgres = _configurationOverrides.GetValueOrDefault("Tests:PostgresConnectionString");
-            if (postgres is not null) opts.UseNpgsql(postgres);
-            else opts.UseInMemoryDatabase(_dbName)
-                .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning));
-        });
-
-        // ── Test server ──────────────────────────────────────────────────────
-        if (_configurationOverrides.GetValueOrDefault("Tests:HttpUrl") is { } httpUrl)
-        {
-            builder.WebHost.UseKestrel().UseUrls(httpUrl);
-        }
-        else builder.WebHost.UseTestServer();
+        TestHostServiceRegistration.ConfigureConfiguration(builder, options);
+        WorkflowOrchestratorMock = TestHostServiceRegistration.ConfigureServices(builder, options);
 
         _configureServices?.Invoke(builder.Services);
         _app = builder.Build();
         _ = _app.Services.GetRequiredService<DeploymentCalendar>();
 
-        // ── Schema ───────────────────────────────────────────────────────────
-        using (var scope = _app.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            await db.Database.EnsureCreatedAsync();
-
-            // Seed with the same supplied clock as application creation owners.
-            var seededAt = scope.ServiceProvider.GetRequiredService<IClock>().UtcNow;
-            var member = await db.FamilyMembers.FirstOrDefaultAsync(m => m.Name == "CI Test User");
-            if (member is null)
-            {
-                member = new RecipeApi.Models.FamilyMember
-                {
-                    Name = "CI Test User",
-                    CreatedAt = seededAt,
-                    UpdatedAt = seededAt
-                };
-                db.FamilyMembers.Add(member);
-                await db.SaveChangesAsync();
-            }
-            DefaultFamilyMemberId = member.Id;
-        }
+        DefaultFamilyMemberId = await TestHostServiceRegistration.EnsureDatabaseSeededAsync(_app.Services);
 
         // ── Middleware & routing (mirrors Program.cs) ─────────────────────────
         _app.UseMiddleware<ErrorHandlingMiddleware>();
@@ -405,9 +177,13 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if (_app is not null)
+        {
             await _app.DisposeAsync();
+        }
 
         if (Directory.Exists(_dataRoot))
+        {
             Directory.Delete(_dataRoot, recursive: true);
+        }
     }
 }

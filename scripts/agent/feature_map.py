@@ -147,6 +147,14 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`HistoricalInterestService`, `WeeklyHouseholdInterest`",
         ("recipes", "planning"),
     ),
+    # 4. Hosting & Shared Occasions
+    "hosting-occasion-voting": (
+        "hosting-occasions",
+        "Hosting Setup, Guest Link Voting, Borrowed Turns & Find-a-Date",
+        "`/hosting/[token]`, `HostingSetupSheet`, `HostingOverviewSheet`, `HostingFindDateSheet`, `HostingPassThePhone`",
+        "`HostingController`, `HostingService`, `Services/Hosting/*`",
+        ("planning", "household"),
+    ),
     # 5. Family Cookbook, Search & Capture
     "recipe-library": (
         "cookbook-search-and-capture",
@@ -210,6 +218,13 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`api/recipes/bundles.ts`",
         "`RecipeShareBundleService`, `RecipeImportService`",
         ("recipes",),
+    ),
+    "recipe-library-export": (
+        "cookbook-search-and-capture",
+        "Disconnected Recipe Library Export & Import",
+        "—",
+        "`ManagementController`, `recipes-export`, `recipes-import`",
+        ("api-only",),
     ),
     "recipe-recycle-bin": (
         "cookbook-search-and-capture",
@@ -335,17 +350,7 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
 }
 
 # Shipped multi-surface capabilities whose delta specs live in an active branch/change prior to archive sync.
-CODE_ONLY_JOURNEY_FEATURES: dict[str, tuple[tuple[str, str, str, str, tuple[str, ...]], ...]] = {
-    "hosting-occasions": (
-        (
-            "hosting-occasion-voting (active seam)",
-            "Hosting Setup, Guest Link Voting, Borrowed Turns & Find-a-Date",
-            "`/hosting/[token]`, `HostingSetupSheet`, `HostingOverviewSheet`, `HostingFindDateSheet`, `HostingPassThePhone`",
-            "`HostingController`, `HostingService`, `Services/Hosting/*`",
-            ("planning", "household"),
-        ),
-    ),
-}
+CODE_ONLY_JOURNEY_FEATURES: dict[str, tuple[tuple[str, str, str, str, tuple[str, ...]], ...]] = {}
 
 
 def format_table(headers: list[str], rows: list[list[str]]) -> list[str]:

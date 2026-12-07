@@ -109,7 +109,7 @@ public partial class SupperServingsPostgresTests
             await db.SaveChangesAsync();
             var calendar = scope.ServiceProvider.GetRequiredService<DeploymentCalendar>();
             var rollover = new GroceryExtraRolloverService(db, clock, calendar, publisher.Object);
-            var service = new ScheduleService(db, Microsoft.Extensions.Logging.Abstractions.NullLogger<ScheduleService>.Instance,
+            var service = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(db,
                 publisher.Object, scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>(), clock, calendar,
                 scope.ServiceProvider.GetRequiredService<HistoricalInterestService>(),
                 scope.ServiceProvider.GetRequiredService<SupperProjectionInvalidation>(),

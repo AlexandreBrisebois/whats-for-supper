@@ -5,6 +5,7 @@ import type {
 import { getLocale } from '@/locales';
 
 export type BrowseViewMode = 'stack' | 'list';
+export type BrowseSortMode = 'alphabetical' | 'smart';
 
 export const STACK_PAGE_SIZE = 20;
 export const LIST_PAGE_SIZE = 12;

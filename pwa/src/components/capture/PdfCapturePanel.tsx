@@ -8,19 +8,23 @@ import { useCaptureStore } from '@/store/captureStore';
 import { createPdfRecipe } from '@/lib/api/recipes';
 import { claimSharedPdf, discardSharedPdf } from '@/lib/pdfShare';
 import { PdfCaptureConfirmation } from './PdfCaptureConfirmation';
+import { resolveSafeReturnTo } from './minimal/useMinimalCaptureController';
 import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 
 export function PdfCapturePanel({
   isGoto,
   resetPhotos,
+  initialReturnTo,
 }: {
   isGoto: boolean;
   resetPhotos: () => void;
+  initialReturnTo?: string;
 }) {
   const { locale } = useLocale();
   const router = useRouter();
   const params = useSearchParams();
+  const returnTarget = resolveSafeReturnTo(initialReturnTo ?? params.get('returnTo'));
   const selection = usePdfCaptureStore((state) => state.selection);
   const memberId = useFamilyStore((state) => state.selectedFamilyMemberId);
   const [hasShareError, setHasShareError] = useState(false);
@@ -135,7 +139,7 @@ export function PdfCapturePanel({
       enabled
       onCancel={() => {
         reset();
-        router.push('/home');
+        router.push(returnTarget as any);
       }}
       onSave={async (rating, notes) => {
         const submitted = selection;
@@ -148,7 +152,7 @@ export function PdfCapturePanel({
           current.memberId === useFamilyStore.getState().selectedFamilyMemberId
         ) {
           reset();
-          router.push('/home');
+          router.push(returnTarget as any);
         }
       }}
     />

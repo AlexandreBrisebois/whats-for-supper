@@ -538,14 +538,16 @@ describe('RecipesPage', () => {
     await act(async () => {
       render(<UnifiedRecipesPage />);
     });
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
     fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
     fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
     await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByTestId('recipes-clear-search'));
     expect(screen.getByTestId('recipe-search-input')).toHaveValue('');
-    expect(screen.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
     expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
       'aria-expanded',
       'true'

@@ -104,8 +104,10 @@ public class RecipeController(
         [FromQuery] string? historyGeneration = null,
         [FromQuery] bool? gotoOnly = null)
     {
-        if (order is not null && !string.Equals(order, "explore", StringComparison.OrdinalIgnoreCase))
-            return BadRequest(new { error = "Invalid order parameter. Allowed values: explore" });
+        if (order is not null
+            && !string.Equals(order, "explore", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(order, "alphabetical", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { error = "Invalid order parameter. Allowed values: alphabetical, explore" });
 
         try
         {

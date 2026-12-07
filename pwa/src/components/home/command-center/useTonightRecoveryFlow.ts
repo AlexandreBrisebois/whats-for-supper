@@ -1,21 +1,24 @@
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { useRouter } from 'next/navigation';
 import { DateOnly } from '@microsoft/kiota-abstractions';
-import { buildHostingPlannerReturnUrl } from '@/app/(app)/recipes/experience/recipesSearchHelpers';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
-import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
+import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
-import { upsertSupperDish } from '@/lib/api/planner';
-import { decideOccupiedMealPlanning, mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { headlineDish, mealPlan, notCookingPlan } from '@/lib/planner/supperPlan';
-import { displayHostingTitle } from '@/lib/api/hosting';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import type { SkipRecoveryBackupIntent } from '@/components/home/SkipRecoveryDialog';
+import {
+  buildHostingStep1State,
+  handleHostingRecoveryAction,
+  isHostingRecoveryAction,
+  selectHostingOverlayStates,
+} from './hostingRecoveryHelpers';
 import { executeRecoveryDisposition, runPlannedSearchNavigation } from './recoveryMutations';
-import type { QuickFindSelection, RecoveryAction, RecoveryFlowState } from './types';
+import type { RecoveryAction, RecoveryFlowState } from './types';
 import { useReplacementSessionController } from './useReplacementSessionController';
+import { useTonightQuickFindFlow } from './useTonightQuickFindFlow';
 
 interface UseTonightRecoveryFlowParams {
   router: ReturnType<typeof useRouter>;
@@ -56,6 +59,15 @@ export function useTonightRecoveryFlow({
     closeRecoveryFlow,
   });
 
+  const quickFind = useTonightQuickFindFlow({
+    router,
+    actionContext,
+    assignRecipe,
+    sync,
+    recoveryFlow,
+    setRecoveryFlow,
+  });
+
   const startAction = useCallback(
     async (kind: 'step1' | 'quick_find') => {
       try {
@@ -71,24 +83,7 @@ export function useTonightRecoveryFlow({
         setRetryStart(null);
         setSearchError(null);
         if (kind === 'step1' && today.plan.kind === 'hosting') {
-          setRecoveryFlow({
-            kind: 'hosting_step1',
-            occasionId: today.plan.occasionId,
-            status: today.plan.status,
-            title: displayHostingTitle(today.plan.title),
-            currentDate: context.today,
-            currentRecipeId: capturedRecipe?.id ?? null,
-            headlineDishName: capturedRecipe?.name ?? null,
-            headcount: today.plan.headcount,
-            dishes: today.plan.dishes ?? [],
-            chosenRecipe: capturedRecipe?.id
-              ? {
-                  id: String(capturedRecipe.id),
-                  name: capturedRecipe.name ?? '',
-                  image: capturedRecipe.image ?? null,
-                }
-              : null,
-          });
+          setRecoveryFlow(buildHostingStep1State(today.plan, context, capturedRecipe));
         } else {
           setRecoveryFlow(kind === 'step1' ? { kind } : { kind, intent: null });
         }
@@ -142,76 +137,14 @@ export function useTonightRecoveryFlow({
   const handleRecoveryAction = useCallback(
     async (action: RecoveryAction) => {
       if (recoverySubmissionRef.current) return;
-      if (action === 'hosting_add_dish') {
-        if (recoveryFlow.kind === 'hosting_step1') {
-          const context = actionContext ?? useWeekStore.getState().calendar;
-          setRecoveryFlow({ kind: 'closed' });
-          if (context) {
-            router.push(
-              `/recipes?addToDay=${calendarDayIndex(context)}&weekOffset=0&referenceWeekStartDate=${context.referenceWeekStartDate}&intent=addDish`
-            );
-          }
-        }
-        return;
-      }
-      if (action === 'hosting_manage') {
-        if (recoveryFlow.kind === 'hosting_step1') {
-          const refMonday =
-            actionContext?.referenceWeekStartDate ??
-            useWeekStore.getState().calendar?.referenceWeekStartDate;
-          const occasionId = recoveryFlow.occasionId;
-          setRecoveryFlow({ kind: 'closed' });
-          router.push(
-            buildHostingPlannerReturnUrl({
-              occasionId,
-              returnTo: 'overview',
-              weekOffset: '0',
-              referenceWeekStartDate: refMonday,
-            })
-          );
-        }
-        return;
-      }
-      if (action === 'hosting_cook_else') {
-        if (recoveryFlow.kind === 'hosting_step1') {
-          setRecoveryFlow({
-            kind: 'hosting_change_dish',
-            occasionId: recoveryFlow.occasionId,
-            title: recoveryFlow.title,
-            currentRecipeId: recoveryFlow.currentRecipeId,
-          });
-        }
-        return;
-      }
-      if (action === 'hosting_find_date') {
-        if (recoveryFlow.kind === 'hosting_step1') {
-          const refMonday =
-            actionContext?.referenceWeekStartDate ??
-            useWeekStore.getState().calendar?.referenceWeekStartDate ??
-            recoveryFlow.currentDate;
-          setRecoveryFlow({
-            kind: 'hosting_find_date',
-            occasionId: recoveryFlow.occasionId,
-            title: recoveryFlow.title,
-            currentDate: recoveryFlow.currentDate,
-            referenceWeekStartDate: refMonday,
-          });
-        }
-        return;
-      }
-      if (action === 'hosting_cancel') {
-        if (recoveryFlow.kind === 'hosting_step1') {
-          setRecoveryFlow({
-            kind: 'hosting_cancel',
-            occasionId: recoveryFlow.occasionId,
-            status: recoveryFlow.status,
-            title: recoveryFlow.title,
-            currentDate: recoveryFlow.currentDate,
-            headcount: recoveryFlow.headcount,
-            dishes: recoveryFlow.dishes,
-            chosenRecipe: recoveryFlow.chosenRecipe,
-          });
-        }
+      if (isHostingRecoveryAction(action)) {
+        handleHostingRecoveryAction({
+          action,
+          recoveryFlow,
+          actionContext,
+          router,
+          setRecoveryFlow,
+        });
         return;
       }
       if (action === 'search') {
@@ -301,155 +234,6 @@ export function useTonightRecoveryFlow({
     ]
   );
 
-  const handleQuickFindSelect = useCallback(
-    async (recipe: QuickFindSelection | null | undefined) => {
-      const quickFindIntent = recoveryFlow.kind === 'quick_find' ? recoveryFlow.intent : null;
-      setRecoveryFlow({ kind: 'closed' });
-      if (!recipe?.id) return;
-      const selectedRecipe: AssignmentRecipe = {
-        id: recipe.id,
-        name: recipe.name ?? null,
-        image: recipe.image ?? '',
-      };
-      if (quickFindIntent === 'pick_else') {
-        const state = useWeekStore.getState();
-        const today = selectTodayState(state);
-        const todayDate = actionContext?.today ?? state.calendar?.today ?? '';
-        const todayDay = state.schedule?.find((d) => String(d.date) === todayDate);
-        const occurrenceId = todayDay?.occurrenceId ? String(todayDay.occurrenceId) : null;
-        if (today.plan.kind === 'meal' && todayDate) {
-          if (mealIncludesRecipe(today.plan, selectedRecipe.id)) {
-            setRecoveryFlow({
-              kind: 'add_or_replace',
-              state: {
-                date: todayDate,
-                occurrenceId,
-                plan: today.plan,
-                recipe: selectedRecipe,
-                primary: 'add',
-                alreadyInMeal: true,
-              },
-            });
-            return;
-          }
-          const decision = decideOccupiedMealPlanning({
-            slot: {
-              date: todayDate,
-              status: today.status,
-              isPast: false,
-              preparation: todayDay?.preparation ?? null,
-              plan: today.plan,
-            },
-            recipeId: selectedRecipe.id,
-            mealTypes: recipe.mealTypes ?? null,
-            origin: 'plannerPick',
-            today: todayDate,
-          });
-          if (decision.kind === 'alreadyInMeal') {
-            setRecoveryFlow({
-              kind: 'add_or_replace',
-              state: {
-                date: todayDate,
-                occurrenceId,
-                plan: today.plan,
-                recipe: selectedRecipe,
-                primary: 'add',
-                alreadyInMeal: true,
-              },
-            });
-            return;
-          }
-          if (decision.kind === 'choose') {
-            setRecoveryFlow({
-              kind: 'add_or_replace',
-              state: {
-                date: todayDate,
-                occurrenceId,
-                plan: today.plan,
-                recipe: selectedRecipe,
-                primary: decision.primary,
-                alreadyInMeal: false,
-              },
-            });
-            return;
-          }
-        }
-        setRecoveryFlow({
-          kind: 'step2',
-          intent: 'pick_else',
-          pendingRecipe: selectedRecipe,
-        });
-      } else {
-        assignRecipe(selectedRecipe, actionContext ?? undefined);
-      }
-    },
-    [actionContext, assignRecipe, recoveryFlow]
-  );
-
-  const handleConfirmAddDish = useCallback(async () => {
-    if (recoveryFlow.kind !== 'add_or_replace') return;
-    const current = recoveryFlow.state;
-    if (current.alreadyInMeal || current.submitting) return;
-    if (!current.occurrenceId) {
-      setRecoveryFlow({
-        kind: 'add_or_replace',
-        state: {
-          ...current,
-          error: t(
-            'recipes.addDishFailed',
-            'Could not add this dish. Review the selected day in Planner.'
-          ),
-        },
-      });
-      return;
-    }
-    setRecoveryFlow({
-      kind: 'add_or_replace',
-      state: { ...current, submitting: true, error: null },
-    });
-    try {
-      await upsertSupperDish(current.date, current.recipe.id, {
-        occurrenceId: current.occurrenceId,
-      });
-      await sync();
-      setRecoveryFlow({ kind: 'closed' });
-    } catch {
-      setRecoveryFlow({
-        kind: 'add_or_replace',
-        state: {
-          ...current,
-          submitting: false,
-          error: t(
-            'recipes.addDishFailed',
-            'Could not add this dish. Review the selected day in Planner.'
-          ),
-        },
-      });
-    }
-  }, [recoveryFlow, sync]);
-
-  const handleConfirmReplaceMeal = useCallback(() => {
-    if (recoveryFlow.kind !== 'add_or_replace') return;
-    const current = recoveryFlow.state;
-    if (current.alreadyInMeal || current.submitting) return;
-    setRecoveryFlow({
-      kind: 'step2',
-      intent: 'pick_else',
-      pendingRecipe: current.recipe,
-    });
-  }, [recoveryFlow]);
-
-  const handleOpenAddOrReplaceDay = useCallback(() => {
-    setRecoveryFlow({ kind: 'closed' });
-    if (!actionContext) {
-      router.push('/planner');
-      return;
-    }
-    router.push(
-      `/planner?dayIndex=${calendarDayIndex(actionContext)}&weekOffset=0&referenceWeekStartDate=${actionContext.referenceWeekStartDate}`
-    );
-  }, [actionContext, router]);
-
   const handleBack = useCallback(() => {
     if (!replacement.hasStartedReplacement() && !recoverySubmissionRef.current) {
       setRecoveryFlow({ kind: 'step1' });
@@ -493,58 +277,14 @@ export function useTonightRecoveryFlow({
       ? () => replacement.chooseAnotherDay(recoveryFlow.pendingRecipe, actionContext)
       : undefined;
 
-  const hostingContext =
-    recoveryFlow.kind === 'hosting_step1'
-      ? {
-          occasionId: recoveryFlow.occasionId,
-          status: recoveryFlow.status,
-          title: recoveryFlow.title,
-          headlineDishName: recoveryFlow.headlineDishName,
-          dishCount: recoveryFlow.dishes.length,
-        }
-      : null;
-
-  const hostingChangeDishState =
-    recoveryFlow.kind === 'hosting_change_dish'
-      ? {
-          occasionId: recoveryFlow.occasionId,
-          occasionTitle: recoveryFlow.title,
-          currentRecipeId: recoveryFlow.currentRecipeId,
-        }
-      : null;
-
-  const hostingFindDateState =
-    recoveryFlow.kind === 'hosting_find_date'
-      ? {
-          occasionId: recoveryFlow.occasionId,
-          occasionTitle: recoveryFlow.title,
-          currentDate: recoveryFlow.currentDate,
-          referenceWeekStartDate: recoveryFlow.referenceWeekStartDate,
-        }
-      : null;
-
-  const hostingCancelState =
-    recoveryFlow.kind === 'hosting_cancel'
-      ? {
-          occasionId: recoveryFlow.occasionId,
-          status: recoveryFlow.status,
-          title: recoveryFlow.title,
-          currentDate: recoveryFlow.currentDate,
-          headcount: recoveryFlow.headcount,
-          dishes: recoveryFlow.dishes,
-          chosenRecipe: recoveryFlow.chosenRecipe,
-        }
-      : null;
+  const hostingOverlays = selectHostingOverlayStates(recoveryFlow);
 
   return {
     showRecovery:
       recoveryFlow.kind === 'step1' ||
       recoveryFlow.kind === 'step2' ||
       recoveryFlow.kind === 'hosting_step1',
-    hostingContext,
-    hostingChangeDishState,
-    hostingFindDateState,
-    hostingCancelState,
+    ...hostingOverlays,
     showQuickFind: recoveryFlow.kind === 'quick_find',
     addOrReplaceState: recoveryFlow.kind === 'add_or_replace' ? recoveryFlow.state : null,
     recoveryStep: (recoveryFlow.kind === 'step2' ? 2 : 1) as 1 | 2,
@@ -569,10 +309,10 @@ export function useTonightRecoveryFlow({
     onCustomPlan: handleCustomPlan,
     onAction: handleRecoveryAction,
     onCloseQuickFind: closeRecoveryFlow,
-    onSelectQuickFind: handleQuickFindSelect,
-    onConfirmAddDish: handleConfirmAddDish,
-    onConfirmReplaceMeal: handleConfirmReplaceMeal,
-    onOpenAddOrReplaceDay: handleOpenAddOrReplaceDay,
+    onSelectQuickFind: quickFind.handleQuickFindSelect,
+    onConfirmAddDish: quickFind.handleConfirmAddDish,
+    onConfirmReplaceMeal: quickFind.handleConfirmReplaceMeal,
+    onOpenAddOrReplaceDay: quickFind.handleOpenAddOrReplaceDay,
     onCloseAddOrReplace: closeRecoveryFlow,
     onCloseHostingOverlay: closeRecoveryFlow,
     onHostingChanged: async () => {

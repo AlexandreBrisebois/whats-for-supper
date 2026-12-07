@@ -6,6 +6,7 @@ export type FamilyMember = {
   id: string;
   name: string;
   browseViewMode: 'stack' | 'list';
+  browseSortMode: 'alphabetical' | 'smart';
   cookingViewMode: 'step-by-step' | 'all-steps' | null;
   preferredLanguage: string;
   contrastMode: 'standard' | 'high' | null;
@@ -13,6 +14,10 @@ export type FamilyMember = {
 
 function toBrowseViewMode(value: unknown): 'stack' | 'list' {
   return value === 'list' ? 'list' : 'stack';
+}
+
+function toBrowseSortMode(value: unknown): 'alphabetical' | 'smart' {
+  return value === 'smart' ? 'smart' : 'alphabetical';
 }
 
 function toCookingViewMode(value: unknown): 'step-by-step' | 'all-steps' | null {
@@ -31,6 +36,7 @@ export async function getFamilyMembers(): Promise<FamilyMember[]> {
       id: m.id || '',
       name: m.name || '',
       browseViewMode: toBrowseViewMode(m.browseViewMode),
+      browseSortMode: toBrowseSortMode(m.browseSortMode),
       cookingViewMode: toCookingViewMode(m.cookingViewMode),
       preferredLanguage: m.preferredLanguage || '',
       contrastMode: toContrastMode(m.contrastMode),
@@ -46,6 +52,7 @@ export async function getCurrentFamilyMember(): Promise<FamilyMember | null> {
       id: result.data.id,
       name: result.data.name || '',
       browseViewMode: toBrowseViewMode(result.data.browseViewMode),
+      browseSortMode: toBrowseSortMode(result.data.browseSortMode),
       cookingViewMode: toCookingViewMode(result.data.cookingViewMode),
       preferredLanguage: result.data.preferredLanguage || '',
       contrastMode: toContrastMode(result.data.contrastMode),
@@ -64,6 +71,7 @@ export async function createFamilyMember(payload: FamilyPostRequestBody): Promis
     id: result.data.id,
     name: result.data.name || '',
     browseViewMode: toBrowseViewMode(result.data.browseViewMode),
+    browseSortMode: toBrowseSortMode(result.data.browseSortMode),
     cookingViewMode: toCookingViewMode(result.data.cookingViewMode),
     preferredLanguage: result.data.preferredLanguage || '',
     contrastMode: toContrastMode(result.data.contrastMode),
@@ -82,6 +90,7 @@ export async function updateFamilyMember(
     id: result.data.id,
     name: result.data.name || '',
     browseViewMode: toBrowseViewMode(result.data.browseViewMode),
+    browseSortMode: toBrowseSortMode(result.data.browseSortMode),
     cookingViewMode: toCookingViewMode(result.data.cookingViewMode),
     preferredLanguage: result.data.preferredLanguage || '',
     contrastMode: toContrastMode(result.data.contrastMode),
@@ -100,6 +109,7 @@ export async function updateFamilyMemberPreferences(
     id: result.data.id,
     name: result.data.name || '',
     browseViewMode: toBrowseViewMode(result.data.browseViewMode),
+    browseSortMode: toBrowseSortMode(result.data.browseSortMode),
     cookingViewMode: toCookingViewMode(result.data.cookingViewMode),
     preferredLanguage: result.data.preferredLanguage || '',
     contrastMode: toContrastMode(result.data.contrastMode),

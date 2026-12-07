@@ -22,11 +22,16 @@ public static class ScheduleServiceCollectionExtensions
         services.AddScoped<ScheduleAssignmentService>();
         services.AddScoped<SchedulePreparationService>();
         services.AddScoped<SupperDishService>();
+        services.AddScoped<ScheduleGapFillService>();
+        services.AddScoped<ScheduleWeekRefreshService>();
+        services.AddScoped<ScheduleLifecycleService>();
         services.AddScoped<ScheduleService>();
         services.AddScoped<GroceryMutationService>();
         services.AddSingleton<HostingWriteCoordinator>();
         services.AddScoped<HostingService>();
         services.AddSingleton<GroceryCheckCoordinator>();
+        services.AddScoped<GroceryWeekSupplyCollector>();
+        services.AddScoped<GroceryWeekPlanReconciler>();
         services.AddScoped<GroceryRecomputeService>();
         services.AddScoped<SupperServingsService>();
         services.AddScoped<IngredientProjectionService>();

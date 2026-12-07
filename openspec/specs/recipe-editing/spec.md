@@ -34,7 +34,7 @@ For successfully loaded library detail, the Settings menu SHALL offer Edit. Edit
 - **WHEN** the person opens Edit
 - **THEN** nonempty loaded meal types supply the draft choices
 - **AND** if none are loaded, Supper supplies the draft default
-- **AND** the offered choices are Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer and Beverage
+- **AND** the offered choices are Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition and Party
 
 ### Requirement: Edit ingredient rows in the detail draft
 

@@ -125,8 +125,8 @@ function RecipesContent() {
         }
         searchActive={search.searchActive}
         searchControlsExpanded={search.searchControlsExpanded}
-        gotoOnly={search.gotoOnly}
         browseViewMode={browse.browseViewMode}
+        browseSortMode={browse.browseSortMode}
         query={search.query}
         placeholderSuggestion={search.placeholderSuggestion}
         appliedCount={search.appliedCount}
@@ -135,7 +135,8 @@ function RecipesContent() {
         filtersTriggerRef={filtersTriggerRef}
         recycleTriggerRef={recycleTriggerRef}
         onToggleSearchControls={search.handleToggleSearchControls}
-        onToggleGotoOnly={search.handleToggleGotoOnly}
+        onToggleSortMode={browse.handleSortModeToggle}
+        onAddRecipe={() => slotAssignment.router.push('/capture?returnTo=/recipes' as any)}
         onChangeViewMode={browse.handleViewModeChange}
         onOpenRecycleBin={() => setIsTrashOpen(true)}
         onSearchQueryChange={search.handleSearchQueryChange}

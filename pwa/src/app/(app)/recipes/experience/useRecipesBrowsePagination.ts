@@ -10,12 +10,14 @@ import {
   isHistoryExpired,
   LIST_PAGE_SIZE,
   STACK_PAGE_SIZE,
+  type BrowseSortMode,
   type BrowseViewMode,
 } from './recipesSearchHelpers';
 import { useRecipesListInfiniteScroll } from './useRecipesListInfiniteScroll';
 
 interface UseRecipesBrowsePaginationParams {
   browseViewMode: BrowseViewMode;
+  browseSortMode: BrowseSortMode;
   isDiscoverableOnly: boolean;
   gotoOnly: boolean;
   appliedGotoVersion: number;
@@ -29,6 +31,7 @@ interface UseRecipesBrowsePaginationParams {
 
 export function useRecipesBrowsePagination({
   browseViewMode,
+  browseSortMode,
   isDiscoverableOnly,
   gotoOnly,
   appliedGotoVersion,
@@ -94,15 +97,22 @@ export function useRecipesBrowsePagination({
           setPrefetchFailed(false);
         }
 
+        const orderParam =
+          browseSortMode === 'smart'
+            ? GetOrderQueryParameterTypeObject.Explore
+            : GetOrderQueryParameterTypeObject.Alphabetical;
         const summaryPromise = !append ? apiClient.api.recipes.librarySummary.get() : null;
         const recipesPromise = apiClient.api.recipes.get({
           queryParameters: {
-            order: GetOrderQueryParameterTypeObject.Explore,
+            order: orderParam,
             page: page,
             limit: pageSize,
             discoverableOnly: discoverable,
             gotoOnly: gotoOnly || undefined,
-            historyGeneration: append && !restart ? historyGenerationRef.current : undefined,
+            historyGeneration:
+              browseSortMode === 'smart' && append && !restart
+                ? historyGenerationRef.current
+                : undefined,
           },
         });
 
@@ -158,7 +168,15 @@ export function useRecipesBrowsePagination({
         }
       }
     },
-    [appendRecipes, browseViewMode, gotoOnly, setRecipes, setCurrentIndex, setTotalCount]
+    [
+      appendRecipes,
+      browseSortMode,
+      browseViewMode,
+      gotoOnly,
+      setRecipes,
+      setCurrentIndex,
+      setTotalCount,
+    ]
   );
 
   const getStackPage = useCallback(
@@ -168,15 +186,20 @@ export function useRecipesBrowsePagination({
       const pending = pageRequestsRef.current.get(page);
       if (pending) return pending;
       const generation = generationRef.current;
+      const orderParam =
+        browseSortMode === 'smart'
+          ? GetOrderQueryParameterTypeObject.Explore
+          : GetOrderQueryParameterTypeObject.Alphabetical;
       const request = apiClient.api.recipes
         .get({
           queryParameters: {
-            order: GetOrderQueryParameterTypeObject.Explore,
+            order: orderParam,
             page,
             limit: STACK_PAGE_SIZE,
             discoverableOnly: isDiscoverableOnly,
             gotoOnly: gotoOnly || undefined,
-            historyGeneration: historyGenerationRef.current,
+            historyGeneration:
+              browseSortMode === 'smart' ? historyGenerationRef.current : undefined,
           },
         })
         .then((result) => {
@@ -195,7 +218,7 @@ export function useRecipesBrowsePagination({
       pageRequestsRef.current.set(page, request);
       return request;
     },
-    [isDiscoverableOnly, gotoOnly]
+    [browseSortMode, isDiscoverableOnly, gotoOnly]
   );
 
   const navigatePage = useCallback(
@@ -266,6 +289,7 @@ export function useRecipesBrowsePagination({
     bootstrapStatus,
     isDiscoverableOnly,
     browseViewMode,
+    browseSortMode,
     fetchLibraryData,
     appliedGotoVersion,
     browseRefreshVersion,

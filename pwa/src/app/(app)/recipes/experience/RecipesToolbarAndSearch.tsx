@@ -1,10 +1,20 @@
 'use client';
 
 import React from 'react';
-import { Grid3X3, Layers3, ListFilter, Recycle, RotateCcw, Search, Star } from 'lucide-react';
+import {
+  ArrowDownAZ,
+  Grid3X3,
+  Layers3,
+  ListFilter,
+  Plus,
+  Recycle,
+  RotateCcw,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { t, tWithVars } from '@/locales';
-import type { BrowseViewMode } from './recipesSearchHelpers';
+import type { BrowseSortMode, BrowseViewMode } from './recipesSearchHelpers';
 
 interface RecipesToolbarAndSearchProps {
   addToDay: string | null;
@@ -24,8 +34,8 @@ interface RecipesToolbarAndSearchProps {
   } | null;
   searchActive: boolean;
   searchControlsExpanded: boolean;
-  gotoOnly: boolean;
   browseViewMode: BrowseViewMode;
+  browseSortMode: BrowseSortMode;
   query: string;
   placeholderSuggestion: string | null;
   appliedCount: number;
@@ -34,7 +44,8 @@ interface RecipesToolbarAndSearchProps {
   filtersTriggerRef: React.RefObject<HTMLButtonElement | null>;
   recycleTriggerRef: React.RefObject<HTMLButtonElement | null>;
   onToggleSearchControls: () => void;
-  onToggleGotoOnly: () => void;
+  onToggleSortMode: () => void;
+  onAddRecipe: () => void;
   onChangeViewMode: (mode: BrowseViewMode) => void;
   onOpenRecycleBin: () => void;
   onSearchQueryChange: (value: string) => void;
@@ -53,8 +64,8 @@ export function RecipesToolbarAndSearch({
   hostingBanner,
   searchActive,
   searchControlsExpanded,
-  gotoOnly,
   browseViewMode,
+  browseSortMode,
   query,
   placeholderSuggestion,
   appliedCount,
@@ -63,7 +74,8 @@ export function RecipesToolbarAndSearch({
   filtersTriggerRef,
   recycleTriggerRef,
   onToggleSearchControls,
-  onToggleGotoOnly,
+  onToggleSortMode,
+  onAddRecipe,
   onChangeViewMode,
   onOpenRecycleBin,
   onSearchQueryChange,
@@ -204,6 +216,34 @@ export function RecipesToolbarAndSearch({
           </button>
 
           <button
+            type="button"
+            data-testid="recipes-sort-toggle"
+            aria-pressed={browseSortMode === 'smart'}
+            aria-label={
+              browseSortMode === 'smart'
+                ? t('recipes.sortSmart', 'Smart Sort')
+                : t('recipes.sortAlphabetical', 'Sort: A–Z')
+            }
+            title={
+              browseSortMode === 'smart'
+                ? t('recipes.sortSmart', 'Smart Sort')
+                : t('recipes.sortAlphabetical', 'Sort: A–Z')
+            }
+            onClick={onToggleSortMode}
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${
+              browseSortMode === 'smart'
+                ? 'bg-sage-50 border-garden-line text-garden-ink'
+                : 'bg-white border-chrome-line text-ink-muted'
+            }`}
+          >
+            {browseSortMode === 'smart' ? (
+              <Sparkles size={20} aria-hidden="true" />
+            ) : (
+              <ArrowDownAZ size={20} aria-hidden="true" />
+            )}
+          </button>
+
+          <button
             ref={filtersTriggerRef}
             type="button"
             data-testid="mobile-filters-button"
@@ -234,54 +274,56 @@ export function RecipesToolbarAndSearch({
           </button>
         </div>
 
-        <button
-          type="button"
-          data-testid="browse-filter-goto"
-          aria-label={t('recipes.gotoOnly', 'Go-To recipes only')}
-          aria-pressed={gotoOnly}
-          onClick={onToggleGotoOnly}
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body active:scale-95 motion-reduce:transform-none ${gotoOnly ? 'bg-ochre/15 text-sunlight-ink border-ochre/25' : 'bg-white text-ink-muted border-charcoal/8'}`}
-        >
-          <Star size={20} fill={gotoOnly ? 'currentColor' : 'none'} aria-hidden="true" />
-        </button>
-
-        <div className="flex h-[50px] shrink-0 rounded-full bg-white border border-charcoal/8 p-0 shadow-sm backdrop-blur-sm">
+        <div className="flex items-center gap-1">
           <button
             type="button"
-            data-testid="browse-view-stack"
-            aria-label={t('recipes.showCards', 'Show recipe cards')}
-            aria-pressed={browseViewMode === 'stack'}
-            onClick={() => onChangeViewMode('stack')}
-            className={`flex h-12 items-center justify-center min-w-12 gap-1 rounded-full px-1 text-xs font-black uppercase transition-all ${
-              browseViewMode === 'stack' ? 'bg-sage/20 text-garden-ink' : 'text-ink-muted'
-            }`}
+            data-testid="recipes-add-capture"
+            aria-label={t('recipes.addRecipe', 'Add recipe')}
+            title={t('recipes.addRecipe', 'Add recipe')}
+            onClick={onAddRecipe}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-hearth-fill text-cream-100 shadow-sm transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
-            <Layers3 className="h-4 w-4" />
+            <Plus size={20} aria-hidden="true" />
           </button>
+
+          <div className="flex h-[50px] shrink-0 rounded-full bg-white border border-charcoal/8 p-0 shadow-sm backdrop-blur-sm">
+            <button
+              type="button"
+              data-testid="browse-view-stack"
+              aria-label={t('recipes.showCards', 'Show recipe cards')}
+              aria-pressed={browseViewMode === 'stack'}
+              onClick={() => onChangeViewMode('stack')}
+              className={`flex h-12 items-center justify-center min-w-12 gap-1 rounded-full px-1 text-xs font-black uppercase transition-all ${
+                browseViewMode === 'stack' ? 'bg-sage/20 text-garden-ink' : 'text-ink-muted'
+              }`}
+            >
+              <Layers3 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              data-testid="browse-view-list"
+              aria-label={t('recipes.showList', 'Show recipe list')}
+              aria-pressed={browseViewMode === 'list'}
+              onClick={() => onChangeViewMode('list')}
+              className={`flex h-12 items-center justify-center min-w-12 gap-1 rounded-full px-1 text-xs font-black uppercase transition-all ${
+                browseViewMode === 'list' ? 'bg-sage/20 text-garden-ink' : 'text-ink-muted'
+              }`}
+            >
+              <Grid3X3 className="h-4 w-4" />
+            </button>
+          </div>
+
           <button
+            ref={recycleTriggerRef}
             type="button"
-            data-testid="browse-view-list"
-            aria-label={t('recipes.showList', 'Show recipe list')}
-            aria-pressed={browseViewMode === 'list'}
-            onClick={() => onChangeViewMode('list')}
-            className={`flex h-12 items-center justify-center min-w-12 gap-1 rounded-full px-1 text-xs font-black uppercase transition-all ${
-              browseViewMode === 'list' ? 'bg-sage/20 text-garden-ink' : 'text-ink-muted'
-            }`}
+            data-testid="recycle-bin-entry"
+            aria-label={t('recipes.recycleBin', 'Recycle Bin')}
+            onClick={onOpenRecycleBin}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-ink-muted shadow-sm border border-charcoal/8 backdrop-blur-sm hover:bg-white active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
-            <Grid3X3 className="h-4 w-4" />
+            <Recycle size={20} />
           </button>
         </div>
-
-        <button
-          ref={recycleTriggerRef}
-          type="button"
-          data-testid="recycle-bin-entry"
-          aria-label={t('recipes.recycleBin', 'Recycle Bin')}
-          onClick={onOpenRecycleBin}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-ink-muted shadow-sm border border-charcoal/8 backdrop-blur-sm hover:bg-white active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-        >
-          <Recycle size={20} />
-        </button>
       </div>
 
       {searchControlsExpanded && (

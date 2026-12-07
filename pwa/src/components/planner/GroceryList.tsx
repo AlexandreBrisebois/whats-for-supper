@@ -1,8 +1,7 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useLocale } from '@/components/common/LocaleProvider';
-import type { GrocerySection } from '@/lib/grocery/aisleMapper';
 import { cn } from '@/lib/utils';
 import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
@@ -15,20 +14,14 @@ import {
   groupItemsBySection,
   type GroceryListProps,
 } from './grocery-list/helpers';
+import { useGroceryAisleCollapse } from './grocery-list/useGroceryAisleCollapse';
+import { useGroceryCheckFocus } from './grocery-list/useGroceryCheckFocus';
 import { useGroceryExtras } from './grocery-list/useGroceryExtras';
 import { useGroceryReclassify } from './grocery-list/useGroceryReclassify';
 import { useGroceryRowSync } from './grocery-list/useGroceryRowSync';
 import { useGrocerySourceReview } from './grocery-list/useGrocerySourceReview';
 
 const EMPTY_EXTRAS: NonNullable<GroceryListProps['extras']> = [];
-
-function setsEqual(a: ReadonlySet<GrocerySection>, b: ReadonlySet<GrocerySection>): boolean {
-  if (a.size !== b.size) return false;
-  for (const item of a) {
-    if (!b.has(item)) return false;
-  }
-  return true;
-}
 
 export function GroceryList({
   weekOffset,
@@ -52,54 +45,8 @@ export function GroceryList({
   }, [aisleOrderLoaded, loadAisleOrder]);
 
   const [aisleOrderOpen, setAisleOrderOpen] = useState(false);
-  const checklistRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const checkFocus = useRef<{
-    control: HTMLButtonElement;
-    adjacent: HTMLElement[];
-    keyboard: boolean;
-    week: string | null;
-    scrollTop: number;
-  } | null>(null);
-
-  const setHeadingNode = useCallback((node: HTMLHeadingElement | null) => {
-    headingRef.current = node;
-  }, []);
-
-  const preserveCheckFocus = (control: HTMLButtonElement, keyboard: boolean) => {
-    if (document.activeElement !== control) return;
-    const controls = Array.from(
-      checklistRef.current?.querySelectorAll<HTMLButtonElement>('[role="checkbox"]') ?? []
-    ).filter((button) => !button.closest('[hidden]'));
-    const index = controls.indexOf(control);
-    checkFocus.current = {
-      control,
-      adjacent: [...controls.slice(index + 1), ...controls.slice(0, index).reverse()],
-      keyboard,
-      week: weekStartDate,
-      scrollTop: scrollRef.current?.scrollTop ?? 0,
-    };
-  };
-
-  useLayoutEffect(() => {
-    const intent = checkFocus.current;
-    checkFocus.current = null;
-    if (!intent || intent.week !== weekStartDate) return;
-    // Never steal focus from a later user action. DOM reordering/removal can
-    // return focus to body even though the initiating control was focused.
-    if (document.activeElement !== document.body && document.activeElement !== intent.control)
-      return;
-    const isReachable = (element: HTMLElement) =>
-      element.isConnected && !element.closest('[hidden]');
-    const target = isReachable(intent.control)
-      ? intent.control
-      : intent.keyboard
-        ? (intent.adjacent.find(isReachable) ?? headingRef.current)
-        : null;
-    if (target && document.activeElement !== target) target.focus({ preventScroll: true });
-    if (scrollRef.current) scrollRef.current.scrollTop = intent.scrollTop;
-  });
+  const { checklistRef, scrollRef, setHeadingNode, preserveCheckFocus, focusAisleOrderTrigger } =
+    useGroceryCheckFocus(weekStartDate);
 
   const {
     groceryState,
@@ -172,78 +119,13 @@ export function GroceryList({
     grouped,
   });
 
-  const completedAisles = useMemo(
-    () =>
-      new Set(
-        aisleOrder.filter((aisle) => {
-          const aisleItems = grouped[aisle] ?? [];
-          const aisleExtras = extrasBySection[aisle] ?? [];
-          return (
-            aisleItems.length + aisleExtras.length > 0 &&
-            aisleItems.every((item) => groceryState[item.rowId ?? '']) &&
-            aisleExtras.every((extra) => extra.checked)
-          );
-        })
-      ),
-    [aisleOrder, extrasBySection, grouped, groceryState]
-  );
-
-  const [collapsedAisles, setCollapsedAisles] = useState<Set<GrocerySection>>(
-    () => new Set(completedAisles)
-  );
-  const [previousCompletedAisles, setPreviousCompletedAisles] =
-    useState<Set<GrocerySection>>(completedAisles);
-
-  if (!setsEqual(previousCompletedAisles, completedAisles)) {
-    setPreviousCompletedAisles(completedAisles);
-    setCollapsedAisles((current) => {
-      let next: Set<GrocerySection> | null = null;
-      completedAisles.forEach((aisle) => {
-        if (!previousCompletedAisles.has(aisle) && !current.has(aisle)) {
-          next ??= new Set(current);
-          next.add(aisle);
-        }
-      });
-      previousCompletedAisles.forEach((aisle) => {
-        if (!completedAisles.has(aisle) && current.has(aisle)) {
-          next ??= new Set(current);
-          next.delete(aisle);
-        }
-      });
-      return next ?? current;
-    });
-  }
-
-  useEffect(() => {
-    const collapseCompletedAislesOnReturn = () => {
-      if (document.visibilityState !== 'visible') return;
-
-      setCollapsedAisles((current) => {
-        const next = new Set(current);
-        let changed = false;
-        completedAisles.forEach((aisle) => {
-          if (!next.has(aisle)) {
-            next.add(aisle);
-            changed = true;
-          }
-        });
-        return changed ? next : current;
-      });
-    };
-
-    document.addEventListener('visibilitychange', collapseCompletedAislesOnReturn);
-    return () => document.removeEventListener('visibilitychange', collapseCompletedAislesOnReturn);
-  }, [completedAisles]);
-
-  const toggleAisle = (aisle: GrocerySection) => {
-    dismissPortionsSummary();
-    setCollapsedAisles((current) => {
-      const next = new Set(current);
-      if (next.has(aisle)) next.delete(aisle);
-      else next.add(aisle);
-      return next;
-    });
-  };
+  const { collapsedAisles, toggleAisle } = useGroceryAisleCollapse({
+    aisleOrder,
+    grouped,
+    extrasBySection,
+    groceryState,
+    dismissPortionsSummary,
+  });
 
   const toggleReclassifyPicker = (pickerKey: string) => {
     dismissPortionsSummary();
@@ -252,12 +134,8 @@ export function GroceryList({
 
   const handleCloseAisleOrder = useCallback(() => {
     setAisleOrderOpen(false);
-    requestAnimationFrame(() => {
-      checklistRef.current
-        ?.querySelector<HTMLButtonElement>('[data-testid="grocery-aisle-order-trigger"]')
-        ?.focus();
-    });
-  }, []);
+    focusAisleOrderTrigger();
+  }, [focusAisleOrderTrigger]);
 
   return (
     <div

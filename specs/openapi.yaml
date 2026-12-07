@@ -2186,13 +2186,17 @@ components:
     # --- Bootstrap ---
     FamilyMemberDto:
       type: object
-      required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+      required: [id, name, browseViewMode, browseSortMode, cookingViewMode, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         browseViewMode:
           type: string
           enum: [stack, list]
+        browseSortMode:
+          type: string
+          enum: [alphabetical, smart]
+          default: alphabetical
         cookingViewMode:
           type: [string, 'null']
           enum: [step-by-step, all-steps]
@@ -3042,13 +3046,17 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                      required: [id, name, browseViewMode, browseSortMode, cookingViewMode, createdAt, updatedAt]
                       properties:
                         id: { type: string, format: uuid }
                         name: { type: string }
                         browseViewMode:
                           type: string
                           enum: [stack, list]
+                        browseSortMode:
+                          type: string
+                          enum: [alphabetical, smart]
+                          default: alphabetical
                         cookingViewMode:
                           type: [string, 'null']
                           enum: [step-by-step, all-steps]
@@ -3067,6 +3075,7 @@ paths:
                       - id: '550e8400-e29b-41d4-a716-446655440001'
                         name: 'Alex'
                         browseViewMode: 'stack'
+                        browseSortMode: 'alphabetical'
                         cookingViewMode: 'all-steps'
                         preferredLanguage: 'en'
                         contrastMode: null
@@ -3075,6 +3084,7 @@ paths:
                       - id: '550e8400-e29b-41d4-a716-446655440002'
                         name: 'Jordan'
                         browseViewMode: 'list'
+                        browseSortMode: 'smart'
                         cookingViewMode: 'step-by-step'
                         preferredLanguage: 'en'
                         contrastMode: 'high'
@@ -3083,6 +3093,7 @@ paths:
                       - id: '550e8400-e29b-41d4-a716-446655440003'
                         name: 'Test User'
                         browseViewMode: 'stack'
+                        browseSortMode: 'alphabetical'
                         cookingViewMode: null
                         preferredLanguage: 'en'
                         contrastMode: null
@@ -3123,13 +3134,17 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                    required: [id, name, browseViewMode, browseSortMode, cookingViewMode, createdAt, updatedAt]
                     properties:
                       id: { type: string, format: uuid }
                       name: { type: string }
                       browseViewMode:
                         type: string
                         enum: [stack, list]
+                      browseSortMode:
+                        type: string
+                        enum: [alphabetical, smart]
+                        default: alphabetical
                       cookingViewMode:
                         type: [string, 'null']
                         enum: [step-by-step, all-steps]
@@ -3146,6 +3161,7 @@ paths:
                   id: '550e8400-e29b-41d4-a716-446655440003'
                   name: 'Test User'
                   browseViewMode: 'stack'
+                  browseSortMode: 'alphabetical'
                   cookingViewMode: null
                   preferredLanguage: 'en'
                   contrastMode: null
@@ -3195,13 +3211,17 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                    required: [id, name, browseViewMode, browseSortMode, cookingViewMode, createdAt, updatedAt]
                     properties:
                       id: { type: string, format: uuid }
                       name: { type: string }
                       browseViewMode:
                         type: string
                         enum: [stack, list]
+                      browseSortMode:
+                        type: string
+                        enum: [alphabetical, smart]
+                        default: alphabetical
                       cookingViewMode:
                         type: [string, 'null']
                         enum: [step-by-step, all-steps]
@@ -3264,13 +3284,17 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                    required: [id, name, browseViewMode, browseSortMode, cookingViewMode, createdAt, updatedAt]
                     properties:
                       id: { type: string, format: uuid }
                       name: { type: string }
                       browseViewMode:
                         type: string
                         enum: [stack, list]
+                      browseSortMode:
+                        type: string
+                        enum: [alphabetical, smart]
+                        default: alphabetical
                       cookingViewMode:
                         type: [string, 'null']
                         enum: [step-by-step, all-steps]
@@ -3287,6 +3311,7 @@ paths:
                   id: '550e8400-e29b-41d4-a716-446655440001'
                   name: 'Alex'
                   browseViewMode: 'stack'
+                  browseSortMode: 'alphabetical'
                   cookingViewMode: null
                   preferredLanguage: 'en'
                   contrastMode: null
@@ -3332,6 +3357,9 @@ paths:
                 browseViewMode:
                   type: string
                   enum: [stack, list]
+                browseSortMode:
+                  type: string
+                  enum: [alphabetical, smart]
                 preferredLanguage:
                   type: [string, 'null']
                   enum: [en, fr]
@@ -3363,13 +3391,17 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+                    required: [id, name, browseViewMode, browseSortMode, cookingViewMode, createdAt, updatedAt]
                     properties:
                       id: { type: string, format: uuid }
                       name: { type: string }
                       browseViewMode:
                         type: string
                         enum: [stack, list]
+                      browseSortMode:
+                        type: string
+                        enum: [alphabetical, smart]
+                        default: alphabetical
                       cookingViewMode:
                         type: [string, 'null']
                         enum: [step-by-step, all-steps]
@@ -3386,6 +3418,7 @@ paths:
                   id: '550e8400-e29b-41d4-a716-446655440001'
                   name: 'Alex'
                   browseViewMode: 'list'
+                  browseSortMode: 'smart'
                   cookingViewMode: 'all-steps'
                   preferredLanguage: 'fr'
                   contrastMode: 'high'
@@ -3425,9 +3458,11 @@ paths:
           required: false
           schema:
             type: string
-            enum: [explore]
+            enum: [alphabetical, explore]
           description: |
-            Sort order for recipes. When "explore" is specified, recipes are ordered by
+            Sort order for recipes. When "alphabetical" is specified, recipes are ordered
+            case-insensitively by recipe name ascending with a stable identity tie-breaker.
+            When "explore" is specified, recipes are ordered by
             lastCookedDate ASC NULLS FIRST, then recent unselected household interest, creation time and stable identity.
             When absent, default ordering (newest-created first) is applied.
             Returns HTTP 400 for unrecognised values.

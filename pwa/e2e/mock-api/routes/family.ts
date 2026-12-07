@@ -87,6 +87,7 @@ export async function registerFamilyRoutes(
     if (route.request().method() === 'PUT') {
       const body = route.request().postDataJSON() as {
         browseViewMode?: string | null;
+        browseSortMode?: string | null;
         preferredLanguage?: string | null;
         cookingViewMode?: string | null;
         contrastMode?: string | null;
@@ -103,6 +104,10 @@ export async function registerFamilyRoutes(
       const normalizedBrowse =
         typeof body?.browseViewMode === 'string' && body.browseViewMode.length > 0
           ? body.browseViewMode.trim().toLowerCase()
+          : null;
+      const normalizedSort =
+        typeof body?.browseSortMode === 'string' && body.browseSortMode.length > 0
+          ? body.browseSortMode.trim().toLowerCase()
           : null;
       const normalizedLang =
         typeof body?.preferredLanguage === 'string' && body.preferredLanguage.length > 0
@@ -122,6 +127,11 @@ export async function registerFamilyRoutes(
         body.browseViewMode.length > 0 &&
         normalizedBrowse !== 'stack' &&
         normalizedBrowse !== 'list';
+      const sortInvalid =
+        typeof body?.browseSortMode === 'string' &&
+        body.browseSortMode.length > 0 &&
+        normalizedSort !== 'alphabetical' &&
+        normalizedSort !== 'smart';
       const langInvalid =
         typeof body?.preferredLanguage === 'string' &&
         body.preferredLanguage.length > 0 &&
@@ -138,9 +148,20 @@ export async function registerFamilyRoutes(
         normalizedContrast !== 'standard' &&
         normalizedContrast !== 'high';
       const noneSupplied =
-        !normalizedBrowse && !normalizedLang && !normalizedCooking && !normalizedContrast;
+        !normalizedBrowse &&
+        !normalizedSort &&
+        !normalizedLang &&
+        !normalizedCooking &&
+        !normalizedContrast;
 
-      if (browseInvalid || langInvalid || cookingInvalid || contrastInvalid || noneSupplied) {
+      if (
+        browseInvalid ||
+        sortInvalid ||
+        langInvalid ||
+        cookingInvalid ||
+        contrastInvalid ||
+        noneSupplied
+      ) {
         await ctx.fulfill(route, {
           status: 400,
           contentType: 'application/json',
@@ -152,6 +173,7 @@ export async function registerFamilyRoutes(
       const updated = {
         ...current,
         ...(normalizedBrowse ? { browseViewMode: normalizedBrowse as 'stack' | 'list' } : {}),
+        ...(normalizedSort ? { browseSortMode: normalizedSort as 'alphabetical' | 'smart' } : {}),
         ...(normalizedLang ? { preferredLanguage: normalizedLang as any } : {}),
         ...(normalizedCooking
           ? { cookingViewMode: normalizedCooking as 'step-by-step' | 'all-steps' }

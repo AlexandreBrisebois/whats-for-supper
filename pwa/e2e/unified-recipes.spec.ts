@@ -400,7 +400,7 @@ test('stable Search anchor across scope and disclosure', async ({ page }) => {
     const search = page.getByTestId('recipes-search-disclosure');
     const left = async () => (await search.boundingBox())!.x;
     const initial = await left();
-    await page.getByTestId('browse-filter-goto').click();
+    await page.getByTestId('recipes-sort-toggle').click();
     expect(Math.abs((await left()) - initial)).toBeLessThanOrEqual(1);
     await search.click();
     expect(Math.abs((await left()) - initial)).toBeLessThanOrEqual(1);
@@ -431,7 +431,7 @@ test.describe('French Search anchor', () => {
     });
     const search = page.getByTestId('recipes-search-disclosure');
     const first = (await search.boundingBox())!.x;
-    await page.getByTestId('browse-filter-goto').click();
+    await page.getByTestId('recipes-sort-toggle').click();
     expect(Math.abs((await search.boundingBox())!.x - first)).toBeLessThanOrEqual(1);
     await search.click();
     await page.getByTestId('browse-view-list').click();
@@ -586,6 +586,7 @@ test('visible result viewport keeps short enlarged Search scrollable', async ({ 
   await prepareNavigationMember(page);
   await page.goto('/recipes');
   await page.getByTestId('browse-view-list').click();
+  await expect(page.getByTestId('browse-list-recipe-card').first()).toBeVisible();
   await page.getByTestId('recipes-search-disclosure').click();
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';
@@ -605,8 +606,15 @@ test('visible result viewport keeps short enlarged Search scrollable', async ({ 
     .toBeLessThanOrEqual(1);
   const scroll = await page.evaluate(() => {
     const root = document.querySelector<HTMLElement>('[data-testid="browse-all-stack-container"]')!;
+    const list = document.querySelector<HTMLElement>(
+      '[data-testid="browse-list-scroll-container"]'
+    )!;
     root.scrollTop = root.scrollHeight;
-    return { top: root.scrollTop, bottom: root.getBoundingClientRect().bottom };
+    list.scrollTop = list.scrollHeight;
+    return {
+      top: Math.max(root.scrollTop, list.scrollTop),
+      bottom: root.getBoundingClientRect().bottom,
+    };
   });
   expect(scroll.top).toBeGreaterThan(0);
   await page.getByTestId('browse-list-recipe-card').first().scrollIntoViewIfNeeded();
@@ -920,7 +928,7 @@ test('legacy combined scope activates both Explore predicates without a Search P
   });
   const browseRequest = page.waitForRequest((request) => {
     const url = new URL(request.url());
-    return url.pathname === '/api/recipes' && url.searchParams.get('order') === 'explore';
+    return url.pathname === '/api/recipes' && url.searchParams.get('order') === 'alphabetical';
   });
   await page.goto('/browse-all-stack?gotoOnly=true&discoverableOnly=true&manageGoto=true');
   const url = new URL((await browseRequest).url());
@@ -1028,7 +1036,9 @@ test.describe('French Recipes controls', () => {
       'placeholder',
       "Ex. 'Poulet' ou 'Rapide'…"
     );
-    await page.getByTestId('browse-filter-goto').click();
+    await page.getByTestId('mobile-filters-button').click();
+    await page.getByTestId('mobile-filter-goto').click();
+    await page.getByTestId('mobile-filter-apply').click();
     await expect(page.getByTestId('mobile-filters-button')).toHaveAccessibleName(
       'Filtres actifs : 1'
     );
@@ -1072,7 +1082,9 @@ test('expanded Search restores field cues, applied count and ordinary list headi
   const input = page.getByTestId('recipe-search-input');
   await expect(input).toHaveAttribute('placeholder', "Try 'Chicken' or 'Quick'…");
   await expect(input.locator('..').locator('.lucide-search')).toBeVisible();
-  await page.getByTestId('browse-filter-goto').click();
+  await page.getByTestId('mobile-filters-button').click();
+  await page.getByTestId('mobile-filter-goto').click();
+  await page.getByTestId('mobile-filter-apply').click();
   await expect(page.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
   await input.fill('lasagna');
   await input.press('Enter');
@@ -1097,8 +1109,9 @@ test('short-screen Recipes toolbar and content stay above app navigation', async
       navTop: nav.top,
       targets: [
         'recipes-search-disclosure',
+        'recipes-sort-toggle',
         'mobile-filters-button',
-        'browse-filter-goto',
+        'recipes-add-capture',
         'browse-view-stack',
         'browse-view-list',
         'recycle-bin-entry',
@@ -1113,11 +1126,15 @@ test('short-screen Recipes toolbar and content stay above app navigation', async
   });
   expect(geometry.noOverflow).toBe(true);
   expect(geometry.contentBottom).toBeLessThanOrEqual(geometry.navTop);
-  const firstTop = geometry.targets[0]!.top;
-  for (const target of geometry.targets) {
+  const row1Top = geometry.targets[0]!.top;
+  const row2Top = geometry.targets[3]!.top;
+  for (const [index, target] of geometry.targets.entries()) {
     expect(target.width, target.id).toBeGreaterThanOrEqual(48);
     expect(target.height, target.id).toBeGreaterThanOrEqual(48);
-    expect(Math.abs(target.top - firstTop), `${target.id} single-row top`).toBeLessThanOrEqual(2);
+    const expectedTop = index < 3 ? row1Top : row2Top;
+    expect(Math.abs(target.top - expectedTop), `${target.id} cluster-row top`).toBeLessThanOrEqual(
+      2
+    );
   }
 });
 
@@ -1175,7 +1192,9 @@ for (const locale of ['en', 'fr'] as const) {
             viewportWidth: innerWidth,
             targets: [
               'recipes-search-disclosure',
-              'browse-filter-goto',
+              'recipes-sort-toggle',
+              'mobile-filters-button',
+              'recipes-add-capture',
               'browse-view-stack',
               'browse-view-list',
               'recycle-bin-entry',
@@ -1226,9 +1245,9 @@ test('keyboard disclosure and sheets return focus to their connected Recipes tri
   const search = page.getByTestId('recipes-search-disclosure');
   await search.focus();
   await search.press('Tab');
-  await expect(page.getByTestId('mobile-filters-button')).toBeFocused();
+  await expect(page.getByTestId('recipes-sort-toggle')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByTestId('browse-filter-goto')).toBeFocused();
+  await expect(page.getByTestId('mobile-filters-button')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(search).toBeFocused();
@@ -1306,7 +1325,10 @@ test('stack keeps card-owned detail and tight backing peeks without an added act
     }),
   ];
   await page.route(
-    (url) => url.pathname === '/api/recipes' && url.searchParams.get('order') === 'explore',
+    (url) =>
+      url.pathname === '/api/recipes' &&
+      (url.searchParams.get('order') === 'alphabetical' ||
+        url.searchParams.get('order') === 'explore'),
     async (route) => {
       await route.fulfill({
         status: 200,
@@ -1402,7 +1424,10 @@ test('the next real card remains visible during successive drags, including a mi
     builders.recipe({ id: MOCK_IDS.RECIPE_STIR_FRY, name: 'Third recipe without a hero' }),
   ];
   await page.route(
-    (url) => url.pathname === '/api/recipes' && url.searchParams.get('order') === 'explore',
+    (url) =>
+      url.pathname === '/api/recipes' &&
+      (url.searchParams.get('order') === 'alphabetical' ||
+        url.searchParams.get('order') === 'explore'),
     async (route) =>
       route.fulfill({
         status: 200,
@@ -1591,11 +1616,11 @@ test('stack photo and time remain readable on short and enlarged screens', async
         };
       });
     expect(titleGeometry.contained, JSON.stringify({ scenario, titleGeometry })).toBe(true);
-    const gotoButton = page.getByTestId('browse-filter-goto');
-    await gotoButton.scrollIntoViewIfNeeded();
-    const gotoBox = await gotoButton.boundingBox();
+    const addButton = page.getByTestId('recipes-add-capture');
+    await addButton.scrollIntoViewIfNeeded();
+    const addBox = await addButton.boundingBox();
     const dockBox = await page.getByTestId('app-bottom-navigation').boundingBox();
-    expect(gotoBox!.y + gotoBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
+    expect(addBox!.y + addBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
@@ -1693,11 +1718,11 @@ test('rendered toolbar and empty recovery text meet measured composite contrast'
       return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
     };
     return {
-      toolbarScope: ratio('browse-filter-goto'),
+      toolbarScope: ratio('recipes-sort-toggle'),
       emptyClear: ratio('search-empty-clear-search'),
       rawScope: [
-        getComputedStyle(document.querySelector('[data-testid="browse-filter-goto"]')!).color,
-        getComputedStyle(document.querySelector('[data-testid="browse-filter-goto"]')!)
+        getComputedStyle(document.querySelector('[data-testid="recipes-sort-toggle"]')!).color,
+        getComputedStyle(document.querySelector('[data-testid="recipes-sort-toggle"]')!)
           .backgroundColor,
       ],
       rawClear: [
@@ -1781,8 +1806,8 @@ for (const mode of ['stack', 'list'] as const) {
         }),
       });
     });
-    await page.route('**/api/recipes?**order=explore**', async (route) => {
-      calls.push('explore');
+    await page.route('**/api/recipes?**order=alphabetical**', async (route) => {
+      calls.push('alphabetical');
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -1797,7 +1822,7 @@ for (const mode of ['stack', 'list'] as const) {
     await expect(
       page.getByTestId(mode === 'stack' ? 'stack-card-front' : 'browse-list-recipe-card')
     ).toBeVisible();
-    expect(calls.filter((call) => call === 'explore')).toHaveLength(1);
+    expect(calls.filter((call) => call === 'alphabetical')).toHaveLength(1);
     expect(calls[0]).toBe('summary');
     expect(searchCalls).toBe(0);
     await expect(page.getByTestId('recipe-search-input')).toHaveCount(0);
@@ -2585,28 +2610,39 @@ for (const locale of ['en', 'fr'] as const) {
       await expect(searchBtn).toHaveAttribute('aria-expanded', 'false');
       await expect(filtersBtn).toBeVisible();
 
-      // Verify single-row 320px fit with no horizontal overflow
+      // Verify 320px 2-row grouped cluster fit with no horizontal overflow
       const headerFit = await page.evaluate(() => {
-        const ids = [
+        const row1Ids = [
           'recipes-search-disclosure',
+          'recipes-sort-toggle',
           'mobile-filters-button',
-          'browse-filter-goto',
+        ];
+        const row2Ids = [
+          'recipes-add-capture',
           'browse-view-stack',
           'browse-view-list',
           'recycle-bin-entry',
         ];
-        const boxes = ids.map((id) => ({
-          id,
-          rect: document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect(),
-        }));
-        const firstTop = boxes[0]!.rect.top;
+        const row1 = row1Ids.map((id) =>
+          document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
+        );
+        const row2 = row2Ids.map((id) =>
+          document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
+        );
+        const all = [...row1, ...row2];
         return {
           noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
-          sameRow: boxes.every((b) => Math.abs(b.rect.top - firstTop) <= 2),
-          minTargets: boxes.every((b) => b.rect.width >= 48 && b.rect.height >= 48),
+          row1Aligned: row1.every((r) => Math.abs(r.top - row1[0]!.top) <= 2),
+          row2Aligned: row2.every((r) => Math.abs(r.top - row2[0]!.top) <= 2),
+          minTargets: all.every((r) => r.width >= 48 && r.height >= 48),
         };
       });
-      expect(headerFit).toEqual({ noOverflow: true, sameRow: true, minTargets: true });
+      expect(headerFit).toEqual({
+        noOverflow: true,
+        row1Aligned: true,
+        row2Aligned: true,
+        minTargets: true,
+      });
 
       // 1-tap header Filters opens sheet without expanding Search
       await filtersBtn.click();
@@ -2650,3 +2686,60 @@ for (const locale of ['en', 'fr'] as const) {
     });
   });
 }
+
+test('Recipes header + Add return loop, Sort persistence, and AA/AAA visual a11y', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareNavigationMember(page);
+  const ordersRequested: Array<string | null> = [];
+  page.on('request', (req) => {
+    if (req.method() === 'GET' && new URL(req.url()).pathname.endsWith('/api/recipes')) {
+      ordersRequested.push(new URL(req.url()).searchParams.get('order'));
+    }
+  });
+
+  await page.goto('/recipes');
+  const sortToggle = page.getByTestId('recipes-sort-toggle');
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('browse-filter-goto')).toHaveCount(0);
+  await expect.poll(() => ordersRequested).toContain('alphabetical');
+
+  await assertCookbookVisualA11y(page, {
+    rootSelector: '[data-testid="recipes-add-capture"]',
+    contrastLevel: 'aa',
+  });
+  await assertCookbookVisualA11y(page, {
+    rootSelector: '[data-testid="recipes-sort-toggle"]',
+    contrastLevel: 'aa',
+  });
+
+  // Toggle Smart Sort and verify persistence across reload
+  await sortToggle.click();
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => ordersRequested).toContain('explore');
+  await page.reload();
+  await expect(page.getByTestId('recipes-sort-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+  // High Contrast AAA check on active Smart Sort and + Add
+  await page.evaluate(() => {
+    document.documentElement.dataset.contrast = 'high';
+  });
+  await assertCookbookVisualA11y(page, {
+    rootSelector: '[data-testid="recipes-add-capture"]',
+    contrastLevel: 'aaa',
+  });
+  await assertCookbookVisualA11y(page, {
+    rootSelector: '[data-testid="recipes-sort-toggle"]',
+    contrastLevel: 'aaa',
+  });
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.contrast;
+  });
+
+  // + Add opens Capture with returnTo=/recipes and Cancel returns to /recipes
+  await page.getByTestId('recipes-add-capture').click();
+  await expect(page).toHaveURL(/\/capture\?returnTo=%2Frecipes|\/capture\?returnTo=\/recipes/);
+  await page.getByTestId('capture-cancel-btn').click();
+  await expect(page).toHaveURL(/\/recipes$/);
+});

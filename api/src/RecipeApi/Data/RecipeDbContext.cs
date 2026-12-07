@@ -115,6 +115,8 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
             entity.HasKey(e => e.Id);
             entity.Property(e => e.BrowseViewMode)
                   .HasDefaultValue("list");
+            entity.Property(e => e.BrowseSortMode)
+                  .HasDefaultValue("alphabetical");
             entity.Property(e => e.CookingViewMode);
             entity.Property(e => e.ContrastMode)
                   .HasColumnName("contrast_mode");
@@ -127,6 +129,9 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
                 t.HasCheckConstraint(
                     "CK_family_members_browse_view_mode",
                     "browse_view_mode IN ('stack', 'list')");
+                t.HasCheckConstraint(
+                    "CK_family_members_browse_sort_mode",
+                    "browse_sort_mode IN ('alphabetical', 'smart')");
                 t.HasCheckConstraint(
                     "CK_family_members_cooking_view_mode",
                     "cooking_view_mode IS NULL OR cooking_view_mode IN ('step-by-step', 'all-steps')");

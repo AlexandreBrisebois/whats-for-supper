@@ -402,9 +402,20 @@ export async function registerRecipeRoutes(
           }),
         });
       } else if (route.request().method() === 'GET') {
+        const normalizedOrder = order?.trim().toLowerCase() ?? null;
+        if (
+          normalizedOrder !== null &&
+          normalizedOrder !== 'explore' &&
+          normalizedOrder !== 'alphabetical'
+        ) {
+          return ctx.fulfill(route, {
+            status: 400,
+            json: { error: 'Invalid order parameter. Allowed values: alphabetical, explore' },
+          });
+        }
         const suppliedGeneration = url.searchParams.get('historyGeneration');
         if (
-          order === 'explore' &&
+          normalizedOrder === 'explore' &&
           ((requestedPage > 1 && !suppliedGeneration) ||
             (suppliedGeneration && suppliedGeneration !== `mock-history-${ctx.historyGeneration}`))
         )
@@ -416,9 +427,16 @@ export async function registerRecipeRoutes(
             },
           });
         const isDiscoverableOnly = url.searchParams.get('discoverableOnly') === 'true';
+        const sortAlphabetical = <T extends { id?: string | null; name?: string | null }>(
+          items: T[]
+        ) =>
+          [...items].sort((a, b) => {
+            const cmp = (a.name ?? '').toLowerCase().localeCompare((b.name ?? '').toLowerCase());
+            return cmp !== 0 ? cmp : (a.id ?? '').localeCompare(b.id ?? '');
+          });
         if (url.searchParams.get('gotoOnly') === 'true') {
           const membership = new Set(ctx.gotoItems.map((item) => item.recipeId));
-          const eligible = ctx.browseRecipes
+          const eligibleRaw = ctx.browseRecipes
             .map((recipe) => ({ ...recipe, ...ctx.recipeUpdates.get(recipe.id!) }))
             .filter(
               (recipe) =>
@@ -434,34 +452,39 @@ export async function registerRecipeRoutes(
                   recipe.sourceUrl?.toLowerCase() ===
                     url.searchParams.get('url')!.trim().toLowerCase())
             );
+          const eligible =
+            normalizedOrder === 'alphabetical' ? sortAlphabetical(eligibleRaw) : eligibleRaw;
           const limit = Math.max(1, Math.min(100, Number(url.searchParams.get('limit') ?? 20)));
           return ctx.fulfill(route, {
             json: {
               updatedAt: FIXED_E2E_TIMESTAMP,
               historyGeneration:
-                order === 'explore' ? `mock-history-${ctx.historyGeneration}` : undefined,
+                normalizedOrder === 'explore' ? `mock-history-${ctx.historyGeneration}` : undefined,
               recipes: eligible.slice((requestedPage - 1) * limit, requestedPage * limit),
               pagination: { page: requestedPage, limit, total: eligible.length },
             },
           });
         }
+        const isBrowseOrder = normalizedOrder === 'explore' || normalizedOrder === 'alphabetical';
+        const fallbackRecipes = isBrowseOrder
+          ? [
+              builders.recipe({
+                id: isDiscoverableOnly ? MOCK_IDS.RECIPE_GOTO_STUB : MOCK_IDS.RECIPE_LASAGNA,
+                name: isDiscoverableOnly ? 'Discoverable Recipe' : 'Mock Recipe',
+              }),
+            ]
+          : [];
+        const orderedRecipes =
+          normalizedOrder === 'alphabetical' ? sortAlphabetical(fallbackRecipes) : fallbackRecipes;
         await ctx.fulfill(route, {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
-            recipes:
-              order === 'explore'
-                ? [
-                    builders.recipe({
-                      id: isDiscoverableOnly ? MOCK_IDS.RECIPE_GOTO_STUB : MOCK_IDS.RECIPE_LASAGNA,
-                      name: isDiscoverableOnly ? 'Discoverable Recipe' : 'Mock Recipe',
-                    }),
-                  ]
-                : [],
+            recipes: orderedRecipes,
             updatedAt: new Date().toISOString(),
-            pagination: { page: 1, limit: 20, total: order === 'explore' ? 1 : 0 },
+            pagination: { page: 1, limit: 20, total: orderedRecipes.length },
             historyGeneration:
-              order === 'explore' ? `mock-history-${ctx.historyGeneration}` : undefined,
+              normalizedOrder === 'explore' ? `mock-history-${ctx.historyGeneration}` : undefined,
           }),
         });
       } else await route.fallback();

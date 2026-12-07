@@ -56,9 +56,10 @@ public sealed class RecipeQueryService(
 
         var total = await query.CountAsync();
 
+        var normalizedOrder = order?.Trim().ToLowerInvariant();
         HistoricalInterestSnapshot? history = null;
-        await using var rankingBoundary = order == "explore" ? await VotingBoundary.BeginAsync(db) : null;
-        if (order == "explore")
+        await using var rankingBoundary = normalizedOrder == "explore" ? await VotingBoundary.BeginAsync(db) : null;
+        if (normalizedOrder == "explore")
         {
             history = await historicalInterest.CaptureAsync();
             if ((page > 1 && historyGeneration is null) ||
@@ -68,6 +69,11 @@ public sealed class RecipeQueryService(
                          .ThenBy(r => r.LastCookedDate)
                          .ThenByDescending(history.OrderKey<Recipe>())
                          .ThenByDescending(r => r.CreatedAt)
+                         .ThenBy(r => r.Id);
+        }
+        else if (normalizedOrder == "alphabetical")
+        {
+            query = query.OrderBy(r => (r.Name ?? string.Empty).ToLower())
                          .ThenBy(r => r.Id);
         }
         else

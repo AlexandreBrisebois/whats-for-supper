@@ -19,9 +19,11 @@
           required: false
           schema:
             type: string
-            enum: [explore]
+            enum: [alphabetical, explore]
           description: |
-            Sort order for recipes. When "explore" is specified, recipes are ordered by
+            Sort order for recipes. When "alphabetical" is specified, recipes are ordered
+            case-insensitively by recipe name ascending with a stable identity tie-breaker.
+            When "explore" is specified, recipes are ordered by
             lastCookedDate ASC NULLS FIRST, then recent unselected household interest, creation time and stable identity.
             When absent, default ordering (newest-created first) is applied.
             Returns HTTP 400 for unrecognised values.

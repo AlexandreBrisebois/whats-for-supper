@@ -13,6 +13,9 @@ public class FamilyMemberDto
     [JsonPropertyName("browseViewMode")]
     public required string BrowseViewMode { get; set; }
 
+    [JsonPropertyName("browseSortMode")]
+    public string BrowseSortMode { get; set; } = "alphabetical";
+
     [JsonPropertyName("preferredLanguage")]
     public string? PreferredLanguage { get; set; }
 

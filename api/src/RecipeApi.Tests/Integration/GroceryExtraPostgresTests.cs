@@ -2,7 +2,6 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Npgsql;
 using RecipeApi.Data;
@@ -139,10 +138,10 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
         var publisher = new Mock<IScheduleEventPublisher>().Object;
         var extras = Service(db);
         var rollover = new GroceryExtraRolloverService(db, clock, calendar, publisher);
-        var recompute = new GroceryRecomputeService(db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance,
+        var recompute = TestGroceryRecomputeService.Create(db, new AisleMapper(),
             clock, calendar, RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher);
-        var schedule = new ScheduleService(db, NullLogger<ScheduleService>.Instance, publisher, recompute, clock,
-            calendar, TestHistoricalInterest.Create(db, clock, calendar), new SupperProjectionInvalidation(db,clock,calendar), new ScheduleReadService(db, clock, calendar, extras, rollover, null));
+        var schedule = TestScheduleService.Create(db, publisher, recompute, clock,
+            calendar, TestHistoricalInterest.Create(db, clock, calendar), new SupperProjectionInvalidation(db, clock, calendar), new ScheduleReadService(db, clock, calendar, extras, rollover, null));
 
         var first = await schedule.GetScheduleAsync(0);
         var second = await schedule.GetScheduleAsync(0);

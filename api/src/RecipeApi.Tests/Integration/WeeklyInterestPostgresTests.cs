@@ -73,7 +73,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
 
     private RecipeDbContext Context() => new(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connection).Options);
     private ScheduleService Schedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
-        new(context, NullLogger<ScheduleService>.Instance, publisher ?? Mock.Of<IScheduleEventPublisher>(), null!, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar), new SupperProjectionInvalidation(context, clock, calendar), new ScheduleReadService(context, clock, calendar, null, null, null));
+        RecipeApi.Tests.Infrastructure.TestScheduleService.Create(context, publisher ?? Mock.Of<IScheduleEventPublisher>(), null!, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar), new SupperProjectionInvalidation(context, clock, calendar), new ScheduleReadService(context, clock, calendar, null, null, null));
     private ScheduleVotingService VotingSchedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
         new(context, publisher ?? Mock.Of<IScheduleEventPublisher>(), clock, calendar, new ScheduleReadService(context, clock, calendar, null, null, null));
     private DiscoveryService Voting(RecipeDbContext context) => new(context, Mock.Of<IScheduleEventPublisher>(), clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar));
@@ -216,7 +216,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
         await db.SaveChangesAsync();
         Assert.Equal(old.Id, (await Voting(db).GetRecipesForDiscoveryAsync(member, "Supper"))[0].Id);
         var history = new HistoricalInterestService(db, clock, calendar, new(new ConfigurationBuilder().Build()));
-        var search = new RecipeSearchService(clock, history, db, new LoggingSearchTelemetry(NullLogger<LoggingSearchTelemetry>.Instance), new RecipeSearchContinuationStore(clock), new GoToService(clock, db, NullLogger<GoToService>.Instance), calendar);
+        var search = RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(clock, history, db, calendar);
         var browse = await search.SearchAsync(new RecipeSearchRequestDto { Query = "", Limit = 1 });
         Assert.Null(browse.TopPick);
         Assert.Equal(old.Id, Assert.Single(browse.Results).Id);
@@ -277,7 +277,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
             for (var i = 0; i < rows.Length; i++)
                 db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(rows[i].Id), Date = cutoff.AddDays(i - 1), Status = CalendarEventStatus.Planned });
             await db.SaveChangesAsync();
-            var schedule = new ScheduleService(db, NullLogger<ScheduleService>.Instance, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), new SupperProjectionInvalidation(db,calendarClock,localCalendar), new ScheduleReadService(db, calendarClock, localCalendar, null, null, null));
+            var schedule = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(db, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), new SupperProjectionInvalidation(db, calendarClock, localCalendar), new ScheduleReadService(db, calendarClock, localCalendar, null, null, null));
             await schedule.FinalizeOverdueMealsAsync();
             for (var i = 0; i < rows.Length; i++)
             {

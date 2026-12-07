@@ -1,13 +1,17 @@
     # --- Bootstrap ---
     FamilyMemberDto:
       type: object
-      required: [id, name, browseViewMode, cookingViewMode, createdAt, updatedAt]
+      required: [id, name, browseViewMode, browseSortMode, cookingViewMode, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         browseViewMode:
           type: string
           enum: [stack, list]
+        browseSortMode:
+          type: string
+          enum: [alphabetical, smart]
+          default: alphabetical
         cookingViewMode:
           type: [string, 'null']
           enum: [step-by-step, all-steps]

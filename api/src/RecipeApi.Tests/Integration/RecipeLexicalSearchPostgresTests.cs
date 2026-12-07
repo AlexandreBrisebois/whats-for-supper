@@ -220,7 +220,15 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
         var recipe = await SeedReadyDocumentAsync("Chicken soup", "[\"chicken\"]");
         var clock = new SystemClock();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
-        var service = new RecipeSearchService(clock, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), _db, new LoggingSearchTelemetry(Microsoft.Extensions.Logging.Abstractions.NullLogger<LoggingSearchTelemetry>.Instance), new RecipeSearchContinuationStore(clock), new GoToService(clock, _db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance), calendar, new FailingEmbeddingProvider(), lexicalRepository: new RecipeLexicalSearchRepository(_db, clock), semanticRepository: new RecipeSemanticSearchRepository(_db, clock), rolloutOptions: SearchOptions());
+        var service = RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(
+            clock,
+            RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar),
+            _db,
+            calendar,
+            embeddingProvider: new FailingEmbeddingProvider(),
+            lexicalRepository: new RecipeLexicalSearchRepository(_db, clock),
+            semanticRepository: new RecipeSemanticSearchRepository(_db, clock),
+            rolloutOptions: SearchOptions());
 
         var response = await service.SearchAsync(new RecipeSearchRequestDto { Query = "chicken" });
 
@@ -464,7 +472,15 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
     {
         var clock = new SystemClock();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
-        return new RecipeSearchService(clock, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), _db, new LoggingSearchTelemetry(Microsoft.Extensions.Logging.Abstractions.NullLogger<LoggingSearchTelemetry>.Instance), new RecipeSearchContinuationStore(clock), new GoToService(clock, _db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance), calendar, provider, lexicalRepository: new RecipeLexicalSearchRepository(_db, clock), semanticRepository: new RecipeSemanticSearchRepository(_db, clock), rolloutOptions: SearchOptions(candidateLimit, semanticEnabled));
+        return RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(
+            clock,
+            RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar),
+            _db,
+            calendar,
+            embeddingProvider: provider,
+            lexicalRepository: new RecipeLexicalSearchRepository(_db, clock),
+            semanticRepository: new RecipeSemanticSearchRepository(_db, clock),
+            rolloutOptions: SearchOptions(candidateLimit, semanticEnabled));
     }
 
     private static RecipeSearchRolloutOptions SearchOptions(int candidateLimit = 50, bool semanticEnabled = true) => new()

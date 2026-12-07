@@ -31,7 +31,7 @@ public static class RecipeServiceCollectionExtensions
         services.AddScoped<IValidationService, ValidationService>();
         services.AddSingleton<IRecipeImageOptimizer, RecipeImageOptimizer>();
         services.AddScoped<ImageService>();
-        services.AddScoped<ManagementService>();
+        services.AddManagementServices();
         services.Configure<VegetarianClassificationOptions>(configuration.GetSection("VegetarianClassification"));
         services.AddSingleton<VegetarianClassificationPolicy>();
         return services;

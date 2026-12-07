@@ -69,7 +69,15 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
     {
         var clock = new SystemClock();
         var calendar = new DeploymentCalendar(new ConfigurationBuilder().Build());
-        var service = new RecipeSearchService(clock, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), _db, new LoggingSearchTelemetry(Microsoft.Extensions.Logging.Abstractions.NullLogger<LoggingSearchTelemetry>.Instance), new RecipeSearchContinuationStore(clock), new GoToService(clock, _db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance), calendar, new FixtureEmbeddingProvider(), lexicalRepository: new RecipeLexicalSearchRepository(_db, clock), semanticRepository: new RecipeSemanticSearchRepository(_db, clock), rolloutOptions: new RecipeSearchRolloutOptions
+        var service = RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(
+            clock,
+            RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar),
+            _db,
+            calendar,
+            embeddingProvider: new FixtureEmbeddingProvider(),
+            lexicalRepository: new RecipeLexicalSearchRepository(_db, clock),
+            semanticRepository: new RecipeSemanticSearchRepository(_db, clock),
+            rolloutOptions: new RecipeSearchRolloutOptions
             {
                 Semantic = new RecipeSemanticSearchOptions
                 {

@@ -188,6 +188,59 @@ public class RecipeControllerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetRecipes_WithInvalidOrder_Mentions_Alphabetical_And_Explore()
+    {
+        var response = await _client.GetAsync("/api/recipes?order=invalid");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        var data = root.TryGetProperty("data", out var d) ? d : root;
+        var error = data.GetProperty("error").GetString();
+        Assert.Contains("alphabetical", error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("explore", error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GetRecipes_WithOrderAlphabetical_OrdersCaseInsensitivelyAcrossPagesWithoutHistoryGeneration()
+    {
+        var lowId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        var highId = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff");
+        var now = DateTimeOffset.UtcNow;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            db.Recipes.AddRange(
+                new RecipeApi.Models.Recipe { Id = Guid.NewGuid(), Name = "Zucchini Bread", IsReady = true, CreatedAt = now.AddMinutes(3), UpdatedAt = now },
+                new RecipeApi.Models.Recipe { Id = Guid.NewGuid(), Name = "apple Crisp", IsReady = true, CreatedAt = now.AddMinutes(1), UpdatedAt = now },
+                new RecipeApi.Models.Recipe { Id = highId, Name = "Berry Tart", IsReady = true, CreatedAt = now.AddMinutes(2), UpdatedAt = now },
+                new RecipeApi.Models.Recipe { Id = lowId, Name = "berry tart", IsReady = true, CreatedAt = now.AddMinutes(4), UpdatedAt = now }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        var page1Resp = await _client.GetAsync("/api/recipes?order=alphabetical&page=1&limit=2");
+        Assert.Equal(HttpStatusCode.OK, page1Resp.StatusCode);
+        using var page1Doc = JsonDocument.Parse(await page1Resp.Content.ReadAsStringAsync());
+        var page1Items = page1Doc.RootElement.GetProperty("recipes").EnumerateArray().ToList();
+        Assert.Equal(2, page1Items.Count);
+        Assert.Equal("apple Crisp", page1Items[0].GetProperty("name").GetString());
+        Assert.Equal(lowId, page1Items[1].GetProperty("id").GetGuid());
+        Assert.True(!page1Doc.RootElement.TryGetProperty("historyGeneration", out var hg1) || hg1.ValueKind == JsonValueKind.Null);
+
+        var page2Resp = await _client.GetAsync("/api/recipes?order=alphabetical&page=2&limit=2");
+        Assert.Equal(HttpStatusCode.OK, page2Resp.StatusCode);
+        using var page2Doc = JsonDocument.Parse(await page2Resp.Content.ReadAsStringAsync());
+        var page2Items = page2Doc.RootElement.GetProperty("recipes").EnumerateArray().ToList();
+        Assert.Equal(2, page2Items.Count);
+        Assert.Equal(highId, page2Items[0].GetProperty("id").GetGuid());
+        Assert.Equal("Zucchini Bread", page2Items[1].GetProperty("name").GetString());
+    }
+
+    [Fact]
     public async Task GetRecipes_WithOrderExplore_NeverCookedRecipes_AppearFirst()
     {
         // Arrange: seed one recipe with a lastCookedDate and one without

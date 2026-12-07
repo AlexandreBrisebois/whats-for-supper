@@ -2,7 +2,6 @@ using System.Text.Json;
 using FsCheck.Fluent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Dto;
@@ -38,9 +37,8 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         _factory = await TestWebApplicationFactory.CreateAsync();
         _scope = _factory.Services.CreateScope();
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var logger = _scope.ServiceProvider.GetRequiredService<ILogger<GroceryRecomputeService>>();
         var aisleMapper = new AisleMapper();
-        _service = new GroceryRecomputeService(_db, aisleMapper, logger, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>());
+        _service = TestGroceryRecomputeService.Create(_db, aisleMapper, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>());
     }
 
     public async Task DisposeAsync()
@@ -706,7 +704,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     {
         var monday = new DateOnly(2025, 3, 3);
         var publisher = new Mock<IScheduleEventPublisher>();
-        var service = new GroceryRecomputeService(_db, new AisleMapper(), _scope.ServiceProvider.GetRequiredService<ILogger<GroceryRecomputeService>>(), new FixedClock(new DateTimeOffset(2025, 3, 4, 12, 0, 0, TimeSpan.Zero)), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), publisher.Object);
+        var service = TestGroceryRecomputeService.Create(_db, new AisleMapper(), new FixedClock(new DateTimeOffset(2025, 3, 4, 12, 0, 0, TimeSpan.Zero)), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), publisher.Object);
         var predecessorLines = new List<GroceryLineItemDto>
         {
             new("huile d'olive", "huile d'olive", "Pantry", 1, "ml", []),

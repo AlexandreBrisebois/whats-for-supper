@@ -29,7 +29,6 @@ LEGACY_OPTIONAL_SERVICE_CTORS: dict[str, int] = {
     "FamilyService": 2,
     "GroceryExtraRolloverService": 1,
     "GroceryExtraService": 1,
-    "GroceryRecomputeService": 2,
     "HostingSharedContext": 1,
     "PdfConversionProcessor": 2,
     "RecipeImportReportService": 1,
@@ -37,13 +36,11 @@ LEGACY_OPTIONAL_SERVICE_CTORS: dict[str, int] = {
     "RecipeLifecycleService": 1,
     "RecipeMutationService": 2,
     "RecipePurgeService": 3,
-    "RecipeSearchService": 3,
     "RecipeSemanticSearchRepository": 1,
     "RecipeService": 4,
     "RecipeShareBundleService": 2,
     "RecoverySnapshotService": 1,
     "SearchIndexWorkflow": 4,
-    "StructuredRecipeContentStore": 1,
     "WebAcquisitionAgent": 2,
 }
 

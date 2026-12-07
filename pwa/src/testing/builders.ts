@@ -203,6 +203,7 @@ export const builders = {
     id: MOCK_IDS.MEMBER_ALEX,
     name: 'Alex',
     browseViewMode: 'stack',
+    browseSortMode: 'alphabetical',
     cookingViewMode: null,
     preferredLanguage: 'en' as any,
     contrastMode: null,

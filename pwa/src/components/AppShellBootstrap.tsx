@@ -55,6 +55,7 @@ function normalizeFamilyMembers(members: FamilyMemberDto[] | null | undefined): 
     id: m.id ? String(m.id) : '',
     name: m.name ?? '',
     browseViewMode: m.browseViewMode === 'list' ? 'list' : 'stack',
+    browseSortMode: m.browseSortMode === 'smart' ? 'smart' : 'alphabetical',
     cookingViewMode:
       m.cookingViewMode === 'step-by-step' || m.cookingViewMode === 'all-steps'
         ? m.cookingViewMode

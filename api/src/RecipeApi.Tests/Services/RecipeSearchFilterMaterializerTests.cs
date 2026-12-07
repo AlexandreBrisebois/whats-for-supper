@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
@@ -103,8 +102,9 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
             Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = recipe.Id, Role = "main", Position = 0 }]
         });
         await _db.SaveChangesAsync();
-        var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(_db));
-        var schedule = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, new Mock<IScheduleEventPublisher>().Object, grocery, _clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), new SupperProjectionInvalidation(_db,_clock,new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), new ScheduleReadService(_db, _clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), null, null, null));
+        var grocery = RecipeApi.Tests.Infrastructure.TestGroceryRecomputeService.Create(_db, new AisleMapper(), new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(_db));
+        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        var schedule = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(_db, new Mock<IScheduleEventPublisher>().Object, grocery, _clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _clock, calendar), new SupperProjectionInvalidation(_db, _clock, calendar), new ScheduleReadService(_db, _clock, calendar, null, null, null));
         var backfill = new RecipeSearchFilterBackfillService(schedule, new RecipeSearchFilterMaterializer(_db, _clock));
 
         await backfill.InitializeAsync(CancellationToken.None);

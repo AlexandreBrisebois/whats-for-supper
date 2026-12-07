@@ -87,7 +87,7 @@ The planner saves you from the Sunday-night panic of figuring out five dinners f
 
 ## We're hosting
 
-Planning a dinner with company? Choose an upcoming day in the **Planner**, tap **Other plans → We're hosting**, and turn that evening into a shared menu vote with your guests and household. Hosting dishes stay completely separate from your regular weekly Discovery voting round and family history counts.
+Planning a dinner with company? Choose an upcoming day in the **Planner**, tap **+ Plan supper → We're hosting**, and turn that evening into a shared menu vote with your guests and household. Hosting dishes stay completely separate from your regular weekly Discovery voting round and family history counts.
 
 ### Creating an occasion and building the shortlist
 
