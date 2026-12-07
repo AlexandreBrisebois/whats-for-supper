@@ -589,6 +589,33 @@ describe('RecipeDetailSheet', () => {
     expect(onDeleted).not.toHaveBeenCalled();
   });
 
+  it('surfaces the 409 conflict message returned by the API when moving to Recycle Bin fails', async () => {
+    const serverMessage =
+      'This recipe is the headline dish for Friday Feast on Friday, May 15. Change or cancel it from Hosting before moving this recipe to the Recycle Bin.';
+    mockDeleteRecipe.mockRejectedValueOnce({
+      responseStatusCode: 409,
+      messageEscaped: serverMessage,
+      message: 'unexpected error',
+    });
+    const onClose = vi.fn();
+    const onDeleted = vi.fn();
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        plannerDayLabel={null}
+        onClose={onClose}
+        onDeleted={onDeleted}
+        onUseForDay={vi.fn()}
+        onFindSimilar={vi.fn()}
+      />
+    );
+    fireEvent.click(await screen.findByTestId('action-gear-menu'));
+    fireEvent.click(await screen.findByTestId('action-move-to-bin'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(serverMessage);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
   it('clears failed move feedback when another recipe opens', async () => {
     mockDeleteRecipe.mockRejectedValueOnce(new Error('offline'));
     const props = {
@@ -1264,6 +1291,23 @@ describe('RecipeDetailSheet', () => {
     expect(await screen.findByTestId('recipe-edit-cuisine-input')).toBeVisible();
     expect(screen.getByTestId('recipe-edit-meal-type-pill-supper')).toBeVisible();
     expect(screen.getByTestId('recipe-edit-meal-type-pill-lunch')).toBeVisible();
+    for (const mealType of [
+      'breakfast',
+      'brunch',
+      'snack',
+      'lunch',
+      'supper',
+      'sides',
+      'dessert',
+      'appetizer',
+      'beverage',
+      'celebration',
+      'holiday',
+      'tradition',
+      'party',
+    ]) {
+      expect(screen.getByTestId(`recipe-edit-meal-type-pill-${mealType}`)).toBeVisible();
+    }
   });
 
   it('disables save when no meal types are selected in edit mode', async () => {

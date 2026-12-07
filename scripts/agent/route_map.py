@@ -52,6 +52,19 @@ def collect_pwa_routes(root: Path) -> list[list[str]]:
     return [row for _, row in entries]
 
 
+def _companion_ts_text(path: Path, *, strip_store_suffix: bool = False) -> str:
+    parts = [path.read_text(encoding="utf-8")]
+    candidate_dirs = [path.parent / path.stem]
+    if strip_store_suffix and path.stem.endswith("Store"):
+        candidate_dirs.append(path.parent / path.stem.removesuffix("Store"))
+    for sub in candidate_dirs:
+        if sub.is_dir():
+            for child in sorted(sub.rglob("*.ts")):
+                if not child.name.endswith(".test.ts"):
+                    parts.append(child.read_text(encoding="utf-8"))
+    return "\n".join(parts)
+
+
 def collect_pwa_stores(root: Path) -> list[list[str]]:
     store_dir = root / "pwa/src/store"
     if not store_dir.is_dir():
@@ -61,8 +74,9 @@ def collect_pwa_stores(root: Path) -> list[list[str]]:
         if path.name.endswith(".test.ts") or path.name == "index.ts":
             continue
         text = path.read_text(encoding="utf-8")
+        companion_text = _companion_ts_text(path, strip_store_suffix=True)
         hooks = sorted(set(re.findall(r"export const (use\w+)", text)))
-        apis = sorted(set(re.findall(r"from ['\"]@/lib/api/([\w-]+)['\"]", text)) - {"generated"})
+        apis = sorted(set(re.findall(r"from ['\"]@/lib/api/([\w-]+)['\"]", companion_text)) - {"generated"})
         rows.append([
             f"`{path.name}`",
             ", ".join(f"`{h}`" for h in hooks) or "state helper",
@@ -79,7 +93,7 @@ def collect_api_wrappers(root: Path) -> list[list[str]]:
     for path in sorted(api_dir.glob("*.ts")):
         if path.name.endswith(".test.ts"):
             continue
-        text = path.read_text(encoding="utf-8")
+        text = _companion_ts_text(path)
         kiota = sorted(set(re.findall(r"apiClient\.api\.(\w+)", text)))
         if kiota:
             target = ", ".join(f"`api.{k}`" for k in kiota)

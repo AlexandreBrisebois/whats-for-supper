@@ -188,6 +188,48 @@ public sealed class CategorizeRecipeProcessorTests
         publisher.Verify(p => p.PublishAllSuggestionsInvalidatedAsync(), Times.Once);
     }
 
+    [Theory]
+    [InlineData("celebration", "Celebration")]
+    [InlineData("holiday", "Holiday")]
+    [InlineData("tradition", "Tradition")]
+    [InlineData("party", "Party")]
+    public async Task OccasionMealTypes_AreNormalizedAndPreserved(string llmMealType, string expectedMealType)
+    {
+        await using var db = TestDbContextFactory.Create();
+        var recipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Roast Turkey",
+            Description = "Festive centerpiece roast.",
+            Ingredients = """["turkey","herbs"]""",
+        };
+        db.Recipes.Add(recipe);
+        await db.SaveChangesAsync();
+
+        var chatClient = StubChatClient($$"""
+            {
+              "cuisineType": "Canadian",
+              "mealTypes": ["Supper", "{{llmMealType}}"],
+              "primaryMealType": "Supper",
+              "isVegetarian": false
+            }
+            """);
+
+        var processor = new CategorizeRecipeProcessor(
+            new SystemClock(),
+            db,
+            chatClient.Object,
+            NullLogger<CategorizeRecipeProcessor>.Instance);
+
+        await processor.ExecuteAsync(
+            new WorkflowTask { TaskId = Guid.NewGuid(), Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id }) },
+            CancellationToken.None);
+
+        var updated = await db.Recipes.FindAsync(recipe.Id);
+        Assert.NotNull(updated);
+        Assert.Equal(["Supper", expectedMealType], updated!.MealTypes!);
+    }
+
     private static Mock<IChatClient> StubChatClient(string jsonResponse)
     {
         var mock = new Mock<IChatClient>();

@@ -117,6 +117,7 @@ function shouldExpectBootstrapActiveGoto(
       return !today.occurrenceId;
     case 'meal':
     case 'notCooking':
+    case 'hosting':
       return false;
   }
 }

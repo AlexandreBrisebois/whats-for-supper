@@ -84,6 +84,64 @@ The planner saves you from the Sunday-night panic of figuring out five dinners f
 
 ---
 
+## We're hosting
+
+Planning a dinner with company? Choose an upcoming day in the **Planner**, tap **Other plans → We're hosting**, and turn that evening into a shared menu vote with your guests and household. Hosting dishes stay completely separate from your regular weekly Discovery voting round and family history counts.
+
+### Creating an occasion and building the shortlist
+
+1. Give the gathering an optional name (up to 80 characters; blank defaults to **We're hosting**).
+2. Review which household members are at the table and add any guests by name. You can record optional **Dietary restrictions** for anyone right away—your household members' previous notes prefill automatically.
+3. Tap **Save** to open the occasion Overview, then use **Add a dish** (or pick dishes from **Recipes**) to build your shortlist. Your day's serving portions automatically scale to match total headcount (**At the table** + later additions).
+
+### Bringing back past guests
+
+Hosting the same group again? Tap **Bring back past guests** in setup to search **Past hosting** (including previously cancelled occasions), open a past supper, and untick anyone who isn't coming this time. Saved dietary notes come back with them.
+
+### Dietary restrictions
+
+Guests and hosts can add or update optional **Dietary restrictions** (up to 200 characters) both while voting is open and after a menu is picked, up until the supper date passes. **Only the hosts see the Dietary restrictions list** on the Overview—guests never see other guests' dietary notes or votes. The app shows dietary notes directly for humans to read, and hosts check the shortlisted recipes themselves against those notes.
+
+### Sharing links
+
+Once your shortlist has **at least 2 dishes**, each **Invite** button in **At the table** unlocks. Sharing works the same way for both external guests and household family members: each person gets a personalized link (`/hosting/...`) with **Copy** and **Share**—no household passphrase or login required. Guests see only the shortlisted dishes and their own picks, keeping everyone else's votes private.
+
+### Pass the phone and plus-ones
+
+Already together at the table or passing a phone to a family member without their own link? On the guest invitation screen after finishing votes, tap **Pass the phone** to choose another unvoted guest from the list or **Add a plus-one** by name (with optional dietary restrictions). Plus-ones appear in the host's **At the table** summary tagged **+1 via \<Guest\>**. Each borrowed turn collects blind votes without exposing anyone else's choices or leaving the owner's browser session; tapping **← Back to \<Name\>** saves the guest's votes and returns to the link owner.
+
+### Picking the winner and the anonymous tally
+
+As votes come in, the Overview updates live with an **anonymous tally** (**Likes** and **Passes** counts per dish—no voter names shown). Household members included at the table can also vote right inside the app via **Vote to help pick the menu**.
+
+When you're ready, tap **Choose** on a dish and confirm **Set the menu** for the **Menu's in!** celebration:
+
+- Voting closes and guests opening their invite link see the **Menu's in!** reveal with the chosen headline dish, ingredients, and their editable dietary restrictions row.
+- Hosts can still plan extra sides or desserts for the same day in **Recipes** (guests still see only the headline dish) and add any late guests via **Add a late guest**—portions continue updating automatically.
+- Need to swap the main dish after choosing? Use **Change dish** on the hosting Overview or Planner options (or **Cook something else** on Home's **Change plan**) to replace just the headline while keeping your guests and side dishes intact.
+
+### Finding a new date (and how other meals move around hosting days)
+
+Hosting dates are **anchored** on your schedule:
+- Quick moves for ordinary meals—**Move to tomorrow**, **Save for next week**, and dragging other recipes—automatically **jump over hosting days and non-cooking days** without shifting or overwriting your gathering. Other meals cannot be dropped onto a hosting day.
+- To move the hosting evening itself (either open or chosen), tap **Find a new date** from the hosting Overview, Planner options, Home's **Change plan**, or simply drag the hosting card onto another date.
+- Pick any non-past date on the calendar (or weekly list on compact screens). If that date already holds another supper, choose right in the sheet whether to move that supper to tomorrow, save it for next week, or clear it—both changes commit together, portions follow the occasion's new date, and guests whose links were already shared or opened see a **Date changed** badge next to the new date.
+
+### Cancelling a hosting occasion
+
+Tap **Cancel hosting** from the Overview or Planner options:
+- While voting is still open, cancelling returns the day cleanly while keeping your household recipes and weekly votes safe.
+- After a menu is picked, choose **Cancel hosting, keep dish** to leave the chosen meal on your planner as an ordinary household supper (with portions returning to your usual household size), or **Cancel & clear day** to empty the date.
+- Guests opening an invite link after cancellation or after the supper date passes see a clear explanation that plans changed or the invitation ended.
+
+### Remote guest links and HTTPS reachability
+
+Guest invite links (`/hosting/...`) work across the internet only when your app is hosted at an **HTTPS-reachable public domain or tunnel URL** (such as a reverse proxy or Cloudflare/Tailscale Funnel public HTTPS hostname) matching your configured public origin. If your household only runs the app on a private `http://localhost` or LAN-only IP address:
+- Remote guests outside your home network will not be able to reach the invite link, and messaging apps or browsers may block link previews or clipboard features.
+- In local/LAN-only setups, you can still use **Vote to help pick the menu** in the app or share one device with **Pass the phone**, which works without external HTTPS.
+
+---
+
 ## Discovering New Recipes
 
 Swipe through recipe cards like a family vote. Heart the ones you love, pass on the rest.

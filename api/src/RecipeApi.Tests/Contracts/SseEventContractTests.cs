@@ -35,6 +35,7 @@ public class SseEventContractTests
         "recipe_failed",
         "grocery_updated",
         "grocery_extras_updated",
+        "hosting_updated",
     };
 
     [Fact]
@@ -185,6 +186,14 @@ public class SseEventContractTests
                 p => p.PublishGroceryExtrasUpdatedAsync(weekStart, [groceryExtra]),
                 "grocery_extras_updated",
                 ["weekStartDate", "groceryExtras"]),
+            (nameof(IScheduleEventPublisher.PublishHostingUpdatedAsync),
+                p => p.PublishHostingUpdatedAsync(Guid.NewGuid(), weekStart.AddDays(3), weekStart, 12L, 2),
+                "hosting_updated",
+                ["occasionId", "supperDate", "weekStartDate", "revision", "occasionVersion"]),
+            (nameof(IScheduleEventPublisher.PublishWeekUpdatedWithoutVotingRefreshAsync),
+                p => p.PublishWeekUpdatedWithoutVotingRefreshAsync(scheduleDto),
+                "week_updated",
+                ["schedule"]),
         };
 
         var interfaceMethods = typeof(IScheduleEventPublisher)

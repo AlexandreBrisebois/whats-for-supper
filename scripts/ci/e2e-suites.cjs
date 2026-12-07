@@ -9,7 +9,7 @@ const suites = {
   ],
   planning: [
     'bilingual-grocery',
-    'deployment-calendar', 'grocery', 'grocery-recipe-sources', 'plan-later', 'planner', 'planner-dishes', 'planner-dishes-moves', 'planner-full-cycle',
+    'deployment-calendar', 'grocery', 'grocery-recipe-sources', 'hosting-occasion-voting', 'plan-later', 'planner', 'planner-dishes', 'planner-dishes-moves', 'planner-full-cycle',
     'planner-non-cooking-days', 'planner-reconciliation',
     'planner-smart-defaults-week-offset', 'planner-voting-identity', 'planner-portions-refinement',
     'prepared-supper', 'role-smart-add-or-replace', 'supper-servings', 'supper-servings-context', 'supper-servings-movement',

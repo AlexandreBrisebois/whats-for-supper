@@ -9,11 +9,15 @@ import {
   ChevronUp,
   Plus,
   Trash2,
+  Users,
   UtensilsCrossed,
 } from 'lucide-react';
 import { DragHandle } from '@/components/ui/DragHandle';
+import { PlannerDragHandle } from '@/components/planner/PlannerDragHandle';
+import { displayHostingTitle } from '@/lib/api/hosting';
 import { getImageUrl } from '@/lib/imageUtils';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
+import { requestHostingFindDate } from '@/lib/planner/plannerOverlay';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { getLocale, t, tWithVars } from '@/locales';
@@ -30,6 +34,7 @@ interface PlannerDayCardProps {
   reviewDay: number | null;
   reviewFading: boolean;
   onPivot: () => void;
+  onOpenHostingOverview?: () => void;
   onAddDish?: () => void;
   onViewRecipe: (recipeId: string) => void;
   startDrag: (from: number, event: PointerEvent) => void;
@@ -51,6 +56,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   reviewDay,
   reviewFading,
   onPivot,
+  onOpenHostingOverview,
   onAddDish,
   onViewRecipe,
   startDrag,
@@ -77,7 +83,13 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   );
 
   const plan = day.plan ?? resolveDayPlan(day);
-  const dishes = useMemo(() => (plan.kind === 'meal' ? plan.dishes : []), [plan]);
+  const effectiveDropTarget = isDropTarget && plan.kind !== 'hosting';
+  const isHostingOpen = plan.kind === 'hosting' && plan.status === 'open';
+  const isHostingChosen = plan.kind === 'hosting' && plan.status === 'chosen';
+  const dishes = useMemo(
+    () => (plan.kind === 'meal' || isHostingChosen ? (plan.dishes ?? []) : []),
+    [plan, isHostingChosen]
+  );
   const hasMultipleDishes = dishes.length > 1 && !day._isPending;
   const effectiveExpanded = hasMultipleDishes && (isExpanded ?? localExpanded);
   const isReadOnly = isPast || Boolean(day._isPending);
@@ -88,6 +100,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
 
   const commitDishOrder = useCallback(
     (nextIds: string[]) => {
+      if (isHostingChosen) return;
       const nextFirstId = nextIds[0];
       const currentFirstId = dishes[0]?.recipe.id;
       if (
@@ -100,7 +113,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
         void useWeekStore.getState().showDishFirst(index, day.date, nextFirstId);
       }
     },
-    [day.date, dishes, index, isReadOnly]
+    [day.date, dishes, index, isHostingChosen, isReadOnly]
   );
 
   const { dragState: dishDragState, startDrag: startDishDrag } = useDishOrderDrag({
@@ -121,7 +134,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
 
   const moveDishBySlot = useCallback(
     (dishId: string, direction: -1 | 1) => {
-      if (isReadOnly) return;
+      if (isReadOnly || isHostingChosen) return;
       const fromIndex = dishIds.indexOf(dishId);
       const toIndex = fromIndex + direction;
       if (fromIndex < 0 || toIndex < 0 || toIndex >= dishIds.length) return;
@@ -135,7 +148,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
           ?.focus();
       });
     },
-    [commitDishOrder, dishIds, isReadOnly]
+    [commitDishOrder, dishIds, isHostingChosen, isReadOnly]
   );
 
   const prevDishStateRef = useRef<{ date?: string | null; expanded: boolean; count: number }>({
@@ -172,22 +185,38 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   const moveBySlot = useCallback(
     (direction: -1 | 1) => {
       if (usePlannerStore.getState().isDragActive) return;
-      const snapshot = useWeekStore.getState().schedule;
+      const weekState = useWeekStore.getState();
+      const snapshot = weekState.schedule;
       const from = snapshot.findIndex((item) => item._uiId === day._uiId);
       const to = from + direction;
       const fromDay = snapshot[from];
+      const toDay = snapshot[to];
       const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
-      if (
-        from < 0 ||
-        to < 0 ||
-        to >= snapshot.length ||
-        fromPlan?.kind !== 'meal' ||
-        !headlineDish(fromPlan)?.recipe?.id
-      )
+      const toPlan = toDay ? (toDay.plan ?? resolveDayPlan(toDay)) : null;
+      const today = weekState.calendar?.today ?? null;
+      if (from < 0 || to < 0 || to >= snapshot.length || !toDay) return;
+      // Hosting days are never drop targets for meals or other hosting occasions.
+      if (toPlan?.kind === 'hosting') return;
+      if (fromPlan?.kind === 'hosting') {
+        if (
+          !fromDay?.date ||
+          !toDay.date ||
+          (today && ((fromDay.date && fromDay.date < today) || toDay.date < today))
+        ) {
+          return;
+        }
+        requestHostingFindDate({
+          occasionId: fromPlan.occasionId,
+          occasionTitle: displayHostingTitle(fromPlan.title),
+          currentDate: fromDay.date,
+          targetDate: toDay.date,
+        });
         return;
+      }
+      if (fromPlan?.kind !== 'meal' || !headlineDish(fromPlan)?.recipe?.id) return;
       const focusOwner = document.activeElement;
-      useWeekStore.getState().reorderLocally(from, to, snapshot);
-      useWeekStore.getState().commitMove(from, to, snapshot);
+      weekState.reorderLocally(from, to, snapshot);
+      weekState.commitMove(from, to, snapshot);
       if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
       focusFrame.current = requestAnimationFrame(() => {
         focusFrame.current = null;
@@ -216,7 +245,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
       data-testid={`day-card-${index}`}
       data-date={day.date}
       data-drag-source={isDragSource}
-      data-drop-target={isDropTarget}
+      data-drop-target={effectiveDropTarget}
       data-review-highlight={reviewDay === index && successDay !== index ? 'true' : undefined}
       id={`day-card-${index}`}
       tabIndex={-1}
@@ -240,13 +269,13 @@ export const PlannerDayCard = memo(function PlannerDayCard({
         <div
           data-testid="planner-date"
           aria-current={isToday ? 'date' : undefined}
-          data-drop-target={isDropTarget}
+          data-drop-target={effectiveDropTarget}
           className={cn(
             'relative flex flex-col items-center justify-center w-10 shrink-0 rounded-xl',
-            isDropTarget && 'bg-sage/20 outline outline-2 outline-sage-700'
+            effectiveDropTarget && 'bg-sage/20 outline outline-2 outline-sage-700'
           )}
         >
-          {isDropTarget && (
+          {effectiveDropTarget && (
             <ChevronRight
               data-testid="planner-drop-arrow"
               aria-hidden="true"
@@ -293,7 +322,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
             isDragSource
               ? 'outline outline-1 outline-dashed outline-ink-body/70 border-chrome-line'
               : 'border-chrome-line',
-            isDropTarget && 'outline outline-2 outline-sage-700',
+            effectiveDropTarget && 'outline outline-2 outline-sage-700',
             successDay === index &&
               cn(
                 'ring-4 ring-offset-4 transition-shadow duration-500 motion-reduce:transition-none',
@@ -327,10 +356,16 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                 isPast={isPast}
                 isDragSource={isDragSource}
                 onPivot={onPivot}
+                onOpenHostingOverview={onOpenHostingOverview}
                 onViewRecipe={onViewRecipe}
                 startRecipeDrag={startRecipeDrag}
                 moveBySlot={moveBySlot}
               />
+              {isHostingOpen && !isPast && (
+                <div className="-mr-2.5 flex items-center self-stretch">
+                  <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />
+                </div>
+              )}
             </motion.div>
           )}
           {hasMultipleDishes && (
@@ -350,10 +385,21 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                     onClick={handleToggleExpand}
                     className="flex min-h-12 min-w-0 flex-1 basis-[8rem] items-center gap-2 px-4 py-2 max-[360px]:px-2 text-left text-xs font-bold text-ink-body transition-colors hover:bg-charcoal-100/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
                   >
-                    <span className="min-w-0 break-words">
-                      {tWithVars('planner.dishesHide', '{{count}} dishes · Hide', {
-                        count: dishes.length,
-                      })}
+                    <span className="min-w-0 flex-1">
+                      <span className="block min-w-0 break-words">
+                        {tWithVars('planner.dishesHide', '{{count}} dishes · Hide', {
+                          count: dishes.length,
+                        })}
+                      </span>
+                      {plan?.kind === 'hosting' && isHostingChosen && (
+                        <span
+                          data-testid="hosting-chosen-subtitle"
+                          className="mt-0.5 flex items-center gap-1 text-xs font-medium text-ink-muted"
+                        >
+                          <Users size={12} aria-hidden="true" className="shrink-0" />
+                          <span className="truncate">{displayHostingTitle(plan.title)}</span>
+                        </span>
+                      )}
                     </span>
                     <ChevronUp
                       size={18}
@@ -362,7 +408,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                     />
                   </button>
                   {!isReadOnly && headlineDish(plan)?.recipe?.id && (
-                    <div className="ml-auto flex items-center border-l border-chrome-line px-1.5">
+                    <div className="ml-auto flex items-center border-l border-chrome-line pl-1.5 pr-1">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -376,11 +422,14 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                       >
                         <span
                           aria-hidden="true"
-                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
+                          className="flex h-8 w-8 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
                         >
-                          <ArrowRightLeft size={18} />
+                          <ArrowRightLeft size={16} />
                         </span>
                       </button>
+                      {!isReadOnly && (
+                        <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />
+                      )}
                     </div>
                   )}
                 </div>
@@ -494,7 +543,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                               )}
                             </span>
                           </button>
-                          {!isReadOnly && dishId && (
+                          {!isReadOnly && dishId && !(isHostingChosen && dishIndex === 0) && (
                             <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-0.5">
                               <button
                                 type="button"
@@ -513,20 +562,22 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                               >
                                 <Trash2 size={18} aria-hidden="true" />
                               </button>
-                              <DragHandle
-                                testId={`dish-drag-handle-${dishId}`}
-                                start={(event) => startDishDrag(dishId, event)}
-                                moveBySlot={(direction) => moveDishBySlot(dishId, direction)}
-                                label={tWithVars(
-                                  'planner.holdToReorderDish',
-                                  'Hold to reorder {{name}}',
-                                  { name: dishName }
-                                )}
-                                instructions={t(
-                                  'planner.reorderDishInstructions',
-                                  'Hold to reorder. Use the Up and Down arrow keys to move this dish.'
-                                )}
-                              />
+                              {!isHostingChosen && (
+                                <DragHandle
+                                  testId={`dish-drag-handle-${dishId}`}
+                                  start={(event) => startDishDrag(dishId, event)}
+                                  moveBySlot={(direction) => moveDishBySlot(dishId, direction)}
+                                  label={tWithVars(
+                                    'planner.holdToReorderDish',
+                                    'Hold to reorder {{name}}',
+                                    { name: dishName }
+                                  )}
+                                  instructions={t(
+                                    'planner.reorderDishInstructions',
+                                    'Hold to reorder. Use the Up and Down arrow keys to move this dish.'
+                                  )}
+                                />
+                              )}
                             </div>
                           )}
                         </li>

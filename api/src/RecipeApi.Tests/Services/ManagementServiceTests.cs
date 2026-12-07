@@ -665,7 +665,7 @@ public class ManagementServiceTests : IAsyncLifetime
             now.AddHours(-25),
             taskStatus: TaskStatus.Processing));
         _db.WorkflowInstances.Add(Workflow(
-            "db-backup",
+            "sync-to-disk",
             WorkflowStatus.Completed,
             now.AddMinutes(-10)));
         await _db.SaveChangesAsync();
@@ -690,7 +690,7 @@ public class ManagementServiceTests : IAsyncLifetime
         Assert.Contains("Legacy completion timestamps initialized: 2", markdown);
         Assert.Contains("Grocery-extra rollover: 3 occurrence(s) created through 2026-10-19", markdown);
         Assert.Contains($"Retention cutoff (inclusive): {now.AddDays(-30):O}", markdown);
-        Assert.Contains("db-backup", markdown);
+        Assert.Contains("sync-to-disk", markdown);
         Assert.Contains("failed-import", markdown);
         Assert.Contains("Extraction failed", markdown);
         Assert.Contains("Keep an eye on these", markdown);

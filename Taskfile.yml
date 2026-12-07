@@ -36,116 +36,61 @@ vars:
       val="${Calendar__TimeZone:-$( (grep "^Calendar__TimeZone=" docker/.env.local 2>/dev/null || grep "^Calendar__TimeZone=" docker/.env 2>/dev/null) | tail -n1 | cut -d'=' -f2- )}"
       printf '%s' "${val:-America/Toronto}"
 
+includes:
+  dev:
+    taskfile: ./scripts/agent/taskfiles/dev.yml
+    flatten: true
+    optional: true
+    dir: '{{.ROOT_DIR}}'
+    vars:
+      API_PORT: '{{.API_PORT}}'
+      PWA_PORT: '{{.PWA_PORT}}'
+      DB_PORT: '{{.DB_PORT}}'
+      COMPOSE_CMD: '{{.COMPOSE_CMD}}'
+      HEARTH_SECRET: '{{.HEARTH_SECRET}}'
+      POSTGRES_USER: '{{.POSTGRES_USER}}'
+      POSTGRES_PASSWORD: '{{.POSTGRES_PASSWORD}}'
+      POSTGRES_DB: '{{.POSTGRES_DB}}'
+      CALENDAR_TIMEZONE: '{{.CALENDAR_TIMEZONE}}'
+  docker:
+    taskfile: ./scripts/agent/taskfiles/docker.yml
+    flatten: true
+    optional: true
+    dir: '{{.ROOT_DIR}}'
+    vars:
+      WFS_REGISTRY: '{{.WFS_REGISTRY}}'
+      COMPOSE_CMD: '{{.COMPOSE_CMD}}'
+      POSTGRES_USER: '{{.POSTGRES_USER}}'
+      POSTGRES_DB: '{{.POSTGRES_DB}}'
+  db:
+    taskfile: ./scripts/agent/taskfiles/db.yml
+    flatten: true
+    optional: true
+    dir: '{{.ROOT_DIR}}'
+    vars:
+      TARGET_DB_HOST: '{{.TARGET_DB_HOST}}'
+      COMPOSE_CMD: '{{.COMPOSE_CMD}}'
+      HEARTH_SECRET: '{{.HEARTH_SECRET}}'
+      POSTGRES_USER: '{{.POSTGRES_USER}}'
+      POSTGRES_PASSWORD: '{{.POSTGRES_PASSWORD}}'
+      POSTGRES_DB: '{{.POSTGRES_DB}}'
+  ops:
+    taskfile: ./scripts/agent/taskfiles/ops.yml
+    flatten: true
+    optional: true
+    dir: '{{.ROOT_DIR}}'
+    vars:
+      API_PORT: '{{.API_PORT}}'
+      PWA_PORT: '{{.PWA_PORT}}'
+      DB_PORT: '{{.DB_PORT}}'
+      POSTGRES_USER: '{{.POSTGRES_USER}}'
+      POSTGRES_DB: '{{.POSTGRES_DB}}'
+
 tasks:
   default:
     desc: "Show available tasks"
     cmds:
       - task -lF
-
-  # ============================================================================
-  # CORE DEVELOPMENT
-  # ============================================================================
-
-  up:
-    desc: "🚀 Start all services (Traefik-based orchestration)"
-    cmds:
-      - '{{.COMPOSE_CMD}} up -d'
-      - task: health
-      - |
-        echo ""
-        echo "✓ Ecosystem started:"
-        echo "  - PWA:       http://pwa.wfs.localhost"
-        echo "  - API:       http://pwa.wfs.localhost/api"
-        echo "  - Dashboard: http://localhost:8080"
-        echo ""
-        echo "Stop all: task down"
-
-
-  dev:api:
-    desc: "API development (hot reload)"
-    dir: api
-    env:
-      ASPNETCORE_ENVIRONMENT: Development
-      RECIPES_ROOT: "{{.ROOT_DIR}}/data/recipes"
-      ASPNETCORE_URLS: http://localhost:9001
-      HEARTH_SECRET: "{{.HEARTH_SECRET}}"
-      Calendar__TimeZone: "{{.CALENDAR_TIMEZONE}}"
-      POSTGRES_CONNECTION_STRING: "Host=localhost;Port=5432;Database={{.POSTGRES_DB}};Username={{.POSTGRES_USER}};Password={{.POSTGRES_PASSWORD}}"
-    cmds:
-      - dotnet watch run --project RecipeApi.csproj
-
-  dev:pwa:
-    desc: "PWA development (hot reload)"
-    dir: pwa
-    cmds:
-      - npm run dev
-
-  dev:db:
-    desc: "Start only database (for local API/PWA dev)"
-    cmds:
-      - '{{.COMPOSE_CMD}} up -d postgres'
-      - echo "✓ Database started on localhost:{{.DB_PORT}}"
-
-  dev:db:sync:
-    desc: "🔄 Full Docker DB refresh: up + migrate + seed (Forces Rebuild)"
-    cmds:
-      - task: dev:db
-      - task: migrate
-      - '{{.COMPOSE_CMD}} up -d --build traefik api'
-      - task: seed
-      - echo "✓ Docker database is synced, seeded, and running fresh code"
-
-  dev:clean:sync:
-    desc: "🛑 Nuclear Option: Wipe all volumes/images and run a clean dev:db:sync"
-    cmds:
-      - '{{.COMPOSE_CMD}} down -v --rmi local'
-      - task: dev:db:sync
-
-  dev:kill:
-    desc: "Kill lingering dev:api and dev:pwa instances (ports + background dotnet)"
-    cmds:
-      - |
-        echo "Searching for lingering processes..."
-
-        # Kill processes blocking ports 9001 and {{.PWA_PORT}}
-        PORT_PIDS=$(lsof -ti:9001,{{.PWA_PORT}} 2>/dev/null || true)
-        if [ -n "$PORT_PIDS" ]; then
-          echo "Killing processes on ports: $PORT_PIDS"
-          echo "$PORT_PIDS" | xargs kill -9
-        fi
-
-        # Kill any lingering dotnet processes related to the API (watch or direct run)
-        # Using pkill -f to match the command line arguments
-        echo "Cleaning up lingering dotnet processes..."
-        pkill -9 -f "dotnet.*RecipeApi" || true
-        pkill -9 -f "dotnet-watch" || true
-
-        echo "✓ Lingering processes cleaned up"
-
-  test:kill:
-    desc: "Kill zombie Playwright, Vitest, and npm test processes (use before running tests to avoid port ghosts)"
-    cmds:
-      - |
-        echo "Killing zombie test processes..."
-
-        pkill -f "playwright test" 2>/dev/null || true
-        pkill -f "npm run test:e2e" 2>/dev/null || true
-        pkill -f "npm run test:unit" 2>/dev/null || true
-        pkill -f "npm run test:unit:coverage" 2>/dev/null || true
-        pkill -f "npm run test:unit:watch" 2>/dev/null || true
-        pkill -f "npm run test$" 2>/dev/null || true
-        pkill -f "vitest" 2>/dev/null || true
-        pkill -f "vite-node.*vitest" 2>/dev/null || true
-
-        # Kill anything still holding the PWA port
-        PORT_PIDS=$(lsof -ti:{{.PWA_PORT}} 2>/dev/null || true)
-        if [ -n "$PORT_PIDS" ]; then
-          echo "Killing processes on port {{.PWA_PORT}}: $PORT_PIDS"
-          echo "$PORT_PIDS" | xargs kill -9 2>/dev/null || true
-        fi
-
-        sleep 1
-        echo "✓ Zombie test processes cleared"
 
   # ============================================================================
   # TESTING
@@ -303,212 +248,6 @@ tasks:
   # CONTAINER MANAGEMENT
   # ============================================================================
 
-  down:
-    desc: "⛔ Stop all modular services"
-    cmds:
-      - '{{.COMPOSE_CMD}} down'
-      - echo "✓ Modular services stopped"
-
-
-  ps:
-    desc: "Show running containers"
-    cmds:
-      - '{{.COMPOSE_CMD}} ps'
-
-  restart:
-    desc: "Down, clean, build, and up the images. Docker Desktop."
-    cmds:
-      - task: down
-      - task: clean:images
-      - task: up
-
-  restart:api:
-    desc: "Rebuild and restart only the API container"
-    cmds:
-      - '{{.COMPOSE_CMD}} up -d --build api'
-
-  restart:pwa:
-    desc: "Rebuild and restart only the PWA container"
-    cmds:
-      - '{{.COMPOSE_CMD}} up -d --build pwa'
-
-  # ============================================================================
-  # LOGGING & DEBUGGING
-  # ============================================================================
-
-  logs:
-    desc: "📋 View logs from all services"
-    cmds:
-      - '{{.COMPOSE_CMD}} logs -f'
-
-  logs:api:
-    desc: "View API logs"
-    cmds:
-      - '{{.COMPOSE_CMD}} logs -f api'
-
-  logs:pwa:
-    desc: "View PWA logs"
-    cmds:
-      - '{{.COMPOSE_CMD}} logs -f pwa'
-
-  logs:db:
-    desc: "View database logs"
-    cmds:
-      - '{{.COMPOSE_CMD}} logs -f postgres'
-
-  logs:tail:
-    desc: "Tail logs from all services (last 50 lines)"
-    cmds:
-      - '{{.COMPOSE_CMD}} logs --tail=50'
-
-  # ============================================================================
-  # DATABASE
-  # ============================================================================
-
-  migrate:
-    desc: "🗄️  Run database migrations (psqldef)"
-    cmds:
-      - '{{.COMPOSE_CMD}} run --rm migration'
-      - echo "✓ Migrations applied via psqldef"
-
-  db:schema:pull:
-    desc: "Update api/database/schema.sql from live database"
-    cmds:
-      - 'docker exec whats-for-supper-postgres pg_dump -U {{.POSTGRES_USER}} -s {{.POSTGRES_DB}} > api/database/schema.sql'
-      - echo "✓ Schema pulled to api/database/schema.sql"
-
-  db:schema:push:
-    desc: "Apply api/database/schema.sql to live database (Dry run: set DRY_RUN=true)"
-    cmds:
-      - |
-        DRY_FLAG=""
-        if [ "{{.DRY_RUN}}" == "true" ]; then DRY_FLAG="--dry-run"; fi
-        docker run --rm -v $(pwd)/api/database/schema.sql:/schema.sql:ro --network wfs-internal -e PGPASSWORD={{.POSTGRES_PASSWORD}} sqldef/psqldef:3.11.30 -h postgres -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} $DRY_FLAG -f /schema.sql
-
-  seed:
-    desc: "Populate database with test data"
-    cmds:
-      - |
-        echo "🚀 Waiting for API to be healthy..."
-        for i in $(seq 1 20); do
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/health)
-          if [ "$STATUS" == "200" ]; then
-            echo "✅ API is up!"
-            break
-          fi
-          [ "$i" -eq 20 ] && echo "❌ API failed to start (Status: $STATUS)" && exit 1
-          printf "."
-          sleep 2
-        done
-
-        echo "🚀 Triggering database seed..."
-        # Retry the trigger itself a few times if proxy is still warm-up
-        for i in $(seq 1 5); do
-          RESPONSE=$(curl -X POST -s -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/management/seed)
-          # Try root first (SkipWrapping), then data (Default)
-          TASK_ID=$(echo $RESPONSE | jq -r '.taskId // .data.taskId // empty')
-          if [ -n "$TASK_ID" ] && [ "$TASK_ID" != "null" ]; then break; fi
-          sleep 1
-        done
-
-        if [ -z "$TASK_ID" ] || [ "$TASK_ID" == "null" ]; then
-          echo "❌ Failed to enqueue seed task: $RESPONSE"
-          exit 1
-        fi
-
-        echo "⏳ Seed task enqueued ($TASK_ID). Waiting for completion..."
-
-        # Poll status every 2 seconds
-        for i in $(seq 1 30); do
-          STATUS_JSON=$(curl -s -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/management/status)
-          # Status endpoint is also [SkipWrapping]
-          CURRENT_STATUS=$(echo $STATUS_JSON | jq -r '.status // .data.status')
-          CURRENT_ID=$(echo $STATUS_JSON | jq -r '.workflowId // .data.workflowId')
-
-          if [ "$CURRENT_ID" == "$TASK_ID" ]; then
-            if [ "$CURRENT_STATUS" == "Completed" ]; then
-              echo "✅ Seed Completed Successfully!"
-              echo $STATUS_JSON | jq '.result // .data.result'
-              exit 0
-            elif [ "$CURRENT_STATUS" == "Failed" ]; then
-              echo "❌ Seed Failed!"
-              echo $STATUS_JSON | jq '.result // .data.result'
-              exit 1
-            fi
-          fi
-
-          printf "."
-          sleep 2
-        done
-
-        echo "⚠️  Timeout waiting for seed task to complete. Check 'task logs:api' for details."
-
-  db:backup:
-    desc: "Backup database (Local or Remote)"
-    vars:
-      FILENAME: 'backup_{{now | date "20060102_150405"}}.sql'
-    cmds:
-      - |
-        if [ "{{.TARGET_DB_HOST}}" == "localhost" ] || [ "{{.TARGET_DB_HOST}}" == "postgres" ]; then
-          docker exec whats-for-supper-postgres pg_dump -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} > {{.FILENAME}}
-        else
-          pg_dump -h {{.TARGET_DB_HOST}} -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} > {{.FILENAME}}
-        fi
-      - echo "✓ Database backed up to {{.FILENAME}}"
-
-  db:restore:
-    desc: "Restore database from backup (Usage: task db:restore -- [file])"
-    interactive: true
-    cmds:
-      - |
-        FILE="{{.CLI_ARGS}}"
-        if [ -z "$FILE" ]; then
-          echo "❌ Error: Backup file path required."
-          echo "Usage: task db:restore -- ./backup.sql"
-          exit 1
-        fi
-        if [ ! -f "$FILE" ]; then
-          echo "❌ Error: File $FILE not found."
-          exit 1
-        fi
-
-        echo "Restoring $FILE to {{.TARGET_DB_HOST}}..."
-        if [ "{{.TARGET_DB_HOST}}" == "localhost" ] || [ "{{.TARGET_DB_HOST}}" == "postgres" ]; then
-          docker exec -i whats-for-supper-postgres psql -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} < "$FILE"
-        else
-          psql -h {{.TARGET_DB_HOST}} -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} < "$FILE"
-        fi
-        echo "✓ Database restored"
-
-  # ============================================================================
-  # CONTAINER SHELLS
-  # ============================================================================
-
-  shell:pwa:
-    desc: "Open shell in PWA container"
-    cmds:
-      - 'docker exec -it whats-for-supper-pwa sh'
-
-  shell:db:
-    desc: "Open psql shell in database"
-    cmds:
-      - 'docker exec -it whats-for-supper-postgres psql -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}}'
-
-  # ============================================================================
-  # DESIGN ITERATION
-  # ============================================================================
-
-  design:check:
-    desc: "🎨 Check design SVGs (tokens, type floor, banned copy) + OpenSpec strict"
-    cmds:
-      - python3 scripts/design/check_svgs.py {{.CLI_ARGS}}
-      - openspec validate hosting-occasion-voting --strict
-
-  design:render:
-    desc: "Render design SVGs to PNG slices (-- --refs adds reference boards, -- --out DIR)"
-    cmds:
-      - node scripts/design/render_svgs.cjs {{.CLI_ARGS}}
-
   # ============================================================================
   # CODE QUALITY
   # ============================================================================
@@ -567,69 +306,6 @@ tasks:
   # ============================================================================
   # HEALTH & DIAGNOSTICS
   # ============================================================================
-
-  health:
-    desc: "🏥 Check service health"
-    cmds:
-      - |
-        echo "Checking services..."
-        echo ""
-        echo "API (Traefik Route):"
-        curl -s -H "Host: pwa.wfs.localhost" http://localhost/api/health 2>/dev/null | jq . 2>/dev/null && echo "  ✓ API running" || echo "  ✗ API not responding"
-        echo ""
-        echo "PWA (Traefik Route):"
-        curl -sf -H "Host: pwa.wfs.localhost" http://localhost/ >/dev/null && echo "  ✓ PWA running" || echo "  ✗ PWA not responding"
-        echo ""
-        echo "Database:"
-        docker exec whats-for-supper-postgres pg_isready -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} 2>/dev/null && echo "  ✓ Database running" || echo "  ✗ Database not responding"
-
-  env:
-    desc: "Show environment configuration"
-    cmds:
-      - |
-        echo "Environment Variables:"
-        echo ""
-        grep -E "^(POSTGRES|API|REDIS|GEMINI)" docker/.env 2>/dev/null || echo "  No service env vars in docker/.env"
-        echo ""
-        echo "Service Ports:"
-        echo "  API: {{.API_PORT}}"
-        echo "  PWA: {{.PWA_PORT}}"
-        echo "  DB:  {{.DB_PORT}}"
-
-  # ============================================================================
-  # CLEANUP
-  # ============================================================================
-
-  clean:
-    desc: "🧹 Clean up build artifacts and docker state (keeps node_modules)"
-    cmds:
-      - '{{.COMPOSE_CMD}} down -v'
-      - rm -rf api/bin api/obj
-      - rm -rf pwa/.next
-      - echo "✓ Cleaned up (node_modules preserved)"
-    interactive: true
-
-  clean:all:
-    desc: "🧹 Deep clean including node_modules"
-    cmds:
-      - task: clean
-      - rm -rf pwa/node_modules
-      - echo "✓ Deep clean complete"
-    interactive: true
-
-
-  clean:images:
-    desc: "🧹 Remove all project images"
-    cmds:
-      - |
-        echo "Removing project images..."
-        IMAGES=$(docker images --format '{{`{{.Repository}}:{{.Tag}}`}}' | grep -E "(whats-for-supper|{{.WFS_REGISTRY}}/whats-for-supper)" || true)
-        if [ -n "$IMAGES" ]; then
-          docker rmi -f $IMAGES || true
-          echo "✓ Project images removed"
-        else
-          echo "✓ No project images found"
-        fi
 
   # ============================================================================
   # SETUP & INITIALIZATION
@@ -909,6 +585,7 @@ tasks:
         echo "Source: api/src/RecipeApi/ and pwa/src/"
         echo "Contract: specs/openapi.yaml"
         echo "Specifications: openspec/specs/ and openspec/changes/"
+        echo "Feature map: docs/generated/feature-map.md (refresh: task agent:features)"
         echo "Codebase map: docs/generated/route-map.md (refresh: task agent:map)"
         echo "Targeted discovery: task agent:slice -- <route>"
         echo "Resume or state ambiguity: task agent:status"
@@ -917,6 +594,11 @@ tasks:
     desc: "🤖 Generate or verify codebase route map (docs/generated/route-map.md; pass -- --check to verify)"
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/route_map.py {{.CLI_ARGS}}'
+
+  agent:features:
+    desc: "🤖 Generate or verify user-facing feature & capability map (docs/generated/feature-map.md; pass -- --check or --active-changes)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/feature_map.py {{.CLI_ARGS}}'
 
   agent:api:
     desc: "🤖 Map all API endpoints (Low token discovery)"
@@ -976,6 +658,21 @@ tasks:
       - task: test:audit
         vars: { AREA: "{{.AREA}}" }
 
+  agent:modularity:
+    desc: "🤖 SRP & Multi-Agent Contention Audit (pass -- --area <kw>, --paths <files>, --include-tests, --format json)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/modularity_audit.py {{.CLI_ARGS}}'
+
+  agent:boundaries:
+    desc: "🤖 Enforce ratcheted architectural boundaries (controller DbContext, ctor '= null' ratchet, PWA route/client isolation)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/boundary_guard.py {{.CLI_ARGS}}'
+
+  agent:worktree:
+    desc: "🤖 Manage isolated multi-agent swarm worktrees and derived ports (create, list, env, remove)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/swarm_worktree.py {{.CLI_ARGS}}'
+
   agent:test:impact:
     desc: "🤖 Impact-Aware Test Runner (tests affected by current Git changes)"
     cmds:
@@ -1007,16 +704,6 @@ tasks:
   # ============================================================================
   # AUTH
   # ============================================================================
-  auth:token:
-    desc: "Generate a valid h_access token for a given secret (Usage: task auth:token -- [secret])"
-    cmds:
-      - node scripts/generate-auth-token.mjs "{{.CLI_ARGS}}" token
-
-  auth:cookie:
-    desc: "Generate a document.cookie string for browser injection (Usage: task auth:cookie -- [secret])"
-    cmds:
-      - node scripts/generate-auth-token.mjs "{{.CLI_ARGS}}" cookie
-
   check:auth:
     desc: "Verify PWA and API both accept a HMAC token generated from HEARTH_SECRET"
     vars:

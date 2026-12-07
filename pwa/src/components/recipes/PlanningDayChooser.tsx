@@ -8,9 +8,15 @@ import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { formatSupperPlanDate, nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
-import { formatMealDishLine, mealAcceptsAddedDish } from './addOrReplace';
+import {
+  formatMealDishLine,
+  formatWeekdayForSupper,
+  isMealFullyPrepared,
+  mealAcceptsAddedDish,
+} from './addOrReplace';
+import { displayHostingTitle } from '@/lib/api/hosting';
 import { Button } from '@/components/ui/button';
-import { getLocale, t } from '@/locales';
+import { getLocale, t, tWithVars } from '@/locales';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { RecipeThumb } from './RecipeThumb';
 
@@ -167,9 +173,15 @@ export function PlanningDayChooser({
             const plan = resolveDayPlan(day);
             const dish = headlineDish(plan);
             const isPast = Boolean(current.today && day.date && day.date < current.today);
-            const isPrepared = day.status === 2 || Boolean(day.preparation);
+            const isPrepared = isMealFullyPrepared({
+              status: day.status ?? undefined,
+              preparation: day.preparation ?? null,
+              plan,
+            });
             const isVoting = day.status === 4;
             const isReadOnly = isPast || isPrepared || isVoting;
+            const isHostingOpen = plan.kind === 'hosting' && plan.status === 'open';
+            const isHostingChosen = plan.kind === 'hosting' && plan.status === 'chosen';
             const canAddOrReplace = mealAcceptsAddedDish(
               {
                 date: day.date ?? undefined,
@@ -182,13 +194,18 @@ export function PlanningDayChooser({
             );
             const alreadyInMeal =
               Boolean(selectedRecipeId) &&
-              plan.kind === 'meal' &&
-              plan.dishes.some((entry) => entry.recipe.id === selectedRecipeId);
+              ((plan.kind === 'meal' &&
+                plan.dishes.some((entry) => entry.recipe.id === selectedRecipeId)) ||
+                (isHostingChosen &&
+                  (plan.dishes ?? []).some((entry) => entry.recipe.id === selectedRecipeId)));
             const isEditableNonCooking =
               !isReadOnly && (plan.kind === 'notCooking' || plan.kind === 'mystery');
             const isEditableEmpty = !isReadOnly && plan.kind === 'empty' && !day.removalToken;
-            const daySummary =
-              plan.kind === 'notCooking' || plan.kind === 'mystery'
+            const daySummary = isHostingOpen
+              ? tWithVars('hostingHost.chooserVotingOpen', '{{title}} · Voting open', {
+                  title: displayHostingTitle(plan.title),
+                })
+              : plan.kind === 'notCooking' || plan.kind === 'mystery'
                 ? [nonCookingLabel(plan), nonCookingNote(plan)].filter(Boolean).join(' · ')
                 : formatMealDishLine(plan) ||
                   (day.removalToken || day.status !== 0
@@ -245,7 +262,9 @@ export function PlanningDayChooser({
                   <span className="text-sm font-semibold text-sunlight-ink">
                     {t('recipes.householdVotingCue', 'Household is voting')}
                   </span>
-                ) : plan.kind === 'meal' ? (
+                ) : isHostingOpen ? (
+                  <span className="text-sm font-semibold text-sunlight-ink">{daySummary}</span>
+                ) : plan.kind === 'meal' || isHostingChosen ? (
                   <span className="flex w-full items-center gap-2.5">
                     <RecipeThumb image={dish?.recipe.image} size="sm" />
                     <span className="min-w-0 flex-1 text-sm text-ink-muted line-clamp-2">
@@ -272,9 +291,28 @@ export function PlanningDayChooser({
                     {t('recipes.openVoteInPlannerCue', 'Open vote in Planner')}
                     <ChevronRight size={14} aria-hidden="true" />
                   </span>
+                ) : isHostingOpen && !isPast && Boolean(selectedRecipeId) ? (
+                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-hearth-ink">
+                    {tWithVars('hostingHost.chooserAddToVote', "Add to {{title}}'s vote", {
+                      title: displayHostingTitle(plan.title),
+                    })}
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </span>
+                ) : isHostingOpen ? (
+                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-ink-muted">
+                    {t('hostingHost.chooserManageOccasion', 'Manage occasion')}
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </span>
                 ) : isEditableNonCooking ? (
                   <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-hearth-ink">
                     {t('recipes.replacePlanCue', 'Replace plan')}
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </span>
+                ) : canAddOrReplace && isHostingChosen ? (
+                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-hearth-ink">
+                    {tWithVars('hostingHost.chooserAddToSupper', "Add to {{day}}'s supper", {
+                      day: formatWeekdayForSupper(day.date!),
+                    })}
                     <ChevronRight size={14} aria-hidden="true" />
                   </span>
                 ) : canAddOrReplace ? (

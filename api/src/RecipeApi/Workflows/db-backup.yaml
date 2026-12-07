@@ -1,6 +1,0 @@
-name: db-backup
-parameters: []
-tasks:
-    - name: backup
-      processor: BackupDatabase
-      payload: {}

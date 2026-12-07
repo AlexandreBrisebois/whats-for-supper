@@ -244,7 +244,7 @@ export function RecipeDetailHeroAndHeader({
                     data-testid={`recipe-detail-meal-type-${mealType.toLowerCase()}`}
                     className="rounded-full bg-white border border-garden-line text-garden-ink px-3 py-1 text-xs font-bold uppercase"
                   >
-                    {mealType}
+                    {t(`recipes.filterMeal${mealType}`, mealType)}
                   </span>
                 ))}
               </div>

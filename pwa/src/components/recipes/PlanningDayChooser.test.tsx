@@ -299,4 +299,194 @@ describe('PlanningDayChooser', () => {
       isPast: true,
     });
   });
+
+  it('shows Voting open for Open hosting days and Add-only for Chosen hosting days', async () => {
+    mocks.getSchedule.mockResolvedValueOnce({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-05-06',
+        capturedAtUtc: '2026-05-06T12:00:00Z',
+        currentWeekStartDate: '2026-05-04',
+        referenceWeekStartDate: '2026-05-04',
+        nextDayAtUtc: '2026-05-07T00:00:00Z',
+      },
+      days: [
+        {
+          date: '2026-05-04',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        {
+          date: '2026-05-05',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        {
+          date: '2026-05-06',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        {
+          date: '2026-05-07',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: {
+            kind: 'hosting',
+            occasionId: 'occ-open',
+            title: "Grandma's Birthday",
+            status: 'open',
+            canShare: true,
+            votedCount: 1,
+            voterCount: 3,
+            headcount: 3,
+          },
+        },
+        {
+          date: '2026-05-08',
+          status: 0,
+          occurrenceId: 'occ-supper-chosen',
+          removalToken: null,
+          plan: {
+            kind: 'hosting',
+            occasionId: 'occ-chosen',
+            title: 'Friday Feast',
+            status: 'chosen',
+            canShare: true,
+            votedCount: 3,
+            voterCount: 3,
+            headcount: 4,
+            dishes: [{ role: 'main', recipe: { id: 'r-1', name: 'Lasagna', image: '' } }],
+          },
+        },
+        {
+          date: '2026-05-09',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        {
+          date: '2026-05-10',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+      ],
+    });
+
+    const selected: PlannerSlot[] = [];
+    render(
+      <PlanningDayChooser
+        reference="2026-05-04"
+        weekOffset={0}
+        onSelect={(slot) => selected.push(slot)}
+        onClose={vi.fn()}
+      />
+    );
+
+    const openRow = await screen.findByTestId('planning-day-3');
+    expect(openRow).toHaveTextContent("Grandma's Birthday · Voting open");
+    expect(openRow).toHaveTextContent('Manage occasion');
+    expect(openRow).not.toHaveTextContent('No supper planned');
+
+    const chosenRow = screen.getByTestId('planning-day-4');
+    expect(chosenRow).toHaveTextContent('Lasagna');
+    expect(chosenRow).toHaveTextContent("Add to Friday's supper");
+    expect(chosenRow).not.toHaveTextContent(/replace/i);
+  });
+
+  it('shows Add to <Title> vote cue for an open non-past hosting day when a recipe is selected', async () => {
+    mocks.getSchedule.mockResolvedValueOnce({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-05-06',
+        capturedAtUtc: '2026-05-06T12:00:00Z',
+        currentWeekStartDate: '2026-05-04',
+        referenceWeekStartDate: '2026-05-04',
+        nextDayAtUtc: '2026-05-07T00:00:00Z',
+      },
+      days: [
+        {
+          date: '2026-05-04',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        {
+          date: '2026-05-05',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        {
+          date: '2026-05-06',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        {
+          date: '2026-05-07',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: {
+            kind: 'hosting',
+            occasionId: 'occ-open',
+            title: "Grandma's Birthday",
+            status: 'open',
+            canShare: true,
+            votedCount: 1,
+            voterCount: 3,
+            headcount: 3,
+          },
+        },
+        {
+          date: '2026-05-08',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        {
+          date: '2026-05-09',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        {
+          date: '2026-05-10',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+      ],
+    });
+
+    render(
+      <PlanningDayChooser
+        reference="2026-05-04"
+        weekOffset={0}
+        selectedRecipeId="r-new"
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    const openRow = await screen.findByTestId('planning-day-3');
+    expect(openRow).toHaveTextContent("Add to Grandma's Birthday's vote");
+    expect(openRow).not.toHaveTextContent('Manage occasion');
+  });
 });

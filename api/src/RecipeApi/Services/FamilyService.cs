@@ -1,11 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
+using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
 public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar calendar,
-    SupperProjectionInvalidation projectionInvalidation, ISupperProjectionPublisher projectionPublisher, VotingSession votingSession)
+    SupperProjectionInvalidation projectionInvalidation, ISupperProjectionPublisher projectionPublisher, VotingSession votingSession,
+    IScheduleEventPublisher? publisher = null, ScheduleService? scheduleService = null, ILogger<FamilyService>? logger = null)
 {
     public const string BrowseViewModeStack = "stack";
     public const string BrowseViewModeList = "list";
@@ -130,18 +132,136 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
     {
         bool automatic;
         IReadOnlyList<DateOnly> weeks;
+        long? hostingRevision = null;
+        var affectedHosting = new List<(Guid OccasionId, DateOnly SupperDate, int OccasionVersion)>();
+
         await using (var transaction = await SupperServingsService.BeginAsync(db, CancellationToken.None))
         {
+            var activeOccasions = db.Database.IsRelational()
+                ? await db.HostingOccasions
+                    .FromSql($"SELECT * FROM hosting_occasions WHERE status <> 'cancelled' ORDER BY id FOR UPDATE")
+                    .ToListAsync()
+                : await db.HostingOccasions
+                    .Where(h => h.Status != "cancelled")
+                    .OrderBy(h => h.Id)
+                    .ToListAsync();
+
             var before = await SupperServingsService.ReadUsualAsync(db, CancellationToken.None);
             automatic = before.Source == "family";
             var member = await db.FamilyMembers.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Family member {id} not found.");
             db.FamilyMembers.Remove(member);
             await db.SaveChangesAsync();
+
+            var now = clock.UtcNow;
+            var today = calendar.Capture(now).Today;
+            var liveMembers = await db.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id);
+
+            foreach (var occasion in activeOccasions)
+            {
+                var doc = HostingProjection.ParseDocument(occasion.Document);
+                var matching = doc.Participants.Where(p => p.FamilyMemberId == id).ToList();
+                if (matching.Count == 0) continue;
+
+                var removedIds = matching.Select(p => p.Id).ToHashSet();
+                doc.Participants.RemoveAll(p => removedIds.Contains(p.Id));
+                foreach (var pid in removedIds)
+                    doc.Votes.Remove(pid);
+
+                var tokens = await db.HostingGuestTokens
+                    .Where(t => t.OccasionId == occasion.Id && removedIds.Contains(t.ParticipantId))
+                    .ToListAsync();
+                if (tokens.Count > 0)
+                    db.HostingGuestTokens.RemoveRange(tokens);
+
+                occasion.Version++;
+                occasion.UpdatedAt = now;
+                occasion.Document = HostingProjection.SerializeDocument(doc);
+
+                if (occasion.SupperDate >= today)
+                {
+                    var headcount = Math.Max(1, doc.Participants.Count(p => HostingProjection.IsLiveIncludedParticipant(p, liveMembers)));
+                    var serving = await db.SupperServings.SingleOrDefaultAsync(s => s.Date == occasion.SupperDate);
+                    if (serving is null)
+                    {
+                        db.SupperServings.Add(new SupperServing
+                        {
+                            Date = occasion.SupperDate,
+                            OverrideServings = headcount,
+                            Version = Guid.NewGuid(),
+                            CreatedAt = now,
+                            UpdatedAt = now,
+                        });
+                    }
+                    else
+                    {
+                        serving.OverrideServings = headcount;
+                        serving.Version = Guid.NewGuid();
+                        serving.UpdatedAt = now;
+                    }
+                    affectedHosting.Add((occasion.Id, occasion.SupperDate, occasion.Version));
+                }
+            }
+
+            if (activeOccasions.Count > 0)
+                await db.SaveChangesAsync();
+
             weeks = await EnlistMembershipChangeAsync(before);
+
+            if (affectedHosting.Count > 0)
+            {
+                var hostingWeeks = affectedHosting
+                    .Select(h => DeploymentCalendar.Monday(h.SupperDate))
+                    .Distinct()
+                    .Order()
+                    .ToArray();
+                await projectionInvalidation.EnlistWeeksAsync(hostingWeeks, CancellationToken.None);
+                hostingRevision = await ScheduleRevisionClock.BumpAsync(db, CancellationToken.None);
+            }
+
             if (transaction is not null) await transaction.CommitAsync();
         }
+
         if (automatic) await projectionPublisher.PublishAsync(weeks);
+
+        if (affectedHosting.Count > 0 && publisher is not null)
+        {
+            foreach (var (occasionId, supperDate, occasionVersion) in affectedHosting)
+            {
+                try
+                {
+                    await publisher.PublishHostingUpdatedAsync(
+                        occasionId,
+                        supperDate,
+                        DeploymentCalendar.Monday(supperDate),
+                        hostingRevision,
+                        occasionVersion);
+                }
+                catch (Exception ex)
+                {
+                    logger?.LogWarning(ex, "Member delete committed; failed to broadcast hosting_updated for {OccasionId}", occasionId);
+                }
+            }
+
+            if (scheduleService is not null)
+            {
+                foreach (var monday in affectedHosting.Select(h => DeploymentCalendar.Monday(h.SupperDate)).Distinct().Order())
+                {
+                    try
+                    {
+                        var currentMonday = calendar.Capture(clock.UtcNow).CurrentWeekStartDate;
+                        var weekOffset = (monday.DayNumber - currentMonday.DayNumber) / 7;
+                        var schedule = await scheduleService.GetScheduleAsync(weekOffset);
+                        await publisher.PublishWeekUpdatedWithoutVotingRefreshAsync(schedule);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger?.LogWarning(ex, "Member delete committed; failed to broadcast week_updated for {WeekStart}", monday);
+                    }
+                }
+            }
+        }
+
         await votingSession.RefreshAfterMutationAsync();
     }
 

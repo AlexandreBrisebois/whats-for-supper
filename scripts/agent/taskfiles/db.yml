@@ -1,0 +1,123 @@
+version: '3'
+shell:
+  program: bash
+  args: [-c]
+
+set: [pipefail]
+shopt: [globstar]
+
+tasks:
+  migrate:
+    desc: "🗄️  Run database migrations (psqldef)"
+    cmds:
+      - '{{.COMPOSE_CMD}} run --rm migration'
+      - echo "✓ Migrations applied via psqldef"
+
+  db:schema:pull:
+    desc: "Update api/database/schema.sql from live database"
+    cmds:
+      - 'docker exec whats-for-supper-postgres pg_dump -U {{.POSTGRES_USER}} -s {{.POSTGRES_DB}} > api/database/schema.sql'
+      - echo "✓ Schema pulled to api/database/schema.sql"
+
+  db:schema:push:
+    desc: "Apply api/database/schema.sql to live database (Dry run: set DRY_RUN=true)"
+    cmds:
+      - |
+        DRY_FLAG=""
+        if [ "{{.DRY_RUN}}" == "true" ]; then DRY_FLAG="--dry-run"; fi
+        docker run --rm -v $(pwd)/api/database/schema.sql:/schema.sql:ro --network wfs-internal -e PGPASSWORD={{.POSTGRES_PASSWORD}} sqldef/psqldef:3.11.30 -h postgres -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} $DRY_FLAG -f /schema.sql
+
+  seed:
+    desc: "Populate database with test data"
+    cmds:
+      - |
+        echo "🚀 Waiting for API to be healthy..."
+        for i in $(seq 1 20); do
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/health)
+          if [ "$STATUS" == "200" ]; then
+            echo "✅ API is up!"
+            break
+          fi
+          [ "$i" -eq 20 ] && echo "❌ API failed to start (Status: $STATUS)" && exit 1
+          printf "."
+          sleep 2
+        done
+
+        echo "🚀 Triggering database seed..."
+        # Retry the trigger itself a few times if proxy is still warm-up
+        for i in $(seq 1 5); do
+          RESPONSE=$(curl -X POST -s -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/management/sync/from-disk)
+          # Try root first (SkipWrapping), then data (Default)
+          TASK_ID=$(echo $RESPONSE | jq -r '.taskId // .data.taskId // empty')
+          if [ -n "$TASK_ID" ] && [ "$TASK_ID" != "null" ]; then break; fi
+          sleep 1
+        done
+
+        if [ -z "$TASK_ID" ] || [ "$TASK_ID" == "null" ]; then
+          echo "❌ Failed to enqueue seed task: $RESPONSE"
+          exit 1
+        fi
+
+        echo "⏳ Seed task enqueued ($TASK_ID). Waiting for completion..."
+
+        # Poll status every 2 seconds
+        for i in $(seq 1 30); do
+          STATUS_JSON=$(curl -s -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/management/status)
+          # Status endpoint is also [SkipWrapping]
+          CURRENT_STATUS=$(echo $STATUS_JSON | jq -r '.status // .data.status')
+          CURRENT_ID=$(echo $STATUS_JSON | jq -r '.workflowId // .data.workflowId')
+
+          if [ "$CURRENT_ID" == "$TASK_ID" ]; then
+            if [ "$CURRENT_STATUS" == "Completed" ]; then
+              echo "✅ Seed Completed Successfully!"
+              echo $STATUS_JSON | jq '.result // .data.result'
+              exit 0
+            elif [ "$CURRENT_STATUS" == "Failed" ]; then
+              echo "❌ Seed Failed!"
+              echo $STATUS_JSON | jq '.result // .data.result'
+              exit 1
+            fi
+          fi
+
+          printf "."
+          sleep 2
+        done
+
+        echo "⚠️  Timeout waiting for seed task to complete. Check 'task logs:api' for details."
+
+  db:backup:
+    desc: "Backup database (Local or Remote)"
+    vars:
+      FILENAME: 'backup_{{now | date "20060102_150405"}}.sql'
+    cmds:
+      - |
+        if [ "{{.TARGET_DB_HOST}}" == "localhost" ] || [ "{{.TARGET_DB_HOST}}" == "postgres" ]; then
+          docker exec whats-for-supper-postgres pg_dump -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} > {{.FILENAME}}
+        else
+          pg_dump -h {{.TARGET_DB_HOST}} -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} > {{.FILENAME}}
+        fi
+      - echo "✓ Database backed up to {{.FILENAME}}"
+
+  db:restore:
+    desc: "Restore database from backup (Usage: task db:restore -- [file])"
+    interactive: true
+    cmds:
+      - |
+        FILE="{{.CLI_ARGS}}"
+        if [ -z "$FILE" ]; then
+          echo "❌ Error: Backup file path required."
+          echo "Usage: task db:restore -- ./backup.sql"
+          exit 1
+        fi
+        if [ ! -f "$FILE" ]; then
+          echo "❌ Error: File $FILE not found."
+          exit 1
+        fi
+
+        echo "Restoring $FILE to {{.TARGET_DB_HOST}}..."
+        if [ "{{.TARGET_DB_HOST}}" == "localhost" ] || [ "{{.TARGET_DB_HOST}}" == "postgres" ]; then
+          docker exec -i whats-for-supper-postgres psql -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} < "$FILE"
+        else
+          psql -h {{.TARGET_DB_HOST}} -U {{.POSTGRES_USER}} {{.POSTGRES_DB}} < "$FILE"
+        fi
+        echo "✓ Database restored"

@@ -138,6 +138,7 @@ export function RecipesModalsSurface({
         <PlanningDayChooser
           reference={recoveryDayChooser.reference}
           weekOffset={recoveryDayChooser.weekOffset}
+          selectedRecipeId={recoveryDayChooser.recipe.id}
           onClose={onCloseRecoveryDayChooser}
           onSelect={(slot) => onSelectRecoveryDay(slot, recoveryDayChooser.recipe.id)}
         />
@@ -171,6 +172,7 @@ export function RecipesModalsSurface({
           mealSummary={formatMealDishLine(addOrReplace.slot.plan)}
           mealImage={headlineDish(addOrReplace.slot.plan)?.recipe.image}
           primary={addOrReplace.primary}
+          canReplace={addOrReplace.slot.plan?.kind !== 'hosting'}
           alreadyInMeal={addOrReplace.alreadyInMeal}
           submitting={addOrReplace.submitting}
           error={addOrReplace.error}

@@ -40,7 +40,21 @@ export interface MysteryPlan {
   kind: 'mystery';
 }
 
-export type SupperPlan = EmptyPlan | MealPlan | NotCookingPlan | MysteryPlan;
+export type HostingPlanStatus = 'open' | 'chosen';
+
+export interface HostingPlan {
+  kind: 'hosting';
+  occasionId: string;
+  title: string;
+  status: HostingPlanStatus;
+  canShare: boolean;
+  votedCount: number;
+  voterCount: number;
+  headcount: number;
+  dishes?: SupperDish[];
+}
+
+export type SupperPlan = EmptyPlan | MealPlan | NotCookingPlan | MysteryPlan | HostingPlan;
 
 const VALID_DISH_ROLES = new Set<SupperDishRole>([
   'main',
@@ -169,6 +183,50 @@ export function mysteryPlan(): MysteryPlan {
   return MYSTERY_PLAN;
 }
 
+export function hostingPlan(input: {
+  occasionId: string;
+  title: string;
+  status?: HostingPlanStatus;
+  canShare?: boolean;
+  votedCount?: number;
+  voterCount?: number;
+  headcount?: number;
+  dishes?: SupperDish[];
+}): HostingPlan {
+  return {
+    kind: 'hosting',
+    occasionId: input.occasionId,
+    title: input.title,
+    status: input.status === 'chosen' ? 'chosen' : 'open',
+    canShare: Boolean(input.canShare),
+    votedCount: input.votedCount ?? 0,
+    voterCount: input.voterCount ?? 0,
+    headcount: Math.max(1, input.headcount ?? 1),
+    ...(input.dishes && input.dishes.length > 0 ? { dishes: input.dishes } : {}),
+  };
+}
+
+function normalizeDishes(rawDishes: unknown): SupperDish[] {
+  if (!Array.isArray(rawDishes)) return [];
+  const dishes: SupperDish[] = [];
+  for (const item of rawDishes) {
+    if (!item || typeof item !== 'object') continue;
+    const dish = item as { role?: unknown; recipe?: unknown; preparation?: unknown };
+    const recipe = normalizeScheduleRecipe(dish.recipe);
+    if (!recipe) continue;
+    const preparation =
+      dish.preparation !== undefined
+        ? normalizeDishPreparation(dish.preparation as DishPreparationDto | null)
+        : undefined;
+    dishes.push({
+      role: normalizeDishRole(dish.role),
+      recipe,
+      ...(preparation !== undefined ? { preparation } : {}),
+    });
+  }
+  return dishes;
+}
+
 export function planFromNonCooking(
   nc?: NonCookingPlanDto | NotCookingContent | null
 ): NotCookingPlan | MysteryPlan {
@@ -189,6 +247,13 @@ export function planToLegacyNonCooking(plan?: SupperPlan | null): NonCookingPlan
       customLabel: plan.notCooking.customLabel ?? null,
     };
   }
+  return null;
+}
+
+export function planDishes(plan?: SupperPlan | null): SupperDish[] | null {
+  if (!plan) return null;
+  if (plan.kind === 'meal') return plan.dishes;
+  if (plan.kind === 'hosting' && plan.status === 'chosen') return plan.dishes ?? [];
   return null;
 }
 
@@ -226,24 +291,35 @@ export function normalizeSupperPlan(plan: unknown): SupperPlan {
     return notCookingPlan(nc);
   }
   if (raw.kind === 'meal') {
-    const rawDishes = Array.isArray(raw.dishes) ? raw.dishes : [];
-    const dishes: SupperDish[] = [];
-    for (const item of rawDishes) {
-      if (!item || typeof item !== 'object') continue;
-      const dish = item as { role?: unknown; recipe?: unknown; preparation?: unknown };
-      const recipe = normalizeScheduleRecipe(dish.recipe);
-      if (!recipe) continue;
-      const preparation =
-        dish.preparation !== undefined
-          ? normalizeDishPreparation(dish.preparation as DishPreparationDto | null)
-          : undefined;
-      dishes.push({
-        role: normalizeDishRole(dish.role),
-        recipe,
-        ...(preparation !== undefined ? { preparation } : {}),
-      });
-    }
+    const dishes = normalizeDishes(raw.dishes);
     return dishes.length > 0 ? { kind: 'meal', dishes } : emptyPlan();
+  }
+  if (raw.kind === 'hosting') {
+    const occasionId = typeof raw.occasionId === 'string' ? raw.occasionId : '';
+    if (!occasionId) return emptyPlan();
+    const title =
+      typeof raw.title === 'string' && raw.title.trim().length > 0 ? raw.title : "We're hosting";
+    const status: HostingPlanStatus = raw.status === 'chosen' ? 'chosen' : 'open';
+    const canShare = Boolean(raw.canShare);
+    const votedCount =
+      typeof raw.votedCount === 'number' && Number.isFinite(raw.votedCount) ? raw.votedCount : 0;
+    const voterCount =
+      typeof raw.voterCount === 'number' && Number.isFinite(raw.voterCount) ? raw.voterCount : 0;
+    const headcount =
+      typeof raw.headcount === 'number' && Number.isFinite(raw.headcount)
+        ? Math.max(1, raw.headcount)
+        : 1;
+    const dishes = normalizeDishes(raw.dishes);
+    return hostingPlan({
+      occasionId,
+      title,
+      status,
+      canShare,
+      votedCount,
+      voterCount,
+      headcount,
+      ...(dishes.length > 0 ? { dishes } : {}),
+    });
   }
   return emptyPlan();
 }

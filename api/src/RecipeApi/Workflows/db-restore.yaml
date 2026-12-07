@@ -1,6 +1,0 @@
-name: db-restore
-parameters: []
-tasks:
-    - name: restore
-      processor: RestoreDatabase
-      payload: {}

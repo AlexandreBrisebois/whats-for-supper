@@ -96,13 +96,15 @@ internal sealed class ManagementArtifactRestoreService(
             RecipeImportReportsBackupPath);
     }
 
-    public async Task RestoreIngredientCategoriesAsync(CancellationToken ct)
+    public Task RestoreIngredientCategoriesAsync(CancellationToken ct) =>
+        RestoreIngredientCategoriesFromPathAsync(Path.Combine(DataRoot, "ingredient-categories.csv"), ct);
+
+    public async Task<int> RestoreIngredientCategoriesFromPathAsync(string categoriesPath, CancellationToken ct)
     {
-        var categoriesPath = Path.Combine(DataRoot, "ingredient-categories.csv");
         if (!File.Exists(categoriesPath))
         {
             logger.LogWarning("Ingredient categories file not found at {Path}, skipping", categoriesPath);
-            return;
+            return 0;
         }
 
         var lines = await ManagementSharedHelpers.ReadCsvRecordsAsync(categoriesPath, ct);
@@ -180,6 +182,7 @@ internal sealed class ManagementArtifactRestoreService(
         }
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Restored {Count} ingredient categories from {Path}", categoriesUpserted, categoriesPath);
+        return categoriesUpserted;
     }
 
     public async Task<GroceryExtraBackup?> ReadGroceryExtraBackupAsync(CancellationToken ct)

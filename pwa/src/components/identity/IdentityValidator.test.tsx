@@ -167,4 +167,27 @@ describe('IdentityValidator', () => {
     });
     expect(useFamilyStore.getState().selectedFamilyMemberId).toBeNull();
   });
+
+  it('skips family seeding, canRenderImmediately gating, and verifyIdentity on /hosting routes', async () => {
+    mocks.pathname = '/hosting/t_guest_token';
+
+    const html = renderToStaticMarkup(
+      <IdentityValidator initialMemberId={alex.id}>
+        <div data-testid="guest-content">Guest Page</div>
+      </IdentityValidator>
+    );
+    expect(html).toContain('Guest Page');
+
+    render(
+      <IdentityValidator initialMemberId={alex.id}>
+        <div data-testid="guest-content">Guest Page</div>
+      </IdentityValidator>
+    );
+
+    expect(screen.getByTestId('guest-content')).toBeInTheDocument();
+    expect(useFamilyStore.getState().selectedFamilyMemberId).toBeNull();
+    expect(mocks.getCurrentFamilyMember).not.toHaveBeenCalled();
+    expect(mocks.getFamilyMembers).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
 });

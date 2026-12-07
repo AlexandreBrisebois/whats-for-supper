@@ -15,7 +15,7 @@ import type {
   RecipeImportIssueReason,
 } from '@/lib/api/recipes';
 import type { IngredientProjection, PrepareSupperRequest } from '@/lib/api/generated/models';
-import type { SupperDish } from '@/lib/planner/supperPlan';
+import { planDishes, type SupperDish } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useWeekStore } from '@/store/weekStore';
 import type {
@@ -52,8 +52,9 @@ function isDishRemovedInStore(recipeId: string, context: IngredientContext): boo
   const candidates = [...(state.schedule ?? []), ...(state.pinnedCurrentWeek?.days ?? [])];
   const day = candidates.find((d) => d.date === context.supperDate);
   if (!day || day.occurrenceId !== context.occurrenceId) return false;
-  if (day.plan?.kind !== 'meal') return false;
-  return !day.plan.dishes.some((d) => d.recipe.id === recipeId);
+  const dishes = planDishes(day.plan);
+  if (!dishes) return false;
+  return !dishes.some((d) => d.recipe.id === recipeId);
 }
 
 function getUnpreparedSiblings(
@@ -67,7 +68,7 @@ function getUnpreparedSiblings(
   const day = candidates.find(
     (d) => d.date === context.supperDate && d.occurrenceId === context.occurrenceId
   );
-  const dishes = day?.plan?.kind === 'meal' ? day.plan.dishes : fallbackDishes;
+  const dishes = planDishes(day?.plan) ?? fallbackDishes;
   return dishes.filter((d) => d.recipe.id !== recipeId && !d.preparation);
 }
 

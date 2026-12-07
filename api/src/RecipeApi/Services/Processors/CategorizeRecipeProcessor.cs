@@ -114,7 +114,7 @@ public class CategorizeRecipeProcessor(
                 Italian, French-Canadian, Canadian, French, American, Mexican, Spanish, Greek, Mediterranean, Middle-Eastern, Indian, Chinese, Japanese, Korean, Thai, Vietnamese, Caribbean, Latin American
 
                 Meal Types: Select all applicable meal slots from:
-                Breakfast, Brunch, Snack, Lunch, Supper, Dessert, Appetizer, Beverage
+                Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party
                 (Note: Map "Dinner" to "Supper")
 
                 Primary Meal Type: Select the single primary meal slot from the selected meal types.

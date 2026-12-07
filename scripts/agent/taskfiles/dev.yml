@@ -1,0 +1,108 @@
+version: '3'
+shell:
+  program: bash
+  args: [-c]
+
+set: [pipefail]
+shopt: [globstar]
+
+tasks:
+  up:
+    desc: "🚀 Start all services (Traefik-based orchestration)"
+    cmds:
+      - '{{.COMPOSE_CMD}} up -d'
+      - task: health
+      - |
+        echo ""
+        echo "✓ Ecosystem started:"
+        echo "  - PWA:       http://pwa.wfs.localhost"
+        echo "  - API:       http://pwa.wfs.localhost/api"
+        echo "  - Dashboard: http://localhost:8080"
+        echo ""
+        echo "Stop all: task down"
+
+  dev:api:
+    desc: "API development (hot reload)"
+    dir: api
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      RECIPES_ROOT: "{{.ROOT_DIR}}/data/recipes"
+      ASPNETCORE_URLS: http://localhost:9001
+      HEARTH_SECRET: "{{.HEARTH_SECRET}}"
+      Calendar__TimeZone: "{{.CALENDAR_TIMEZONE}}"
+      POSTGRES_CONNECTION_STRING: "Host=localhost;Port=5432;Database={{.POSTGRES_DB}};Username={{.POSTGRES_USER}};Password={{.POSTGRES_PASSWORD}}"
+    cmds:
+      - dotnet watch run --project RecipeApi.csproj
+
+  dev:pwa:
+    desc: "PWA development (hot reload)"
+    dir: pwa
+    cmds:
+      - npm run dev
+
+  dev:db:
+    desc: "Start only database (for local API/PWA dev)"
+    cmds:
+      - '{{.COMPOSE_CMD}} up -d postgres'
+      - echo "✓ Database started on localhost:{{.DB_PORT}}"
+
+  dev:db:sync:
+    desc: "🔄 Full Docker DB refresh: up + migrate + seed (Forces Rebuild)"
+    cmds:
+      - task: dev:db
+      - task: migrate
+      - '{{.COMPOSE_CMD}} up -d --build traefik api'
+      - task: seed
+      - echo "✓ Docker database is synced, seeded, and running fresh code"
+
+  dev:clean:sync:
+    desc: "🛑 Nuclear Option: Wipe all volumes/images and run a clean dev:db:sync"
+    cmds:
+      - '{{.COMPOSE_CMD}} down -v --rmi local'
+      - task: dev:db:sync
+
+  dev:kill:
+    desc: "Kill lingering dev:api and dev:pwa instances (ports + background dotnet)"
+    cmds:
+      - |
+        echo "Searching for lingering processes..."
+
+        # Kill processes blocking ports 9001 and {{.PWA_PORT}}
+        PORT_PIDS=$(lsof -ti:9001,{{.PWA_PORT}} 2>/dev/null || true)
+        if [ -n "$PORT_PIDS" ]; then
+          echo "Killing processes on ports: $PORT_PIDS"
+          echo "$PORT_PIDS" | xargs kill -9
+        fi
+
+        # Kill any lingering dotnet processes related to the API (watch or direct run)
+        # Using pkill -f to match the command line arguments
+        echo "Cleaning up lingering dotnet processes..."
+        pkill -9 -f "dotnet.*RecipeApi" || true
+        pkill -9 -f "dotnet-watch" || true
+
+        echo "✓ Lingering processes cleaned up"
+
+  test:kill:
+    desc: "Kill zombie Playwright, Vitest, and npm test processes (use before running tests to avoid port ghosts)"
+    cmds:
+      - |
+        echo "Killing zombie test processes..."
+
+        pkill -f "playwright test" 2>/dev/null || true
+        pkill -f "npm run test:e2e" 2>/dev/null || true
+        pkill -f "npm run test:unit" 2>/dev/null || true
+        pkill -f "npm run test:unit:coverage" 2>/dev/null || true
+        pkill -f "npm run test:unit:watch" 2>/dev/null || true
+        pkill -f "npm run test$" 2>/dev/null || true
+        pkill -f "vitest" 2>/dev/null || true
+        pkill -f "vite-node.*vitest" 2>/dev/null || true
+
+        # Kill anything still holding the PWA port
+        PORT_PIDS=$(lsof -ti:{{.PWA_PORT}} 2>/dev/null || true)
+        if [ -n "$PORT_PIDS" ]; then
+          echo "Killing processes on port {{.PWA_PORT}}: $PORT_PIDS"
+          echo "$PORT_PIDS" | xargs kill -9 2>/dev/null || true
+        fi
+
+        sleep 1
+        echo "✓ Zombie test processes cleared"

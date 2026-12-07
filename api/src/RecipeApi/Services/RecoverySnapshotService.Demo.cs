@@ -51,8 +51,13 @@ public partial class RecoverySnapshotService
     };
     private static readonly IReadOnlyDictionary<string, string> CurrentDemoDispositions =
         new SortedDictionary<string, string>(DemoDispositions.ToDictionary(x => x.Key, x => x.Value), StringComparer.Ordinal)
-        { ["household_food_overrides"] = "restore" };
-    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "supper_dishes", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state"];
+        {
+            ["household_food_overrides"] = "restore",
+            ["hosting_occasions"] = "clear",
+            ["hosting_guest_tokens"] = "clear",
+            ["hosting_mutation_outcomes"] = "clear"
+        };
+    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "supper_dishes", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
     internal string DemoBaselineRoot
     {
         get
@@ -337,7 +342,7 @@ public partial class RecoverySnapshotService
                 if (task.ProcessorName != "StartWorkflow") return false;
                 using var payload = JsonDocument.Parse(task.Payload ?? "{}");
                 if (!payload.RootElement.TryGetProperty("workflowId", out var target)
-                    || target.GetString() is not ("db-backup" or "search-reconciliation" or "dreaming")) return false;
+                    || target.GetString() is not ("db-backup" or "sync-to-disk" or "search-reconciliation" or "dreaming")) return false;
             }
             return true;
         }

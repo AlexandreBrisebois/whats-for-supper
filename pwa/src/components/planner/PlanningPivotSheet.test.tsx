@@ -350,6 +350,98 @@ describe('PlanningPivotSheet', () => {
       'Effacer le souper de samedi (3 plats)'
     );
   });
+
+  it("renders We're hosting between Search library and Other plans on empty slots in EN and FR", () => {
+    const onHosting = vi.fn();
+    setLocale('en');
+    const { rerender } = render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-12-19"
+        hasRecipe={false}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onHosting={onHosting}
+        onNoCooking={vi.fn()}
+      />
+    );
+
+    const searchBtn = screen.getByTestId('pivot-search-library');
+    const hostingBtn = screen.getByTestId('pivot-hosting');
+    const otherPlansBtn = screen.getByTestId('pivot-no-cooking');
+    expect(searchBtn.nextElementSibling).toBe(hostingBtn);
+    expect(hostingBtn.nextElementSibling).toBe(otherPlansBtn);
+    expect(hostingBtn).toHaveTextContent("We're hosting");
+    expect(hostingBtn).toHaveTextContent('Invite guests to vote on a menu');
+
+    fireEvent.click(hostingBtn);
+    expect(onHosting).toHaveBeenCalledTimes(1);
+
+    setLocale('fr');
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-12-19"
+        hasRecipe={false}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onHosting={onHosting}
+        onNoCooking={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('pivot-hosting')).toHaveTextContent('On reçoit');
+    expect(screen.getByTestId('pivot-hosting')).toHaveTextContent(
+      'Invitez vos convives à voter pour le menu'
+    );
+  });
+
+  it("shows We're hosting whenever onHosting is provided (including occupied days) and hides it when omitted", () => {
+    const { rerender } = render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        hasRecipe
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onHosting={vi.fn()}
+        onNoCooking={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('pivot-hosting')).toBeInTheDocument();
+
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        hasRecipe
+        isNonCooking
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onHosting={vi.fn()}
+        onNoCooking={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('pivot-hosting')).toBeInTheDocument();
+
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        hasRecipe={false}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onNoCooking={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('pivot-hosting')).toBeNull();
+  });
 });
 
 // Run the real declaration/coordinator path rather than mocking the observation hook.
@@ -378,4 +470,132 @@ it('retains pivot open, dismissal and reopening', async () => {
   } finally {
     view.unmount();
   }
+});
+
+describe('PlanningPivotSheet hosting mode', () => {
+  it('renders only Manage guests & votes and Cancel hosting for Open hosting', () => {
+    const onManage = vi.fn();
+    const onCancelHosting = vi.fn();
+    render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-12-19"
+        hasRecipe={false}
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        onRemoveRecipe={vi.fn()}
+        onPlanLater={vi.fn()}
+        onNoCooking={vi.fn()}
+        onHosting={vi.fn()}
+        hosting={{
+          title: "Grandma's Birthday",
+          status: 'open',
+          onManage,
+          onCancelHosting,
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('pivot-hosting-manage')).toHaveTextContent('Manage guests & votes');
+    expect(screen.getByTestId('pivot-hosting-cancel')).toHaveTextContent('Cancel hosting');
+    expect(screen.queryByTestId('pivot-add-dish')).toBeNull();
+    expect(screen.queryByTestId('pivot-hosting-change-dish')).toBeNull();
+    expect(screen.queryByTestId('pivot-remove-recipe')).toBeNull();
+    expect(screen.queryByTestId('pivot-no-cooking')).toBeNull();
+    expect(screen.queryByTestId('pivot-hosting')).toBeNull();
+    expect(screen.queryByTestId('pivot-quick-find')).toBeNull();
+    expect(screen.queryByTestId('pivot-search-library')).toBeNull();
+    expect(screen.queryByTestId('pivot-plan-later')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('pivot-hosting-manage'));
+    expect(onManage).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId('pivot-hosting-cancel'));
+    expect(onCancelHosting).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders Add a dish, Manage guests & votes, Change dish, and Cancel hosting for Chosen hosting', () => {
+    const onAddDish = vi.fn();
+    const onChangeDish = vi.fn();
+    render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-12-19"
+        hasRecipe
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        hosting={{
+          title: "Grandma's Birthday",
+          status: 'chosen',
+          headlineDishName: 'Homemade Lasagna',
+          onManage: vi.fn(),
+          onAddDish,
+          onChangeDish,
+          onCancelHosting: vi.fn(),
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('pivot-add-dish')).toBeInTheDocument();
+    expect(screen.getByTestId('pivot-hosting-manage')).toBeInTheDocument();
+    expect(screen.getByTestId('pivot-hosting-change-dish')).toHaveTextContent('Change dish');
+    expect(screen.getByTestId('pivot-hosting-cancel')).toBeInTheDocument();
+    expect(screen.queryByTestId('pivot-remove-recipe')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('pivot-add-dish'));
+    expect(onAddDish).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId('pivot-hosting-change-dish'));
+    expect(onChangeDish).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows multi-dish summary in Chosen hosting subtitle in EN and FR', () => {
+    setLocale('en');
+    const { rerender } = render(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-12-19"
+        hasRecipe
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        hosting={{
+          title: "Grandma's Birthday",
+          status: 'chosen',
+          headlineDishName: 'Homemade Lasagna',
+          dishCount: 3,
+          onManage: vi.fn(),
+          onCancelHosting: vi.fn(),
+        }}
+      />
+    );
+
+    expect(screen.getByText("We're hosting · Homemade Lasagna + 2 dishes")).toBeInTheDocument();
+
+    setLocale('fr');
+    rerender(
+      <PlanningPivotSheet
+        isOpen
+        onClose={vi.fn()}
+        dayIndex={5}
+        date="2026-12-19"
+        hasRecipe
+        onQuickFind={vi.fn()}
+        onSearchLibrary={vi.fn()}
+        hosting={{
+          title: "Grandma's Birthday",
+          status: 'chosen',
+          headlineDishName: 'Homemade Lasagna',
+          dishCount: 3,
+          onManage: vi.fn(),
+          onCancelHosting: vi.fn(),
+        }}
+      />
+    );
+
+    expect(screen.getByText('On reçoit · Homemade Lasagna + 2 plats')).toBeInTheDocument();
+  });
 });

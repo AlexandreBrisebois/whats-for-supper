@@ -8,7 +8,10 @@ import {
   ChevronRight,
   RefreshCw,
   CalendarCheck,
+  CalendarDays,
   Plus,
+  Users,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { PivotSheetShell, SheetMealContext } from '@/components/ui/PivotSheetShell';
 import { getLocale, t, tWithVars } from '@/locales';
@@ -28,7 +31,19 @@ interface PlanningPivotSheetProps {
   onPlanLater?: () => void;
   hasRecipe: boolean;
   onNoCooking?: () => void;
+  onHosting?: () => void;
   isNonCooking?: boolean;
+  hosting?: {
+    title: string;
+    status: 'open' | 'chosen';
+    headlineDishName?: string | null;
+    dishCount?: number;
+    onManage: () => void;
+    onAddDish?: () => void;
+    onChangeDish?: () => void;
+    onFindNewDate?: () => void;
+    onCancelHosting: () => void;
+  } | null;
 }
 
 function formatPivotWeekday(date: string | undefined, dayIndex: number): string {
@@ -51,7 +66,9 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
   onPlanLater,
   hasRecipe,
   onNoCooking,
+  onHosting,
   isNonCooking = false,
+  hosting = null,
 }) => {
   const isMultiDish = hasRecipe && !isNonCooking && (dishCount ?? 1) > 1;
   const weekdayLabel = formatPivotWeekday(date, dayIndex);
@@ -102,6 +119,163 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
     : t('planner.choosePathSubtitle', 'Choose how to replace or remove this recipe');
 
   if (!isOpen) return null;
+
+  if (hosting) {
+    const extraHostingDishes = Math.max(0, (hosting.dishCount ?? 1) - 1);
+    const hostingDishSummary =
+      hosting.status === 'chosen' && hosting.headlineDishName
+        ? extraHostingDishes > 0
+          ? tWithVars(
+              extraHostingDishes === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
+              extraHostingDishes === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+              { name: hosting.headlineDishName, count: extraHostingDishes }
+            )
+          : hosting.headlineDishName
+        : null;
+    const hostingSubtitle = hostingDishSummary
+      ? `${t('hostingHost.wereHosting', "We're hosting")} · ${hostingDishSummary}`
+      : t('hostingHost.wereHosting', "We're hosting");
+
+    return (
+      <PivotSheetShell
+        eyebrow={t('planner.choosePathLabel', 'Planner options')}
+        subtitle={date ? <time dateTime={date}>{formatSupperPlanDate(date)}</time> : undefined}
+        onClose={onClose}
+        panelTestId="pivot-sheet"
+        backdropTestId="pivot-sheet-backdrop"
+        zIndexClass="z-[70]"
+      >
+        <SheetMealContext
+          testId="pivot-meal-context"
+          title={hosting.title}
+          subtitle={hostingSubtitle}
+        />
+
+        <div className="grid grid-cols-1 gap-2">
+          {hosting.status === 'chosen' && hosting.onAddDish && (
+            <button
+              type="button"
+              onClick={hosting.onAddDish}
+              data-testid="pivot-add-dish"
+              className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-hearth-line bg-white px-3.5 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-hearth-ink">
+                <Plus size={20} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                  {t('planner.addDish', 'Add a dish')}
+                </span>
+                <p className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                  {t('planner.addDishSubtitle', 'Add a side, salad, dessert, or another dish')}
+                </p>
+              </div>
+              <ChevronRight
+                size={18}
+                aria-hidden="true"
+                className="shrink-0 text-icon-affordance"
+              />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={hosting.onManage}
+            data-testid="pivot-hosting-manage"
+            className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-chrome-line bg-white px-3.5 py-2.5 text-left transition-colors hover:border-sunlight-line hover:bg-ochre-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ochre-100 text-sunlight-ink">
+              <Users size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                {t('hostingHost.pivotManageTitle', 'Manage guests & votes')}
+              </span>
+              <p className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                {t(
+                  'hostingHost.pivotManageSubtitle',
+                  'Share links, view votes, or choose the menu'
+                )}
+              </p>
+            </div>
+            <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
+          </button>
+
+          {hosting.status === 'chosen' && hosting.onChangeDish && (
+            <button
+              type="button"
+              onClick={hosting.onChangeDish}
+              data-testid="pivot-hosting-change-dish"
+              className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-chrome-line bg-white px-3.5 py-2.5 text-left transition-colors hover:border-garden-line hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sage-50 text-garden-ink">
+                <UtensilsCrossed size={20} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                  {t('hostingHost.pivotChangeDishTitle', 'Change dish')}
+                </span>
+                <p className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                  {t('hostingHost.pivotChangeDishSubtitle', 'Pick a different main dish')}
+                </p>
+              </div>
+              <ChevronRight
+                size={18}
+                aria-hidden="true"
+                className="shrink-0 text-icon-affordance"
+              />
+            </button>
+          )}
+
+          {hosting.onFindNewDate && (
+            <button
+              type="button"
+              onClick={hosting.onFindNewDate}
+              data-testid="pivot-hosting-find-date"
+              className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-chrome-line bg-white px-3.5 py-2.5 text-left transition-colors hover:border-garden-line hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sage-50 text-garden-ink">
+                <CalendarDays size={20} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                  {t('hostingHost.findNewDate', 'Find a new date')}
+                </span>
+                <p className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                  {t('hostingHost.findNewDateSubtitle', 'Pick any upcoming day')}
+                </p>
+              </div>
+              <ChevronRight
+                size={18}
+                aria-hidden="true"
+                className="shrink-0 text-icon-affordance"
+              />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={hosting.onCancelHosting}
+            data-testid="pivot-hosting-cancel"
+            className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-hearth-line bg-white px-3.5 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-hearth-ink">
+              <Trash2 size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block font-heading text-[15px] font-extrabold leading-tight tracking-tight text-hearth-ink">
+                {t('hostingHost.pivotCancelTitle', 'Cancel hosting')}
+              </span>
+              <p className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                {t('hostingHost.pivotCancelSubtitle', 'Return this day to your household plan')}
+              </p>
+            </div>
+            <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
+          </button>
+        </div>
+      </PivotSheetShell>
+    );
+  }
 
   return (
     <PivotSheetShell
@@ -220,6 +394,28 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
           </div>
           <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
         </button>
+
+        {onHosting && (
+          <button
+            type="button"
+            onClick={onHosting}
+            data-testid="pivot-hosting"
+            className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-chrome-line bg-white px-3.5 py-2.5 text-left transition-colors hover:border-sunlight-line hover:bg-ochre-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ochre-100 text-sunlight-ink">
+              <Users size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                {t('hostingHost.wereHosting', "We're hosting")}
+              </span>
+              <p className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                {t('hostingHost.pivotSubtitle', 'Invite guests to vote on a menu')}
+              </p>
+            </div>
+            <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
+          </button>
+        )}
 
         {!isNonCooking && removeAction}
         {onNoCooking && (

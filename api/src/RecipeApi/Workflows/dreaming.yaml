@@ -9,7 +9,7 @@ tasks:
   - name: backup
     processor: StartWorkflow
     payload:
-      workflowId: db-backup
+      workflowId: sync-to-disk
 
   - name: maintenance
     processor: ProcessMaintenanceCommands

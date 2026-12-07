@@ -112,4 +112,44 @@ public sealed class CookingStepProjectionTests
         Assert.Equal(expected, projected.Sections[0].Steps[0].Text);
         Assert.Equal(1, projected.ValidatedUses);
     }
+
+    [Theory]
+    [InlineData(2, 3, "125", "ml", "milk", "Add 125 ml milk.", 4, 10, "125 ml", "Add 187.5 ml milk.")]
+    [InlineData(3, 2, "250", "g", "flour", "Add 250 g flour.", 4, 9, "250 g", "Add 166.67 g flour.")]
+    [InlineData(2, 3, "1", "cup", "broth", "Add 1 cup broth.", 4, 9, "1 cup", "Add 1 1/2 cup broth.")]
+    public void ProjectedStepQuantitiesFormatMetricAsDecimalAndImperialAsMixedFraction(
+        int basis, int target, string amount, string unit, string name,
+        string stepText, int start, int end, string expectedSpan, string expectedText)
+    {
+        var content = new StructuredRecipeContent(2, "content", "source", basis,
+            [new RecipeIngredientLineDto { Id = RowId, Description = name, Amount = QuantityMath.Parse(amount),
+                AmountText = amount, Unit = new(unit, null), Scaling = "proportional", Package = null,
+                Shopping = new(name, null, null), Provenance = new("human", null, []) }],
+            [new(Guid.NewGuid(), "Prep", [new(StepId, stepText, "text", [Use(start, end, expectedSpan, payload: new { })])])]);
+        var projected = CookingStepProjection.Read(content, target);
+        Assert.Equal(expectedText, projected.Sections[0].Steps[0].Text);
+        Assert.Equal(1, projected.ValidatedUses);
+    }
+
+    [Fact]
+    public void FixedMetricStepBindingRemainsUntouchedVerbatim()
+    {
+        var fixedBinding = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(), ingredientLineId = RowId, stepId = StepId,
+            validatedContentRevision = "content", validatedTextRevision = "text",
+            span = new { start = 4, end = 10, expectedText = "125 ml" },
+            role = "fixed",
+            payload = new { amount = QuantityMath.Parse("125"), unit = new RecipeUnitDto("ml", null) },
+            status = "validated"
+        });
+        var content = new StructuredRecipeContent(2, "content", "source", 2,
+            [new RecipeIngredientLineDto { Id = RowId, Description = "milk", Amount = QuantityMath.Parse("125"),
+                AmountText = "125", Unit = new("ml", null), Scaling = "proportional", Package = null,
+                Shopping = new("milk", null, null), Provenance = new("human", null, []) }],
+            [new(Guid.NewGuid(), "Prep", [new(StepId, "Add 125 ml milk.", "text", [fixedBinding])])]);
+        var projected = CookingStepProjection.Read(content, 3);
+        Assert.Equal("Add 125 ml milk.", projected.Sections[0].Steps[0].Text);
+        Assert.Equal(1, projected.ValidatedUses);
+    }
 }

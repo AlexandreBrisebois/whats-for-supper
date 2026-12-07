@@ -172,4 +172,205 @@ describe('Multi-dish move confirmations and drag labels', () => {
     rerender(<PlannerWeekPanel {...props} />);
     expect(screen.getByTestId('planner-drag-preview')).toHaveTextContent('Lasagna + 2 plats');
   });
+
+  it('shows hosting plan dishes in planner-drag-preview as if it were a meal', () => {
+    setLocale('en');
+    const satHostingDay = {
+      _uiId: 'sat-hosting',
+      day: 'Saturday',
+      date: '2026-05-09',
+      plan: {
+        kind: 'hosting',
+        occasionId: 'occ-1',
+        title: 'Dinner Party',
+        status: 'chosen',
+        canShare: true,
+        votedCount: 2,
+        voterCount: 2,
+        headcount: 4,
+        dishes: [
+          { role: 'main', recipe: { id: 'r-1', name: 'Lasagna', image: '' }, preparation: null },
+          {
+            role: 'side',
+            recipe: { id: 'r-2', name: 'Caesar Salad', image: '' },
+            preparation: null,
+          },
+          {
+            role: 'dessert',
+            recipe: { id: 'r-3', name: 'Tiramisu', image: '' },
+            preparation: null,
+          },
+        ],
+      },
+      recipe: { id: 'r-1', name: 'Lasagna', image: '' },
+      status: 0,
+      occurrenceId: 'occ-1',
+    } as any;
+    const sunDay = {
+      _uiId: 'sun',
+      day: 'Sunday',
+      date: '2026-05-10',
+      plan: { kind: 'empty' },
+      recipe: null,
+      status: 0,
+    } as any;
+    const props: any = {
+      isWide: false,
+      isLoading: false,
+      activeTab: 'planner',
+      setActiveTab: vi.fn(),
+      currentWeekOffset: 0,
+      prevOffset: 0,
+      schedule: [satHostingDay, sunDay],
+      groceryItems: [],
+      groceryExtras: [],
+      portionsEditing: false,
+      portionsStrip: null,
+      portionsRows: null,
+      isVotingOpen: false,
+      canOpenVoting: false,
+      isConvergedWeek: false,
+      hasPendingSuggestions: false,
+      onAskFamily: vi.fn(),
+      onNudgeFamily: vi.fn(),
+      onCloseVoting: vi.fn(),
+      hasPendingResult: false,
+      successDay: null,
+      successFading: false,
+      reviewDay: null,
+      reviewFading: false,
+      onOpenPivot: vi.fn(),
+      onOpenDetail: vi.fn(),
+      dragPreview: {
+        from: 0,
+        target: 1,
+        x: 20,
+        y: 40,
+        width: 300,
+        snapshot: [satHostingDay, sunDay],
+      },
+      startDrag: vi.fn(),
+      authoritativeToday: '2026-05-06',
+      showSuccess: false,
+    };
+
+    render(<PlannerWeekPanel {...props} />);
+    expect(screen.getByTestId('planner-drag-preview')).toHaveTextContent('Lasagna + 2 dishes');
+  });
+
+  it('shows Move here instead of Swap meals when dragging a hosting day onto an occupied day', () => {
+    setLocale('en');
+    const satHostingDay = {
+      _uiId: 'sat-hosting',
+      day: 'Saturday',
+      date: '2026-05-09',
+      plan: {
+        kind: 'hosting',
+        occasionId: 'occ-1',
+        title: 'Dinner Party',
+        status: 'chosen',
+        canShare: true,
+        votedCount: 2,
+        voterCount: 2,
+        headcount: 4,
+        dishes: [
+          { role: 'main', recipe: { id: 'r-1', name: 'Lasagna', image: '' }, preparation: null },
+        ],
+      },
+      recipe: { id: 'r-1', name: 'Lasagna', image: '' },
+      status: 0,
+      occurrenceId: 'occ-1',
+    } as any;
+    const sunMealDay = {
+      _uiId: 'sun-meal',
+      day: 'Sunday',
+      date: '2026-05-10',
+      plan: {
+        kind: 'meal',
+        dishes: [
+          {
+            role: 'main',
+            recipe: { id: 'r-2', name: 'Roast Chicken', image: '' },
+            preparation: null,
+          },
+        ],
+      },
+      recipe: { id: 'r-2', name: 'Roast Chicken', image: '' },
+      status: 0,
+    } as any;
+    const monMealDay = {
+      _uiId: 'mon-meal',
+      day: 'Monday',
+      date: '2026-05-11',
+      plan: {
+        kind: 'meal',
+        dishes: [
+          { role: 'main', recipe: { id: 'r-3', name: 'Tacos', image: '' }, preparation: null },
+        ],
+      },
+      recipe: { id: 'r-3', name: 'Tacos', image: '' },
+      status: 0,
+    } as any;
+    const baseProps: any = {
+      isWide: false,
+      isLoading: false,
+      activeTab: 'planner',
+      setActiveTab: vi.fn(),
+      currentWeekOffset: 0,
+      prevOffset: 0,
+      schedule: [satHostingDay, sunMealDay, monMealDay],
+      groceryItems: [],
+      groceryExtras: [],
+      portionsEditing: false,
+      portionsStrip: null,
+      portionsRows: null,
+      isVotingOpen: false,
+      canOpenVoting: false,
+      isConvergedWeek: false,
+      hasPendingSuggestions: false,
+      onAskFamily: vi.fn(),
+      onNudgeFamily: vi.fn(),
+      onCloseVoting: vi.fn(),
+      hasPendingResult: false,
+      successDay: null,
+      successFading: false,
+      reviewDay: null,
+      reviewFading: false,
+      onOpenPivot: vi.fn(),
+      onOpenDetail: vi.fn(),
+      startDrag: vi.fn(),
+      authoritativeToday: '2026-05-06',
+      showSuccess: false,
+    };
+
+    const { rerender } = render(
+      <PlannerWeekPanel
+        {...baseProps}
+        dragPreview={{
+          from: 0,
+          target: 1,
+          x: 20,
+          y: 40,
+          width: 300,
+          snapshot: [satHostingDay, sunMealDay, monMealDay],
+        }}
+      />
+    );
+    expect(screen.getByTestId('planner-drop-feedback')).toHaveTextContent('Move here');
+
+    rerender(
+      <PlannerWeekPanel
+        {...baseProps}
+        dragPreview={{
+          from: 1,
+          target: 2,
+          x: 20,
+          y: 40,
+          width: 300,
+          snapshot: [satHostingDay, sunMealDay, monMealDay],
+        }}
+      />
+    );
+    expect(screen.getByTestId('planner-drop-feedback')).toHaveTextContent('Swap meals');
+  });
 });

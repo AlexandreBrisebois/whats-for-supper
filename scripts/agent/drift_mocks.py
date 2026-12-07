@@ -36,8 +36,10 @@ def main():
         sys.exit(1)
 
     for root, _, files in os.walk(E2E_DIR):
+        rel_root = os.path.relpath(root, E2E_DIR)
+        in_mock_api = rel_root == 'mock-api' or rel_root.startswith(f'mock-api{os.sep}')
         for file in files:
-            if file.endswith('.spec.ts') or file == 'mock-api.ts':
+            if file.endswith('.spec.ts') or file == 'mock-api.ts' or (in_mock_api and file.endswith('.ts')):
                 path = os.path.join(root, file)
                 file_errors = audit_file(path)
                 if file_errors:

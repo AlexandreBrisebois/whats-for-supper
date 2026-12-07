@@ -281,9 +281,9 @@ describe('Planner multi-dish inline card and list', () => {
     expect(expandedToggle).toHaveAttribute('aria-expanded', 'true');
     expect(expandedToggle).toHaveTextContent('3 dishes · Hide');
 
-    // Zero repetition & single grabber mode: collapsed meal header & day-level grabber hidden while expanded
+    // Zero repetition: collapsed meal header hidden while expanded; day-level grabber stays available alongside dish reorder handles
     expect(within(saturday).queryByTestId('edit-recipe-button')).not.toBeInTheDocument();
-    expect(within(saturday).queryByTestId('planner-drag-handle')).not.toBeInTheDocument();
+    expect(within(saturday).getByTestId('planner-drag-handle')).toBeInTheDocument();
     expect(within(saturday).getByTestId('change-recipe-button')).toBeInTheDocument();
 
     const list = within(saturday).getByTestId('planner-dish-list');
@@ -525,5 +525,229 @@ describe('Planner multi-dish inline card and list', () => {
     expect(
       within(screen.getByTestId('day-card-5')).getByTestId('dish-line-toggle')
     ).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('renders Open hosting card with vote pill (or Needs 2+ dishes), past unwon no menu set, and Chosen hosting card with Slot 1 protected', () => {
+    setLocale('en');
+    const schedule = makeDays({
+      0: {
+        day: 'Mon',
+        date: '2026-05-04',
+        plan: {
+          kind: 'hosting',
+          occasionId: 'occ-past',
+          title: 'Monday Dinner',
+          status: 'open',
+          canShare: true,
+          votedCount: 1,
+          voterCount: 3,
+          headcount: 3,
+        } as any,
+      },
+      1: {
+        day: 'Tue',
+        date: '2026-05-05',
+        occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE,
+        plan: {
+          kind: 'hosting',
+          occasionId: 'occ-past-chosen',
+          title: 'Tuesday Supper Club',
+          status: 'chosen',
+          canShare: true,
+          votedCount: 2,
+          voterCount: 2,
+          headcount: 4,
+          dishes: [{ role: 'main', recipe: curry }],
+        } as any,
+      },
+      2: {
+        day: 'Wed',
+        date: '2026-05-06',
+        plan: {
+          kind: 'hosting',
+          occasionId: 'occ-open-few',
+          title: 'Midweek Host',
+          status: 'open',
+          canShare: false,
+          votedCount: 0,
+          voterCount: 2,
+          headcount: 2,
+        } as any,
+      },
+      4: {
+        day: 'Fri',
+        date: '2026-05-08',
+        plan: {
+          kind: 'hosting',
+          occasionId: 'occ-open-ready',
+          title: 'Friday Feast',
+          status: 'open',
+          canShare: true,
+          votedCount: 2,
+          voterCount: 4,
+          headcount: 4,
+        } as any,
+      },
+      5: {
+        day: 'Sat',
+        date: '2026-05-09',
+        occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE,
+        plan: {
+          kind: 'hosting',
+          occasionId: 'occ-chosen',
+          title: "Grandma's Birthday",
+          status: 'chosen',
+          canShare: true,
+          votedCount: 3,
+          voterCount: 3,
+          headcount: 5,
+          dishes: [
+            { role: 'main', recipe: lasagna },
+            { role: 'side', recipe: caesar },
+          ],
+        } as any,
+      },
+    });
+
+    render(
+      <PlannerWeekPanel
+        isWide={false}
+        isLoading={false}
+        activeTab="planner"
+        setActiveTab={vi.fn()}
+        currentWeekOffset={0}
+        prevOffset={0}
+        schedule={schedule}
+        groceryItems={[]}
+        groceryExtras={[]}
+        portionsEditing={false}
+        portionsStrip={null}
+        portionsRows={null}
+        isVotingOpen={false}
+        canOpenVoting={false}
+        isConvergedWeek={false}
+        hasPendingSuggestions={false}
+        onAskFamily={vi.fn()}
+        onNudgeFamily={vi.fn()}
+        onCloseVoting={vi.fn()}
+        hasPendingResult={false}
+        successDay={null}
+        successFading={false}
+        reviewDay={null}
+        reviewFading={false}
+        onOpenPivot={vi.fn()}
+        onAddDish={vi.fn()}
+        onOpenDetail={vi.fn()}
+        dragPreview={null}
+        startDrag={vi.fn()}
+        authoritativeToday="2026-05-06"
+        showSuccess={false}
+      />
+    );
+
+    // Past unwon Open card
+    expect(within(screen.getByTestId('day-card-0')).getByText('no menu set')).toBeInTheDocument();
+
+    // Past Chosen card hides live edit/drag controls just like past Open card
+    expect(within(screen.getByTestId('day-card-1')).getByText('Curry')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('day-card-1')).getByTestId('hosting-chosen-subtitle')
+    ).toHaveTextContent('Tuesday Supper Club');
+    expect(
+      within(screen.getByTestId('day-card-1')).queryByTestId('change-recipe-button')
+    ).toBeNull();
+    expect(
+      within(screen.getByTestId('day-card-1')).queryByTestId('planner-drag-handle')
+    ).toBeNull();
+
+    // Open card < 2 dishes
+    const wedCard = screen.getByTestId('day-card-2');
+    expect(within(wedCard).getByText('Midweek Host')).toBeInTheDocument();
+    expect(within(wedCard).getByText('Needs 2+ menu ideas')).toBeInTheDocument();
+
+    // Open card >= 2 dishes
+    const friCard = screen.getByTestId('day-card-4');
+    expect(within(friCard).getByText('Friday Feast')).toBeInTheDocument();
+    expect(within(friCard).getByText('2/4 voted')).toBeInTheDocument();
+    expect(within(friCard).getByTestId('planner-drag-handle')).toBeInTheDocument();
+    expect(friCard).toHaveAttribute('data-drop-target', 'false');
+
+    // Chosen card: plain title subtitle (no pill / no guest count), multi-dish expand with Slot 1 protected
+    const satCard = screen.getByTestId('day-card-5');
+    expect(within(satCard).getByText('Homemade Lasagna')).toBeInTheDocument();
+    expect(within(satCard).getByTestId('hosting-chosen-subtitle')).toHaveTextContent(
+      "Grandma's Birthday"
+    );
+    expect(within(satCard).queryByText(/5 portions|5 guests/i)).toBeNull();
+    expect(within(satCard).getByTestId('planner-drag-handle')).toBeInTheDocument();
+
+    fireEvent.click(within(satCard).getByTestId('dish-line-toggle'));
+    // Expanded Chosen hosting card keeps hosting title & day drag handle, and hides dish reorder handles
+    expect(within(satCard).getByTestId('hosting-chosen-subtitle')).toHaveTextContent(
+      "Grandma's Birthday"
+    );
+    expect(within(satCard).getByTestId('planner-drag-handle')).toBeInTheDocument();
+    const dishList = within(satCard).getByTestId('planner-dish-list');
+    // Slot 1 protected: no remove and no Show first
+    expect(within(dishList).queryByTestId(`remove-dish-${lasagna.id}`)).toBeNull();
+    expect(within(dishList).queryByText('Show first')).toBeNull();
+    // Side has remove button, but no no-op dish reorder drag handle
+    expect(within(dishList).getByTestId(`remove-dish-${caesar.id}`)).toBeInTheDocument();
+    expect(within(dishList).queryByTestId(`dish-drag-handle-${caesar.id}`)).toBeNull();
+    // Footer Add a dish
+    expect(within(satCard).getByTestId('add-dish-button')).toHaveTextContent('Add a dish');
+  });
+
+  it('shows partial dish preparation progress on collapsed card for both meal and chosen hosting', () => {
+    const prep = {
+      preparedOn: DateOnly.parse('2026-05-06')!,
+      preparedAtUtc: new Date('2026-05-06T15:00:00Z'),
+    };
+    const schedule = makeDays({
+      3: {
+        occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE as any,
+        plan: {
+          kind: 'meal',
+          dishes: [
+            { role: 'main', recipe: lasagna, preparation: prep },
+            { role: 'side', recipe: caesar },
+          ],
+        },
+        recipe: lasagna,
+      },
+      5: {
+        occurrenceId: 'occ-hosting-partial' as any,
+        plan: {
+          kind: 'hosting',
+          occasionId: 'host-partial',
+          title: 'Saturday Dinner',
+          status: 'chosen',
+          canShare: true,
+          votedCount: 2,
+          voterCount: 2,
+          headcount: 4,
+          dishes: [
+            { role: 'main', recipe: chicken },
+            { role: 'dessert', recipe: tiramisu, preparation: prep },
+          ],
+        },
+        recipe: chicken,
+      },
+    });
+
+    renderWeekPanel(schedule, { today: '2026-05-07' });
+
+    const thuCard = screen.getByTestId('day-card-3');
+    expect(within(thuCard).getByTestId('partial-preparation-status')).toHaveTextContent(
+      '1 of 2 dishes prepared'
+    );
+
+    const satCard = screen.getByTestId('day-card-5');
+    expect(within(satCard).getByTestId('partial-preparation-status')).toHaveTextContent(
+      '1 of 2 dishes prepared'
+    );
+    expect(within(satCard).getByTestId('hosting-chosen-subtitle')).toHaveTextContent(
+      'Saturday Dinner'
+    );
   });
 });

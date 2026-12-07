@@ -21,7 +21,8 @@ public partial class ScheduleService
         var destination = sourceDate.AddDays(1);
         if (context.WeekStart(dto.TargetWeekOffset ?? dto.WeekOffset).AddDays(dto.ToIndex.Value) != destination)
             throw new ArgumentException("Tomorrow must target the next calendar day.");
-        var affected = new SortedSet<DateOnly> { GetMonday(sourceDate), GetMonday(destination) };
+        var affected = new SortedSet<DateOnly> { GetMonday(sourceDate) };
+        DateOnly sourceLandingDate;
         await using var transaction = await SupperServingsService.BeginAsync(_dbContext, ct);
         try
         {
@@ -29,6 +30,8 @@ public partial class ScheduleService
                 .Include(e => e.Dishes)
                 .ThenInclude(d => d.Recipe)
                 .SingleOrDefaultAsync(e => e.Date == sourceDate && e.MealSlot == 0, ct);
+            if (await HasActiveHostingOnDateAsync(sourceDate, ct) || (source is not null && await IsActiveHostingEntryAsync(source.Id, ct)))
+                throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
             var sourceHeadlineId = source is null
                 ? (Guid?)null
                 : SupperDishes.Order(source.Dishes).FirstOrDefault()?.RecipeId;
@@ -42,29 +45,55 @@ public partial class ScheduleService
                     throw new TomorrowMoveConflictException("A meal is still awaiting the family’s choice. Your plan has not changed.");
             }
             CheckMovable(source);
-            var chain = new List<CalendarEvent>();
-            var emptyDate = destination;
+            DateOnly? resolvedSourceLanding = null;
+            var moves = new List<(CalendarEvent Entry, DateOnly LandingDate)>();
+            CalendarEvent? pendingEntry = null;
+            var cursor = destination;
             while (true)
             {
-                var entry = await _dbContext.CalendarEvents.SingleOrDefaultAsync(e => e.Date == emptyDate && e.MealSlot == 0, ct);
-                if (entry is null) break;
+                var entry = await _dbContext.CalendarEvents
+                    .Include(e => e.Dishes)
+                    .SingleOrDefaultAsync(e => e.Date == cursor && e.MealSlot == 0, ct);
+                var isHosting = await HasActiveHostingOnDateAsync(cursor, ct)
+                    || (entry is not null && await IsActiveHostingEntryAsync(entry.Id, ct));
+                var isNonCooking = entry is not null
+                    && entry.Dishes.Count == 0
+                    && (entry.NonCookingKind is not null || entry.Status == CalendarEventStatus.Skipped);
+
+                if (isHosting || isNonCooking)
+                {
+                    cursor = cursor.AddDays(1);
+                    continue;
+                }
+
+                if (pendingEntry is null)
+                    resolvedSourceLanding = cursor;
+                else
+                    moves.Add((pendingEntry, cursor));
+
+                if (entry is null)
+                    break;
+
                 CheckMovable(entry);
-                chain.Add(entry);
-                emptyDate = emptyDate.AddDays(1);
+                pendingEntry = entry;
+                cursor = cursor.AddDays(1);
             }
+            sourceLandingDate = resolvedSourceLanding!.Value;
+            var finalLandingDate = moves.Count > 0 ? moves[^1].LandingDate : sourceLandingDate;
             // Validate the final week range before any write, including DateOnly's upper boundary.
-            context.WeekStart(GetWeekOffset(GetMonday(emptyDate), context)).AddDays(6);
-            foreach (var entry in chain)
+            context.WeekStart(GetWeekOffset(GetMonday(finalLandingDate), context)).AddDays(6);
+            affected.Add(GetMonday(sourceLandingDate));
+            foreach (var (entry, landingDate) in moves)
             {
                 affected.Add(GetMonday(entry.Date));
-                affected.Add(GetMonday(entry.Date.AddDays(1)));
+                affected.Add(GetMonday(landingDate));
             }
             foreach (var monday in affected) await EnsureWeekPlanExistsAsync(monday);
             // Flush from the empty end so PostgreSQL's immediate date/slot uniqueness remains true.
-            foreach (var entry in chain.AsEnumerable().Reverse())
+            for (var i = moves.Count - 1; i >= 0; i--)
             {
                 ct.ThrowIfCancellationRequested();
-                entry.Date = entry.Date.AddDays(1);
+                moves[i].Entry.Date = moves[i].LandingDate;
                 await _dbContext.SaveChangesAsync(ct);
             }
             if (sourceNonCooking is not null || source.Status == CalendarEventStatus.Skipped)
@@ -72,7 +101,7 @@ public partial class ScheduleService
                 var destinationEvent = new CalendarEvent
                 {
                     Id = Guid.NewGuid(),
-                    Date = destination,
+                    Date = sourceLandingDate,
                     Status = CalendarEventStatus.Planned,
                     MealSlot = source.MealSlot,
                     VoteCount = source.VoteCount,
@@ -85,7 +114,7 @@ public partial class ScheduleService
                 if (sourceNonCooking is not null)
                 { source.NonCookingKind = sourceNonCooking.Kind; source.NonCookingLabel = sourceNonCooking.CustomLabel; }
             }
-            else source.Date = destination;
+            else source.Date = sourceLandingDate;
             await _dbContext.SaveChangesAsync(ct);
             await EnlistSupperWeeksAsync(affected, ct);
             await ScheduleRevisionClock.BumpAsync(_dbContext, ct);
@@ -107,7 +136,7 @@ public partial class ScheduleService
             try { await _publisher.PublishFillTheGapInvalidatedAsync(offset, monday, excludeConnectionId); }
             catch (Exception ex) { complete = false; _logger.LogWarning(ex, "Tomorrow committed; suggestion publication failed for {Week}", monday); }
         }
-        return new MoveScheduleResultDto("Recipe moved", true, sourceDate, destination, affected.ToArray(), complete);
+        return new MoveScheduleResultDto("Recipe moved", true, sourceDate, sourceLandingDate, affected.ToArray(), complete);
     }
 
     private static bool IsTomorrowConcurrencyConflict(Exception ex) =>

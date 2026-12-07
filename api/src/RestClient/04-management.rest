@@ -22,8 +22,8 @@ X-Hearth-Secret: {{hearthSecret}}
 
 # ═══ BACKUP (safe: only writes backup files) ═══════════════════════════════
 
-### START — Back up the database to JSON files
-POST {{baseUrl}}/api/management/backup
+### START — Flush the database to in-place disk sync files
+POST {{baseUrl}}/api/management/sync/to-disk
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
@@ -51,13 +51,33 @@ POST {{baseUrl}}/api/management/recovery/resume
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
-### DESTRUCTIVE — Seed: reload the database from the JSON backup files
-POST {{baseUrl}}/api/management/seed
+### DESTRUCTIVE — Sync from disk: merge/hydrate the database from in-place disk sync files
+POST {{baseUrl}}/api/management/sync/from-disk
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
-### DESTRUCTIVE — Disaster recovery: rebuild from the original recipe files
-# Scans the original photo folders and rebuilds placeholder family members.
-POST {{baseUrl}}/api/management/disaster-recovery
+
+# ═══ DISCONNECTED RECIPE EXPORT / IMPORT ═══════════════════════════════════
+
+### START — Export a clean, scrubbed recipe library to DATA_ROOT/exports/<exportId>/
+POST {{baseUrl}}/api/management/recipes/export
+Content-Type: application/json
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
+
+{
+  "includeEmbeddings": true,
+  "includeNotes": false
+}
+
+### IMPORT — Import a disconnected recipe export into this household
+POST {{baseUrl}}/api/management/recipes/import
+Content-Type: application/json
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+{
+  "exportId": "replace-with-export-id",
+  "conflictPolicy": "skip",
+  "recomputeEmbeddings": false
+}

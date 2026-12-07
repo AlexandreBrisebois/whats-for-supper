@@ -134,6 +134,34 @@ class RouteMapTests(unittest.TestCase):
             finally:
                 route_map.ROOT = original_root
 
+    def test_collects_imports_and_kiota_targets_from_companion_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            seed_minimal_repo(root)
+            (root / "pwa/src/store/weekStore.ts").write_text(
+                "export const useWeekStore = () => ({});\n",
+                encoding="utf-8",
+            )
+            (root / "pwa/src/store/week").mkdir(parents=True)
+            (root / "pwa/src/store/week/calendarActions.ts").write_text(
+                "import { fetchWeek } from '@/lib/api/planner';\n"
+                "import { getRecipe } from '@/lib/api/recipes';\n",
+                encoding="utf-8",
+            )
+            (root / "pwa/src/lib/api/recipes.ts").write_text(
+                "export * from './recipes/crud';\n",
+                encoding="utf-8",
+            )
+            (root / "pwa/src/lib/api/recipes").mkdir(parents=True)
+            (root / "pwa/src/lib/api/recipes/crud.ts").write_text(
+                "export const getRecipe = (apiClient: any) => apiClient.api.recipes.get();\n",
+                encoding="utf-8",
+            )
+
+            rendered = route_map.render_route_map(root)
+            self.assertRegex(rendered, r"`weekStore\.ts`\s*\|\s*`useWeekStore`\s*\|\s*`planner\.ts`, `recipes\.ts`")
+            self.assertRegex(rendered, r"`pwa/src/lib/api/recipes\.ts`\s*\|\s*`api\.recipes`")
+
 
 if __name__ == "__main__":
     unittest.main()

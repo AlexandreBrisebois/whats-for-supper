@@ -1,12 +1,16 @@
-from git_fixture import IsolatedGitTestCase
 import contextlib
 import importlib.util
 import io
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from git_fixture import IsolatedGitTestCase
 import subprocess
 import sys
 
@@ -245,6 +249,71 @@ class ImpactPlanningTests(IsolatedGitTestCase):
             self.assertEqual(run.call_args[0][0][3:], expected_tests)
             self.assertFalse(impact_cache.exists())
             self.assertTrue(module.has_success_cache(smoke_cache, "smoke-digest", expected_tests))
+
+    def test_backend_service_reverse_traces_to_mapped_controller_specs(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "api/src/RecipeApi/Services").mkdir(parents=True)
+            (root / "api/src/RecipeApi/Controllers").mkdir(parents=True)
+            (root / "api/src/RecipeApi/Program.cs").write_text(
+                "builder.Services.AddScoped<HostingSubService>();\n", encoding="utf-8"
+            )
+            (root / "api/src/RecipeApi/Services/HostingSubService.cs").write_text(
+                "public class HostingSubService {}\n", encoding="utf-8"
+            )
+            (root / "api/src/RecipeApi/Controllers/HostingController.cs").write_text(
+                "public class HostingController(HostingSubService svc) : ControllerBase {}\n",
+                encoding="utf-8",
+            )
+            (root / "api/src/RecipeApi/Services/StartupOnlySeeder.cs").write_text(
+                "public class StartupOnlySeeder {}\n", encoding="utf-8"
+            )
+
+            traced = module.trace_backend_service_specs(
+                "api/src/RecipeApi/Services/HostingSubService.cs", root
+            )
+            self.assertIsNotNone(traced)
+            specs, ctrls = traced
+            self.assertEqual(ctrls, ["HostingController.cs"])
+            self.assertTrue(any("hosting" in Path(s).name for s in specs))
+
+            # Unreferenced / non-controller service conservatively returns None (all E2E)
+            self.assertIsNone(
+                module.trace_backend_service_specs(
+                    "api/src/RecipeApi/Services/StartupOnlySeeder.cs", root
+                )
+            )
+
+    def test_isolated_pwa_port_wraps_playwright_with_owned_server_base_url(self):
+        module = load_module()
+        observed_base_url = []
+
+        @contextlib.contextmanager
+        def fake_server(_pwa_dir, port):
+            yield f"http://127.0.0.1:{port}"
+
+        def record_run(*_args, **_kwargs):
+            observed_base_url.append(os.environ.get("BASE_URL"))
+            return "passed", "exit 0"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp) / "cache.json"
+            with mock.patch.object(module, "get_changed_files", return_value=["pwa/e2e/profile.spec.ts"]), \
+                 mock.patch.object(module, "build_impact_digest", return_value="iso-digest"), \
+                 mock.patch.object(module, "CACHE_PATH", cache), \
+                 mock.patch.object(module, "managed_isolated_pwa_server", side_effect=fake_server), \
+                 mock.patch.dict(
+                     os.environ,
+                     {"PATH": os.environ.get("PATH", ""), "WFS_ISOLATED_RUNNER": "1", "WFS_PWA_PORT": "3245"},
+                     clear=True,
+                 ), \
+                 mock.patch("finish.run_command", side_effect=record_run):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    module.run_impacted()
+            self.assertEqual(observed_base_url, ["http://127.0.0.1:3245"])
+            self.assertIsNone(os.environ.get("BASE_URL"))
+            self.assertTrue(cache.exists())
 
 
 if __name__ == "__main__":

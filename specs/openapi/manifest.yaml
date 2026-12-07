@@ -14,6 +14,7 @@ schemas:
   - schemas/workflow.yaml
   - schemas/grocery.yaml
   - schemas/bootstrap.yaml
+  - schemas/hosting.yaml
 paths:
   - paths/bootstrap.yaml
   - paths/grocery-extras.yaml
@@ -29,3 +30,4 @@ paths:
   - paths/workflows.yaml
   - paths/settings.yaml
   - paths/captures.yaml
+  - paths/hosting.yaml

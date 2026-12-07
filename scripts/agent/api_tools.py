@@ -48,8 +48,10 @@ def get_mock_endpoints(spec=None):
     route_pattern_regex = r'page\.route\(\s*/((?:[^/\\]|\\.)+)/[,\s]'
 
     for root, dirs, files in os.walk(mock_dir):
+        rel_root = os.path.relpath(root, mock_dir)
+        in_mock_api = rel_root == "mock-api" or rel_root.startswith(f"mock-api{os.sep}")
         for file in files:
-            if file.endswith(".spec.ts") or file == "mock-api.ts":
+            if file.endswith(".spec.ts") or file == "mock-api.ts" or (in_mock_api and file.endswith(".ts")):
                 path = os.path.join(root, file)
                 with open(path, 'r') as f:
                     content = f.read()

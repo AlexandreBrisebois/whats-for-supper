@@ -1,0 +1,14 @@
+name: recipes-import
+parameters:
+    - exportId
+    - attributedMemberId?
+    - recomputeEmbeddings?
+    - conflictPolicy?
+tasks:
+    - name: import_recipes
+      processor: ImportRecipes
+      payload:
+          exportId: "{{ exportId }}"
+          attributedMemberId: "{{ attributedMemberId }}"
+          recomputeEmbeddings: "{{ recomputeEmbeddings }}"
+          conflictPolicy: "{{ conflictPolicy }}"

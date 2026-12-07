@@ -270,7 +270,7 @@
           type: [array, 'null']
           items:
             type: string
-            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage]
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
         images:
           type: array
           items: { type: integer }
@@ -552,7 +552,7 @@
           items: { $ref: '#/components/schemas/RecipeSearchMainDefinitionDto' }
         mealTypes:
           type: array
-          items: { type: string, enum: [Supper, Lunch, Breakfast, Dessert] }
+          items: { type: string, enum: [Supper, Lunch, Breakfast, Dessert, Brunch, Snack, Sides, Appetizer, Beverage, Celebration, Holiday, Tradition, Party] }
         cuisines: { $ref: '#/components/schemas/RecipeSearchCuisineOptionsDto' }
 
     RecipeSearchMainDefinitionDto:

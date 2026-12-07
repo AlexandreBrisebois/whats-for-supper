@@ -322,13 +322,14 @@
         tomorrow (contiguous next-day chain shift), and defer (exact-source future-week placement with
         indefinite spillover). Unsupported intents, cross-week swap, or invalid cookedDisposition/sourceNonCooking
         return 400 without mutation.
-        Same-week swap preserves recipe status, preparation metadata, non-cooking content, and LastCookedDate.
+        Same-week swap preserves recipe status, preparation metadata, non-cooking content, and LastCookedDate, and refuses any hosting source or target with 409.
         Intent tomorrow requires fromIndex and toIndex in 0..6 targeting the next calendar day, shifts the
-        contiguous occupied supper chain through all required weeks, and rejects Cooked, AwaitingConsensus, or
-        stale sources with 409.
+        contiguous movable supper chain through all required weeks while skipping anchored dates (non-cooking,
+        Mystery, or active hosting — even if Cooked) without blocking the chain, returns the actual landing date
+        in destinationDate, and rejects Cooked movable entries, hosting sources, AwaitingConsensus, or stale sources with 409.
         Intent defer identifies the exact source by sourceDate (or weekOffset + fromIndex) and recipeId (404 on
-        mismatch, 409 on AwaitingConsensus), searches from targetWeekOffset Monday (default 1) spilling into later
-        weeks when full, supports optional sourceNonCooking, and honors cookedDisposition (reset default clears
+        mismatch, 409 on AwaitingConsensus or hosting source), searches from targetWeekOffset Monday (default 1) spilling into later
+        weeks when full while skipping anchored hosting dates, supports optional sourceNonCooking, and honors cookedDisposition (reset default clears
         Cooked status and preparation receipt and recalculates LastCookedDate; preserve retains Cooked status,
         preparation receipt, and LastCookedDate).
         Committed tomorrow and defer responses return moved=true, sourceDate, destinationDate,

@@ -75,6 +75,8 @@ public partial class ScheduleService
                 .SingleOrDefaultAsync(e => e.Date == date && e.MealSlot == 0);
             if (entry is null || PlanToken(entry) != token)
                 throw new RemovalConflictException("That supper plan changed. Refresh it before removing it.");
+            if (await IsActiveHostingEntryAsync(entry.Id))
+                throw new RemovalConflictException("Hosting occasions cannot be removed from the planner directly; cancel the hosting occasion instead.");
             // A scoped service may already track an older read. Compare persisted fields,
             // then replace only that tracked instance before deleting the matching entry.
             var tracked = _dbContext.CalendarEvents.Local.FirstOrDefault(e => e.Id == entry.Id);
@@ -103,4 +105,48 @@ public partial class ScheduleService
             throw new RemovalConflictException("That supper plan changed. Refresh it before removing it.");
         }
     }
+
+    public async Task RemoveRecipeAsync(DateOnly date, string? excludeConnectionId = null, string? expectedPlanToken = null)
+    {
+        var context = _calendar.Capture(_clock.UtcNow);
+        await using var transaction = await SupperServingsService.BeginAsync(_dbContext, CancellationToken.None);
+        var @event = expectedPlanToken is null
+            ? await _dbContext.CalendarEvents
+                .Include(e => e.Dishes)
+                .FirstOrDefaultAsync(e => e.Date == date)
+            : await RemoveExpectedSupperAsync(date, expectedPlanToken);
+        if (@event != null)
+        {
+            if (expectedPlanToken is null && await IsActiveHostingEntryAsync(@event.Id))
+                throw new RemovalConflictException("Hosting occasions cannot be removed from the planner directly; cancel the hosting occasion instead.");
+
+            // Derive the Monday of the week containing the removed event's date
+            var monday = GetMonday(date);
+            var weekOffset = GetWeekOffset(monday, context);
+
+            if (expectedPlanToken is null)
+            {
+                var recalcIds = @event.Dishes
+                    .Where(d => @event.Status == CalendarEventStatus.Cooked || d.PreparedAtUtc is not null)
+                    .Select(d => d.RecipeId)
+                    .ToHashSet();
+                if (@event.Dishes.Count > 0)
+                    _dbContext.SupperDishes.RemoveRange(@event.Dishes.ToArray());
+                _dbContext.CalendarEvents.Remove(@event);
+                if (recalcIds.Count > 0)
+                    await SaveChangesAndRecalculateLastCookedDatesAsync(recalcIds, CancellationToken.None);
+                else
+                    await _dbContext.SaveChangesAsync();
+            }
+            await EnlistSupperWeeksAsync([monday], CancellationToken.None);
+            await ScheduleRevisionClock.BumpAsync(_dbContext);
+            if (transaction is not null) { await transaction.CommitAsync(); await transaction.DisposeAsync(); }
+            _logger.LogInformation("Removed recipe from date {Date}", date);
+
+            await RefreshCommittedWeekAsync(monday, context, excludeConnectionId);
+            try { await _publisher.PublishFillTheGapInvalidatedAsync(weekOffset, monday, excludeConnectionId); }
+            catch (Exception ex) { _logger.LogWarning(ex, "Removal committed; suggestion publication failed for {Week}", monday); }
+        }
+    }
+
 }

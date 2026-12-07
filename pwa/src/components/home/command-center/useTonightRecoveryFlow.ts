@@ -1,12 +1,14 @@
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { useRouter } from 'next/navigation';
 import { DateOnly } from '@microsoft/kiota-abstractions';
+import { buildHostingPlannerReturnUrl } from '@/app/(app)/recipes/experience/recipesSearchHelpers';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
 import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
 import { upsertSupperDish } from '@/lib/api/planner';
 import { decideOccupiedMealPlanning, mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { headlineDish, mealPlan, notCookingPlan } from '@/lib/planner/supperPlan';
+import { displayHostingTitle } from '@/lib/api/hosting';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
@@ -68,7 +70,28 @@ export function useTonightRecoveryFlow({
         actionStatus.current = today.status;
         setRetryStart(null);
         setSearchError(null);
-        setRecoveryFlow(kind === 'step1' ? { kind } : { kind, intent: null });
+        if (kind === 'step1' && today.plan.kind === 'hosting') {
+          setRecoveryFlow({
+            kind: 'hosting_step1',
+            occasionId: today.plan.occasionId,
+            status: today.plan.status,
+            title: displayHostingTitle(today.plan.title),
+            currentDate: context.today,
+            currentRecipeId: capturedRecipe?.id ?? null,
+            headlineDishName: capturedRecipe?.name ?? null,
+            headcount: today.plan.headcount,
+            dishes: today.plan.dishes ?? [],
+            chosenRecipe: capturedRecipe?.id
+              ? {
+                  id: String(capturedRecipe.id),
+                  name: capturedRecipe.name ?? '',
+                  image: capturedRecipe.image ?? null,
+                }
+              : null,
+          });
+        } else {
+          setRecoveryFlow(kind === 'step1' ? { kind } : { kind, intent: null });
+        }
       } catch {
         setRetryStart(() => () => {
           void startAction(kind);
@@ -119,6 +142,78 @@ export function useTonightRecoveryFlow({
   const handleRecoveryAction = useCallback(
     async (action: RecoveryAction) => {
       if (recoverySubmissionRef.current) return;
+      if (action === 'hosting_add_dish') {
+        if (recoveryFlow.kind === 'hosting_step1') {
+          const context = actionContext ?? useWeekStore.getState().calendar;
+          setRecoveryFlow({ kind: 'closed' });
+          if (context) {
+            router.push(
+              `/recipes?addToDay=${calendarDayIndex(context)}&weekOffset=0&referenceWeekStartDate=${context.referenceWeekStartDate}&intent=addDish`
+            );
+          }
+        }
+        return;
+      }
+      if (action === 'hosting_manage') {
+        if (recoveryFlow.kind === 'hosting_step1') {
+          const refMonday =
+            actionContext?.referenceWeekStartDate ??
+            useWeekStore.getState().calendar?.referenceWeekStartDate;
+          const occasionId = recoveryFlow.occasionId;
+          setRecoveryFlow({ kind: 'closed' });
+          router.push(
+            buildHostingPlannerReturnUrl({
+              occasionId,
+              returnTo: 'overview',
+              weekOffset: '0',
+              referenceWeekStartDate: refMonday,
+            })
+          );
+        }
+        return;
+      }
+      if (action === 'hosting_cook_else') {
+        if (recoveryFlow.kind === 'hosting_step1') {
+          setRecoveryFlow({
+            kind: 'hosting_change_dish',
+            occasionId: recoveryFlow.occasionId,
+            title: recoveryFlow.title,
+            currentRecipeId: recoveryFlow.currentRecipeId,
+          });
+        }
+        return;
+      }
+      if (action === 'hosting_find_date') {
+        if (recoveryFlow.kind === 'hosting_step1') {
+          const refMonday =
+            actionContext?.referenceWeekStartDate ??
+            useWeekStore.getState().calendar?.referenceWeekStartDate ??
+            recoveryFlow.currentDate;
+          setRecoveryFlow({
+            kind: 'hosting_find_date',
+            occasionId: recoveryFlow.occasionId,
+            title: recoveryFlow.title,
+            currentDate: recoveryFlow.currentDate,
+            referenceWeekStartDate: refMonday,
+          });
+        }
+        return;
+      }
+      if (action === 'hosting_cancel') {
+        if (recoveryFlow.kind === 'hosting_step1') {
+          setRecoveryFlow({
+            kind: 'hosting_cancel',
+            occasionId: recoveryFlow.occasionId,
+            status: recoveryFlow.status,
+            title: recoveryFlow.title,
+            currentDate: recoveryFlow.currentDate,
+            headcount: recoveryFlow.headcount,
+            dishes: recoveryFlow.dishes,
+            chosenRecipe: recoveryFlow.chosenRecipe,
+          });
+        }
+        return;
+      }
       if (action === 'search') {
         if (recoveryFlow.kind === 'step1') await openPlannedSearch();
         return;
@@ -398,8 +493,58 @@ export function useTonightRecoveryFlow({
       ? () => replacement.chooseAnotherDay(recoveryFlow.pendingRecipe, actionContext)
       : undefined;
 
+  const hostingContext =
+    recoveryFlow.kind === 'hosting_step1'
+      ? {
+          occasionId: recoveryFlow.occasionId,
+          status: recoveryFlow.status,
+          title: recoveryFlow.title,
+          headlineDishName: recoveryFlow.headlineDishName,
+          dishCount: recoveryFlow.dishes.length,
+        }
+      : null;
+
+  const hostingChangeDishState =
+    recoveryFlow.kind === 'hosting_change_dish'
+      ? {
+          occasionId: recoveryFlow.occasionId,
+          occasionTitle: recoveryFlow.title,
+          currentRecipeId: recoveryFlow.currentRecipeId,
+        }
+      : null;
+
+  const hostingFindDateState =
+    recoveryFlow.kind === 'hosting_find_date'
+      ? {
+          occasionId: recoveryFlow.occasionId,
+          occasionTitle: recoveryFlow.title,
+          currentDate: recoveryFlow.currentDate,
+          referenceWeekStartDate: recoveryFlow.referenceWeekStartDate,
+        }
+      : null;
+
+  const hostingCancelState =
+    recoveryFlow.kind === 'hosting_cancel'
+      ? {
+          occasionId: recoveryFlow.occasionId,
+          status: recoveryFlow.status,
+          title: recoveryFlow.title,
+          currentDate: recoveryFlow.currentDate,
+          headcount: recoveryFlow.headcount,
+          dishes: recoveryFlow.dishes,
+          chosenRecipe: recoveryFlow.chosenRecipe,
+        }
+      : null;
+
   return {
-    showRecovery: recoveryFlow.kind === 'step1' || recoveryFlow.kind === 'step2',
+    showRecovery:
+      recoveryFlow.kind === 'step1' ||
+      recoveryFlow.kind === 'step2' ||
+      recoveryFlow.kind === 'hosting_step1',
+    hostingContext,
+    hostingChangeDishState,
+    hostingFindDateState,
+    hostingCancelState,
     showQuickFind: recoveryFlow.kind === 'quick_find',
     addOrReplaceState: recoveryFlow.kind === 'add_or_replace' ? recoveryFlow.state : null,
     recoveryStep: (recoveryFlow.kind === 'step2' ? 2 : 1) as 1 | 2,
@@ -429,6 +574,11 @@ export function useTonightRecoveryFlow({
     onConfirmReplaceMeal: handleConfirmReplaceMeal,
     onOpenAddOrReplaceDay: handleOpenAddOrReplaceDay,
     onCloseAddOrReplace: closeRecoveryFlow,
+    onCloseHostingOverlay: closeRecoveryFlow,
+    onHostingChanged: async () => {
+      closeRecoveryFlow();
+      await sync();
+    },
     onCloseDayChooser: replacement.closeDayChooser,
     onSelectDayChooserSlot: replacement.selectDayChooserSlot,
   };

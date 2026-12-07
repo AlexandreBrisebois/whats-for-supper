@@ -20,6 +20,9 @@ For a committed change, supply exact base and head SHAs and request commit mode.
 Never substitute the latest base-branch tip for an established diff base.
 
 Use either prompt alone when only defects or implementation quality matter.
+For Single Responsibility (SRP) and multi-agent contention audits on a changed
+slice, feature area, or repository backlog, use
+[modularity-review.md](modularity-review.md) alongside `task agent:modularity`.
 These are sequential read-only passes the current agent can perform itself.
 Self-review is not an independent review or a substitute for required verification.
 Fixes remain a separate implementation step within the authorized task; after

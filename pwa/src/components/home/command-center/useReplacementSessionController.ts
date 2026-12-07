@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import type { useRouter } from 'next/navigation';
+import { buildHostingPlannerReturnUrl } from '@/app/(app)/recipes/experience/recipesSearchHelpers';
 import { getSchedule } from '@/lib/api/planner';
-import { headlineDish, mealPlan, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, mealPlan, resolveDayPlan, type SupperPlan } from '@/lib/planner/supperPlan';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import {
   disposeReplacementOriginal,
@@ -299,11 +300,27 @@ export function useReplacementSessionController({
   const closeDayChooser = useCallback(() => setDayChooserState(null), []);
 
   const selectDayChooserSlot = useCallback(
-    (slot: { dayIndex: number; weekOffset: number; referenceWeekStartDate?: string }) => {
+    (slot: {
+      dayIndex: number;
+      weekOffset: number;
+      referenceWeekStartDate?: string;
+      plan?: SupperPlan;
+    }) => {
       if (!dayChooserState) return;
       const recipeId = dayChooserState.recipe.id;
       const fallbackReference = dayChooserState.reference;
       setDayChooserState(null);
+      if (slot.plan?.kind === 'hosting' && slot.plan.status === 'open') {
+        router.push(
+          buildHostingPlannerReturnUrl({
+            occasionId: slot.plan.occasionId,
+            returnTo: 'overview',
+            weekOffset: String(slot.weekOffset),
+            referenceWeekStartDate: slot.referenceWeekStartDate ?? fallbackReference,
+          })
+        );
+        return;
+      }
       router.push(
         `/recipes?open=${encodeURIComponent(recipeId)}&addToDay=${slot.dayIndex}&weekOffset=${slot.weekOffset}&referenceWeekStartDate=${slot.referenceWeekStartDate ?? fallbackReference}`
       );

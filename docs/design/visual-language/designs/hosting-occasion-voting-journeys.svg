@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1542" viewBox="0 0 1440 1542" role="img" aria-labelledby="jr-title jr-desc">
   <title id="jr-title">We're Hosting — Occasion Voting Journeys (Era 3)</title>
-  <desc id="jr-desc">End-to-end journeys for hosting-occasion-voting: setup and sharing, blind guest ballot, vote-only Pass the phone with plus-ones, Menu's in and after, and anchored hosting days, Find a new date, cancel and expiry. Each step cites its panel ID.</desc>
+  <desc id="jr-desc">End-to-end journeys for hosting-occasion-voting: setup and sharing, blind guest voting, vote-only Pass the phone with plus-ones, Menu's in and after, and anchored hosting days, Find a new date, cancel and expiry. Each step cites its panel ID.</desc>
   <!-- Icon outlines reused from Lucide (lucide-react 1.76.0, as shipped in pwa/). ISC License.
        Copyright (c) Lucide Icons and Contributors. Some icons derive from Feather (MIT, Copyright (c) 2013-present Cole Bemis). -->
   <defs>
@@ -50,15 +50,15 @@
   <text x="390.0" y="290" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">guests</text>
   <text x="346.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">+ Add a dish · Dietary notes</text>
   <text x="346.0" y="339" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">From &lt;Title&gt; prefill · Save</text>
-  <text x="346.0" y="358" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §2A · §2B</text>
+  <text x="346.0" y="358" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §2A</text>
   <line x1="574.0" y1="304" x2="596.0" y2="304" stroke="#4E6E52" stroke-width="2"/>
   <polygon points="596.0,304 587.0,299 587.0,309" fill="#4E6E52"/>
   <rect x="600.0" y="224" width="240.0" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="614.0" y="238" width="36" height="36" rx="12" fill="#F1F3EB"/>
   <g transform="translate(622.0,246.0) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></g>
   <text x="660.0" y="254" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">3. BRING BACK GUESTS</text>
-  <text x="660.0" y="272" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Pick a past supper</text>
-  <text x="616.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">All ticked · Forget &lt;Name&gt;</text>
+  <text x="660.0" y="272" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Pick a past hosting</text>
+  <text x="616.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">All ticked · untick who isn't coming</text>
   <text x="616.0" y="339" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">New guests, new links</text>
   <text x="616.0" y="358" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §2C</text>
   <line x1="844.0" y1="304" x2="866.0" y2="304" stroke="#4E6E52" stroke-width="2"/>
@@ -78,13 +78,13 @@
   <rect x="1154.0" y="238" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(1162.0,246.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></g>
   <text x="1200.0" y="254" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">5. FAMILY VOTES IN-APP</text>
-  <text x="1200.0" y="272" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Cast your vote</text>
+  <text x="1200.0" y="272" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Swipe &amp; review</text>
   <text x="1156.0" y="320" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Active or Who's voting?</text>
   <text x="1156.0" y="339" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Anonymous tally (SSE)</text>
   <text x="1156.0" y="358" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §3B</text>
   <rect x="40" y="420" width="1360" height="232" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="60" y="436" width="250" height="26" rx="13" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
-  <text x="185.0" y="453.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">Journey 2 · Blind guest ballot</text>
+  <text x="185.0" y="453.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">Journey 2 · Blind guest voting</text>
   <text x="1380" y="453.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">No h_access · no passphrase · EN | FR</text>
   <rect x="60.0" y="476" width="307.5" height="160" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="74.0" y="490" width="36" height="36" rx="12" fill="#F1F3EB"/>
@@ -185,7 +185,7 @@
   <rect x="74.0" y="994" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(82.0,1002.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
   <text x="120.0" y="1010" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">1. CHOOSE</text>
-  <text x="120.0" y="1028" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Choose for Sat Dec 19</text>
+  <text x="120.0" y="1028" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Choose</text>
   <text x="76.0" y="1076" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Anonymous tally · ties kept</text>
   <text x="76.0" y="1095" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Not-voted count</text>
   <text x="76.0" y="1114" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §3A · §3C</text>
@@ -197,7 +197,7 @@
   <text x="457.5" y="1010" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">2. MENU'S IN!</text>
   <text x="457.5" y="1028" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Success card</text>
   <text x="413.5" y="1076" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Assigns the dish</text>
-  <text x="413.5" y="1095" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Share the menu</text>
+  <text x="413.5" y="1095" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Done closes to Planner</text>
   <text x="413.5" y="1114" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §3C</text>
   <line x1="709.0" y1="1060" x2="731.0" y2="1060" stroke="#4E6E52" stroke-width="2"/>
   <polygon points="731.0,1060 722.0,1055 722.0,1065" fill="#4E6E52"/>
@@ -205,8 +205,8 @@
   <rect x="749.0" y="994" width="36" height="36" rx="12" fill="#F1F3EB"/>
   <g transform="translate(757.0,1002.0) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
   <text x="795.0" y="1010" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">3. PLANNER &amp; HOME</text>
-  <text x="795.0" y="1028" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Menu's in badge</text>
-  <text x="751.0" y="1076" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Hosting · title pill</text>
+  <text x="795.0" y="1028" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Dish + occasion name</text>
+  <text x="751.0" y="1076" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Home: Hosting · title pill</text>
   <text x="751.0" y="1095" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Portions keep syncing</text>
   <text x="751.0" y="1114" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">host §1B · §1D · §1E</text>
   <line x1="1046.5" y1="1060" x2="1068.5" y2="1060" stroke="#4E6E52" stroke-width="2"/>
@@ -237,8 +237,8 @@
   <rect x="411.5" y="1246" width="36" height="36" rx="12" fill="#FFF7CC"/>
   <g transform="translate(419.5,1254.0) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></g>
   <text x="457.5" y="1262" font-size="12" font-weight="700" fill="#A44A37" text-anchor="start">2. GUESTS TOLD</text>
-  <text x="457.5" y="1280" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Date changed · now Dec 26</text>
-  <text x="413.5" y="1328" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Welcome, ballot, reveal</text>
+  <text x="457.5" y="1280" font-size="14" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Date changed · Sat, Dec 26</text>
+  <text x="413.5" y="1328" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Welcome, voting, reveal</text>
   <text x="413.5" y="1347" font-size="12" font-weight="400" fill="#6E645B" text-anchor="start">Expiry follows the date</text>
   <text x="413.5" y="1366" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="start">guest §1A · §4A</text>
   <line x1="709.0" y1="1312" x2="731.0" y2="1312" stroke="#4E6E52" stroke-width="2"/>

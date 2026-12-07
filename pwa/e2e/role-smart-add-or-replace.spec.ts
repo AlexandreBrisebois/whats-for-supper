@@ -113,7 +113,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     await expect(page.getByTestId('planning-day-5')).toContainText('Tap to add as side or replace');
 
     await page.getByTestId('planning-day-5').click();
-    await page.getByTestId('action-add-to-day').click();
 
     // Tiramisu (Dessert) shows Add primary / Replace secondary
     const sheet = page.getByTestId('add-or-replace-sheet');
@@ -168,7 +167,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     await page.getByTestId('action-change-day').click();
     await expect(page.getByTestId('planning-day-5')).toContainText('Lasagna · with Caesar Salad');
     await page.getByTestId('planning-day-5').click();
-    await page.getByTestId('action-add-to-day').click();
 
     await expect(page.getByTestId('add-or-replace-replace')).toHaveText(
       "Replace Saturday's supper"

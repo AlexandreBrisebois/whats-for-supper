@@ -1,36 +1,45 @@
-# Harness ontology
+# Ubiquitous Language & Harness Ontology
 
-These terms describe repository work, not new application types. OpenSpec owns
-its artifact, requirement and task terminology; use the installed workflow for those meanings.
+Shared product, domain, and harness meanings across What's For Supper (WFS).
+These definitions orient navigation and prevent naming drift; they introduce no
+new runtime types. Approved OpenSpec specifications and `specs/openapi/` own
+normative behavior and wire schemas. For user-journey-to-code mapping, see
+[feature-map.md](../../docs/generated/feature-map.md) and
+[route-map.md](../../docs/generated/route-map.md).
 
-| Term                   | Meaning                                                                                                                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Host                   | Tool environment executing the session; owns exposed tools and permission mechanics.                                                                                                                    |
-| Model                  | Inference model selected by the host; neither a role nor an authority level.                                                                                                                            |
-| Role                   | Assigned responsibility, such as writer or read-only reviewer, within the authorized task.                                                                                                              |
-| Approved specification | A specification whose designated decisions and acceptance have been accepted as authoritative for the selected scope.                                                                                   |
-| Derived artifact       | An artifact whose correctness depends on decisions in a source artifact.                                                                                                                                |
-| Concurrency wave       | Independent tasks that may execute concurrently without conflicting ownership or unresolved dependencies.                                                                                               |
-| Finding                | A demonstrated defect or contradiction supported by evidence.                                                                                                                                           |
-| Risk                   | A consequential possibility supported by incomplete evidence and requiring validation or a decision.                                                                                                    |
-| Open question          | Missing information that materially affects scope, behavior, design, acceptance or execution.                                                                                                           |
-| Suggestion             | A non-required improvement that does not identify a correctness or acceptance defect.                                                                                                                   |
-| Slice                  | Bounded outcome with its own acceptance and stop boundary; may cross application seams or change the harness alone.                                                                                     |
-| Agent task             | Authorized unit assigned to an agent, such as HM-A.                                                                                                                                                     |
-| Taskfile task          | Named executable command target in Taskfile.yml, such as `verify`; running it is a step, not authorization for an agent task.                                                                           |
-| Step                   | One operation within a task; completing it does not imply the whole task passed.                                                                                                                        |
-| Contract               | Authoritative interface/schema expectation, including the OpenAPI API contract.                                                                                                                         |
-| Seam                   | Boundary between components or representations where behavior/data must agree; API, generated client, mocks and persistence may have distinct representations.                                          |
-| Artifact               | A file or output: authoritative source (approved contract/spec), derived artifact (code/generated client/test), or historical evidence (past log/decision). Its category determines how it may be used. |
-| Check                  | A named validation with defined inputs and an observable result.                                                                                                                                        |
-| Result                 | The observed outcome of a check; a process exit alone does not establish untested behavior.                                                                                                             |
-| Evidence               | Recorded observation supporting a claim, tied to the checked content, command/configuration and environment. It supplies no new authorization.                                                          |
-| Resume checkpoint      | Compact active-task context in HANDOVER; stale until checked, and never authority or proof of completion.                                                                                               |
-| Content identity       | Commit and/or digest identifying the actual content checked, including relevant dirty/untracked inputs.                                                                                                 |
-| Environment            | Runtime, service availability, host/model and configuration relevant to a check. Static inspection does not prove live behavior.                                                                        |
+## 1. Product & Domain Ubiquitous Language
 
-Application `WorkflowTask` and workflow instances are runtime domain concepts.
-They are not agent assignments, specification checkboxes or Taskfile targets.
-Do not infer equivalence between API objects, storage entities and workflow data
-from shared names. Use [investigation guidance](context-loading.md#investigation)
-for seam navigation and check current source before relying on a mapping.
+| User / Domain Term | Authoritative Meaning & Disambiguation | Primary Seam / Representation |
+| :--- | :--- | :--- |
+| **Supper Plan** | Polymorphic plan for one deployment-local date: `empty`, `meal` (1+ dishes), `notCooking` (`order_in`, `eating_out`, `custom`), or `mystery` (`CalendarEventStatus = 3` for non-cooking). | `SupperPlanDto`, `CalendarEvent`, `supperPlan.ts`, `meal-planning`, `non-cooking-plans` |
+| **Headline vs. Side Dish** | Every `meal` plan has one primary `main` dish (`headlineDish`) plus optional `side`, `appetizer`, `dessert`, or `other` dishes. | `SupperDish`, `ScheduleService.Dishes.cs`, `supper-dishes` |
+| **Prepared vs. Cooked** | **Prepared** (`CalendarEvent.Preparation`) marks a supper made ahead and ready to serve without re-shopping; **Cooked** closes the meal outcome, records history, and starts rotation cooldown. | `CooksMode.tsx`, `ScheduleService.Preparation.cs`, `cooking`, `recipe-rotation` |
+| **Supper Servings vs. Usual Portions** | **Usual portions** is the household default in settings; **Supper servings** is a dated/per-dish portion override (including planned leftovers) that scales cooking steps and weekly groceries. | `SupperServing`, `SupperServingsController`, `UsualPortionsSection.tsx`, `supper-servings` |
+| **Skip / Pivot & Disposition** | Changing or skipping an already planned supper (`SkipRecoveryDialog` / `PlanningPivotSheet`) requires an explicit disposition for the displaced meal: *tomorrow*, *plan later / next week*, or *drop*. | `useTonightRecoveryFlow.ts`, `ScheduleService.Defer.cs` / `Tomorrow.cs`, `tonight-meal-decisions`, `meal-rescheduling` |
+| **Go-To Meals** | Household standby staple recipes surfaced for fast tonight recovery and quick filtering—distinct from member ratings or weekly votes. | `GoToController`, `GoToService`, `gotoStore.ts`, `recipe-rotation` |
+| **Discovery, Quick Votes & Pass-the-Phone** | Swipeable candidate deck (`/discovery`) feeding a weekly `VotingRoundState` (`collecting` → `converged`). **Pass-the-Phone** (`handoffLock`) sequences turns for kids/members sharing one device; **Weekly Household Interest** retains positive signals across rounds. | `DiscoveryController`, `passThePhone.ts`, `quick-votes.ts`, `WeeklyHouseholdInterest`, `recipe-discovery` |
+| **Hosting Occasion & Borrowed Turn** | Dated special gathering (`HostingOccasion`) where external guests vote on a dish shortlist via capability token (`/hosting/[token]`) or an expiring in-person **Borrowed Turn** (`HostingHandoffGrant`) without household `HEARTH_SECRET` access. | `HostingController`, `HostingService`, `hosting-guest.ts`, `HostingPassThePhone.tsx` |
+| **Capture, Structured Content & Import Report** | Async ingestion from photo, URL, text description, or PDF (`WorkflowInstance` / `RecipeAgent`) producing step-linked `StructuredContent` and optional `RecipeImportReport` quality/repair flags. | `CapturesController`, `PdfCaptureController`, `StructuredRecipeContentStore`, `recipe-capture`, `recipe-quality` |
+| **Food Vocabulary vs. Household Override** | Server-seeded bilingual canonical food dictionary (`FoodVocabularyStore`) vs. household-protected shopping labels and aisle sections (`HouseholdFoodOverride`) driving grocery aggregation. | `FoodsController`, `GroceryRecomputeService`, `GroceryCheckCoordinator`, `grocery-shopping` |
+| **Deployment Calendar** | Server-owned civil timezone (`Calendar__TimeZone`) defining `today`, Monday-anchored `currentWeekStartDate`, `referenceWeekStartDate`, and `weekOffset`. Clients consume captured snapshots rather than local browser midnight. | `DeploymentCalendar`, `deployment-calendar.ts`, `IClock`, `deployment-calendar`, `application-time` |
+| **Hearth Secret, Member Context & Demo Mode** | Shared household passphrase (`HEARTH_SECRET` → HMAC `h_access` cookie / Bearer token) paired with `X-Family-Member-Id`. **Demo Mode** is a resettable showcase guarded by `[DemoAiAction]` and generation-412 refresh boundaries. | `FamilyMemberIdModelBinder`, `demo-session.ts`, `RecoverySnapshotService`, `household-identity`, `demo-household` |
+| **Recovery Snapshot** | Independent server-owned backup/restore manifest (`RecoveryManifest`) verifying schema and file SHA-256 integrity outside live data/recipe roots. | `RecoveryController`, `RecoverySnapshotService`, `RecoveryBoundary`, `data-backup-and-recovery` |
+
+## 2. Harness & Execution Ontology
+
+OpenSpec owns its planning artifact, requirement, and task lifecycle meanings.
+Runtime `WorkflowTask` and `WorkflowInstance` rows are application domain
+entities—never agent assignments, OpenSpec checkboxes, or Taskfile targets. Do
+not infer equivalence between OpenAPI DTOs, EF entities, and UI store state from
+shared names.
+
+| Term | Meaning |
+| :--- | :--- |
+| **Host / Model / Role** | **Host** is the tool runtime owning permissions; **Model** is the inference engine (never an authority level); **Role** is the bounded assignment (e.g., single writer vs. read-only reviewer). |
+| **Approved Specification & Contract** | Accepted OpenSpec capability/change decisions and `specs/openapi/` definitions governing the selected scope. |
+| **Derived Artifact** | Code, generated SDK/maps, mocks, or tests whose correctness depends on an authoritative contract or specification. |
+| **Slice & Concurrency Wave** | A **Slice** is a bounded vertical outcome with explicit acceptance; a **Concurrency wave** is a set of slices with disjoint file ownership and isolated worktrees/ports (`task agent:worktree`) that can execute in parallel. |
+| **Seam** | Boundary where representations must agree (OpenAPI ↔ Kiota ↔ PWA wrapper/store ↔ Controller/Service ↔ PostgreSQL / Stateful Mock). |
+| **Check, Result & Evidence** | A **Check** is a named validation; **Result** is its observed exit/output (`passed`, `failed`, `blocked`, `not-run`, `not-applicable`); **Evidence** ties that result to an immutable **Content identity** and **Environment** without granting new scope authority. |
+| **Finding / Risk / Open Question / Suggestion** | **Finding:** demonstrated defect/contradiction with evidence. **Risk:** consequential unproven hazard needing validation. **Open question:** missing intent blocking design/scope. **Suggestion:** optional non-blocking improvement. |
+| **Resume Checkpoint** | Compact task state in `HANDOVER.md` or worktree-local `.task/handover.md`; stale until verified against current files, and never a source of authority. |

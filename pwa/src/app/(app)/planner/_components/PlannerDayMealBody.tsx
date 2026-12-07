@@ -1,13 +1,20 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowRightLeft, Plus } from 'lucide-react';
+import { ArrowRightLeft, Plus, Users } from 'lucide-react';
 import { NonCookingIcon } from '@/components/planner/NonCookingIcon';
 import { PlannerDragHandle } from '@/components/planner/PlannerDragHandle';
 import { PreparationStatus } from '@/components/planner/PreparationStatus';
+import { displayHostingTitle } from '@/lib/api/hosting';
 import { getImageUrl } from '@/lib/imageUtils';
 import { nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
-import { headlineDish, planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { requestHostingOverview } from '@/lib/planner/plannerOverlay';
+import {
+  headlineDish,
+  planToLegacyNonCooking,
+  resolveDayPlan,
+  type SupperPlan,
+} from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
 import type { UILocalScheduleDay } from '@/store/weekStore';
@@ -18,9 +25,58 @@ interface PlannerDayMealBodyProps {
   isPast: boolean;
   isDragSource: boolean;
   onPivot: () => void;
+  onOpenHostingOverview?: () => void;
   onViewRecipe: (recipeId: string) => void;
   startRecipeDrag: (event: PointerEvent) => void;
   moveBySlot: (direction: -1 | 1) => void;
+}
+
+function CollapsedPreparationBadge({
+  day,
+  plan,
+  isPast,
+}: {
+  day: UILocalScheduleDay;
+  plan: SupperPlan;
+  isPast: boolean;
+}) {
+  if (isPast) return null;
+  if (day.preparation) {
+    return (
+      <div className="mt-0.5">
+        <PreparationStatus preparation={day.preparation} supperDate={day.date} variant="compact" />
+      </div>
+    );
+  }
+  const dishes =
+    plan.kind === 'meal'
+      ? plan.dishes
+      : plan.kind === 'hosting' && plan.status === 'chosen'
+        ? (plan.dishes ?? [])
+        : [];
+  const preparedCount = dishes.filter((dish) => Boolean(dish.preparation)).length;
+  if (preparedCount > 0 && preparedCount < dishes.length) {
+    return (
+      <span
+        data-testid="partial-preparation-status"
+        className="mt-0.5 inline-flex w-fit items-center whitespace-nowrap rounded-full border border-garden-line bg-sage-50 px-2 py-0.5 text-xs font-semibold text-garden-ink"
+      >
+        {tWithVars('planner.dishesPreparedProgress', '{{prepared}} of {{total}} dishes prepared', {
+          prepared: preparedCount,
+          total: dishes.length,
+        })}
+      </span>
+    );
+  }
+  const headlinePrep = headlineDish(plan)?.preparation;
+  if (headlinePrep) {
+    return (
+      <div className="mt-0.5">
+        <PreparationStatus preparation={headlinePrep} supperDate={day.date} variant="compact" />
+      </div>
+    );
+  }
+  return null;
 }
 
 export function PlannerDayMealBody({
@@ -29,18 +85,84 @@ export function PlannerDayMealBody({
   isPast,
   isDragSource,
   onPivot,
+  onOpenHostingOverview,
   onViewRecipe,
   startRecipeDrag,
   moveBySlot,
 }: PlannerDayMealBodyProps) {
   const plan = day.plan ?? resolveDayPlan(day);
-  const recipe = plan.kind === 'meal' ? (headlineDish(plan)?.recipe ?? null) : null;
+  const isHosting = plan.kind === 'hosting';
+  const isHostingOpen = isHosting && plan.status === 'open';
+  const isHostingChosen = isHosting && plan.status === 'chosen';
+  const recipe =
+    plan.kind === 'meal' || isHostingChosen ? (headlineDish(plan)?.recipe ?? null) : null;
+  const mealDishes =
+    plan.kind === 'meal' ? plan.dishes : isHostingChosen ? (plan.dishes ?? []) : [];
+  const hasPrepIndicator =
+    !isPast && (Boolean(day.preparation) || mealDishes.some((dish) => Boolean(dish.preparation)));
   const isNonCooking = plan.kind === 'notCooking' || plan.kind === 'mystery';
 
   return (
     <>
       <div className="flex-1 min-w-0">
-        {isNonCooking ? (
+        {isHostingOpen ? (
+          isPast ? (
+            <div
+              data-testid="hosting-past-open-card"
+              className="flex items-center gap-3 w-full text-left"
+            >
+              <div className="h-10 w-10 rounded-xl bg-charcoal-100 text-ink-muted flex items-center justify-center shrink-0">
+                <Users size={18} aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex flex-col gap-0.5">
+                <span className="line-clamp-2 text-sm font-bold text-ink-muted">
+                  {displayHostingTitle(plan.title)}
+                </span>
+                <span className="text-xs font-medium text-ink-muted">
+                  {t('hostingHost.cardNoMenuSet', 'no menu set')}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (onOpenHostingOverview) {
+                  onOpenHostingOverview();
+                } else if (!requestHostingOverview(plan.occasionId)) {
+                  onPivot();
+                }
+              }}
+              data-testid="hosting-open-card-button"
+              className="flex min-h-12 items-center gap-3 w-full text-left rounded-2xl px-1 py-0.5 transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+            >
+              <div className="h-10 w-10 rounded-xl bg-ochre-100 text-sunlight-ink flex items-center justify-center shrink-0">
+                <Users size={18} aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex flex-col gap-1">
+                <span className="line-clamp-2 font-bold text-ink-body text-sm leading-tight">
+                  {displayHostingTitle(plan.title)}
+                </span>
+                <span
+                  data-testid="hosting-open-pill"
+                  className={cn(
+                    'text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap inline-block w-fit border',
+                    !plan.canShare
+                      ? 'border-hearth-line bg-terracotta-50 text-hearth-ink'
+                      : 'border-sunlight-line bg-ochre-50 text-sunlight-ink'
+                  )}
+                >
+                  {!plan.canShare
+                    ? t('hostingHost.cardNeedsDishes', 'Needs 2+ menu ideas')
+                    : tWithVars('hostingHost.cardVotedPill', '{{voted}}/{{voters}} voted', {
+                        voted: plan.votedCount,
+                        voters: plan.voterCount,
+                      })}
+                </span>
+              </div>
+            </button>
+          )
+        ) : isNonCooking ? (
           <button
             onClick={onPivot}
             data-testid="ordered-in-indicator"
@@ -118,14 +240,19 @@ export function PlannerDayMealBody({
                 >
                   {recipe.name}
                 </h4>
-                {day.preparation && !isPast ? (
-                  <div className="mt-0.5">
-                    <PreparationStatus
-                      preparation={day.preparation}
-                      supperDate={day.date}
-                      variant="compact"
-                    />
-                  </div>
+                {isHostingChosen ? (
+                  <>
+                    <CollapsedPreparationBadge day={day} plan={plan} isPast={isPast} />
+                    <span
+                      data-testid="hosting-chosen-subtitle"
+                      className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-ink-muted"
+                    >
+                      <Users size={12} aria-hidden="true" className="shrink-0" />
+                      <span className="truncate">{displayHostingTitle(plan.title)}</span>
+                    </span>
+                  </>
+                ) : hasPrepIndicator ? (
+                  <CollapsedPreparationBadge day={day} plan={plan} isPast={isPast} />
                 ) : (
                   (() => {
                     const count = day._voteCount ?? recipe?.voteCount ?? null;
@@ -184,9 +311,10 @@ export function PlannerDayMealBody({
           </div>
         )}
       </div>
-      {((!isNonCooking && recipe?.id) || isDragSource) && (
-        <div className="ml-2 pl-2 border-l border-chrome-line flex items-center gap-2 self-stretch max-[360px]:self-end max-[360px]:border-l-0">
-          {recipe?.id && !day._isPending && (
+      {((isHosting && !isPast) || (!isHosting && !isNonCooking && recipe?.id) || isDragSource) && (
+        <div className="ml-1.5 -mr-2.5 pl-1 border-l border-chrome-line flex items-center self-stretch max-[360px]:mr-0 max-[360px]:self-end max-[360px]:border-l-0">
+          {((isHosting && !isPast && !day._isPending) ||
+            (!isHosting && recipe?.id && !day._isPending)) && (
             <motion.button
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -202,13 +330,15 @@ export function PlannerDayMealBody({
             >
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-ochre-50 text-sunlight-ink"
               >
-                <ArrowRightLeft size={18} />
+                <ArrowRightLeft size={16} />
               </span>
             </motion.button>
           )}
-          <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />
+          {!isHostingOpen && (!isHostingChosen || !isPast) && (
+            <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />
+          )}
         </div>
       )}
     </>

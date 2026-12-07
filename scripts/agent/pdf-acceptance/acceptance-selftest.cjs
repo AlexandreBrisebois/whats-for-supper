@@ -219,7 +219,7 @@ test('capture reconciliation accepts unique pending identity only and never fabr
 
 test('generic read-only/network boundaries never gain workflow/profile/processor mutation authority',()=>{
  const s=state(),c=context(s);pending(s,'capture-pdf','POST','/api/recipes/capture-pdf',{allowedBody:body()});
- for(const route of ['/api/workflows/dreaming/trigger','/api/workflows/tasks/owned/reset','/api/management/seed','/_test/pdf/producer-settled','/api/_test/recompute'])for(const method of ['GET','POST','PUT','PATCH','DELETE'])assert.equal(api.requestAllowed(method,route,body(),c),false);
+ for(const route of ['/api/workflows/dreaming/trigger','/api/workflows/tasks/owned/reset','/api/management/sync/from-disk','/_test/pdf/producer-settled','/api/_test/recompute'])for(const method of ['GET','POST','PUT','PATCH','DELETE'])assert.equal(api.requestAllowed(method,route,body(),c),false);
  for(const route of ['/api/family/'+id,'/api/settings/language','/api/goto','/api/recipes/imports/bulk','/api/schedule/0/grocery','/api/recipes/'+foreign])for(const method of ['POST','PUT','PATCH','DELETE'])assert.equal(api.requestAllowed(method,route,body(),c),false);
  assert.equal(api.requestAllowed('POST','/api/recipes/capture-pdf',body(),{...c,readOnly:true}),false);
  assert.equal(api.requestAllowed('POST','https://foreign.test/api/recipes/capture-pdf',body(),c),false);

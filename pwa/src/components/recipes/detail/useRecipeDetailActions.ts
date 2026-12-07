@@ -36,7 +36,7 @@ export function useRecipeDetailActions({
   const [isDiscoverable, setIsDiscoverable] = useState(false);
   const [isUpdatingDiscovery, setIsUpdatingDiscovery] = useState(false);
 
-  const [moveError, setMoveError] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
   const [isReindexing, setIsReindexing] = useState(false);
   const [reindexFeedback, setReindexFeedback] = useState<'queued' | 'error' | null>(null);
 
@@ -143,7 +143,7 @@ export function useRecipeDetailActions({
 
   const handleMoveToBin = async () => {
     if (!recipe) return;
-    setMoveError(false);
+    setMoveError(null);
     setIsSavingAction(true);
     try {
       await deleteRecipe(recipe.id);
@@ -151,7 +151,25 @@ export function useRecipeDetailActions({
       onClose();
     } catch (error) {
       console.error('Failed to move recipe to bin', error);
-      setMoveError(true);
+      const apiError = error as {
+        responseStatusCode?: number;
+        status?: number;
+        messageEscaped?: string | null;
+        message?: string | null;
+      };
+      const status = apiError?.responseStatusCode ?? apiError?.status;
+      const conflictMessage =
+        status === 409
+          ? apiError.messageEscaped?.trim() ||
+            (apiError.message?.trim() &&
+            apiError.message.trim().toLowerCase() !== 'unexpected error'
+              ? apiError.message.trim()
+              : null)
+          : null;
+      setMoveError(
+        conflictMessage ||
+          t('recipes.moveToBinError', 'Could not move this recipe to the Recycle Bin. Try again.')
+      );
     } finally {
       setIsSavingAction(false);
     }

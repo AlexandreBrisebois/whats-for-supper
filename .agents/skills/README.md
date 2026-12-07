@@ -12,6 +12,7 @@ Load skills on demand only — never globally. A skill is loaded when the active
 | `workflow-author`      | [workflow-author/SKILL.md](workflow-author/SKILL.md) | Creating a new YAML workflow wired into the WorkflowOrchestrator                                                                                                                      | Editing existing workflow logic only             |
 | `designer`             | [designer/SKILL.md](designer/SKILL.md)               | Making UI/UX or visual design decisions (Family Cookbook / Shared Table [visual identity](designer/visual-identity.md) & [surfaces/motion](designer/cookbook-surfaces-and-motion.md)) | Non-visual backend or infra work                 |
 | `aws-well-architected` | [aws-architect/SKILL.md](aws-architect/SKILL.md)     | Designing AWS infrastructure, choosing services, landing zone setup, cost decisions, or GitHub Actions CI/CD targeting AWS                                                            | No AWS infrastructure in scope                   |
+| `swarm-modularity`     | [swarm-modularity/SKILL.md](swarm-modularity/SKILL.md) | Auditing SRP / multi-agent contention bottlenecks (`task agent:modularity`) or decomposing overloaded files safely for parallel agent teams                                            | Normal small feature edits with clean boundaries |
 
 OpenSpec owns specification planning, review, artifact formats and task application.
 Repository skills provide technical guidance within the selected change; they do

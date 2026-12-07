@@ -477,7 +477,7 @@ components:
           type: [array, 'null']
           items:
             type: string
-            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage]
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
         images:
           type: array
           items: { type: integer }
@@ -759,7 +759,7 @@ components:
           items: { $ref: '#/components/schemas/RecipeSearchMainDefinitionDto' }
         mealTypes:
           type: array
-          items: { type: string, enum: [Supper, Lunch, Breakfast, Dessert] }
+          items: { type: string, enum: [Supper, Lunch, Breakfast, Dessert, Brunch, Snack, Sides, Appetizer, Beverage, Celebration, Holiday, Tradition, Party] }
         cuisines: { $ref: '#/components/schemas/RecipeSearchCuisineOptionsDto' }
 
     RecipeSearchMainDefinitionDto:
@@ -989,10 +989,11 @@ components:
           meal: '#/components/schemas/MealPlan'
           notCooking: '#/components/schemas/NotCookingPlan'
           mystery: '#/components/schemas/MysteryPlan'
+          hosting: '#/components/schemas/HostingPlanDto'
       properties:
         kind:
           type: string
-          enum: [empty, meal, notCooking, mystery]
+          enum: [empty, meal, notCooking, mystery, hosting]
 
     EmptyPlan:
       allOf:
@@ -1025,6 +1026,23 @@ components:
     MysteryPlan:
       allOf:
         - $ref: '#/components/schemas/SupperPlanDto'
+
+    HostingPlanDto:
+      allOf:
+        - $ref: '#/components/schemas/SupperPlanDto'
+        - type: object
+          required: [occasionId, title, status, canShare, votedCount, voterCount, headcount]
+          properties:
+            occasionId: { type: string, format: uuid }
+            title: { type: string }
+            status: { type: string, enum: [open, chosen] }
+            canShare: { type: boolean }
+            votedCount: { type: integer, minimum: 0 }
+            voterCount: { type: integer, minimum: 0 }
+            headcount: { type: integer, minimum: 1 }
+            dishes:
+              type: [array, 'null']
+              items: { $ref: '#/components/schemas/SupperDishDto' }
 
     ScheduleDayDto:
       type: object
@@ -1064,6 +1082,7 @@ components:
     MoveScheduleDto:
       type: object
       required: [weekOffset, recipeId]
+      description: Movement payload for swap, tomorrow (skips anchored non-cooking, Mystery, and hosting dates), or defer (refuses hosting sources and skips hosting dates).
       properties:
         weekOffset: { type: integer }
         recipeId: { type: string, format: uuid }
@@ -1088,7 +1107,7 @@ components:
     MoveScheduleResultDto:
       type: object
       required: [message]
-      description: Tomorrow and defer movement return moved=true and all date/refresh fields (defer also populates scheduledWeekOffset). Same-week swap returns message only.
+      description: Tomorrow and defer movement return moved=true, sourceDate, destinationDate (the actual landing date after skipping any anchored dates), affectedWeekStartDates, refreshComplete (and scheduledWeekOffset for defer). Same-week swap returns message only.
       properties:
         message: { type: string }
         moved: { type: boolean }
@@ -1202,7 +1221,7 @@ components:
           description: Explicit household meal suitability. Including Supper qualifies this recipe for Supper Discovery; empty retains the existing Supper default.
           items:
             type: string
-            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage]
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
 
     DescribeRecipeDto:
       type: object
@@ -1264,7 +1283,7 @@ components:
           type: [array, 'null']
           items:
             type: string
-            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage]
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
 
     RecipeShareInfoDto:
       type: object
@@ -1421,6 +1440,7 @@ components:
           grocery_updated: '#/components/schemas/GroceryUpdatedEvent'
           grocery_extras_updated: '#/components/schemas/GroceryExtrasUpdatedEvent'
           discovery_nudge: '#/components/schemas/DiscoveryNudgeEvent'
+          hosting_updated: '#/components/schemas/HostingUpdatedEvent'
       properties:
         type: { type: string }
 
@@ -1559,6 +1579,18 @@ components:
             nextFoodGroup: { type: [string, 'null'], description: 'The most under-represented food group, or null when isBalanced' }
             reason: { type: string, description: 'Plain-language explanation of the nudge' }
 
+    HostingUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [occasionId, supperDate, weekStartDate, occasionVersion]
+          properties:
+            occasionId: { type: string, format: uuid }
+            supperDate: { type: string, format: date }
+            weekStartDate: { type: string, format: date }
+            revision: { type: [integer, 'null'], format: int64, minimum: 0 }
+            occasionVersion: { type: integer, minimum: 1 }
+
     # --- Health ---
     HealthCheckResponse:
       type: object
@@ -1620,6 +1652,39 @@ components:
       properties:
         message: { type: string }
         taskId: { type: string, format: uuid }
+
+    ManagementRecipesExportRequest:
+      type: object
+      properties:
+        exportId: { type: [string, 'null'] }
+        includeEmbeddings:
+          type: boolean
+          default: true
+        includeNotes:
+          type: boolean
+          default: false
+
+    ManagementRecipesExportAcceptedResponse:
+      type: object
+      required: [message, taskId, exportId]
+      properties:
+        message: { type: string }
+        taskId: { type: string, format: uuid }
+        exportId: { type: string }
+
+    ManagementRecipesImportRequest:
+      type: object
+      required: [exportId]
+      properties:
+        exportId: { type: string }
+        attributedMemberId: { type: [string, 'null'], format: uuid }
+        recomputeEmbeddings:
+          type: boolean
+          default: false
+        conflictPolicy:
+          type: string
+          enum: [skip, overwrite]
+          default: skip
 
     ManagementBackfillSearchRequest:
       type: object
@@ -2164,6 +2229,420 @@ components:
           oneOf:
             - $ref: '#/components/schemas/GoToItem'
             - type: 'null'
+
+    # --- Hosting Occasions ---
+    HostingShortlistItemDto:
+      type: object
+      required: [recipeId, title, heroUrl, ingredientLines, voteCount]
+      properties:
+        recipeId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        heroUrl: { type: string }
+        ingredientLines:
+          type: array
+          items: { type: string }
+        voteCount: { type: integer, minimum: 0 }
+
+    HostingTallyItemDto:
+      type: object
+      required: [recipeId, title, likes, passes]
+      properties:
+        recipeId: { type: string, format: uuid }
+        title: { type: string }
+        likes: { type: integer, minimum: 0 }
+        passes: { type: integer, minimum: 0 }
+
+    HostingParticipantDto:
+      type: object
+      required: [id, kind, displayName, status, included]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [household, guest] }
+        familyMemberId: { type: [string, 'null'], format: uuid }
+        displayName: { type: string }
+        status: { type: string, enum: [notYet, opened, voted] }
+        addedByName: { type: [string, 'null'] }
+        included: { type: boolean }
+        dietaryRestrictions: { type: [string, 'null'] }
+        dietaryRestrictionsFrom: { type: [string, 'null'] }
+
+    HostingOverviewDto:
+      type: object
+      required: [id, status, version, title, supperDate, canShare, shortlist, tally, myVotes, participants, headcount, portions]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [open, chosen, cancelled] }
+        version: { type: integer, minimum: 1 }
+        title: { type: string }
+        supperDate: { type: string, format: date }
+        canShare: { type: boolean }
+        shortlist:
+          type: array
+          items: { $ref: '#/components/schemas/HostingShortlistItemDto' }
+        tally:
+          type: array
+          items: { $ref: '#/components/schemas/HostingTallyItemDto' }
+        myVotes:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [like, pass]
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/HostingParticipantDto' }
+        headcount: { type: integer, minimum: 1 }
+        portions: { type: integer, minimum: 1 }
+        chosenRecipeId: { type: [string, 'null'], format: uuid }
+
+    HostingSetupDefaultMemberDto:
+      type: object
+      required: [familyMemberId, displayName]
+      properties:
+        familyMemberId: { type: string, format: uuid }
+        displayName: { type: string }
+        dietaryRestrictions: { type: [string, 'null'] }
+        dietaryRestrictionsFrom: { type: [string, 'null'] }
+
+    HostingSetupDefaultsDto:
+      type: object
+      required: [members]
+      properties:
+        members:
+          type: array
+          items: { $ref: '#/components/schemas/HostingSetupDefaultMemberDto' }
+
+    CreateHostingGuestInputDto:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+
+    CreateHostingMemberDietaryInputDto:
+      type: object
+      required: [familyMemberId]
+      properties:
+        familyMemberId: { type: string, format: uuid }
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+
+    CreateHostingOccasionDto:
+      type: object
+      required: [supperDate, mutationId]
+      properties:
+        supperDate: { type: string, format: date }
+        title: { type: [string, 'null'], maxLength: 80 }
+        excludedFamilyMemberIds:
+          type: [array, 'null']
+          items: { type: string, format: uuid }
+        guests:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/CreateHostingGuestInputDto' }
+        memberDietaryRestrictions:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/CreateHostingMemberDietaryInputDto' }
+        mutationId: { type: string, format: uuid }
+
+    AddHostingCandidateDto:
+      type: object
+      required: [recipeId, mutationId]
+      properties:
+        recipeId: { type: string, format: uuid }
+        mutationId: { type: string, format: uuid }
+
+    IssueHostingLinkDto:
+      type: object
+      required: [mutationId]
+      properties:
+        mutationId: { type: string, format: uuid }
+
+    HostingParticipantLinkDto:
+      type: object
+      required: [participantId, token, path]
+      properties:
+        participantId: { type: string, format: uuid }
+        token: { type: string }
+        path: { type: string }
+
+    HostingGuestOccasionSummaryDto:
+      type: object
+      required: [title, supperDate, dateChanged]
+      properties:
+        title: { type: string }
+        supperDate: { type: string, format: date }
+        dateChanged: { type: boolean }
+
+    HostingGuestMeDto:
+      type: object
+      required: [name, hasVoted, hasCompletedOnce]
+      properties:
+        name: { type: string }
+        dietaryRestrictions: { type: [string, 'null'] }
+        hasVoted: { type: boolean }
+        hasCompletedOnce: { type: boolean }
+
+    HostingGuestDishDto:
+      type: object
+      required: [recipeId, title, heroUrl, ingredientLines]
+      properties:
+        recipeId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        heroUrl: { type: string }
+        ingredientLines:
+          type: array
+          items: { type: string }
+        myVote:
+          type: [string, 'null']
+          enum: [like, pass]
+
+    HostingGuestOtherGuestDto:
+      type: object
+      required: [participantId, name, voted]
+      properties:
+        participantId: { type: string, format: uuid }
+        name: { type: string }
+        voted: { type: boolean }
+
+    HostingGuestMenuDishDto:
+      type: object
+      required: [recipeId, role, title, heroUrl, ingredientLines]
+      properties:
+        recipeId: { type: string, format: uuid }
+        role:
+          type: string
+          enum: [main, side, dessert, appetizer, beverage]
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        heroUrl: { type: string }
+        ingredientLines:
+          type: array
+          items: { type: string }
+
+    HostingGuestMenuDto:
+      type: object
+      required: [recipeId, title, heroUrl, ingredientLines, dishes]
+      properties:
+        recipeId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        heroUrl: { type: string }
+        ingredientLines:
+          type: array
+          items: { type: string }
+        dishes:
+          type: array
+          items: { $ref: '#/components/schemas/HostingGuestMenuDishDto' }
+
+    HostingGuestViewDto:
+      type: object
+      required: [state, occasion, me, dishes, newDishIds, otherGuests]
+      properties:
+        state: { type: string, enum: [voting, menuReveal, expired] }
+        expiredReason:
+          type: [string, 'null']
+          enum: [supperPassed, cancelled, notActive]
+        occasion: { $ref: '#/components/schemas/HostingGuestOccasionSummaryDto' }
+        me: { $ref: '#/components/schemas/HostingGuestMeDto' }
+        dishes:
+          type: array
+          items: { $ref: '#/components/schemas/HostingGuestDishDto' }
+        newDishIds:
+          type: array
+          items: { type: string, format: uuid }
+        otherGuests:
+          type: array
+          items: { $ref: '#/components/schemas/HostingGuestOtherGuestDto' }
+        menu:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/HostingGuestMenuDto' }]
+
+    HostingGuestVoteDto:
+      type: object
+      required: [vote, mutationId]
+      properties:
+        vote: { type: string, enum: [like, pass] }
+        mutationId: { type: string, format: uuid }
+
+    HostingGuestVoteResultDto:
+      type: object
+      required: [recipeId, vote, hasCompletedOnce]
+      properties:
+        recipeId: { type: string, format: uuid }
+        vote: { type: string, enum: [like, pass] }
+        hasCompletedOnce: { type: boolean }
+
+    HostingErrorDto:
+      type: object
+      required: [status, code, message]
+      properties:
+        status: { type: integer }
+        code: { type: string }
+        message: { type: string }
+        currentStatus: { type: [string, 'null'] }
+        occasionId: { type: [string, 'null'], format: uuid }
+        occasionTitle: { type: [string, 'null'] }
+
+    PatchHostingOccasionDto:
+      type: object
+      required: [mutationId]
+      properties:
+        title: { type: [string, 'null'], maxLength: 80 }
+        toggleFamilyMemberId: { type: [string, 'null'], format: uuid }
+        included: { type: [boolean, 'null'] }
+        mutationId: { type: string, format: uuid }
+
+    AddHostingParticipantDto:
+      type: object
+      required: [name, mutationId]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+        mutationId: { type: string, format: uuid }
+
+    UpdateHostingDietaryRestrictionsDto:
+      type: object
+      required: [mutationId]
+      properties:
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+        mutationId: { type: string, format: uuid }
+
+    HostingPastGuestItemDto:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        dietaryRestrictions: { type: [string, 'null'] }
+
+    HostingPastOccasionDto:
+      type: object
+      required: [occasionId, title, supperDate, guestCount, guests]
+      properties:
+        occasionId: { type: string, format: uuid }
+        title: { type: string }
+        supperDate: { type: string, format: date }
+        guestCount: { type: integer, minimum: 0 }
+        guests:
+          type: array
+          items: { $ref: '#/components/schemas/HostingPastGuestItemDto' }
+
+    HostingPastGuestsDto:
+      type: object
+      required: [occasions]
+      properties:
+        occasions:
+          type: array
+          items: { $ref: '#/components/schemas/HostingPastOccasionDto' }
+
+    HostingGuestDietaryResultDto:
+      type: object
+      required: [dietaryRestrictions]
+      properties:
+        dietaryRestrictions: { type: [string, 'null'] }
+
+    HostingHandoffRequestDto:
+      type: object
+      required: [participantId, mutationId]
+      properties:
+        participantId: { type: string, format: uuid }
+        mutationId: { type: string, format: uuid }
+
+    HostingPlusOneRequestDto:
+      type: object
+      required: [name, mutationId]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        dietaryRestrictions: { type: [string, 'null'], maxLength: 200 }
+        mutationId: { type: string, format: uuid }
+
+    HostingHandoffGrantDto:
+      type: object
+      required: [grant, expiresAtUtc, targetParticipantId, targetName, hasDietaryRestrictions, unvotedRecipeIds]
+      properties:
+        grant: { type: string }
+        expiresAtUtc: { type: string, format: date-time }
+        targetParticipantId: { type: string, format: uuid }
+        targetName: { type: string }
+        hasDietaryRestrictions: { type: boolean }
+        unvotedRecipeIds:
+          type: array
+          items: { type: string, format: uuid }
+
+    HostingParticipantVotesDto:
+      type: object
+      required: [participantId, displayName, votes]
+      properties:
+        participantId: { type: string, format: uuid }
+        displayName: { type: string }
+        votes:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [like, pass]
+
+    CastHostingHouseholdVoteDto:
+      type: object
+      required: [participantId, recipeId, vote, mutationId]
+      properties:
+        participantId: { type: string, format: uuid }
+        recipeId: { type: string, format: uuid }
+        vote: { type: string, enum: [like, pass] }
+        mutationId: { type: string, format: uuid }
+
+    ChooseHostingWinnerDto:
+      type: object
+      required: [recipeId, expectedStatus, mutationId]
+      properties:
+        recipeId: { type: string, format: uuid }
+        expectedStatus: { type: string, enum: [open, chosen, cancelled] }
+        mutationId: { type: string, format: uuid }
+
+    ChangeHostingDishDto:
+      type: object
+      required: [recipeId, mutationId]
+      properties:
+        recipeId: { type: string, format: uuid }
+        mutationId: { type: string, format: uuid }
+
+    CancelHostingOccasionDto:
+      type: object
+      required: [expectedStatus, mutationId]
+      properties:
+        expectedStatus: { type: string, enum: [open, chosen, cancelled] }
+        dishDisposition:
+          type: [string, 'null']
+          enum: [keep, clear]
+        mutationId: { type: string, format: uuid }
+
+    MoveHostingDisplacedDto:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [tomorrow, next_week, drop] }
+        expectedPlanToken: { type: [string, 'null'] }
+        cookedDisposition:
+          type: [string, 'null']
+          enum: [reset, preserve, null]
+
+    MoveHostingDateDto:
+      type: object
+      required: [date, mutationId]
+      properties:
+        date: { type: string, format: date }
+        cookedDisposition:
+          type: [string, 'null']
+          enum: [reset, preserve, null]
+        displaced:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/MoveHostingDisplacedDto' }]
+        mutationId: { type: string, format: uuid }
+
+    MoveHostingDateResultDto:
+      type: object
+      required: [overview]
+      properties:
+        overview: { $ref: '#/components/schemas/HostingOverviewDto' }
+        displacedDestinationDate: { type: [string, 'null'], format: date }
 
 paths:
   /api/bootstrap:
@@ -3222,6 +3701,9 @@ paths:
                   assignedDays:
                     type: array
                     items: { type: string, format: date }
+                  occasionId: { type: [string, 'null'], format: uuid }
+                  occasionTitle: { type: [string, 'null'] }
+                  occasionRole: { type: [string, 'null'], enum: [headline, side] }
 
   /api/recipes/{id}/ingredient-preview:
     parameters:
@@ -3949,7 +4431,7 @@ paths:
                   - { id: fish, concept: fish, label: null }
                   - { id: pasta, concept: pasta, label: null }
                   - { id: vegetarian, concept: vegetarian, label: null }
-                mealTypes: [Supper, Lunch, Breakfast, Dessert]
+                mealTypes: [Supper, Lunch, Breakfast, Dessert, Brunch, Snack, Sides, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
                 cuisines:
                   promoted: []
                   all: []
@@ -4278,13 +4760,14 @@ paths:
         tomorrow (contiguous next-day chain shift), and defer (exact-source future-week placement with
         indefinite spillover). Unsupported intents, cross-week swap, or invalid cookedDisposition/sourceNonCooking
         return 400 without mutation.
-        Same-week swap preserves recipe status, preparation metadata, non-cooking content, and LastCookedDate.
+        Same-week swap preserves recipe status, preparation metadata, non-cooking content, and LastCookedDate, and refuses any hosting source or target with 409.
         Intent tomorrow requires fromIndex and toIndex in 0..6 targeting the next calendar day, shifts the
-        contiguous occupied supper chain through all required weeks, and rejects Cooked, AwaitingConsensus, or
-        stale sources with 409.
+        contiguous movable supper chain through all required weeks while skipping anchored dates (non-cooking,
+        Mystery, or active hosting — even if Cooked) without blocking the chain, returns the actual landing date
+        in destinationDate, and rejects Cooked movable entries, hosting sources, AwaitingConsensus, or stale sources with 409.
         Intent defer identifies the exact source by sourceDate (or weekOffset + fromIndex) and recipeId (404 on
-        mismatch, 409 on AwaitingConsensus), searches from targetWeekOffset Monday (default 1) spilling into later
-        weeks when full, supports optional sourceNonCooking, and honors cookedDisposition (reset default clears
+        mismatch, 409 on AwaitingConsensus or hosting source), searches from targetWeekOffset Monday (default 1) spilling into later
+        weeks when full while skipping anchored hosting dates, supports optional sourceNonCooking, and honors cookedDisposition (reset default clears
         Cooked status and preparation receipt and recalculates LastCookedDate; preserve retains Cooked status,
         preparation receipt, and LastCookedDate).
         Committed tomorrow and defer responses return moved=true, sourceDate, destinationDate,
@@ -4977,11 +5460,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RecoveryError' }
 
-  /api/management/backup:
+  /api/management/sync/to-disk:
     post:
       parameters:
         - $ref: '#/components/parameters/DemoGeneration'
-      summary: Trigger an asynchronous backup
+      summary: Trigger an asynchronous operational sync to disk
       responses:
         '412':
           description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
@@ -4999,9 +5482,9 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
 
-  /api/management/seed:
+  /api/management/sync/from-disk:
     post:
-      summary: Trigger an asynchronous restore (seed)
+      summary: Trigger an asynchronous operational sync from disk
       responses:
         '403':
           description: Manual household restore is unavailable in demo mode; automatic demo resets remain server-owned
@@ -5019,10 +5502,53 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ManagementTaskAcceptedResponse' }
 
-  /api/management/disaster-recovery:
+  /api/management/recipes/export:
     post:
-      summary: Trigger an asynchronous disaster recovery
+      summary: Trigger an asynchronous disconnected recipe export
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ManagementRecipesExportRequest' }
       responses:
+        '400':
+          description: Invalid export options or exportId
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementRecipesExportAcceptedResponse' }
+
+  /api/management/recipes/import:
+    post:
+      summary: Trigger an asynchronous import from a disconnected recipe export
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ManagementRecipesImportRequest' }
+      responses:
+        '400':
+          description: Invalid exportId or import options
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
         '403':
           description: Manual household restore is unavailable in demo mode; automatic demo resets remain server-owned
           content:
@@ -5853,3 +6379,1019 @@ paths:
                 properties:
                   errorCode: { type: string }
                   message: { type: string }
+
+  /api/hosting/setup-defaults:
+    get:
+      summary: Read remembered household dietary restrictions before creating a hosting occasion
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      responses:
+        '200':
+          description: Remembered dietary restrictions for current household members.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingSetupDefaultsDto' }
+        '401':
+          description: Household authorization required.
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting:
+    post:
+      summary: Create a hosting occasion on an unplanned non-past date
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateHostingOccasionDto' }
+      responses:
+        '201':
+          description: Occasion created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '400':
+          description: Invalid supperDate, title, or guest name.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '401':
+          description: Household authorization required.
+        '409':
+          description: Date already has a recipe, non-cooking plan, or hosting occasion.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/past-guests:
+    get:
+      summary: Read up to 50 past or cancelled hosting occasions with guest names and remembered dietary notes
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+        - name: excludeOccasionId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Past hosting occasions newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingPastGuestsDto' }
+        '401':
+          description: Household authorization required.
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}:
+    get:
+      summary: Read hosting occasion overview for the household
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Authoritative hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Hosting occasion not found.
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+    patch:
+      summary: Update hosting title or toggle a household member's inclusion
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatchHostingOccasionDto' }
+      responses:
+        '200':
+          description: Updated hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '400':
+          description: Invalid title or patch payload.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Occasion or household participant not found.
+        '409':
+          description: Occasion cannot be edited in its current status.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/candidates:
+    post:
+      summary: Add a recipe to an Open hosting occasion shortlist
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddHostingCandidateDto' }
+      responses:
+        '200':
+          description: Updated hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '400':
+          description: Invalid recipe or mutation payload.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Hosting occasion or recipe not found.
+        '409':
+          description: Occasion is Chosen or Cancelled and shortlist is locked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/candidates/{recipeId}:
+    delete:
+      summary: Remove a recipe from an Open hosting occasion shortlist and clear its votes
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: recipeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: X-Mutation-Id
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Updated hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Hosting occasion or shortlisted dish not found.
+        '409':
+          description: Occasion is Chosen or Cancelled and shortlist is locked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/participants:
+    post:
+      summary: Add an external guest participant to an Open or Chosen hosting occasion
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddHostingParticipantDto' }
+      responses:
+        '200':
+          description: Updated hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '400':
+          description: Invalid guest name or dietary note.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Hosting occasion not found.
+        '409':
+          description: Duplicate active participant name or cancelled occasion.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/participants/{pid}:
+    delete:
+      summary: Remove an external guest participant, revoking their link and dropping their votes and dietary notes
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: pid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: X-Mutation-Id
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Updated hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Hosting occasion or guest participant not found.
+        '409':
+          description: Occasion is cancelled or participant cannot be removed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/participants/{pid}/dietary-restrictions:
+    put:
+      summary: Save or clear dietary restrictions for a participant from the household
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: pid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateHostingDietaryRestrictionsDto' }
+      responses:
+        '200':
+          description: Updated hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '400':
+          description: Dietary note exceeds 200 Unicode scalar values.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Occasion or active participant not found.
+        '409':
+          description: Occasion is cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Secret not configured or recovery coordination busy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/votes:
+    get:
+      summary: Read one included household member's votes for in-app family voting review
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: participantId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Household participant's current votes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingParticipantVotesDto' }
+        '400':
+          description: Missing or invalid participantId.
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Occasion or included household participant not found.
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+    post:
+      summary: Cast or update an included household member's blind vote in-app
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CastHostingHouseholdVoteDto' }
+      responses:
+        '200':
+          description: Updated hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '400':
+          description: Invalid vote payload.
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Occasion, household participant, or dish not found.
+        '409':
+          description: Occasion is Chosen or Cancelled; voting closed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/choose:
+    post:
+      summary: Pick the winning dish, transition Open -> Chosen, and assign it as the hosting headline
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChooseHostingWinnerDto' }
+      responses:
+        '200':
+          description: Updated Chosen hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '400':
+          description: Invalid choose request.
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Occasion or recipe not found.
+        '409':
+          description: Status mismatch (expectedStatus) or occasion is not Open.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/dish:
+    put:
+      summary: Change the Chosen hosting headline dish in place while keeping sides and Chosen status
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeHostingDishDto' }
+      responses:
+        '200':
+          description: Updated Chosen hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '400':
+          description: Invalid dish change request.
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Occasion or recipe not found.
+        '409':
+          description: Occasion is not Chosen.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/date:
+    post:
+      summary: Move an Open or Chosen hosting occasion to a non-past date, optionally resolving a displaced supper atomically
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Optional yyyy-MM-dd Monday anchoring relative displaced moves (`tomorrow`, `next_week`).
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoveHostingDateDto' }
+      responses:
+        '200':
+          description: Occasion moved (and displaced supper resolved if requested).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/MoveHostingDateResultDto' }
+        '400':
+          description: Target date is in the past, equal to the current date, or invalid displaced payload.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Occasion not found.
+        '409':
+          description: Target date holds an incompatible supper without resolved displaced instruction (`TARGET_DATE_OCCUPIED`), holds another active occasion (`TARGET_DATE_HAS_OCCASION`), or occasion is cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/cancel:
+    post:
+      summary: Cancel an Open or Chosen hosting occasion, optionally keeping or clearing Chosen dishes
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelHostingOccasionDto' }
+      responses:
+        '200':
+          description: Cancelled hosting occasion overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingOverviewDto' }
+        '400':
+          description: Invalid cancel request or missing dishDisposition for Chosen occasion.
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Occasion not found.
+        '409':
+          description: Status mismatch (expectedStatus) or already cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/{id}/participants/{pid}/link:
+    post:
+      summary: Issue or retrieve deterministic scoped vote link for a participant
+      security: [{ HearthSecret: [] }, { HearthToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: pid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueHostingLinkDto' }
+      responses:
+        '200':
+          description: Deterministic scoped invite link.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingParticipantLinkDto' }
+        '401':
+          description: Household authorization required.
+        '404':
+          description: Occasion or active included participant not found.
+        '409':
+          description: Occasion is cancelled or participant cannot receive a link.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Secret not configured or recovery coordination busy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/guest/{token}:
+    get:
+      summary: Read anonymous guest view for a scoped hosting invite token
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Guest occasion view (voting, menuReveal, or expired).
+          headers:
+            X-Demo-Generation:
+              $ref: '#/components/headers/DemoGeneration'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingGuestViewDto' }
+        '503':
+          description: Secret not configured or recovery coordination busy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/guest/{token}/votes/{recipeId}:
+    put:
+      summary: Cast or update a guest's blind vote for one shortlisted dish
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: X-Hosting-Grant
+          in: header
+          required: false
+          schema: { type: string }
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+        - name: recipeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostingGuestVoteDto' }
+      responses:
+        '200':
+          description: Vote recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingGuestVoteResultDto' }
+        '400':
+          description: Invalid vote payload.
+        '403':
+          description: Invalid or expired borrowed-turn grant.
+        '404':
+          description: Dish is not on the live shortlist.
+        '409':
+          description: Occasion is already Chosen; menu is set.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '410':
+          description: Scoped link is expired, cancelled, or not active.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh invitation state without replaying.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Secret not configured or recovery coordination busy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/guest/{token}/dietary-restrictions:
+    put:
+      summary: Save or update the participant's dietary restrictions (or set once during a borrowed turn)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: X-Hosting-Grant
+          in: header
+          required: false
+          schema: { type: string }
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateHostingDietaryRestrictionsDto' }
+      responses:
+        '200':
+          description: Dietary restrictions saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingGuestDietaryResultDto' }
+        '400':
+          description: Dietary note exceeds 200 Unicode scalar values.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '403':
+          description: Invalid or expired borrowed-turn grant.
+        '409':
+          description: Borrowed-turn grant cannot overwrite already-recorded dietary restrictions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '410':
+          description: Scoped link is expired, cancelled, or not active.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh invitation state without replaying.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Secret not configured or recovery coordination busy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/guest/{token}/handoff:
+    post:
+      summary: Issue a stateless 30-minute vote-only X-Hosting-Grant for passing the phone to another external guest
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: X-Hosting-Grant
+          in: header
+          required: false
+          schema: { type: string }
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostingHandoffRequestDto' }
+      responses:
+        '200':
+          description: Vote-only handoff grant issued.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingHandoffGrantDto' }
+        '400':
+          description: Invalid handoff request.
+        '403':
+          description: Handoff cannot be initiated from a borrowed-turn grant.
+        '404':
+          description: Target guest not found.
+        '409':
+          description: Target already voted, is a household member, or occasion is locked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '410':
+          description: Scoped link is expired, cancelled, or not active.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh invitation state without replaying.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Secret not configured or recovery coordination busy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+
+  /api/hosting/guest/{token}/plus-ones:
+    post:
+      summary: Create a plus-one external guest from the link owner's device and issue a vote-only handoff grant
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+        - name: X-Hosting-Grant
+          in: header
+          required: false
+          schema: { type: string }
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostingPlusOneRequestDto' }
+      responses:
+        '201':
+          description: Plus-one created and handoff grant issued.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HostingHandoffGrantDto' }
+        '400':
+          description: Invalid plus-one name or dietary note.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '403':
+          description: Plus-ones cannot be created from a borrowed-turn grant.
+        '409':
+          description: Duplicate active participant name or occasion is locked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '410':
+          description: Scoped link is expired, cancelled, or not active.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '412':
+          description: Demo generation is absent or stale; refresh invitation state without replaying.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '429':
+          description: Plus-one creation rate limit exceeded (12/min per root link).
+          headers:
+            Retry-After:
+              schema: { type: integer }
+              description: Seconds before retrying.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostingErrorDto' }
+        '503':
+          description: Secret not configured or recovery coordination busy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }

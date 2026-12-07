@@ -1059,3 +1059,32 @@ describe('PlannerSlot SupperPlan and occurrenceId projection', () => {
     });
   });
 });
+
+describe('Slice 4 anchored Tomorrow reread and landing date confirmation', () => {
+  it('rereads weekOffset + 1 on unknown Tomorrow outcome even when source is Friday (dayIndex 4)', async () => {
+    const { getSchedule } = await import('@/lib/api/planner');
+    const { moveTomorrow } = await import('./slotAssignment');
+    vi.mocked(getSchedule).mockResolvedValue(undefined);
+    mocks.movePost.mockRejectedValueOnce(new Error('network timeout'));
+
+    const fridaySlot = {
+      weekOffset: 0,
+      dayIndex: 4,
+      date: '2026-10-09',
+      referenceWeekStartDate: '2026-10-05',
+      recipe: { id: '550e8400-e29b-41d4-a716-446655440000' } as any,
+    };
+
+    await expect(moveTomorrow(fridaySlot)).rejects.toThrow();
+    expect(getSchedule).toHaveBeenCalledWith(0, '2026-10-05');
+    expect(getSchedule).toHaveBeenCalledWith(1, '2026-10-05');
+  });
+
+  it('formats Tomorrow confirmation naming actual landing date when destinationDate skips anchored days', async () => {
+    const { formatTomorrowMoveConfirmation } = await import('./slotAssignment');
+    expect(formatTomorrowMoveConfirmation('Pasta', '2026-05-08', '2026-05-11')).toBe(
+      'Pasta moved to Monday, May 11.'
+    );
+    expect(formatTomorrowMoveConfirmation('Pasta', '2026-05-08', '2026-05-09')).toBeNull();
+  });
+});

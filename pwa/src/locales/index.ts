@@ -1,10 +1,25 @@
 import { Locale, DEFAULT_LOCALE } from '@/lib/i18n';
 
-import enDemoReset from './en/demo-reset.json';
-import frDemoReset from './fr/demo-reset.json';
-
+import enCapture from './en/capture.json';
 import enCommon from './en/common.json';
+import enDemoReset from './en/demo-reset.json';
+import enGrocery from './en/grocery.json';
+import enHome from './en/home.json';
+import enHostingGuest from './en/hosting-guest.json';
+import enHostingHost from './en/hosting-host.json';
+import enHousehold from './en/household.json';
+import enPlanner from './en/planner.json';
+import enRecipes from './en/recipes.json';
+import frCapture from './fr/capture.json';
 import frCommon from './fr/common.json';
+import frDemoReset from './fr/demo-reset.json';
+import frGrocery from './fr/grocery.json';
+import frHome from './fr/home.json';
+import frHostingGuest from './fr/hosting-guest.json';
+import frHostingHost from './fr/hosting-host.json';
+import frHousehold from './fr/household.json';
+import frPlanner from './fr/planner.json';
+import frRecipes from './fr/recipes.json';
 
 export type { Locale };
 
@@ -36,8 +51,30 @@ function mergeTranslations(...tables: Array<Record<string, unknown>>): Record<st
 
 // Eagerly merged translation tables — small enough for Phase 0
 const translations: Record<Locale, Record<string, unknown>> = {
-  en: mergeTranslations(enCommon, enDemoReset),
-  fr: mergeTranslations(frCommon, frDemoReset),
+  en: mergeTranslations(
+    enCommon,
+    enHousehold,
+    enHome,
+    enPlanner,
+    enGrocery,
+    enRecipes,
+    enCapture,
+    enDemoReset,
+    enHostingHost,
+    enHostingGuest
+  ),
+  fr: mergeTranslations(
+    frCommon,
+    frHousehold,
+    frHome,
+    frPlanner,
+    frGrocery,
+    frRecipes,
+    frCapture,
+    frDemoReset,
+    frHostingHost,
+    frHostingGuest
+  ),
 };
 
 export function getLocale(): Locale {

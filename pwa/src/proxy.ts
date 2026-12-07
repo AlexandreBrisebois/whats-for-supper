@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateSecretToken } from '@/lib/auth-utils';
 
-const PUBLIC_PATHS = ['/welcome', '/invite', '/join', '/onboarding', '/api'];
+const PUBLIC_PATHS = ['/welcome', '/invite', '/join', '/onboarding', '/hosting', '/api'];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
@@ -19,8 +19,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const hAccess = request.cookies.get('h_access')?.value;
 
   // Stage 1: Access Gate
-  // We only skip this for /welcome, /invite, /join (and api)
-  const isActuallyPublic = ['/welcome', '/invite', '/join', '/api'].some(
+  // Skip for /welcome, /invite, /join, /hosting, and /api
+  const isActuallyPublic = ['/welcome', '/invite', '/join', '/hosting', '/api'].some(
     (p) => pathname === p || pathname.startsWith(p + '/')
   );
 

@@ -1,0 +1,101 @@
+version: '3'
+shell:
+  program: bash
+  args: [-c]
+
+set: [pipefail]
+shopt: [globstar]
+
+tasks:
+  down:
+    desc: "⛔ Stop all modular services"
+    cmds:
+      - '{{.COMPOSE_CMD}} down'
+      - echo "✓ Modular services stopped"
+
+  ps:
+    desc: "Show running containers"
+    cmds:
+      - '{{.COMPOSE_CMD}} ps'
+
+  restart:
+    desc: "Down, clean, build, and up the images. Docker Desktop."
+    cmds:
+      - task: down
+      - task: clean:images
+      - task: up
+
+  restart:api:
+    desc: "Rebuild and restart only the API container"
+    cmds:
+      - '{{.COMPOSE_CMD}} up -d --build api'
+
+  restart:pwa:
+    desc: "Rebuild and restart only the PWA container"
+    cmds:
+      - '{{.COMPOSE_CMD}} up -d --build pwa'
+
+  logs:
+    desc: "📋 View logs from all services"
+    cmds:
+      - '{{.COMPOSE_CMD}} logs -f'
+
+  logs:api:
+    desc: "View API logs"
+    cmds:
+      - '{{.COMPOSE_CMD}} logs -f api'
+
+  logs:pwa:
+    desc: "View PWA logs"
+    cmds:
+      - '{{.COMPOSE_CMD}} logs -f pwa'
+
+  logs:db:
+    desc: "View database logs"
+    cmds:
+      - '{{.COMPOSE_CMD}} logs -f postgres'
+
+  logs:tail:
+    desc: "Tail logs from all services (last 50 lines)"
+    cmds:
+      - '{{.COMPOSE_CMD}} logs --tail=50'
+
+  shell:pwa:
+    desc: "Open shell in PWA container"
+    cmds:
+      - 'docker exec -it whats-for-supper-pwa sh'
+
+  shell:db:
+    desc: "Open psql shell in database"
+    cmds:
+      - 'docker exec -it whats-for-supper-postgres psql -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}}'
+
+  clean:
+    desc: "🧹 Clean up build artifacts and docker state (keeps node_modules)"
+    cmds:
+      - '{{.COMPOSE_CMD}} down -v'
+      - rm -rf api/bin api/obj
+      - rm -rf pwa/.next
+      - echo "✓ Cleaned up (node_modules preserved)"
+    interactive: true
+
+  clean:all:
+    desc: "🧹 Deep clean including node_modules"
+    cmds:
+      - task: clean
+      - rm -rf pwa/node_modules
+      - echo "✓ Deep clean complete"
+    interactive: true
+
+  clean:images:
+    desc: "🧹 Remove all project images"
+    cmds:
+      - |
+        echo "Removing project images..."
+        IMAGES=$(docker images --format '{{`{{.Repository}}:{{.Tag}}`}}' | grep -E "(whats-for-supper|{{.WFS_REGISTRY}}/whats-for-supper)" || true)
+        if [ -n "$IMAGES" ]; then
+          docker rmi -f $IMAGES || true
+          echo "✓ Project images removed"
+        else
+          echo "✓ No project images found"
+        fi

@@ -43,7 +43,7 @@ public static class SupperIngredientProjection
                 OriginalText = StructuredRecipeContentStore.Render(row),
                 DisplayText = row.Package is null
                     ? target is not null && quantity is not null
-                        ? string.Join(" ", new[] { StructuredRecipeContentStore.Format(quantity), row.Unit?.Text, row.Shopping.Name }.Where(x => x is not null))
+                        ? string.Join(" ", new[] { StructuredRecipeContentStore.Format(quantity, row.Unit?.Text), row.Unit?.Text, row.Shopping.Name }.Where(x => x is not null))
                         : null
                     : quantity is null ? StructuredRecipeContentStore.Render(row)
                     : StructuredRecipeContentStore.Render(row with { Amount = quantity, AmountText = null }),

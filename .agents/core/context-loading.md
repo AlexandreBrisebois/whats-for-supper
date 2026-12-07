@@ -12,7 +12,8 @@ do not re-read it merely because another document links to it.
 | [Mission](mission.md)                                   | Product behavior, UX or engineering posture is relevant                                                       |
 | [Contract/testing](contract-testing.md)                 | Planning, implementing or verifying contract, code or test changes                                            |
 | [Execution harness](execution-harness.md)               | Running commands or validating/completing implementation                                                      |
-| [Ontology](ontology.md)                                 | Terms or boundaries need clarification                                                                        |
+| [Ontology](ontology.md)                                 | Product ubiquitous language, domain seam disambiguation, or harness terms need clarification                  |
+| [Feature map](../../docs/generated/feature-map.md)      | Mapping user-facing journeys or feature terms to OpenSpec capabilities, entry seams, and E2E suites           |
 | Relevant contract and directly affected source/tests    | Needed to establish the selected change's behavior                                                            |
 | [Network topology](network-topology.md)                 | Network, deployment, cookies or SSE origin work; verify against current configuration                         |
 | [Home E2E reference](../../.kiro/steering/home-e2e.md)  | Home SSR/Playwright investigation only                                                                        |
@@ -93,8 +94,9 @@ test. Follow the API wrapper (`pwa/src/lib/api/`) and generated client
 (`pwa/src/lib/api/generated/`) → approved OpenAPI operation (`specs/openapi.yaml`) →
 controller → service → persistence (`api/src/RecipeApi/Data/RecipeDbContext.cs`,
 `api/database/`) or workflow boundary (`api/src/RecipeApi/Workflows/`), loading only
-affected source and immediate dependencies. `task agent:slice -- <route>` and
-`task agent:api` support static discovery; their output is not proof of live parity.
+affected source and immediate dependencies. [Feature map](../../docs/generated/feature-map.md)
+(`task agent:features`), `task agent:slice -- <route>` and `task agent:api` support
+static discovery; their output is not proof of live parity.
 
 When a bug's cause is uncertain or an attempted correction fails, choose the
 smallest repeatable experiment that distinguishes plausible causes. State the

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Utensils,
+  UtensilsCrossed,
   Search,
   RefreshCw,
   ArrowRight,
@@ -13,6 +14,9 @@ import {
   Check,
   Sparkles,
   ChevronRight,
+  CalendarDays,
+  Plus,
+  Users,
 } from 'lucide-react';
 import { NonCookingIcon } from '../planner/NonCookingIcon';
 import { Button } from '@/components/ui/button';
@@ -59,8 +63,27 @@ interface SkipRecoveryDialogProps {
   onClose: () => void;
   onBack: () => void;
   onCustomPlan?: (customLabel: string) => void;
+  hosting?: {
+    occasionId: string;
+    status?: 'open' | 'chosen';
+    title: string;
+    headlineDishName?: string | null;
+    dishCount?: number;
+  } | null;
   onAction: (
-    action: 'order_in' | 'eating_out' | 'pick_else' | 'search' | 'tomorrow' | 'next_week' | 'drop'
+    action:
+      | 'order_in'
+      | 'eating_out'
+      | 'pick_else'
+      | 'search'
+      | 'tomorrow'
+      | 'next_week'
+      | 'drop'
+      | 'hosting_add_dish'
+      | 'hosting_manage'
+      | 'hosting_cook_else'
+      | 'hosting_find_date'
+      | 'hosting_cancel'
   ) => void;
 }
 
@@ -87,6 +110,7 @@ function SkipRecoveryDialogContent({
   onClose,
   onBack,
   onCustomPlan,
+  hosting = null,
   onAction,
 }: SkipRecoveryDialogProps) {
   const feedbackRef = useRef<HTMLParagraphElement>(null);
@@ -137,7 +161,7 @@ function SkipRecoveryDialogContent({
       ? Check
       : CircleHelp;
 
-  const showMultiStepChrome = !replacement && (step === 1 || canGoBack);
+  const showMultiStepChrome = !replacement && !hosting && (step === 1 || canGoBack);
   const headerSubtitle = showMultiStepChrome
     ? tWithVars('home.stepOf', 'Step {{current}} of {{total}}', { current: step, total: 2 })
     : undefined;
@@ -337,6 +361,172 @@ function SkipRecoveryDialogContent({
                 </div>
               )
             )}
+          </div>
+        ) : hosting ? (
+          <div className="flex flex-col gap-2" data-testid="hosting-recovery-choices">
+            <SheetMealContext
+              testId="recovery-meal-context"
+              eyebrow={(() => {
+                if (hosting.status === 'open') {
+                  return t('hostingHost.wereHosting', "We're hosting");
+                }
+                const extraDishes = Math.max(0, (hosting.dishCount ?? 1) - 1);
+                const dishSummary = hosting.headlineDishName
+                  ? extraDishes > 0
+                    ? tWithVars(
+                        extraDishes === 1
+                          ? 'planner.mealWithOneDish'
+                          : 'planner.mealWithOtherDishes',
+                        extraDishes === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
+                        { name: hosting.headlineDishName, count: extraDishes }
+                      )
+                    : hosting.headlineDishName
+                  : null;
+                return dishSummary
+                  ? `${t('hostingHost.wereHosting', "We're hosting")} · ${dishSummary}`
+                  : t('hostingHost.wereHosting', "We're hosting");
+              })()}
+              title={hosting.title}
+              subtitle={t('home.backupPlanSubtitle', 'Plans changed. What are we doing instead?')}
+            />
+
+            {hosting.status !== 'open' && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => onAction('hosting_add_dish')}
+                data-testid="recovery-action-hosting-add-dish"
+                className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-hearth-line bg-white px-3.5 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
+              >
+                <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-hearth-ink">
+                  <Plus size={20} aria-hidden="true" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
+                  <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                    {t('planner.addDish', 'Add a dish')}
+                  </span>{' '}
+                  <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                    {t('planner.addDishSubtitle', 'Add a side, salad, dessert, or another dish')}
+                  </span>
+                </span>
+                <ChevronRight
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-icon-affordance"
+                />
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => onAction('hosting_manage')}
+              data-testid="recovery-action-hosting-manage"
+              className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-chrome-line bg-white px-3.5 py-2.5 text-left transition-colors hover:border-sunlight-line hover:bg-ochre-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
+            >
+              <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-ochre-100 text-sunlight-ink">
+                <Users size={20} aria-hidden="true" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
+                <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                  {t('hostingHost.pivotManageTitle', 'Manage guests & votes')}
+                </span>{' '}
+                <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                  {t(
+                    'hostingHost.pivotManageSubtitle',
+                    'Share links, view votes, or choose the menu'
+                  )}
+                </span>
+              </span>
+              <ChevronRight
+                size={18}
+                aria-hidden="true"
+                className="shrink-0 text-icon-affordance"
+              />
+            </button>
+
+            {hosting.status !== 'open' && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => onAction('hosting_cook_else')}
+                data-testid="recovery-action-hosting-cook-else"
+                className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-chrome-line bg-white px-3.5 py-2.5 text-left transition-colors hover:border-garden-line hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
+              >
+                <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-sage-50 text-garden-ink">
+                  <UtensilsCrossed size={20} aria-hidden="true" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
+                  <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                    {t('hostingHost.homeRecoveryCookElseTitle', 'Cook something else')}
+                  </span>{' '}
+                  <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                    {t(
+                      'hostingHost.homeRecoveryCookElseSubtitle',
+                      'Pick a different main dish for tonight'
+                    )}
+                  </span>
+                </span>
+                <ChevronRight
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-icon-affordance"
+                />
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => onAction('hosting_find_date')}
+              data-testid="recovery-action-hosting-find-date"
+              className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-chrome-line bg-white px-3.5 py-2.5 text-left transition-colors hover:border-hearth-line hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
+            >
+              <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-hearth-ink">
+                <CalendarDays size={20} aria-hidden="true" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
+                <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
+                  {t('hostingHost.findNewDate', 'Find a new date')}
+                </span>{' '}
+                <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                  {t(
+                    'hostingHost.homeRecoveryFindDateSubtitle',
+                    'Move this hosting evening and its menu'
+                  )}
+                </span>
+              </span>
+              <ChevronRight
+                size={18}
+                aria-hidden="true"
+                className="shrink-0 text-icon-affordance"
+              />
+            </button>
+
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => onAction('hosting_cancel')}
+              data-testid="recovery-action-hosting-cancel"
+              className="flex min-h-[60px] w-full items-center gap-3 rounded-[1.125rem] border border-hearth-line bg-white px-3.5 py-2.5 text-left transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
+            >
+              <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-hearth-ink">
+                <Trash2 size={20} aria-hidden="true" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
+                <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-hearth-ink">
+                  {t('hostingHost.pivotCancelTitle', 'Cancel hosting')}
+                </span>{' '}
+                <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
+                  {t('hostingHost.pivotCancelSubtitle', 'Return this day to your household plan')}
+                </span>
+              </span>
+              <ChevronRight
+                size={18}
+                aria-hidden="true"
+                className="shrink-0 text-icon-affordance"
+              />
+            </button>
           </div>
         ) : step === 1 ? (
           <motion.div

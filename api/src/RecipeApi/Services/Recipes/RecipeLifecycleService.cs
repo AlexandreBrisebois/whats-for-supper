@@ -5,6 +5,12 @@ using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Services.Recipes;
 
+public sealed record HostingDeleteConflict(
+    Guid OccasionId,
+    string OccasionTitle,
+    string OccasionRole,
+    string Message);
+
 public sealed class RecipeLifecycleService(
     IClock clock,
     RecipeDbContext db,
@@ -28,22 +34,65 @@ public sealed class RecipeLifecycleService(
     /// </summary>
     public async Task<(RecipeDetailResponseDto Recipe, List<string> AssignedDays)> SoftDeleteRecipe(Guid id, Guid deletedBy)
     {
+        var (recipe, assignedDays, _) = await SoftDeleteRecipeWithContextAsync(id, deletedBy);
+        return (recipe, assignedDays);
+    }
+
+    /// <summary>
+    /// Soft-deletes a recipe under the shared schedule lock so it cannot race hosting Choose.
+    /// Returns structured hosting conflict metadata when blocked by an upcoming hosting dish.
+    /// </summary>
+    public async Task<(RecipeDetailResponseDto Recipe, List<string> AssignedDays, HostingDeleteConflict? HostingConflict)> SoftDeleteRecipeWithContextAsync(
+        Guid id,
+        Guid deletedBy)
+    {
+        await using var transaction = await SupperServingsService.BeginAsync(db, CancellationToken.None);
+
         var recipe = await db.Recipes.FindAsync(id)
             ?? throw new KeyNotFoundException($"Recipe {id} not found.");
 
         var today = calendar?.Capture(clock.UtcNow).Today ?? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
-        var assignedDates = (await db.SupperDishes
+        var upcomingDishes = await db.SupperDishes
             .AsNoTracking()
+            .Include(d => d.Occurrence)
             .Where(d => d.RecipeId == id && d.Occurrence != null && d.Occurrence.Date >= today)
-            .Select(d => d.Occurrence!.Date)
-            .Distinct()
-            .OrderBy(date => date)
-            .ToListAsync())
-            .Select(date => date.ToString("yyyy-MM-dd"))
-            .ToList();
+            .OrderBy(d => d.Occurrence!.Date)
+            .ThenBy(d => d.Position)
+            .ToListAsync();
 
-        if (assignedDates.Count > 0)
-            return (null!, assignedDates);
+        if (upcomingDishes.Count > 0)
+        {
+            var assignedDates = upcomingDishes
+                .Select(d => d.Occurrence!.Date.ToString("yyyy-MM-dd"))
+                .Distinct()
+                .ToList();
+
+            var entryIds = upcomingDishes.Select(d => d.OccurrenceId).Distinct().ToArray();
+            var hostingOccasions = await db.HostingOccasions
+                .AsNoTracking()
+                .Where(h => h.ScheduleEntryId != null && entryIds.Contains(h.ScheduleEntryId.Value) && h.Status != "cancelled")
+                .ToDictionaryAsync(h => h.ScheduleEntryId!.Value);
+
+            HostingDeleteConflict? hostingConflict = null;
+            foreach (var dish in upcomingDishes)
+            {
+                if (hostingOccasions.TryGetValue(dish.OccurrenceId, out var occasion))
+                {
+                    var doc = HostingProjection.ParseDocument(occasion.Document);
+                    var title = HostingProjection.DisplayTitle(doc.Title);
+                    var dateStr = dish.Occurrence!.Date.ToString("ddd, MMM d", System.Globalization.CultureInfo.InvariantCulture);
+                    var isHeadline = dish.Position == 0;
+                    var role = isHeadline ? "headline" : "side";
+                    var message = isHeadline
+                        ? $"Used for {title} on {dateStr} \u2014 change the dish first."
+                        : $"Used for {title} on {dateStr} \u2014 remove it in Planner first.";
+                    hostingConflict = new HostingDeleteConflict(occasion.Id, title, role, message);
+                    break;
+                }
+            }
+
+            return (null!, assignedDates, hostingConflict);
+        }
 
         recipe.DeletedAt = clock.UtcNow;
         recipe.DeletedBy = deletedBy;
@@ -53,8 +102,10 @@ public sealed class RecipeLifecycleService(
             db.RecipeSearchDocuments.Remove(searchDoc);
 
         await db.SaveChangesAsync();
+        if (transaction is not null)
+            await transaction.CommitAsync();
 
-        return (RecipeMapper.MapToDetailResponse(clock, recipe), []);
+        return (RecipeMapper.MapToDetailResponse(clock, recipe), [], null);
     }
 
     /// <summary>Returns all soft-deleted recipes for the Recycle Bin.</summary>

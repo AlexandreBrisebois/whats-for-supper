@@ -133,7 +133,9 @@ export function usePlanningConfirmation({
         const plannedDish =
           plan.kind === 'meal'
             ? (plan.dishes.find((entry) => entry.recipe.id === result.recipeId) ?? dish)
-            : dish;
+            : plan.kind === 'hosting' && plan.status === 'chosen'
+              ? ((plan.dishes ?? []).find((entry) => entry.recipe.id === result.recipeId) ?? dish)
+              : dish;
         const message = tWithVars('planner.recipePlanned', '{{recipe}} is planned for {{date}}.', {
           recipe: plannedDish?.recipe.name ?? result.recipeName,
           date: formatSupperPlanDate(result.date),

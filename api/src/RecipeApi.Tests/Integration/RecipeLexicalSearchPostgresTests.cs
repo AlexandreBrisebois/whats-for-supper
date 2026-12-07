@@ -520,6 +520,25 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
         return recipe;
     }
 
+    [PostgresFact]
+    public async Task Search_FiltersByOccasionAndSecondaryMealTypes()
+    {
+        var celebration = await SeedReadyDocumentAsync("Holiday Celebration Roast", "[\"roast\"]");
+        celebration.MealTypes = ["Supper", "Celebration"];
+        var party = await SeedReadyDocumentAsync("Party Roast Skewers", "[\"roast\"]");
+        party.MealTypes = ["Appetizer", "Party"];
+        var everyday = await SeedReadyDocumentAsync("Everyday Roast Chicken", "[\"roast\"]");
+        everyday.MealTypes = ["Supper"];
+        await _db.SaveChangesAsync();
+
+        var repository = new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock());
+        var matches = await repository.SearchAsync("roast", new RecipeSearchFiltersDto { MealTypes = ["Celebration", "Party"] }, 50);
+
+        Assert.Contains(matches, candidate => candidate.RecipeId == celebration.Id);
+        Assert.Contains(matches, candidate => candidate.RecipeId == party.Id);
+        Assert.DoesNotContain(matches, candidate => candidate.RecipeId == everyday.Id);
+    }
+
     private static string ReadDatabaseFile(string filename)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);

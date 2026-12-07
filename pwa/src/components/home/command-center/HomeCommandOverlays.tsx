@@ -2,6 +2,9 @@
 
 import dynamic from 'next/dynamic';
 import { AnimatePresence } from 'framer-motion';
+import { HostingCancelConfirmDialog } from '@/components/hosting/HostingCancelConfirmDialog';
+import { HostingChangeDishSheet } from '@/components/hosting/HostingChangeDishSheet';
+import type { HostingOverviewDto } from '@/lib/api/hosting';
 import type {
   ReplacementFeedback,
   SkipRecoveryBackupIntent,
@@ -11,7 +14,7 @@ import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calenda
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import { formatMealDishLine } from '@/components/recipes/addOrReplace';
-import { headlineDish } from '@/lib/planner/supperPlan';
+import { headlineDish, type SupperDish } from '@/lib/planner/supperPlan';
 import type {
   DayChooserState,
   QuickFindSelection,
@@ -40,6 +43,10 @@ const PlanningDayChooser = dynamic(
   () => import('@/components/recipes/PlanningDayChooser').then((mod) => mod.PlanningDayChooser),
   { ssr: false }
 );
+const HostingFindDateSheet = dynamic(
+  () => import('@/components/hosting/HostingFindDateSheet').then((mod) => mod.HostingFindDateSheet),
+  { ssr: false }
+);
 
 interface HomeCommandOverlaysProps {
   showCooksMode: boolean;
@@ -47,6 +54,35 @@ interface HomeCommandOverlaysProps {
   cookingRecipe: ScheduleRecipeDto | null;
   onCloseCooksMode: () => void;
   showRecovery: boolean;
+  hostingContext?: {
+    occasionId: string;
+    status?: 'open' | 'chosen';
+    title: string;
+    headlineDishName?: string | null;
+    dishCount?: number;
+  } | null;
+  hostingChangeDishState?: {
+    occasionId: string;
+    occasionTitle: string;
+    currentRecipeId: string | null;
+  } | null;
+  hostingFindDateState?: {
+    occasionId: string;
+    occasionTitle: string;
+    currentDate: string;
+    referenceWeekStartDate: string;
+  } | null;
+  hostingCancelState?: {
+    occasionId: string;
+    status: 'open' | 'chosen';
+    title: string;
+    currentDate: string;
+    headcount: number;
+    dishes: SupperDish[];
+    chosenRecipe: { id: string; name: string; image: string | null } | null;
+  } | null;
+  onCloseHostingOverlay?: () => void;
+  onHostingChanged?: () => Promise<void> | void;
   recoveryPending: boolean;
   recoveryStep: 1 | 2;
   backupIntent: SkipRecoveryBackupIntent | null;
@@ -88,6 +124,12 @@ export function HomeCommandOverlays({
   cookingRecipe,
   onCloseCooksMode,
   showRecovery,
+  hostingContext = null,
+  hostingChangeDishState = null,
+  hostingFindDateState = null,
+  hostingCancelState = null,
+  onCloseHostingOverlay,
+  onHostingChanged,
   recoveryPending,
   recoveryStep,
   backupIntent,
@@ -154,7 +196,68 @@ export function HomeCommandOverlays({
           onClose={onCloseRecovery}
           onBack={onBack}
           onCustomPlan={onCustomPlan}
+          hosting={hostingContext}
           onAction={onAction}
+        />
+      )}
+
+      {hostingChangeDishState && (
+        <HostingChangeDishSheet
+          occasionId={hostingChangeDishState.occasionId}
+          occasionTitle={hostingChangeDishState.occasionTitle}
+          currentRecipeId={hostingChangeDishState.currentRecipeId}
+          testIdPrefix="home-hosting-change-dish"
+          zIndexClass="z-[100]"
+          onClose={() => onCloseHostingOverlay?.()}
+          onChanged={() => void onHostingChanged?.()}
+        />
+      )}
+
+      {hostingFindDateState && (
+        <HostingFindDateSheet
+          isOpen
+          occasionId={hostingFindDateState.occasionId}
+          occasionTitle={hostingFindDateState.occasionTitle}
+          currentDate={hostingFindDateState.currentDate}
+          weekOffset={0}
+          referenceWeekStartDate={hostingFindDateState.referenceWeekStartDate}
+          onClose={() => onCloseHostingOverlay?.()}
+          onMoved={() => void onHostingChanged?.()}
+        />
+      )}
+
+      {hostingCancelState && (
+        <HostingCancelConfirmDialog
+          isOpen
+          dishes={hostingCancelState.dishes}
+          overview={{
+            id: hostingCancelState.occasionId,
+            title: hostingCancelState.title,
+            status: hostingCancelState.status,
+            supperDate:
+              hostingCancelState.currentDate as unknown as HostingOverviewDto['supperDate'],
+            chosenRecipeId: hostingCancelState.chosenRecipe?.id ?? null,
+            shortlist: hostingCancelState.chosenRecipe
+              ? [
+                  {
+                    recipeId: hostingCancelState.chosenRecipe.id,
+                    title: hostingCancelState.chosenRecipe.name,
+                    heroUrl: hostingCancelState.chosenRecipe.image ?? null,
+                    ingredientLines: [],
+                    voteCount: 0,
+                  },
+                ]
+              : [],
+            tally: [],
+            myVotes: {},
+            participants: [],
+            headcount: hostingCancelState.headcount,
+            portions: hostingCancelState.headcount,
+            version: 1,
+            canShare: false,
+          }}
+          onClose={() => onCloseHostingOverlay?.()}
+          onCancelled={() => void onHostingChanged?.()}
         />
       )}
 
@@ -173,6 +276,7 @@ export function HomeCommandOverlays({
         <PlanningDayChooser
           reference={dayChooserState.reference}
           weekOffset={0}
+          selectedRecipeId={dayChooserState.recipe.id}
           onClose={onCloseDayChooser}
           onSelect={onSelectDayChooserSlot}
         />
@@ -186,6 +290,7 @@ export function HomeCommandOverlays({
           mealSummary={formatMealDishLine(addOrReplaceState.plan)}
           mealImage={headlineDish(addOrReplaceState.plan)?.recipe.image}
           primary={addOrReplaceState.primary}
+          canReplace={addOrReplaceState.plan?.kind !== 'hosting'}
           alreadyInMeal={addOrReplaceState.alreadyInMeal}
           submitting={addOrReplaceState.submitting}
           error={addOrReplaceState.error}

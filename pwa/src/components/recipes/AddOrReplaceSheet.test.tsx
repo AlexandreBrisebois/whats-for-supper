@@ -116,4 +116,14 @@ describe('AddOrReplaceSheet', () => {
     expect(screen.getByTestId('add-or-replace-replace')).toBeDisabled();
     expect(screen.getByTestId('add-or-replace-replace')).toHaveAttribute('aria-busy', 'true');
   });
+
+  it('omits the Replace button when canReplace is false (e.g. Chosen hosting days)', () => {
+    const handlers = renderSheet({ canReplace: false, primary: 'add' });
+    const add = screen.getByTestId('add-or-replace-add');
+    expect(add).toHaveAttribute('data-emphasis', 'primary');
+    expect(screen.queryByTestId('add-or-replace-replace')).toBeNull();
+    fireEvent.click(add);
+    expect(handlers.onAdd).toHaveBeenCalledTimes(1);
+    expect(handlers.onReplace).not.toHaveBeenCalled();
+  });
 });

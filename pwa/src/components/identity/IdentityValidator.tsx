@@ -27,26 +27,30 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
   const [evictedInitialId, setEvictedInitialId] = useState<string | null>(null);
   const seededInitialRef = useRef<string | null>(null);
 
+  const isHosting = pathname === '/hosting' || Boolean(pathname?.startsWith('/hosting/'));
+
   const activeInitialId =
     initialMemberId && initialMemberId !== evictedInitialId ? initialMemberId : null;
 
   useLayoutEffect(() => {
+    if (isHosting) return;
     if (!activeInitialId) return;
     if (seededInitialRef.current === activeInitialId) return;
     seededInitialRef.current = activeInitialId;
     if (!useFamilyStore.getState().selectedFamilyMemberId) {
       useFamilyStore.setState({ selectedFamilyMemberId: activeInitialId });
     }
-  }, [activeInitialId]);
+  }, [activeInitialId, isHosting]);
 
   const isLanding = pathname === ROUTES.LANDING;
   const isOnboarding = pathname === ROUTES.ONBOARDING;
   const isPublic = pathname === ROUTES.WELCOME || pathname === ROUTES.INVITE;
   const effectiveMemberId = selectedFamilyMemberId || activeInitialId || null;
   const canRenderImmediately =
-    isOnboarding || isPublic || (!isLanding && Boolean(effectiveMemberId));
+    !isHosting && (isOnboarding || isPublic || (!isLanding && Boolean(effectiveMemberId)));
 
   useEffect(() => {
+    if (isHosting) return;
     let cancelled = false;
 
     async function verifyIdentity() {
@@ -148,6 +152,7 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    isHosting,
     pathname,
     selectedFamilyMemberId,
     activeInitialId,
@@ -155,6 +160,10 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
     hasLoaded,
     familyMembers?.length,
   ]);
+
+  if (isHosting) {
+    return <>{children}</>;
+  }
 
   if (!isReady && !canRenderImmediately) {
     return null; // Prevent flicker while checking identity or performing client-side redirects

@@ -3,11 +3,21 @@
 import React, { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BackgroundBlobs } from '@/components/ui/BackgroundBlobs';
+import {
+  addHostingCandidate,
+  displayHostingTitle,
+  formatHostingShortDate,
+  newHostingMutationId,
+} from '@/lib/api/hosting';
+import { t } from '@/locales';
+import { useUiStore } from '@/store/uiStore';
 import { RecipesListView } from './experience/RecipesListView';
 import { RecipesModalsSurface } from './experience/RecipesModalsSurface';
 import { RecipesStackView } from './experience/RecipesStackView';
 import { RecipesStatusAndEmptyStates } from './experience/RecipesStatusAndEmptyStates';
 import { RecipesToolbarAndSearch } from './experience/RecipesToolbarAndSearch';
+import { buildHostingPlannerReturnUrl } from './experience/recipesSearchHelpers';
+import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import {
   useBrowseViewModeState,
   useRecipesBrowseCollection,
@@ -97,6 +107,22 @@ function RecipesContent() {
         planningCalendarError={planningTarget.planningCalendarError}
         onRetryPlanningCalendar={planningTarget.retryPlanningCalendar}
         onCancelPlanningMode={() => slotAssignment.router.push('/planner')}
+        hostingBanner={
+          planningTarget.isHostingAddDish
+            ? {
+                status: planningTarget.hostingLoadState,
+                title: displayHostingTitle(planningTarget.hostingOverview?.title),
+                dateLabel: formatHostingShortDate(planningTarget.hostingOverview?.supperDate),
+                backLabel:
+                  planningTarget.hostingLoadState === 'notFound'
+                    ? t('hostingHost.backToPlanner', 'Back to Planner')
+                    : t('hostingHost.backToHosting', 'Back to hosting'),
+                onBack: () => slotAssignment.router.push(slotAssignment.hostingBackUrl),
+                onCancel: () => slotAssignment.router.push(slotAssignment.hostingCancelUrl),
+                onRetry: planningTarget.retryHostingOverview,
+              }
+            : null
+        }
         searchActive={search.searchActive}
         searchControlsExpanded={search.searchControlsExpanded}
         isDiscoverableOnly={search.isDiscoverableOnly}
@@ -213,7 +239,35 @@ function RecipesContent() {
           slotAssignment.setRecoveryDayChooser(null);
           planningTarget.setDetailRecipeId(recipeId);
         }}
-        onSelectRecoveryDay={(slot, recipeId) => {
+        onSelectRecoveryDay={async (slot, recipeId) => {
+          const slotPlan = slot.plan ?? resolveDayPlan(slot);
+          if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
+            if (!slot.isPast && recipeId) {
+              try {
+                await addHostingCandidate(slotPlan.occasionId, recipeId, newHostingMutationId());
+              } catch {
+                useUiStore.getState().addToast({
+                  type: 'error',
+                  message: t(
+                    'hostingHost.addCandidateFailed',
+                    'Could not add this dish. Try again.'
+                  ),
+                });
+                return;
+              }
+            }
+            slotAssignment.setRecoveryDayChooser(null);
+            slotAssignment.router.push(
+              buildHostingPlannerReturnUrl({
+                occasionId: slotPlan.occasionId,
+                returnTo: 'overview',
+                weekOffset: String(slot.weekOffset),
+                referenceWeekStartDate:
+                  slot.referenceWeekStartDate ?? planningTarget.suppliedReference,
+              })
+            );
+            return;
+          }
           planningTarget.setChosenDetailTarget({
             entry: planningTarget.entryContextKey,
             slot,

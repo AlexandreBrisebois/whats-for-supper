@@ -20,6 +20,7 @@
           grocery_updated: '#/components/schemas/GroceryUpdatedEvent'
           grocery_extras_updated: '#/components/schemas/GroceryExtrasUpdatedEvent'
           discovery_nudge: '#/components/schemas/DiscoveryNudgeEvent'
+          hosting_updated: '#/components/schemas/HostingUpdatedEvent'
       properties:
         type: { type: string }
 
@@ -157,3 +158,15 @@
           properties:
             nextFoodGroup: { type: [string, 'null'], description: 'The most under-represented food group, or null when isBalanced' }
             reason: { type: string, description: 'Plain-language explanation of the nudge' }
+
+    HostingUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [occasionId, supperDate, weekStartDate, occasionVersion]
+          properties:
+            occasionId: { type: string, format: uuid }
+            supperDate: { type: string, format: date }
+            weekStartDate: { type: string, format: date }
+            revision: { type: [integer, 'null'], format: int64, minimum: 0 }
+            occasionVersion: { type: integer, minimum: 1 }

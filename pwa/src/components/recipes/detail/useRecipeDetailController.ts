@@ -119,7 +119,7 @@ export function useRecipeDetailController({
     void (async () => {
       setIsLoading(true);
       setLoadError(false);
-      loadLifecycleRef.current.setMoveError(false);
+      loadLifecycleRef.current.setMoveError(null);
       try {
         const notesAtReadStart = useRecipeNotesStore.getState().drafts[recipeId];
         const nextRecipe = await getRecipe(recipeId);

@@ -32,9 +32,10 @@ public class WorkflowDefinitionValidationTests
 
     private static readonly string[] ParameterizedManagementProcessorNames =
     [
-        "BackupDatabase",
-        "RestoreDatabase",
-        "DisasterRecovery",
+        "SyncToDisk",
+        "SyncFromDisk",
+        "ExportRecipes",
+        "ImportRecipes",
         "PruneWorkflows",
         "ProcessMaintenanceCommands",
         "PruneMaintenanceCommands",

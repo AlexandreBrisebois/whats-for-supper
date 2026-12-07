@@ -308,4 +308,62 @@ describe('weekStore dish mutations', () => {
       (useWeekStore.getState().schedule[5]?.plan as any).dishes.map((d: any) => d.recipe.id)
     ).toEqual([CHICKEN.id, TIRAMISU.id]);
   });
+
+  it('preserves hosting kind across addDish, removeDish, confirmPreparation, and protects Slot 1', async () => {
+    const { calendar, schedule } = seedWeek([{ role: 'main', recipe: LASAGNA }]);
+    const hostingPlanStart = {
+      kind: 'hosting' as const,
+      occasionId: 'occ-host-1',
+      title: "Grandma's Birthday",
+      status: 'chosen' as const,
+      canShare: true,
+      votedCount: 3,
+      voterCount: 3,
+      headcount: 4,
+      dishes: [{ role: 'main' as const, recipe: LASAGNA }],
+    };
+    const nextSchedule = schedule.map((d, idx) =>
+      idx === 5 ? { ...d, plan: hostingPlanStart } : d
+    );
+    useWeekStore.setState({ schedule: nextSchedule });
+
+    const serverAddedDay = {
+      day: 'Sat',
+      date: '2026-05-09',
+      status: 0,
+      occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE,
+      plan: {
+        ...hostingPlanStart,
+        dishes: [
+          { role: 'main' as const, recipe: LASAGNA },
+          { role: 'side' as const, recipe: SALAD },
+        ],
+      },
+    };
+    mocks.upsertSupperDish.mockResolvedValueOnce(serverAddedDay as any);
+    const refreshedAdd = builders.scheduleDays(0, calendar, 2);
+    refreshedAdd.days[5] = serverAddedDay as any;
+    mocks.getSchedule.mockResolvedValueOnce(refreshedAdd);
+
+    const added = await useWeekStore.getState().addDish(5, '2026-05-09', SALAD);
+    expect(added).toBe(true);
+    expect(useWeekStore.getState().schedule[5]?.plan?.kind).toBe('hosting');
+
+    // Slot 1 cannot be replaced/reordered by showDishFirst or removed via removeDish
+    expect(await useWeekStore.getState().showDishFirst(5, '2026-05-09', SALAD.id)).toBe(false);
+    expect(await useWeekStore.getState().removeDish(5, '2026-05-09', LASAGNA.id)).toBe(false);
+
+    const serverRemovedDay = {
+      ...serverAddedDay,
+      plan: hostingPlanStart,
+    };
+    mocks.removeSupperDish.mockResolvedValueOnce(serverRemovedDay as any);
+    const refreshedRemove = builders.scheduleDays(0, calendar, 3);
+    refreshedRemove.days[5] = serverRemovedDay as any;
+    mocks.getSchedule.mockResolvedValueOnce(refreshedRemove);
+
+    const removedSide = await useWeekStore.getState().removeDish(5, '2026-05-09', SALAD.id);
+    expect(removedSide).toBe(true);
+    expect(useWeekStore.getState().schedule[5]?.plan?.kind).toBe('hosting');
+  });
 });

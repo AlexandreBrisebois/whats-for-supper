@@ -6,7 +6,28 @@ import { getSchedule } from '@/lib/api/planner';
 import { readCalendar } from '@/lib/deployment-calendar';
 import type { DetailSource, PlannerOverlay } from '@/lib/planner/plannerOverlay';
 import type { AssignmentRecipe } from '@/lib/planner/slotAssignment';
-import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { isMealFullyPrepared } from '@/components/recipes/addOrReplace';
+import { headlineDish, resolveDayPlan, type SupperPlan } from '@/lib/planner/supperPlan';
+
+function findPlannedRecipe(plan: SupperPlan | null | undefined, recipeId: string | null) {
+  if (!plan) return null;
+  if (plan.kind === 'meal') {
+    if (recipeId) {
+      const match = plan.dishes.find((dish) => dish.recipe.id === recipeId)?.recipe;
+      if (match) return match;
+    }
+    return headlineDish(plan)?.recipe ?? null;
+  }
+  if (plan.kind === 'hosting' && plan.status === 'chosen') {
+    const dishes = plan.dishes ?? [];
+    if (recipeId) {
+      const match = dishes.find((dish) => dish.recipe.id === recipeId)?.recipe;
+      if (match) return match;
+    }
+    return headlineDish(plan)?.recipe ?? null;
+  }
+  return null;
+}
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 
 export interface DetailReviewState {
@@ -46,8 +67,7 @@ export function usePlannerDetailVerification({
   const currentDetailPlan = currentDetailDay
     ? (currentDetailDay.plan ?? resolveDayPlan(currentDetailDay))
     : null;
-  const currentDetailRecipe =
-    currentDetailPlan?.kind === 'meal' ? (headlineDish(currentDetailPlan)?.recipe ?? null) : null;
+  const currentDetailRecipe = findPlannedRecipe(currentDetailPlan, openDetailRecipeId);
   const detailDayVersion = JSON.stringify([
     currentDetailDay?.date,
     currentDetailRecipe?.id,
@@ -86,7 +106,15 @@ export function usePlannerDetailVerification({
         const returnedCalendar = readCalendar(result?.calendar);
         const day = result?.days?.[source.dayIndex];
         const dayPlan = day ? resolveDayPlan(day) : null;
-        const dayRecipe = dayPlan?.kind === 'meal' ? (headlineDish(dayPlan)?.recipe ?? null) : null;
+        const dayRecipe = findPlannedRecipe(dayPlan, recipeId);
+        const dayPrepared = Boolean(
+          day &&
+          isMealFullyPrepared({
+            status: day.status ?? undefined,
+            preparation: day.preparation ?? null,
+            plan: dayPlan ?? undefined,
+          })
+        );
         const expectedTime =
           Date.parse(`${source.reference}T00:00:00Z`) +
           (source.weekOffset * 7 + source.dayIndex) * 86400000;
@@ -96,6 +124,7 @@ export function usePlannerDetailVerification({
           returnedCalendar?.referenceWeekStartDate === source.reference &&
           day?.date === source.date &&
           dayRecipe?.id === recipeId &&
+          !dayPrepared &&
           (day.status === 0 || day.status === 1) &&
           (!source.occurrenceId || day.occurrenceId === source.occurrenceId)
         ) {
@@ -107,8 +136,8 @@ export function usePlannerDetailVerification({
               day?.date === source.date &&
               dayRecipe?.id === recipeId &&
               (!source.occurrenceId || day.occurrenceId === source.occurrenceId) &&
-              (day.status === 2 || day.status === 4)
-                ? day.status === 2
+              (dayPrepared || day.status === 2 || day.status === 4)
+                ? dayPrepared || day.status === 2
                   ? 'completed'
                   : 'voting'
                 : 'review',
@@ -136,7 +165,15 @@ export function usePlannerDetailVerification({
       const returnedCalendar = readCalendar(result?.calendar);
       const day = result?.days?.[source.dayIndex];
       const dayPlan = day ? resolveDayPlan(day) : null;
-      const dayRecipe = dayPlan?.kind === 'meal' ? (headlineDish(dayPlan)?.recipe ?? null) : null;
+      const dayRecipe = findPlannedRecipe(dayPlan, recipeId);
+      const dayPrepared = Boolean(
+        day &&
+        isMealFullyPrepared({
+          status: day.status ?? undefined,
+          preparation: day.preparation ?? null,
+          plan: dayPlan ?? undefined,
+        })
+      );
       const expectedTime =
         Date.parse(`${source.reference}T00:00:00Z`) +
         (source.weekOffset * 7 + source.dayIndex) * 86400000;
@@ -146,6 +183,7 @@ export function usePlannerDetailVerification({
         returnedCalendar?.referenceWeekStartDate !== source.reference ||
         day?.date !== source.date ||
         dayRecipe?.id !== recipeId ||
+        dayPrepared ||
         (day.status !== 0 && day.status !== 1) ||
         (source.occurrenceId && day.occurrenceId !== source.occurrenceId)
       ) {
@@ -156,8 +194,8 @@ export function usePlannerDetailVerification({
             day?.date === source.date &&
             dayRecipe?.id === recipeId &&
             (!source.occurrenceId || day.occurrenceId === source.occurrenceId) &&
-            (day.status === 2 || day.status === 4)
-              ? day.status === 2
+            (dayPrepared || day.status === 2 || day.status === 4)
+              ? dayPrepared || day.status === 2
                 ? 'completed'
                 : 'voting'
               : 'review',
@@ -178,8 +216,7 @@ export function usePlannerDetailVerification({
 
   const detailDay = detailSource ? schedule[detailSource.dayIndex] : undefined;
   const detailPlan = detailDay ? (detailDay.plan ?? resolveDayPlan(detailDay)) : null;
-  const detailRecipe =
-    detailPlan?.kind === 'meal' ? (headlineDish(detailPlan)?.recipe ?? null) : null;
+  const detailRecipe = findPlannedRecipe(detailPlan, openDetailRecipeId);
   const detailRecipeForChooser: AssignmentRecipe | null = openDetailRecipeId
     ? {
         id: openDetailRecipeId,

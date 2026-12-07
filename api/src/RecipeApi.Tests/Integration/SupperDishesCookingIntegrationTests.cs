@@ -279,4 +279,33 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         Assert.True((await _db.Recipes.FindAsync(caesar.Id))!.CookedSuppressed);
         Assert.True((await _db.Recipes.FindAsync(tiramisu.Id))!.CookedSuppressed);
     }
+
+    [Fact]
+    public async Task RemoveUnpreparedDish_WhenRemainingDishesArePrepared_PromotesSupperToCooked()
+    {
+        var lasagna = await SeedRecipeAsync("Homemade Lasagna", ["Supper"], 4, ("pasta", "400", "g"));
+        var tiramisu = await SeedRecipeAsync("Tiramisu", ["Dessert"], 4, ("mascarpone", "250", "g"));
+        var occId = await AssignDayAsync(Saturday, lasagna.Id);
+        await AddDishAsync(Saturday, occId, tiramisu.Id);
+
+        _clock.UtcNow = FridayNoonUtc;
+        var tiramisuProj = await GetProjectionAsync(tiramisu.Id, Saturday, occId);
+        await PrepareDishAsync(Saturday, occId, tiramisu.Id, tiramisuProj);
+
+        var deleteResp = await _client.DeleteAsync(
+            $"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{lasagna.Id}?occurrenceId={occId}");
+        Assert.Equal(HttpStatusCode.OK, deleteResp.StatusCode);
+
+        var dayJson = JsonDocument.Parse(await deleteResp.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
+        Assert.Equal(JsonValueKind.Object, dayJson.GetProperty("preparation").ValueKind);
+        Assert.Equal("2026-10-16", dayJson.GetProperty("preparation").GetProperty("preparedOn").GetString());
+
+        _db.ChangeTracker.Clear();
+        var saturdayEvent = await _db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Id == occId);
+        Assert.Equal(CalendarEventStatus.Cooked, saturdayEvent.Status);
+        Assert.Equal(Friday, saturdayEvent.PreparedOn);
+        Assert.Equal(FridayNoonUtc, saturdayEvent.PreparedAtUtc);
+        Assert.NotNull(saturdayEvent.PreparationPlanToken);
+        Assert.NotNull(saturdayEvent.PreparationServingVersion);
+    }
 }

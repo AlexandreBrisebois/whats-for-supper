@@ -13,6 +13,15 @@ interface RecipesToolbarAndSearchProps {
   planningCalendarError: boolean;
   onRetryPlanningCalendar: () => void;
   onCancelPlanningMode: () => void;
+  hostingBanner?: {
+    status: 'idle' | 'loading' | 'ready' | 'locked' | 'notFound' | 'error';
+    title: string;
+    dateLabel: string;
+    backLabel: string;
+    onBack: () => void;
+    onCancel: () => void;
+    onRetry?: () => void;
+  } | null;
   searchActive: boolean;
   searchControlsExpanded: boolean;
   isDiscoverableOnly: boolean;
@@ -45,6 +54,7 @@ export function RecipesToolbarAndSearch({
   planningCalendarError,
   onRetryPlanningCalendar,
   onCancelPlanningMode,
+  hostingBanner,
   searchActive,
   searchControlsExpanded,
   isDiscoverableOnly,
@@ -71,42 +81,101 @@ export function RecipesToolbarAndSearch({
 }: RecipesToolbarAndSearchProps) {
   return (
     <>
-      {addToDay !== null && weekOffset !== null && (
+      {hostingBanner ? (
         <div
-          data-testid="planning-mode-banner"
-          className="relative z-10 mx-4 sm:mx-6 mt-3 mb-1 flex min-h-12 flex-wrap items-center gap-2 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-0 text-ink-body shadow-sm"
+          data-testid="hosting-add-dish-banner"
+          className="relative z-10 mx-4 sm:mx-6 mt-3 mb-1 flex min-h-12 flex-wrap items-center gap-2 rounded-2xl border border-sunlight-line bg-ochre-100 px-4 py-1 text-ink-body shadow-sm"
         >
-          <p className="min-w-0 flex-1 py-1 font-heading text-sm font-bold text-hearth-ink">
-            {urlPlanningDayLabel
-              ? tWithVars('recipes.choosingForDay', 'Choosing for {{day}}', {
-                  day: urlPlanningDayLabel,
+          <p className="min-w-0 flex-1 py-1 font-heading text-sm font-bold text-sunlight-ink">
+            {hostingBanner.status === 'locked'
+              ? tWithVars('hostingHost.dishesLocked', 'Menu ideas for {{title}} are locked.', {
+                  title: hostingBanner.title,
                 })
-              : tWithVars('recipes.choosingForDayNum', 'Choosing for Day {{day}}', {
-                  day: Number(addToDay) + 1,
-                })}
+              : hostingBanner.status === 'notFound'
+                ? t('hostingHost.occasionNotFound', 'This hosting occasion could not be found.')
+                : hostingBanner.status === 'error'
+                  ? t('hostingHost.occasionLoadError', 'Could not load this hosting occasion.')
+                  : hostingBanner.status === 'loading'
+                    ? t('hostingHost.loadingOccasion', 'Loading hosting occasion…')
+                    : tWithVars('hostingHost.addingToBanner', 'Adding to {{title}} · {{date}}', {
+                        title: hostingBanner.title,
+                        date: hostingBanner.dateLabel,
+                      })}
           </p>
-          {planningCalendarError && (
+          {hostingBanner.status === 'error' && hostingBanner.onRetry && (
             <Button
               type="button"
               variant="primary"
               size="md"
               className="max-w-full whitespace-normal text-center"
-              onClick={onRetryPlanningCalendar}
+              onClick={hostingBanner.onRetry}
             >
-              {t('common.retry', 'Retry')}
+              {t('hostingHost.tryAgain', 'Try again')}
             </Button>
           )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="md"
-            data-testid="planning-mode-cancel"
-            className="max-w-full whitespace-normal text-center"
-            onClick={onCancelPlanningMode}
-          >
-            {t('recipes.cancel', 'Cancel')}
-          </Button>
+          {hostingBanner.status === 'locked' || hostingBanner.status === 'notFound' ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              data-testid="hosting-add-dish-back"
+              className="max-w-full whitespace-normal text-center"
+              onClick={hostingBanner.onBack}
+            >
+              {hostingBanner.backLabel}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              data-testid="hosting-add-dish-cancel"
+              className="max-w-full whitespace-normal text-center"
+              onClick={hostingBanner.onCancel}
+            >
+              {t('hostingHost.cancel', 'Cancel')}
+            </Button>
+          )}
         </div>
+      ) : (
+        addToDay !== null &&
+        weekOffset !== null && (
+          <div
+            data-testid="planning-mode-banner"
+            className="relative z-10 mx-4 sm:mx-6 mt-3 mb-1 flex min-h-12 flex-wrap items-center gap-2 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-0 text-ink-body shadow-sm"
+          >
+            <p className="min-w-0 flex-1 py-1 font-heading text-sm font-bold text-hearth-ink">
+              {urlPlanningDayLabel
+                ? tWithVars('recipes.choosingForDay', 'Choosing for {{day}}', {
+                    day: urlPlanningDayLabel,
+                  })
+                : tWithVars('recipes.choosingForDayNum', 'Choosing for Day {{day}}', {
+                    day: Number(addToDay) + 1,
+                  })}
+            </p>
+            {planningCalendarError && (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                className="max-w-full whitespace-normal text-center"
+                onClick={onRetryPlanningCalendar}
+              >
+                {t('common.retry', 'Retry')}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              data-testid="planning-mode-cancel"
+              className="max-w-full whitespace-normal text-center"
+              onClick={onCancelPlanningMode}
+            >
+              {t('recipes.cancel', 'Cancel')}
+            </Button>
+          </div>
+        )
       )}
 
       {/* Toolbar order follows reading and keyboard order. */}

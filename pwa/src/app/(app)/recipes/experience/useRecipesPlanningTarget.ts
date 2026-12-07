@@ -16,7 +16,7 @@ import {
   type AssignmentRecipe,
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
-import { mealIncludesRecipe } from '@/components/recipes/addOrReplace';
+import { isMealFullyPrepared, mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useRecipesUrlPlanningContext } from './useRecipesUrlPlanningContext';
@@ -41,6 +41,14 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     addToDay,
     weekOffset,
     addDishIntent,
+    hostingOccasion,
+    isHostingAddDish,
+    hostingReturnTo,
+    hostingOverview,
+    setHostingOverview,
+    hostingLoadState,
+    setHostingLoadState,
+    retryHostingOverview,
     hasPlanningTarget,
     entryContext,
     entryContextKey,
@@ -105,13 +113,18 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
 
   const chosenTarget =
     chosenDetailTarget?.entry === entryContextKey ? chosenDetailTarget.slot : null;
-  const detailTargetKey = JSON.stringify([
-    detailRecipeId,
-    entryContextKey,
-    chosenTarget,
-    grocerySourceEntry,
-    sourcePlanningEntry,
-  ]);
+  const detailTargetKeyFor = useCallback(
+    (targetSlot: PlannerSlot | null) =>
+      JSON.stringify([
+        detailRecipeId,
+        entryContextKey,
+        targetSlot,
+        grocerySourceEntry,
+        sourcePlanningEntry,
+      ]),
+    [detailRecipeId, entryContextKey, grocerySourceEntry, sourcePlanningEntry]
+  );
+  const detailTargetKey = detailTargetKeyFor(chosenTarget);
   const detailContextRef = useRef<string | null>(detailTargetKey);
   useLayoutEffect(() => {
     detailContextRef.current = detailTargetKey;
@@ -132,7 +145,8 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   const planningDayLabel = visibleTarget
     ? formatSupperPlanDate(visibleTarget.date)
     : urlPlanningDayLabel;
-  const targetCompleted = !targetChecking && visibleTarget?.status === 2;
+  const targetCompleted =
+    !targetChecking && Boolean(visibleTarget && isMealFullyPrepared(visibleTarget));
   const targetVoting = !targetChecking && visibleTarget?.status === 4;
   const targetReview = targetCompleted || targetVoting;
   const targetPlan = visibleTarget ? resolveDayPlan(visibleTarget) : null;
@@ -187,7 +201,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   }, [automaticAnchor, assignmentNeedsCheck, refreshDetailTarget]);
 
   useEffect(() => {
-    if (!detailRecipeId || originalSourceReview) return;
+    if (!detailRecipeId || originalSourceReview || isHostingAddDish) return;
     let active = true;
     const generation = ++targetReadGeneration.current;
     const key = detailTargetKey;
@@ -278,6 +292,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     suppliedReference,
     targetReadAttempt,
     automaticTarget,
+    isHostingAddDish,
     readAutomaticCalendar,
     setPlanningCalendar,
   ]);
@@ -286,6 +301,15 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     addToDay,
     weekOffset,
     addDishIntent,
+    hostingOccasion,
+    isHostingAddDish,
+    hostingReturnTo,
+    hostingOverview,
+    setHostingOverview,
+    hostingLoadState,
+    setHostingLoadState,
+    retryHostingOverview,
+    suppliedReference,
     hasPlanningTarget,
     chosenTarget,
     entryContext,
@@ -315,6 +339,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     uncertainAssignment,
     setUncertainAssignment,
     detailTargetKey,
+    detailTargetKeyFor,
     isCurrentDetailContext,
     getTargetReadGeneration,
     bumpTargetReadGeneration,

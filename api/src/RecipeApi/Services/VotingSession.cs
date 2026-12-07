@@ -66,7 +66,7 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
                 var converged = _roundId == round && _converged;
                 converged |= defaults is not null && covered == required;
                 IReadOnlyList<Guid> pendingDiscoveryMemberIds = defaults is not null && !converged
-                    ? await ReadPendingDiscoveryMemberIdsAsync(db, context.CurrentWeekStartDate, cancellationToken)
+                    ? await ReadPendingDiscoveryMemberIdsAsync(db, context.CurrentWeekStartDate, owner!.WeekStartDate, cancellationToken)
                     : [];
                 if (transaction is not null) await transaction.CommitAsync(cancellationToken);
                 snapshot = new VotingSessionSnapshot
@@ -102,21 +102,23 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
 
     private static async Task<IReadOnlyList<Guid>> ReadPendingDiscoveryMemberIdsAsync(
         RecipeDbContext db,
-        DateOnly monday,
+        DateOnly currentMonday,
+        DateOnly votingMonday,
         CancellationToken cancellationToken)
     {
-        var sunday = monday.AddDays(6);
+        var currentSunday = currentMonday.AddDays(6);
+        var votingSunday = votingMonday.AddDays(6);
         var eligibleRecipes = await db.DiscoveryRecipes
             .AsNoTracking()
             .Where(r =>
                 !db.SupperDishes.Any(d =>
                     d.RecipeId == r.Id
                     && d.Occurrence != null
-                    && d.Occurrence.Date >= monday
-                    && d.Occurrence.Date <= sunday
                     && (d.Occurrence.Status == Models.CalendarEventStatus.Planned
                         || d.Occurrence.Status == Models.CalendarEventStatus.Locked
-                        || d.Occurrence.Status == Models.CalendarEventStatus.Cooked)))
+                        || d.Occurrence.Status == Models.CalendarEventStatus.Cooked)
+                    && ((d.Occurrence.Date >= currentMonday && d.Occurrence.Date <= currentSunday)
+                        || (d.Occurrence.Date >= votingMonday && d.Occurrence.Date <= votingSunday))))
             .Select(r => new { r.Id, r.SupperSuitable, r.MealTypes })
             .ToListAsync(cancellationToken);
 

@@ -19,7 +19,9 @@ public class RecipeSearchFilterOptionsTests
         var fallback = RecipeSearchFilterDiscoveryDto.CreateFallback(options);
         Assert.Null(fallback.GeneratedAt);
         Assert.Equal(options.Main.Select(main => main.Id), fallback.Main.Select(main => main.Id));
-        Assert.Equal(["Supper", "Lunch", "Breakfast", "Dessert"], fallback.MealTypes);
+        Assert.Equal(
+            ["Supper", "Lunch", "Breakfast", "Dessert", "Brunch", "Snack", "Sides", "Appetizer", "Beverage", "Celebration", "Holiday", "Tradition", "Party"],
+            fallback.MealTypes);
         Assert.Empty(fallback.Cuisines.Promoted);
         Assert.Empty(fallback.Cuisines.All);
     }

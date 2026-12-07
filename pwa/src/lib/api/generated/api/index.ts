@@ -48,6 +48,12 @@ import {
 import { HealthRequestBuilderRequestsMetadata, type HealthRequestBuilder } from './health/index';
 // @ts-ignore
 import {
+  HostingRequestBuilderNavigationMetadata,
+  HostingRequestBuilderRequestsMetadata,
+  type HostingRequestBuilder,
+} from './hosting/index';
+// @ts-ignore
+import {
   IngredientsRequestBuilderNavigationMetadata,
   type IngredientsRequestBuilder,
 } from './ingredients/index';
@@ -133,6 +139,10 @@ export interface ApiRequestBuilder extends BaseRequestBuilder<ApiRequestBuilder>
    */
   get health(): HealthRequestBuilder;
   /**
+   * The hosting property
+   */
+  get hosting(): HostingRequestBuilder;
+  /**
    * The ingredients property
    */
   get ingredients(): IngredientsRequestBuilder;
@@ -207,6 +217,10 @@ export const ApiRequestBuilderNavigationMetadata: Record<
   },
   health: {
     requestsMetadata: HealthRequestBuilderRequestsMetadata,
+  },
+  hosting: {
+    requestsMetadata: HostingRequestBuilderRequestsMetadata,
+    navigationMetadata: HostingRequestBuilderNavigationMetadata,
   },
   ingredients: {
     navigationMetadata: IngredientsRequestBuilderNavigationMetadata,

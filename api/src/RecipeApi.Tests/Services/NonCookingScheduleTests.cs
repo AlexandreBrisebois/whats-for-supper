@@ -235,13 +235,13 @@ public class NonCookingScheduleTests : IDisposable
     }
 
     [Fact]
-    public async Task Tomorrow_ShiftsTheWholeCustomPlan()
+    public async Task Tomorrow_JumpsOverAnchoredCustomPlan()
     {
         var recipeId = await AddRecipe(_monday);
         await _service.ValidateDayAsync("2026-10-13", Plan("custom", "Birthday"));
         await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "tomorrow", FromIndex: 0));
-        Assert.Equal("Birthday", _db.CalendarEvents.Single(e => e.Date == _monday.AddDays(2)).NonCookingLabel);
-        Assert.Equal(recipeId, _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == _monday.AddDays(1)).HeadlineRecipeId());
+        Assert.Equal("Birthday", _db.CalendarEvents.Single(e => e.Date == _monday.AddDays(1)).NonCookingLabel);
+        Assert.Equal(recipeId, _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == _monday.AddDays(2)).HeadlineRecipeId());
     }
 
     [Fact]

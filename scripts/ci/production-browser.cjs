@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const net = require('node:net');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { suites, inventory, validateInventory } = require('./e2e-suites.cjs');
 
 const root = path.resolve(__dirname, '../..');
@@ -17,10 +17,21 @@ const settings = Object.freeze({
 const buildRecord = path.join(pwa, '.next/wfs-browser-build.json');
 const configurationDigest = crypto.createHash('sha256').update(JSON.stringify(settings)).digest('hex');
 
-function environment(suite) {
+function resolvePwaPort() {
+  const raw = process.env.WFS_PWA_PORT;
+  if (!raw) return 3000;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+    throw new Error(`Invalid WFS_PWA_PORT "${raw}"; expected integer port in 1024..65535`);
+  }
+  return port;
+}
+
+function environment(suite, ownedBaseUrl) {
   const env = { ...process.env, ...settings };
   for (const key of ['BASE_URL', 'WFS_E2E_SUITE', 'WFS_PUSH_E2E_SUITES', 'CALENDAR_API_URL', 'TONIGHT_API_URL', 'TOMORROW_API_URL', 'NODE_ENV', 'NEXT_PUBLIC_ENVIRONMENT']) delete env[key];
   if (suite) env.WFS_E2E_SUITE = suite;
+  if (ownedBaseUrl) env.BASE_URL = ownedBaseUrl;
   return env;
 }
 
@@ -87,18 +98,60 @@ function browserIdentity() {
   return entries.filter(browser => browser.name.startsWith('chromium')).map(({ name, revision, browserVersion }) => ({ name, revision, browserVersion }));
 }
 
-function child(args, suite) {
-  const result = spawnSync('npm', args, { cwd: pwa, env: environment(suite), stdio: 'inherit' });
+function child(args, suite, ownedBaseUrl) {
+  const result = spawnSync('npm', args, { cwd: pwa, env: environment(suite, ownedBaseUrl), stdio: 'inherit' });
   if (result.error) throw result.error;
   return result.status ?? 1;
 }
 
-async function requireFreePort() {
+async function requireFreePort(port = 3000) {
   await new Promise((resolve, reject) => {
     const probe = net.createServer();
-    probe.once('error', error => reject(new Error(`Production browser port 3000 is unavailable (${error.code}); use a task-owned isolated runtime. No process was stopped.`)));
-    probe.listen(3000, '127.0.0.1', () => probe.close(resolve));
+    probe.once('error', error => reject(new Error(`Production browser port ${port} is unavailable (${error.code}); use a task-owned isolated runtime. No process was stopped.`)));
+    probe.listen(port, '127.0.0.1', () => probe.close(resolve));
   });
+}
+
+async function waitForPort(port, serverProc, timeoutMs = 45_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (serverProc.exitCode !== null) {
+      throw new Error(`Owned Next.js production server on port ${port} exited early with code ${serverProc.exitCode}`);
+    }
+    const connected = await new Promise(resolve => {
+      const sock = net.createConnection({ host: '127.0.0.1', port });
+      sock.once('connect', () => { sock.destroy(); resolve(true); });
+      sock.once('error', () => { sock.destroy(); resolve(false); });
+    });
+    if (connected) return;
+    await new Promise(r => setTimeout(r, 150));
+  }
+  throw new Error(`Timed out waiting for owned Next.js production server on 127.0.0.1:${port}`);
+}
+
+async function withOwnedIsolatedServer(port, fn) {
+  if (port === 3000) return fn(undefined);
+  const serverEnv = {
+    ...environment(),
+    NEXT_PUBLIC_ENVIRONMENT: 'test',
+    PORT: String(port),
+  };
+  const server = spawn('npm', ['run', 'start', '--', '-p', String(port), '-H', '127.0.0.1'], {
+    cwd: pwa,
+    env: serverEnv,
+    stdio: 'ignore',
+    detached: true,
+  });
+  try {
+    await waitForPort(port, server);
+    return await fn(`http://127.0.0.1:${port}`);
+  } finally {
+    try {
+      process.kill(-server.pid, 'SIGTERM');
+    } catch {
+      // already exited
+    }
+  }
 }
 
 function save(file, data) {
@@ -139,8 +192,9 @@ async function main(args) {
   if (!explicitSuites && args.length) selected = ['all'];
   if (args.some(arg => arg.startsWith('--config') || arg.startsWith('--ui') || arg.startsWith('--debug')))
     throw new Error('Production qualification must use the managed Playwright configuration');
+  const pwaPort = resolvePwaPort();
   validateInventory(inventory());
-  await requireFreePort();
+  await requireFreePort(pwaPort);
   const tools = runtime();
   const initialSource = sourceDigest();
   const id = crypto.randomUUID();
@@ -153,7 +207,7 @@ async function main(args) {
     configurationDigest,
     settings: { ...settings, HEARTH_SECRET: '[synthetic test secret]' },
     runtime: tools, browser: browserIdentity(), suites: selected,
-    execution: { workers: option('--workers', 4), retries: option('--retries', 1), managedServer: true, mode: 'production' },
+    execution: { workers: option('--workers', 4), retries: option('--retries', 1), managedServer: true, mode: 'production', port: pwaPort },
     arguments: args, startedAt: new Date().toISOString(), results: [] };
   const recordPath = path.join(directory, 'result.json');
   save(recordPath, record);
@@ -182,10 +236,12 @@ async function main(args) {
     record.build = built;
     if (operation === 'build') return 0;
     for (const suite of selected) {
-      await requireFreePort();
+      await requireFreePort(pwaPort);
       const output = path.join(pwa, 'test-results/results.json');
       fs.rmSync(output, { force: true });
-      const status = child(['run', 'test:e2e', '--', '--trace=retain-on-failure', ...args], suite);
+      const status = await withOwnedIsolatedServer(pwaPort, async ownedBaseUrl =>
+        child(['run', 'test:e2e', '--', '--trace=retain-on-failure', ...args], suite, ownedBaseUrl)
+      );
       let summary = null;
       if (fs.existsSync(output)) {
         const result = JSON.parse(fs.readFileSync(output, 'utf8'));
@@ -217,5 +273,5 @@ async function main(args) {
   }
 }
 
-module.exports = { environment, sourceDigest, main };
+module.exports = { environment, resolvePwaPort, sourceDigest, main };
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; }).catch(error => { console.error(error.message); process.exitCode = 1; });

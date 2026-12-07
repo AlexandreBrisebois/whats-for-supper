@@ -34,7 +34,8 @@ public partial class ManagementService(
     RecoverySnapshotService recovery,
     DeploymentCalendar calendar,
     IScheduleEventPublisher? publisher = null,
-    FoodVocabularyStore? vocabulary = null)
+    FoodVocabularyStore? vocabulary = null,
+    IWorkflowOrchestrator? orchestrator = null)
 {
     private ManagementSearchService? _search;
     private ManagementBackupService? _backup;
@@ -45,6 +46,8 @@ public partial class ManagementService(
     private DemoManagementService? _demo;
     private ManagementMaintenanceService? _maintenance;
     private ManagementDreamingReportService? _dreamingReport;
+    private RecipeLibraryExportService? _recipeExport;
+    private RecipeLibraryImportService? _recipeImport;
 
     private string DataRoot => dataRoot.Root;
 
@@ -55,7 +58,7 @@ public partial class ManagementService(
         _backup ??= new(db, recipeStore, dataRoot, Search, logger);
 
     private ManagementMemberRecoveryService MemberRecovery =>
-        _memberRecovery ??= new(db, recipeStore, dataRoot, clock, demoMode, logger);
+        _memberRecovery ??= new(db, dataRoot, clock, logger);
 
     private ManagementSeedService Seed =>
         _seed ??= new(db, recipeStore, clock, logger);
@@ -74,6 +77,33 @@ public partial class ManagementService(
 
     private ManagementDreamingReportService DreamingReport =>
         _dreamingReport ??= new(db, dataRoot, clock, logger);
+
+    private RecipeLibraryExportService RecipeExport =>
+        _recipeExport ??= new(db, recipeStore, dataRoot, recipesRoot, clock, logger);
+
+    private RecipeLibraryImportService RecipeImport =>
+        _recipeImport ??= new(db, dataRoot, recipesRoot, clock, demoMode, vocabulary, ArtifactRestore, orchestrator, logger);
+
+    /// <summary>
+    /// Exports a clean, scrubbed disconnected copy of ready recipes into DATA_ROOT/exports/{exportId}/.
+    /// </summary>
+    public Task<RecipeLibraryExportResult> ExportRecipesAsync(
+        string exportId,
+        bool includeEmbeddings = true,
+        bool includeNotes = false,
+        CancellationToken ct = default) =>
+        RecipeExport.ExportAsync(exportId, includeEmbeddings, includeNotes, ct);
+
+    /// <summary>
+    /// Imports a disconnected recipe export from DATA_ROOT/exports/{exportId}/ into the live household.
+    /// </summary>
+    public Task<RecipeLibraryImportResult> ImportRecipesAsync(
+        string exportId,
+        Guid? attributedMemberId = null,
+        bool recomputeEmbeddings = false,
+        string conflictPolicy = "skip",
+        CancellationToken ct = default) =>
+        RecipeImport.ImportAsync(exportId, attributedMemberId, recomputeEmbeddings, conflictPolicy, ct);
 
     /// <summary>
     /// Exports live database tables, recipe metadata/JSON files, and search index sidecars.
@@ -143,12 +173,6 @@ public partial class ManagementService(
             ReadCalendarEventsAsync,
             ct);
     }
-
-    /// <summary>
-    /// Reconciles missing family member placeholders referenced by stored recipes into family-members.json.
-    /// </summary>
-    public Task<SeedResult> DisasterRecoveryAsync() =>
-        MemberRecovery.DisasterRecoveryAsync();
 
     internal static void ValidateGroceryExtraHistory(IReadOnlyList<GroceryExtraOccurrence> rows) =>
         ManagementArtifactRestoreService.ValidateGroceryExtraHistory(rows);

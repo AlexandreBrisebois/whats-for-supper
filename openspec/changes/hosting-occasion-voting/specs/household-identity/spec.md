@@ -14,7 +14,7 @@ The PWA page gate (`pwa/src/proxy.ts`) SHALL permit requests to `/hosting/*` wit
 
 ### Requirement: Keep household identity and language out of guest routes
 
-On `/hosting/*`, the app SHALL NOT run household member identity recovery (no `GET /api/family/me`, no redirect to onboarding) and SHALL NOT apply the household's saved language. The guest page's own language choice SHALL apply, even on a device that is also signed in to the household.
+On `/hosting/*`, the app SHALL NOT run household member identity recovery (no `GET /api/family/me`, no redirect to onboarding) and SHALL NOT apply or overwrite the household's saved language. The guest page's own language choice SHALL persist separately and apply even on a device signed in to the household.
 
 #### Scenario: Guest link opened on the family tablet
 
@@ -23,7 +23,7 @@ On `/hosting/*`, the app SHALL NOT run household member identity recovery (no `G
 
 ### Requirement: Authenticate guest hosting API endpoints solely via scoped occasion tokens
 
-Endpoints under `/api/hosting/guest/*` SHALL authenticate only by their per-guest token or a borrowed-turn grant issued from it, and SHALL NOT accept or grant household credentials. A read with an expired or revoked token SHALL return the matching expired state rather than an error; writes with such a token SHALL be refused. A guest token SHALL NOT authenticate any other endpoint.
+Endpoints under `/api/hosting/guest/*` SHALL authenticate only by a participant's scoped token (external guest or household member) or a borrowed-turn grant issued from it, and SHALL NOT accept or grant household credentials. A read with an expired, inactive or revoked token SHALL return the matching expired state rather than an error; writes with such a token SHALL be refused. A scoped token SHALL NOT authenticate any other endpoint.
 
 #### Scenario: Household endpoints remain inaccessible to guest tokens
 

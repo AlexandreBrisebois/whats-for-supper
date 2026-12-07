@@ -31,9 +31,7 @@ public static class RecipeMapper
             MealTypes = r.MealTypes,
             ImageUrl = $"/api/recipes/{r.Id}/hero",
             Images = Enumerable.Range(0, r.ImageCount).ToList(),
-            Ingredients = content is null
-                ? DeserializeIngredients(r.Ingredients)
-                : content.IngredientLines.Select(StructuredRecipeContentStore.Render).ToList(),
+            Ingredients = GetUnscaledIngredientLines(r, content),
             Servings = r.Servings,
             RecipeInstructions = content is null
                 ? ExtractRecipeInstructions(r.RawMetadata)
@@ -48,6 +46,14 @@ public static class RecipeMapper
             FinishedDishIndex = r.FinishedDishIndex,
             IsReady = r.IsReady
         };
+    }
+
+    public static List<string> GetUnscaledIngredientLines(Recipe recipe, StructuredRecipeContent? preloaded = null)
+    {
+        var content = preloaded ?? StructuredRecipeContentStore.Read(recipe);
+        return content is null
+            ? DeserializeIngredients(recipe.Ingredients)
+            : content.IngredientLines.Select(StructuredRecipeContentStore.Render).ToList();
     }
 
     public static bool CanReimport(Recipe recipe) =>

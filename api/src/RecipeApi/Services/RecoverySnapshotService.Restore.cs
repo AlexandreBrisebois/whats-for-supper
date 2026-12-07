@@ -35,7 +35,7 @@ public partial class RecoverySnapshotService
         RejectLinks(Path.Combine(source, "manifest.json"));
         if (!File.Exists(Path.Combine(source, "manifest.json"))) throw new InvalidDataException("Snapshot manifest is missing.");
         var sourceManifest = FoodVocabularyDefinitions.ReadStrict<RecoveryManifest>(SnapshotText(await File.ReadAllBytesAsync(Path.Combine(source, "manifest.json"), ct)));
-        _ = FormatTables(sourceManifest.Version, demo);
+        _ = FormatTables(sourceManifest.Version, demo, sourceManifest.Tables);
         var currentSource = IsCurrentFormat(sourceManifest.Version, demo)
             ? await ReadCurrentSnapshotAsync(source, snapshotId, demo, ct) : null;
         DestinationVocabularyObservation destination;
@@ -66,7 +66,7 @@ public partial class RecoverySnapshotService
                 : await StageCurrentSnapshotAsync(currentSource, stage, destination, ct);
             }
             catch (InvalidOperationException ex) { throw new InvalidDataException("Snapshot JSON has an invalid content shape.", ex); }
-            var tables = FormatTables(manifest.Version, demo);
+            var tables = FormatTables(manifest.Version, demo, manifest.Tables);
             await using var connection = await OpenAsync(ct);
             await using var transaction = await connection.BeginTransactionAsync(ct);
             try { await ValidateTablesAsync(connection, stage, manifest, ct, demo); }
@@ -125,6 +125,9 @@ public partial class RecoverySnapshotService
                         await ScalarAsync(connection, "SELECT coalesce((SELECT revision FROM pg_temp.recovery_schedule_revision_state WHERE id = 1), 0)::text", ct),
                         System.Globalization.CultureInfo.InvariantCulture)
                     : 0L;
+                foreach (var hostingTable in HostingTables.Reverse())
+                    if (!tables.Contains(hostingTable, StringComparer.Ordinal))
+                        await ScalarAsync(connection, $"DELETE FROM public.{hostingTable}", ct);
                 foreach (var table in tables.Reverse()) await ScalarAsync(connection, $"DELETE FROM public.{table}", ct);
                 foreach (var table in tables)
                 {
@@ -264,7 +267,6 @@ public partial class RecoverySnapshotService
 
     private async Task<RecoveryManifest> ValidateAndStageAsync(string source, string stage, Guid id, CancellationToken ct, bool demo = false)
     {
-        var tables = demo ? DemoTables : Tables;
         RejectLinks(source);
         if (demo && !Directory.Exists(Path.Combine(source, "recipes")))
             throw new InvalidDataException("Demo asset directory is missing; recapture the prepared baseline.");
@@ -275,6 +277,7 @@ public partial class RecoverySnapshotService
             ?? throw new InvalidDataException("Invalid manifest.");
         if (IsCurrentFormat(manifest.Version, demo))
             return await StageCurrentSnapshotAsync(await ReadCurrentSnapshotAsync(source, id, demo, ct), stage, null, ct);
+        var tables = FormatTables(manifest.Version, demo, manifest.Tables);
         if (manifest.Version != (demo ? 2 : 1) || manifest.Id != id || manifest.Tables is null || !manifest.Tables.SequenceEqual(tables) || manifest.Files is null)
             throw new InvalidDataException("Unsupported or incomplete snapshot format.");
         var names = new HashSet<string>(StringComparer.Ordinal);
@@ -464,10 +467,17 @@ public partial class RecoverySnapshotService
             if (!artifacts.TryGetValue(path, out var bytes)) throw new InvalidDataException("A required snapshot artifact is missing.");
             return Task.FromResult(SnapshotText(bytes));
         }
-        var tables = FormatTables(manifest.Version, demo);
+        var tables = FormatTables(manifest.Version, demo, manifest.Tables);
         var current = IsCurrentFormat(manifest.Version, demo);
         if (demo) await ValidateDemoInventoryAsync(connection, ct, current, prospectiveDemoInvalidation: true);
-        if (manifest.Schema != await SchemaAsync(connection, ct, demo ? (current ? CurrentDemoDispositions : DemoDispositions).Keys.Order().ToArray() : tables)) throw new InvalidDataException("Snapshot schema is incompatible; use the matching application version or migrate a separate copy.");
+        var schemaTables = demo
+            ? (current
+                ? (tables.Contains("hosting_occasions", StringComparer.Ordinal)
+                    ? CurrentDemoDispositions.Keys
+                    : CurrentDemoDispositions.Keys.Except(HostingTables, StringComparer.Ordinal))
+                : DemoDispositions.Keys).Order().ToArray()
+            : tables;
+        if (manifest.Schema != await SchemaAsync(connection, ct, schemaTables)) throw new InvalidDataException("Snapshot schema is incompatible; use the matching application version or migrate a separate copy.");
         foreach (var table in tables)
         {
             var text = await ReadSnapshotTextAsync("tables/" + table + ".json");

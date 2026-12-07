@@ -541,4 +541,45 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         Assert.Equal("collecting", snapshot.Phase);
         Assert.Empty(snapshot.PendingDiscoveryMemberIds);
     }
+
+    [Fact]
+    public async Task CollectingSession_ExcludesRecipesSelectedInVotingOpenWeek_FromPendingDiscoveryMemberIds()
+    {
+        var unvotedSupper = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Unvoted Supper",
+            MealTypes = ["Supper"],
+            SupperSuitable = true,
+            IsDiscoverable = true,
+            IsReady = true,
+        };
+        _db.Recipes.Add(unvotedSupper);
+        _db.DiscoveryRecipes.Add(new DiscoveryRecipe
+        {
+            Id = unvotedSupper.Id,
+            MealTypes = ["Supper"],
+            SupperSuitable = true,
+        });
+        await _db.SaveChangesAsync();
+
+        await _schedule.OpenVotingAsync(1);
+        var initial = await _session.ReadAsync();
+        Assert.Equal("collecting", initial.Phase);
+        Assert.Single(initial.PendingDiscoveryMemberIds);
+
+        var eventId = Guid.NewGuid();
+        _db.CalendarEvents.Add(new CalendarEvent
+        {
+            Id = eventId,
+            Date = initial.WeekStartDate!.Value,
+            Status = CalendarEventStatus.Planned,
+            Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = unvotedSupper.Id, Role = "main", Position = 0 }],
+        });
+        await _db.SaveChangesAsync();
+
+        var snapshot = await _session.ReadAsync();
+        Assert.Equal("collecting", snapshot.Phase);
+        Assert.Empty(snapshot.PendingDiscoveryMemberIds);
+    }
 }

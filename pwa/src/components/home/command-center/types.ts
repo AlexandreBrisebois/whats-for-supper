@@ -2,7 +2,7 @@ import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import type { AddOrReplacePrimary } from '@/components/recipes/addOrReplace';
 import type { AssignmentRecipe } from '@/lib/planner/slotAssignment';
 import type { ReplacementSession } from '@/lib/planner/replacementSession';
-import type { NotCookingPlan, SupperPlan } from '@/lib/planner/supperPlan';
+import type { NotCookingPlan, SupperDish, SupperPlan } from '@/lib/planner/supperPlan';
 
 export interface HomeCommandCenterProps {
   todaysRecipe: ScheduleRecipeDto | null;
@@ -10,7 +10,18 @@ export interface HomeCommandCenterProps {
 }
 
 export type RecoveryAction =
-  'order_in' | 'eating_out' | 'pick_else' | 'search' | 'tomorrow' | 'next_week' | 'drop';
+  | 'order_in'
+  | 'eating_out'
+  | 'pick_else'
+  | 'search'
+  | 'tomorrow'
+  | 'next_week'
+  | 'drop'
+  | 'hosting_add_dish'
+  | 'hosting_manage'
+  | 'hosting_cook_else'
+  | 'hosting_find_date'
+  | 'hosting_cancel';
 
 export interface TonightAddOrReplaceState {
   date: string;
@@ -26,6 +37,41 @@ export interface TonightAddOrReplaceState {
 export type RecoveryFlowState =
   | { kind: 'closed' }
   | { kind: 'step1' }
+  | {
+      kind: 'hosting_step1';
+      occasionId: string;
+      status: 'open' | 'chosen';
+      title: string;
+      currentDate: string;
+      currentRecipeId: string | null;
+      headlineDishName: string | null;
+      headcount: number;
+      dishes: SupperDish[];
+      chosenRecipe: { id: string; name: string; image: string | null } | null;
+    }
+  | {
+      kind: 'hosting_change_dish';
+      occasionId: string;
+      title: string;
+      currentRecipeId: string | null;
+    }
+  | {
+      kind: 'hosting_find_date';
+      occasionId: string;
+      title: string;
+      currentDate: string;
+      referenceWeekStartDate: string;
+    }
+  | {
+      kind: 'hosting_cancel';
+      occasionId: string;
+      status: 'open' | 'chosen';
+      title: string;
+      currentDate: string;
+      headcount: number;
+      dishes: SupperDish[];
+      chosenRecipe: { id: string; name: string; image: string | null } | null;
+    }
   | { kind: 'quick_find'; intent: 'pick_else' | null }
   | { kind: 'add_or_replace'; state: TonightAddOrReplaceState }
   | {

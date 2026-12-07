@@ -1,5 +1,7 @@
 import enCommon from '@/locales/en/common.json';
+import enGrocery from '@/locales/en/grocery.json';
 import frCommon from '@/locales/fr/common.json';
+import frGrocery from '@/locales/fr/grocery.json';
 import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
 import { mealPlan } from '@/lib/planner/supperPlan';
 /**
@@ -130,7 +132,8 @@ vi.mock('framer-motion', () => ({
 
 vi.mock('@/locales', () => {
   const resolveLocaleKey = (key: string) => {
-    const dict: unknown = mockLocale.value === 'fr' ? frCommon : enCommon;
+    const dict: unknown =
+      mockLocale.value === 'fr' ? { ...frCommon, ...frGrocery } : { ...enCommon, ...enGrocery };
     const hit = key
       .split('.')
       .reduce<unknown>(
@@ -1620,7 +1623,22 @@ describe('GroceryList — quantity hints', () => {
       />
     );
     expect(screen.getAllByTestId('grocery-item-quantity-hint')).toHaveLength(1);
-    expect(screen.getByTestId('grocery-item-quantity-hint').textContent).toBe('(1.235 kg)');
+    expect(screen.getByTestId('grocery-item-quantity-hint').textContent).toBe('(1.23 kg)');
+  });
+
+  it('renders imperial culinary quantities as reduced mixed fractions', () => {
+    render(
+      <GroceryList
+        weekOffset={0}
+        items={[
+          makeItem('Flour', 'Pantry', 'flour', {
+            quantity: { kind: 'scalar', value: { n: '4', d: '3' } },
+            unitText: 'cup',
+          }),
+        ]}
+      />
+    );
+    expect(screen.getByTestId('grocery-item-quantity-hint').textContent).toBe('(1 1/3 cup)');
   });
 });
 

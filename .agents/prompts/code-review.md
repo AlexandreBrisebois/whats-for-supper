@@ -23,6 +23,15 @@ Look particularly for:
 - Source-established compile/type errors and logic wrong for reachable inputs.
 - Relevant WFS seams: approved OpenAPI → Kiota → consumers and stateful mocks;
   server-owned policy, reconciliation/SSE and persistence where affected.
+- DI lifetime and optional-dependency traps: nullable constructor defaults
+  (`Service? dep = null`) or inline fallback instantiation (`dep ?? new ...`)
+  that silently skip required behavior, capture scoped `RecipeDbContext` state
+  across lifetimes, or diverge between `Program.cs`, `WorkflowWorker` scopes,
+  and `TestWebApplicationFactory`.
+- Shared-aggregate concurrency and coordinator bypasses: mutations touching
+  scheduled meals, grocery state, hosting occasions, or recovery-protected
+  tables that bypass established coordinators (`GroceryCheckCoordinator`,
+  `HostingWriteCoordinator`, `RecoveryBoundary`) or revision/idempotency tokens.
 
 Before reporting, try to disprove the candidate. Read the triggering caller/input,
 dependencies and guards. Trace the concrete path; never infer behavior from a name.

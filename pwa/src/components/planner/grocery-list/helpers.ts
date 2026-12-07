@@ -1,12 +1,7 @@
-import type {
-  GroceryExtraDto,
-  GroceryLineItemDto,
-  GroceryRange,
-  GroceryRational,
-  GroceryScalar,
-} from '@/lib/api/generated/models';
+import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
 import { DEFAULT_AISLE_ORDER } from '@/lib/grocery/aisleOrder';
+import { formatQuantityForUnit } from '@/lib/ingredient-unit-format';
 
 export interface GroceryListProps {
   weekOffset: number;
@@ -48,25 +43,13 @@ export function categoryCorrectionKey(item: GroceryLineItemDto): string {
     : (item.normalizedKey ?? '');
 }
 
-type QuantityWireShape = Partial<GroceryScalar & GroceryRange>;
-
 export function formatQuantityHint(
   quantity: GroceryLineItemDto['quantity'],
   unitText: string | null | undefined
 ): string | null {
-  if (quantity == null) return null;
-
-  const amount = quantity as QuantityWireShape;
-  const scalar = (value?: GroceryRational | null) => {
-    if (!value?.n || !value.d) return null;
-    const number = Number(value.n) / Number(value.d);
-    if (!Number.isFinite(number)) return null;
-    return Number.isInteger(number) ? String(number) : number.toFixed(3).replace(/\.?0+$/, '');
-  };
-  const minimum = scalar(amount.kind === 'scalar' ? amount.value : amount.min);
-  const maximum = amount.kind === 'range' ? scalar(amount.max) : null;
-  if (minimum === null || (amount.kind === 'range' && maximum === null)) return null;
-  return `(${minimum}${maximum !== null ? `–${maximum}` : ''}${unitText?.trim() ? ` ${unitText}` : ''})`;
+  const formatted = formatQuantityForUnit(quantity, unitText, { unitlessStyle: 'decimal' });
+  if (formatted === null) return null;
+  return `(${formatted}${unitText?.trim() ? ` ${unitText}` : ''})`;
 }
 
 export function matchesOccurrenceIdentity(

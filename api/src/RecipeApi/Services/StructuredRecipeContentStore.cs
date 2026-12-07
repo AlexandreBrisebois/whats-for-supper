@@ -430,14 +430,34 @@ public sealed partial class StructuredRecipeContentStore(
 
     public static string Render(RecipeIngredientLineDto row)
     {
-        var text = string.Join(" ", new[] { row.AmountText ?? Format(row.Amount), row.Unit?.Text, row.Description }.Where(x => x is not null));
+        var text = string.Join(" ", new[] { row.AmountText ?? Format(row.Amount, row.Unit?.Text), row.Unit?.Text, row.Description }.Where(x => x is not null));
         // Step projection requests only a measured quantity with an empty
         // description. Its numeric source span must never acquire a capacity.
         return string.IsNullOrEmpty(row.Description) ? text : DeclaredPackagePresentation.Append(text, row.Package);
     }
-    internal static string? Format(GroceryQuantity? value) => value is null ? null : value.Kind == "scalar" ? MixedScalar(value.Value!) : $"{MixedScalar(value.Min!)}–{MixedScalar(value.Max!)}";
+    internal static string? Format(GroceryQuantity? value, string? unitText = null)
+    {
+        if (value is null) return null;
+        var scalar = GroceryUnit.UsesDecimalDisplay(unitText)
+            ? (Func<GroceryRational, string>)DecimalScalar
+            : MixedScalar;
+        return value.Kind == "scalar" ? scalar(value.Value!) : $"{scalar(value.Min!)}–{scalar(value.Max!)}";
+    }
     internal static string? FormatRaw(GroceryQuantity? value) => value is null ? null : value.Kind == "scalar" ? Scalar(value.Value!) : $"{Scalar(value.Min!)}–{Scalar(value.Max!)}";
     private static string Scalar(GroceryRational value) => value.D == "1" ? value.N : $"{value.N}/{value.D}";
+    private static string DecimalScalar(GroceryRational value)
+    {
+        var n = System.Numerics.BigInteger.Parse(value.N, System.Globalization.CultureInfo.InvariantCulture);
+        var d = System.Numerics.BigInteger.Parse(value.D, System.Globalization.CultureInfo.InvariantCulture);
+        var scaled = (n * 100 + d / 2) / d;
+        var whole = System.Numerics.BigInteger.DivRem(scaled, 100, out var frac);
+        if (frac.IsZero) return whole.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var fracInt = (int)frac;
+        var fracText = fracInt % 10 == 0
+            ? (fracInt / 10).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : fracInt.ToString("D2", System.Globalization.CultureInfo.InvariantCulture);
+        return $"{whole.ToString(System.Globalization.CultureInfo.InvariantCulture)}.{fracText}";
+    }
     private static string MixedScalar(GroceryRational value)
     {
         var n = System.Numerics.BigInteger.Parse(value.N, System.Globalization.CultureInfo.InvariantCulture);

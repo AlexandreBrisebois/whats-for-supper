@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { displayHostingTitle } from '@/lib/api/hosting';
+import { requestHostingFindDate } from '@/lib/planner/plannerOverlay';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { usePlannerStore } from '@/store/plannerStore';
@@ -27,7 +29,19 @@ export function usePlannerDrag(weekOffset: number, activeTab: string) {
     const snapshot = week.schedule;
     const sourceDay = snapshot[from];
     const sourcePlan = sourceDay ? (sourceDay.plan ?? resolveDayPlan(sourceDay)) : null;
-    if (sourcePlan?.kind !== 'meal' || !headlineDish(sourcePlan)?.recipe?.id) return;
+    const today = week.calendar?.today ?? null;
+    const isSourceHosting = sourcePlan?.kind === 'hosting';
+    const isSourcePastHosting =
+      isSourceHosting && Boolean(today && sourceDay?.date && sourceDay.date < today);
+
+    if (
+      isSourceHosting
+        ? isSourcePastHosting || !sourceDay?.date
+        : sourcePlan?.kind !== 'meal' || !headlineDish(sourcePlan)?.recipe?.id
+    ) {
+      return;
+    }
+
     const offset = week.weekOffset;
     const weekStart = week.weekStartDate;
     const sameWeek = () =>
@@ -55,6 +69,19 @@ export function usePlannerDrag(weekOffset: number, activeTab: string) {
         y: rect.top + point.y - origin.y,
         width: rect.width,
       });
+
+    const isValidDropIndex = (index: number): boolean => {
+      if (index < 0 || index >= snapshot.length) return false;
+      if (index === from) return true;
+      const targetDay = snapshot[index];
+      if (!targetDay) return false;
+      const targetPlan = targetDay.plan ?? resolveDayPlan(targetDay);
+      // Hosting days are never drop targets for ordinary meals OR other hosting occasions.
+      if (targetPlan.kind === 'hosting') return false;
+      if (isSourceHosting && today && targetDay.date && targetDay.date < today) return false;
+      return true;
+    };
+
     const locate = () => {
       if (!sameWeek()) {
         finish(false);
@@ -72,10 +99,12 @@ export function usePlannerDrag(weekOffset: number, activeTab: string) {
           point.y <= box.bottom
         );
       });
-      const candidate = next < 0 ? null : next;
+      const candidate = next >= 0 && isValidDropIndex(next) ? next : null;
       if (candidate !== target) {
         target = candidate;
-        useWeekStore.getState().reorderLocally(from, target ?? from, snapshot);
+        if (!isSourceHosting) {
+          useWeekStore.getState().reorderLocally(from, target ?? from, snapshot);
+        }
       }
       paint();
     };
@@ -118,8 +147,20 @@ export function usePlannerDrag(weekOffset: number, activeTab: string) {
       const validWeek = sameWeek();
       if (validWeek) {
         if (commit && target !== null && target !== from) {
-          useWeekStore.getState().commitMove(from, target, snapshot);
-        } else {
+          if (isSourceHosting && sourcePlan?.kind === 'hosting') {
+            const targetDay = snapshot[target];
+            if (sourceDay?.date && targetDay?.date) {
+              requestHostingFindDate({
+                occasionId: sourcePlan.occasionId,
+                occasionTitle: displayHostingTitle(sourcePlan.title),
+                currentDate: sourceDay.date,
+                targetDate: targetDay.date,
+              });
+            }
+          } else {
+            useWeekStore.getState().commitMove(from, target, snapshot);
+          }
+        } else if (!isSourceHosting) {
           useWeekStore.getState().reorderLocally(from, from, snapshot);
         }
       }

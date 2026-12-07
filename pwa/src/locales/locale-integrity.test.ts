@@ -2,12 +2,41 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import enDemoReset from './en/demo-reset.json';
-import frDemoReset from './fr/demo-reset.json';
+import enCapture from './en/capture.json';
 import enCommon from './en/common.json';
+import enDemoReset from './en/demo-reset.json';
+import enGrocery from './en/grocery.json';
+import enHome from './en/home.json';
+import enHostingGuest from './en/hosting-guest.json';
+import enHostingHost from './en/hosting-host.json';
+import enHousehold from './en/household.json';
+import enPlanner from './en/planner.json';
+import enRecipes from './en/recipes.json';
+import frCapture from './fr/capture.json';
 import frCommon from './fr/common.json';
+import frDemoReset from './fr/demo-reset.json';
+import frGrocery from './fr/grocery.json';
+import frHome from './fr/home.json';
+import frHostingGuest from './fr/hosting-guest.json';
+import frHostingHost from './fr/hosting-host.json';
+import frHousehold from './fr/household.json';
+import frPlanner from './fr/planner.json';
+import frRecipes from './fr/recipes.json';
 
 type TranslationTable = Record<string, unknown>;
+
+const DOMAIN_PAIRS: Array<[string, TranslationTable, TranslationTable]> = [
+  ['common', enCommon, frCommon],
+  ['household', enHousehold, frHousehold],
+  ['home', enHome, frHome],
+  ['planner', enPlanner, frPlanner],
+  ['grocery', enGrocery, frGrocery],
+  ['recipes', enRecipes, frRecipes],
+  ['capture', enCapture, frCapture],
+  ['demo-reset', enDemoReset, frDemoReset],
+  ['hosting-host', enHostingHost, frHostingHost],
+  ['hosting-guest', enHostingGuest, frHostingGuest],
+];
 
 function flatten(obj: TranslationTable, prefix = ''): Record<string, string> {
   return Object.fromEntries(
@@ -87,8 +116,15 @@ function allSourceContents(): string {
 }
 
 describe('locale integrity', () => {
-  const en = flatten(mergeTranslations(enCommon, enDemoReset));
-  const fr = flatten(mergeTranslations(frCommon, frDemoReset));
+  const en = flatten(mergeTranslations(...DOMAIN_PAIRS.map(([, table]) => table)));
+  const fr = flatten(mergeTranslations(...DOMAIN_PAIRS.map(([, , table]) => table)));
+
+  it.each(DOMAIN_PAIRS)(
+    'keeps %s domain EN/FR files in structural parity',
+    (_domain, enDoc, frDoc) => {
+      expect(Object.keys(flatten(frDoc)).sort()).toEqual(Object.keys(flatten(enDoc)).sort());
+    }
+  );
 
   it('keeps English and French catalogs in structural parity', () => {
     expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());

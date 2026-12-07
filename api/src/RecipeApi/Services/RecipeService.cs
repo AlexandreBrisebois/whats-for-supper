@@ -151,6 +151,9 @@ public class RecipeService(
     public Task<(RecipeDetailResponseDto Recipe, List<string> AssignedDays)> SoftDeleteRecipe(Guid id, Guid deletedBy) =>
         _lifecycle.SoftDeleteRecipe(id, deletedBy);
 
+    public Task<(RecipeDetailResponseDto Recipe, List<string> AssignedDays, HostingDeleteConflict? HostingConflict)> SoftDeleteRecipeWithContextAsync(Guid id, Guid deletedBy) =>
+        _lifecycle.SoftDeleteRecipeWithContextAsync(id, deletedBy);
+
     /// <summary>Returns all soft-deleted recipes for the Recycle Bin.</summary>
     public Task<List<RecipeTrashItemDto>> GetTrash() =>
         _lifecycle.GetTrash();

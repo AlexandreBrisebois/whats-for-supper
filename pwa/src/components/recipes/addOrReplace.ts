@@ -17,8 +17,14 @@ export function mealIncludesRecipe(
   plan: SupperPlan | null | undefined,
   recipeId: string | null | undefined
 ): boolean {
-  if (!recipeId || plan?.kind !== 'meal') return false;
-  return plan.dishes.some((dish) => dish.recipe.id === recipeId);
+  if (!recipeId) return false;
+  if (plan?.kind === 'meal') {
+    return plan.dishes.some((dish) => dish.recipe.id === recipeId);
+  }
+  if (plan?.kind === 'hosting' && plan.status === 'chosen') {
+    return (plan.dishes ?? []).some((dish) => dish.recipe.id === recipeId);
+  }
+  return false;
 }
 
 export function isMealFullyPrepared(slot: {
@@ -27,8 +33,16 @@ export function isMealFullyPrepared(slot: {
   plan?: SupperPlan;
 }): boolean {
   if (slot.status === 2 || Boolean(slot.preparation)) return true;
-  if (slot.plan?.kind !== 'meal' || slot.plan.dishes.length === 0) return false;
-  return slot.plan.dishes.every((dish) => Boolean(dish.preparation));
+  if (slot.plan?.kind === 'meal') {
+    if (slot.plan.dishes.length === 0) return false;
+    return slot.plan.dishes.every((dish) => Boolean(dish.preparation));
+  }
+  if (slot.plan?.kind === 'hosting' && slot.plan.status === 'chosen') {
+    const dishes = slot.plan.dishes ?? [];
+    if (dishes.length === 0) return false;
+    return dishes.every((dish) => Boolean(dish.preparation));
+  }
+  return false;
 }
 
 export function mealAcceptsAddedDish(
@@ -41,7 +55,12 @@ export function mealAcceptsAddedDish(
   },
   today?: string | null
 ): boolean {
-  if (slot.plan?.kind !== 'meal' || slot.plan.dishes.length === 0) return false;
+  const isMeal = slot.plan?.kind === 'meal' && slot.plan.dishes.length > 0;
+  const isChosenHosting =
+    slot.plan?.kind === 'hosting' &&
+    slot.plan.status === 'chosen' &&
+    (slot.plan.dishes?.length ?? 0) > 0;
+  if (!isMeal && !isChosenHosting) return false;
   if (slot.isPast) return false;
   if (today && slot.date && slot.date < today) return false;
   if (slot.status !== undefined && slot.status !== 0 && slot.status !== 1) return false;
@@ -66,6 +85,9 @@ export function decideOccupiedMealPlanning(params: {
   if (mealIncludesRecipe(slot.plan, recipeId)) {
     return { kind: 'alreadyInMeal' };
   }
+  if (slot.plan?.kind === 'hosting') {
+    return { kind: 'choose', primary: 'add' };
+  }
   if (!mealAcceptsAddedDish(slot, today)) {
     return { kind: 'replaceDirect' };
   }
@@ -77,10 +99,16 @@ export function decideOccupiedMealPlanning(params: {
 }
 
 export function formatMealDishLine(plan: SupperPlan | null | undefined): string {
-  if (plan?.kind !== 'meal') return '';
+  const dishes =
+    plan?.kind === 'meal'
+      ? plan.dishes
+      : plan?.kind === 'hosting' && plan.status === 'chosen'
+        ? (plan.dishes ?? [])
+        : null;
+  if (!dishes) return '';
   const headline = headlineDish(plan)?.recipe.name?.trim();
   if (!headline) return '';
-  const extraNames = plan.dishes
+  const extraNames = dishes
     .slice(1)
     .map((dish) => dish.recipe.name?.trim())
     .filter((name): name is string => Boolean(name));

@@ -1,6 +1,6 @@
 # Online exact household recovery
 
-Exact recovery restores a saved household snapshot, including explicit empty collections and absence of permanently deleted recipes. It is separate from intentional merge/import (`POST /api/management/seed`) and the attribution-repair operation. Existing scheduled in-place exports are not independent exact snapshots.
+Exact recovery restores a saved household snapshot, including explicit empty collections and absence of permanently deleted recipes. It is separate from operational in-place merge/hydration (`POST /api/management/sync/from-disk`) and disconnected recipe exports (`POST /api/management/recipes/export`). Existing scheduled in-place syncs are not independent exact snapshots.
 
 ## Configure independent storage
 

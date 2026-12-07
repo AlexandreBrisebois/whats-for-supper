@@ -15,6 +15,30 @@ import {
   type UntypedNode,
 } from '@microsoft/kiota-abstractions';
 
+export interface AddHostingCandidateDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+}
+export interface AddHostingParticipantDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The name property
+   */
+  name?: string | null;
+}
 export interface AssignScheduleDto extends AdditionalDataHolder, Parsable {
   /**
    * The dayIndex property
@@ -80,6 +104,24 @@ export interface BulkImportTriggerResponseDto extends AdditionalDataHolder, Pars
    */
   queuedCount?: number | null;
 }
+export interface CancelHostingOccasionDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dishDisposition property
+   */
+  dishDisposition?: CancelHostingOccasionDto_dishDisposition | null;
+  /**
+   * The expectedStatus property
+   */
+  expectedStatus?: CancelHostingOccasionDto_expectedStatus | null;
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+}
+export type CancelHostingOccasionDto_dishDisposition =
+  (typeof CancelHostingOccasionDto_dishDispositionObject)[keyof typeof CancelHostingOccasionDto_dishDispositionObject];
+export type CancelHostingOccasionDto_expectedStatus =
+  (typeof CancelHostingOccasionDto_expectedStatusObject)[keyof typeof CancelHostingOccasionDto_expectedStatusObject];
 export interface CaptureActivityItemDto extends AdditionalDataHolder, Parsable {
   /**
    * The friendlyReason property
@@ -298,6 +340,74 @@ export interface CaptureUrlDto extends AdditionalDataHolder, Parsable {
    */
   url?: string | null;
 }
+export interface CastHostingHouseholdVoteDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The participantId property
+   */
+  participantId?: Guid | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The vote property
+   */
+  vote?: CastHostingHouseholdVoteDto_vote | null;
+}
+export type CastHostingHouseholdVoteDto_vote =
+  (typeof CastHostingHouseholdVoteDto_voteObject)[keyof typeof CastHostingHouseholdVoteDto_voteObject];
+export interface ChangeHostingDishDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+}
+export interface ChooseHostingWinnerDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The expectedStatus property
+   */
+  expectedStatus?: ChooseHostingWinnerDto_expectedStatus | null;
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+}
+export type ChooseHostingWinnerDto_expectedStatus =
+  (typeof ChooseHostingWinnerDto_expectedStatusObject)[keyof typeof ChooseHostingWinnerDto_expectedStatusObject];
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AddHostingCandidateDto}
+ */
+// @ts-ignore
+export function createAddHostingCandidateDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoAddHostingCandidateDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AddHostingParticipantDto}
+ */
+// @ts-ignore
+export function createAddHostingParticipantDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoAddHostingParticipantDto;
+}
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
@@ -330,6 +440,17 @@ export function createBulkImportTriggerResponseDtoFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoBulkImportTriggerResponseDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CancelHostingOccasionDto}
+ */
+// @ts-ignore
+export function createCancelHostingOccasionDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCancelHostingOccasionDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -422,6 +543,39 @@ export function createCaptureUrlDtoFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CastHostingHouseholdVoteDto}
+ */
+// @ts-ignore
+export function createCastHostingHouseholdVoteDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCastHostingHouseholdVoteDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ChangeHostingDishDto}
+ */
+// @ts-ignore
+export function createChangeHostingDishDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoChangeHostingDishDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ChooseHostingWinnerDto}
+ */
+// @ts-ignore
+export function createChooseHostingWinnerDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoChooseHostingWinnerDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {CreateGroceryExtraRequest}
  */
 // @ts-ignore
@@ -429,6 +583,39 @@ export function createCreateGroceryExtraRequestFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoCreateGroceryExtraRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CreateHostingGuestInputDto}
+ */
+// @ts-ignore
+export function createCreateHostingGuestInputDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCreateHostingGuestInputDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CreateHostingMemberDietaryInputDto}
+ */
+// @ts-ignore
+export function createCreateHostingMemberDietaryInputDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCreateHostingMemberDietaryInputDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CreateHostingOccasionDto}
+ */
+// @ts-ignore
+export function createCreateHostingOccasionDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCreateHostingOccasionDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -865,6 +1052,360 @@ export function createHealthCheckResponseFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingErrorDto}
+ */
+// @ts-ignore
+export function createHostingErrorDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingErrorDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestDietaryResultDto}
+ */
+// @ts-ignore
+export function createHostingGuestDietaryResultDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestDietaryResultDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestDishDto}
+ */
+// @ts-ignore
+export function createHostingGuestDishDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestDishDto;
+}
+export interface CreateHostingGuestInputDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+  /**
+   * The name property
+   */
+  name?: string | null;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestMeDto}
+ */
+// @ts-ignore
+export function createHostingGuestMeDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestMeDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestMenuDishDto}
+ */
+// @ts-ignore
+export function createHostingGuestMenuDishDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestMenuDishDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestMenuDto}
+ */
+// @ts-ignore
+export function createHostingGuestMenuDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestMenuDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestOccasionSummaryDto}
+ */
+// @ts-ignore
+export function createHostingGuestOccasionSummaryDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestOccasionSummaryDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestOtherGuestDto}
+ */
+// @ts-ignore
+export function createHostingGuestOtherGuestDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestOtherGuestDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestViewDto}
+ */
+// @ts-ignore
+export function createHostingGuestViewDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestViewDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestVoteDto}
+ */
+// @ts-ignore
+export function createHostingGuestVoteDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestVoteDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingGuestVoteResultDto}
+ */
+// @ts-ignore
+export function createHostingGuestVoteResultDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingGuestVoteResultDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingHandoffGrantDto}
+ */
+// @ts-ignore
+export function createHostingHandoffGrantDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingHandoffGrantDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingHandoffRequestDto}
+ */
+// @ts-ignore
+export function createHostingHandoffRequestDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingHandoffRequestDto;
+}
+export interface CreateHostingMemberDietaryInputDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+  /**
+   * The familyMemberId property
+   */
+  familyMemberId?: Guid | null;
+}
+export interface CreateHostingOccasionDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The excludedFamilyMemberIds property
+   */
+  excludedFamilyMemberIds?: Guid[] | null;
+  /**
+   * The guests property
+   */
+  guests?: CreateHostingGuestInputDto[] | null;
+  /**
+   * The memberDietaryRestrictions property
+   */
+  memberDietaryRestrictions?: CreateHostingMemberDietaryInputDto[] | null;
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The supperDate property
+   */
+  supperDate?: DateOnly | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingOverviewDto_myVotes}
+ */
+// @ts-ignore
+export function createHostingOverviewDto_myVotesFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingOverviewDto_myVotes;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingOverviewDto}
+ */
+// @ts-ignore
+export function createHostingOverviewDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingOverviewDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingParticipantDto}
+ */
+// @ts-ignore
+export function createHostingParticipantDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingParticipantDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingParticipantLinkDto}
+ */
+// @ts-ignore
+export function createHostingParticipantLinkDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingParticipantLinkDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingParticipantVotesDto_votes}
+ */
+// @ts-ignore
+export function createHostingParticipantVotesDto_votesFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingParticipantVotesDto_votes;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingParticipantVotesDto}
+ */
+// @ts-ignore
+export function createHostingParticipantVotesDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingParticipantVotesDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingPastGuestItemDto}
+ */
+// @ts-ignore
+export function createHostingPastGuestItemDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingPastGuestItemDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingPastGuestsDto}
+ */
+// @ts-ignore
+export function createHostingPastGuestsDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingPastGuestsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingPastOccasionDto}
+ */
+// @ts-ignore
+export function createHostingPastOccasionDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingPastOccasionDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingPlanDto}
+ */
+// @ts-ignore
+export function createHostingPlanDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingPlanDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingPlusOneRequestDto}
+ */
+// @ts-ignore
+export function createHostingPlusOneRequestDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingPlusOneRequestDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingSetupDefaultMemberDto}
+ */
+// @ts-ignore
+export function createHostingSetupDefaultMemberDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingSetupDefaultMemberDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingSetupDefaultsDto}
+ */
+// @ts-ignore
+export function createHostingSetupDefaultsDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingSetupDefaultsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingShortlistItemDto}
+ */
+// @ts-ignore
+export function createHostingShortlistItemDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingShortlistItemDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HostingTallyItemDto}
+ */
+// @ts-ignore
+export function createHostingTallyItemDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHostingTallyItemDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {HowToSectionDto}
  */
 // @ts-ignore
@@ -997,6 +1538,17 @@ export function createInstructionProjectionFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {IssueHostingLinkDto}
+ */
+// @ts-ignore
+export function createIssueHostingLinkDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoIssueHostingLinkDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ManagementBackfillSearchAcceptedResponse}
  */
 // @ts-ignore
@@ -1015,6 +1567,39 @@ export function createManagementBackfillSearchRequestFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoManagementBackfillSearchRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ManagementRecipesExportAcceptedResponse}
+ */
+// @ts-ignore
+export function createManagementRecipesExportAcceptedResponseFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoManagementRecipesExportAcceptedResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ManagementRecipesExportRequest}
+ */
+// @ts-ignore
+export function createManagementRecipesExportRequestFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoManagementRecipesExportRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ManagementRecipesImportRequest}
+ */
+// @ts-ignore
+export function createManagementRecipesImportRequestFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoManagementRecipesImportRequest;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1070,6 +1655,39 @@ export function createMealPlanFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoMealPlan;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {MoveHostingDateDto}
+ */
+// @ts-ignore
+export function createMoveHostingDateDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoMoveHostingDateDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {MoveHostingDateResultDto}
+ */
+// @ts-ignore
+export function createMoveHostingDateResultDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoMoveHostingDateResultDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {MoveHostingDisplacedDto}
+ */
+// @ts-ignore
+export function createMoveHostingDisplacedDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoMoveHostingDisplacedDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1147,6 +1765,17 @@ export function createPaginationDtoFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoPaginationDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PatchHostingOccasionDto}
+ */
+// @ts-ignore
+export function createPatchHostingOccasionDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoPatchHostingOccasionDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1913,6 +2542,8 @@ export function createSupperPlanDtoFromDiscriminatorValue(
       switch (mappingValue) {
         case 'empty':
           return deserializeIntoEmptyPlan;
+        case 'hosting':
+          return deserializeIntoHostingPlanDto;
         case 'meal':
           return deserializeIntoMealPlan;
         case 'mystery':
@@ -2022,6 +2653,17 @@ export function createUpdateGroceryExtraRequestFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoUpdateGroceryExtraRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {UpdateHostingDietaryRestrictionsDto}
+ */
+// @ts-ignore
+export function createUpdateHostingDietaryRestrictionsDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoUpdateHostingDietaryRestrictionsDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2259,6 +2901,45 @@ export interface DescribeRecipeDto extends AdditionalDataHolder, Parsable {
 }
 /**
  * The deserialization information for the current model
+ * @param AddHostingCandidateDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAddHostingCandidateDto(
+  addHostingCandidateDto: Partial<AddHostingCandidateDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    mutationId: (n) => {
+      addHostingCandidateDto.mutationId = n.getGuidValue();
+    },
+    recipeId: (n) => {
+      addHostingCandidateDto.recipeId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param AddHostingParticipantDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAddHostingParticipantDto(
+  addHostingParticipantDto: Partial<AddHostingParticipantDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dietaryRestrictions: (n) => {
+      addHostingParticipantDto.dietaryRestrictions = n.getStringValue();
+    },
+    mutationId: (n) => {
+      addHostingParticipantDto.mutationId = n.getGuidValue();
+    },
+    name: (n) => {
+      addHostingParticipantDto.name = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param AssignScheduleDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -2342,6 +3023,33 @@ export function deserializeIntoBulkImportTriggerResponseDto(
     },
     queuedCount: (n) => {
       bulkImportTriggerResponseDto.queuedCount = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CancelHostingOccasionDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCancelHostingOccasionDto(
+  cancelHostingOccasionDto: Partial<CancelHostingOccasionDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dishDisposition: (n) => {
+      cancelHostingOccasionDto.dishDisposition =
+        n.getEnumValue<CancelHostingOccasionDto_dishDisposition>(
+          CancelHostingOccasionDto_dishDispositionObject
+        );
+    },
+    expectedStatus: (n) => {
+      cancelHostingOccasionDto.expectedStatus =
+        n.getEnumValue<CancelHostingOccasionDto_expectedStatus>(
+          CancelHostingOccasionDto_expectedStatusObject
+        );
+    },
+    mutationId: (n) => {
+      cancelHostingOccasionDto.mutationId = n.getGuidValue();
     },
   };
 }
@@ -2601,6 +3309,73 @@ export function deserializeIntoCaptureUrlDto(
 }
 /**
  * The deserialization information for the current model
+ * @param CastHostingHouseholdVoteDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCastHostingHouseholdVoteDto(
+  castHostingHouseholdVoteDto: Partial<CastHostingHouseholdVoteDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    mutationId: (n) => {
+      castHostingHouseholdVoteDto.mutationId = n.getGuidValue();
+    },
+    participantId: (n) => {
+      castHostingHouseholdVoteDto.participantId = n.getGuidValue();
+    },
+    recipeId: (n) => {
+      castHostingHouseholdVoteDto.recipeId = n.getGuidValue();
+    },
+    vote: (n) => {
+      castHostingHouseholdVoteDto.vote = n.getEnumValue<CastHostingHouseholdVoteDto_vote>(
+        CastHostingHouseholdVoteDto_voteObject
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param ChangeHostingDishDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoChangeHostingDishDto(
+  changeHostingDishDto: Partial<ChangeHostingDishDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    mutationId: (n) => {
+      changeHostingDishDto.mutationId = n.getGuidValue();
+    },
+    recipeId: (n) => {
+      changeHostingDishDto.recipeId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param ChooseHostingWinnerDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoChooseHostingWinnerDto(
+  chooseHostingWinnerDto: Partial<ChooseHostingWinnerDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    expectedStatus: (n) => {
+      chooseHostingWinnerDto.expectedStatus = n.getEnumValue<ChooseHostingWinnerDto_expectedStatus>(
+        ChooseHostingWinnerDto_expectedStatusObject
+      );
+    },
+    mutationId: (n) => {
+      chooseHostingWinnerDto.mutationId = n.getGuidValue();
+    },
+    recipeId: (n) => {
+      chooseHostingWinnerDto.recipeId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param CreateGroceryExtraRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -2617,6 +3392,78 @@ export function deserializeIntoCreateGroceryExtraRequest(
     },
     weekStartDate: (n) => {
       createGroceryExtraRequest.weekStartDate = n.getDateOnlyValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CreateHostingGuestInputDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCreateHostingGuestInputDto(
+  createHostingGuestInputDto: Partial<CreateHostingGuestInputDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dietaryRestrictions: (n) => {
+      createHostingGuestInputDto.dietaryRestrictions = n.getStringValue();
+    },
+    name: (n) => {
+      createHostingGuestInputDto.name = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CreateHostingMemberDietaryInputDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCreateHostingMemberDietaryInputDto(
+  createHostingMemberDietaryInputDto: Partial<CreateHostingMemberDietaryInputDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dietaryRestrictions: (n) => {
+      createHostingMemberDietaryInputDto.dietaryRestrictions = n.getStringValue();
+    },
+    familyMemberId: (n) => {
+      createHostingMemberDietaryInputDto.familyMemberId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CreateHostingOccasionDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCreateHostingOccasionDto(
+  createHostingOccasionDto: Partial<CreateHostingOccasionDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    excludedFamilyMemberIds: (n) => {
+      createHostingOccasionDto.excludedFamilyMemberIds =
+        n.getCollectionOfPrimitiveValues<Guid>('string');
+    },
+    guests: (n) => {
+      createHostingOccasionDto.guests = n.getCollectionOfObjectValues<CreateHostingGuestInputDto>(
+        createCreateHostingGuestInputDtoFromDiscriminatorValue
+      );
+    },
+    memberDietaryRestrictions: (n) => {
+      createHostingOccasionDto.memberDietaryRestrictions =
+        n.getCollectionOfObjectValues<CreateHostingMemberDietaryInputDto>(
+          createCreateHostingMemberDietaryInputDtoFromDiscriminatorValue
+        );
+    },
+    mutationId: (n) => {
+      createHostingOccasionDto.mutationId = n.getGuidValue();
+    },
+    supperDate: (n) => {
+      createHostingOccasionDto.supperDate = n.getDateOnlyValue();
+    },
+    title: (n) => {
+      createHostingOccasionDto.title = n.getStringValue();
     },
   };
 }
@@ -3562,6 +4409,743 @@ export function deserializeIntoHealthCheckResponse_checks(
 }
 /**
  * The deserialization information for the current model
+ * @param HostingErrorDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingErrorDto(
+  hostingErrorDto: Partial<HostingErrorDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    code: (n) => {
+      hostingErrorDto.code = n.getStringValue();
+    },
+    currentStatus: (n) => {
+      hostingErrorDto.currentStatus = n.getStringValue();
+    },
+    message: (n) => {
+      hostingErrorDto.messageEscaped = n.getStringValue();
+    },
+    occasionId: (n) => {
+      hostingErrorDto.occasionId = n.getGuidValue();
+    },
+    occasionTitle: (n) => {
+      hostingErrorDto.occasionTitle = n.getStringValue();
+    },
+    status: (n) => {
+      hostingErrorDto.status = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestDietaryResultDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestDietaryResultDto(
+  hostingGuestDietaryResultDto: Partial<HostingGuestDietaryResultDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dietaryRestrictions: (n) => {
+      hostingGuestDietaryResultDto.dietaryRestrictions = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestDishDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestDishDto(
+  hostingGuestDishDto: Partial<HostingGuestDishDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    description: (n) => {
+      hostingGuestDishDto.description = n.getStringValue();
+    },
+    heroUrl: (n) => {
+      hostingGuestDishDto.heroUrl = n.getStringValue();
+    },
+    ingredientLines: (n) => {
+      hostingGuestDishDto.ingredientLines = n.getCollectionOfPrimitiveValues<string>('string');
+    },
+    myVote: (n) => {
+      hostingGuestDishDto.myVote = n.getEnumValue<HostingGuestDishDto_myVote>(
+        HostingGuestDishDto_myVoteObject
+      );
+    },
+    recipeId: (n) => {
+      hostingGuestDishDto.recipeId = n.getGuidValue();
+    },
+    title: (n) => {
+      hostingGuestDishDto.title = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestMeDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestMeDto(
+  hostingGuestMeDto: Partial<HostingGuestMeDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dietaryRestrictions: (n) => {
+      hostingGuestMeDto.dietaryRestrictions = n.getStringValue();
+    },
+    hasCompletedOnce: (n) => {
+      hostingGuestMeDto.hasCompletedOnce = n.getBooleanValue();
+    },
+    hasVoted: (n) => {
+      hostingGuestMeDto.hasVoted = n.getBooleanValue();
+    },
+    name: (n) => {
+      hostingGuestMeDto.name = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestMenuDishDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestMenuDishDto(
+  hostingGuestMenuDishDto: Partial<HostingGuestMenuDishDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    description: (n) => {
+      hostingGuestMenuDishDto.description = n.getStringValue();
+    },
+    heroUrl: (n) => {
+      hostingGuestMenuDishDto.heroUrl = n.getStringValue();
+    },
+    ingredientLines: (n) => {
+      hostingGuestMenuDishDto.ingredientLines = n.getCollectionOfPrimitiveValues<string>('string');
+    },
+    recipeId: (n) => {
+      hostingGuestMenuDishDto.recipeId = n.getGuidValue();
+    },
+    role: (n) => {
+      hostingGuestMenuDishDto.role = n.getEnumValue<HostingGuestMenuDishDto_role>(
+        HostingGuestMenuDishDto_roleObject
+      );
+    },
+    title: (n) => {
+      hostingGuestMenuDishDto.title = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestMenuDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestMenuDto(
+  hostingGuestMenuDto: Partial<HostingGuestMenuDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    description: (n) => {
+      hostingGuestMenuDto.description = n.getStringValue();
+    },
+    dishes: (n) => {
+      hostingGuestMenuDto.dishes = n.getCollectionOfObjectValues<HostingGuestMenuDishDto>(
+        createHostingGuestMenuDishDtoFromDiscriminatorValue
+      );
+    },
+    heroUrl: (n) => {
+      hostingGuestMenuDto.heroUrl = n.getStringValue();
+    },
+    ingredientLines: (n) => {
+      hostingGuestMenuDto.ingredientLines = n.getCollectionOfPrimitiveValues<string>('string');
+    },
+    recipeId: (n) => {
+      hostingGuestMenuDto.recipeId = n.getGuidValue();
+    },
+    title: (n) => {
+      hostingGuestMenuDto.title = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestOccasionSummaryDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestOccasionSummaryDto(
+  hostingGuestOccasionSummaryDto: Partial<HostingGuestOccasionSummaryDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dateChanged: (n) => {
+      hostingGuestOccasionSummaryDto.dateChanged = n.getBooleanValue();
+    },
+    supperDate: (n) => {
+      hostingGuestOccasionSummaryDto.supperDate = n.getDateOnlyValue();
+    },
+    title: (n) => {
+      hostingGuestOccasionSummaryDto.title = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestOtherGuestDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestOtherGuestDto(
+  hostingGuestOtherGuestDto: Partial<HostingGuestOtherGuestDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    name: (n) => {
+      hostingGuestOtherGuestDto.name = n.getStringValue();
+    },
+    participantId: (n) => {
+      hostingGuestOtherGuestDto.participantId = n.getGuidValue();
+    },
+    voted: (n) => {
+      hostingGuestOtherGuestDto.voted = n.getBooleanValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestViewDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestViewDto(
+  hostingGuestViewDto: Partial<HostingGuestViewDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dishes: (n) => {
+      hostingGuestViewDto.dishes = n.getCollectionOfObjectValues<HostingGuestDishDto>(
+        createHostingGuestDishDtoFromDiscriminatorValue
+      );
+    },
+    expiredReason: (n) => {
+      hostingGuestViewDto.expiredReason = n.getEnumValue<HostingGuestViewDto_expiredReason>(
+        HostingGuestViewDto_expiredReasonObject
+      );
+    },
+    me: (n) => {
+      hostingGuestViewDto.me = n.getObjectValue<HostingGuestMeDto>(
+        createHostingGuestMeDtoFromDiscriminatorValue
+      );
+    },
+    menu: (n) => {
+      hostingGuestViewDto.menu = n.getObjectValue<HostingGuestMenuDto>(
+        createHostingGuestMenuDtoFromDiscriminatorValue
+      );
+    },
+    newDishIds: (n) => {
+      hostingGuestViewDto.newDishIds = n.getCollectionOfPrimitiveValues<Guid>('string');
+    },
+    occasion: (n) => {
+      hostingGuestViewDto.occasion = n.getObjectValue<HostingGuestOccasionSummaryDto>(
+        createHostingGuestOccasionSummaryDtoFromDiscriminatorValue
+      );
+    },
+    otherGuests: (n) => {
+      hostingGuestViewDto.otherGuests = n.getCollectionOfObjectValues<HostingGuestOtherGuestDto>(
+        createHostingGuestOtherGuestDtoFromDiscriminatorValue
+      );
+    },
+    state: (n) => {
+      hostingGuestViewDto.state = n.getEnumValue<HostingGuestViewDto_state>(
+        HostingGuestViewDto_stateObject
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestVoteDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestVoteDto(
+  hostingGuestVoteDto: Partial<HostingGuestVoteDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    mutationId: (n) => {
+      hostingGuestVoteDto.mutationId = n.getGuidValue();
+    },
+    vote: (n) => {
+      hostingGuestVoteDto.vote = n.getEnumValue<HostingGuestVoteDto_vote>(
+        HostingGuestVoteDto_voteObject
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingGuestVoteResultDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingGuestVoteResultDto(
+  hostingGuestVoteResultDto: Partial<HostingGuestVoteResultDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    hasCompletedOnce: (n) => {
+      hostingGuestVoteResultDto.hasCompletedOnce = n.getBooleanValue();
+    },
+    recipeId: (n) => {
+      hostingGuestVoteResultDto.recipeId = n.getGuidValue();
+    },
+    vote: (n) => {
+      hostingGuestVoteResultDto.vote = n.getEnumValue<HostingGuestVoteResultDto_vote>(
+        HostingGuestVoteResultDto_voteObject
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingHandoffGrantDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingHandoffGrantDto(
+  hostingHandoffGrantDto: Partial<HostingHandoffGrantDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    expiresAtUtc: (n) => {
+      hostingHandoffGrantDto.expiresAtUtc = n.getDateValue();
+    },
+    grant: (n) => {
+      hostingHandoffGrantDto.grant = n.getStringValue();
+    },
+    hasDietaryRestrictions: (n) => {
+      hostingHandoffGrantDto.hasDietaryRestrictions = n.getBooleanValue();
+    },
+    targetName: (n) => {
+      hostingHandoffGrantDto.targetName = n.getStringValue();
+    },
+    targetParticipantId: (n) => {
+      hostingHandoffGrantDto.targetParticipantId = n.getGuidValue();
+    },
+    unvotedRecipeIds: (n) => {
+      hostingHandoffGrantDto.unvotedRecipeIds = n.getCollectionOfPrimitiveValues<Guid>('string');
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingHandoffRequestDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingHandoffRequestDto(
+  hostingHandoffRequestDto: Partial<HostingHandoffRequestDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    mutationId: (n) => {
+      hostingHandoffRequestDto.mutationId = n.getGuidValue();
+    },
+    participantId: (n) => {
+      hostingHandoffRequestDto.participantId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingOverviewDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingOverviewDto(
+  hostingOverviewDto: Partial<HostingOverviewDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    canShare: (n) => {
+      hostingOverviewDto.canShare = n.getBooleanValue();
+    },
+    chosenRecipeId: (n) => {
+      hostingOverviewDto.chosenRecipeId = n.getGuidValue();
+    },
+    headcount: (n) => {
+      hostingOverviewDto.headcount = n.getNumberValue();
+    },
+    id: (n) => {
+      hostingOverviewDto.id = n.getGuidValue();
+    },
+    myVotes: (n) => {
+      hostingOverviewDto.myVotes = n.getObjectValue<HostingOverviewDto_myVotes>(
+        createHostingOverviewDto_myVotesFromDiscriminatorValue
+      );
+    },
+    participants: (n) => {
+      hostingOverviewDto.participants = n.getCollectionOfObjectValues<HostingParticipantDto>(
+        createHostingParticipantDtoFromDiscriminatorValue
+      );
+    },
+    portions: (n) => {
+      hostingOverviewDto.portions = n.getNumberValue();
+    },
+    shortlist: (n) => {
+      hostingOverviewDto.shortlist = n.getCollectionOfObjectValues<HostingShortlistItemDto>(
+        createHostingShortlistItemDtoFromDiscriminatorValue
+      );
+    },
+    status: (n) => {
+      hostingOverviewDto.status = n.getEnumValue<HostingOverviewDto_status>(
+        HostingOverviewDto_statusObject
+      );
+    },
+    supperDate: (n) => {
+      hostingOverviewDto.supperDate = n.getDateOnlyValue();
+    },
+    tally: (n) => {
+      hostingOverviewDto.tally = n.getCollectionOfObjectValues<HostingTallyItemDto>(
+        createHostingTallyItemDtoFromDiscriminatorValue
+      );
+    },
+    title: (n) => {
+      hostingOverviewDto.title = n.getStringValue();
+    },
+    version: (n) => {
+      hostingOverviewDto.version = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingOverviewDto_myVotes The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingOverviewDto_myVotes(
+  hostingOverviewDto_myVotes: Partial<HostingOverviewDto_myVotes> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {};
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingParticipantDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingParticipantDto(
+  hostingParticipantDto: Partial<HostingParticipantDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    addedByName: (n) => {
+      hostingParticipantDto.addedByName = n.getStringValue();
+    },
+    dietaryRestrictions: (n) => {
+      hostingParticipantDto.dietaryRestrictions = n.getStringValue();
+    },
+    dietaryRestrictionsFrom: (n) => {
+      hostingParticipantDto.dietaryRestrictionsFrom = n.getStringValue();
+    },
+    displayName: (n) => {
+      hostingParticipantDto.displayName = n.getStringValue();
+    },
+    familyMemberId: (n) => {
+      hostingParticipantDto.familyMemberId = n.getGuidValue();
+    },
+    id: (n) => {
+      hostingParticipantDto.id = n.getGuidValue();
+    },
+    included: (n) => {
+      hostingParticipantDto.included = n.getBooleanValue();
+    },
+    kind: (n) => {
+      hostingParticipantDto.kind = n.getEnumValue<HostingParticipantDto_kind>(
+        HostingParticipantDto_kindObject
+      );
+    },
+    status: (n) => {
+      hostingParticipantDto.status = n.getEnumValue<HostingParticipantDto_status>(
+        HostingParticipantDto_statusObject
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingParticipantLinkDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingParticipantLinkDto(
+  hostingParticipantLinkDto: Partial<HostingParticipantLinkDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    participantId: (n) => {
+      hostingParticipantLinkDto.participantId = n.getGuidValue();
+    },
+    path: (n) => {
+      hostingParticipantLinkDto.path = n.getStringValue();
+    },
+    token: (n) => {
+      hostingParticipantLinkDto.token = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingParticipantVotesDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingParticipantVotesDto(
+  hostingParticipantVotesDto: Partial<HostingParticipantVotesDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    displayName: (n) => {
+      hostingParticipantVotesDto.displayName = n.getStringValue();
+    },
+    participantId: (n) => {
+      hostingParticipantVotesDto.participantId = n.getGuidValue();
+    },
+    votes: (n) => {
+      hostingParticipantVotesDto.votes = n.getObjectValue<HostingParticipantVotesDto_votes>(
+        createHostingParticipantVotesDto_votesFromDiscriminatorValue
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingParticipantVotesDto_votes The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingParticipantVotesDto_votes(
+  hostingParticipantVotesDto_votes: Partial<HostingParticipantVotesDto_votes> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {};
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingPastGuestItemDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingPastGuestItemDto(
+  hostingPastGuestItemDto: Partial<HostingPastGuestItemDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dietaryRestrictions: (n) => {
+      hostingPastGuestItemDto.dietaryRestrictions = n.getStringValue();
+    },
+    name: (n) => {
+      hostingPastGuestItemDto.name = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingPastGuestsDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingPastGuestsDto(
+  hostingPastGuestsDto: Partial<HostingPastGuestsDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    occasions: (n) => {
+      hostingPastGuestsDto.occasions = n.getCollectionOfObjectValues<HostingPastOccasionDto>(
+        createHostingPastOccasionDtoFromDiscriminatorValue
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingPastOccasionDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingPastOccasionDto(
+  hostingPastOccasionDto: Partial<HostingPastOccasionDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    guestCount: (n) => {
+      hostingPastOccasionDto.guestCount = n.getNumberValue();
+    },
+    guests: (n) => {
+      hostingPastOccasionDto.guests = n.getCollectionOfObjectValues<HostingPastGuestItemDto>(
+        createHostingPastGuestItemDtoFromDiscriminatorValue
+      );
+    },
+    occasionId: (n) => {
+      hostingPastOccasionDto.occasionId = n.getGuidValue();
+    },
+    supperDate: (n) => {
+      hostingPastOccasionDto.supperDate = n.getDateOnlyValue();
+    },
+    title: (n) => {
+      hostingPastOccasionDto.title = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingPlanDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingPlanDto(
+  hostingPlanDto: Partial<HostingPlanDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    ...deserializeIntoSupperPlanDto(hostingPlanDto),
+    canShare: (n) => {
+      hostingPlanDto.canShare = n.getBooleanValue();
+    },
+    dishes: (n) => {
+      hostingPlanDto.dishes = n.getCollectionOfObjectValues<SupperDishDto>(
+        createSupperDishDtoFromDiscriminatorValue
+      );
+    },
+    headcount: (n) => {
+      hostingPlanDto.headcount = n.getNumberValue();
+    },
+    occasionId: (n) => {
+      hostingPlanDto.occasionId = n.getGuidValue();
+    },
+    status: (n) => {
+      hostingPlanDto.status = n.getEnumValue<HostingPlanDto_status>(HostingPlanDto_statusObject);
+    },
+    title: (n) => {
+      hostingPlanDto.title = n.getStringValue();
+    },
+    votedCount: (n) => {
+      hostingPlanDto.votedCount = n.getNumberValue();
+    },
+    voterCount: (n) => {
+      hostingPlanDto.voterCount = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingPlusOneRequestDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingPlusOneRequestDto(
+  hostingPlusOneRequestDto: Partial<HostingPlusOneRequestDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dietaryRestrictions: (n) => {
+      hostingPlusOneRequestDto.dietaryRestrictions = n.getStringValue();
+    },
+    mutationId: (n) => {
+      hostingPlusOneRequestDto.mutationId = n.getGuidValue();
+    },
+    name: (n) => {
+      hostingPlusOneRequestDto.name = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingSetupDefaultMemberDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingSetupDefaultMemberDto(
+  hostingSetupDefaultMemberDto: Partial<HostingSetupDefaultMemberDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dietaryRestrictions: (n) => {
+      hostingSetupDefaultMemberDto.dietaryRestrictions = n.getStringValue();
+    },
+    dietaryRestrictionsFrom: (n) => {
+      hostingSetupDefaultMemberDto.dietaryRestrictionsFrom = n.getStringValue();
+    },
+    displayName: (n) => {
+      hostingSetupDefaultMemberDto.displayName = n.getStringValue();
+    },
+    familyMemberId: (n) => {
+      hostingSetupDefaultMemberDto.familyMemberId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingSetupDefaultsDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingSetupDefaultsDto(
+  hostingSetupDefaultsDto: Partial<HostingSetupDefaultsDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    members: (n) => {
+      hostingSetupDefaultsDto.members = n.getCollectionOfObjectValues<HostingSetupDefaultMemberDto>(
+        createHostingSetupDefaultMemberDtoFromDiscriminatorValue
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingShortlistItemDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingShortlistItemDto(
+  hostingShortlistItemDto: Partial<HostingShortlistItemDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    description: (n) => {
+      hostingShortlistItemDto.description = n.getStringValue();
+    },
+    heroUrl: (n) => {
+      hostingShortlistItemDto.heroUrl = n.getStringValue();
+    },
+    ingredientLines: (n) => {
+      hostingShortlistItemDto.ingredientLines = n.getCollectionOfPrimitiveValues<string>('string');
+    },
+    recipeId: (n) => {
+      hostingShortlistItemDto.recipeId = n.getGuidValue();
+    },
+    title: (n) => {
+      hostingShortlistItemDto.title = n.getStringValue();
+    },
+    voteCount: (n) => {
+      hostingShortlistItemDto.voteCount = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param HostingTallyItemDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHostingTallyItemDto(
+  hostingTallyItemDto: Partial<HostingTallyItemDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    likes: (n) => {
+      hostingTallyItemDto.likes = n.getNumberValue();
+    },
+    passes: (n) => {
+      hostingTallyItemDto.passes = n.getNumberValue();
+    },
+    recipeId: (n) => {
+      hostingTallyItemDto.recipeId = n.getGuidValue();
+    },
+    title: (n) => {
+      hostingTallyItemDto.title = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param HowToSectionDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -3984,6 +5568,21 @@ export function deserializeIntoInstructionProjection_sections_steps(
 }
 /**
  * The deserialization information for the current model
+ * @param IssueHostingLinkDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoIssueHostingLinkDto(
+  issueHostingLinkDto: Partial<IssueHostingLinkDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    mutationId: (n) => {
+      issueHostingLinkDto.mutationId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param ManagementBackfillSearchAcceptedResponse The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -4010,6 +5609,76 @@ export function deserializeIntoManagementBackfillSearchRequest(
   return {
     force: (n) => {
       managementBackfillSearchRequest.force = n.getBooleanValue() ?? false;
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param ManagementRecipesExportAcceptedResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoManagementRecipesExportAcceptedResponse(
+  managementRecipesExportAcceptedResponse:
+    Partial<ManagementRecipesExportAcceptedResponse> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    exportId: (n) => {
+      managementRecipesExportAcceptedResponse.exportId = n.getStringValue();
+    },
+    message: (n) => {
+      managementRecipesExportAcceptedResponse.message = n.getStringValue();
+    },
+    taskId: (n) => {
+      managementRecipesExportAcceptedResponse.taskId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param ManagementRecipesExportRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoManagementRecipesExportRequest(
+  managementRecipesExportRequest: Partial<ManagementRecipesExportRequest> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    exportId: (n) => {
+      managementRecipesExportRequest.exportId = n.getStringValue();
+    },
+    includeEmbeddings: (n) => {
+      managementRecipesExportRequest.includeEmbeddings = n.getBooleanValue() ?? true;
+    },
+    includeNotes: (n) => {
+      managementRecipesExportRequest.includeNotes = n.getBooleanValue() ?? false;
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param ManagementRecipesImportRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoManagementRecipesImportRequest(
+  managementRecipesImportRequest: Partial<ManagementRecipesImportRequest> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    attributedMemberId: (n) => {
+      managementRecipesImportRequest.attributedMemberId = n.getGuidValue();
+    },
+    conflictPolicy: (n) => {
+      managementRecipesImportRequest.conflictPolicy =
+        n.getEnumValue<ManagementRecipesImportRequest_conflictPolicy>(
+          ManagementRecipesImportRequest_conflictPolicyObject
+        ) ?? ManagementRecipesImportRequest_conflictPolicyObject.Skip;
+    },
+    exportId: (n) => {
+      managementRecipesImportRequest.exportId = n.getStringValue();
+    },
+    recomputeEmbeddings: (n) => {
+      managementRecipesImportRequest.recomputeEmbeddings = n.getBooleanValue() ?? false;
     },
   };
 }
@@ -4158,6 +5827,80 @@ export function deserializeIntoMealPlan(
       mealPlan.dishes = n.getCollectionOfObjectValues<SupperDishDto>(
         createSupperDishDtoFromDiscriminatorValue
       );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param MoveHostingDateDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoMoveHostingDateDto(
+  moveHostingDateDto: Partial<MoveHostingDateDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    cookedDisposition: (n) => {
+      moveHostingDateDto.cookedDisposition = n.getEnumValue<MoveHostingDateDto_cookedDisposition>(
+        MoveHostingDateDto_cookedDispositionObject
+      );
+    },
+    date: (n) => {
+      moveHostingDateDto.date = n.getDateOnlyValue();
+    },
+    displaced: (n) => {
+      moveHostingDateDto.displaced = n.getObjectValue<MoveHostingDisplacedDto>(
+        createMoveHostingDisplacedDtoFromDiscriminatorValue
+      );
+    },
+    mutationId: (n) => {
+      moveHostingDateDto.mutationId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param MoveHostingDateResultDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoMoveHostingDateResultDto(
+  moveHostingDateResultDto: Partial<MoveHostingDateResultDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    displacedDestinationDate: (n) => {
+      moveHostingDateResultDto.displacedDestinationDate = n.getDateOnlyValue();
+    },
+    overview: (n) => {
+      moveHostingDateResultDto.overview = n.getObjectValue<HostingOverviewDto>(
+        createHostingOverviewDtoFromDiscriminatorValue
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param MoveHostingDisplacedDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoMoveHostingDisplacedDto(
+  moveHostingDisplacedDto: Partial<MoveHostingDisplacedDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    action: (n) => {
+      moveHostingDisplacedDto.action = n.getEnumValue<MoveHostingDisplacedDto_action>(
+        MoveHostingDisplacedDto_actionObject
+      );
+    },
+    cookedDisposition: (n) => {
+      moveHostingDisplacedDto.cookedDisposition =
+        n.getEnumValue<MoveHostingDisplacedDto_cookedDisposition>(
+          MoveHostingDisplacedDto_cookedDispositionObject
+        );
+    },
+    expectedPlanToken: (n) => {
+      moveHostingDisplacedDto.expectedPlanToken = n.getStringValue();
     },
   };
 }
@@ -4332,6 +6075,30 @@ export function deserializeIntoPaginationDto(
     },
     total: (n) => {
       paginationDto.total = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param PatchHostingOccasionDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPatchHostingOccasionDto(
+  patchHostingOccasionDto: Partial<PatchHostingOccasionDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    included: (n) => {
+      patchHostingOccasionDto.included = n.getBooleanValue();
+    },
+    mutationId: (n) => {
+      patchHostingOccasionDto.mutationId = n.getGuidValue();
+    },
+    title: (n) => {
+      patchHostingOccasionDto.title = n.getStringValue();
+    },
+    toggleFamilyMemberId: (n) => {
+      patchHostingOccasionDto.toggleFamilyMemberId = n.getGuidValue();
     },
   };
 }
@@ -6381,6 +8148,24 @@ export function deserializeIntoUpdateGroceryExtraRequest(
 }
 /**
  * The deserialization information for the current model
+ * @param UpdateHostingDietaryRestrictionsDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoUpdateHostingDietaryRestrictionsDto(
+  updateHostingDietaryRestrictionsDto: Partial<UpdateHostingDietaryRestrictionsDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    dietaryRestrictions: (n) => {
+      updateHostingDietaryRestrictionsDto.dietaryRestrictions = n.getStringValue();
+    },
+    mutationId: (n) => {
+      updateHostingDietaryRestrictionsDto.mutationId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param UpdateRecipeDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -7327,6 +9112,552 @@ export interface HealthCheckResponse extends AdditionalDataHolder, Parsable {
   timestamp?: Date | null;
 }
 export interface HealthCheckResponse_checks extends AdditionalDataHolder, Parsable {}
+export interface HostingErrorDto extends AdditionalDataHolder, ApiError, Parsable {
+  /**
+   * The code property
+   */
+  code?: string | null;
+  /**
+   * The currentStatus property
+   */
+  currentStatus?: string | null;
+  /**
+   * The message property
+   */
+  messageEscaped?: string | null;
+  /**
+   * The occasionId property
+   */
+  occasionId?: Guid | null;
+  /**
+   * The occasionTitle property
+   */
+  occasionTitle?: string | null;
+  /**
+   * The status property
+   */
+  status?: number | null;
+}
+export interface HostingGuestDietaryResultDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+}
+export interface HostingGuestDishDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The description property
+   */
+  description?: string | null;
+  /**
+   * The heroUrl property
+   */
+  heroUrl?: string | null;
+  /**
+   * The ingredientLines property
+   */
+  ingredientLines?: string[] | null;
+  /**
+   * The myVote property
+   */
+  myVote?: HostingGuestDishDto_myVote | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+}
+export type HostingGuestDishDto_myVote =
+  (typeof HostingGuestDishDto_myVoteObject)[keyof typeof HostingGuestDishDto_myVoteObject];
+export interface HostingGuestMeDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+  /**
+   * The hasCompletedOnce property
+   */
+  hasCompletedOnce?: boolean | null;
+  /**
+   * The hasVoted property
+   */
+  hasVoted?: boolean | null;
+  /**
+   * The name property
+   */
+  name?: string | null;
+}
+export interface HostingGuestMenuDishDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The description property
+   */
+  description?: string | null;
+  /**
+   * The heroUrl property
+   */
+  heroUrl?: string | null;
+  /**
+   * The ingredientLines property
+   */
+  ingredientLines?: string[] | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The role property
+   */
+  role?: HostingGuestMenuDishDto_role | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+}
+export type HostingGuestMenuDishDto_role =
+  (typeof HostingGuestMenuDishDto_roleObject)[keyof typeof HostingGuestMenuDishDto_roleObject];
+export interface HostingGuestMenuDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The description property
+   */
+  description?: string | null;
+  /**
+   * The dishes property
+   */
+  dishes?: HostingGuestMenuDishDto[] | null;
+  /**
+   * The heroUrl property
+   */
+  heroUrl?: string | null;
+  /**
+   * The ingredientLines property
+   */
+  ingredientLines?: string[] | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+}
+export interface HostingGuestOccasionSummaryDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dateChanged property
+   */
+  dateChanged?: boolean | null;
+  /**
+   * The supperDate property
+   */
+  supperDate?: DateOnly | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+}
+export interface HostingGuestOtherGuestDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The name property
+   */
+  name?: string | null;
+  /**
+   * The participantId property
+   */
+  participantId?: Guid | null;
+  /**
+   * The voted property
+   */
+  voted?: boolean | null;
+}
+export interface HostingGuestViewDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dishes property
+   */
+  dishes?: HostingGuestDishDto[] | null;
+  /**
+   * The expiredReason property
+   */
+  expiredReason?: HostingGuestViewDto_expiredReason | null;
+  /**
+   * The me property
+   */
+  me?: HostingGuestMeDto | null;
+  /**
+   * The menu property
+   */
+  menu?: HostingGuestMenuDto | null;
+  /**
+   * The newDishIds property
+   */
+  newDishIds?: Guid[] | null;
+  /**
+   * The occasion property
+   */
+  occasion?: HostingGuestOccasionSummaryDto | null;
+  /**
+   * The otherGuests property
+   */
+  otherGuests?: HostingGuestOtherGuestDto[] | null;
+  /**
+   * The state property
+   */
+  state?: HostingGuestViewDto_state | null;
+}
+export type HostingGuestViewDto_expiredReason =
+  (typeof HostingGuestViewDto_expiredReasonObject)[keyof typeof HostingGuestViewDto_expiredReasonObject];
+export type HostingGuestViewDto_state =
+  (typeof HostingGuestViewDto_stateObject)[keyof typeof HostingGuestViewDto_stateObject];
+export interface HostingGuestVoteDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The vote property
+   */
+  vote?: HostingGuestVoteDto_vote | null;
+}
+export type HostingGuestVoteDto_vote =
+  (typeof HostingGuestVoteDto_voteObject)[keyof typeof HostingGuestVoteDto_voteObject];
+export interface HostingGuestVoteResultDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The hasCompletedOnce property
+   */
+  hasCompletedOnce?: boolean | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The vote property
+   */
+  vote?: HostingGuestVoteResultDto_vote | null;
+}
+export type HostingGuestVoteResultDto_vote =
+  (typeof HostingGuestVoteResultDto_voteObject)[keyof typeof HostingGuestVoteResultDto_voteObject];
+export interface HostingHandoffGrantDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The expiresAtUtc property
+   */
+  expiresAtUtc?: Date | null;
+  /**
+   * The grant property
+   */
+  grant?: string | null;
+  /**
+   * The hasDietaryRestrictions property
+   */
+  hasDietaryRestrictions?: boolean | null;
+  /**
+   * The targetName property
+   */
+  targetName?: string | null;
+  /**
+   * The targetParticipantId property
+   */
+  targetParticipantId?: Guid | null;
+  /**
+   * The unvotedRecipeIds property
+   */
+  unvotedRecipeIds?: Guid[] | null;
+}
+export interface HostingHandoffRequestDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The participantId property
+   */
+  participantId?: Guid | null;
+}
+export interface HostingOverviewDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The canShare property
+   */
+  canShare?: boolean | null;
+  /**
+   * The chosenRecipeId property
+   */
+  chosenRecipeId?: Guid | null;
+  /**
+   * The headcount property
+   */
+  headcount?: number | null;
+  /**
+   * The id property
+   */
+  id?: Guid | null;
+  /**
+   * The myVotes property
+   */
+  myVotes?: HostingOverviewDto_myVotes | null;
+  /**
+   * The participants property
+   */
+  participants?: HostingParticipantDto[] | null;
+  /**
+   * The portions property
+   */
+  portions?: number | null;
+  /**
+   * The shortlist property
+   */
+  shortlist?: HostingShortlistItemDto[] | null;
+  /**
+   * The status property
+   */
+  status?: HostingOverviewDto_status | null;
+  /**
+   * The supperDate property
+   */
+  supperDate?: DateOnly | null;
+  /**
+   * The tally property
+   */
+  tally?: HostingTallyItemDto[] | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+  /**
+   * The version property
+   */
+  version?: number | null;
+}
+export interface HostingOverviewDto_myVotes extends AdditionalDataHolder, Parsable {}
+export type HostingOverviewDto_status =
+  (typeof HostingOverviewDto_statusObject)[keyof typeof HostingOverviewDto_statusObject];
+export interface HostingParticipantDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The addedByName property
+   */
+  addedByName?: string | null;
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+  /**
+   * The dietaryRestrictionsFrom property
+   */
+  dietaryRestrictionsFrom?: string | null;
+  /**
+   * The displayName property
+   */
+  displayName?: string | null;
+  /**
+   * The familyMemberId property
+   */
+  familyMemberId?: Guid | null;
+  /**
+   * The id property
+   */
+  id?: Guid | null;
+  /**
+   * The included property
+   */
+  included?: boolean | null;
+  /**
+   * The kind property
+   */
+  kind?: HostingParticipantDto_kind | null;
+  /**
+   * The status property
+   */
+  status?: HostingParticipantDto_status | null;
+}
+export type HostingParticipantDto_kind =
+  (typeof HostingParticipantDto_kindObject)[keyof typeof HostingParticipantDto_kindObject];
+export type HostingParticipantDto_status =
+  (typeof HostingParticipantDto_statusObject)[keyof typeof HostingParticipantDto_statusObject];
+export interface HostingParticipantLinkDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The participantId property
+   */
+  participantId?: Guid | null;
+  /**
+   * The path property
+   */
+  path?: string | null;
+  /**
+   * The token property
+   */
+  token?: string | null;
+}
+export interface HostingParticipantVotesDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The displayName property
+   */
+  displayName?: string | null;
+  /**
+   * The participantId property
+   */
+  participantId?: Guid | null;
+  /**
+   * The votes property
+   */
+  votes?: HostingParticipantVotesDto_votes | null;
+}
+export interface HostingParticipantVotesDto_votes extends AdditionalDataHolder, Parsable {}
+export interface HostingPastGuestItemDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+  /**
+   * The name property
+   */
+  name?: string | null;
+}
+export interface HostingPastGuestsDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The occasions property
+   */
+  occasions?: HostingPastOccasionDto[] | null;
+}
+export interface HostingPastOccasionDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The guestCount property
+   */
+  guestCount?: number | null;
+  /**
+   * The guests property
+   */
+  guests?: HostingPastGuestItemDto[] | null;
+  /**
+   * The occasionId property
+   */
+  occasionId?: Guid | null;
+  /**
+   * The supperDate property
+   */
+  supperDate?: DateOnly | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+}
+export interface HostingPlanDto extends Parsable, SupperPlanDto {
+  /**
+   * The canShare property
+   */
+  canShare?: boolean | null;
+  /**
+   * The dishes property
+   */
+  dishes?: SupperDishDto[] | null;
+  /**
+   * The headcount property
+   */
+  headcount?: number | null;
+  /**
+   * The occasionId property
+   */
+  occasionId?: Guid | null;
+  /**
+   * The status property
+   */
+  status?: HostingPlanDto_status | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+  /**
+   * The votedCount property
+   */
+  votedCount?: number | null;
+  /**
+   * The voterCount property
+   */
+  voterCount?: number | null;
+}
+export type HostingPlanDto_status =
+  (typeof HostingPlanDto_statusObject)[keyof typeof HostingPlanDto_statusObject];
+export interface HostingPlusOneRequestDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The name property
+   */
+  name?: string | null;
+}
+export interface HostingSetupDefaultMemberDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+  /**
+   * The dietaryRestrictionsFrom property
+   */
+  dietaryRestrictionsFrom?: string | null;
+  /**
+   * The displayName property
+   */
+  displayName?: string | null;
+  /**
+   * The familyMemberId property
+   */
+  familyMemberId?: Guid | null;
+}
+export interface HostingSetupDefaultsDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The members property
+   */
+  members?: HostingSetupDefaultMemberDto[] | null;
+}
+export interface HostingShortlistItemDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The description property
+   */
+  description?: string | null;
+  /**
+   * The heroUrl property
+   */
+  heroUrl?: string | null;
+  /**
+   * The ingredientLines property
+   */
+  ingredientLines?: string[] | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+  /**
+   * The voteCount property
+   */
+  voteCount?: number | null;
+}
+export interface HostingTallyItemDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The likes property
+   */
+  likes?: number | null;
+  /**
+   * The passes property
+   */
+  passes?: number | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+}
 export interface HowToSectionDto extends AdditionalDataHolder, Parsable {
   /**
    * The itemListElement property
@@ -7682,6 +10013,12 @@ export interface InstructionProjection_sections_steps extends AdditionalDataHold
    */
   textRevision?: string | null;
 }
+export interface IssueHostingLinkDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+}
 export interface ManagementBackfillSearchAcceptedResponse extends AdditionalDataHolder, Parsable {
   /**
    * The message property
@@ -7694,6 +10031,54 @@ export interface ManagementBackfillSearchRequest extends AdditionalDataHolder, P
    */
   force?: boolean | null;
 }
+export interface ManagementRecipesExportAcceptedResponse extends AdditionalDataHolder, Parsable {
+  /**
+   * The exportId property
+   */
+  exportId?: string | null;
+  /**
+   * The message property
+   */
+  message?: string | null;
+  /**
+   * The taskId property
+   */
+  taskId?: Guid | null;
+}
+export interface ManagementRecipesExportRequest extends AdditionalDataHolder, Parsable {
+  /**
+   * The exportId property
+   */
+  exportId?: string | null;
+  /**
+   * The includeEmbeddings property
+   */
+  includeEmbeddings?: boolean | null;
+  /**
+   * The includeNotes property
+   */
+  includeNotes?: boolean | null;
+}
+export interface ManagementRecipesImportRequest extends AdditionalDataHolder, Parsable {
+  /**
+   * The attributedMemberId property
+   */
+  attributedMemberId?: Guid | null;
+  /**
+   * The conflictPolicy property
+   */
+  conflictPolicy?: ManagementRecipesImportRequest_conflictPolicy | null;
+  /**
+   * The exportId property
+   */
+  exportId?: string | null;
+  /**
+   * The recomputeEmbeddings property
+   */
+  recomputeEmbeddings?: boolean | null;
+}
+export type ManagementRecipesImportRequest_conflictPolicy =
+  (typeof ManagementRecipesImportRequest_conflictPolicyObject)[keyof typeof ManagementRecipesImportRequest_conflictPolicyObject];
 export interface ManagementSearchStatusResponse extends AdditionalDataHolder, Parsable {
   /**
    * The activeIndexingJobs property
@@ -7809,6 +10194,57 @@ export interface MealPlan extends Parsable, SupperPlanDto {
    */
   dishes?: SupperDishDto[] | null;
 }
+export interface MoveHostingDateDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The cookedDisposition property
+   */
+  cookedDisposition?: MoveHostingDateDto_cookedDisposition | null;
+  /**
+   * The date property
+   */
+  date?: DateOnly | null;
+  /**
+   * The displaced property
+   */
+  displaced?: MoveHostingDisplacedDto | null;
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+}
+export type MoveHostingDateDto_cookedDisposition =
+  (typeof MoveHostingDateDto_cookedDispositionObject)[keyof typeof MoveHostingDateDto_cookedDispositionObject];
+export interface MoveHostingDateResultDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The displacedDestinationDate property
+   */
+  displacedDestinationDate?: DateOnly | null;
+  /**
+   * The overview property
+   */
+  overview?: HostingOverviewDto | null;
+}
+export interface MoveHostingDisplacedDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The action property
+   */
+  action?: MoveHostingDisplacedDto_action | null;
+  /**
+   * The cookedDisposition property
+   */
+  cookedDisposition?: MoveHostingDisplacedDto_cookedDisposition | null;
+  /**
+   * The expectedPlanToken property
+   */
+  expectedPlanToken?: string | null;
+}
+export type MoveHostingDisplacedDto_action =
+  (typeof MoveHostingDisplacedDto_actionObject)[keyof typeof MoveHostingDisplacedDto_actionObject];
+export type MoveHostingDisplacedDto_cookedDisposition =
+  (typeof MoveHostingDisplacedDto_cookedDispositionObject)[keyof typeof MoveHostingDisplacedDto_cookedDispositionObject];
+/**
+ * Movement payload for swap, tomorrow (skips anchored non-cooking, Mystery, and hosting dates), or defer (refuses hosting sources and skips hosting dates).
+ */
 export interface MoveScheduleDto extends AdditionalDataHolder, Parsable {
   /**
    * Defer only. Controls how a Cooked source meal moves (reset default clears Cooked status and preparation receipt and recalculates LastCookedDate; preserve keeps Cooked status, preparation receipt, and LastCookedDate). Rejected with 400 on other intents or unrecognized values.
@@ -7858,7 +10294,7 @@ export type MoveScheduleDto_intent =
 export type MoveScheduleDto_sourceDisposition =
   (typeof MoveScheduleDto_sourceDispositionObject)[keyof typeof MoveScheduleDto_sourceDispositionObject];
 /**
- * Tomorrow and defer movement return moved=true and all date/refresh fields (defer also populates scheduledWeekOffset). Same-week swap returns message only.
+ * Tomorrow and defer movement return moved=true, sourceDate, destinationDate (the actual landing date after skipping any anchored dates), affectedWeekStartDates, refreshComplete (and scheduledWeekOffset for defer). Same-week swap returns message only.
  */
 export interface MoveScheduleResultDto extends AdditionalDataHolder, Parsable {
   /**
@@ -7937,6 +10373,24 @@ export interface PaginationDto extends AdditionalDataHolder, Parsable {
    * The total property
    */
   total?: number | null;
+}
+export interface PatchHostingOccasionDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The included property
+   */
+  included?: boolean | null;
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+  /**
+   * The title property
+   */
+  title?: string | null;
+  /**
+   * The toggleFamilyMemberId property
+   */
+  toggleFamilyMemberId?: Guid | null;
 }
 export interface PdfCaptureAccepted extends AdditionalDataHolder, Parsable {
   /**
@@ -9114,6 +11568,45 @@ export interface ScheduleRecipeDto extends AdditionalDataHolder, Parsable {
 }
 /**
  * Serializes information the current object
+ * @param AddHostingCandidateDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAddHostingCandidateDto(
+  writer: SerializationWriter,
+  addHostingCandidateDto: Partial<AddHostingCandidateDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!addHostingCandidateDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeGuidValue('mutationId', addHostingCandidateDto.mutationId);
+  writer.writeGuidValue('recipeId', addHostingCandidateDto.recipeId);
+  writer.writeAdditionalData(addHostingCandidateDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AddHostingParticipantDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAddHostingParticipantDto(
+  writer: SerializationWriter,
+  addHostingParticipantDto: Partial<AddHostingParticipantDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!addHostingParticipantDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('dietaryRestrictions', addHostingParticipantDto.dietaryRestrictions);
+  writer.writeGuidValue('mutationId', addHostingParticipantDto.mutationId);
+  writer.writeStringValue('name', addHostingParticipantDto.name);
+  writer.writeAdditionalData(addHostingParticipantDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param AssignScheduleDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -9199,6 +11692,32 @@ export function serializeBulkImportTriggerResponseDto(
   );
   writer.writeNumberValue('queuedCount', bulkImportTriggerResponseDto.queuedCount);
   writer.writeAdditionalData(bulkImportTriggerResponseDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CancelHostingOccasionDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCancelHostingOccasionDto(
+  writer: SerializationWriter,
+  cancelHostingOccasionDto: Partial<CancelHostingOccasionDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!cancelHostingOccasionDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<CancelHostingOccasionDto_dishDisposition>(
+    'dishDisposition',
+    cancelHostingOccasionDto.dishDisposition
+  );
+  writer.writeEnumValue<CancelHostingOccasionDto_expectedStatus>(
+    'expectedStatus',
+    cancelHostingOccasionDto.expectedStatus
+  );
+  writer.writeGuidValue('mutationId', cancelHostingOccasionDto.mutationId);
+  writer.writeAdditionalData(cancelHostingOccasionDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -9400,6 +11919,69 @@ export function serializeCaptureUrlDto(
 }
 /**
  * Serializes information the current object
+ * @param CastHostingHouseholdVoteDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCastHostingHouseholdVoteDto(
+  writer: SerializationWriter,
+  castHostingHouseholdVoteDto: Partial<CastHostingHouseholdVoteDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!castHostingHouseholdVoteDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeGuidValue('mutationId', castHostingHouseholdVoteDto.mutationId);
+  writer.writeGuidValue('participantId', castHostingHouseholdVoteDto.participantId);
+  writer.writeGuidValue('recipeId', castHostingHouseholdVoteDto.recipeId);
+  writer.writeEnumValue<CastHostingHouseholdVoteDto_vote>('vote', castHostingHouseholdVoteDto.vote);
+  writer.writeAdditionalData(castHostingHouseholdVoteDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param ChangeHostingDishDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeChangeHostingDishDto(
+  writer: SerializationWriter,
+  changeHostingDishDto: Partial<ChangeHostingDishDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!changeHostingDishDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeGuidValue('mutationId', changeHostingDishDto.mutationId);
+  writer.writeGuidValue('recipeId', changeHostingDishDto.recipeId);
+  writer.writeAdditionalData(changeHostingDishDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param ChooseHostingWinnerDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeChooseHostingWinnerDto(
+  writer: SerializationWriter,
+  chooseHostingWinnerDto: Partial<ChooseHostingWinnerDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!chooseHostingWinnerDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<ChooseHostingWinnerDto_expectedStatus>(
+    'expectedStatus',
+    chooseHostingWinnerDto.expectedStatus
+  );
+  writer.writeGuidValue('mutationId', chooseHostingWinnerDto.mutationId);
+  writer.writeGuidValue('recipeId', chooseHostingWinnerDto.recipeId);
+  writer.writeAdditionalData(chooseHostingWinnerDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param CreateGroceryExtraRequest The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -9416,6 +11998,82 @@ export function serializeCreateGroceryExtraRequest(
   writer.writeGuidValue('clientId', createGroceryExtraRequest.clientId);
   writer.writeStringValue('name', createGroceryExtraRequest.name);
   writer.writeDateOnlyValue('weekStartDate', createGroceryExtraRequest.weekStartDate);
+}
+/**
+ * Serializes information the current object
+ * @param CreateHostingGuestInputDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCreateHostingGuestInputDto(
+  writer: SerializationWriter,
+  createHostingGuestInputDto: Partial<CreateHostingGuestInputDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!createHostingGuestInputDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('dietaryRestrictions', createHostingGuestInputDto.dietaryRestrictions);
+  writer.writeStringValue('name', createHostingGuestInputDto.name);
+  writer.writeAdditionalData(createHostingGuestInputDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CreateHostingMemberDietaryInputDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCreateHostingMemberDietaryInputDto(
+  writer: SerializationWriter,
+  createHostingMemberDietaryInputDto:
+    Partial<CreateHostingMemberDietaryInputDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!createHostingMemberDietaryInputDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue(
+    'dietaryRestrictions',
+    createHostingMemberDietaryInputDto.dietaryRestrictions
+  );
+  writer.writeGuidValue('familyMemberId', createHostingMemberDietaryInputDto.familyMemberId);
+  writer.writeAdditionalData(createHostingMemberDietaryInputDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CreateHostingOccasionDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCreateHostingOccasionDto(
+  writer: SerializationWriter,
+  createHostingOccasionDto: Partial<CreateHostingOccasionDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!createHostingOccasionDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeCollectionOfPrimitiveValues<Guid>(
+    'excludedFamilyMemberIds',
+    createHostingOccasionDto.excludedFamilyMemberIds
+  );
+  writer.writeCollectionOfObjectValues<CreateHostingGuestInputDto>(
+    'guests',
+    createHostingOccasionDto.guests,
+    serializeCreateHostingGuestInputDto
+  );
+  writer.writeCollectionOfObjectValues<CreateHostingMemberDietaryInputDto>(
+    'memberDietaryRestrictions',
+    createHostingOccasionDto.memberDietaryRestrictions,
+    serializeCreateHostingMemberDietaryInputDto
+  );
+  writer.writeGuidValue('mutationId', createHostingOccasionDto.mutationId);
+  writer.writeDateOnlyValue('supperDate', createHostingOccasionDto.supperDate);
+  writer.writeStringValue('title', createHostingOccasionDto.title);
+  writer.writeAdditionalData(createHostingOccasionDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -10281,6 +12939,682 @@ export function serializeHealthCheckResponse_checks(
 }
 /**
  * Serializes information the current object
+ * @param HostingErrorDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingErrorDto(
+  writer: SerializationWriter,
+  hostingErrorDto: Partial<HostingErrorDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingErrorDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('code', hostingErrorDto.code);
+  writer.writeStringValue('currentStatus', hostingErrorDto.currentStatus);
+  writer.writeStringValue('message', hostingErrorDto.messageEscaped);
+  writer.writeGuidValue('occasionId', hostingErrorDto.occasionId);
+  writer.writeStringValue('occasionTitle', hostingErrorDto.occasionTitle);
+  writer.writeNumberValue('status', hostingErrorDto.status);
+  writer.writeAdditionalData(hostingErrorDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestDietaryResultDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestDietaryResultDto(
+  writer: SerializationWriter,
+  hostingGuestDietaryResultDto: Partial<HostingGuestDietaryResultDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestDietaryResultDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('dietaryRestrictions', hostingGuestDietaryResultDto.dietaryRestrictions);
+  writer.writeAdditionalData(hostingGuestDietaryResultDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestDishDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestDishDto(
+  writer: SerializationWriter,
+  hostingGuestDishDto: Partial<HostingGuestDishDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestDishDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('description', hostingGuestDishDto.description);
+  writer.writeStringValue('heroUrl', hostingGuestDishDto.heroUrl);
+  writer.writeCollectionOfPrimitiveValues<string>(
+    'ingredientLines',
+    hostingGuestDishDto.ingredientLines
+  );
+  writer.writeEnumValue<HostingGuestDishDto_myVote>('myVote', hostingGuestDishDto.myVote);
+  writer.writeGuidValue('recipeId', hostingGuestDishDto.recipeId);
+  writer.writeStringValue('title', hostingGuestDishDto.title);
+  writer.writeAdditionalData(hostingGuestDishDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestMeDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestMeDto(
+  writer: SerializationWriter,
+  hostingGuestMeDto: Partial<HostingGuestMeDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestMeDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('dietaryRestrictions', hostingGuestMeDto.dietaryRestrictions);
+  writer.writeBooleanValue('hasCompletedOnce', hostingGuestMeDto.hasCompletedOnce);
+  writer.writeBooleanValue('hasVoted', hostingGuestMeDto.hasVoted);
+  writer.writeStringValue('name', hostingGuestMeDto.name);
+  writer.writeAdditionalData(hostingGuestMeDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestMenuDishDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestMenuDishDto(
+  writer: SerializationWriter,
+  hostingGuestMenuDishDto: Partial<HostingGuestMenuDishDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestMenuDishDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('description', hostingGuestMenuDishDto.description);
+  writer.writeStringValue('heroUrl', hostingGuestMenuDishDto.heroUrl);
+  writer.writeCollectionOfPrimitiveValues<string>(
+    'ingredientLines',
+    hostingGuestMenuDishDto.ingredientLines
+  );
+  writer.writeGuidValue('recipeId', hostingGuestMenuDishDto.recipeId);
+  writer.writeEnumValue<HostingGuestMenuDishDto_role>('role', hostingGuestMenuDishDto.role);
+  writer.writeStringValue('title', hostingGuestMenuDishDto.title);
+  writer.writeAdditionalData(hostingGuestMenuDishDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestMenuDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestMenuDto(
+  writer: SerializationWriter,
+  hostingGuestMenuDto: Partial<HostingGuestMenuDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestMenuDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('description', hostingGuestMenuDto.description);
+  writer.writeCollectionOfObjectValues<HostingGuestMenuDishDto>(
+    'dishes',
+    hostingGuestMenuDto.dishes,
+    serializeHostingGuestMenuDishDto
+  );
+  writer.writeStringValue('heroUrl', hostingGuestMenuDto.heroUrl);
+  writer.writeCollectionOfPrimitiveValues<string>(
+    'ingredientLines',
+    hostingGuestMenuDto.ingredientLines
+  );
+  writer.writeGuidValue('recipeId', hostingGuestMenuDto.recipeId);
+  writer.writeStringValue('title', hostingGuestMenuDto.title);
+  writer.writeAdditionalData(hostingGuestMenuDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestOccasionSummaryDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestOccasionSummaryDto(
+  writer: SerializationWriter,
+  hostingGuestOccasionSummaryDto: Partial<HostingGuestOccasionSummaryDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestOccasionSummaryDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeBooleanValue('dateChanged', hostingGuestOccasionSummaryDto.dateChanged);
+  writer.writeDateOnlyValue('supperDate', hostingGuestOccasionSummaryDto.supperDate);
+  writer.writeStringValue('title', hostingGuestOccasionSummaryDto.title);
+  writer.writeAdditionalData(hostingGuestOccasionSummaryDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestOtherGuestDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestOtherGuestDto(
+  writer: SerializationWriter,
+  hostingGuestOtherGuestDto: Partial<HostingGuestOtherGuestDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestOtherGuestDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('name', hostingGuestOtherGuestDto.name);
+  writer.writeGuidValue('participantId', hostingGuestOtherGuestDto.participantId);
+  writer.writeBooleanValue('voted', hostingGuestOtherGuestDto.voted);
+  writer.writeAdditionalData(hostingGuestOtherGuestDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestViewDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestViewDto(
+  writer: SerializationWriter,
+  hostingGuestViewDto: Partial<HostingGuestViewDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestViewDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeCollectionOfObjectValues<HostingGuestDishDto>(
+    'dishes',
+    hostingGuestViewDto.dishes,
+    serializeHostingGuestDishDto
+  );
+  writer.writeEnumValue<HostingGuestViewDto_expiredReason>(
+    'expiredReason',
+    hostingGuestViewDto.expiredReason
+  );
+  writer.writeObjectValue<HostingGuestMeDto>(
+    'me',
+    hostingGuestViewDto.me,
+    serializeHostingGuestMeDto
+  );
+  writer.writeObjectValue<HostingGuestMenuDto>(
+    'menu',
+    hostingGuestViewDto.menu,
+    serializeHostingGuestMenuDto
+  );
+  writer.writeCollectionOfPrimitiveValues<Guid>('newDishIds', hostingGuestViewDto.newDishIds);
+  writer.writeObjectValue<HostingGuestOccasionSummaryDto>(
+    'occasion',
+    hostingGuestViewDto.occasion,
+    serializeHostingGuestOccasionSummaryDto
+  );
+  writer.writeCollectionOfObjectValues<HostingGuestOtherGuestDto>(
+    'otherGuests',
+    hostingGuestViewDto.otherGuests,
+    serializeHostingGuestOtherGuestDto
+  );
+  writer.writeEnumValue<HostingGuestViewDto_state>('state', hostingGuestViewDto.state);
+  writer.writeAdditionalData(hostingGuestViewDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestVoteDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestVoteDto(
+  writer: SerializationWriter,
+  hostingGuestVoteDto: Partial<HostingGuestVoteDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestVoteDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeGuidValue('mutationId', hostingGuestVoteDto.mutationId);
+  writer.writeEnumValue<HostingGuestVoteDto_vote>('vote', hostingGuestVoteDto.vote);
+  writer.writeAdditionalData(hostingGuestVoteDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingGuestVoteResultDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingGuestVoteResultDto(
+  writer: SerializationWriter,
+  hostingGuestVoteResultDto: Partial<HostingGuestVoteResultDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingGuestVoteResultDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeBooleanValue('hasCompletedOnce', hostingGuestVoteResultDto.hasCompletedOnce);
+  writer.writeGuidValue('recipeId', hostingGuestVoteResultDto.recipeId);
+  writer.writeEnumValue<HostingGuestVoteResultDto_vote>('vote', hostingGuestVoteResultDto.vote);
+  writer.writeAdditionalData(hostingGuestVoteResultDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingHandoffGrantDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingHandoffGrantDto(
+  writer: SerializationWriter,
+  hostingHandoffGrantDto: Partial<HostingHandoffGrantDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingHandoffGrantDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeDateValue('expiresAtUtc', hostingHandoffGrantDto.expiresAtUtc);
+  writer.writeStringValue('grant', hostingHandoffGrantDto.grant);
+  writer.writeBooleanValue('hasDietaryRestrictions', hostingHandoffGrantDto.hasDietaryRestrictions);
+  writer.writeStringValue('targetName', hostingHandoffGrantDto.targetName);
+  writer.writeGuidValue('targetParticipantId', hostingHandoffGrantDto.targetParticipantId);
+  writer.writeCollectionOfPrimitiveValues<Guid>(
+    'unvotedRecipeIds',
+    hostingHandoffGrantDto.unvotedRecipeIds
+  );
+  writer.writeAdditionalData(hostingHandoffGrantDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingHandoffRequestDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingHandoffRequestDto(
+  writer: SerializationWriter,
+  hostingHandoffRequestDto: Partial<HostingHandoffRequestDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingHandoffRequestDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeGuidValue('mutationId', hostingHandoffRequestDto.mutationId);
+  writer.writeGuidValue('participantId', hostingHandoffRequestDto.participantId);
+  writer.writeAdditionalData(hostingHandoffRequestDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingOverviewDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingOverviewDto(
+  writer: SerializationWriter,
+  hostingOverviewDto: Partial<HostingOverviewDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingOverviewDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeBooleanValue('canShare', hostingOverviewDto.canShare);
+  writer.writeGuidValue('chosenRecipeId', hostingOverviewDto.chosenRecipeId);
+  writer.writeNumberValue('headcount', hostingOverviewDto.headcount);
+  writer.writeGuidValue('id', hostingOverviewDto.id);
+  writer.writeObjectValue<HostingOverviewDto_myVotes>(
+    'myVotes',
+    hostingOverviewDto.myVotes,
+    serializeHostingOverviewDto_myVotes
+  );
+  writer.writeCollectionOfObjectValues<HostingParticipantDto>(
+    'participants',
+    hostingOverviewDto.participants,
+    serializeHostingParticipantDto
+  );
+  writer.writeNumberValue('portions', hostingOverviewDto.portions);
+  writer.writeCollectionOfObjectValues<HostingShortlistItemDto>(
+    'shortlist',
+    hostingOverviewDto.shortlist,
+    serializeHostingShortlistItemDto
+  );
+  writer.writeEnumValue<HostingOverviewDto_status>('status', hostingOverviewDto.status);
+  writer.writeDateOnlyValue('supperDate', hostingOverviewDto.supperDate);
+  writer.writeCollectionOfObjectValues<HostingTallyItemDto>(
+    'tally',
+    hostingOverviewDto.tally,
+    serializeHostingTallyItemDto
+  );
+  writer.writeStringValue('title', hostingOverviewDto.title);
+  writer.writeNumberValue('version', hostingOverviewDto.version);
+  writer.writeAdditionalData(hostingOverviewDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingOverviewDto_myVotes The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingOverviewDto_myVotes(
+  writer: SerializationWriter,
+  hostingOverviewDto_myVotes: Partial<HostingOverviewDto_myVotes> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingOverviewDto_myVotes || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeAdditionalData(hostingOverviewDto_myVotes.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingParticipantDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingParticipantDto(
+  writer: SerializationWriter,
+  hostingParticipantDto: Partial<HostingParticipantDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingParticipantDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('addedByName', hostingParticipantDto.addedByName);
+  writer.writeStringValue('dietaryRestrictions', hostingParticipantDto.dietaryRestrictions);
+  writer.writeStringValue('dietaryRestrictionsFrom', hostingParticipantDto.dietaryRestrictionsFrom);
+  writer.writeStringValue('displayName', hostingParticipantDto.displayName);
+  writer.writeGuidValue('familyMemberId', hostingParticipantDto.familyMemberId);
+  writer.writeGuidValue('id', hostingParticipantDto.id);
+  writer.writeBooleanValue('included', hostingParticipantDto.included);
+  writer.writeEnumValue<HostingParticipantDto_kind>('kind', hostingParticipantDto.kind);
+  writer.writeEnumValue<HostingParticipantDto_status>('status', hostingParticipantDto.status);
+  writer.writeAdditionalData(hostingParticipantDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingParticipantLinkDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingParticipantLinkDto(
+  writer: SerializationWriter,
+  hostingParticipantLinkDto: Partial<HostingParticipantLinkDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingParticipantLinkDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeGuidValue('participantId', hostingParticipantLinkDto.participantId);
+  writer.writeStringValue('path', hostingParticipantLinkDto.path);
+  writer.writeStringValue('token', hostingParticipantLinkDto.token);
+  writer.writeAdditionalData(hostingParticipantLinkDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingParticipantVotesDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingParticipantVotesDto(
+  writer: SerializationWriter,
+  hostingParticipantVotesDto: Partial<HostingParticipantVotesDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingParticipantVotesDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('displayName', hostingParticipantVotesDto.displayName);
+  writer.writeGuidValue('participantId', hostingParticipantVotesDto.participantId);
+  writer.writeObjectValue<HostingParticipantVotesDto_votes>(
+    'votes',
+    hostingParticipantVotesDto.votes,
+    serializeHostingParticipantVotesDto_votes
+  );
+  writer.writeAdditionalData(hostingParticipantVotesDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingParticipantVotesDto_votes The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingParticipantVotesDto_votes(
+  writer: SerializationWriter,
+  hostingParticipantVotesDto_votes:
+    Partial<HostingParticipantVotesDto_votes> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingParticipantVotesDto_votes || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeAdditionalData(hostingParticipantVotesDto_votes.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingPastGuestItemDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingPastGuestItemDto(
+  writer: SerializationWriter,
+  hostingPastGuestItemDto: Partial<HostingPastGuestItemDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingPastGuestItemDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('dietaryRestrictions', hostingPastGuestItemDto.dietaryRestrictions);
+  writer.writeStringValue('name', hostingPastGuestItemDto.name);
+  writer.writeAdditionalData(hostingPastGuestItemDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingPastGuestsDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingPastGuestsDto(
+  writer: SerializationWriter,
+  hostingPastGuestsDto: Partial<HostingPastGuestsDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingPastGuestsDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeCollectionOfObjectValues<HostingPastOccasionDto>(
+    'occasions',
+    hostingPastGuestsDto.occasions,
+    serializeHostingPastOccasionDto
+  );
+  writer.writeAdditionalData(hostingPastGuestsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingPastOccasionDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingPastOccasionDto(
+  writer: SerializationWriter,
+  hostingPastOccasionDto: Partial<HostingPastOccasionDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingPastOccasionDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('guestCount', hostingPastOccasionDto.guestCount);
+  writer.writeCollectionOfObjectValues<HostingPastGuestItemDto>(
+    'guests',
+    hostingPastOccasionDto.guests,
+    serializeHostingPastGuestItemDto
+  );
+  writer.writeGuidValue('occasionId', hostingPastOccasionDto.occasionId);
+  writer.writeDateOnlyValue('supperDate', hostingPastOccasionDto.supperDate);
+  writer.writeStringValue('title', hostingPastOccasionDto.title);
+  writer.writeAdditionalData(hostingPastOccasionDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingPlanDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingPlanDto(
+  writer: SerializationWriter,
+  hostingPlanDto: Partial<HostingPlanDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingPlanDto || isSerializingDerivedType) {
+    return;
+  }
+  serializeSupperPlanDto(writer, hostingPlanDto, isSerializingDerivedType);
+  writer.writeBooleanValue('canShare', hostingPlanDto.canShare);
+  writer.writeCollectionOfObjectValues<SupperDishDto>(
+    'dishes',
+    hostingPlanDto.dishes,
+    serializeSupperDishDto
+  );
+  writer.writeNumberValue('headcount', hostingPlanDto.headcount);
+  writer.writeGuidValue('occasionId', hostingPlanDto.occasionId);
+  writer.writeEnumValue<HostingPlanDto_status>('status', hostingPlanDto.status);
+  writer.writeStringValue('title', hostingPlanDto.title);
+  writer.writeNumberValue('votedCount', hostingPlanDto.votedCount);
+  writer.writeNumberValue('voterCount', hostingPlanDto.voterCount);
+}
+/**
+ * Serializes information the current object
+ * @param HostingPlusOneRequestDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingPlusOneRequestDto(
+  writer: SerializationWriter,
+  hostingPlusOneRequestDto: Partial<HostingPlusOneRequestDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingPlusOneRequestDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('dietaryRestrictions', hostingPlusOneRequestDto.dietaryRestrictions);
+  writer.writeGuidValue('mutationId', hostingPlusOneRequestDto.mutationId);
+  writer.writeStringValue('name', hostingPlusOneRequestDto.name);
+  writer.writeAdditionalData(hostingPlusOneRequestDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingSetupDefaultMemberDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingSetupDefaultMemberDto(
+  writer: SerializationWriter,
+  hostingSetupDefaultMemberDto: Partial<HostingSetupDefaultMemberDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingSetupDefaultMemberDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('dietaryRestrictions', hostingSetupDefaultMemberDto.dietaryRestrictions);
+  writer.writeStringValue(
+    'dietaryRestrictionsFrom',
+    hostingSetupDefaultMemberDto.dietaryRestrictionsFrom
+  );
+  writer.writeStringValue('displayName', hostingSetupDefaultMemberDto.displayName);
+  writer.writeGuidValue('familyMemberId', hostingSetupDefaultMemberDto.familyMemberId);
+  writer.writeAdditionalData(hostingSetupDefaultMemberDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingSetupDefaultsDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingSetupDefaultsDto(
+  writer: SerializationWriter,
+  hostingSetupDefaultsDto: Partial<HostingSetupDefaultsDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingSetupDefaultsDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeCollectionOfObjectValues<HostingSetupDefaultMemberDto>(
+    'members',
+    hostingSetupDefaultsDto.members,
+    serializeHostingSetupDefaultMemberDto
+  );
+  writer.writeAdditionalData(hostingSetupDefaultsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingShortlistItemDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingShortlistItemDto(
+  writer: SerializationWriter,
+  hostingShortlistItemDto: Partial<HostingShortlistItemDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingShortlistItemDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('description', hostingShortlistItemDto.description);
+  writer.writeStringValue('heroUrl', hostingShortlistItemDto.heroUrl);
+  writer.writeCollectionOfPrimitiveValues<string>(
+    'ingredientLines',
+    hostingShortlistItemDto.ingredientLines
+  );
+  writer.writeGuidValue('recipeId', hostingShortlistItemDto.recipeId);
+  writer.writeStringValue('title', hostingShortlistItemDto.title);
+  writer.writeNumberValue('voteCount', hostingShortlistItemDto.voteCount);
+  writer.writeAdditionalData(hostingShortlistItemDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param HostingTallyItemDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHostingTallyItemDto(
+  writer: SerializationWriter,
+  hostingTallyItemDto: Partial<HostingTallyItemDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!hostingTallyItemDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('likes', hostingTallyItemDto.likes);
+  writer.writeNumberValue('passes', hostingTallyItemDto.passes);
+  writer.writeGuidValue('recipeId', hostingTallyItemDto.recipeId);
+  writer.writeStringValue('title', hostingTallyItemDto.title);
+  writer.writeAdditionalData(hostingTallyItemDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param HowToSectionDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -10632,6 +13966,24 @@ export function serializeInstructionProjection_sections_steps(
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param IssueHostingLinkDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeIssueHostingLinkDto(
+  writer: SerializationWriter,
+  issueHostingLinkDto: Partial<IssueHostingLinkDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!issueHostingLinkDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeGuidValue('mutationId', issueHostingLinkDto.mutationId);
+  writer.writeAdditionalData(issueHostingLinkDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param ManagementBackfillSearchAcceptedResponse The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -10665,6 +14017,78 @@ export function serializeManagementBackfillSearchRequest(
   }
   writer.writeBooleanValue('force', managementBackfillSearchRequest.force ?? false);
   writer.writeAdditionalData(managementBackfillSearchRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ManagementRecipesExportAcceptedResponse The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeManagementRecipesExportAcceptedResponse(
+  writer: SerializationWriter,
+  managementRecipesExportAcceptedResponse:
+    Partial<ManagementRecipesExportAcceptedResponse> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!managementRecipesExportAcceptedResponse || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('exportId', managementRecipesExportAcceptedResponse.exportId);
+  writer.writeStringValue('message', managementRecipesExportAcceptedResponse.message);
+  writer.writeGuidValue('taskId', managementRecipesExportAcceptedResponse.taskId);
+  writer.writeAdditionalData(managementRecipesExportAcceptedResponse.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ManagementRecipesExportRequest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeManagementRecipesExportRequest(
+  writer: SerializationWriter,
+  managementRecipesExportRequest: Partial<ManagementRecipesExportRequest> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!managementRecipesExportRequest || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('exportId', managementRecipesExportRequest.exportId);
+  writer.writeBooleanValue(
+    'includeEmbeddings',
+    managementRecipesExportRequest.includeEmbeddings ?? true
+  );
+  writer.writeBooleanValue('includeNotes', managementRecipesExportRequest.includeNotes ?? false);
+  writer.writeAdditionalData(managementRecipesExportRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ManagementRecipesImportRequest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeManagementRecipesImportRequest(
+  writer: SerializationWriter,
+  managementRecipesImportRequest: Partial<ManagementRecipesImportRequest> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!managementRecipesImportRequest || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeGuidValue('attributedMemberId', managementRecipesImportRequest.attributedMemberId);
+  writer.writeEnumValue<ManagementRecipesImportRequest_conflictPolicy>(
+    'conflictPolicy',
+    managementRecipesImportRequest.conflictPolicy ??
+      ManagementRecipesImportRequest_conflictPolicyObject.Skip
+  );
+  writer.writeStringValue('exportId', managementRecipesImportRequest.exportId);
+  writer.writeBooleanValue(
+    'recomputeEmbeddings',
+    managementRecipesImportRequest.recomputeEmbeddings ?? false
+  );
+  writer.writeAdditionalData(managementRecipesImportRequest.additionalData);
 }
 /**
  * Serializes information the current object
@@ -10808,6 +14232,83 @@ export function serializeMealPlan(
     mealPlan.dishes,
     serializeSupperDishDto
   );
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param MoveHostingDateDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeMoveHostingDateDto(
+  writer: SerializationWriter,
+  moveHostingDateDto: Partial<MoveHostingDateDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!moveHostingDateDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<MoveHostingDateDto_cookedDisposition>(
+    'cookedDisposition',
+    moveHostingDateDto.cookedDisposition
+  );
+  writer.writeDateOnlyValue('date', moveHostingDateDto.date);
+  writer.writeObjectValue<MoveHostingDisplacedDto>(
+    'displaced',
+    moveHostingDateDto.displaced,
+    serializeMoveHostingDisplacedDto
+  );
+  writer.writeGuidValue('mutationId', moveHostingDateDto.mutationId);
+  writer.writeAdditionalData(moveHostingDateDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param MoveHostingDateResultDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeMoveHostingDateResultDto(
+  writer: SerializationWriter,
+  moveHostingDateResultDto: Partial<MoveHostingDateResultDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!moveHostingDateResultDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeDateOnlyValue(
+    'displacedDestinationDate',
+    moveHostingDateResultDto.displacedDestinationDate
+  );
+  writer.writeObjectValue<HostingOverviewDto>(
+    'overview',
+    moveHostingDateResultDto.overview,
+    serializeHostingOverviewDto
+  );
+  writer.writeAdditionalData(moveHostingDateResultDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param MoveHostingDisplacedDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeMoveHostingDisplacedDto(
+  writer: SerializationWriter,
+  moveHostingDisplacedDto: Partial<MoveHostingDisplacedDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!moveHostingDisplacedDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<MoveHostingDisplacedDto_action>('action', moveHostingDisplacedDto.action);
+  writer.writeEnumValue<MoveHostingDisplacedDto_cookedDisposition>(
+    'cookedDisposition',
+    moveHostingDisplacedDto.cookedDisposition
+  );
+  writer.writeStringValue('expectedPlanToken', moveHostingDisplacedDto.expectedPlanToken);
+  writer.writeAdditionalData(moveHostingDisplacedDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -10972,6 +14473,27 @@ export function serializePaginationDto(
   writer.writeNumberValue('page', paginationDto.page);
   writer.writeNumberValue('total', paginationDto.total);
   writer.writeAdditionalData(paginationDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PatchHostingOccasionDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePatchHostingOccasionDto(
+  writer: SerializationWriter,
+  patchHostingOccasionDto: Partial<PatchHostingOccasionDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!patchHostingOccasionDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeBooleanValue('included', patchHostingOccasionDto.included);
+  writer.writeGuidValue('mutationId', patchHostingOccasionDto.mutationId);
+  writer.writeStringValue('title', patchHostingOccasionDto.title);
+  writer.writeGuidValue('toggleFamilyMemberId', patchHostingOccasionDto.toggleFamilyMemberId);
+  writer.writeAdditionalData(patchHostingOccasionDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -12680,6 +16202,9 @@ export function serializeSupperPlanDto(
     case 'empty':
       serializeEmptyPlan(writer, supperPlanDto, true);
       break;
+    case 'hosting':
+      serializeHostingPlanDto(writer, supperPlanDto, true);
+      break;
     case 'meal':
       serializeMealPlan(writer, supperPlanDto, true);
       break;
@@ -12904,6 +16429,29 @@ export function serializeUpdateGroceryExtraRequest(
   writer.writeEnumValue<GrocerySection>('grocerySection', updateGroceryExtraRequest.grocerySection);
   writer.writeStringValue('name', updateGroceryExtraRequest.name);
   writer.writeDateOnlyValue('weekStartDate', updateGroceryExtraRequest.weekStartDate);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param UpdateHostingDietaryRestrictionsDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeUpdateHostingDietaryRestrictionsDto(
+  writer: SerializationWriter,
+  updateHostingDietaryRestrictionsDto:
+    Partial<UpdateHostingDietaryRestrictionsDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!updateHostingDietaryRestrictionsDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue(
+    'dietaryRestrictions',
+    updateHostingDietaryRestrictionsDto.dietaryRestrictions
+  );
+  writer.writeGuidValue('mutationId', updateHostingDietaryRestrictionsDto.mutationId);
+  writer.writeAdditionalData(updateHostingDietaryRestrictionsDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -13528,6 +17076,16 @@ export interface UpdateGroceryExtraRequest extends Parsable {
    */
   weekStartDate?: DateOnly | null;
 }
+export interface UpdateHostingDietaryRestrictionsDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The dietaryRestrictions property
+   */
+  dietaryRestrictions?: string | null;
+  /**
+   * The mutationId property
+   */
+  mutationId?: Guid | null;
+}
 /**
  * For structured recipes every supplied semantic field requires expectedContentRevision; conflicts apply no field. Structured and legacy arrays cannot coexist. Omission preserves; nullable row facts clear explicitly.
  */
@@ -13839,6 +17397,15 @@ export interface WorkflowTriggerResponseDto extends AdditionalDataHolder, Parsab
    */
   instanceId?: Guid | null;
 }
+export const CancelHostingOccasionDto_dishDispositionObject = {
+  Keep: 'keep',
+  Clear: 'clear',
+} as const;
+export const CancelHostingOccasionDto_expectedStatusObject = {
+  Open: 'open',
+  Chosen: 'chosen',
+  Cancelled: 'cancelled',
+} as const;
 export const CaptureActivityItemDto_sourceTypeObject = {
   Url: 'url',
   Photos: 'photos',
@@ -13863,6 +17430,15 @@ export const CaptureFailureDto_sourceTypeObject = {
 } as const;
 export const CaptureFailureDto_statusObject = {
   Failed: 'failed',
+} as const;
+export const CastHostingHouseholdVoteDto_voteObject = {
+  Like: 'like',
+  Pass: 'pass',
+} as const;
+export const ChooseHostingWinnerDto_expectedStatusObject = {
+  Open: 'open',
+  Chosen: 'chosen',
+  Cancelled: 'cancelled',
 } as const;
 export const DemoAiUnavailableError_codeObject = {
   DEMO_AI_UNAVAILABLE: 'DEMO_AI_UNAVAILABLE',
@@ -13936,6 +17512,53 @@ export const GrocerySectionObject = {
   Deli: 'Deli',
   Grocery: 'Grocery',
 } as const;
+export const HostingGuestDishDto_myVoteObject = {
+  Like: 'like',
+  Pass: 'pass',
+} as const;
+export const HostingGuestMenuDishDto_roleObject = {
+  Main: 'main',
+  Side: 'side',
+  Dessert: 'dessert',
+  Appetizer: 'appetizer',
+  Beverage: 'beverage',
+} as const;
+export const HostingGuestViewDto_expiredReasonObject = {
+  SupperPassed: 'supperPassed',
+  Cancelled: 'cancelled',
+  NotActive: 'notActive',
+} as const;
+export const HostingGuestViewDto_stateObject = {
+  Voting: 'voting',
+  MenuReveal: 'menuReveal',
+  Expired: 'expired',
+} as const;
+export const HostingGuestVoteDto_voteObject = {
+  Like: 'like',
+  Pass: 'pass',
+} as const;
+export const HostingGuestVoteResultDto_voteObject = {
+  Like: 'like',
+  Pass: 'pass',
+} as const;
+export const HostingOverviewDto_statusObject = {
+  Open: 'open',
+  Chosen: 'chosen',
+  Cancelled: 'cancelled',
+} as const;
+export const HostingParticipantDto_kindObject = {
+  Household: 'household',
+  Guest: 'guest',
+} as const;
+export const HostingParticipantDto_statusObject = {
+  NotYet: 'notYet',
+  Opened: 'opened',
+  Voted: 'voted',
+} as const;
+export const HostingPlanDto_statusObject = {
+  Open: 'open',
+  Chosen: 'chosen',
+} as const;
 export const HowToSectionDto_TypeObject = {
   HowToSection: 'HowToSection',
 } as const;
@@ -13952,6 +17575,10 @@ export const ImportedRecipeDto_mealTypesObject = {
   Dessert: 'Dessert',
   Appetizer: 'Appetizer',
   Beverage: 'Beverage',
+  Celebration: 'Celebration',
+  Holiday: 'Holiday',
+  Tradition: 'Tradition',
+  Party: 'Party',
 } as const;
 export const IngredientPreview_statusObject = {
   Scaled: 'scaled',
@@ -13992,6 +17619,10 @@ export const IngredientUseBinding_statusObject = {
   Validated: 'validated',
   Uncertain: 'uncertain',
 } as const;
+export const ManagementRecipesImportRequest_conflictPolicyObject = {
+  Skip: 'skip',
+  Overwrite: 'overwrite',
+} as const;
 export const ManagementTaskStatusResponse_demoLastResetStatusObject = {
   Pending: 'Pending',
   Processing: 'Processing',
@@ -14010,6 +17641,23 @@ export const ManagementTaskStatusResponse_statusObject = {
   Processing: 'Processing',
   Completed: 'Completed',
   Failed: 'Failed',
+} as const;
+export const MoveHostingDateDto_cookedDispositionObject = {
+  Reset: 'reset',
+  Preserve: 'preserve',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
+} as const;
+export const MoveHostingDisplacedDto_actionObject = {
+  Tomorrow: 'tomorrow',
+  Next_week: 'next_week',
+  Drop: 'drop',
+} as const;
+export const MoveHostingDisplacedDto_cookedDispositionObject = {
+  Reset: 'reset',
+  Preserve: 'preserve',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
 } as const;
 /**
  * Defer only. Controls how a Cooked source meal moves (reset default clears Cooked status and preparation receipt and recalculates LastCookedDate; preserve keeps Cooked status, preparation receipt, and LastCookedDate). Rejected with 400 on other intents or unrecognized values.
@@ -14054,6 +17702,10 @@ export const RecipeDto_mealTypesObject = {
   Dessert: 'Dessert',
   Appetizer: 'Appetizer',
   Beverage: 'Beverage',
+  Celebration: 'Celebration',
+  Holiday: 'Holiday',
+  Tradition: 'Tradition',
+  Party: 'Party',
 } as const;
 export const RecipeDto_sourceTypeObject = {
   Url: 'url',
@@ -14104,6 +17756,15 @@ export const RecipeSearchFilterDiscoveryDto_mealTypesObject = {
   Lunch: 'Lunch',
   Breakfast: 'Breakfast',
   Dessert: 'Dessert',
+  Brunch: 'Brunch',
+  Snack: 'Snack',
+  Sides: 'Sides',
+  Appetizer: 'Appetizer',
+  Beverage: 'Beverage',
+  Celebration: 'Celebration',
+  Holiday: 'Holiday',
+  Tradition: 'Tradition',
+  Party: 'Party',
 } as const;
 export const RecipeSearchReasonDto_sourceObject = {
   NameMatch: 'name-match',
@@ -14166,6 +17827,7 @@ export const SupperPlanDto_kindObject = {
   Meal: 'meal',
   NotCooking: 'notCooking',
   Mystery: 'mystery',
+  Hosting: 'hosting',
 } as const;
 /**
  * Original explicitly freezes the unconfigured original-basis context; a later household default cannot supply portions.
@@ -14191,6 +17853,10 @@ export const UpdateRecipeDto_mealTypesObject = {
   Dessert: 'Dessert',
   Appetizer: 'Appetizer',
   Beverage: 'Beverage',
+  Celebration: 'Celebration',
+  Holiday: 'Holiday',
+  Tradition: 'Tradition',
+  Party: 'Party',
 } as const;
 export const VotingSessionSnapshot_phaseObject = {
   Unowned: 'unowned',

@@ -10,7 +10,8 @@ import { SolarLoader } from '@/components/ui/SolarLoader';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import { civilDate } from '@/lib/deployment-calendar';
 import type { DetailSource } from '@/lib/planner/plannerOverlay';
-import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { displayHostingTitle } from '@/lib/api/hosting';
+import { headlineDish, planDishes, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
@@ -250,11 +251,15 @@ export function PlannerWeekPanel({
                   {(() => {
                     const fromDay = dragPreview.snapshot[dragPreview.from];
                     const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
-                    if (fromPlan?.kind !== 'meal') return null;
+                    const dishes = planDishes(fromPlan);
                     const headlineName = headlineDish(fromPlan)?.recipe?.name ?? null;
-                    if (!headlineName) return null;
-                    if (fromPlan.dishes.length > 1) {
-                      const extraCount = fromPlan.dishes.length - 1;
+                    if (!headlineName) {
+                      return fromPlan?.kind === 'hosting'
+                        ? displayHostingTitle(fromPlan.title)
+                        : null;
+                    }
+                    if (dishes && dishes.length > 1) {
+                      const extraCount = dishes.length - 1;
                       return tWithVars(
                         extraCount === 1
                           ? 'planner.mealWithOneDish'
@@ -271,14 +276,17 @@ export function PlannerWeekPanel({
                       className="block mt-2 text-xs font-bold text-garden-ink"
                     >
                       {(() => {
+                        const fromDay = dragPreview.snapshot[dragPreview.from];
+                        const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
                         const targetDay = dragPreview.snapshot[dragPreview.target];
                         const targetPlan = targetDay
                           ? (targetDay.plan ?? resolveDayPlan(targetDay))
                           : null;
-                        return (targetPlan?.kind === 'meal' &&
-                          Boolean(headlineDish(targetPlan)?.recipe?.id)) ||
-                          targetPlan?.kind === 'notCooking' ||
-                          targetPlan?.kind === 'mystery'
+                        return fromPlan?.kind !== 'hosting' &&
+                          ((targetPlan?.kind === 'meal' &&
+                            Boolean(headlineDish(targetPlan)?.recipe?.id)) ||
+                            targetPlan?.kind === 'notCooking' ||
+                            targetPlan?.kind === 'mystery')
                           ? t('planner.swapMeals', 'Swap meals')
                           : t('planner.moveHere', 'Move here');
                       })()}

@@ -34,7 +34,9 @@ public sealed class RecipeSearchFilterDiscoveryIntegrationTests
         Assert.Equal(["taco-night", "fish"], root.GetProperty("main").EnumerateArray().Select(item => item.GetProperty("id").GetString()));
         Assert.Equal("Taco night", root.GetProperty("main")[0].GetProperty("label").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("main")[1].GetProperty("label").ValueKind);
-        Assert.Equal(["Supper", "Lunch", "Breakfast", "Dessert"], root.GetProperty("mealTypes").EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal(
+            ["Supper", "Lunch", "Breakfast", "Dessert", "Brunch", "Snack", "Sides", "Appetizer", "Beverage", "Celebration", "Holiday", "Tradition", "Party"],
+            root.GetProperty("mealTypes").EnumerateArray().Select(item => item.GetString()));
         Assert.Equal(["Japanese"], root.GetProperty("cuisines").GetProperty("promoted").EnumerateArray().Select(item => item.GetString()));
         Assert.Equal(["Italian", "Japanese"], root.GetProperty("cuisines").GetProperty("all").EnumerateArray().Select(item => item.GetString()));
     }
@@ -61,7 +63,9 @@ public sealed class RecipeSearchFilterDiscoveryIntegrationTests
         var root = body.RootElement;
         Assert.Equal(JsonValueKind.Null, root.GetProperty("generatedAt").ValueKind);
         Assert.Equal(["beef", "poultry", "pork", "fish", "pasta", "vegetarian"], root.GetProperty("main").EnumerateArray().Select(item => item.GetProperty("id").GetString()));
-        Assert.Equal(["Supper", "Lunch", "Breakfast", "Dessert"], root.GetProperty("mealTypes").EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal(
+            ["Supper", "Lunch", "Breakfast", "Dessert", "Brunch", "Snack", "Sides", "Appetizer", "Beverage", "Celebration", "Holiday", "Tradition", "Party"],
+            root.GetProperty("mealTypes").EnumerateArray().Select(item => item.GetString()));
         Assert.Empty(root.GetProperty("cuisines").GetProperty("promoted").EnumerateArray());
         Assert.Empty(root.GetProperty("cuisines").GetProperty("all").EnumerateArray());
     }
@@ -101,7 +105,9 @@ public sealed class RecipeSearchFilterDiscoveryIntegrationTests
         Assert.Equal(JsonValueKind.Null, root.GetProperty("generatedAt").ValueKind);
         Assert.Equal(["beef", "poultry", "pork", "fish", "pasta", "vegetarian"], root.GetProperty("main").EnumerateArray().Select(item => item.GetProperty("id").GetString()));
         Assert.Equal(JsonValueKind.Null, root.GetProperty("main")[0].GetProperty("label").ValueKind);
-        Assert.Equal(["Supper", "Lunch", "Breakfast", "Dessert"], root.GetProperty("mealTypes").EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal(
+            ["Supper", "Lunch", "Breakfast", "Dessert", "Brunch", "Snack", "Sides", "Appetizer", "Beverage", "Celebration", "Holiday", "Tradition", "Party"],
+            root.GetProperty("mealTypes").EnumerateArray().Select(item => item.GetString()));
         Assert.Empty(root.GetProperty("cuisines").GetProperty("promoted").EnumerateArray());
         Assert.Empty(root.GetProperty("cuisines").GetProperty("all").EnumerateArray());
     }

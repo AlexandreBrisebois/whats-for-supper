@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
   const saveSetting = vi.fn();
   const assignRecipeToDay = vi.fn();
   const upsertSupperDish = vi.fn();
+  const addHostingCandidate = vi.fn();
   const getSchedule = vi.fn();
   const getFillTheGap = vi.fn();
   const getTrashItems = vi.fn();
@@ -49,6 +50,7 @@ const mocks = vi.hoisted(() => {
     saveSetting,
     assignRecipeToDay,
     upsertSupperDish,
+    addHostingCandidate,
     getSchedule,
     getFillTheGap,
     getTrashItems,
@@ -87,6 +89,14 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
   useSearchParams: () => mocks.getSearchParams(),
 }));
+
+vi.mock('@/lib/api/hosting', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/hosting')>();
+  return {
+    ...actual,
+    addHostingCandidate: mocks.addHostingCandidate,
+  };
+});
 
 vi.mock('next/image', () => ({
   default: ({ src, alt, ...props }: React.ImgHTMLAttributes<HTMLImageElement>) => (
@@ -2946,6 +2956,173 @@ describe('RecipesPage', () => {
       expect(mocks.push).toHaveBeenCalledWith(
         '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
       );
+    });
+
+    it('adds a recipe directly to a chosen hosting occasion day via upsertSupperDish when intent=addDish', async () => {
+      const base = await mocks.getSchedule();
+      mocks.getSchedule.mockResolvedValue({
+        ...base,
+        days: base.days.map((day: any, i: number) =>
+          i === 2
+            ? {
+                ...day,
+                removalToken: 'rem-occ-2',
+                occurrenceId: 'occ-2',
+                plan: {
+                  kind: 'hosting',
+                  occasionId: 'host-occ-2',
+                  title: "Grandma's Birthday",
+                  status: 'chosen',
+                  canShare: true,
+                  votedCount: 2,
+                  voterCount: 2,
+                  headcount: 4,
+                  dishes: [
+                    {
+                      role: 'main',
+                      recipe: {
+                        id: '22222222-2222-2222-2222-222222222222',
+                        name: 'Existing Supper',
+                        mealTypes: ['Dinner'],
+                        ingredients: [],
+                      },
+                    },
+                  ],
+                },
+              }
+            : day
+        ),
+      });
+      mocks.setSearchParams(
+        'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&intent=addDish&open=11111111-1111-1111-1111-111111111111'
+      );
+      await act(async () => {
+        render(<UnifiedRecipesPage />);
+      });
+
+      const addToDay = await screen.findByTestId('action-add-to-day');
+      await waitFor(() => expect(addToDay).toHaveTextContent('May 6'));
+      fireEvent.click(addToDay);
+
+      await waitFor(() =>
+        expect(mocks.upsertSupperDish).toHaveBeenCalledWith(
+          '2026-05-06',
+          '11111111-1111-1111-1111-111111111111',
+          { occurrenceId: 'occ-2' }
+        )
+      );
+      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+      );
+    });
+
+    it('adds the selected recipe to an Open hosting occasion vote when selecting it in PlanningDayChooser', async () => {
+      mocks.addHostingCandidate.mockResolvedValue({ id: 'host-open-1', version: 2 });
+      const base = await mocks.getSchedule();
+      mocks.getSchedule.mockResolvedValue({
+        ...base,
+        days: base.days.map((day: any, i: number) =>
+          i === 3
+            ? {
+                ...day,
+                occurrenceId: 'occ-open-entry',
+                plan: {
+                  kind: 'hosting',
+                  occasionId: 'host-open-1',
+                  title: "Grandma's Birthday",
+                  status: 'open',
+                  canShare: true,
+                  votedCount: 1,
+                  voterCount: 3,
+                  headcount: 3,
+                },
+              }
+            : day
+        ),
+      });
+      mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
+      await act(async () => {
+        render(<UnifiedRecipesPage />);
+      });
+
+      fireEvent.click(await screen.findByTestId('action-change-day'));
+      const openHostingDay = await screen.findByTestId('planning-day-3');
+      expect(openHostingDay).toHaveTextContent("Add to Grandma's Birthday's vote");
+      fireEvent.click(openHostingDay);
+
+      await waitFor(() =>
+        expect(mocks.addHostingCandidate).toHaveBeenCalledWith(
+          'host-open-1',
+          '11111111-1111-1111-1111-111111111111',
+          expect.any(String)
+        )
+      );
+      await waitFor(() =>
+        expect(mocks.push).toHaveBeenCalledWith(
+          '/planner?weekOffset=0&referenceWeekStartDate=2026-05-04&hostingOccasion=host-open-1&hostingSheet=overview'
+        )
+      );
+      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
+    });
+
+    it('opens AddOrReplaceSheet without Replace when selecting a Chosen hosting day in PlanningDayChooser', async () => {
+      const base = await mocks.getSchedule();
+      mocks.getSchedule.mockResolvedValue({
+        ...base,
+        days: base.days.map((day: any, i: number) =>
+          i === 4
+            ? {
+                ...day,
+                occurrenceId: 'occ-chosen-entry',
+                plan: {
+                  kind: 'hosting',
+                  occasionId: 'host-chosen-1',
+                  title: 'Friday Feast',
+                  status: 'chosen',
+                  canShare: true,
+                  votedCount: 3,
+                  voterCount: 3,
+                  headcount: 4,
+                  dishes: [
+                    {
+                      role: 'main',
+                      recipe: {
+                        id: '22222222-2222-2222-2222-222222222222',
+                        name: 'Homemade Lasagna',
+                        image: '',
+                      },
+                    },
+                  ],
+                },
+              }
+            : day
+        ),
+      });
+      mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
+      await act(async () => {
+        render(<UnifiedRecipesPage />);
+      });
+
+      fireEvent.click(await screen.findByTestId('action-change-day'));
+      const chosenHostingDay = await screen.findByTestId('planning-day-4');
+      expect(chosenHostingDay).toHaveTextContent("Add to Friday's supper");
+      fireEvent.click(chosenHostingDay);
+
+      const sheet = await screen.findByTestId('add-or-replace-sheet');
+      expect(sheet).toBeInTheDocument();
+      expect(screen.getByTestId('add-or-replace-add')).toBeInTheDocument();
+      expect(screen.queryByTestId('add-or-replace-replace')).toBeNull();
+
+      fireEvent.click(screen.getByTestId('add-or-replace-add'));
+      await waitFor(() =>
+        expect(mocks.upsertSupperDish).toHaveBeenCalledWith(
+          '2026-05-08',
+          '11111111-1111-1111-1111-111111111111',
+          { occurrenceId: 'occ-chosen-entry' }
+        )
+      );
+      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
     });
   });
 });

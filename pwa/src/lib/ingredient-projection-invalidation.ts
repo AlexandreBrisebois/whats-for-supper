@@ -20,12 +20,15 @@ export function subscribeIngredientProjectionInvalidation(
     }
     const today = selectTodayState(state);
     const prevToday = selectTodayState(before);
+    const todayHeadcount = today.plan.kind === 'hosting' ? today.plan.headcount : null;
+    const prevTodayHeadcount = prevToday.plan.kind === 'hosting' ? prevToday.plan.headcount : null;
     if (
       (!context || today.calendar?.today === context.supperDate) &&
       (today.currentRecipe !== prevToday.currentRecipe ||
         today.occurrenceId !== prevToday.occurrenceId ||
         today.status !== prevToday.status ||
-        today.calendarVersion !== prevToday.calendarVersion)
+        today.calendarVersion !== prevToday.calendarVersion ||
+        todayHeadcount !== prevTodayHeadcount)
     ) {
       invalidate();
     }

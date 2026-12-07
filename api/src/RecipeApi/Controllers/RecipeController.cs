@@ -484,15 +484,33 @@ public class RecipeController(
         try
         {
             var deletedBy = familyMemberId ?? Guid.Empty;
-            var (result, assignedDays) = await recipeService.SoftDeleteRecipe(id, deletedBy);
+            var (result, assignedDays, hostingConflict) = await recipeService.SoftDeleteRecipeWithContextAsync(id, deletedBy);
 
             if (assignedDays.Count > 0)
+            {
+                if (hostingConflict is not null)
+                {
+                    return Conflict(new
+                    {
+                        errorCode = "RECIPE_ASSIGNED_TO_PLANNER",
+                        message = hostingConflict.Message,
+                        assignedDays,
+                        occasionId = hostingConflict.OccasionId,
+                        occasionTitle = hostingConflict.OccasionTitle,
+                        occasionRole = hostingConflict.OccasionRole
+                    });
+                }
+
                 return Conflict(new
                 {
                     errorCode = "RECIPE_ASSIGNED_TO_PLANNER",
                     message = $"This recipe is scheduled for {assignedDays[0]}. Remove it from the planner first.",
-                    assignedDays
+                    assignedDays,
+                    occasionId = (Guid?)null,
+                    occasionTitle = (string?)null,
+                    occasionRole = (string?)null
                 });
+            }
 
             return Ok(new { data = result.Recipe });
         }

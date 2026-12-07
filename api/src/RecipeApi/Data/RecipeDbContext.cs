@@ -42,6 +42,9 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
     public DbSet<FeatureFlagOverride> FeatureFlagOverrides => Set<FeatureFlagOverride>();
     public DbSet<GroceryExtraOccurrence> GroceryExtraOccurrences => Set<GroceryExtraOccurrence>();
     public DbSet<GroceryMutationOutcome> GroceryMutationOutcomes => Set<GroceryMutationOutcome>();
+    public DbSet<HostingOccasion> HostingOccasions => Set<HostingOccasion>();
+    public DbSet<HostingGuestToken> HostingGuestTokens => Set<HostingGuestToken>();
+    public DbSet<HostingMutationOutcome> HostingMutationOutcomes => Set<HostingMutationOutcome>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -447,6 +450,63 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(e => e.GeneratedAt).HasDatabaseName("idx_recipe_search_affinity_facts_generated_at");
             entity.ToTable("recipe_search_affinity_facts");
+        });
+
+        modelBuilder.Entity<HostingOccasion>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(e => e.ScheduleEntryId).HasColumnName("schedule_entry_id");
+            entity.Property(e => e.SupperDate).HasColumnName("supper_date");
+            entity.Property(e => e.Status).HasColumnName("status");
+            entity.Property(e => e.Version).HasColumnName("version").HasDefaultValue(1).IsConcurrencyToken();
+            entity.Property(e => e.Document).HasColumnName("document").HasColumnType("jsonb");
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
+            entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
+            entity.HasOne<CalendarEvent>()
+                .WithMany()
+                .HasForeignKey(e => e.ScheduleEntryId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(e => e.ScheduleEntryId)
+                .IsUnique()
+                .HasFilter("schedule_entry_id IS NOT NULL")
+                .HasDatabaseName("hosting_occasions_active_entry_idx");
+            entity.HasIndex(e => new { e.SupperDate, e.CreatedAt })
+                .IsDescending(true, true)
+                .HasDatabaseName("hosting_occasions_supper_date_idx");
+            entity.ToTable("hosting_occasions", table =>
+            {
+                table.HasCheckConstraint("hosting_occasions_status_check", "status IN ('open','chosen','cancelled')");
+                table.HasCheckConstraint("hosting_occasions_version_check", "version >= 1");
+            });
+        });
+
+        modelBuilder.Entity<HostingGuestToken>(entity =>
+        {
+            entity.HasKey(e => e.TokenSha256);
+            entity.Property(e => e.TokenSha256).HasColumnName("token_sha256");
+            entity.Property(e => e.OccasionId).HasColumnName("occasion_id");
+            entity.Property(e => e.ParticipantId).HasColumnName("participant_id");
+            entity.HasOne<HostingOccasion>()
+                .WithMany()
+                .HasForeignKey(e => e.OccasionId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable("hosting_guest_tokens");
+        });
+
+        modelBuilder.Entity<HostingMutationOutcome>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(e => e.OccasionId).HasColumnName("occasion_id");
+            entity.Property(e => e.InputHash).HasColumnName("input_hash");
+            entity.Property(e => e.Outcome).HasColumnName("outcome").HasColumnType("jsonb");
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
+            entity.HasOne<HostingOccasion>()
+                .WithMany()
+                .HasForeignKey(e => e.OccasionId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable("hosting_mutation_outcomes");
         });
     }
 

@@ -33,6 +33,39 @@
         message: { type: string }
         taskId: { type: string, format: uuid }
 
+    ManagementRecipesExportRequest:
+      type: object
+      properties:
+        exportId: { type: [string, 'null'] }
+        includeEmbeddings:
+          type: boolean
+          default: true
+        includeNotes:
+          type: boolean
+          default: false
+
+    ManagementRecipesExportAcceptedResponse:
+      type: object
+      required: [message, taskId, exportId]
+      properties:
+        message: { type: string }
+        taskId: { type: string, format: uuid }
+        exportId: { type: string }
+
+    ManagementRecipesImportRequest:
+      type: object
+      required: [exportId]
+      properties:
+        exportId: { type: string }
+        attributedMemberId: { type: [string, 'null'], format: uuid }
+        recomputeEmbeddings:
+          type: boolean
+          default: false
+        conflictPolicy:
+          type: string
+          enum: [skip, overwrite]
+          default: skip
+
     ManagementBackfillSearchRequest:
       type: object
       properties:

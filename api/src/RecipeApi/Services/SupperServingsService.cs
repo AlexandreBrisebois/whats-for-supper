@@ -110,13 +110,25 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         var rows = await db.SupperServings.AsNoTracking().Where(x => x.Date >= monday && x.Date <= sunday).ToListAsync(ct);
         var usualSnapshot = await ReadUsualAsync(db, ct);
         var events = await db.CalendarEvents.AsNoTracking().Include(x => x.Dishes).Where(x => x.Date >= monday && x.Date <= sunday && x.MealSlot == 0).ToListAsync(ct);
+        var entryIds = events.Select(e => e.Id).ToArray();
+        var activeHostingEntryIds = entryIds.Length == 0
+            ? new HashSet<Guid>()
+            : await db.HostingOccasions.AsNoTracking()
+                .Where(h => h.ScheduleEntryId != null && entryIds.Contains(h.ScheduleEntryId.Value) && h.Status != "cancelled")
+                .Select(h => h.ScheduleEntryId!.Value)
+                .ToHashSetAsync(ct);
+        var activeHostingDates = await db.HostingOccasions.AsNoTracking()
+            .Where(h => h.SupperDate >= monday && h.SupperDate <= sunday && h.Status != "cancelled")
+            .Select(h => h.SupperDate)
+            .ToHashSetAsync(ct);
         var usual = usualSnapshot.Count;
         var version = Version(usualSnapshot, rows, events);
         var days = Enumerable.Range(0, 7).Select(index =>
         {
             var date = monday.AddDays(index); var row = rows.SingleOrDefault(x => x.Date == date); var evt = events.SingleOrDefault(x => x.Date == date);
             var cooked = evt?.Status == CalendarEventStatus.Cooked;
-            return new SupperServingDayDto(date, Effective(row, usual, date, context.Today, evt), row?.OverrideServings, date >= context.Today && (!cooked || date == context.Today) && evt?.PreparedAtUtc is null && evt?.Status != CalendarEventStatus.Skipped);
+            var isHosting = (evt is not null && activeHostingEntryIds.Contains(evt.Id)) || activeHostingDates.Contains(date);
+            return new SupperServingDayDto(date, Effective(row, usual, date, context.Today, evt), row?.OverrideServings, date >= context.Today && (!cooked || date == context.Today) && evt?.PreparedAtUtc is null && evt?.Status != CalendarEventStatus.Skipped && !isHosting);
         }).ToList();
         var plan = await db.WeeklyPlans.AsNoTracking().SingleOrDefaultAsync(x => x.WeekStartDate == monday, ct);
         return new()
@@ -161,7 +173,7 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         await using var transaction = await BeginAsync(db, ct);
         var before = await ReadAsync(request.WeekOffset, request.ReferenceWeekStartDate, ct);
         if (before.Version != request.ExpectedVersion) throw new ServingConflictException();
-        if (edits.Any(x => !before.Days.Single(d => d.Date == x.Date).Editable)) throw new ArgumentException("Past, prepared and non-cooking dates are read-only.");
+        if (edits.Any(x => !before.Days.Single(d => d.Date == x.Date).Editable)) throw new ArgumentException("Past, prepared, hosting and non-cooking dates are read-only.");
         var now = clock.UtcNow;
         var currentUsual = await ReadUsualAsync(db, ct);
         var usualChanged = changesDefault && newDefault != currentUsual.SavedCount;

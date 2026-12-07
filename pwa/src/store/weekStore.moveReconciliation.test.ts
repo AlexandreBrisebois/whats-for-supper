@@ -490,3 +490,38 @@ it('waits for a newer pending removal before authoritative movement recovery', a
   expect(api.moveRecipe).toHaveBeenCalledTimes(1);
   expect(api.getSchedule).toHaveBeenCalledTimes(1);
 });
+
+it('refuses commitMove and reorderLocally when source or target is a hosting day', () => {
+  const hostingSchedule: UILocalScheduleDay[] = days().map((day, idx) =>
+    idx === 5
+      ? {
+          ...day,
+          plan: {
+            kind: 'hosting',
+            occasionId: 'occ-1',
+            title: "Grandma's Birthday",
+            status: 'chosen',
+            canShare: true,
+            votedCount: 1,
+            voterCount: 1,
+            headcount: 2,
+            dishes: [{ role: 'main', recipe: { id: 'r-host', name: 'Lasagna', image: '' } }],
+          },
+          recipe: { id: 'r-host', name: 'Lasagna', image: '' },
+        }
+      : day
+  );
+  week.setState({ schedule: hostingSchedule });
+
+  // Meal onto hosting day
+  week.getState().reorderLocally(0, 5, hostingSchedule);
+  expect(week.getState().schedule).toBe(hostingSchedule);
+  week.getState().commitMove(0, 5, hostingSchedule);
+  expect(api.moveRecipe).not.toHaveBeenCalled();
+
+  // Hosting day onto meal day
+  week.getState().reorderLocally(5, 0, hostingSchedule);
+  expect(week.getState().schedule).toBe(hostingSchedule);
+  week.getState().commitMove(5, 0, hostingSchedule);
+  expect(api.moveRecipe).not.toHaveBeenCalled();
+});
