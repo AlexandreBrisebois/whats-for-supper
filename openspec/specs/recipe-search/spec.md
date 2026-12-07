@@ -1064,8 +1064,8 @@ Toolbar scope SHALL apply immediately. Filters SHALL initialize from current app
 
 #### Scenario: Toolbar to chooser and back
 
-- **WHEN** Go-To or Discovery is toggled in the toolbar, then Filters is opened
-- **THEN** the draft reflects that scope; applying a changed scope updates the toolbar and reloads the correct collection from the beginning
+- **WHEN** Go-To is toggled in the toolbar, then Filters is opened
+- **THEN** the draft reflects that Go-To scope alongside any active Discovery filter; applying a changed scope updates the toolbar and reloads the correct collection from the beginning
 
 #### Scenario: Clear Filters with and without remaining intent
 
@@ -1224,3 +1224,12 @@ For explicit typed multi-term queries, ingredient matching SHALL ignore common E
 
 - **WHEN** multi-term ingredient-overlap candidates differ in household ratings or votes, or a continuation page is requested
 - **THEN** household ratings and votes do not reorder explicit results and valid continuation requests preserve the frozen initial order
+
+### Requirement: Omit Discovery toggle from the Recipes top toolbar
+
+`/recipes` SHALL NOT render an **All / Discovery** toggle button in the top toolbar, while retaining **Discovery** (`discoverableOnly`) inside the Search Filters chooser and honoring `/recipes?discoverableOnly=true` on entry.
+
+#### Scenario: Toolbar omits Discovery toggle while Search Filters retains it
+
+- **WHEN** a household member opens `/recipes`
+- **THEN** the top toolbar omits the **All / Discovery** toggle, and opening Search **Filters** still exposes the **Discovery** filter toggle
