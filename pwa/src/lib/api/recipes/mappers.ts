@@ -78,6 +78,11 @@ export function mapToRecipe(dto: RecipeDto): Recipe {
     rating: dto.rating || 0,
     notes: dto.notes ?? null,
     isDiscoverable: dto.isDiscoverable ?? false,
+    inCooldown: dto.inCooldown ?? false,
+    lastCookedDate:
+      dto.lastCookedDate instanceof Date
+        ? dto.lastCookedDate.toISOString()
+        : (dto.lastCookedDate ?? null),
     contentSchemaVersion: dto.contentSchemaVersion,
     contentRevision: dto.contentRevision,
     ingredientLines: dto.ingredientLines?.map((row) => {

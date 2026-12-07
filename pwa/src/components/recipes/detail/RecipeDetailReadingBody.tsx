@@ -160,6 +160,8 @@ export function RecipeDetailReadingBody({
         notesStatus={actions.notesDraft?.status}
         notesSaved={actions.notesSaved}
         isDiscoverable={actions.isDiscoverable}
+        inCooldown={recipe.inCooldown ?? false}
+        lastCookedDate={recipe.lastCookedDate ?? null}
         isUpdatingDiscovery={actions.isUpdatingDiscovery}
         onToggleDiscovery={actions.handleToggleDiscovery}
         editError={editor.editError}

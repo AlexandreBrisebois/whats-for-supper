@@ -299,7 +299,12 @@
     "portionsUnconfigured": "Les portions habituelles ne sont pas définies. Les quantités originales sont affichées.",
     "originalQuantities": "Les quantités de la recette originale sont affichées.",
     "projectionReview": "Certaines quantités sont à vérifier. Consultez la recette originale.",
-    "originalBasis": "Recette originale : {{count}} portions"
+    "originalBasis": "Recette originale : {{count}} portions",
+    "lastCookedLabel": "Dernière préparation",
+    "neverCooked": "Pas encore cuisinée",
+    "recentlyCooked": "Cuisinée récemment",
+    "inCooldown": "En pause",
+    "cooldownHint": "En pause de Découverte · toujours cherchable"
   },
   "searchIndex": {
     "eyebrow": "Index de recherche",

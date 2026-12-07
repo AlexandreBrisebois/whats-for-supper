@@ -17,6 +17,8 @@ export interface Recipe {
   rating: number;
   notes?: string | null;
   isDiscoverable?: boolean;
+  inCooldown?: boolean;
+  lastCookedDate?: string | null;
   contentSchemaVersion?: number | null;
   contentRevision?: string | null;
   ingredientLines?: RecipeIngredientLine[] | null;

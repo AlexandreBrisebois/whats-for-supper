@@ -6361,6 +6361,9 @@ export function deserializeIntoRecipeDto(
         createRecipeImportIssueDtoFromDiscriminatorValue
       );
     },
+    inCooldown: (n) => {
+      recipeDto.inCooldown = n.getBooleanValue();
+    },
     ingredientLines: (n) => {
       recipeDto.ingredientLines = n.getCollectionOfObjectValues<RecipeIngredientLine>(
         createRecipeIngredientLineFromDiscriminatorValue
@@ -6382,6 +6385,9 @@ export function deserializeIntoRecipeDto(
     },
     isVegetarian: (n) => {
       recipeDto.isVegetarian = n.getBooleanValue();
+    },
+    lastCookedDate: (n) => {
+      recipeDto.lastCookedDate = n.getDateValue();
     },
     mealTypes: (n) => {
       recipeDto.mealTypes =
@@ -10527,6 +10533,10 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    */
   importIssue?: RecipeImportIssueDto | null;
   /**
+   * The inCooldown property
+   */
+  inCooldown?: boolean | null;
+  /**
    * The ingredientLines property
    */
   ingredientLines?: RecipeIngredientLine[] | null;
@@ -10550,6 +10560,10 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    * The isVegetarian property
    */
   isVegetarian?: boolean | null;
+  /**
+   * The lastCookedDate property
+   */
+  lastCookedDate?: Date | null;
   /**
    * The mealTypes property
    */
@@ -14661,6 +14675,7 @@ export function serializeRecipeDto(
     recipeDto.importIssue,
     serializeRecipeImportIssueDto
   );
+  writer.writeBooleanValue('inCooldown', recipeDto.inCooldown);
   writer.writeCollectionOfObjectValues<RecipeIngredientLine>(
     'ingredientLines',
     recipeDto.ingredientLines,
@@ -14675,6 +14690,7 @@ export function serializeRecipeDto(
   writer.writeBooleanValue('isDiscoverable', recipeDto.isDiscoverable);
   writer.writeBooleanValue('isReady', recipeDto.isReady);
   writer.writeBooleanValue('isVegetarian', recipeDto.isVegetarian);
+  writer.writeDateValue('lastCookedDate', recipeDto.lastCookedDate);
   if (recipeDto.mealTypes)
     writer.writeCollectionOfEnumValues<RecipeDto_mealTypes>('mealTypes', recipeDto.mealTypes);
   writer.writeStringValue('name', recipeDto.name);

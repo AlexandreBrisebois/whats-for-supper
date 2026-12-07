@@ -50,6 +50,12 @@ public class RecipeDto
     [JsonPropertyName("isDiscoverable")]
     public bool? IsDiscoverable { get; set; }
 
+    [JsonPropertyName("inCooldown")]
+    public bool? InCooldown { get; set; }
+
+    [JsonPropertyName("lastCookedDate")]
+    public DateTimeOffset? LastCookedDate { get; set; }
+
     [JsonPropertyName("servings")]
     public int? Servings { get; set; }
 

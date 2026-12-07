@@ -484,6 +484,111 @@ describe('complete recipe reading', () => {
     fireEvent.click(within(rating).getByRole('button', { name: 'Love' }));
     expect(mockUpdateRecipe).toHaveBeenCalledWith(props.recipeId, { rating: 3 });
   });
+  it('shows never-cooked status just above Ask the Family when lastCookedDate is null', async () => {
+    mockGetRecipe.mockResolvedValueOnce({
+      id: props.recipeId,
+      name: 'Shareable Pasta',
+      description: 'Tomato pasta for weeknights.',
+      imageUrl: `/api/recipes/${props.recipeId}/hero`,
+      totalTime: 'PT30M',
+      rating: 2,
+      notes: null,
+      isDiscoverable: false,
+      inCooldown: false,
+      lastCookedDate: null,
+      ingredients: ['Pasta', 'Sauce'],
+      sourceType: 'url',
+      canReimport: true,
+      imageCount: 1,
+      finishedDishIndex: 0,
+      sourceUrl: 'https://example.com/shareable-pasta',
+      isReady: true,
+      cuisineType: 'Italian',
+      mealTypes: ['Supper'],
+    });
+
+    render(<RecipeDetailSheet {...props} />);
+    const cookStatus = await screen.findByTestId('recipe-cook-status');
+    const notes = screen.getByRole('region', { name: 'Family notes' });
+    const askFamily = screen.getByTestId('action-toggle-discovery');
+
+    expect(
+      notes.compareDocumentPosition(cookStatus) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      cookStatus.compareDocumentPosition(askFamily) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(within(cookStatus).getByText('Last cooked')).toBeVisible();
+    expect(within(cookStatus).getByText('Never cooked yet')).toBeVisible();
+    expect(within(cookStatus).queryByTestId('recipe-cooldown-badge')).toBeNull();
+  });
+  it('shows the formatted last cook date without cooldown badge when not in cooldown', async () => {
+    mockGetRecipe.mockResolvedValueOnce({
+      id: props.recipeId,
+      name: 'Shareable Pasta',
+      description: 'Tomato pasta for weeknights.',
+      imageUrl: `/api/recipes/${props.recipeId}/hero`,
+      totalTime: 'PT30M',
+      rating: 2,
+      notes: null,
+      isDiscoverable: true,
+      inCooldown: false,
+      lastCookedDate: '2026-10-15T00:00:00Z',
+      ingredients: ['Pasta', 'Sauce'],
+      sourceType: 'url',
+      canReimport: true,
+      imageCount: 1,
+      finishedDishIndex: 0,
+      sourceUrl: 'https://example.com/shareable-pasta',
+      isReady: true,
+      cuisineType: 'Italian',
+      mealTypes: ['Supper'],
+    });
+
+    render(<RecipeDetailSheet {...props} />);
+    const cookStatus = await screen.findByTestId('recipe-cook-status');
+
+    expect(within(cookStatus).getByText('Last cooked')).toBeVisible();
+    const timeEl = within(cookStatus).getByText('Oct 15, 2026');
+    expect(timeEl.tagName).toBe('TIME');
+    expect(timeEl).toHaveAttribute('dateTime', '2026-10-15');
+    expect(within(cookStatus).queryByTestId('recipe-cooldown-badge')).toBeNull();
+  });
+  it('shows the In cooldown state and explanation when inCooldown is true', async () => {
+    mockGetRecipe.mockResolvedValueOnce({
+      id: props.recipeId,
+      name: 'Shareable Pasta',
+      description: 'Tomato pasta for weeknights.',
+      imageUrl: `/api/recipes/${props.recipeId}/hero`,
+      totalTime: 'PT30M',
+      rating: 2,
+      notes: null,
+      isDiscoverable: false,
+      inCooldown: true,
+      lastCookedDate: '2026-11-24T00:00:00Z',
+      ingredients: ['Pasta', 'Sauce'],
+      sourceType: 'url',
+      canReimport: true,
+      imageCount: 1,
+      finishedDishIndex: 0,
+      sourceUrl: 'https://example.com/shareable-pasta',
+      isReady: true,
+      cuisineType: 'Italian',
+      mealTypes: ['Supper'],
+    });
+
+    render(<RecipeDetailSheet {...props} />);
+    const cookStatus = await screen.findByTestId('recipe-cook-status');
+
+    expect(within(cookStatus).getByText('Last cooked')).toBeVisible();
+    expect(within(cookStatus).getByText('Nov 24, 2026')).toBeVisible();
+    expect(within(cookStatus).getByTestId('recipe-cooldown-badge')).toHaveTextContent(
+      'In cooldown'
+    );
+    expect(
+      within(cookStatus).getByText('Resting from Discovery voting · still searchable')
+    ).toBeVisible();
+  });
   const previewFixture = (target = 6, name = 'pasta', basis = 2) => ({
     recipeId: props.recipeId,
     baseServings: basis,

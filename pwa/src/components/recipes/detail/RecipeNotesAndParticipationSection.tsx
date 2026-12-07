@@ -1,9 +1,27 @@
-import { Check } from 'lucide-react';
+import { Calendar, Check, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RecipeRatingControl } from '../RecipeRatingControl';
 import { DiscoveryToggleCard } from '../DiscoveryToggleCard';
 import { editRecipeNotes, retryRecipeNotes } from '@/store/recipeNotesStore';
-import { t } from '@/locales';
+import { getLocale, t } from '@/locales';
+
+function formatCookedDate(value: string | null | undefined): {
+  isoDate: string;
+  label: string;
+} | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const isoDate = parsed.toISOString().slice(0, 10);
+  const locale = getLocale() === 'fr' ? 'fr-CA' : 'en-CA';
+  const label = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(parsed);
+  return { isoDate, label };
+}
 
 export interface RecipeNotesAndParticipationSectionProps {
   recipeId: string;
@@ -14,6 +32,8 @@ export interface RecipeNotesAndParticipationSectionProps {
   notesStatus?: string;
   notesSaved: boolean;
   isDiscoverable: boolean;
+  inCooldown?: boolean;
+  lastCookedDate?: string | null;
   isUpdatingDiscovery: boolean;
   onToggleDiscovery: () => Promise<void>;
   editError: string | null;
@@ -28,10 +48,14 @@ export function RecipeNotesAndParticipationSection({
   notesStatus,
   notesSaved,
   isDiscoverable,
+  inCooldown = false,
+  lastCookedDate = null,
   isUpdatingDiscovery,
   onToggleDiscovery,
   editError,
 }: RecipeNotesAndParticipationSectionProps) {
+  const formattedCookedDate = formatCookedDate(lastCookedDate);
+  const effectiveInCooldown = inCooldown && !isDiscoverable;
   return (
     <>
       <section className="mt-8" aria-labelledby="recipe-rating-heading">
@@ -107,15 +131,68 @@ export function RecipeNotesAndParticipationSection({
           )}
         </div>
       </section>
-      <div className="mt-8">
+      <div className="mt-8 space-y-3">
         {!isEditing && (
-          <DiscoveryToggleCard
-            compactReading
-            descriptionClassName="text-ink-muted"
-            isDiscoverable={isDiscoverable}
-            onToggle={onToggleDiscovery}
-            isLoading={isUpdatingDiscovery}
-          />
+          <>
+            <div
+              data-testid="recipe-cook-status"
+              className={`rounded-[1.5rem] border px-[16px] py-[12px] text-ink-body ${
+                effectiveInCooldown
+                  ? 'border-sunlight-line bg-ochre-50'
+                  : 'border-chrome-line bg-white'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <Calendar
+                    size={16}
+                    className="shrink-0 text-icon-affordance"
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs font-semibold text-ink-muted">
+                    {t('recipes.lastCookedLabel', 'Last cooked')}
+                  </span>
+                  {formattedCookedDate ? (
+                    <time
+                      dateTime={formattedCookedDate.isoDate}
+                      className="text-sm font-bold text-ink-body"
+                    >
+                      {formattedCookedDate.label}
+                    </time>
+                  ) : effectiveInCooldown ? (
+                    <span className="text-sm font-bold text-ink-body">
+                      {t('recipes.recentlyCooked', 'Recently cooked')}
+                    </span>
+                  ) : (
+                    <span className="text-sm font-semibold text-ink-muted">
+                      {t('recipes.neverCooked', 'Never cooked yet')}
+                    </span>
+                  )}
+                </div>
+                {effectiveInCooldown && (
+                  <span
+                    data-testid="recipe-cooldown-badge"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-sunlight-line bg-ochre-100 px-3 py-1 text-xs font-bold text-sunlight-ink"
+                  >
+                    <Clock size={14} aria-hidden="true" />
+                    {t('recipes.inCooldown', 'In cooldown')}
+                  </span>
+                )}
+              </div>
+              {effectiveInCooldown && (
+                <p className="mt-1.5 text-xs font-medium text-sunlight-ink">
+                  {t('recipes.cooldownHint', 'Resting from Discovery voting · still searchable')}
+                </p>
+              )}
+            </div>
+            <DiscoveryToggleCard
+              compactReading
+              descriptionClassName="text-ink-muted"
+              isDiscoverable={isDiscoverable}
+              onToggle={onToggleDiscovery}
+              isLoading={isUpdatingDiscovery}
+            />
+          </>
         )}
       </div>
 

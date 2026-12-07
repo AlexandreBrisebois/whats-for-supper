@@ -660,15 +660,18 @@ export async function registerRecipeRoutes(
           status: 400,
           json: { message: 'Choose Supper in meal types before turning on Ask the Family.' },
         });
-      const normalizedChanges = Object.hasOwn(changes, 'totalTime')
-        ? {
-            ...changes,
-            totalTime:
-              typeof changes.totalTime === 'string' && changes.totalTime.trim()
-                ? changes.totalTime.trim()
-                : null,
-          }
-        : changes;
+      const normalizedChanges = {
+        ...changes,
+        ...(Object.hasOwn(changes, 'totalTime')
+          ? {
+              totalTime:
+                typeof changes.totalTime === 'string' && changes.totalTime.trim()
+                  ? changes.totalTime.trim()
+                  : null,
+            }
+          : {}),
+        ...(changes.isDiscoverable === true ? { inCooldown: false } : {}),
+      };
       ctx.recipeUpdates.set(id, { ...ctx.recipeUpdates.get(id), ...normalizedChanges });
       await ctx.servingMock.recipeChanged(id, normalizedChanges);
       await ctx.fulfill(route, {

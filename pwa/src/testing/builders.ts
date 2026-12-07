@@ -155,6 +155,8 @@ export const builders = {
             rating: 0,
             isVegetarian: false,
             isDiscoverable: false,
+            inCooldown: false,
+            lastCookedDate: null,
             sourceType: RecipeDto_sourceTypeObject.Url,
             canReimport: true,
             imageCount: 0,

@@ -299,7 +299,12 @@
     "portionsUnconfigured": "Usual portions are not set. Original quantities are shown.",
     "originalQuantities": "Original recipe quantities are shown.",
     "projectionReview": "Some amounts need review. Consult the original recipe.",
-    "originalBasis": "Original recipe: {{count}} servings"
+    "originalBasis": "Original recipe: {{count}} servings",
+    "lastCookedLabel": "Last cooked",
+    "neverCooked": "Never cooked yet",
+    "recentlyCooked": "Recently cooked",
+    "inCooldown": "In cooldown",
+    "cooldownHint": "Resting from Discovery voting · still searchable"
   },
   "searchIndex": {
     "eyebrow": "Search index",
