@@ -442,6 +442,7 @@ describe('RecipesPage', () => {
     expect(screen.queryByTestId('stack-toggle-discoverable')).not.toBeInTheDocument();
     const toolbar = [
       'recipes-search-disclosure',
+      'mobile-filters-button',
       'browse-filter-goto',
       'browse-view-stack',
       'browse-view-list',
@@ -451,7 +452,7 @@ describe('RecipesPage', () => {
     expect(firstToolbarItem).toBeDefined();
     if (!firstToolbarItem) return;
     expect(toolbar.map((element) => element.compareDocumentPosition(firstToolbarItem))).toEqual([
-      0, 2, 2, 2, 2,
+      0, 2, 2, 2, 2, 2,
     ]);
     expect(screen.queryByTestId('browse-all-exit')).not.toBeInTheDocument();
   });
@@ -956,46 +957,26 @@ describe('RecipesPage', () => {
     await waitFor(() => expect(screen.getByTestId('recipe-search-input')).toHaveFocus());
   });
 
-  it('uses explicit Similar context in the unified Search and can remove it', async () => {
+  it('ignores legacy ?similarTo= and opens Explore with collapsed search controls', async () => {
     mocks.setSearchParams('similarTo=11111111-1111-1111-1111-111111111111');
     await act(async () => {
       render(<UnifiedRecipesPage />);
     });
-    await waitFor(() =>
-      expect(mocks.searchRecipes).toHaveBeenCalledWith(
-        expect.objectContaining({
-          similarToRecipeId: '11111111-1111-1111-1111-111111111111',
-        })
-      )
-    );
-    expect(screen.getByTestId('recipe-search-input')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('search-similar-chip-remove'));
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalled());
+    expect(mocks.searchRecipes).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('recipe-search-input')).not.toBeInTheDocument();
     expect(screen.queryByTestId('search-similar-chip-remove')).not.toBeInTheDocument();
   });
 
-  it('retains Similar when clearing only filter selections', async () => {
-    mocks.setSearchParams('similarTo=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByTestId('mobile-filters-button'));
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
-    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(2));
-    expect(screen.getByTestId('search-similar-chip-remove')).toBeInTheDocument();
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup');
-  });
-
   it.each(['debounce', 'Enter'] as const)(
-    'typing over Similar removes its source for %s submission',
+    'submits typed query without similarToRecipeId even when legacy ?similarTo= is in the URL (%s)',
     async (submit) => {
       mocks.setSearchParams('similarTo=11111111-1111-1111-1111-111111111111');
       await act(async () => {
         render(<UnifiedRecipesPage />);
       });
-      await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalled());
+      fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
       vi.useFakeTimers();
       try {
         const input = screen.getByTestId('recipe-search-input');
@@ -1006,13 +987,13 @@ describe('RecipesPage', () => {
           await act(async () => {
             await vi.advanceTimersByTimeAsync(500);
           });
-        expect(mocks.searchRecipes).toHaveBeenCalledTimes(2);
+        expect(mocks.searchRecipes).toHaveBeenCalledTimes(1);
         expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
           expect.objectContaining({
             query: 'pasta',
-            similarToRecipeId: undefined,
           })
         );
+        expect(mocks.searchRecipes.mock.calls[0]?.[0]).not.toHaveProperty('similarToRecipeId');
       } finally {
         vi.useRealTimers();
       }

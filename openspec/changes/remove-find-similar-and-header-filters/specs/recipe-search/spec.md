@@ -16,7 +16,7 @@
 
 ### Requirement: Enter Search with optional planning and detail context
 
-Recipes navigation SHALL open `/recipes` in Explore with collapsed search controls, empty Search criteria, and the **Filters** button visible in the top header beside **Search**. `focus=search`, Home Search and planner Search SHALL expand search controls. An `open` identity SHALL select detail independently of collection loading. Planning context SHALL retain its existing target, reference week, cancellation and assignment meanings. Any legacy `similarTo` query parameter SHALL be ignored without activating Search.
+Recipes navigation SHALL open `/recipes` in Explore with collapsed search controls, empty criteria, and the **Filters** button visible beside **Search** in the top header. `focus=search`, Home Search, and planner Search SHALL expand search controls. An `open` identity SHALL select detail independently of collection loading. Planning context SHALL keep its existing semantics, and any legacy `similarTo` parameter SHALL be ignored.
 
 #### Scenario: Ordinary entry
 
@@ -364,7 +364,7 @@ Toolbar Go-To scope SHALL apply immediately. Filters SHALL initialize from curre
 
 ### Requirement: Keep Search disclosure accessible and responsive
 
-The `/recipes` top header SHALL preserve reading and keyboard tab order (`Search` → `Filters` → `Go-To` → `Stack/List` → `Recycle Bin`), using semantic keyboard-operable controls with visible focus, `>= 48 × 48 CSS px` targets, correct expansion state and localized names. Header controls, expanded search input, planning banner, both presentations and recovery actions SHALL reflow without horizontal overflow (`320 CSS px` and `200%` text scaling) above safe-area-aware app navigation. Reduced motion SHALL preserve the same actions and state transitions.
+The `/recipes` top header SHALL preserve reading and tab order (`Search` → `Filters` → `Go-To` → `Stack/List` → `Recycle Bin`) with semantic, keyboard-operable, localized controls, visible focus, `>= 48 × 48 CSS px` targets, and accurate expansion state. Recipes controls, banner, presentations, and recovery actions SHALL reflow without horizontal overflow above safe-area-aware navigation. Reduced motion SHALL preserve all actions and transitions.
 
 #### Scenario: Keyboard disclosure and sheet return
 
@@ -379,7 +379,7 @@ The `/recipes` top header SHALL preserve reading and keyboard tab order (`Search
 
 ### Requirement: Show applied Search selections and ordinary result context
 
-The header **Filters** button beside **Search** SHALL display a `ListFilter` icon and, whenever one or more filters or scope selections are applied, a tonal Hearth active treatment with a `>= 12 CSS px` numeric count badge and an accessible localized count description, counting shared scope choices once, whether Search is collapsed or expanded. A loaded nonempty Search list SHALL have a modest localized Results heading above its ordinary cards. Stack SHALL retain its compact position context. These cues SHALL not promote any result or change recovery actions.
+The header **Filters** button beside **Search** SHALL display a `ListFilter` icon and, when filters or scope are applied, a tonal Hearth active state with a `>= 12 CSS px` numeric count badge and localized accessible count (counting shared scope once) whether Search is collapsed or expanded. A nonempty Search list SHALL show a modest localized Results heading and stack SHALL keep its compact position context, without promoting results or changing recovery.
 
 #### Scenario: Applied filters in either presentation
 

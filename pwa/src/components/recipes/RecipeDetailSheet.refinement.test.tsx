@@ -97,7 +97,6 @@ const props = {
   planningEnabled: true,
   onClose: vi.fn(),
   onUseForDay: vi.fn().mockResolvedValue(undefined),
-  onFindSimilar: vi.fn(),
   onChangeDay: vi.fn(),
 };
 const projection = {
@@ -134,34 +133,12 @@ beforeEach(() => {
 });
 
 describe('quiet recipe composition refinement', () => {
-  it('does not advertise Similar where the detail caller has no search action', async () => {
-    render(<RecipeDetailSheet {...props} onFindSimilar={undefined} />);
+  it('does not render Find Similar in the reading body or gear menu', async () => {
+    render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
     expect(screen.queryByTestId('action-find-similar')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('action-gear-menu'));
     expect(screen.queryByTestId('action-find-similar')).not.toBeInTheDocument();
-  });
-
-  it('shows Similar once before Ingredients and reuses the callback without a menu duplicate', async () => {
-    render(<RecipeDetailSheet {...props} />);
-    const similar = await screen.findByTestId('action-find-similar');
-    expect(similar).toHaveAccessibleName('Find Similar');
-    expect(
-      similar.compareDocumentPosition(screen.getByRole('heading', { name: /Ingredients/ })) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    fireEvent.click(screen.getByTestId('action-gear-menu'));
-    expect(screen.getAllByTestId('action-find-similar')).toHaveLength(1);
-    fireEvent.click(similar);
-    expect(props.onFindSimilar).toHaveBeenCalledWith(id);
-    expect(props.onUseForDay).not.toHaveBeenCalled();
-    expect(mockUpdateRecipe).not.toHaveBeenCalled();
-  });
-
-  it('keeps Similar disabled while an operation owns the detail', async () => {
-    render(<RecipeDetailSheet {...props} planningNeedsCheck />);
-    expect(await screen.findByTestId('action-find-similar')).toBeDisabled();
-    expect(screen.getByTestId('action-cooks-mode')).toBeDisabled();
   });
 
   it('keeps the sole Cook in the top dock and dated controls in one bottom row', async () => {

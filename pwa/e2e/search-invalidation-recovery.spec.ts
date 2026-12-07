@@ -57,7 +57,7 @@ function results(name: string, path = 'lexical-only', searchMode = 'explicit') {
   };
 }
 
-for (const mode of ['browse', 'typed', 'similar'] as const) {
+for (const mode of ['browse', 'typed'] as const) {
   test(`${mode} refreshes its active source on week_updated and retries a failed read`, async ({
     page,
   }) => {
@@ -82,16 +82,10 @@ for (const mode of ['browse', 'typed', 'similar'] as const) {
       requests.push({ method: 'POST', context: route.request().postDataJSON() });
       if (fail) return route.fulfill({ status: 503, json: { message: 'Temporarily unavailable' } });
       return route.fulfill({
-        json: results(
-          label,
-          mode === 'similar' ? 'similar' : 'lexical-only',
-          mode === 'similar' ? 'similar' : 'explicit'
-        ),
+        json: results(label, 'lexical-only', 'explicit'),
       });
     });
-    await page.goto(
-      `/recipes?addToDay=2&weekOffset=1${mode === 'similar' ? `&similarTo=${MOCK_IDS.RECIPE_TACOS}` : ''}`
-    );
+    await page.goto('/recipes?addToDay=2&weekOffset=1');
     if (mode === 'typed') {
       await page.getByTestId('recipe-search-input').fill('chicken');
       await page.getByTestId('recipe-search-input').press('Enter');

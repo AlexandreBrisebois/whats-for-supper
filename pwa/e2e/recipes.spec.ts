@@ -859,42 +859,7 @@ test.describe('Recipes Search Page', () => {
       .toMatchObject({ neverCooked: true, quickOnly: true });
   });
 
-  test('Find Similar fires a new search with similarToRecipeId set and the source recipe excluded', async ({
-    page,
-  }) => {
-    let lastSearchBody: Record<string, unknown> | null = null;
-
-    const SIMILAR_TOP_PICK = {
-      id: MOCK_IDS.RECIPE_STIR_FRY,
-      name: 'Chicken Stir Fry',
-      imageUrl: 'https://images.unsplash.com/photo-1559847844-5315695dadae',
-      totalTime: 'PT20M',
-      rating: 2,
-      isDiscoverable: true,
-      notes: null,
-      reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-    };
-
-    await page.unroute('**/api/recipes/search');
-    await page.route('**/api/recipes/search', async (route) => {
-      lastSearchBody = route.request().postDataJSON() as Record<string, unknown>;
-      const similarId = (lastSearchBody as any)?.similarToRecipeId;
-
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: {
-            topPick: similarId ? SIMILAR_TOP_PICK : MOCK_SEARCH_RESULTS.topPick,
-            results: similarId ? [] : MOCK_SEARCH_RESULTS.secondary,
-            appliedFilters: {},
-            searchMode: similarId ? 'similar' : 'standard',
-            resultPath: 'lexical-only',
-          },
-        }),
-      });
-    });
-
+  test('RecipeDetailSheet omits Find Similar from reading body and gear menu', async ({ page }) => {
     await page.goto('/recipes?focus=search');
     await expect(page.getByTestId('browse-all-loader')).not.toBeVisible({ timeout: 15_000 });
     await page.getByTestId('recipe-search-input').fill('chicken');
@@ -903,21 +868,9 @@ test.describe('Recipes Search Page', () => {
     await expect(page.getByTestId('stack-card-front')).toBeVisible();
     await page.getByTestId('stack-card-front').click();
 
+    await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
     await page.getByTestId('action-gear-menu').click();
-    await expect(page.getByTestId('action-find-similar')).toBeVisible();
-    await page.getByTestId('action-find-similar').click();
-
-    await expect
-      .poll(() => lastSearchBody)
-      .toMatchObject({ similarToRecipeId: MOCK_IDS.RECIPE_LASAGNA });
-
-    const similarFront = page.locator(
-      `[data-testid="stack-card-front"][data-recipe-id="${MOCK_IDS.RECIPE_STIR_FRY}"]`
-    );
-    await expect(similarFront).toBeVisible();
-    await expect(
-      page.locator(`[data-testid="stack-card-front"][data-recipe-id="${MOCK_IDS.RECIPE_LASAGNA}"]`)
-    ).toHaveCount(0);
+    await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
   });
 
   // ── Discovery toggle ───────────────────────────────────────────────────────

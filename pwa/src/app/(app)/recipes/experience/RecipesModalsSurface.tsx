@@ -73,7 +73,6 @@ interface RecipesModalsSurfaceProps {
   onCloseDetailSheet: () => void;
   onRecipeDeleted: () => void;
   onUseForDay: (recipe: Recipe) => Promise<void>;
-  onFindSimilar: (recipeId: string) => void;
   pendingRecovery: {
     slot: PlannerSlot;
     recipe: AssignmentRecipe;
@@ -116,7 +115,6 @@ export function RecipesModalsSurface({
   onCloseDetailSheet,
   onRecipeDeleted,
   onUseForDay,
-  onFindSimilar,
   pendingRecovery,
   recovery,
 }: RecipesModalsSurfaceProps) {
@@ -201,7 +199,6 @@ export function RecipesModalsSurface({
           onClose={onCloseDetailSheet}
           onDeleted={onRecipeDeleted}
           onUseForDay={onUseForDay}
-          onFindSimilar={onFindSimilar}
         />
       )}
 

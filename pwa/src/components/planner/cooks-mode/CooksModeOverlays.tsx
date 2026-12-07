@@ -56,7 +56,6 @@ export interface CooksModeOverlaysProps {
   onCloseDishesSheet: () => void;
   onLeaveForNow: () => void;
   onCloseDetail: () => void;
-  onFindSimilar: (recipeId: string) => void;
   onCloseReport: () => void;
   onSaveImportIssue: (draft: RecipeImportIssueDraft) => Promise<void>;
   onResolveImportIssue: () => Promise<void>;
@@ -288,7 +287,6 @@ export function CooksModeOverlays({
   onCloseDishesSheet,
   onLeaveForNow,
   onCloseDetail,
-  onFindSimilar,
   onCloseReport,
   onSaveImportIssue,
   onResolveImportIssue,
@@ -325,7 +323,6 @@ export function CooksModeOverlays({
           plannerDayLabel={null}
           onClose={onCloseDetail}
           onUseForDay={async () => {}}
-          onFindSimilar={onFindSimilar}
         />
       )}
       <p className="sr-only" aria-live="polite">

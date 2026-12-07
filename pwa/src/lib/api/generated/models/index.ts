@@ -7167,9 +7167,6 @@ export function deserializeIntoRecipeSearchRequestDto(
     query: (n) => {
       recipeSearchRequestDto.query = n.getStringValue();
     },
-    similarToRecipeId: (n) => {
-      recipeSearchRequestDto.similarToRecipeId = n.getGuidValue();
-    },
     weekOffset: (n) => {
       recipeSearchRequestDto.weekOffset = n.getNumberValue();
     },
@@ -11173,10 +11170,6 @@ export interface RecipeSearchRequestDto extends AdditionalDataHolder, Parsable {
    * Original caller query. Omit or leave empty for browse only when preferences.concepts has no usable value; concept-only requests are ranked searches.
    */
   query?: string | null;
-  /**
-   * The similarToRecipeId property
-   */
-  similarToRecipeId?: Guid | null;
   /**
    * The weekOffset property
    */
@@ -15513,7 +15506,6 @@ export function serializeRecipeSearchRequestDto(
     serializeRecipeSearchPreferencesDto
   );
   writer.writeStringValue('query', recipeSearchRequestDto.query);
-  writer.writeGuidValue('similarToRecipeId', recipeSearchRequestDto.similarToRecipeId);
   writer.writeNumberValue('weekOffset', recipeSearchRequestDto.weekOffset);
   writer.writeAdditionalData(recipeSearchRequestDto.additionalData);
 }
@@ -17842,7 +17834,6 @@ export const RecipeSearchResponseDto_resultPathObject = {
 export const RecipeSearchResponseDto_searchModeObject = {
   Discovery: 'discovery',
   Explicit: 'explicit',
-  Similar: 'similar',
 } as const;
 export const RecipeShareInfoDto_bundleSourceObject = {
   WfsShare: 'wfs-share',

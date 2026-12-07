@@ -36,7 +36,6 @@ interface RecipeDetailSheetProps {
   onClose: () => void;
   onDeleted?: () => void;
   onUseForDay: (recipe: Recipe, specificDayIndex?: number) => Promise<void>;
-  onFindSimilar?: (recipeId: string) => void;
 }
 
 export function RecipeDetailSheet({
@@ -63,7 +62,6 @@ export function RecipeDetailSheet({
   onClose,
   onDeleted,
   onUseForDay,
-  onFindSimilar,
 }: RecipeDetailSheetProps) {
   const portionsHeadingRef = useRef<HTMLHeadingElement>(null);
   const servingsInputRef = useRef<HTMLInputElement>(null);
@@ -197,7 +195,6 @@ export function RecipeDetailSheet({
             planningMessage={planningMessage}
             sourceDayLabel={sourceDayLabel}
             hasBeginPlanning={Boolean(onBeginPlanning)}
-            onFindSimilar={onFindSimilar}
             readingRef={readingRef}
             originalButtonRef={originalButtonRef}
             portionsHeadingRef={portionsHeadingRef}

@@ -20,13 +20,9 @@ interface UseRecipesSearchSyncParams {
   setSearchControlsExpanded: React.Dispatch<React.SetStateAction<boolean>>;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   query: string;
-  setQuery: React.Dispatch<React.SetStateAction<string>>;
-  setSimilarToRecipeId: React.Dispatch<React.SetStateAction<string | null>>;
   activeFilters: RecipeSearchFiltersDto;
   activePreferences: RecipeSearchPreferencesDto;
-  isDiscoverableOnly: boolean;
   setIsDiscoverableOnly: React.Dispatch<React.SetStateAction<boolean>>;
-  gotoOnly: boolean;
   setGotoOnly: React.Dispatch<React.SetStateAction<boolean>>;
   searchActive: boolean;
   setBrowseRefreshVersion: React.Dispatch<React.SetStateAction<number>>;
@@ -37,8 +33,7 @@ interface UseRecipesSearchSyncParams {
     nextQuery: string,
     nextFilters?: RecipeSearchFiltersDto,
     nextPreferences?: RecipeSearchPreferencesDto,
-    nextScope?: { discoverableOnly: boolean; gotoOnly: boolean },
-    nextSimilarTo?: string | null
+    nextScope?: { discoverableOnly: boolean; gotoOnly: boolean }
   ) => Promise<void>;
   deactivateSearchFromUrlSync: () => void;
 }
@@ -52,13 +47,9 @@ export function useRecipesSearchSync({
   setSearchControlsExpanded,
   searchInputRef,
   query,
-  setQuery,
-  setSimilarToRecipeId,
   activeFilters,
   activePreferences,
-  isDiscoverableOnly,
   setIsDiscoverableOnly,
-  gotoOnly,
   setGotoOnly,
   searchActive,
   setBrowseRefreshVersion,
@@ -96,7 +87,6 @@ export function useRecipesSearchSync({
   const searchPromotionVersion = useSearchPromotionStore((state) => state.version);
   const lastSearchPromotionVersionRef = useRef(searchPromotionVersion);
   const lastEntryContextRef = useRef(entryContext);
-  const initialSimilarStartedRef = useRef(false);
   const previousSearchDisclosureRef = useRef(false);
 
   useEffect(() => {
@@ -127,13 +117,10 @@ export function useRecipesSearchSync({
         gotoOnly: submittedGoto,
         ...filters
       } = submitted.filters ?? {};
-      void runSearch(
-        submitted.query ?? '',
-        filters,
-        submitted.preferences ?? {},
-        { discoverableOnly: submittedDiscovery === true, gotoOnly: submittedGoto === true },
-        submitted.similarToRecipeId ?? null
-      );
+      void runSearch(submitted.query ?? '', filters, submitted.preferences ?? {}, {
+        discoverableOnly: submittedDiscovery === true,
+        gotoOnly: submittedGoto === true,
+      });
     } else if (!searchActive) {
       setBrowseRefreshVersion((version) => version + 1);
     }
@@ -145,34 +132,16 @@ export function useRecipesSearchSync({
     setBrowseRefreshVersion,
   ]);
 
-  useEffect(() => {
-    const initialSimilar = searchParams.get('similarTo');
-    if (initialSimilar && !initialSimilarStartedRef.current) {
-      initialSimilarStartedRef.current = true;
-      void runSearch(
-        '',
-        activeFilters,
-        activePreferences,
-        { discoverableOnly: isDiscoverableOnly, gotoOnly },
-        initialSimilar
-      );
-    }
-    // Explicit entry intent is captured once per mounted Recipes session.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // URL context changes can arrive without remounting Recipes; synchronize the
   // active collection immediately after navigation.
   useEffect(() => {
     const previous = lastEntryContextRef.current;
     if (JSON.stringify(previous) === entryContextKey) return;
     lastEntryContextRef.current = entryContext;
-    if (entryContext.focus || entryContext.similarTo || entryContext.addToDay !== null)
-      setSearchControlsExpanded(true);
+    if (entryContext.focus || entryContext.addToDay !== null) setSearchControlsExpanded(true);
     const collectionChanged =
       previous.gotoOnly !== entryContext.gotoOnly ||
       previous.discoverableOnly !== entryContext.discoverableOnly ||
-      previous.similarTo !== entryContext.similarTo ||
       previous.addToDay !== entryContext.addToDay ||
       previous.weekOffset !== entryContext.weekOffset ||
       previous.referenceWeekStartDate !== entryContext.referenceWeekStartDate;
@@ -181,18 +150,11 @@ export function useRecipesSearchSync({
     setStackRenderVersion((version) => version + 1);
     setGotoOnly(entryContext.gotoOnly);
     setIsDiscoverableOnly(entryContext.discoverableOnly);
-    setSimilarToRecipeId(entryContext.similarTo);
-    const nextQuery =
-      entryContext.similarTo && entryContext.similarTo !== previous.similarTo ? '' : query;
-    if (nextQuery !== query) setQuery(nextQuery);
-    if (hasSearchIntent(nextQuery, activeFilters, activePreferences, entryContext.similarTo)) {
-      void runSearch(
-        nextQuery,
-        activeFilters,
-        activePreferences,
-        { gotoOnly: entryContext.gotoOnly, discoverableOnly: entryContext.discoverableOnly },
-        entryContext.similarTo
-      );
+    if (hasSearchIntent(query, activeFilters, activePreferences)) {
+      void runSearch(query, activeFilters, activePreferences, {
+        gotoOnly: entryContext.gotoOnly,
+        discoverableOnly: entryContext.discoverableOnly,
+      });
     } else {
       deactivateSearchFromUrlSync();
       setBrowseRefreshVersion((version) => version + 1);

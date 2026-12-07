@@ -9,7 +9,6 @@ import type {
 import type { BrowseViewMode } from './recipesSearchHelpers';
 
 interface UseRecipesSearchExecutionParams {
-  initialSimilarTo: string | null;
   isDiscoverableOnly: boolean;
   gotoOnly: boolean;
   weekOffset: string | null;
@@ -18,7 +17,6 @@ interface UseRecipesSearchExecutionParams {
 }
 
 export function useRecipesSearchExecution({
-  initialSimilarTo,
   isDiscoverableOnly,
   gotoOnly,
   weekOffset,
@@ -26,8 +24,7 @@ export function useRecipesSearchExecution({
   browseViewMode,
 }: UseRecipesSearchExecutionParams) {
   const [query, setQuery] = useState('');
-  const [similarToRecipeId, setSimilarToRecipeId] = useState<string | null>(() => initialSimilarTo);
-  const [searchActive, setSearchActive] = useState(() => Boolean(initialSimilarTo));
+  const [searchActive, setSearchActive] = useState(false);
   const [searchData, setSearchData] = useState<RecipeSearchResponse | null>(null);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState(false);
@@ -62,8 +59,7 @@ export function useRecipesSearchExecution({
       nextQuery: string,
       nextFilters = activeFilters,
       nextPreferences = activePreferences,
-      nextScope = { discoverableOnly: isDiscoverableOnly, gotoOnly },
-      nextSimilarTo = similarToRecipeId
+      nextScope = { discoverableOnly: isDiscoverableOnly, gotoOnly }
     ) => {
       const generation = ++searchGenerationRef.current;
       searchContinuationRef.current = false;
@@ -83,7 +79,6 @@ export function useRecipesSearchExecution({
           dayIndex: addToDay !== null ? Number(addToDay) : undefined,
           filters: { ...nextFilters, ...nextScope },
           preferences: nextPreferences,
-          similarToRecipeId: nextSimilarTo ?? undefined,
         };
         searchRequestRef.current = request;
         const response = await searchRecipes(request);
@@ -94,15 +89,7 @@ export function useRecipesSearchExecution({
         if (generation === searchGenerationRef.current) setSearchLoading(false);
       }
     },
-    [
-      isDiscoverableOnly,
-      gotoOnly,
-      activeFilters,
-      activePreferences,
-      similarToRecipeId,
-      weekOffset,
-      addToDay,
-    ]
+    [isDiscoverableOnly, gotoOnly, activeFilters, activePreferences, weekOffset, addToDay]
   );
 
   const loadMoreSearch = useCallback(
@@ -237,7 +224,6 @@ export function useRecipesSearchExecution({
     searchCursorRestartedRef.current = false;
     lastContinuationExpiredRef.current = false;
     setQuery('');
-    setSimilarToRecipeId(null);
     setActiveFilters({});
     setActivePreferences({});
     setSearchData(null);
@@ -263,8 +249,6 @@ export function useRecipesSearchExecution({
   return {
     query,
     setQuery,
-    similarToRecipeId,
-    setSimilarToRecipeId,
     searchActive,
     searchData,
     searchLoading,

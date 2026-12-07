@@ -1037,3 +1037,52 @@ describe('RecipesPage', () => {
     expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
   });
 });
+
+describe('header Filters placement and single-row search bar', () => {
+  it('renders mobile-filters-button beside recipes-search-disclosure when Search is collapsed, shows appliedCount badge, and returns focus on close', async () => {
+    mocks.setSearchParams('');
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    const searchBtn = screen.getByTestId('recipes-search-disclosure');
+    const filtersBtn = screen.getByTestId('mobile-filters-button');
+    expect(searchBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(filtersBtn).toBeVisible();
+    expect(
+      searchBtn.compareDocumentPosition(filtersBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    fireEvent.click(filtersBtn);
+    fireEvent.click(await screen.findByTestId('mobile-filter-quick'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
+    expect(filtersBtn).toHaveAccessibleName('Filters, 1 active');
+    expect(screen.getByTestId('mobile-filters-count')).toHaveTextContent('1');
+    // Filter-only search does not show the active text-search marker on the collapsed Search button
+    expect(screen.queryByTestId('recipes-search-active-marker')).not.toBeInTheDocument();
+
+    // Reopen and close without applying -> focus returns to header Filters button
+    fireEvent.click(filtersBtn);
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    expect(filtersBtn).toHaveFocus();
+  });
+
+  it('retires recipes-search-toolbar and renders recipes-clear-search inline when Search is expanded and active', async () => {
+    mocks.setSearchParams('focus=search');
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    const input = screen.getByTestId('recipe-search-input');
+    fireEvent.change(input, { target: { value: 'soup' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('recipes-search-toolbar')).not.toBeInTheDocument();
+    const clearBtn = screen.getByTestId('recipes-clear-search');
+    expect(clearBtn).toBeVisible();
+    expect(clearBtn.closest('#recipes-search-controls')).not.toBeNull();
+  });
+});

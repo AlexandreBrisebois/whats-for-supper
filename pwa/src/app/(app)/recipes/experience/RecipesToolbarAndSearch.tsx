@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Grid3X3, Layers3, Recycle, RotateCcw, Search, Star } from 'lucide-react';
+import { Grid3X3, Layers3, ListFilter, Recycle, RotateCcw, Search, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { t, tWithVars } from '@/locales';
 import type { BrowseViewMode } from './recipesSearchHelpers';
@@ -29,7 +29,6 @@ interface RecipesToolbarAndSearchProps {
   query: string;
   placeholderSuggestion: string | null;
   appliedCount: number;
-  similarToRecipeId: string | null;
   searchTriggerRef: React.RefObject<HTMLButtonElement | null>;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   filtersTriggerRef: React.RefObject<HTMLButtonElement | null>;
@@ -41,7 +40,6 @@ interface RecipesToolbarAndSearchProps {
   onSearchQueryChange: (value: string) => void;
   onSearchInputKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   onOpenFilters: () => void;
-  onRemoveSimilarChip: () => void;
   onClearSearch: () => void;
 }
 
@@ -60,7 +58,6 @@ export function RecipesToolbarAndSearch({
   query,
   placeholderSuggestion,
   appliedCount,
-  similarToRecipeId,
   searchTriggerRef,
   searchInputRef,
   filtersTriggerRef,
@@ -72,9 +69,10 @@ export function RecipesToolbarAndSearch({
   onSearchQueryChange,
   onSearchInputKeyDown,
   onOpenFilters,
-  onRemoveSimilarChip,
   onClearSearch,
 }: RecipesToolbarAndSearchProps) {
+  const hasActiveTextSearch = Boolean(query.trim());
+
   return (
     <>
       {hostingBanner ? (
@@ -175,30 +173,66 @@ export function RecipesToolbarAndSearch({
       )}
 
       {/* Toolbar order follows reading and keyboard order. */}
-      <div className="relative z-10 flex flex-wrap items-center justify-end px-2 sm:px-6 pt-2 pb-1 shrink-0 gap-1">
-        <button
-          ref={searchTriggerRef}
-          type="button"
-          aria-label={
-            searchActive && !searchControlsExpanded
-              ? t('recipes.searchActiveShowControls', 'Search active; show controls')
-              : t('recipes.search', 'Search')
-          }
-          aria-expanded={searchControlsExpanded}
-          aria-controls="recipes-search-controls"
-          data-testid="recipes-search-disclosure"
-          onClick={onToggleSearchControls}
-          className="relative mr-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-charcoal/8 bg-white text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-        >
-          <Search size={20} aria-hidden="true" />
-          {searchActive && !searchControlsExpanded && (
-            <span
-              data-testid="recipes-search-active-marker"
-              aria-hidden="true"
-              className="absolute ml-7 -mt-7 h-2.5 w-2.5 rounded-full bg-hearth-fill"
-            />
-          )}
-        </button>
+      <div className="relative z-10 flex flex-wrap items-center justify-end px-1.5 sm:px-6 pt-2 pb-1 shrink-0 gap-1">
+        <div className="mr-auto flex items-center gap-1">
+          <button
+            ref={searchTriggerRef}
+            type="button"
+            aria-label={
+              hasActiveTextSearch && !searchControlsExpanded
+                ? t('recipes.searchActiveShowControls', 'Search active; show controls')
+                : t('recipes.search', 'Search')
+            }
+            aria-expanded={searchControlsExpanded}
+            aria-controls="recipes-search-controls"
+            data-testid="recipes-search-disclosure"
+            onClick={onToggleSearchControls}
+            className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${
+              searchControlsExpanded
+                ? 'bg-terracotta-50 border-hearth-line text-hearth-ink'
+                : 'bg-white border-chrome-line text-ink-muted'
+            }`}
+          >
+            <Search size={20} aria-hidden="true" />
+            {hasActiveTextSearch && !searchControlsExpanded && (
+              <span
+                data-testid="recipes-search-active-marker"
+                aria-hidden="true"
+                className="absolute ml-7 -mt-7 h-2.5 w-2.5 rounded-full bg-hearth-fill"
+              />
+            )}
+          </button>
+
+          <button
+            ref={filtersTriggerRef}
+            type="button"
+            data-testid="mobile-filters-button"
+            onClick={onOpenFilters}
+            aria-label={
+              appliedCount > 0
+                ? tWithVars('recipes.filtersActiveCount', 'Filters, {{count}} active', {
+                    count: appliedCount,
+                  })
+                : t('recipes.filters', 'Filters')
+            }
+            className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${
+              appliedCount > 0
+                ? 'bg-terracotta-50 border-hearth-line text-hearth-ink'
+                : 'bg-white border-chrome-line text-ink-muted'
+            }`}
+          >
+            <ListFilter size={20} aria-hidden="true" />
+            {appliedCount > 0 && (
+              <span
+                data-testid="mobile-filters-count"
+                aria-hidden="true"
+                className="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-hearth-fill px-1 text-xs font-bold leading-none text-cream-100"
+              >
+                {appliedCount}
+              </span>
+            )}
+          </button>
+        </div>
 
         <button
           type="button"
@@ -252,61 +286,27 @@ export function RecipesToolbarAndSearch({
 
       {searchControlsExpanded && (
         <div id="recipes-search-controls" className="relative z-10 px-4 pb-2">
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              size={20}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted"
-            />
-            <input
-              ref={searchInputRef}
-              data-testid="recipe-search-input"
-              aria-label={t('recipes.search', 'Search')}
-              placeholder={
-                placeholderSuggestion ||
-                t('recipes.searchPlaceholderFallback', "Try 'Chicken' or 'Quick'…")
-              }
-              value={query}
-              onChange={(event) => onSearchQueryChange(event.target.value)}
-              onKeyDown={onSearchInputKeyDown}
-              className="min-h-12 w-full rounded-full border border-charcoal/15 bg-white/85 pl-12 pr-4 text-ink-body shadow-sm placeholder:text-ink-muted focus:border-hearth-fill focus:outline-none focus:ring-2 focus:ring-terracotta/40"
-            />
-          </div>
-          <div data-testid="recipes-search-toolbar" className="mt-2 flex items-center gap-2">
-            <button
-              ref={filtersTriggerRef}
-              type="button"
-              data-testid="mobile-filters-button"
-              onClick={onOpenFilters}
-              aria-label={
-                appliedCount > 0
-                  ? tWithVars('recipes.filtersActiveCount', 'Filters, {{count}} active', {
-                      count: appliedCount,
-                    })
-                  : t('recipes.filters', 'Filters')
-              }
-              className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-charcoal/15 bg-white/85 px-4 font-bold text-ink-body shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-            >
-              {t('recipes.filters', 'Filters')}
-              {appliedCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="rounded-full bg-terracotta/15 px-2 py-0.5 text-xs font-black text-hearth-ink"
-                >
-                  {appliedCount}
-                </span>
-              )}
-            </button>
-            {similarToRecipeId && (
-              <button
-                type="button"
-                data-testid="search-similar-chip-remove"
-                onClick={onRemoveSimilarChip}
-                className="inline-flex min-h-12 shrink-0 items-center rounded-full border border-charcoal/20 bg-white px-4 font-bold text-ink-body"
-              >
-                {t('recipes.similar', 'Similar')} ×
-              </button>
-            )}
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                aria-hidden="true"
+                size={20}
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted"
+              />
+              <input
+                ref={searchInputRef}
+                data-testid="recipe-search-input"
+                aria-label={t('recipes.search', 'Search')}
+                placeholder={
+                  placeholderSuggestion ||
+                  t('recipes.searchPlaceholderFallback', "Try 'Chicken' or 'Quick'…")
+                }
+                value={query}
+                onChange={(event) => onSearchQueryChange(event.target.value)}
+                onKeyDown={onSearchInputKeyDown}
+                className="min-h-12 w-full rounded-full border border-chrome-line bg-white/85 pl-12 pr-4 text-ink-body shadow-sm placeholder:text-ink-muted focus:border-hearth-fill focus:outline-none focus:ring-2 focus:ring-terracotta/40"
+              />
+            </div>
             {searchActive && (
               <button
                 type="button"
@@ -314,7 +314,7 @@ export function RecipesToolbarAndSearch({
                 aria-label={t('recipes.clearSearchAndBrowse', 'Clear search and browse')}
                 title={t('recipes.clearSearchAndBrowse', 'Clear search and browse')}
                 onClick={onClearSearch}
-                className="ml-auto inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-charcoal/20 bg-white text-ink-body shadow-sm transition hover:bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body shadow-sm transition hover:bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
               >
                 <RotateCcw size={18} aria-hidden="true" />
               </button>

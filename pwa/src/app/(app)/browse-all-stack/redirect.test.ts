@@ -29,11 +29,7 @@ describe('LegacyBrowseRedirect', () => {
     ['gotoOnly', 'true', '/recipes?gotoOnly=true'],
     ['discoverableOnly', '1', '/recipes?discoverableOnly=1'],
     ['focus', 'poultry', '/recipes?focus=poultry'],
-    [
-      'similarTo',
-      '11111111-1111-4111-8111-111111111111',
-      '/recipes?similarTo=11111111-1111-4111-8111-111111111111',
-    ],
+    ['similarTo', '11111111-1111-4111-8111-111111111111', '/recipes'],
     [
       'open',
       '22222222-2222-4222-8222-222222222222',
@@ -67,7 +63,7 @@ describe('LegacyBrowseRedirect', () => {
     };
 
     const expected =
-      '/recipes?gotoOnly=true&discoverableOnly=false&focus=quick+pasta&similarTo=recipe-456&open=recipe-123&addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04';
+      '/recipes?gotoOnly=true&discoverableOnly=false&focus=quick+pasta&open=recipe-123&addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04';
 
     await expect(LegacyBrowseRedirect({ searchParams: Promise.resolve(incoming) })).rejects.toThrow(
       `NEXT_REDIRECT:${expected}`

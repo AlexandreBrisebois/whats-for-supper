@@ -7,9 +7,6 @@ public class RecipeSearchRequestDto
     [JsonPropertyName("query")]
     public string? Query { get; set; }
 
-    [JsonPropertyName("similarToRecipeId")]
-    public Guid? SimilarToRecipeId { get; set; }
-
     [JsonPropertyName("weekOffset")]
     public int? WeekOffset { get; set; }
 

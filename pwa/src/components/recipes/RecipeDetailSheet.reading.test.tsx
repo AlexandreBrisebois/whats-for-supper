@@ -110,7 +110,6 @@ describe('recipe notes acknowledgement', () => {
     plannerDayLabel: null,
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
-    onFindSimilar: vi.fn(),
   };
 
   it('does not show Saved until the notes request acknowledges', async () => {
@@ -172,7 +171,6 @@ describe('loaded detail presentation', () => {
     plannerDayLabel: null,
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
-    onFindSimilar: vi.fn(),
   };
   const recipe = {
     id: props.recipeId,
@@ -262,7 +260,6 @@ describe('issue Save response handling', () => {
     plannerDayLabel: null,
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
-    onFindSimilar: vi.fn(),
   };
   const recipe = {
     id,
@@ -370,7 +367,6 @@ describe('complete recipe reading', () => {
     plannerDayLabel: 'Wednesday, May 13',
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
-    onFindSimilar: vi.fn(),
   };
   beforeEach(() => {
     vi.clearAllMocks();
@@ -818,12 +814,10 @@ describe('complete recipe reading', () => {
       within(screen.getByTestId('recipe-detail-hero')).getByTestId('action-view-original')
     ).toBeVisible();
   });
-  it('keeps Find Similar visible in the overview while family participation ends reading', async () => {
+  it('omits Find Similar from the overview while family participation ends reading', async () => {
     render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
-    expect(screen.getByTestId('action-find-similar')).toBeVisible();
-    fireEvent.click(screen.getByTestId('action-find-similar'));
-    expect(props.onFindSimilar).toHaveBeenCalledWith(props.recipeId);
+    expect(screen.queryByTestId('action-find-similar')).not.toBeInTheDocument();
   });
   it('keeps saved notes directly visible without a top Family notes shortcut button', async () => {
     render(<RecipeDetailSheet {...props} />);

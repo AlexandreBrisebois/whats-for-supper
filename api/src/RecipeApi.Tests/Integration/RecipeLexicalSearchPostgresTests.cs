@@ -62,24 +62,22 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
     [InlineData("lexical")]
     [InlineData("vector")]
     [InlineData("focus")]
-    [InlineData("similar")]
     public async Task GotoMembership_AppliesBeforeLexicalAndSemanticCandidateLimits(string path)
     {
         var vector = UnitVector(0);
-        var source = await SeedReadyDocumentAsync("Chicken soup", "[\"chicken\"]", embedding: vector);
+        await SeedReadyDocumentAsync("Chicken soup", "[\"chicken\"]", embedding: vector);
         var configured = await SeedReadyDocumentAsync("Chicken soup with herbs", "[\"chicken\"]", embedding: vector);
         var pending = await SeedReadyDocumentAsync("Chicken pending", "[]", ready: false, embedding: vector);
         var deleted = await SeedReadyDocumentAsync("Chicken deleted", "[]", deleted: true, embedding: vector);
         var gotos = new GoToService(new SystemClock(), _db, NullLogger<GoToService>.Instance);
         await gotos.SaveGoToListAsync(new GoToListDto { Items = [new() { RecipeId = configured.Id }, new() { RecipeId = pending.Id }, new() { RecipeId = deleted.Id }, new() { RecipeId = Guid.NewGuid() }] });
         var filters = new RecipeSearchFiltersDto { GotoOnly = true };
-        if (path == "focus" || path == "similar")
+        if (path == "focus")
         {
-            var response = await (path == "similar" ? CreateSimilarService(candidateLimit: 1) : CreateService(new FixedEmbeddingProvider(vector), candidateLimit: 1))
+            var response = await CreateService(new FixedEmbeddingProvider(vector), candidateLimit: 1)
                 .SearchAsync(new RecipeSearchRequestDto
                 {
-                    SimilarToRecipeId = path == "similar" ? source.Id : null,
-                    Preferences = path == "focus" ? new RecipeSearchPreferencesDto { Concepts = ["chicken"] } : null,
+                    Preferences = new RecipeSearchPreferencesDto { Concepts = ["chicken"] },
                     Filters = filters
                 });
             Assert.Equal(new[] { configured.Id }, ResultIds(response));
@@ -385,7 +383,7 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
     }
 
     [PostgresFact]
-    public async Task SearchAsync_SingleTermConceptFilterDiscoveryAndSimilar_RemainUnchanged()
+    public async Task SearchAsync_SingleTermConceptFilterAndDiscovery_RemainUnchanged()
     {
         var olderMulti = await SeedReadyDocumentAsync(
             "Weeknight Frittata",
@@ -427,15 +425,6 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
         var discovery = await service.SearchAsync(new RecipeSearchRequestDto { Limit = 10 });
         Assert.Equal("discovery", discovery.SearchMode);
         Assert.Equal(newerSingle.Id, OrderedResultIds(discovery)[0]);
-
-        var source = await SeedReadyDocumentAsync("Simple Greens", "[\"spinach\", \"broth\"]", embedding: UnitVector(0));
-        var similar = await CreateSimilarService().SearchAsync(new RecipeSearchRequestDto
-        {
-            SimilarToRecipeId = source.Id,
-            Limit = 10
-        });
-        Assert.Equal("similar", similar.SearchMode);
-        Assert.Equal(newerSingle.Id, similar.TopPick!.Id);
     }
 
     [PostgresFact]

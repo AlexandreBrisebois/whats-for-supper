@@ -126,7 +126,6 @@ describe('RecipeDetailSheet', () => {
     plannerDayLabel: null,
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
-    onFindSimilar: vi.fn(),
   };
   it('uses the authoritative save response to switch from report to review mode', async () => {
     mockSaveRecipeImportIssue.mockResolvedValue({
@@ -144,7 +143,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -178,7 +176,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -218,7 +215,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -270,7 +266,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -325,7 +320,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -352,7 +346,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -404,7 +397,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -481,7 +473,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -506,7 +497,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -531,7 +521,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -546,7 +535,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -566,12 +554,11 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel="Wednesday, May 13"
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
     expect(await screen.findByTestId('action-add-to-day')).toBeVisible();
-    expect(screen.getByTestId('action-find-similar')).toBeVisible();
+    expect(screen.queryByTestId('action-find-similar')).toBeNull();
     expect(screen.getByTestId('action-toggle-discovery')).toBeVisible();
 
     fireEvent.click(screen.getByTestId('action-gear-menu'));
@@ -586,7 +573,7 @@ describe('RecipeDetailSheet', () => {
     fireEvent.click(screen.getByTestId('recipe-cancel-edits'));
 
     expect(screen.getByTestId('action-add-to-day')).toBeVisible();
-    expect(screen.getByTestId('action-find-similar')).toBeVisible();
+    expect(screen.queryByTestId('action-find-similar')).toBeNull();
     expect(screen.getByTestId('action-toggle-discovery')).toBeVisible();
   });
 
@@ -599,7 +586,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -625,7 +611,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -659,7 +644,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -687,7 +671,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -705,7 +688,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -722,7 +704,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -737,7 +718,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -753,7 +733,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -790,7 +769,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -813,7 +791,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -866,7 +843,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 

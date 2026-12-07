@@ -45,8 +45,9 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
     [Theory]
     [InlineData("""{"query":"chicken"}""", "explicit")]
     [InlineData("""{"preferences":{"concepts":[" fish "," "]}}""", "explicit")]
-    [InlineData("""{"query":"chicken","preferences":{"concepts":["fish"]},"filters":{"newRecipes":true},"similarToRecipeId":"11111111-1111-1111-1111-111111111111"}""", "similar")]
-    public async Task TextConceptAndSimilarRequestsReportTheirCanonicalModes(string payload, string expectedMode)
+    [InlineData("""{"query":"chicken","preferences":{"concepts":["fish"]},"filters":{"newRecipes":true},"similarToRecipeId":"11111111-1111-1111-1111-111111111111"}""", "explicit")]
+    [InlineData("""{"similarToRecipeId":"11111111-1111-1111-1111-111111111111"}""", "discovery")]
+    public async Task TextConceptAndRetiredSimilarRequestsReportCanonicalModes(string payload, string expectedMode)
     {
         using var response = await SearchJsonAsync(payload);
 
@@ -217,27 +218,6 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SimilarPlannerContextDoesNotDemoteBaseRankOne()
-    {
-        var source = Recipe(Guid.NewGuid(), "Tomato Pasta Source", TestNow.AddMinutes(1));
-        var plannedRankOne = Recipe(Guid.NewGuid(), "Tomato Pasta Planned", TestNow);
-        var availableRankTwo = Recipe(Guid.NewGuid(), "Tomato Pasta Available", TestNow.AddMinutes(-1));
-        await SeedRecipesAsync(source, plannedRankOne, availableRankTwo);
-        await SeedPlannedWeekAsync(plannedRankOne.Id);
-
-        using var response = await SearchAsync(new
-        {
-            similarToRecipeId = source.Id,
-            weekOffset = 0,
-            dayIndex = 1,
-            limit = 10
-        });
-
-        Assert.Equal("similar", response.RootElement.GetProperty("searchMode").GetString());
-        Assert.Equal(new[] { plannedRankOne.Id, availableRankTwo.Id }, OrderedIds(response.RootElement));
-    }
-
-    [Fact]
     public async Task ReportedExplicitRankOneRemainsFirstOrdinaryResultWithoutPromotingRankTwo()
     {
         var reportedRankOne = Recipe(Guid.NewGuid(), "Chicken Soup", TestNow);
@@ -320,38 +300,6 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
         using var pageTwo = await SearchAsync(new
         {
             query = "chicken casserole",
-            weekOffset = 0,
-            dayIndex = 1,
-            limit = 1,
-            continuationToken = cursor
-        });
-
-        Assert.Equal(JsonValueKind.Null, pageTwo.RootElement.GetProperty("topPick").ValueKind);
-        Assert.Equal(new[] { third.Id }, OrderedIds(pageTwo.RootElement));
-    }
-
-    [Fact]
-    public async Task SimilarContinuationPreservesFrozenOrderAfterHouseholdAndPlannerChanges()
-    {
-        var source = Recipe(Guid.NewGuid(), "Tomato pasta source", TestNow.AddMinutes(1));
-        source.Ingredients = JsonSerializer.Serialize(new[] { "tomato", "pasta", "basil", "garlic" });
-        var strongest = SimilarRecipe("Tomato pasta one", TestNow, "tomato", "pasta", "basil", "garlic");
-        var next = SimilarRecipe("Tomato pasta two", TestNow.AddMinutes(-1), "tomato", "pasta", "basil");
-        var third = SimilarRecipe("Tomato pasta three", TestNow.AddMinutes(-2), "tomato", "pasta");
-        var weakest = SimilarRecipe("Tomato pasta four", TestNow.AddMinutes(-3), "tomato");
-        await SeedRecipesAsync(source, strongest, next, third, weakest);
-
-        using var pageOne = await SearchAsync(new { similarToRecipeId = source.Id, weekOffset = 0, dayIndex = 1, limit = 1 });
-        Assert.Equal(new[] { strongest.Id, next.Id }, OrderedIds(pageOne.RootElement));
-        var cursor = RequiredCursor(pageOne.RootElement);
-
-        await UpdateRatingAsync(weakest.Id, RecipeRating.Love);
-        await SeedLikeVotesAsync(weakest.Id, 3);
-        await SeedPlannedWeekAsync(third.Id);
-
-        using var pageTwo = await SearchAsync(new
-        {
-            similarToRecipeId = source.Id,
             weekOffset = 0,
             dayIndex = 1,
             limit = 1,
@@ -614,13 +562,6 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
         UpdatedAt = createdAt,
         Rating = rating
     };
-
-    private static Recipe SimilarRecipe(string name, DateTimeOffset createdAt, params string[] ingredients)
-    {
-        var recipe = Recipe(Guid.NewGuid(), name, createdAt);
-        recipe.Ingredients = JsonSerializer.Serialize(ingredients);
-        return recipe;
-    }
 
     private static string RequiredCursor(JsonElement root) =>
         root.GetProperty("nextCursor").GetString() ?? throw new Xunit.Sdk.XunitException("Expected a continuation cursor.");

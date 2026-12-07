@@ -30,31 +30,6 @@ public class DemoSearchTests
     }
 
     [Theory]
-    [InlineData("compatible")]
-    [InlineData("obsolete")]
-    [InlineData("missing")]
-    public async Task Similar_UsesPreparedVectorOrLocalFallbackWithoutNewEmbedding(string vector)
-    {
-        await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["DEMO_MODE"] = "true" });
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var source = Seed(db, factory.DefaultFamilyMemberId, "Synthetic lentil soup");
-        var target = Seed(db, factory.DefaultFamilyMemberId, "Synthetic lentil stew");
-        var sourceDoc = db.RecipeSearchDocuments.Local.Single(d => d.RecipeId == source.Id);
-        var compatible = vector == "compatible";
-        sourceDoc.EmbeddingModel = compatible ? "synthetic" : "obsolete";
-        if (vector == "missing") sourceDoc.Embedding = null;
-        await db.SaveChangesAsync();
-        var provider = new ForbiddenEmbedding();
-        var semantic = new PreparedSemantic(db, target.Id);
-        var service = ActivatorUtilities.CreateInstance<RecipeSearchService>(scope.ServiceProvider, provider, semantic, Options());
-        var response = await service.SearchAsync(new RecipeSearchRequestDto { SimilarToRecipeId = source.Id });
-        Assert.Equal(target.Id, response.TopPick!.Id);
-        Assert.Equal(compatible ? 1 : 0, semantic.Calls);
-        Assert.Equal(0, provider.Calls);
-    }
-
-    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Indexing_PublishesLexicalAndPreservesOnlyCurrentPreparedVector(bool edit)

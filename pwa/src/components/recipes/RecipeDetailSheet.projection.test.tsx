@@ -115,7 +115,6 @@ describe('dated ingredient projection', () => {
         ingredientContext={{ context: 'proposed', supperDate: '2026-10-16' }}
         onClose={vi.fn()}
         onUseForDay={onUseForDay}
-        onFindSimilar={vi.fn()}
       />
     );
     expect(await screen.findByText('Could not confirm ingredients for this supper.')).toBeVisible();
@@ -167,7 +166,6 @@ describe('dated ingredient projection', () => {
       ingredientContext: { context: 'proposed', supperDate: '2026-10-14' },
       onClose: vi.fn(),
       onUseForDay: vi.fn(),
-      onFindSimilar: vi.fn(),
     };
     render(<RecipeDetailSheet {...(props as any)} />);
     expect(await screen.findByTestId('recipe-servings')).toHaveTextContent('4 servings');
@@ -208,7 +206,6 @@ describe('dated ingredient projection', () => {
         ingredientContext={{ context: 'proposed', supperDate: '2026-10-14' }}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
     expect(await screen.findByRole('button', { name: 'Set recipe portions' })).toBeVisible();
@@ -255,7 +252,6 @@ describe('dated ingredient projection', () => {
         }}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
     expect(await screen.findByText('400 g pasta')).toBeVisible();
@@ -340,7 +336,6 @@ describe('dated ingredient projection', () => {
         }}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
     expect(await screen.findByText('Original recipe quantities are shown.')).toBeVisible();
@@ -514,7 +509,6 @@ describe('dated ingredient projection', () => {
         ingredientContext={{ context: 'proposed', supperDate: '2026-10-14' }}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -634,7 +628,6 @@ describe('dated ingredient projection', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -670,7 +663,6 @@ describe('dated ingredient projection', () => {
         secondaryPlanningTestId="action-open-day-in-planner"
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -707,7 +699,6 @@ describe('dated ingredient projection', () => {
         onRetryTarget={onRetryTarget}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -728,7 +719,6 @@ describe('dated ingredient projection', () => {
         onRetryTarget={onRetryTarget}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 
@@ -794,7 +784,6 @@ describe('dated ingredient projection', () => {
         onOpenPlannedDay={vi.fn()}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 

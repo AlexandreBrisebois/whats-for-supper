@@ -6,7 +6,6 @@ import {
   Flag,
   Images,
   RefreshCw,
-  Search,
   UtensilsCrossed,
 } from 'lucide-react';
 import { DemoAiActionGate } from '@/components/demo/DemoAiActionGate';
@@ -29,7 +28,6 @@ export interface RecipeDetailHeroAndHeaderProps {
   onFailedHero: (url: string) => void;
   readyTime: string | null;
   shareError: string | null;
-  departureBlocked: boolean;
   originalButtonRef: React.RefObject<HTMLButtonElement | null>;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   onOpenOriginalPhotos: () => void;
@@ -37,7 +35,6 @@ export interface RecipeDetailHeroAndHeaderProps {
   onHeroRegenerate: () => void;
   onHeroCameraClick: () => void;
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  onFindSimilar?: (recipeId: string) => void;
   editorMetadataProps: RecipeEditorMetadataFieldsProps;
 }
 
@@ -51,7 +48,6 @@ export function RecipeDetailHeroAndHeader({
   onFailedHero,
   readyTime,
   shareError,
-  departureBlocked,
   originalButtonRef,
   fileInputRef,
   onOpenOriginalPhotos,
@@ -59,7 +55,6 @@ export function RecipeDetailHeroAndHeader({
   onHeroRegenerate,
   onHeroCameraClick,
   onFileChange,
-  onFindSimilar,
   editorMetadataProps,
 }: RecipeDetailHeroAndHeaderProps) {
   const mealTypesForDisplay = (recipe.mealTypes ?? []).filter(Boolean);
@@ -251,20 +246,6 @@ export function RecipeDetailHeroAndHeader({
             )}
             {recipe.description && (
               <p className="text-sm leading-6 text-ink-muted">{recipe.description}</p>
-            )}
-            {onFindSimilar && (
-              <button
-                type="button"
-                data-testid="action-find-similar"
-                disabled={departureBlocked}
-                onClick={() => onFindSimilar(recipe.id)}
-                className="inline-flex min-h-[48px] max-w-full items-center justify-center gap-2 self-start rounded-full border border-chrome-line bg-white px-[16px] py-[12px] text-sm font-semibold text-ink-body shadow-sm hover:bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-60"
-              >
-                <Search size={18} className="shrink-0" aria-hidden="true" />
-                <span className="min-w-0 break-words">
-                  {t('recipes.findSimilar', 'Find Similar')}
-                </span>
-              </button>
             )}
           </>
         )}

@@ -26,7 +26,7 @@ internal sealed record SearchIndexCoverage(
     int ReadyEmbeddingCount);
 
 /// <summary>
-/// Pure ranking, scoring, similarity, continuation fingerprinting, and DTO projection helpers for recipe search.
+/// Pure ranking, scoring, continuation fingerprinting, and DTO projection helpers for recipe search.
 /// </summary>
 public static class RecipeSearchRanking
 {
@@ -43,7 +43,6 @@ public static class RecipeSearchRanking
             query,
             concepts,
             filters,
-            dto.SimilarToRecipeId,
             dto.WeekOffset,
             dto.DayIndex
         }, JsonDefaults.CamelCase);
@@ -51,12 +50,10 @@ public static class RecipeSearchRanking
     }
 
     internal static string ClassifySearchMode(
-        Guid? similarToRecipeId,
         string query,
         IReadOnlyCollection<string> concepts,
         bool hasEffectiveFilters)
     {
-        if (similarToRecipeId is not null) return "similar";
         return !string.IsNullOrWhiteSpace(query) || concepts.Count > 0 || hasEffectiveFilters
             ? "explicit"
             : "discovery";
@@ -89,13 +86,7 @@ public static class RecipeSearchRanking
         string searchMode,
         RecipeSearchFiltersDto filters)
     {
-        if (searchMode == "similar")
-            return candidates
-                .OrderByDescending(candidate => candidate.Score)
-                .ThenByDescending(candidate => candidate.Recipe.CreatedAt)
-                .ThenBy(candidate => Normalize(candidate.Recipe.Name), StringComparer.Ordinal)
-                .ToList();
-
+        _ = searchMode;
         var ordered = candidates.OrderByDescending(candidate => candidate.Score);
         return (filters.NotCookedInLongTime == true
                 ? ordered.ThenBy(candidate => candidate.Recipe.LastCookedDate)
@@ -142,55 +133,6 @@ public static class RecipeSearchRanking
     }
 
     internal static string Normalize(string? value) => RecipeSearchDocumentBuilder.Normalize(value) ?? string.Empty;
-
-    internal static RankedRecipe ToSimilarRankedRecipe(
-        Recipe recipe,
-        RecipeSimilarityInput source,
-        double semanticScore,
-        RecipeSimilarityScorer scorer,
-        string reasonSource)
-    {
-        var score = scorer.Score(source, ToSimilarityInput(recipe), semanticScore);
-        return new RankedRecipe(
-            recipe,
-            score.Total,
-            [new RecipeSearchReasonDto { Source = reasonSource, Label = "Similar to original" }],
-            new Dictionary<string, double>
-            {
-                ["similarity.total"] = score.Total,
-                ["similarity.semantic"] = score.Semantic,
-                ["similarity.ingredients"] = score.Ingredients,
-                ["similarity.cuisine"] = score.Cuisine,
-                ["similarity.meal-types"] = score.MealTypes,
-                ["similarity.vegetarian"] = score.VegetarianCompatibility,
-                ["similarity.preparation-time"] = score.PreparationTime
-            });
-    }
-
-    internal static RecipeSimilarityInput ToSimilarityInput(Recipe recipe) => new(
-        recipe.Ingredients,
-        recipe.CuisineType,
-        recipe.MealTypes,
-        recipe.IsVegetarian,
-        recipe.TotalTime);
-
-    internal static string BuildSimilarLexicalQuery(Recipe source)
-    {
-        var terms = new List<string>();
-        Add(source.Name);
-        foreach (var ingredient in RecipeSearchDocumentBuilder.ReadIngredients(source.Ingredients).Take(12)) Add(ingredient);
-        Add(source.CuisineType);
-        foreach (var mealType in (source.MealTypes ?? []).Take(6)) Add(mealType);
-
-        var compact = string.Join(' ', terms.Distinct(StringComparer.Ordinal).Take(20)).Trim();
-        return compact.Length <= 300 ? compact : compact[..300];
-
-        void Add(string? value)
-        {
-            var normalized = RecipeSearchDocumentBuilder.Normalize(value);
-            if (normalized is not null) terms.Add(normalized);
-        }
-    }
 
     internal static List<RankedRecipe> ApplyIngredientOverlapScoring(List<RankedRecipe> candidates, string query)
     {

@@ -130,7 +130,6 @@ function RecipesContent() {
         query={search.query}
         placeholderSuggestion={search.placeholderSuggestion}
         appliedCount={search.appliedCount}
-        similarToRecipeId={search.similarToRecipeId}
         searchTriggerRef={searchTriggerRef}
         searchInputRef={searchInputRef}
         filtersTriggerRef={filtersTriggerRef}
@@ -142,7 +141,6 @@ function RecipesContent() {
         onSearchQueryChange={search.handleSearchQueryChange}
         onSearchInputKeyDown={search.handleSearchInputKeyDown}
         onOpenFilters={search.handleOpenFilters}
-        onRemoveSimilarChip={search.handleRemoveSimilarChip}
         onClearSearch={search.clearSearch}
       />
 
@@ -305,10 +303,6 @@ function RecipesContent() {
         onCloseDetailSheet={slotAssignment.handleDetailSheetClose}
         onRecipeDeleted={search.handleRecipeDeleted}
         onUseForDay={slotAssignment.handleSelectForPlanner}
-        onFindSimilar={(recipeId) => {
-          planningTarget.setDetailRecipeId(null);
-          search.handleFindSimilar(recipeId);
-        }}
         pendingRecovery={slotAssignment.pendingRecovery}
         recovery={slotAssignment.recovery}
       />

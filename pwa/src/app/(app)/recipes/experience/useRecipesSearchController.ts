@@ -48,16 +48,12 @@ export function useRecipesSearchController({
   );
 
   const [searchControlsExpanded, setSearchControlsExpanded] = useState(
-    () =>
-      searchParams.get('focus') === 'search' ||
-      searchParams.has('similarTo') ||
-      searchParams.has('addToDay')
+    () => searchParams.get('focus') === 'search' || searchParams.has('addToDay')
   );
   const [filterMetadata, setFilterMetadata] = useState<RecipeSearchFilterDiscoveryDto | null>(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
   const execution = useRecipesSearchExecution({
-    initialSimilarTo: searchParams.get('similarTo'),
     isDiscoverableOnly,
     gotoOnly,
     weekOffset: entryContext.weekOffset,
@@ -68,8 +64,6 @@ export function useRecipesSearchController({
   const {
     query,
     setQuery,
-    similarToRecipeId,
-    setSimilarToRecipeId,
     searchActive,
     searchData,
     searchLoading,
@@ -102,13 +96,9 @@ export function useRecipesSearchController({
     setSearchControlsExpanded,
     searchInputRef,
     query,
-    setQuery,
-    setSimilarToRecipeId,
     activeFilters,
     activePreferences,
-    isDiscoverableOnly,
     setIsDiscoverableOnly,
-    gotoOnly,
     setGotoOnly,
     searchActive,
     setBrowseRefreshVersion,
@@ -130,7 +120,7 @@ export function useRecipesSearchController({
       setActivePreferences(preferences);
       setIsFiltersOpen(false);
       filtersTriggerRef.current?.focus({ preventScroll: true });
-      const hasIntent = hasSearchIntent(query, searchFilters, preferences, similarToRecipeId);
+      const hasIntent = hasSearchIntent(query, searchFilters, preferences);
       if (!hasIntent) {
         deactivateSearchFromFilterApply();
         setBrowseRefreshVersion((version) => version + 1);
@@ -146,7 +136,6 @@ export function useRecipesSearchController({
       setActivePreferences,
       filtersTriggerRef,
       query,
-      similarToRecipeId,
       deactivateSearchFromFilterApply,
       runSearch,
     ]
@@ -162,18 +151,16 @@ export function useRecipesSearchController({
     setIsDiscoverableOnly(false);
     setActiveFilters({});
     setActivePreferences({});
-    if (hasSearchIntent(query, {}, {}, similarToRecipeId)) {
+    if (hasSearchIntent(query, {}, {})) {
       void runSearch(query, {}, {}, { discoverableOnly: false, gotoOnly: false });
     } else {
       clearSearch();
     }
-  }, [setActiveFilters, setActivePreferences, query, similarToRecipeId, runSearch, clearSearch]);
+  }, [setActiveFilters, setActivePreferences, query, runSearch, clearSearch]);
 
   const interactions = useRecipesSearchInteractions({
     query,
     setQuery,
-    similarToRecipeId,
-    setSimilarToRecipeId,
     activeFilters,
     activePreferences,
     isDiscoverableOnly,
@@ -214,7 +201,6 @@ export function useRecipesSearchController({
     searchControlsExpanded,
     placeholderSuggestion,
     query,
-    similarToRecipeId,
     searchActive,
     searchData,
     searchLoading,

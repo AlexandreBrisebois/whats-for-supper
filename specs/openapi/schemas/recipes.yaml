@@ -526,7 +526,6 @@
       type: object
       properties:
         query: { type: [string, 'null'], description: Original caller query. Omit or leave empty for browse only when preferences.concepts has no usable value; concept-only requests are ranked searches. }
-        similarToRecipeId: { type: [string, 'null'], format: uuid }
         weekOffset: { type: [integer, 'null'] }
         dayIndex: { type: [integer, 'null'] }
         limit: { type: integer, minimum: 1, maximum: 50, default: 12, description: Number of alternatives only; topPick is not counted. }
@@ -584,7 +583,7 @@
         appliedFilters: { $ref: '#/components/schemas/RecipeSearchFiltersDto' }
         searchMode:
           type: string
-          enum: [discovery, explicit, similar]
+          enum: [discovery, explicit]
         resultPath:
           type: string
           enum: [lexical-only, hybrid, fallback-lexical, browse]

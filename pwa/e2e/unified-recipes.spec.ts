@@ -903,7 +903,7 @@ test('legacy Browse URL redirects with supported context and retires management 
   const redirected = new URL(page.url());
   for (const [key, value] of context) {
     expect(redirected.searchParams.get(key)).toBe(
-      ['manageGoto', 'arbitrary'].includes(key) ? null : value
+      ['manageGoto', 'arbitrary', 'similarTo'].includes(key) ? null : value
     );
   }
   await expect(page.getByTestId('browse-all-exit')).toHaveCount(0);
@@ -930,30 +930,14 @@ test('legacy combined scope activates both Explore predicates without a Search P
   await expect(page).toHaveURL(/\/recipes\?gotoOnly=true&discoverableOnly=true$/);
 });
 
-test('mounted Recipes applies a new supported scope and Similar URL context', async ({ page }) => {
+test('mounted Recipes applies a new supported scope and ignores retired similarTo URL context', async ({
+  page,
+}) => {
   await prepareNavigationMember(page);
   const searchBodies: unknown[] = [];
   await page.route('**/api/recipes/search', (route) => {
     searchBodies.push(route.request().postDataJSON());
-    return route.fulfill({
-      json: {
-        data: {
-          topPick: null,
-          results: [
-            {
-              id: MOCK_IDS.RECIPE_CHICKEN,
-              name: 'Similar Chicken',
-              imageUrl: '/chicken.jpg',
-              totalTime: 'PT30M',
-            },
-          ],
-          nextCursor: null,
-          appliedFilters: {},
-          searchMode: 'similar',
-          resultPath: 'lexical-only',
-        },
-      },
-    });
+    return route.fallback();
   });
   await page.goto('/recipes');
   await expect(page.getByTestId('stack-card-front')).toBeVisible();
@@ -983,12 +967,8 @@ test('mounted Recipes applies a new supported scope and Similar URL context', as
       ),
     MOCK_IDS.RECIPE_LASAGNA
   );
-  await expect.poll(() => searchBodies.length).toBe(1);
-  expect(searchBodies[0]).toMatchObject({
-    similarToRecipeId: MOCK_IDS.RECIPE_LASAGNA,
-    filters: { gotoOnly: true, discoverableOnly: true },
-  });
-  await expect(page.getByTestId('stack-card-front')).toContainText('Similar Chicken');
+  await expect(page.getByTestId('search-similar-chip-remove')).toHaveCount(0);
+  expect(searchBodies).toHaveLength(0);
 });
 
 test('app navigation identifies Recipes and Home has no duplicate Browse tile', async ({
@@ -1117,17 +1097,27 @@ test('short-screen Recipes toolbar and content stay above app navigation', async
       navTop: nav.top,
       targets: [
         'recipes-search-disclosure',
+        'mobile-filters-button',
         'browse-filter-goto',
         'browse-view-stack',
         'browse-view-list',
         'recycle-bin-entry',
-      ].map((id) => ({ id, width: box(id).width, height: box(id).height })),
+      ].map((id) => ({
+        id,
+        width: box(id).width,
+        height: box(id).height,
+        top: box(id).top,
+      })),
+      noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
     };
   });
+  expect(geometry.noOverflow).toBe(true);
   expect(geometry.contentBottom).toBeLessThanOrEqual(geometry.navTop);
+  const firstTop = geometry.targets[0]!.top;
   for (const target of geometry.targets) {
     expect(target.width, target.id).toBeGreaterThanOrEqual(48);
     expect(target.height, target.id).toBeGreaterThanOrEqual(48);
+    expect(Math.abs(target.top - firstTop), `${target.id} single-row top`).toBeLessThanOrEqual(2);
   }
 });
 
@@ -1236,7 +1226,10 @@ test('keyboard disclosure and sheets return focus to their connected Recipes tri
   const search = page.getByTestId('recipes-search-disclosure');
   await search.focus();
   await search.press('Tab');
+  await expect(page.getByTestId('mobile-filters-button')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByTestId('browse-filter-goto')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(search).toBeFocused();
   await search.press('Space');
@@ -1822,11 +1815,9 @@ for (const mode of ['stack', 'list'] as const) {
     expect(searchCalls).toBe(1);
 
     await page.goto(`/recipes?similarTo=${MOCK_IDS.RECIPE_LASAGNA}`);
-    await expect(page.getByTestId('search-similar-chip-remove')).toBeVisible();
-    await expect(
-      page.getByTestId(mode === 'stack' ? 'stack-card-front' : 'browse-list-recipe-card').first()
-    ).toContainText('Chicken Soup');
-    expect(searchCalls).toBe(2);
+    await expect(page.getByTestId('search-similar-chip-remove')).toHaveCount(0);
+    await expect(page.getByTestId('recipe-search-input')).toHaveCount(0);
+    expect(searchCalls).toBe(1);
 
     await page.goto('/recipes?addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04');
     await expect(page.getByTestId('planning-mode-banner')).toBeVisible();
@@ -2454,19 +2445,9 @@ test('Planner detail visible Similar starts results without reopening detail or 
   await page.goto('/planner?weekOffset=0&referenceWeekStartDate=2026-05-04');
   await page.locator('#day-card-0').getByTestId('edit-recipe-button').click();
   await expect(page.getByTestId('action-planned')).toBeEnabled();
-  await page.getByTestId('action-find-similar').click();
-  await expect(page).toHaveURL(
-    (url) =>
-      url.pathname === '/recipes' &&
-      url.searchParams.get('similarTo') === MOCK_IDS.RECIPE_LASAGNA &&
-      !url.searchParams.has('open')
-  );
-  await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
-  await expect(page.getByTestId('search-similar-chip-remove')).toBeVisible();
-  await expect(page.getByTestId('stack-card-front')).toContainText('Similar Chicken');
-  expect(searchBodies).toContainEqual(
-    expect.objectContaining({ similarToRecipeId: MOCK_IDS.RECIPE_LASAGNA })
-  );
+  await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
+  await page.getByTestId('action-gear-menu').click();
+  await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
   expect(mutations).toEqual([]);
 });
 
@@ -2586,3 +2567,86 @@ test('RecipeDetailSheet separates cooked vs voting states, plans another day, fo
   await expect(page.getByTestId('day-card-2')).toHaveAttribute('data-review-highlight', 'true');
   await expect(page.getByTestId('day-card-2')).toBeFocused();
 });
+
+for (const locale of ['en', 'fr'] as const) {
+  test.describe(`header Filters and compact Search bar (${locale})`, () => {
+    test.use({ appLocale: locale });
+
+    test('opens Filters in 1 tap, shows active count badge, clears inline, fits 320px single row, and passes AA/AAA', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await prepareNavigationMember(page);
+      await page.goto('/recipes');
+      await expect(page.getByTestId('stack-card-front')).toBeVisible();
+
+      const searchBtn = page.getByTestId('recipes-search-disclosure');
+      const filtersBtn = page.getByTestId('mobile-filters-button');
+      await expect(searchBtn).toHaveAttribute('aria-expanded', 'false');
+      await expect(filtersBtn).toBeVisible();
+
+      // Verify single-row 320px fit with no horizontal overflow
+      const headerFit = await page.evaluate(() => {
+        const ids = [
+          'recipes-search-disclosure',
+          'mobile-filters-button',
+          'browse-filter-goto',
+          'browse-view-stack',
+          'browse-view-list',
+          'recycle-bin-entry',
+        ];
+        const boxes = ids.map((id) => ({
+          id,
+          rect: document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect(),
+        }));
+        const firstTop = boxes[0]!.rect.top;
+        return {
+          noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+          sameRow: boxes.every((b) => Math.abs(b.rect.top - firstTop) <= 2),
+          minTargets: boxes.every((b) => b.rect.width >= 48 && b.rect.height >= 48),
+        };
+      });
+      expect(headerFit).toEqual({ noOverflow: true, sameRow: true, minTargets: true });
+
+      // 1-tap header Filters opens sheet without expanding Search
+      await filtersBtn.click();
+      await page.getByTestId('mobile-filter-quick').click();
+      await page.getByTestId('mobile-filter-apply').click();
+      await expect(page.getByTestId('mobile-filters-count')).toHaveText('1');
+      await expect(page.getByTestId('recipes-search-active-marker')).toHaveCount(0);
+
+      // Expand Search -> single-row input with inline Clear, no recipes-search-toolbar
+      await searchBtn.click();
+      await expect(page.getByTestId('recipes-search-toolbar')).toHaveCount(0);
+      await expect(page.getByTestId('recipes-clear-search')).toBeVisible();
+
+      // AA and AAA visual a11y checks on header + expanded search bar
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '#recipes-search-controls',
+        contrastLevel: 'aa',
+      });
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="mobile-filters-button"]',
+        contrastLevel: 'aa',
+      });
+      await page.evaluate(() => {
+        document.documentElement.dataset.contrast = 'high';
+      });
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '#recipes-search-controls',
+        contrastLevel: 'aaa',
+      });
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="mobile-filters-button"]',
+        contrastLevel: 'aaa',
+      });
+      await page.evaluate(() => {
+        delete document.documentElement.dataset.contrast;
+      });
+
+      // Inline Clear clears active search while retaining scope
+      await page.getByTestId('recipes-clear-search').click();
+      await expect(page.getByTestId('mobile-filters-count')).toHaveCount(0);
+    });
+  });
+}

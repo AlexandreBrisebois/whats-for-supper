@@ -427,125 +427,14 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task FindSimilar_UsesCurrentRecipeFacts()
+    public async Task Search_IgnoresRetiredSimilarToRecipeIdAndFallsBackToDiscovery()
     {
-        var source = new Recipe
-        {
-            Id = Guid.NewGuid(),
-            AddedBy = _factory.DefaultFamilyMemberId,
-            Name = "Herbed Tomato Pasta",
-            Description = "Tomato pasta with basil",
-            Ingredients = JsonSerializer.Serialize(new[] { "pasta", "tomato", "basil" }),
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
-        var similar = new Recipe
-        {
-            Id = Guid.NewGuid(),
-            AddedBy = _factory.DefaultFamilyMemberId,
-            Name = "Tomato Basil Pasta",
-            Description = "Herbed pasta dinner",
-            Ingredients = JsonSerializer.Serialize(new[] { "pasta", "tomato", "basil" }),
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
+        var source = CreateRecipe("Herbed Tomato Pasta", "Tomato pasta with basil", "30 min");
         await SeedRecipeAsync(source);
-        await SeedRecipeAsync(similar);
 
         using var document = await ReadDataAsync(await PostSearchAsync(new { query = "", similarToRecipeId = source.Id }));
-        var ids = SearchResultIds(document.RootElement)
-            .Append(document.RootElement.GetProperty("topPick").ValueKind == JsonValueKind.Null
-                ? Guid.Empty
-                : document.RootElement.GetProperty("topPick").GetProperty("id").GetGuid())
-            .ToArray();
 
-        Assert.Equal("similar", document.RootElement.GetProperty("searchMode").GetString());
-        Assert.Contains(similar.Id, ids);
-        Assert.DoesNotContain(source.Id, ids);
-    }
-
-    [Fact]
-    public async Task FindSimilar_UsesStructuredSimilarityInsteadOfFamilySignals()
-    {
-        var source = new Recipe
-        {
-            Id = Guid.NewGuid(),
-            AddedBy = _factory.DefaultFamilyMemberId,
-            Name = "Tomato Basil Pasta",
-            Ingredients = JsonSerializer.Serialize(new[] { "pasta", "tomato", "basil" }),
-            CuisineType = "Italian",
-            MealTypes = ["Supper"],
-            IsVegetarian = true,
-            TotalTime = "30 min",
-            CreatedAt = TestNow,
-            UpdatedAt = TestNow
-        };
-        var stronglySimilar = new Recipe
-        {
-            Id = Guid.NewGuid(),
-            AddedBy = _factory.DefaultFamilyMemberId,
-            Name = "Tomato Basil Pasta Garden",
-            Ingredients = JsonSerializer.Serialize(new[] { "basil", "tomato", "pasta" }),
-            CuisineType = "Italian",
-            MealTypes = ["Supper"],
-            IsVegetarian = true,
-            TotalTime = "30 min",
-            CreatedAt = TestNow.AddMinutes(-1),
-            UpdatedAt = TestNow
-        };
-        var lovedWeakMatch = new Recipe
-        {
-            Id = Guid.NewGuid(),
-            AddedBy = _factory.DefaultFamilyMemberId,
-            Name = "Tomato Basil Pasta Exact",
-            Ingredients = JsonSerializer.Serialize(new[] { "beef", "potato" }),
-            CuisineType = "French",
-            MealTypes = ["Lunch"],
-            IsVegetarian = false,
-            TotalTime = "90 min",
-            Rating = RecipeRating.Love,
-            CreatedAt = TestNow.AddMinutes(-2),
-            UpdatedAt = TestNow
-        };
-        await SeedRecipeAsync(source);
-        await SeedRecipeAsync(stronglySimilar);
-        await SeedRecipeAsync(lovedWeakMatch);
-        await SeedLikeVotesAsync(lovedWeakMatch.Id, 3);
-
-        using var document = await ReadDataAsync(await PostSearchAsync(new { similarToRecipeId = source.Id }));
-        var topPick = document.RootElement.GetProperty("topPick");
-
-        Assert.Equal(stronglySimilar.Id, topPick.GetProperty("id").GetGuid());
-        Assert.DoesNotContain(topPick.GetProperty("reasons").EnumerateArray(), reason =>
-            reason.GetProperty("source").GetString() is "rating-boost" or "vote-boost");
-    }
-
-    [Fact]
-    public async Task FindSimilar_WithPlannerContext_PreservesSimilarityOrder()
-    {
-        var source = CreateRecipe("Tomato Pasta", "Tomato basil pasta", "30 min");
-        source.Ingredients = JsonSerializer.Serialize(new[] { "pasta", "tomato", "basil" });
-        var planned = CreateRecipe("Tomato Pasta Planned", "Tomato basil pasta", "30 min");
-        planned.Ingredients = source.Ingredients;
-        planned.CreatedAt = TestNow;
-        var available = CreateRecipe("Tomato Pasta Available", "Tomato basil pasta", "30 min");
-        available.Ingredients = JsonSerializer.Serialize(new[] { "pasta", "tomato" });
-        available.CreatedAt = TestNow.AddMinutes(-1);
-        await SeedRecipeAsync(source);
-        await SeedRecipeAsync(planned);
-        await SeedRecipeAsync(available);
-        await SeedWeekAsync(0, [planned.Id]);
-
-        using var document = await ReadDataAsync(await PostSearchAsync(new { similarToRecipeId = source.Id, weekOffset = 0, dayIndex = 1 }));
-        var topPick = document.RootElement.GetProperty("topPick");
-        var availableResult = document.RootElement.GetProperty("results").EnumerateArray()
-            .Single(result => result.GetProperty("id").GetGuid() == available.Id);
-
-        Assert.Equal(planned.Id, topPick.GetProperty("id").GetGuid());
-        Assert.DoesNotContain(topPick.GetProperty("reasons").EnumerateArray(), reason =>
-            reason.GetProperty("source").GetString() == "planner-fit");
-        Assert.DoesNotContain(availableResult.GetProperty("reasons").EnumerateArray(), reason =>
-            reason.GetProperty("source").GetString() == "planner-fit");
+        Assert.Equal("discovery", document.RootElement.GetProperty("searchMode").GetString());
     }
 
     [Fact]

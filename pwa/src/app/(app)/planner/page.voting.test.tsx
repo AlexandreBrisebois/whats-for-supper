@@ -360,7 +360,6 @@ vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
     secondaryPlanningActionLabel,
     onSecondaryPlanningAction,
     secondaryPlanningTestId,
-    onFindSimilar,
     onClose,
   }: {
     recipeId: string;
@@ -377,7 +376,6 @@ vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
     secondaryPlanningActionLabel?: string;
     onSecondaryPlanningAction?: () => void;
     secondaryPlanningTestId?: string;
-    onFindSimilar?: (recipeId: string) => void;
     onClose: () => void;
   }) => (
     <div
@@ -408,9 +406,6 @@ vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
           {secondaryPlanningActionLabel}
         </button>
       )}
-      <button data-testid="mock-find-similar" onClick={() => onFindSimilar?.(recipeId)}>
-        Find Similar
-      </button>
       <button data-testid="mock-recipe-detail-close" onClick={onClose}>
         Close
       </button>
@@ -910,35 +905,6 @@ describe('PlannerPage voting and detail', () => {
     );
     expect(screen.queryByTestId('mock-recipe-detail-sheet')).not.toBeInTheDocument();
     expect(mocks.assignRecipe).not.toHaveBeenCalled();
-  });
-
-  it('opens Similar search from Planner detail without reopening detail', () => {
-    mocks.setPlannerState({
-      currentWeekOffset: 0,
-      activeTab: 'planner',
-      setWeekOffset: mocks.setWeekOffset,
-      setActiveTab: mocks.setActiveTab,
-      setGroceryState: mocks.setGroceryState,
-    });
-    mocks.setWeekState({
-      calendar: { referenceWeekStartDate: '2026-05-04' },
-      schedule: makeAssignedSchedule('2026-05-10', 0),
-      isLoading: false,
-      status: 0,
-      groceryItems: [],
-      init: mocks.weekInit,
-      openVoting: mocks.openVoting,
-      lockWeek: mocks.lockWeek,
-      assignRecipe: mocks.assignRecipe,
-      removeRecipe: mocks.removeRecipe,
-      reorderLocally: mocks.reorderLocally,
-    });
-    render(<PlannerPage />);
-    fireEvent.click(within(screen.getByTestId('day-card-0')).getByTestId('edit-recipe-button'));
-    fireEvent.click(screen.getByTestId('mock-find-similar'));
-    expect(mocks.push).toHaveBeenCalledWith(
-      '/recipes?similarTo=11111111-1111-1111-1111-111111111111'
-    );
   });
 
   it('does not claim Planned when the captured Planner occurrence changed', async () => {

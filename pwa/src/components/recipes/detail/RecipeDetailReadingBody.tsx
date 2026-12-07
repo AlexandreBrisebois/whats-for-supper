@@ -18,7 +18,6 @@ interface RecipeDetailReadingBodyProps {
   planningMessage?: string;
   sourceDayLabel?: string;
   hasBeginPlanning: boolean;
-  onFindSimilar?: (recipeId: string) => void;
   readingRef: RefObject<HTMLDivElement | null>;
   originalButtonRef: RefObject<HTMLButtonElement | null>;
   portionsHeadingRef: RefObject<HTMLHeadingElement | null>;
@@ -33,7 +32,6 @@ export function RecipeDetailReadingBody({
   planningMessage,
   sourceDayLabel,
   hasBeginPlanning,
-  onFindSimilar,
   readingRef,
   originalButtonRef,
   portionsHeadingRef,
@@ -44,7 +42,6 @@ export function RecipeDetailReadingBody({
     setIsEditing,
     displayedServings,
     readyTime,
-    departureBlocked,
     messageTone,
     isScrollableStatusBanner,
     actions,
@@ -69,7 +66,6 @@ export function RecipeDetailReadingBody({
         onFailedHero={actions.setFailedHero}
         readyTime={readyTime}
         shareError={actions.shareError}
-        departureBlocked={departureBlocked}
         originalButtonRef={originalButtonRef}
         fileInputRef={actions.fileInputRef}
         onOpenOriginalPhotos={() => actions.setShowOriginals(true)}
@@ -77,7 +73,6 @@ export function RecipeDetailReadingBody({
         onHeroRegenerate={() => void actions.handleHeroRegenerateClick()}
         onHeroCameraClick={actions.handleHeroCameraClick}
         onFileChange={actions.handleFileChange}
-        onFindSimilar={onFindSimilar}
         editorMetadataProps={{
           isSavingRecipe: editor.isSavingRecipe,
           draftName: editor.draftName,

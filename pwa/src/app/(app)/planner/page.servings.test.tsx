@@ -360,7 +360,6 @@ vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
     secondaryPlanningActionLabel,
     onSecondaryPlanningAction,
     secondaryPlanningTestId,
-    onFindSimilar,
     onClose,
   }: {
     recipeId: string;
@@ -408,9 +407,6 @@ vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
           {secondaryPlanningActionLabel}
         </button>
       )}
-      <button data-testid="mock-find-similar" onClick={() => onFindSimilar?.(recipeId)}>
-        Find Similar
-      </button>
       <button data-testid="mock-recipe-detail-close" onClick={onClose}>
         Close
       </button>

@@ -126,7 +126,6 @@ describe('RecipeDetailSheet', () => {
     plannerDayLabel: null,
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
-    onFindSimilar: vi.fn(),
   };
   it('exposes the dated action directly, suppresses duplicates and retains visible failure', async () => {
     let reject!: (error: Error) => void;
@@ -361,7 +360,6 @@ describe('RecipeDetailSheet', () => {
           plannerDayLabel={null}
           onClose={vi.fn()}
           onUseForDay={vi.fn()}
-          onFindSimilar={vi.fn()}
         />
       );
       const heading = await screen.findByRole('heading', {
@@ -389,7 +387,6 @@ describe('RecipeDetailSheet', () => {
       plannerDayLabel: null,
       onClose: vi.fn(),
       onUseForDay: vi.fn(),
-      onFindSimilar: vi.fn(),
     };
     const view = render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-servings');
@@ -415,7 +412,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
     const add = await screen.findByTestId('action-set-goto');
@@ -489,7 +485,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load this recipe.');
@@ -510,7 +505,6 @@ describe('RecipeDetailSheet', () => {
         onOpenPlannedDay={onOpenPlannedDay}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
     expect(await screen.findByTestId('recipe-planning-actions')).toHaveTextContent(
@@ -528,7 +522,6 @@ describe('RecipeDetailSheet', () => {
       plannerDayLabel: null,
       onClose: vi.fn(),
       onUseForDay: vi.fn(),
-      onFindSimilar: vi.fn(),
     };
     const view = render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
@@ -553,7 +546,6 @@ describe('RecipeDetailSheet', () => {
       plannerDayLabel: null,
       onClose: vi.fn(),
       onUseForDay: vi.fn(),
-      onFindSimilar: vi.fn(),
     };
     const view = render(<RecipeDetailSheet {...props} />);
     view.rerender(<RecipeDetailSheet {...props} recipeId={next.id} />);
@@ -573,7 +565,6 @@ describe('RecipeDetailSheet', () => {
         onClose={onClose}
         onDeleted={onDeleted}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
     fireEvent.click(await screen.findByTestId('action-gear-menu'));
@@ -603,7 +594,6 @@ describe('RecipeDetailSheet', () => {
         onClose={onClose}
         onDeleted={onDeleted}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
     fireEvent.click(await screen.findByTestId('action-gear-menu'));
@@ -620,7 +610,6 @@ describe('RecipeDetailSheet', () => {
       plannerDayLabel: null,
       onClose: vi.fn(),
       onUseForDay: vi.fn(),
-      onFindSimilar: vi.fn(),
     };
     const view = render(<RecipeDetailSheet {...props} />);
     fireEvent.click(await screen.findByTestId('action-gear-menu'));
@@ -644,7 +633,6 @@ describe('RecipeDetailSheet', () => {
         plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
-        onFindSimilar={vi.fn()}
       />
     );
 

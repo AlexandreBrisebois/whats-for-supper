@@ -64,7 +64,6 @@ export async function registerRecipeRoutes(
         .filter(Boolean)
         .sort(),
       filters: canonicalFilters,
-      similarToRecipeId: request.similarToRecipeId ?? null,
       weekOffset: request.weekOffset ?? null,
       dayIndex: request.dayIndex ?? null,
       searchMode,
@@ -93,8 +92,7 @@ export async function registerRecipeRoutes(
           (filters.familyFavorite !== true ||
             ((recipe.rating ?? 0) >= 2 && (recipe.isDiscoverable || recipe.notes))) &&
           (!request.query?.trim() ||
-            recipe.name?.toLowerCase().includes(request.query.trim().toLowerCase())) &&
-          recipe.id !== request.similarToRecipeId
+            recipe.name?.toLowerCase().includes(request.query.trim().toLowerCase()))
       );
     const byId = new Map(matches.map((recipe) => [recipe.id!, recipe]));
     const ordered = previous
@@ -124,11 +122,7 @@ export async function registerRecipeRoutes(
           searchMode,
           nextCursor,
           resultPath:
-            searchMode === 'similar'
-              ? 'similar'
-              : searchMode === 'discovery' || !request.query?.trim()
-                ? 'browse'
-                : 'lexical-only',
+            searchMode === 'discovery' || !request.query?.trim() ? 'browse' : 'lexical-only',
         },
       },
     });

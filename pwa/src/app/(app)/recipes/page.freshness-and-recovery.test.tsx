@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { calendarTime } from '@/lib/deployment-calendar';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
@@ -679,28 +679,21 @@ describe('RecipesPage', () => {
   });
 
   describe('search toolbar layout and dynamic fill-the-gap placeholder', () => {
-    it('places Filters, Similar chip, and icon-only Clear on a single horizontal toolbar row', async () => {
-      mocks.setSearchParams('similarTo=22222222-2222-2222-2222-222222222222');
+    it('places Clear inline in the expanded search bar without a separate search sub-toolbar', async () => {
+      mocks.setSearchParams('focus=search');
       await act(async () => render(<UnifiedRecipesPage />));
 
-      const toolbar = screen.getByTestId('recipes-search-toolbar');
-      expect(toolbar.className).toContain('flex');
-      expect(toolbar.className).toContain('items-center');
+      const input = screen.getByTestId('recipe-search-input');
+      fireEvent.change(input, { target: { value: 'soup' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
 
-      const filtersBtn = within(toolbar).getByTestId('mobile-filters-button');
-      const similarChip = within(toolbar).getByTestId('search-similar-chip-remove');
-      const clearBtn = within(toolbar).getByTestId('recipes-clear-search');
-
-      const children = Array.from(toolbar.children);
-      expect(children.indexOf(filtersBtn)).toBeLessThan(children.indexOf(similarChip));
-      expect(children.indexOf(similarChip)).toBeLessThan(children.indexOf(clearBtn));
-
+      expect(screen.queryByTestId('recipes-search-toolbar')).not.toBeInTheDocument();
+      const clearBtn = await screen.findByTestId('recipes-clear-search');
       expect(clearBtn).toHaveAccessibleName('Clear search and browse');
       expect(clearBtn.textContent?.trim()).toBe('');
       expect(clearBtn.querySelector('svg')).toBeInTheDocument();
       expect(clearBtn.className).toContain('h-12');
       expect(clearBtn.className).toContain('w-12');
-      expect(clearBtn.className).toContain('ml-auto');
     });
 
     it('uses the top getFillTheGap(0) suggestion as search placeholder and falls back safely', async () => {

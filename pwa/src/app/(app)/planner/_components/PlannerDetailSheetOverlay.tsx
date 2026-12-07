@@ -174,9 +174,6 @@ export function PlannerDetailSheetOverlay({
       }
       onClose={() => closeIfCurrent(isDetailOverlay)}
       onUseForDay={async () => {}}
-      onFindSimilar={(recipeId) => {
-        router.push(`/recipes?similarTo=${recipeId}`);
-      }}
     />
   );
 }
