@@ -23,6 +23,7 @@ public class RecipeSearchService(
         long rerankingDurationMs = 0;
         var query = dto.Query?.Trim() ?? string.Empty;
         var concepts = RecipeSearchRanking.NormalizeConcepts(dto.Preferences?.Concepts);
+        var normalizedOrder = string.IsNullOrWhiteSpace(dto.Order) ? null : dto.Order.Trim().ToLowerInvariant();
         var semanticQuery = RecipeSearchRanking.CreateSemanticQuery(query, concepts);
         var limit = Math.Clamp(dto.Limit ?? DefaultLimit, 1, MaxLimit);
         var appliedFilters = dto.Filters ?? new RecipeSearchFiltersDto();
@@ -33,7 +34,7 @@ public class RecipeSearchService(
         var hasEffectiveFilters = canonicalFilters.HasAny;
         var searchMode = RecipeSearchRanking.ClassifySearchMode(query, concepts, hasEffectiveFilters);
         var recoveryGeneration = await db.RecoveryPublications.AsNoTracking().Select(r => (Guid?)r.OperationId).SingleOrDefaultAsync(ct);
-        var continuationFingerprint = RecipeSearchRanking.CreateContinuationFingerprint(dto, query, concepts, searchMode, canonicalFilters) + ":" + recoveryGeneration;
+        var continuationFingerprint = RecipeSearchRanking.CreateContinuationFingerprint(dto, query, concepts, searchMode, canonicalFilters, normalizedOrder) + ":" + recoveryGeneration;
 
         telemetry.Emit(SearchTelemetryEvents.SearchRequested, new()
         {
@@ -58,10 +59,10 @@ public class RecipeSearchService(
             return await browseService.ContinueAsync(dto.ContinuationToken, continuationFingerprint, recipesQuery, limit, ct);
 
         if (searchMode == "discovery")
-            return await browseService.BrowseAsync(recipesQuery, appliedFilters, searchMode, limit, continuationFingerprint, dto.WeekOffset, ct);
+            return await browseService.BrowseAsync(recipesQuery, appliedFilters, searchMode, limit, continuationFingerprint, dto.WeekOffset, ct, normalizedOrder);
 
         if (string.IsNullOrWhiteSpace(semanticQuery) && searchMode == "explicit")
-            return await browseService.FilterOnlyAsync(recipesQuery, appliedFilters, limit, continuationFingerprint, ct);
+            return await browseService.FilterOnlyAsync(recipesQuery, appliedFilters, limit, continuationFingerprint, ct, dto.WeekOffset, normalizedOrder);
 
         // 2. Hybrid Retrieval
         var retrieval = await retrievalService.RetrieveAsync(recipesQuery, query, semanticQuery, appliedFilters, gotoRecipeIds, ct);
@@ -80,7 +81,7 @@ public class RecipeSearchService(
             candidates = RecipeSearchRanking.ApplyIngredientOverlapScoring(candidates, query);
 
         // 3. Strict-mode ordering. Discovery returns above through its separately personalized browse pipeline.
-        var finalCandidates = RecipeSearchRanking.OrderStrictCandidates(candidates, searchMode, appliedFilters);
+        var finalCandidates = RecipeSearchRanking.OrderStrictCandidates(candidates, searchMode, appliedFilters, normalizedOrder);
         var reportStatuses = await browseService.GetReportStatusesAsync(finalCandidates.Select(candidate => candidate.Recipe.Id), ct);
 
         var results = finalCandidates

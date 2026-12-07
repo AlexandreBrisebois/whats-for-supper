@@ -2738,3 +2738,103 @@ test('Recipes header + Add return loop, Sort persistence, and AA/AAA visual a11y
   await page.getByTestId('capture-cancel-btn').click();
   await expect(page).toHaveURL(/\/recipes$/);
 });
+
+test('Sort toggle re-queries and reorders active search and filtered results', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareNavigationMember(page);
+
+  const searchOrders: Array<string | null> = [];
+  const zucchini = {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'Zucchini Pasta',
+    description: 'Fresh zucchini pasta',
+    imageUrl: null,
+    totalTime: '20 min',
+    rating: 2,
+    notes: null,
+    isDiscoverable: true,
+    importIssueStatus: null,
+    isPromotionEligible: false,
+    reasons: [],
+  };
+  const apple = {
+    id: '22222222-2222-4222-8222-222222222222',
+    name: 'Apple Pasta',
+    description: 'Roasted apple pasta',
+    imageUrl: null,
+    totalTime: '25 min',
+    rating: 2,
+    notes: null,
+    isDiscoverable: true,
+    importIssueStatus: null,
+    isPromotionEligible: false,
+    reasons: [],
+  };
+
+  await page.route('**/api/recipes/search', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const body = route.request().postDataJSON() as { order?: string | null };
+    const order = body.order ?? null;
+    searchOrders.push(order);
+    const results = order === 'alphabetical' ? [apple, zucchini] : [zucchini, apple];
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: {
+          results,
+          appliedFilters: {},
+          searchMode: 'explicit',
+          nextCursor: null,
+          resultPath: 'lexical-only',
+        },
+      }),
+    });
+  });
+
+  const preferenceUpdates: Array<Record<string, unknown>> = [];
+  await page.route('**/api/family/*/preferences', async (route) => {
+    if (route.request().method() === 'PUT') {
+      preferenceUpdates.push(route.request().postDataJSON() as Record<string, unknown>);
+    }
+    await route.fallback();
+  });
+
+  await page.goto('/recipes');
+  await page.getByTestId('browse-view-list').click();
+  preferenceUpdates.length = 0;
+
+  const sortToggle = page.getByTestId('recipes-sort-toggle');
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByTestId('recipes-search-disclosure').click();
+  const input = page.getByTestId('recipe-search-input');
+  await input.fill('pasta');
+  await input.press('Enter');
+
+  await expect.poll(() => searchOrders).toEqual(['explore']);
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'true');
+  const cards = page.getByTestId('browse-list-recipe-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText('Zucchini Pasta');
+  await expect(cards.nth(1)).toContainText('Apple Pasta');
+  expect(preferenceUpdates).toEqual([]);
+
+  await sortToggle.click();
+  await expect.poll(() => searchOrders).toEqual(['explore', 'alphabetical']);
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(cards.nth(0)).toContainText('Apple Pasta');
+  await expect(cards.nth(1)).toContainText('Zucchini Pasta');
+  expect(preferenceUpdates).toEqual([]);
+
+  await sortToggle.click();
+  await expect.poll(() => searchOrders).toEqual(['explore', 'alphabetical', 'explore']);
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards.nth(0)).toContainText('Zucchini Pasta');
+  await expect(cards.nth(1)).toContainText('Apple Pasta');
+  expect(preferenceUpdates).toEqual([]);
+
+  await page.getByTestId('recipes-clear-search').click();
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'false');
+  expect(preferenceUpdates).toEqual([]);
+});

@@ -499,6 +499,109 @@ describe('RecipesPage', () => {
     );
   });
 
+  it('defaults text search to non-persisted smart mode, toggles without persisting, and restores preference on clear', async () => {
+    mocks.setSearchParams('focus=search');
+    mocks.setFamilyMembers(
+      [{ id: 'member-1', name: 'Alex', browseViewMode: 'list', browseSortMode: 'alphabetical' }],
+      'member-1'
+    );
+
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    const sortButton = screen.getByTestId('recipes-sort-toggle');
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+
+    const input = screen.getByTestId('recipe-search-input');
+    fireEvent.change(input, { target: { value: 'pasta' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: 'pasta',
+        order: 'explore',
+      })
+    );
+    expect(sortButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mocks.updateMemberPreferences).not.toHaveBeenCalled();
+
+    fireEvent.click(sortButton);
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(2));
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: 'pasta',
+        order: 'alphabetical',
+      })
+    );
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+    expect(mocks.updateMemberPreferences).not.toHaveBeenCalled();
+
+    fireEvent.click(sortButton);
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(3));
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: 'pasta',
+        order: 'explore',
+      })
+    );
+    expect(sortButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mocks.updateMemberPreferences).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('recipes-clear-search'));
+
+    await waitFor(() => expect(sortButton).toHaveAttribute('aria-pressed', 'false'));
+    expect(mocks.updateMemberPreferences).not.toHaveBeenCalled();
+  });
+
+  it('sends active sort order on filter-only search and re-runs and persists when Sort is toggled', async () => {
+    mocks.setSearchParams('');
+    mocks.setFamilyMembers(
+      [{ id: 'member-1', name: 'Alex', browseViewMode: 'list', browseSortMode: 'alphabetical' }],
+      'member-1'
+    );
+
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
+    const sortButton = screen.getByTestId('recipes-sort-toggle');
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-quick'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: '',
+        order: 'alphabetical',
+        filters: expect.objectContaining({ quickOnly: true }),
+      })
+    );
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(sortButton);
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(2));
+    expect(sortButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mocks.updateMemberPreferences).toHaveBeenCalledWith('member-1', {
+      browseSortMode: 'smart',
+    });
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: '',
+        order: 'explore',
+        filters: expect.objectContaining({ quickOnly: true }),
+      })
+    );
+  });
+
   it('navigates to /capture?returnTo=/recipes when + Add is clicked', async () => {
     mocks.setSearchParams('');
     await act(async () => {

@@ -49,6 +49,7 @@ function RecipesContent() {
     entryContextKey: planningTarget.entryContextKey,
     detailRecipeId: planningTarget.detailRecipeId,
     browseViewMode: viewModeState.browseViewMode,
+    browseSortMode: viewModeState.browseSortMode,
     searchInputRef,
     searchTriggerRef,
     filtersTriggerRef,
@@ -110,7 +111,7 @@ function RecipesContent() {
         searchActive={search.searchActive}
         searchControlsExpanded={search.searchControlsExpanded}
         browseViewMode={browse.browseViewMode}
-        browseSortMode={browse.browseSortMode}
+        browseSortMode={search.effectiveSortMode}
         query={search.query}
         placeholderSuggestion={search.placeholderSuggestion}
         appliedCount={search.appliedCount}
@@ -119,7 +120,14 @@ function RecipesContent() {
         filtersTriggerRef={filtersTriggerRef}
         recycleTriggerRef={recycleTriggerRef}
         onToggleSearchControls={search.handleToggleSearchControls}
-        onToggleSortMode={browse.handleSortModeToggle}
+        onToggleSortMode={() => {
+          if (search.isTextSearchActive) {
+            void search.toggleTextSearchSortMode();
+            return;
+          }
+          const nextSort = browse.handleSortModeToggle();
+          void search.rerunForSortMode(nextSort);
+        }}
         onAddRecipe={() => slotAssignment.router.push('/capture?returnTo=/recipes' as any)}
         onChangeViewMode={browse.handleViewModeChange}
         onOpenRecycleBin={() => setIsTrashOpen(true)}

@@ -35,7 +35,8 @@ public static class RecipeSearchRanking
         string query,
         IReadOnlyCollection<string> concepts,
         string searchMode,
-        RecipeSearchPredicate.CanonicalFilters filters)
+        RecipeSearchPredicate.CanonicalFilters filters,
+        string? normalizedOrder = null)
     {
         var serialized = JsonSerializer.Serialize(new
         {
@@ -43,6 +44,7 @@ public static class RecipeSearchRanking
             query,
             concepts,
             filters,
+            order = normalizedOrder,
             dto.WeekOffset,
             dto.DayIndex
         }, JsonDefaults.CamelCase);
@@ -84,9 +86,18 @@ public static class RecipeSearchRanking
     internal static List<RankedRecipe> OrderStrictCandidates(
         List<RankedRecipe> candidates,
         string searchMode,
-        RecipeSearchFiltersDto filters)
+        RecipeSearchFiltersDto filters,
+        string? normalizedOrder = null)
     {
         _ = searchMode;
+        if (normalizedOrder == "alphabetical")
+        {
+            return candidates
+                .OrderBy(candidate => Normalize(candidate.Recipe.Name), StringComparer.Ordinal)
+                .ThenBy(candidate => candidate.Recipe.Id)
+                .ToList();
+        }
+
         var ordered = candidates.OrderByDescending(candidate => candidate.Score);
         return (filters.NotCookedInLongTime == true
                 ? ordered.ThenBy(candidate => candidate.Recipe.LastCookedDate)

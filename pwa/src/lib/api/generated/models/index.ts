@@ -7131,6 +7131,11 @@ export function deserializeIntoRecipeSearchRequestDto(
     limit: (n) => {
       recipeSearchRequestDto.limit = n.getNumberValue() ?? 12;
     },
+    order: (n) => {
+      recipeSearchRequestDto.order = n.getEnumValue<RecipeSearchRequestDto_order>(
+        RecipeSearchRequestDto_orderObject
+      );
+    },
     preferences: (n) => {
       recipeSearchRequestDto.preferences = n.getObjectValue<RecipeSearchPreferencesDto>(
         createRecipeSearchPreferencesDtoFromDiscriminatorValue
@@ -11063,6 +11068,10 @@ export interface RecipeSearchRequestDto extends AdditionalDataHolder, Parsable {
    */
   limit?: number | null;
   /**
+   * Optional sort order for search and filtered results. "alphabetical" orders matched recipes case-insensitively by name ascending with a stable identity tie-breaker; "explore" uses smart browse ranking for browse/filter-only results and relevance ranking for text/concept queries.
+   */
+  order?: RecipeSearchRequestDto_order | null;
+  /**
    * The preferences property
    */
   preferences?: RecipeSearchPreferencesDto | null;
@@ -11075,6 +11084,8 @@ export interface RecipeSearchRequestDto extends AdditionalDataHolder, Parsable {
    */
   weekOffset?: number | null;
 }
+export type RecipeSearchRequestDto_order =
+  (typeof RecipeSearchRequestDto_orderObject)[keyof typeof RecipeSearchRequestDto_orderObject];
 export interface RecipeSearchResponseDto extends AdditionalDataHolder, Parsable {
   /**
    * The appliedFilters property
@@ -15372,6 +15383,7 @@ export function serializeRecipeSearchRequestDto(
     serializeRecipeSearchFiltersDto
   );
   writer.writeNumberValue('limit', recipeSearchRequestDto.limit ?? 12);
+  writer.writeEnumValue<RecipeSearchRequestDto_order>('order', recipeSearchRequestDto.order);
   writer.writeObjectValue<RecipeSearchPreferencesDto>(
     'preferences',
     recipeSearchRequestDto.preferences,
@@ -17603,6 +17615,15 @@ export const RecipeSearchReasonDto_sourceObject = {
   VoteBoost: 'vote-boost',
   PlannerFit: 'planner-fit',
   SemanticMatch: 'semantic-match',
+} as const;
+/**
+ * Optional sort order for search and filtered results. "alphabetical" orders matched recipes case-insensitively by name ascending with a stable identity tie-breaker; "explore" uses smart browse ranking for browse/filter-only results and relevance ranking for text/concept queries.
+ */
+export const RecipeSearchRequestDto_orderObject = {
+  Alphabetical: 'alphabetical',
+  Explore: 'explore',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
 } as const;
 export const RecipeSearchResponseDto_resultPathObject = {
   LexicalOnly: 'lexical-only',

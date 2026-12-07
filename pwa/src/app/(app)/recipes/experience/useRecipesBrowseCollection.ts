@@ -270,6 +270,7 @@ export function useRecipesBrowseCollection({
         }
       );
     }
+    return nextSort;
   }, [
     browseSortMode,
     bumpStackRenderVersion,

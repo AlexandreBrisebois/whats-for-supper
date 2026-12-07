@@ -727,6 +727,10 @@ components:
         weekOffset: { type: [integer, 'null'] }
         dayIndex: { type: [integer, 'null'] }
         limit: { type: integer, minimum: 1, maximum: 50, default: 12, description: Maximum number of results returned. }
+        order:
+          type: [string, 'null']
+          enum: [alphabetical, explore, null]
+          description: Optional sort order for search and filtered results. "alphabetical" orders matched recipes case-insensitively by name ascending with a stable identity tie-breaker; "explore" uses smart browse ranking for browse/filter-only results and relevance ranking for text/concept queries.
         filters: { $ref: '#/components/schemas/RecipeSearchFiltersDto' }
         preferences: { $ref: '#/components/schemas/RecipeSearchPreferencesDto' }
         continuationToken: { type: [string, 'null'], description: Opaque continuation token. Expired tokens return 409 with restart guidance. }

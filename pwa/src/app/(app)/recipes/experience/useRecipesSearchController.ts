@@ -6,6 +6,7 @@ import type { RecipeSearchFilterDiscoveryDto } from '@/lib/api/generated/models/
 import {
   appliedSelectionCount,
   hasSearchIntent,
+  type BrowseSortMode,
   type BrowseViewMode,
   type RecipesEntryContext,
 } from './recipesSearchHelpers';
@@ -19,6 +20,7 @@ interface UseRecipesSearchControllerParams {
   entryContextKey: string;
   detailRecipeId: string | null;
   browseViewMode: BrowseViewMode;
+  browseSortMode: BrowseSortMode;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   searchTriggerRef: React.RefObject<HTMLButtonElement | null>;
   filtersTriggerRef: React.RefObject<HTMLButtonElement | null>;
@@ -31,6 +33,7 @@ export function useRecipesSearchController({
   entryContextKey,
   detailRecipeId,
   browseViewMode,
+  browseSortMode,
   searchInputRef,
   searchTriggerRef,
   filtersTriggerRef,
@@ -59,6 +62,7 @@ export function useRecipesSearchController({
     weekOffset: entryContext.weekOffset,
     addToDay: entryContext.addToDay,
     browseViewMode,
+    browseSortMode,
   });
 
   const {
@@ -80,6 +84,10 @@ export function useRecipesSearchController({
     scheduleDebouncedSearch,
     getSubmittedSearchRequest,
     runSearch,
+    rerunForSortMode,
+    toggleTextSearchSortMode,
+    isTextSearchActive,
+    effectiveSortMode,
     loadMoreSearch,
     deactivateSearchFromUrlSync,
     deactivateSearchFromFilterApply,
@@ -215,6 +223,10 @@ export function useRecipesSearchController({
     isFiltersOpen,
     appliedCount,
     runSearch,
+    rerunForSortMode,
+    toggleTextSearchSortMode,
+    isTextSearchActive,
+    effectiveSortMode,
     loadMoreSearch,
     applyFilters,
     clearSearch,

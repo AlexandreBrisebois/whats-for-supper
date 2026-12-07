@@ -28,6 +28,10 @@ public class RecipeSearchController(
     {
         if (dto.Limit is < 1 or > 50)
             return BadRequest(new { error = "limit must be between 1 and 50" });
+        if (!string.IsNullOrWhiteSpace(dto.Order)
+            && !string.Equals(dto.Order, "explore", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(dto.Order, "alphabetical", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { error = "Invalid order parameter. Allowed values: alphabetical, explore" });
         if (dto.Filters?.ExcludedIngredients is { Count: > 0 })
             return BadRequest(new { error = "excludedIngredients is not supported" });
 

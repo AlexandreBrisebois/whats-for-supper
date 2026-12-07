@@ -41,6 +41,20 @@ export async function registerRecipeRoutes(
   await page.route('**/api/recipes/search', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const request = route.request().postDataJSON();
+    const normalizedOrder =
+      typeof request.order === 'string' && request.order.trim()
+        ? request.order.trim().toLowerCase()
+        : null;
+    if (
+      normalizedOrder !== null &&
+      normalizedOrder !== 'alphabetical' &&
+      normalizedOrder !== 'explore'
+    ) {
+      return ctx.fulfill(route, {
+        status: 400,
+        json: { error: 'Invalid order parameter. Allowed values: alphabetical, explore' },
+      });
+    }
     const searchMode = mockSearchMode(request);
     const filters = request.filters ?? {};
     const canonicalFilters = Object.fromEntries(
@@ -55,6 +69,7 @@ export async function registerRecipeRoutes(
         .filter(Boolean)
         .sort(),
       filters: canonicalFilters,
+      order: normalizedOrder,
       weekOffset: request.weekOffset ?? null,
       dayIndex: request.dayIndex ?? null,
       searchMode,
@@ -85,6 +100,13 @@ export async function registerRecipeRoutes(
           (!request.query?.trim() ||
             recipe.name?.toLowerCase().includes(request.query.trim().toLowerCase()))
       );
+    if (normalizedOrder === 'alphabetical') {
+      matches.sort(
+        (a, b) =>
+          (a.name ?? '').toLowerCase().localeCompare((b.name ?? '').toLowerCase()) ||
+          (a.id ?? '').localeCompare(b.id ?? '')
+      );
+    }
     const byId = new Map(matches.map((recipe) => [recipe.id!, recipe]));
     const ordered = previous
       ? previous.ids.filter((id) => byId.has(id))

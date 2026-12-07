@@ -17,7 +17,14 @@ import {
 export async function searchRecipes(
   request: Pick<
     RecipeSearchRequestDto,
-    'query' | 'limit' | 'weekOffset' | 'dayIndex' | 'filters' | 'preferences' | 'continuationToken'
+    | 'query'
+    | 'limit'
+    | 'order'
+    | 'weekOffset'
+    | 'dayIndex'
+    | 'filters'
+    | 'preferences'
+    | 'continuationToken'
   >
 ): Promise<RecipeSearchResponse> {
   const familyMemberId =

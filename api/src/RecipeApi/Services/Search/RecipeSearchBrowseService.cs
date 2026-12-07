@@ -48,8 +48,33 @@ public sealed class RecipeSearchBrowseService(
         int limit,
         string fingerprint,
         int? weekOffset,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? normalizedOrder = null)
     {
+        if (normalizedOrder == "alphabetical")
+        {
+            var alphaRecipes = (await BrowseProjection(ApplyBrowseQuickEligibility(recipesQuery, filters)).ToListAsync(ct))
+                .OrderBy(recipe => RecipeSearchRanking.Normalize(recipe.Name), StringComparer.Ordinal)
+                .ThenBy(recipe => recipe.Id)
+                .ToList();
+            var alphaCandidates = RecipeSearchRanking.BuildDefaultCandidates(alphaRecipes);
+            var alphaReportStatuses = await GetReportStatusesAsync(alphaCandidates.Select(candidate => candidate.Recipe.Id), ct);
+            var alphaResults = alphaCandidates.Take(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, alphaReportStatuses)).ToList();
+            var alphaResponse = new RecipeSearchResponseDto
+            {
+                Results = alphaResults,
+                AppliedFilters = filters,
+                SearchMode = searchMode,
+                ResultPath = "browse"
+            };
+
+            var alphaRemaining = alphaCandidates.Skip(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, alphaReportStatuses)).ToList();
+            if (alphaRemaining.Count > 0)
+                alphaResponse.NextCursor = continuationStore.StoreRanked(fingerprint, alphaRemaining, alphaResponse);
+
+            return alphaResponse;
+        }
+
         await using var rankingBoundary = await VotingBoundary.BeginAsync(db, ct);
         var history = await historicalInterest.CaptureAsync(ct);
         var ranked = await GetBrowseRankedRecipesAsync(recipesQuery, filters, weekOffset, history, ct);
@@ -83,19 +108,51 @@ public sealed class RecipeSearchBrowseService(
         RecipeSearchFiltersDto filters,
         int limit,
         string fingerprint,
-        CancellationToken ct)
+        CancellationToken ct,
+        int? weekOffset = null,
+        string? normalizedOrder = null)
     {
+        if (normalizedOrder == "explore")
+        {
+            await using var rankingBoundary = await VotingBoundary.BeginAsync(db, ct);
+            var history = await historicalInterest.CaptureAsync(ct);
+            var ranked = await GetBrowseRankedRecipesAsync(recipesQuery, filters, weekOffset, history, ct);
+            var rankedRecipes = ranked.Select(candidate => candidate.Recipe).ToList();
+            var rankedCandidates = RecipeSearchRanking.BuildDefaultCandidates(rankedRecipes);
+            var promotionEligibleIds = ranked.Where(candidate => candidate.IsPromotionEligible).Select(candidate => candidate.Recipe.Id).ToHashSet();
+            var rankedReportStatuses = await GetReportStatusesAsync(rankedCandidates.Select(candidate => candidate.Recipe.Id), ct);
+            var rankedResults = rankedCandidates.Take(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, rankedReportStatuses, promotionEligibleIds.Contains(candidate.Recipe.Id))).ToList();
+            var exploreResponse = new RecipeSearchResponseDto
+            {
+                Results = rankedResults,
+                AppliedFilters = filters,
+                SearchMode = "explicit",
+                ResultPath = "browse"
+            };
+
+            var exploreRemaining = rankedCandidates.Skip(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, rankedReportStatuses, promotionEligibleIds.Contains(candidate.Recipe.Id))).ToList();
+            if (exploreRemaining.Count > 0)
+                exploreResponse.NextCursor = continuationStore.StoreRanked(fingerprint, exploreRemaining, exploreResponse);
+
+            return exploreResponse;
+        }
+
         var recipes = await BrowseProjection(ApplyBrowseQuickEligibility(recipesQuery, filters)).ToListAsync(ct);
-        var orderedRecipes = filters.NotCookedInLongTime == true
+        var orderedRecipes = normalizedOrder == "alphabetical"
             ? recipes
-                .OrderBy(recipe => recipe.LastCookedDate)
-                .ThenByDescending(recipe => recipe.CreatedAt)
-                .ThenBy(recipe => RecipeSearchRanking.Normalize(recipe.Name), StringComparer.Ordinal)
+                .OrderBy(recipe => RecipeSearchRanking.Normalize(recipe.Name), StringComparer.Ordinal)
+                .ThenBy(recipe => recipe.Id)
                 .ToList()
-            : recipes
-                .OrderByDescending(recipe => recipe.CreatedAt)
-                .ThenBy(recipe => RecipeSearchRanking.Normalize(recipe.Name), StringComparer.Ordinal)
-                .ToList();
+            : filters.NotCookedInLongTime == true
+                ? recipes
+                    .OrderBy(recipe => recipe.LastCookedDate)
+                    .ThenByDescending(recipe => recipe.CreatedAt)
+                    .ThenBy(recipe => RecipeSearchRanking.Normalize(recipe.Name), StringComparer.Ordinal)
+                    .ToList()
+                : recipes
+                    .OrderByDescending(recipe => recipe.CreatedAt)
+                    .ThenBy(recipe => RecipeSearchRanking.Normalize(recipe.Name), StringComparer.Ordinal)
+                    .ToList();
         var candidates = RecipeSearchRanking.BuildDefaultCandidates(orderedRecipes);
         var reportStatuses = await GetReportStatusesAsync(candidates.Select(candidate => candidate.Recipe.Id), ct);
         var results = candidates.Take(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses)).ToList();

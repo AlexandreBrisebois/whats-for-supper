@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { searchRecipes, type RecipeSearchResponse } from '@/lib/api/recipes';
-import type {
-  RecipeSearchFiltersDto,
-  RecipeSearchPreferencesDto,
+import {
+  RecipeSearchRequestDto_orderObject,
+  type RecipeSearchFiltersDto,
+  type RecipeSearchPreferencesDto,
+  type RecipeSearchRequestDto_order,
 } from '@/lib/api/generated/models/index';
-import type { BrowseViewMode } from './recipesSearchHelpers';
+import type { BrowseSortMode, BrowseViewMode } from './recipesSearchHelpers';
 
 interface UseRecipesSearchExecutionParams {
   isDiscoverableOnly: boolean;
@@ -14,6 +16,7 @@ interface UseRecipesSearchExecutionParams {
   weekOffset: string | null;
   addToDay: string | null;
   browseViewMode: BrowseViewMode;
+  browseSortMode: BrowseSortMode;
 }
 
 export function useRecipesSearchExecution({
@@ -22,6 +25,7 @@ export function useRecipesSearchExecution({
   weekOffset,
   addToDay,
   browseViewMode,
+  browseSortMode,
 }: UseRecipesSearchExecutionParams) {
   const [query, setQuery] = useState('');
   const [searchActive, setSearchActive] = useState(false);
@@ -33,6 +37,7 @@ export function useRecipesSearchExecution({
   const [searchIndex, setSearchIndex] = useState(0);
   const [activeFilters, setActiveFilters] = useState<RecipeSearchFiltersDto>({});
   const [activePreferences, setActivePreferences] = useState<RecipeSearchPreferencesDto>({});
+  const [searchSortModeOverride, setSearchSortModeOverride] = useState<BrowseSortMode | null>(null);
 
   const searchGenerationRef = useRef(0);
   const searchContinuationRef = useRef(false);
@@ -41,6 +46,10 @@ export function useRecipesSearchExecution({
   const searchRequestRef = useRef<Parameters<typeof searchRecipes>[0] | null>(null);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lifecycleTrackerRef = useRef({ activeId: 0 });
+  const isTextSearchActive = searchActive && Boolean(query.trim());
+  const effectiveSortMode: BrowseSortMode = isTextSearchActive
+    ? (searchSortModeOverride ?? 'smart')
+    : browseSortMode;
 
   const clearSearchDebounce = useCallback(() => {
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
@@ -59,9 +68,20 @@ export function useRecipesSearchExecution({
       nextQuery: string,
       nextFilters = activeFilters,
       nextPreferences = activePreferences,
-      nextScope = { discoverableOnly: isDiscoverableOnly, gotoOnly }
+      nextScope = { discoverableOnly: isDiscoverableOnly, gotoOnly },
+      nextOrder?: RecipeSearchRequestDto_order
     ) => {
       const generation = ++searchGenerationRef.current;
+      const isTextQuery = Boolean(nextQuery.trim());
+      if (!isTextQuery) setSearchSortModeOverride(null);
+      const resolvedSortMode: BrowseSortMode = isTextQuery
+        ? (searchSortModeOverride ?? 'smart')
+        : browseSortMode;
+      const resolvedOrder =
+        nextOrder ??
+        (resolvedSortMode === 'smart'
+          ? RecipeSearchRequestDto_orderObject.Explore
+          : RecipeSearchRequestDto_orderObject.Alphabetical);
       searchContinuationRef.current = false;
       searchCursorRestartedRef.current = false;
       lastContinuationExpiredRef.current = false;
@@ -75,6 +95,7 @@ export function useRecipesSearchExecution({
         const request = {
           query: nextQuery,
           limit: 12,
+          order: resolvedOrder,
           weekOffset: weekOffset !== null ? Number(weekOffset) : undefined,
           dayIndex: addToDay !== null ? Number(addToDay) : undefined,
           filters: { ...nextFilters, ...nextScope },
@@ -89,7 +110,61 @@ export function useRecipesSearchExecution({
         if (generation === searchGenerationRef.current) setSearchLoading(false);
       }
     },
-    [isDiscoverableOnly, gotoOnly, activeFilters, activePreferences, weekOffset, addToDay]
+    [
+      isDiscoverableOnly,
+      gotoOnly,
+      activeFilters,
+      activePreferences,
+      weekOffset,
+      addToDay,
+      browseSortMode,
+      searchSortModeOverride,
+    ]
+  );
+
+  const toggleTextSearchSortMode = useCallback(() => {
+    if (!isTextSearchActive) return Promise.resolve();
+    const nextSortMode: BrowseSortMode =
+      (searchSortModeOverride ?? 'smart') === 'smart' ? 'alphabetical' : 'smart';
+    setSearchSortModeOverride(nextSortMode);
+    const nextOrder =
+      nextSortMode === 'smart'
+        ? RecipeSearchRequestDto_orderObject.Explore
+        : RecipeSearchRequestDto_orderObject.Alphabetical;
+    return runSearch(
+      query,
+      activeFilters,
+      activePreferences,
+      { discoverableOnly: isDiscoverableOnly, gotoOnly },
+      nextOrder
+    );
+  }, [
+    isTextSearchActive,
+    searchSortModeOverride,
+    runSearch,
+    query,
+    activeFilters,
+    activePreferences,
+    isDiscoverableOnly,
+    gotoOnly,
+  ]);
+
+  const rerunForSortMode = useCallback(
+    (nextSortMode: BrowseSortMode) => {
+      if (!searchActive) return Promise.resolve();
+      const nextOrder =
+        nextSortMode === 'smart'
+          ? RecipeSearchRequestDto_orderObject.Explore
+          : RecipeSearchRequestDto_orderObject.Alphabetical;
+      return runSearch(
+        query,
+        activeFilters,
+        activePreferences,
+        { discoverableOnly: isDiscoverableOnly, gotoOnly },
+        nextOrder
+      );
+    },
+    [searchActive, runSearch, query, activeFilters, activePreferences, isDiscoverableOnly, gotoOnly]
   );
 
   const loadMoreSearch = useCallback(
@@ -188,6 +263,7 @@ export function useRecipesSearchExecution({
     setSearchError(false);
     setSearchLoading(false);
     setSearchLoadingMore(false);
+    setSearchSortModeOverride(null);
   }, []);
 
   const deactivateSearchFromFilterApply = useCallback(() => {
@@ -195,6 +271,7 @@ export function useRecipesSearchExecution({
     setSearchActive(false);
     setSearchData(null);
     setSearchIndex(0);
+    setSearchSortModeOverride(null);
   }, []);
 
   const deactivateInlineSearch = useCallback((resetContinuationFlags: boolean) => {
@@ -208,6 +285,7 @@ export function useRecipesSearchExecution({
     setSearchData(null);
     setSearchIndex(0);
     setSearchActive(false);
+    setSearchSortModeOverride(null);
   }, []);
 
   const resetAllSearchState = useCallback(() => {
@@ -228,6 +306,7 @@ export function useRecipesSearchExecution({
     setSearchLoading(false);
     setSearchLoadingMore(false);
     setSearchActive(false);
+    setSearchSortModeOverride(null);
   }, []);
 
   useEffect(() => {
@@ -260,6 +339,10 @@ export function useRecipesSearchExecution({
     scheduleDebouncedSearch,
     getSubmittedSearchRequest,
     runSearch,
+    rerunForSortMode,
+    toggleTextSearchSortMode,
+    isTextSearchActive,
+    effectiveSortMode,
     loadMoreSearch,
     deactivateSearchFromUrlSync,
     deactivateSearchFromFilterApply,

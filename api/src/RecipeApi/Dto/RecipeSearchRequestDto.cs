@@ -16,6 +16,9 @@ public class RecipeSearchRequestDto
     [JsonPropertyName("limit")]
     public int? Limit { get; set; }
 
+    [JsonPropertyName("order")]
+    public string? Order { get; set; }
+
     [JsonPropertyName("filters")]
     public RecipeSearchFiltersDto? Filters { get; set; }
 
