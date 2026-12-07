@@ -15,14 +15,14 @@ public sealed record RecoveryFile(string Path, long Length, string Sha256);
 public sealed record RecoveryManifest(int Version, Guid Id, DateTimeOffset CapturedAt, string Schema, string[] Tables, RecoveryFile[] Files);
 
 /// <summary>Versioned independent recovery artifacts. All paths are server-owned.</summary>
-public partial class RecoverySnapshotService(RecipeDbContext db, RecipesRootResolver recipes,
+public class RecoverySnapshotService(RecipeDbContext db, RecipesRootResolver recipes,
     DataRootResolver data, IConfiguration configuration, IClock clock, RecoveryBoundary boundary, FoodVocabularyStore vocabulary, HouseholdFoodOverrideStore foodOverrides, IRecoveryCheckpoint? checkpoint = null, DemoModeOptions? demoMode = null)
 {
     private readonly DemoModeOptions _demoPolicy = demoMode ?? new DemoModeOptions(configuration);
     internal static readonly string[] HostingTables = ["hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
     internal static readonly string[] Tables = ["family_members", "recipes", "canonical_recipe_operations", "recipe_file_publications", "feature_flag_overrides", "recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "supper_dishes", "family_settings", "ingredient_categories", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
-    private static readonly JsonSerializerOptions Json = JsonDefaults.CamelCase;
-    private static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+    internal static readonly JsonSerializerOptions Json = JsonDefaults.CamelCase;
+    internal static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
     internal string BackupRoot
     {
         get
@@ -73,12 +73,69 @@ public partial class RecoverySnapshotService(RecipeDbContext db, RecipesRootReso
         return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(columns + constraints)));
     }
 
+    internal static string[] DemoTables => RecoveryDemoBaselineCoordinator.DemoTables;
+    internal string DemoBaselineRoot => RecoveryDemoBaselineCoordinator.ResolveDemoBaselineRoot(data, recipes);
     public async Task<RecoveryResult> CaptureAsync(CancellationToken ct)
     {
         return await CaptureToAsync(BackupRoot, false, ct);
     }
 
-    private async Task<RecoveryResult> CaptureToAsync(string root, bool demo, CancellationToken ct)
+    public Task<RecoveryResult> CaptureDemoAsync(CancellationToken ct) =>
+        RecoveryDemoBaselineCoordinator.CaptureDemoAsync(this, db, recipes, data, _demoPolicy, ct);
+
+    public Task<RecoveryResult> RestoreDemoAsync(Guid? workflowInstanceId, CancellationToken ct) =>
+        RecoveryDemoBaselineCoordinator.RestoreDemoAsync(this, db, recipes, data, workflowInstanceId, ct);
+
+    public Task<DemoBaselineInspection> InspectDemoAsync(CancellationToken ct) =>
+        RecoveryDemoBaselineCoordinator.InspectDemoAsync(this, recipes, data, ct);
+
+    internal Task<InspectedRecoverySnapshotIdentity> InspectSnapshotIdentityAsync(Guid snapshotId, CancellationToken ct) =>
+        RecoverySourceProtectionInspector.InspectSnapshotIdentityAsync(BackupRoot, snapshotId, ct);
+
+    internal Task<RecoverySourceProtection> InspectSourceProtectionAsync(Guid snapshotId, CancellationToken ct) =>
+        RecoverySourceProtectionInspector.InspectSourceProtectionAsync(this, snapshotId, ct);
+
+    internal Task<RecoverySourceProtection> RequireSourceCoverageAsync(Guid snapshotId, CancellationToken ct) =>
+        RecoverySourceProtectionInspector.RequireSourceCoverageAsync(this, db, recipes, boundary, vocabulary, checkpoint, snapshotId, ct);
+
+    internal string JournalPath => RecoveryRestoreCoordinator.GetJournalPath(recipes);
+
+    public Task<RecoveryResult> StatusAsync(CancellationToken ct) =>
+        RecoveryRestoreCoordinator.StatusAsync(db, recipes, configuration, ct);
+
+    public Task<RecoveryRestorePreflight> PreflightRestoreAsync(Guid snapshotId, CancellationToken ct) =>
+        RecoveryRestoreCoordinator.PreflightRestoreAsync(this, recipes, boundary, vocabulary, _demoPolicy, snapshotId, ct);
+
+    internal Task ValidateCurrentSnapshotAsync(CurrentSnapshotSource source, CancellationToken ct) =>
+        RecoveryTableValidator.ValidateCurrentSnapshotAsync(this, vocabulary, source, ct);
+
+    public async Task<RecoveryResult> RestoreExactAsync(Guid snapshotId, CancellationToken ct, string? expectedDestinationRevision = null)
+    {
+        _demoPolicy.EnsureManagementAvailable();
+        return await RestoreFromAsync(Path.Combine(BackupRoot, snapshotId.ToString("N")), snapshotId, ct, expectedDestinationRevision: expectedDestinationRevision);
+    }
+
+    internal Task<RecoveryResult> RestoreFromAsync(string source, Guid snapshotId, CancellationToken ct, bool demo = false, Guid? workflowInstanceId = null, string? expectedDestinationRevision = null) =>
+        RecoveryRestoreCoordinator.RestoreFromAsync(this, db, recipes, configuration, clock, boundary, vocabulary, checkpoint, source, snapshotId, ct, demo, workflowInstanceId, expectedDestinationRevision);
+
+    internal Task ResumeIfInterruptedAsync(CancellationToken ct) =>
+        RecoveryRestoreCoordinator.ResumeIfInterruptedAsync(this, recipes, boundary, _demoPolicy, ct);
+
+    public Task<RecoveryResult> ResumeAsync(CancellationToken ct) =>
+        RecoveryRestoreCoordinator.ResumeAsync(this, recipes, boundary, _demoPolicy, ct);
+
+    internal Task<RecoveryManifest> ValidateAndStageAsync(string source, string stage, Guid id, CancellationToken ct, bool demo = false) =>
+        RecoverySnapshotStager.ValidateAndStageAsync(source, stage, id, ct, demo);
+
+    internal Task ValidateTablesAsync(NpgsqlConnection connection, string stage, RecoveryManifest manifest, CancellationToken ct, bool demo = false, IReadOnlyDictionary<string, byte[]>? artifacts = null) =>
+        RecoveryTableValidator.ValidateTablesAsync(vocabulary, connection, stage, manifest, ct, demo, artifacts);
+
+    internal static IEnumerable<string> SafeFiles(string directory) => RecoverySnapshotStager.SafeFiles(directory);
+
+    internal static Task WriteRecipeMetadataAsync(JsonElement row, string folder, CancellationToken ct) =>
+        RecoverySnapshotStager.WriteRecipeMetadataAsync(row, folder, ct);
+
+    internal async Task<RecoveryResult> CaptureToAsync(string root, bool demo, CancellationToken ct)
     {
         var tables = demo ? DemoTables.Concat(["household_food_overrides"]).ToArray() : Tables.Concat(["household_food_overrides"]).ToArray();
         await using var lease = await boundary.EnterAsync(RecoveryAccess.Snapshot, ct);
@@ -103,15 +160,15 @@ public partial class RecoverySnapshotService(RecipeDbContext db, RecipesRootReso
         {
             await using var connection = await OpenAsync(ct);
             await using var transaction = await connection.BeginTransactionAsync(ct);
-            await ScalarAsync(connection, "LOCK TABLE " + string.Join(',', tables.Concat(VocabularyObservationTables).Distinct(StringComparer.Ordinal)) + " IN SHARE MODE", ct);
+            await ScalarAsync(connection, "LOCK TABLE " + string.Join(',', tables.Concat(RecoveryVocabularyCoordinator.VocabularyObservationTables).Distinct(StringComparer.Ordinal)) + " IN SHARE MODE", ct);
             if (checkpoint is not null) await checkpoint.ReachedAsync("capture-locked", ct);
-            if (demo) await ValidateDemoInventoryAsync(connection, ct, currentFormat: true);
+            if (demo) await RecoveryDemoBaselineCoordinator.ValidateDemoInventoryAsync(vocabulary, connection, ct, currentFormat: true);
             await CaptureSnapshotContentAsync(connection, stage, tables, demo, null, ct);
-            await CaptureVocabularyAsync(stage, id, demo, ct);
+            await RecoveryVocabularyCoordinator.CaptureVocabularyAsync(vocabulary, foodOverrides, recipes, stage, id, demo, ct);
             var files = new List<RecoveryFile>();
             foreach (var path in SafeFiles(stage).Order())
                 files.Add(await InventoryAsync(stage, path, ct));
-            var schema = await SchemaAsync(connection, ct, demo ? CurrentDemoDispositions.Keys.Order().ToArray() : tables);
+            var schema = await SchemaAsync(connection, ct, demo ? RecoveryDemoBaselineCoordinator.CurrentDemoDispositions.Keys.Order().ToArray() : tables);
             await WriteAsync(Path.Combine(stage, "manifest.json"), new RecoveryManifest(demo ? 4 : 3, id, clock.UtcNow, schema, tables, files.ToArray()), ct);
             await transaction.CommitAsync(ct);
             if (checkpoint is not null) await checkpoint.ReachedAsync("export-staged", ct);
@@ -132,7 +189,7 @@ public partial class RecoverySnapshotService(RecipeDbContext db, RecipesRootReso
         foreach (var table in tables)
         {
             var rows = await ScalarAsync(connection, $"SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]')::text FROM {table} t", ct);
-            if (demo) rows = NormalizeDemoRows(table, rows, currentFormat: true);
+            if (demo) rows = RecoveryDemoBaselineCoordinator.NormalizeDemoRows(table, rows, currentFormat: true);
             await File.WriteAllTextAsync(Path.Combine(stage, "tables", table + ".json"), rows, ct);
         }
         var household = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(stage, "tables", "recipes.json"), ct));
@@ -143,7 +200,7 @@ public partial class RecoverySnapshotService(RecipeDbContext db, RecipesRootReso
         var history = demo ? new List<WeeklyHouseholdInterest>() : await db.WeeklyHouseholdInterests.AsNoTracking().OrderBy(r => r.WeekStartDate).ThenBy(r => r.RecipeId).ToListAsync(ct);
         var state = await db.VotingRoundStates.AsNoTracking().SingleOrDefaultAsync(ct);
         await WriteAsync(Path.Combine(stage, "weekly-household-interest.json"), new { version = 1, generation = state?.HistoryGeneration ?? fallbackHistoryGeneration ?? Guid.NewGuid(), rows = history }, ct);
-        if (demo) await WriteAsync(Path.Combine(stage, "dispositions.json"), CurrentDemoDispositions, ct);
+        if (demo) await WriteAsync(Path.Combine(stage, "dispositions.json"), RecoveryDemoBaselineCoordinator.CurrentDemoDispositions, ct);
     }
 
     private async Task CopyRecipeAsync(JsonElement row, string stage, CancellationToken ct)

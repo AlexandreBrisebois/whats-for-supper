@@ -32,7 +32,6 @@ test.describe('Recipe Hero Actions', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: null,
             results: [
               builders.recipe({
                 id: MOCK_IDS.RECIPE_LASAGNA,
@@ -269,7 +268,6 @@ test('canonical original editor saves through the generated client and reopens s
     route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: [builders.recipe({ id, name: 'Original facts pasta' })],
           appliedFilters: {},
           searchMode: 'explicit',

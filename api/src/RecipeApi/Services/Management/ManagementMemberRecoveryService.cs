@@ -29,6 +29,10 @@ internal sealed class ManagementMemberRecoveryService(
                 var existing = await db.FamilyMembers.FindAsync(new object[] { member.Id }, ct);
                 if (existing == null)
                 {
+                    if (string.IsNullOrWhiteSpace(member.BrowseSortMode))
+                    {
+                        member.BrowseSortMode = FamilyService.BrowseSortModeAlphabetical;
+                    }
                     db.FamilyMembers.Add(member);
                     result.MembersAdded++;
                 }
@@ -36,6 +40,9 @@ internal sealed class ManagementMemberRecoveryService(
                 {
                     existing.Name = member.Name;
                     existing.BrowseViewMode = member.BrowseViewMode;
+                    existing.BrowseSortMode = string.IsNullOrWhiteSpace(member.BrowseSortMode)
+                        ? FamilyService.BrowseSortModeAlphabetical
+                        : member.BrowseSortMode;
                     existing.PreferredLanguage = member.PreferredLanguage;
                     existing.UpdatedAt = clock.UtcNow;
                     result.MembersUpdated++;

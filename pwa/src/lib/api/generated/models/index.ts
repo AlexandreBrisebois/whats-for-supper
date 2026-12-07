@@ -1571,6 +1571,17 @@ export function createManagementBackfillSearchRequestFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ManagementDiscoveryStatusResponse}
+ */
+// @ts-ignore
+export function createManagementDiscoveryStatusResponseFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoManagementDiscoveryStatusResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ManagementRecipesExportAcceptedResponse}
  */
 // @ts-ignore
@@ -2330,28 +2341,6 @@ export function createReclassifyIngredientRequestFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {RecommendationResultDto}
- */
-// @ts-ignore
-export function createRecommendationResultDtoFromDiscriminatorValue(
-  parseNode: ParseNode | undefined
-): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
-  return deserializeIntoRecommendationResultDto;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {RecommendationsResponse}
- */
-// @ts-ignore
-export function createRecommendationsResponseFromDiscriminatorValue(
-  parseNode: ParseNode | undefined
-): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
-  return deserializeIntoRecommendationsResponse;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {RecoveryBusyError}
  */
 // @ts-ignore
@@ -2620,17 +2609,6 @@ export function createSupperServingsSaveFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoSupperServingsSave;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {TopPickDto}
- */
-// @ts-ignore
-export function createTopPickDtoFromDiscriminatorValue(
-  parseNode: ParseNode | undefined
-): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
-  return deserializeIntoTopPickDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -3652,6 +3630,11 @@ export function deserializeIntoFamilyMemberDto(
   familyMemberDto: Partial<FamilyMemberDto> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    browseSortMode: (n) => {
+      familyMemberDto.browseSortMode =
+        n.getEnumValue<FamilyMemberDto_browseSortMode>(FamilyMemberDto_browseSortModeObject) ??
+        FamilyMemberDto_browseSortModeObject.Alphabetical;
+    },
     browseViewMode: (n) => {
       familyMemberDto.browseViewMode = n.getEnumValue<FamilyMemberDto_browseViewMode>(
         FamilyMemberDto_browseViewModeObject
@@ -5614,6 +5597,24 @@ export function deserializeIntoManagementBackfillSearchRequest(
 }
 /**
  * The deserialization information for the current model
+ * @param ManagementDiscoveryStatusResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoManagementDiscoveryStatusResponse(
+  managementDiscoveryStatusResponse: Partial<ManagementDiscoveryStatusResponse> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    inCooldownCount: (n) => {
+      managementDiscoveryStatusResponse.inCooldownCount = n.getNumberValue();
+    },
+    inDiscoveryCount: (n) => {
+      managementDiscoveryStatusResponse.inDiscoveryCount = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param ManagementRecipesExportAcceptedResponse The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -6360,6 +6361,9 @@ export function deserializeIntoRecipeDto(
         createRecipeImportIssueDtoFromDiscriminatorValue
       );
     },
+    inCooldown: (n) => {
+      recipeDto.inCooldown = n.getBooleanValue();
+    },
     ingredientLines: (n) => {
       recipeDto.ingredientLines = n.getCollectionOfObjectValues<RecipeIngredientLine>(
         createRecipeIngredientLineFromDiscriminatorValue
@@ -6381,6 +6385,9 @@ export function deserializeIntoRecipeDto(
     },
     isVegetarian: (n) => {
       recipeDto.isVegetarian = n.getBooleanValue();
+    },
+    lastCookedDate: (n) => {
+      recipeDto.lastCookedDate = n.getDateValue();
     },
     mealTypes: (n) => {
       recipeDto.mealTypes =
@@ -7130,6 +7137,11 @@ export function deserializeIntoRecipeSearchRequestDto(
     limit: (n) => {
       recipeSearchRequestDto.limit = n.getNumberValue() ?? 12;
     },
+    order: (n) => {
+      recipeSearchRequestDto.order = n.getEnumValue<RecipeSearchRequestDto_order>(
+        RecipeSearchRequestDto_orderObject
+      );
+    },
     preferences: (n) => {
       recipeSearchRequestDto.preferences = n.getObjectValue<RecipeSearchPreferencesDto>(
         createRecipeSearchPreferencesDtoFromDiscriminatorValue
@@ -7137,9 +7149,6 @@ export function deserializeIntoRecipeSearchRequestDto(
     },
     query: (n) => {
       recipeSearchRequestDto.query = n.getStringValue();
-    },
-    similarToRecipeId: (n) => {
-      recipeSearchRequestDto.similarToRecipeId = n.getGuidValue();
     },
     weekOffset: (n) => {
       recipeSearchRequestDto.weekOffset = n.getNumberValue();
@@ -7177,11 +7186,6 @@ export function deserializeIntoRecipeSearchResponseDto(
     searchMode: (n) => {
       recipeSearchResponseDto.searchMode = n.getEnumValue<RecipeSearchResponseDto_searchMode>(
         RecipeSearchResponseDto_searchModeObject
-      );
-    },
-    topPick: (n) => {
-      recipeSearchResponseDto.topPick = n.getObjectValue<RecipeSearchResultDto>(
-        createRecipeSearchResultDtoFromDiscriminatorValue
       );
     },
   };
@@ -7437,52 +7441,6 @@ export function deserializeIntoReclassifyIngredientRequest(
         n.getEnumValue<ReclassifyIngredientRequest_grocerySection>(
           ReclassifyIngredientRequest_grocerySectionObject
         );
-    },
-  };
-}
-/**
- * The deserialization information for the current model
- * @param RecommendationResultDto The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoRecommendationResultDto(
-  recommendationResultDto: Partial<RecommendationResultDto> | undefined = {}
-): Record<string, (node: ParseNode) => void> {
-  return {
-    id: (n) => {
-      recommendationResultDto.id = n.getGuidValue();
-    },
-    image: (n) => {
-      recommendationResultDto.image = n.getStringValue();
-    },
-    name: (n) => {
-      recommendationResultDto.name = n.getStringValue();
-    },
-    totalTime: (n) => {
-      recommendationResultDto.totalTime = n.getStringValue();
-    },
-  };
-}
-/**
- * The deserialization information for the current model
- * @param RecommendationsResponse The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoRecommendationsResponse(
-  recommendationsResponse: Partial<RecommendationsResponse> | undefined = {}
-): Record<string, (node: ParseNode) => void> {
-  return {
-    results: (n) => {
-      recommendationsResponse.results = n.getCollectionOfObjectValues<RecommendationResultDto>(
-        createRecommendationResultDtoFromDiscriminatorValue
-      );
-    },
-    topPick: (n) => {
-      recommendationsResponse.topPick = n.getObjectValue<TopPickDto>(
-        createTopPickDtoFromDiscriminatorValue
-      );
     },
   };
 }
@@ -8078,33 +8036,6 @@ export function deserializeIntoSupperServingsSave_days(
 }
 /**
  * The deserialization information for the current model
- * @param TopPickDto The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoTopPickDto(
-  topPickDto: Partial<TopPickDto> | undefined = {}
-): Record<string, (node: ParseNode) => void> {
-  return {
-    description: (n) => {
-      topPickDto.description = n.getStringValue();
-    },
-    id: (n) => {
-      topPickDto.id = n.getGuidValue();
-    },
-    imageUrl: (n) => {
-      topPickDto.imageUrl = n.getStringValue();
-    },
-    name: (n) => {
-      topPickDto.name = n.getStringValue();
-    },
-    totalTime: (n) => {
-      topPickDto.totalTime = n.getStringValue();
-    },
-  };
-}
-/**
- * The deserialization information for the current model
  * @param UpdateFeatureFlagRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -8578,6 +8509,10 @@ export interface DisplacedRecipeDto extends AdditionalDataHolder, Parsable {
 export interface EmptyPlan extends Parsable, SupperPlanDto {}
 export interface FamilyMemberDto extends AdditionalDataHolder, Parsable {
   /**
+   * The browseSortMode property
+   */
+  browseSortMode?: FamilyMemberDto_browseSortMode | null;
+  /**
    * The browseViewMode property
    */
   browseViewMode?: FamilyMemberDto_browseViewMode | null;
@@ -8610,6 +8545,8 @@ export interface FamilyMemberDto extends AdditionalDataHolder, Parsable {
    */
   updatedAt?: Date | null;
 }
+export type FamilyMemberDto_browseSortMode =
+  (typeof FamilyMemberDto_browseSortModeObject)[keyof typeof FamilyMemberDto_browseSortModeObject];
 export type FamilyMemberDto_browseViewMode =
   (typeof FamilyMemberDto_browseViewModeObject)[keyof typeof FamilyMemberDto_browseViewModeObject];
 export type FamilyMemberDto_contrastMode =
@@ -10031,6 +9968,16 @@ export interface ManagementBackfillSearchRequest extends AdditionalDataHolder, P
    */
   force?: boolean | null;
 }
+export interface ManagementDiscoveryStatusResponse extends AdditionalDataHolder, Parsable {
+  /**
+   * The inCooldownCount property
+   */
+  inCooldownCount?: number | null;
+  /**
+   * The inDiscoveryCount property
+   */
+  inDiscoveryCount?: number | null;
+}
 export interface ManagementRecipesExportAcceptedResponse extends AdditionalDataHolder, Parsable {
   /**
    * The exportId property
@@ -10586,6 +10533,10 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    */
   importIssue?: RecipeImportIssueDto | null;
   /**
+   * The inCooldown property
+   */
+  inCooldown?: boolean | null;
+  /**
    * The ingredientLines property
    */
   ingredientLines?: RecipeIngredientLine[] | null;
@@ -10609,6 +10560,10 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    * The isVegetarian property
    */
   isVegetarian?: boolean | null;
+  /**
+   * The lastCookedDate property
+   */
+  lastCookedDate?: Date | null;
   /**
    * The mealTypes property
    */
@@ -11123,9 +11078,13 @@ export interface RecipeSearchRequestDto extends AdditionalDataHolder, Parsable {
    */
   filters?: RecipeSearchFiltersDto | null;
   /**
-   * Number of alternatives only; topPick is not counted.
+   * Maximum number of results returned.
    */
   limit?: number | null;
+  /**
+   * Optional sort order for search and filtered results. "alphabetical" orders matched recipes case-insensitively by name ascending with a stable identity tie-breaker; "explore" uses smart browse ranking for browse/filter-only results and relevance ranking for text/concept queries.
+   */
+  order?: RecipeSearchRequestDto_order | null;
   /**
    * The preferences property
    */
@@ -11135,14 +11094,12 @@ export interface RecipeSearchRequestDto extends AdditionalDataHolder, Parsable {
    */
   query?: string | null;
   /**
-   * The similarToRecipeId property
-   */
-  similarToRecipeId?: Guid | null;
-  /**
    * The weekOffset property
    */
   weekOffset?: number | null;
 }
+export type RecipeSearchRequestDto_order =
+  (typeof RecipeSearchRequestDto_orderObject)[keyof typeof RecipeSearchRequestDto_orderObject];
 export interface RecipeSearchResponseDto extends AdditionalDataHolder, Parsable {
   /**
    * The appliedFilters property
@@ -11164,10 +11121,6 @@ export interface RecipeSearchResponseDto extends AdditionalDataHolder, Parsable 
    * The searchMode property
    */
   searchMode?: RecipeSearchResponseDto_searchMode | null;
-  /**
-   * The topPick property
-   */
-  topPick?: RecipeSearchResultDto | null;
 }
 export type RecipeSearchResponseDto_resultPath =
   (typeof RecipeSearchResponseDto_resultPathObject)[keyof typeof RecipeSearchResponseDto_resultPathObject];
@@ -11351,34 +11304,6 @@ export interface ReclassifyIngredientRequest extends AdditionalDataHolder, Parsa
 }
 export type ReclassifyIngredientRequest_grocerySection =
   (typeof ReclassifyIngredientRequest_grocerySectionObject)[keyof typeof ReclassifyIngredientRequest_grocerySectionObject];
-export interface RecommendationResultDto extends AdditionalDataHolder, Parsable {
-  /**
-   * The id property
-   */
-  id?: Guid | null;
-  /**
-   * Relative path proxied through /backend
-   */
-  image?: string | null;
-  /**
-   * The name property
-   */
-  name?: string | null;
-  /**
-   * The totalTime property
-   */
-  totalTime?: string | null;
-}
-export interface RecommendationsResponse extends AdditionalDataHolder, Parsable {
-  /**
-   * The results property
-   */
-  results?: RecommendationResultDto[] | null;
-  /**
-   * The topPick property
-   */
-  topPick?: TopPickDto | null;
-}
 export interface RecoveryBusyError extends AdditionalDataHolder, ApiError, Parsable {
   /**
    * The errorCode property
@@ -12253,6 +12178,10 @@ export function serializeFamilyMemberDto(
   if (!familyMemberDto || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<FamilyMemberDto_browseSortMode>(
+    'browseSortMode',
+    familyMemberDto.browseSortMode ?? FamilyMemberDto_browseSortModeObject.Alphabetical
+  );
   writer.writeEnumValue<FamilyMemberDto_browseViewMode>(
     'browseViewMode',
     familyMemberDto.browseViewMode
@@ -14021,6 +13950,26 @@ export function serializeManagementBackfillSearchRequest(
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ManagementDiscoveryStatusResponse The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeManagementDiscoveryStatusResponse(
+  writer: SerializationWriter,
+  managementDiscoveryStatusResponse:
+    Partial<ManagementDiscoveryStatusResponse> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!managementDiscoveryStatusResponse || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('inCooldownCount', managementDiscoveryStatusResponse.inCooldownCount);
+  writer.writeNumberValue('inDiscoveryCount', managementDiscoveryStatusResponse.inDiscoveryCount);
+  writer.writeAdditionalData(managementDiscoveryStatusResponse.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param ManagementRecipesExportAcceptedResponse The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -14726,6 +14675,7 @@ export function serializeRecipeDto(
     recipeDto.importIssue,
     serializeRecipeImportIssueDto
   );
+  writer.writeBooleanValue('inCooldown', recipeDto.inCooldown);
   writer.writeCollectionOfObjectValues<RecipeIngredientLine>(
     'ingredientLines',
     recipeDto.ingredientLines,
@@ -14740,6 +14690,7 @@ export function serializeRecipeDto(
   writer.writeBooleanValue('isDiscoverable', recipeDto.isDiscoverable);
   writer.writeBooleanValue('isReady', recipeDto.isReady);
   writer.writeBooleanValue('isVegetarian', recipeDto.isVegetarian);
+  writer.writeDateValue('lastCookedDate', recipeDto.lastCookedDate);
   if (recipeDto.mealTypes)
     writer.writeCollectionOfEnumValues<RecipeDto_mealTypes>('mealTypes', recipeDto.mealTypes);
   writer.writeStringValue('name', recipeDto.name);
@@ -15448,13 +15399,13 @@ export function serializeRecipeSearchRequestDto(
     serializeRecipeSearchFiltersDto
   );
   writer.writeNumberValue('limit', recipeSearchRequestDto.limit ?? 12);
+  writer.writeEnumValue<RecipeSearchRequestDto_order>('order', recipeSearchRequestDto.order);
   writer.writeObjectValue<RecipeSearchPreferencesDto>(
     'preferences',
     recipeSearchRequestDto.preferences,
     serializeRecipeSearchPreferencesDto
   );
   writer.writeStringValue('query', recipeSearchRequestDto.query);
-  writer.writeGuidValue('similarToRecipeId', recipeSearchRequestDto.similarToRecipeId);
   writer.writeNumberValue('weekOffset', recipeSearchRequestDto.weekOffset);
   writer.writeAdditionalData(recipeSearchRequestDto.additionalData);
 }
@@ -15491,11 +15442,6 @@ export function serializeRecipeSearchResponseDto(
   writer.writeEnumValue<RecipeSearchResponseDto_searchMode>(
     'searchMode',
     recipeSearchResponseDto.searchMode
-  );
-  writer.writeObjectValue<RecipeSearchResultDto>(
-    'topPick',
-    recipeSearchResponseDto.topPick,
-    serializeRecipeSearchResultDto
   );
   writer.writeAdditionalData(recipeSearchResponseDto.additionalData);
 }
@@ -15742,54 +15688,6 @@ export function serializeReclassifyIngredientRequest(
     reclassifyIngredientRequest.grocerySection
   );
   writer.writeAdditionalData(reclassifyIngredientRequest.additionalData);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param RecommendationResultDto The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeRecommendationResultDto(
-  writer: SerializationWriter,
-  recommendationResultDto: Partial<RecommendationResultDto> | undefined | null = {},
-  isSerializingDerivedType: boolean = false
-): void {
-  if (!recommendationResultDto || isSerializingDerivedType) {
-    return;
-  }
-  writer.writeGuidValue('id', recommendationResultDto.id);
-  writer.writeStringValue('image', recommendationResultDto.image);
-  writer.writeStringValue('name', recommendationResultDto.name);
-  writer.writeStringValue('totalTime', recommendationResultDto.totalTime);
-  writer.writeAdditionalData(recommendationResultDto.additionalData);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param RecommendationsResponse The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeRecommendationsResponse(
-  writer: SerializationWriter,
-  recommendationsResponse: Partial<RecommendationsResponse> | undefined | null = {},
-  isSerializingDerivedType: boolean = false
-): void {
-  if (!recommendationsResponse || isSerializingDerivedType) {
-    return;
-  }
-  writer.writeCollectionOfObjectValues<RecommendationResultDto>(
-    'results',
-    recommendationsResponse.results,
-    serializeRecommendationResultDto
-  );
-  writer.writeObjectValue<TopPickDto>(
-    'topPick',
-    recommendationsResponse.topPick,
-    serializeTopPickDto
-  );
-  writer.writeAdditionalData(recommendationsResponse.additionalData);
 }
 /**
  * Serializes information the current object
@@ -16369,28 +16267,6 @@ export function serializeSupperServingsSave_days(
   writer.writeDateOnlyValue('date', supperServingsSave_days.date);
   writer.writeNumberValue('servings', supperServingsSave_days.servings);
   writer.writeAdditionalData(supperServingsSave_days.additionalData);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param TopPickDto The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeTopPickDto(
-  writer: SerializationWriter,
-  topPickDto: Partial<TopPickDto> | undefined | null = {},
-  isSerializingDerivedType: boolean = false
-): void {
-  if (!topPickDto || isSerializingDerivedType) {
-    return;
-  }
-  writer.writeStringValue('description', topPickDto.description);
-  writer.writeGuidValue('id', topPickDto.id);
-  writer.writeStringValue('imageUrl', topPickDto.imageUrl);
-  writer.writeStringValue('name', topPickDto.name);
-  writer.writeStringValue('totalTime', topPickDto.totalTime);
-  writer.writeAdditionalData(topPickDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -17023,28 +16899,6 @@ export interface SupperServingsSave_days extends AdditionalDataHolder, Parsable 
    */
   servings?: number | null;
 }
-export interface TopPickDto extends AdditionalDataHolder, Parsable {
-  /**
-   * The description property
-   */
-  description?: string | null;
-  /**
-   * The id property
-   */
-  id?: Guid | null;
-  /**
-   * Relative path proxied through /backend
-   */
-  imageUrl?: string | null;
-  /**
-   * The name property
-   */
-  name?: string | null;
-  /**
-   * The totalTime property
-   */
-  totalTime?: string | null;
-}
 export interface UpdateFeatureFlagRequest extends Parsable {
   /**
    * The enabled property
@@ -17449,6 +17303,10 @@ export const DemoManagementUnavailableError_codeObject = {
 export const DemoResetRequiredError_codeObject = {
   DEMO_RESET_REQUIRED: 'DEMO_RESET_REQUIRED',
 } as const;
+export const FamilyMemberDto_browseSortModeObject = {
+  Alphabetical: 'alphabetical',
+  Smart: 'smart',
+} as const;
 export const FamilyMemberDto_browseViewModeObject = {
   Stack: 'stack',
   List: 'list',
@@ -17774,6 +17632,15 @@ export const RecipeSearchReasonDto_sourceObject = {
   PlannerFit: 'planner-fit',
   SemanticMatch: 'semantic-match',
 } as const;
+/**
+ * Optional sort order for search and filtered results. "alphabetical" orders matched recipes case-insensitively by name ascending with a stable identity tie-breaker; "explore" uses smart browse ranking for browse/filter-only results and relevance ranking for text/concept queries.
+ */
+export const RecipeSearchRequestDto_orderObject = {
+  Alphabetical: 'alphabetical',
+  Explore: 'explore',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
+} as const;
 export const RecipeSearchResponseDto_resultPathObject = {
   LexicalOnly: 'lexical-only',
   Hybrid: 'hybrid',
@@ -17783,7 +17650,6 @@ export const RecipeSearchResponseDto_resultPathObject = {
 export const RecipeSearchResponseDto_searchModeObject = {
   Discovery: 'discovery',
   Explicit: 'explicit',
-  Similar: 'similar',
 } as const;
 export const RecipeShareInfoDto_bundleSourceObject = {
   WfsShare: 'wfs-share',

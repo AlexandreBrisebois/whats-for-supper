@@ -400,7 +400,7 @@ test('stable Search anchor across scope and disclosure', async ({ page }) => {
     const search = page.getByTestId('recipes-search-disclosure');
     const left = async () => (await search.boundingBox())!.x;
     const initial = await left();
-    await page.getByTestId('stack-toggle-discoverable').click();
+    await page.getByTestId('recipes-sort-toggle').click();
     expect(Math.abs((await left()) - initial)).toBeLessThanOrEqual(1);
     await search.click();
     expect(Math.abs((await left()) - initial)).toBeLessThanOrEqual(1);
@@ -430,8 +430,9 @@ test.describe('French Search anchor', () => {
       document.documentElement.style.fontSize = '200%';
     });
     const search = page.getByTestId('recipes-search-disclosure');
+    await expect(search).toBeVisible();
     const first = (await search.boundingBox())!.x;
-    await page.getByTestId('stack-toggle-discoverable').click();
+    await page.getByTestId('recipes-sort-toggle').click();
     expect(Math.abs((await search.boundingBox())!.x - first)).toBeLessThanOrEqual(1);
     await search.click();
     await page.getByTestId('browse-view-list').click();
@@ -488,7 +489,7 @@ test.describe('French list viewport with reduced motion', () => {
     page,
   }, testInfo) => {
     test.setTimeout(60_000);
-    await page.setViewportSize({ width: 393, height: 852 });
+    await page.setViewportSize({ width: 393, height: 640 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await prepareNavigationMember(page);
     const { recipes } = await setupViewportRecipes(page);
@@ -508,7 +509,6 @@ test.describe('French list viewport with reduced motion', () => {
       await route.fulfill({
         json: {
           data: {
-            topPick: null,
             results: items.map((recipe) => ({
               ...recipe,
               isPromotionEligible: false,
@@ -586,6 +586,7 @@ test('visible result viewport keeps short enlarged Search scrollable', async ({ 
   await prepareNavigationMember(page);
   await page.goto('/recipes');
   await page.getByTestId('browse-view-list').click();
+  await expect(page.getByTestId('browse-list-recipe-card').first()).toBeVisible();
   await page.getByTestId('recipes-search-disclosure').click();
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';
@@ -605,8 +606,15 @@ test('visible result viewport keeps short enlarged Search scrollable', async ({ 
     .toBeLessThanOrEqual(1);
   const scroll = await page.evaluate(() => {
     const root = document.querySelector<HTMLElement>('[data-testid="browse-all-stack-container"]')!;
+    const list = document.querySelector<HTMLElement>(
+      '[data-testid="browse-list-scroll-container"]'
+    )!;
     root.scrollTop = root.scrollHeight;
-    return { top: root.scrollTop, bottom: root.getBoundingClientRect().bottom };
+    list.scrollTop = list.scrollHeight;
+    return {
+      top: Math.max(root.scrollTop, list.scrollTop),
+      bottom: root.getBoundingClientRect().bottom,
+    };
   });
   expect(scroll.top).toBeGreaterThan(0);
   await page.getByTestId('browse-list-recipe-card').first().scrollIntoViewIfNeeded();
@@ -701,7 +709,6 @@ test('visible result viewport keeps a pending Search through hide and resize', a
     await route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: [
             {
               id: MOCK_IDS.RECIPE_CHICKEN,
@@ -903,7 +910,7 @@ test('legacy Browse URL redirects with supported context and retires management 
   const redirected = new URL(page.url());
   for (const [key, value] of context) {
     expect(redirected.searchParams.get(key)).toBe(
-      ['manageGoto', 'arbitrary'].includes(key) ? null : value
+      ['manageGoto', 'arbitrary', 'similarTo'].includes(key) ? null : value
     );
   }
   await expect(page.getByTestId('browse-all-exit')).toHaveCount(0);
@@ -920,7 +927,7 @@ test('legacy combined scope activates both Explore predicates without a Search P
   });
   const browseRequest = page.waitForRequest((request) => {
     const url = new URL(request.url());
-    return url.pathname === '/api/recipes' && url.searchParams.get('order') === 'explore';
+    return url.pathname === '/api/recipes' && url.searchParams.get('order') === 'alphabetical';
   });
   await page.goto('/browse-all-stack?gotoOnly=true&discoverableOnly=true&manageGoto=true');
   const url = new URL((await browseRequest).url());
@@ -930,30 +937,14 @@ test('legacy combined scope activates both Explore predicates without a Search P
   await expect(page).toHaveURL(/\/recipes\?gotoOnly=true&discoverableOnly=true$/);
 });
 
-test('mounted Recipes applies a new supported scope and Similar URL context', async ({ page }) => {
+test('mounted Recipes applies a new supported scope and ignores retired similarTo URL context', async ({
+  page,
+}) => {
   await prepareNavigationMember(page);
   const searchBodies: unknown[] = [];
   await page.route('**/api/recipes/search', (route) => {
     searchBodies.push(route.request().postDataJSON());
-    return route.fulfill({
-      json: {
-        data: {
-          topPick: null,
-          results: [
-            {
-              id: MOCK_IDS.RECIPE_CHICKEN,
-              name: 'Similar Chicken',
-              imageUrl: '/chicken.jpg',
-              totalTime: 'PT30M',
-            },
-          ],
-          nextCursor: null,
-          appliedFilters: {},
-          searchMode: 'similar',
-          resultPath: 'lexical-only',
-        },
-      },
-    });
+    return route.fallback();
   });
   await page.goto('/recipes');
   await expect(page.getByTestId('stack-card-front')).toBeVisible();
@@ -983,12 +974,8 @@ test('mounted Recipes applies a new supported scope and Similar URL context', as
       ),
     MOCK_IDS.RECIPE_LASAGNA
   );
-  await expect.poll(() => searchBodies.length).toBe(1);
-  expect(searchBodies[0]).toMatchObject({
-    similarToRecipeId: MOCK_IDS.RECIPE_LASAGNA,
-    filters: { gotoOnly: true, discoverableOnly: true },
-  });
-  await expect(page.getByTestId('stack-card-front')).toContainText('Similar Chicken');
+  await expect(page.getByTestId('search-similar-chip-remove')).toHaveCount(0);
+  expect(searchBodies).toHaveLength(0);
 });
 
 test('app navigation identifies Recipes and Home has no duplicate Browse tile', async ({
@@ -1037,13 +1024,7 @@ test.describe('French Recipes controls', () => {
   test('localizes scope and view controls with explicit selected state', async ({ page }) => {
     await prepareNavigationMember(page);
     await page.goto('/recipes');
-    await expect(page.getByTestId('stack-toggle-discoverable')).toHaveAccessibleName(
-      'Afficher toutes les recettes'
-    );
-    await expect(page.getByTestId('stack-toggle-discoverable')).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
+    await expect(page.getByTestId('stack-toggle-discoverable')).toHaveCount(0);
     await expect(page.getByTestId('browse-view-stack')).toHaveAccessibleName(
       'Afficher les fiches de recettes'
     );
@@ -1054,7 +1035,9 @@ test.describe('French Recipes controls', () => {
       'placeholder',
       "Ex. 'Poulet' ou 'Rapide'…"
     );
-    await page.getByTestId('stack-toggle-discoverable').click();
+    await page.getByTestId('mobile-filters-button').click();
+    await page.getByTestId('mobile-filter-goto').click();
+    await page.getByTestId('mobile-filter-apply').click();
     await expect(page.getByTestId('mobile-filters-button')).toHaveAccessibleName(
       'Filtres actifs : 1'
     );
@@ -1069,13 +1052,13 @@ test('expanded Search restores field cues, applied count and ordinary list headi
     route.fulfill({
       json: {
         data: {
-          topPick: {
-            id: MOCK_IDS.RECIPE_LASAGNA,
-            name: 'Lasagna',
-            imageUrl: '/test-card.svg',
-            totalTime: 'PT30M',
-          },
           results: [
+            {
+              id: MOCK_IDS.RECIPE_LASAGNA,
+              name: 'Lasagna',
+              imageUrl: '/test-card.svg',
+              totalTime: 'PT30M',
+            },
             {
               id: MOCK_IDS.RECIPE_STIR_FRY,
               name: 'Stir Fry',
@@ -1098,7 +1081,9 @@ test('expanded Search restores field cues, applied count and ordinary list headi
   const input = page.getByTestId('recipe-search-input');
   await expect(input).toHaveAttribute('placeholder', "Try 'Chicken' or 'Quick'…");
   await expect(input.locator('..').locator('.lucide-search')).toBeVisible();
-  await page.getByTestId('stack-toggle-discoverable').click();
+  await page.getByTestId('mobile-filters-button').click();
+  await page.getByTestId('mobile-filter-goto').click();
+  await page.getByTestId('mobile-filter-apply').click();
   await expect(page.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
   await input.fill('lasagna');
   await input.press('Enter');
@@ -1123,18 +1108,32 @@ test('short-screen Recipes toolbar and content stay above app navigation', async
       navTop: nav.top,
       targets: [
         'recipes-search-disclosure',
-        'stack-toggle-discoverable',
-        'browse-filter-goto',
+        'recipes-sort-toggle',
+        'mobile-filters-button',
+        'recipes-add-capture',
         'browse-view-stack',
         'browse-view-list',
         'recycle-bin-entry',
-      ].map((id) => ({ id, width: box(id).width, height: box(id).height })),
+      ].map((id) => ({
+        id,
+        width: box(id).width,
+        height: box(id).height,
+        top: box(id).top,
+      })),
+      noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
     };
   });
+  expect(geometry.noOverflow).toBe(true);
   expect(geometry.contentBottom).toBeLessThanOrEqual(geometry.navTop);
-  for (const target of geometry.targets) {
+  const row1Top = geometry.targets[0]!.top;
+  const row2Top = geometry.targets[3]!.top;
+  for (const [index, target] of geometry.targets.entries()) {
     expect(target.width, target.id).toBeGreaterThanOrEqual(48);
     expect(target.height, target.id).toBeGreaterThanOrEqual(48);
+    const expectedTop = index < 3 ? row1Top : row2Top;
+    expect(Math.abs(target.top - expectedTop), `${target.id} cluster-row top`).toBeLessThanOrEqual(
+      2
+    );
   }
 });
 
@@ -1192,8 +1191,9 @@ for (const locale of ['en', 'fr'] as const) {
             viewportWidth: innerWidth,
             targets: [
               'recipes-search-disclosure',
-              'stack-toggle-discoverable',
-              'browse-filter-goto',
+              'recipes-sort-toggle',
+              'mobile-filters-button',
+              'recipes-add-capture',
               'browse-view-stack',
               'browse-view-list',
               'recycle-bin-entry',
@@ -1244,7 +1244,10 @@ test('keyboard disclosure and sheets return focus to their connected Recipes tri
   const search = page.getByTestId('recipes-search-disclosure');
   await search.focus();
   await search.press('Tab');
-  await expect(page.getByTestId('stack-toggle-discoverable')).toBeFocused();
+  await expect(page.getByTestId('recipes-sort-toggle')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('mobile-filters-button')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(search).toBeFocused();
   await search.press('Space');
@@ -1321,7 +1324,10 @@ test('stack keeps card-owned detail and tight backing peeks without an added act
     }),
   ];
   await page.route(
-    (url) => url.pathname === '/api/recipes' && url.searchParams.get('order') === 'explore',
+    (url) =>
+      url.pathname === '/api/recipes' &&
+      (url.searchParams.get('order') === 'alphabetical' ||
+        url.searchParams.get('order') === 'explore'),
     async (route) => {
       await route.fulfill({
         status: 200,
@@ -1417,7 +1423,10 @@ test('the next real card remains visible during successive drags, including a mi
     builders.recipe({ id: MOCK_IDS.RECIPE_STIR_FRY, name: 'Third recipe without a hero' }),
   ];
   await page.route(
-    (url) => url.pathname === '/api/recipes' && url.searchParams.get('order') === 'explore',
+    (url) =>
+      url.pathname === '/api/recipes' &&
+      (url.searchParams.get('order') === 'alphabetical' ||
+        url.searchParams.get('order') === 'explore'),
     async (route) =>
       route.fulfill({
         status: 200,
@@ -1495,13 +1504,13 @@ test('Search keeps the next match visible beneath a swipe with controls hidden',
     await route.fulfill({
       json: {
         data: {
-          topPick: {
-            id: MOCK_IDS.RECIPE_LASAGNA,
-            name: 'First Search match',
-            imageUrl: '/test-card.svg',
-            totalTime: 'PT30M',
-          },
           results: [
+            {
+              id: MOCK_IDS.RECIPE_LASAGNA,
+              name: 'First Search match',
+              imageUrl: '/test-card.svg',
+              totalTime: 'PT30M',
+            },
             {
               id: MOCK_IDS.RECIPE_CARBONARA,
               name: 'Visible next Search match',
@@ -1606,11 +1615,11 @@ test('stack photo and time remain readable on short and enlarged screens', async
         };
       });
     expect(titleGeometry.contained, JSON.stringify({ scenario, titleGeometry })).toBe(true);
-    const discovery = page.getByTestId('stack-toggle-discoverable');
-    await discovery.scrollIntoViewIfNeeded();
-    const discoveryBox = await discovery.boundingBox();
+    const addButton = page.getByTestId('recipes-add-capture');
+    await addButton.scrollIntoViewIfNeeded();
+    const addBox = await addButton.boundingBox();
     const dockBox = await page.getByTestId('app-bottom-navigation').boundingBox();
-    expect(discoveryBox!.y + discoveryBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
+    expect(addBox!.y + addBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
@@ -1645,7 +1654,6 @@ test('rendered toolbar and empty recovery text meet measured composite contrast'
     route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: [],
           nextCursor: null,
           appliedFilters: {},
@@ -1708,12 +1716,11 @@ test('rendered toolbar and empty recovery text meet measured composite contrast'
       return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
     };
     return {
-      toolbarScope: ratio('stack-toggle-discoverable'),
+      toolbarScope: ratio('recipes-sort-toggle'),
       emptyClear: ratio('search-empty-clear-search'),
       rawScope: [
-        getComputedStyle(document.querySelector('[data-testid="stack-toggle-discoverable"]')!)
-          .color,
-        getComputedStyle(document.querySelector('[data-testid="stack-toggle-discoverable"]')!)
+        getComputedStyle(document.querySelector('[data-testid="recipes-sort-toggle"]')!).color,
+        getComputedStyle(document.querySelector('[data-testid="recipes-sort-toggle"]')!)
           .backgroundColor,
       ],
       rawClear: [
@@ -1762,15 +1769,14 @@ for (const mode of ['stack', 'list'] as const) {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: {
-              id: MOCK_IDS.RECIPE_CHICKEN,
-              name: 'Chicken Soup',
-              description: 'Comforting soup',
-              imageUrl: '/soup.jpg',
-              totalTime: 'PT30M',
-            },
             results: [
-              { id: MOCK_IDS.RECIPE_CHICKEN, name: 'Chicken Soup', imageUrl: '/soup.jpg' },
+              {
+                id: MOCK_IDS.RECIPE_CHICKEN,
+                name: 'Chicken Soup',
+                description: 'Comforting soup',
+                imageUrl: '/soup.jpg',
+                totalTime: 'PT30M',
+              },
               {
                 id: MOCK_IDS.RECIPE_STIR_FRY,
                 name: 'Chicken Stir Fry',
@@ -1797,8 +1803,8 @@ for (const mode of ['stack', 'list'] as const) {
         }),
       });
     });
-    await page.route('**/api/recipes?**order=explore**', async (route) => {
-      calls.push('explore');
+    await page.route('**/api/recipes?**order=alphabetical**', async (route) => {
+      calls.push('alphabetical');
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -1813,7 +1819,7 @@ for (const mode of ['stack', 'list'] as const) {
     await expect(
       page.getByTestId(mode === 'stack' ? 'stack-card-front' : 'browse-list-recipe-card')
     ).toBeVisible();
-    expect(calls.filter((call) => call === 'explore')).toHaveLength(1);
+    expect(calls.filter((call) => call === 'alphabetical')).toHaveLength(1);
     expect(calls[0]).toBe('summary');
     expect(searchCalls).toBe(0);
     await expect(page.getByTestId('recipe-search-input')).toHaveCount(0);
@@ -1831,11 +1837,9 @@ for (const mode of ['stack', 'list'] as const) {
     expect(searchCalls).toBe(1);
 
     await page.goto(`/recipes?similarTo=${MOCK_IDS.RECIPE_LASAGNA}`);
-    await expect(page.getByTestId('search-similar-chip-remove')).toBeVisible();
-    await expect(
-      page.getByTestId(mode === 'stack' ? 'stack-card-front' : 'browse-list-recipe-card').first()
-    ).toContainText('Chicken Soup');
-    expect(searchCalls).toBe(2);
+    await expect(page.getByTestId('search-similar-chip-remove')).toHaveCount(0);
+    await expect(page.getByTestId('recipe-search-input')).toHaveCount(0);
+    expect(searchCalls).toBe(1);
 
     await page.goto('/recipes?addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04');
     await expect(page.getByTestId('planning-mode-banner')).toBeVisible();
@@ -1872,13 +1876,13 @@ for (const mode of ['stack', 'list'] as const) {
       return route.fulfill({
         json: {
           data: {
-            topPick: {
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              name: 'Lasagna',
-              imageUrl: '/lasagna.jpg',
-              totalTime: 'PT45M',
-            },
             results: [
+              {
+                id: MOCK_IDS.RECIPE_LASAGNA,
+                name: 'Lasagna',
+                imageUrl: '/lasagna.jpg',
+                totalTime: 'PT45M',
+              },
               {
                 id: MOCK_IDS.RECIPE_STIR_FRY,
                 name: 'Stir Fry',
@@ -2049,7 +2053,6 @@ test('hiding Search preserves a scrolled list and its loaded results', async ({ 
     return route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: Array.from({ length: 12 }, (_, index) => ({
             id: `660e8400-e29b-41d4-a716-${String(index + 100).padStart(12, '0')}`,
             name: `Recipe ${index + 1}`,
@@ -2441,7 +2444,6 @@ test('Planner detail visible Similar starts results without reopening detail or 
     await route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: [builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Similar Chicken' })],
           nextCursor: null,
           appliedFilters: {},
@@ -2463,19 +2465,9 @@ test('Planner detail visible Similar starts results without reopening detail or 
   await page.goto('/planner?weekOffset=0&referenceWeekStartDate=2026-05-04');
   await page.locator('#day-card-0').getByTestId('edit-recipe-button').click();
   await expect(page.getByTestId('action-planned')).toBeEnabled();
-  await page.getByTestId('action-find-similar').click();
-  await expect(page).toHaveURL(
-    (url) =>
-      url.pathname === '/recipes' &&
-      url.searchParams.get('similarTo') === MOCK_IDS.RECIPE_LASAGNA &&
-      !url.searchParams.has('open')
-  );
-  await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
-  await expect(page.getByTestId('search-similar-chip-remove')).toBeVisible();
-  await expect(page.getByTestId('stack-card-front')).toContainText('Similar Chicken');
-  expect(searchBodies).toContainEqual(
-    expect.objectContaining({ similarToRecipeId: MOCK_IDS.RECIPE_LASAGNA })
-  );
+  await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
+  await page.getByTestId('action-gear-menu').click();
+  await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
   expect(mutations).toEqual([]);
 });
 
@@ -2594,4 +2586,255 @@ test('RecipeDetailSheet separates cooked vs voting states, plans another day, fo
   await expect(page.getByTestId('planner-planning-confirmation')).toHaveCount(0);
   await expect(page.getByTestId('day-card-2')).toHaveAttribute('data-review-highlight', 'true');
   await expect(page.getByTestId('day-card-2')).toBeFocused();
+});
+
+for (const locale of ['en', 'fr'] as const) {
+  test.describe(`header Filters and compact Search bar (${locale})`, () => {
+    test.use({ appLocale: locale });
+
+    test('opens Filters in 1 tap, shows active count badge, clears inline, fits 320px single row, and passes AA/AAA', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await prepareNavigationMember(page);
+      await page.goto('/recipes');
+      await expect(page.getByTestId('stack-card-front')).toBeVisible();
+
+      const searchBtn = page.getByTestId('recipes-search-disclosure');
+      const filtersBtn = page.getByTestId('mobile-filters-button');
+      await expect(searchBtn).toHaveAttribute('aria-expanded', 'false');
+      await expect(filtersBtn).toBeVisible();
+
+      // Verify 320px 2-row grouped cluster fit with no horizontal overflow
+      const headerFit = await page.evaluate(() => {
+        const row1Ids = [
+          'recipes-search-disclosure',
+          'recipes-sort-toggle',
+          'mobile-filters-button',
+        ];
+        const row2Ids = [
+          'recipes-add-capture',
+          'browse-view-stack',
+          'browse-view-list',
+          'recycle-bin-entry',
+        ];
+        const row1 = row1Ids.map((id) =>
+          document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
+        );
+        const row2 = row2Ids.map((id) =>
+          document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
+        );
+        const all = [...row1, ...row2];
+        return {
+          noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+          row1Aligned: row1.every((r) => Math.abs(r.top - row1[0]!.top) <= 2),
+          row2Aligned: row2.every((r) => Math.abs(r.top - row2[0]!.top) <= 2),
+          minTargets: all.every((r) => r.width >= 48 && r.height >= 48),
+        };
+      });
+      expect(headerFit).toEqual({
+        noOverflow: true,
+        row1Aligned: true,
+        row2Aligned: true,
+        minTargets: true,
+      });
+
+      // 1-tap header Filters opens sheet without expanding Search
+      await filtersBtn.click();
+      await page.getByTestId('mobile-filter-quick').click();
+      await page.getByTestId('mobile-filter-apply').click();
+      await expect(page.getByTestId('mobile-filters-count')).toHaveText('1');
+      await expect(page.getByTestId('recipes-search-active-marker')).toHaveCount(0);
+
+      // Expand Search -> single-row input with inline Clear, no recipes-search-toolbar
+      await searchBtn.click();
+      await expect(page.getByTestId('recipes-search-toolbar')).toHaveCount(0);
+      await expect(page.getByTestId('recipes-clear-search')).toBeVisible();
+
+      // AA and AAA visual a11y checks on header + expanded search bar
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '#recipes-search-controls',
+        contrastLevel: 'aa',
+      });
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="mobile-filters-button"]',
+        contrastLevel: 'aa',
+      });
+      await page.evaluate(() => {
+        document.documentElement.dataset.contrast = 'high';
+      });
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '#recipes-search-controls',
+        contrastLevel: 'aaa',
+      });
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="mobile-filters-button"]',
+        contrastLevel: 'aaa',
+      });
+      await page.evaluate(() => {
+        delete document.documentElement.dataset.contrast;
+      });
+
+      // Inline Clear clears active search while retaining scope
+      await page.getByTestId('recipes-clear-search').click();
+      await expect(page.getByTestId('mobile-filters-count')).toHaveCount(0);
+    });
+  });
+}
+
+test('Recipes header + Add return loop, Sort persistence, and AA/AAA visual a11y', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareNavigationMember(page);
+  const ordersRequested: Array<string | null> = [];
+  page.on('request', (req) => {
+    if (req.method() === 'GET' && new URL(req.url()).pathname.endsWith('/api/recipes')) {
+      ordersRequested.push(new URL(req.url()).searchParams.get('order'));
+    }
+  });
+
+  await page.goto('/recipes');
+  const sortToggle = page.getByTestId('recipes-sort-toggle');
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('browse-filter-goto')).toHaveCount(0);
+  await expect.poll(() => ordersRequested).toContain('alphabetical');
+
+  await assertCookbookVisualA11y(page, {
+    rootSelector: '[data-testid="recipes-add-capture"]',
+    contrastLevel: 'aa',
+  });
+  await assertCookbookVisualA11y(page, {
+    rootSelector: '[data-testid="recipes-sort-toggle"]',
+    contrastLevel: 'aa',
+  });
+
+  // Toggle Smart Sort and verify persistence across reload
+  await sortToggle.click();
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => ordersRequested).toContain('explore');
+  await page.reload();
+  await expect(page.getByTestId('recipes-sort-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+  // High Contrast AAA check on active Smart Sort and + Add
+  await page.evaluate(() => {
+    document.documentElement.dataset.contrast = 'high';
+  });
+  await assertCookbookVisualA11y(page, {
+    rootSelector: '[data-testid="recipes-add-capture"]',
+    contrastLevel: 'aaa',
+  });
+  await assertCookbookVisualA11y(page, {
+    rootSelector: '[data-testid="recipes-sort-toggle"]',
+    contrastLevel: 'aaa',
+  });
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.contrast;
+  });
+
+  // + Add opens Capture with returnTo=/recipes and Cancel returns to /recipes
+  await page.getByTestId('recipes-add-capture').click();
+  await expect(page).toHaveURL(/\/capture\?returnTo=%2Frecipes|\/capture\?returnTo=\/recipes/);
+  await page.getByTestId('capture-cancel-btn').click();
+  await expect(page).toHaveURL(/\/recipes$/);
+});
+
+test('Sort toggle re-queries and reorders active search and filtered results', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareNavigationMember(page);
+
+  const searchOrders: Array<string | null> = [];
+  const zucchini = {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'Zucchini Pasta',
+    description: 'Fresh zucchini pasta',
+    imageUrl: null,
+    totalTime: '20 min',
+    rating: 2,
+    notes: null,
+    isDiscoverable: true,
+    importIssueStatus: null,
+    isPromotionEligible: false,
+    reasons: [],
+  };
+  const apple = {
+    id: '22222222-2222-4222-8222-222222222222',
+    name: 'Apple Pasta',
+    description: 'Roasted apple pasta',
+    imageUrl: null,
+    totalTime: '25 min',
+    rating: 2,
+    notes: null,
+    isDiscoverable: true,
+    importIssueStatus: null,
+    isPromotionEligible: false,
+    reasons: [],
+  };
+
+  await page.route('**/api/recipes/search', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const body = route.request().postDataJSON() as { order?: string | null };
+    const order = body.order ?? null;
+    searchOrders.push(order);
+    const results = order === 'alphabetical' ? [apple, zucchini] : [zucchini, apple];
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: {
+          results,
+          appliedFilters: {},
+          searchMode: 'explicit',
+          nextCursor: null,
+          resultPath: 'lexical-only',
+        },
+      }),
+    });
+  });
+
+  const preferenceUpdates: Array<Record<string, unknown>> = [];
+  await page.route('**/api/family/*/preferences', async (route) => {
+    if (route.request().method() === 'PUT') {
+      preferenceUpdates.push(route.request().postDataJSON() as Record<string, unknown>);
+    }
+    await route.fallback();
+  });
+
+  await page.goto('/recipes');
+  await page.getByTestId('browse-view-list').click();
+  preferenceUpdates.length = 0;
+
+  const sortToggle = page.getByTestId('recipes-sort-toggle');
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByTestId('recipes-search-disclosure').click();
+  const input = page.getByTestId('recipe-search-input');
+  await input.fill('pasta');
+  await input.press('Enter');
+
+  await expect.poll(() => searchOrders).toEqual(['explore']);
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'true');
+  const cards = page.getByTestId('browse-list-recipe-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText('Zucchini Pasta');
+  await expect(cards.nth(1)).toContainText('Apple Pasta');
+  expect(preferenceUpdates).toEqual([]);
+
+  await sortToggle.click();
+  await expect.poll(() => searchOrders).toEqual(['explore', 'alphabetical']);
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(cards.nth(0)).toContainText('Apple Pasta');
+  await expect(cards.nth(1)).toContainText('Zucchini Pasta');
+  expect(preferenceUpdates).toEqual([]);
+
+  await sortToggle.click();
+  await expect.poll(() => searchOrders).toEqual(['explore', 'alphabetical', 'explore']);
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards.nth(0)).toContainText('Zucchini Pasta');
+  await expect(cards.nth(1)).toContainText('Apple Pasta');
+  expect(preferenceUpdates).toEqual([]);
+
+  await page.getByTestId('recipes-clear-search').click();
+  await expect(sortToggle).toHaveAttribute('aria-pressed', 'false');
+  expect(preferenceUpdates).toEqual([]);
 });

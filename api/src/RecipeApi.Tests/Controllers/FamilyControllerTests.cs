@@ -349,6 +349,81 @@ public class FamilyControllerTests : IAsyncLifetime
         Assert.Equal("standard", meDoc.RootElement.GetProperty("data").GetProperty("contrastMode").GetString());
     }
 
+    [Fact]
+    public async Task Create_Defaults_BrowseSortMode_To_Alphabetical()
+    {
+        var response = await _client.PostAsJsonAsync("/api/family", new { name = $"SortDefault_{Guid.NewGuid():N}" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var data = doc.RootElement.GetProperty("data");
+        Assert.Equal("alphabetical", data.GetProperty("browseSortMode").GetString());
+    }
+
+    [Theory]
+    [InlineData("smart")]
+    [InlineData("alphabetical")]
+    public async Task UpdatePreferences_Persists_BrowseSortMode_Without_Changing_Other_Fields(string browseSortMode)
+    {
+        var memberName = $"Sort_{Guid.NewGuid():N}";
+        var createResponse = await _client.PostAsJsonAsync("/api/family", new { name = memberName });
+        using var createDoc = JsonDocument.Parse(await createResponse.Content.ReadAsStringAsync());
+        var id = createDoc.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        var seedResponse = await _client.PutAsJsonAsync(
+            $"/api/family/{id}/preferences",
+            new { browseViewMode = "stack", preferredLanguage = "fr", cookingViewMode = "step-by-step", contrastMode = "high" });
+        Assert.Equal(HttpStatusCode.OK, seedResponse.StatusCode);
+
+        var updateResponse = await _client.PutAsJsonAsync(
+            $"/api/family/{id}/preferences",
+            new { browseSortMode });
+        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+
+        using var updateDoc = JsonDocument.Parse(await updateResponse.Content.ReadAsStringAsync());
+        var data = updateDoc.RootElement.GetProperty("data");
+        Assert.Equal(browseSortMode, data.GetProperty("browseSortMode").GetString());
+        Assert.Equal("stack", data.GetProperty("browseViewMode").GetString());
+        Assert.Equal("fr", data.GetProperty("preferredLanguage").GetString());
+        Assert.Equal("step-by-step", data.GetProperty("cookingViewMode").GetString());
+        Assert.Equal("high", data.GetProperty("contrastMode").GetString());
+        Assert.Equal(memberName, data.GetProperty("name").GetString());
+
+        // Partial update omitting browseSortMode preserves existing value
+        var partialResponse = await _client.PutAsJsonAsync(
+            $"/api/family/{id}/preferences",
+            new { preferredLanguage = "en" });
+        Assert.Equal(HttpStatusCode.OK, partialResponse.StatusCode);
+        using var partialDoc = JsonDocument.Parse(await partialResponse.Content.ReadAsStringAsync());
+        Assert.Equal(browseSortMode, partialDoc.RootElement.GetProperty("data").GetProperty("browseSortMode").GetString());
+
+        var listResponse = await _client.GetAsync("/api/family");
+        using var listDoc = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
+        var listed = listDoc.RootElement.GetProperty("data").EnumerateArray()
+            .Single(e => e.GetProperty("id").GetGuid() == id);
+        Assert.Equal(browseSortMode, listed.GetProperty("browseSortMode").GetString());
+    }
+
+    [Fact]
+    public async Task UpdatePreferences_Invalid_BrowseSortMode_Returns_BadRequest_Without_Mutating()
+    {
+        var createResponse = await _client.PostAsJsonAsync("/api/family", new { name = $"SortInvalid_{Guid.NewGuid():N}" });
+        using var createDoc = JsonDocument.Parse(await createResponse.Content.ReadAsStringAsync());
+        var id = createDoc.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        var validResponse = await _client.PutAsJsonAsync($"/api/family/{id}/preferences", new { browseSortMode = "smart" });
+        Assert.Equal(HttpStatusCode.OK, validResponse.StatusCode);
+
+        var invalidResponse = await _client.PutAsJsonAsync($"/api/family/{id}/preferences", new { browseSortMode = "random" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidResponse.StatusCode);
+
+        using var meRequest = new HttpRequestMessage(HttpMethod.Get, "/api/family/me");
+        meRequest.Headers.Add("X-Family-Member-Id", id.ToString());
+        var meResponse = await _client.SendAsync(meRequest);
+        using var meDoc = JsonDocument.Parse(await meResponse.Content.ReadAsStringAsync());
+        Assert.Equal("smart", meDoc.RootElement.GetProperty("data").GetProperty("browseSortMode").GetString());
+    }
+
     // ── DELETE /api/family/{id} ───────────────────────────────────────────────
 
     [Fact]

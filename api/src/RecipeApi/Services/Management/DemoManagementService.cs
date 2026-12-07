@@ -5,7 +5,7 @@ using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Services.Management;
 
-internal sealed class DemoManagementService(
+public sealed class DemoManagementService(
     RecipeDbContext db,
     DemoModeOptions demoMode,
     RecoverySnapshotService recovery,

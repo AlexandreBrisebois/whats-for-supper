@@ -37,19 +37,24 @@ export async function registerRecipeRoutes(
     });
   });
 
-  // GET /api/recipes/recommendations
-  await page.route('**/api/recipes/recommendations', async (route) => {
-    await ctx.fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { topPick: null, results: [] } }),
-    });
-  });
-
   // POST /api/recipes/search
   await page.route('**/api/recipes/search', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const request = route.request().postDataJSON();
+    const normalizedOrder =
+      typeof request.order === 'string' && request.order.trim()
+        ? request.order.trim().toLowerCase()
+        : null;
+    if (
+      normalizedOrder !== null &&
+      normalizedOrder !== 'alphabetical' &&
+      normalizedOrder !== 'explore'
+    ) {
+      return ctx.fulfill(route, {
+        status: 400,
+        json: { error: 'Invalid order parameter. Allowed values: alphabetical, explore' },
+      });
+    }
     const searchMode = mockSearchMode(request);
     const filters = request.filters ?? {};
     const canonicalFilters = Object.fromEntries(
@@ -64,7 +69,7 @@ export async function registerRecipeRoutes(
         .filter(Boolean)
         .sort(),
       filters: canonicalFilters,
-      similarToRecipeId: request.similarToRecipeId ?? null,
+      order: normalizedOrder,
       weekOffset: request.weekOffset ?? null,
       dayIndex: request.dayIndex ?? null,
       searchMode,
@@ -93,16 +98,19 @@ export async function registerRecipeRoutes(
           (filters.familyFavorite !== true ||
             ((recipe.rating ?? 0) >= 2 && (recipe.isDiscoverable || recipe.notes))) &&
           (!request.query?.trim() ||
-            recipe.name?.toLowerCase().includes(request.query.trim().toLowerCase())) &&
-          recipe.id !== request.similarToRecipeId
+            recipe.name?.toLowerCase().includes(request.query.trim().toLowerCase()))
       );
+    if (normalizedOrder === 'alphabetical') {
+      matches.sort(
+        (a, b) =>
+          (a.name ?? '').toLowerCase().localeCompare((b.name ?? '').toLowerCase()) ||
+          (a.id ?? '').localeCompare(b.id ?? '')
+      );
+    }
     const byId = new Map(matches.map((recipe) => [recipe.id!, recipe]));
     const ordered = previous
       ? previous.ids.filter((id) => byId.has(id))
       : matches.map((recipe) => recipe.id!);
-    const topId =
-      previous || reviewOnly ? undefined : ordered.find((id) => !byId.get(id)?.importIssue);
-    if (topId) ordered.splice(ordered.indexOf(topId), 1);
     const limit = Math.max(1, Math.min(50, request.limit ?? 12));
     const pageIds = ordered.slice(0, limit);
     const remaining = ordered.slice(limit);
@@ -118,17 +126,12 @@ export async function registerRecipeRoutes(
     await ctx.fulfill(route, {
       json: {
         data: {
-          topPick: topId ? result(topId) : null,
           results: pageIds.map(result),
           appliedFilters: filters,
           searchMode,
           nextCursor,
           resultPath:
-            searchMode === 'similar'
-              ? 'similar'
-              : searchMode === 'discovery' || !request.query?.trim()
-                ? 'browse'
-                : 'lexical-only',
+            searchMode === 'discovery' || !request.query?.trim() ? 'browse' : 'lexical-only',
         },
       },
     });
@@ -408,9 +411,20 @@ export async function registerRecipeRoutes(
           }),
         });
       } else if (route.request().method() === 'GET') {
+        const normalizedOrder = order?.trim().toLowerCase() ?? null;
+        if (
+          normalizedOrder !== null &&
+          normalizedOrder !== 'explore' &&
+          normalizedOrder !== 'alphabetical'
+        ) {
+          return ctx.fulfill(route, {
+            status: 400,
+            json: { error: 'Invalid order parameter. Allowed values: alphabetical, explore' },
+          });
+        }
         const suppliedGeneration = url.searchParams.get('historyGeneration');
         if (
-          order === 'explore' &&
+          normalizedOrder === 'explore' &&
           ((requestedPage > 1 && !suppliedGeneration) ||
             (suppliedGeneration && suppliedGeneration !== `mock-history-${ctx.historyGeneration}`))
         )
@@ -422,9 +436,16 @@ export async function registerRecipeRoutes(
             },
           });
         const isDiscoverableOnly = url.searchParams.get('discoverableOnly') === 'true';
+        const sortAlphabetical = <T extends { id?: string | null; name?: string | null }>(
+          items: T[]
+        ) =>
+          [...items].sort((a, b) => {
+            const cmp = (a.name ?? '').toLowerCase().localeCompare((b.name ?? '').toLowerCase());
+            return cmp !== 0 ? cmp : (a.id ?? '').localeCompare(b.id ?? '');
+          });
         if (url.searchParams.get('gotoOnly') === 'true') {
           const membership = new Set(ctx.gotoItems.map((item) => item.recipeId));
-          const eligible = ctx.browseRecipes
+          const eligibleRaw = ctx.browseRecipes
             .map((recipe) => ({ ...recipe, ...ctx.recipeUpdates.get(recipe.id!) }))
             .filter(
               (recipe) =>
@@ -440,34 +461,39 @@ export async function registerRecipeRoutes(
                   recipe.sourceUrl?.toLowerCase() ===
                     url.searchParams.get('url')!.trim().toLowerCase())
             );
+          const eligible =
+            normalizedOrder === 'alphabetical' ? sortAlphabetical(eligibleRaw) : eligibleRaw;
           const limit = Math.max(1, Math.min(100, Number(url.searchParams.get('limit') ?? 20)));
           return ctx.fulfill(route, {
             json: {
               updatedAt: FIXED_E2E_TIMESTAMP,
               historyGeneration:
-                order === 'explore' ? `mock-history-${ctx.historyGeneration}` : undefined,
+                normalizedOrder === 'explore' ? `mock-history-${ctx.historyGeneration}` : undefined,
               recipes: eligible.slice((requestedPage - 1) * limit, requestedPage * limit),
               pagination: { page: requestedPage, limit, total: eligible.length },
             },
           });
         }
+        const isBrowseOrder = normalizedOrder === 'explore' || normalizedOrder === 'alphabetical';
+        const fallbackRecipes = isBrowseOrder
+          ? [
+              builders.recipe({
+                id: isDiscoverableOnly ? MOCK_IDS.RECIPE_GOTO_STUB : MOCK_IDS.RECIPE_LASAGNA,
+                name: isDiscoverableOnly ? 'Discoverable Recipe' : 'Mock Recipe',
+              }),
+            ]
+          : [];
+        const orderedRecipes =
+          normalizedOrder === 'alphabetical' ? sortAlphabetical(fallbackRecipes) : fallbackRecipes;
         await ctx.fulfill(route, {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
-            recipes:
-              order === 'explore'
-                ? [
-                    builders.recipe({
-                      id: isDiscoverableOnly ? MOCK_IDS.RECIPE_GOTO_STUB : MOCK_IDS.RECIPE_LASAGNA,
-                      name: isDiscoverableOnly ? 'Discoverable Recipe' : 'Mock Recipe',
-                    }),
-                  ]
-                : [],
+            recipes: orderedRecipes,
             updatedAt: new Date().toISOString(),
-            pagination: { page: 1, limit: 20, total: order === 'explore' ? 1 : 0 },
+            pagination: { page: 1, limit: 20, total: orderedRecipes.length },
             historyGeneration:
-              order === 'explore' ? `mock-history-${ctx.historyGeneration}` : undefined,
+              normalizedOrder === 'explore' ? `mock-history-${ctx.historyGeneration}` : undefined,
           }),
         });
       } else await route.fallback();
@@ -634,15 +660,18 @@ export async function registerRecipeRoutes(
           status: 400,
           json: { message: 'Choose Supper in meal types before turning on Ask the Family.' },
         });
-      const normalizedChanges = Object.hasOwn(changes, 'totalTime')
-        ? {
-            ...changes,
-            totalTime:
-              typeof changes.totalTime === 'string' && changes.totalTime.trim()
-                ? changes.totalTime.trim()
-                : null,
-          }
-        : changes;
+      const normalizedChanges = {
+        ...changes,
+        ...(Object.hasOwn(changes, 'totalTime')
+          ? {
+              totalTime:
+                typeof changes.totalTime === 'string' && changes.totalTime.trim()
+                  ? changes.totalTime.trim()
+                  : null,
+            }
+          : {}),
+        ...(changes.isDiscoverable === true ? { inCooldown: false } : {}),
+      };
       ctx.recipeUpdates.set(id, { ...ctx.recipeUpdates.get(id), ...normalizedChanges });
       await ctx.servingMock.recipeChanged(id, normalizedChanges);
       await ctx.fulfill(route, {

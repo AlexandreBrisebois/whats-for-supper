@@ -5,11 +5,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
+import sys
 import unittest
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT / "scripts/agent") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts/agent"))
+from taskfile_loader import load_taskfile_data
 
 EXPECTED_EMBEDDING_MODEL = "gemini-embedding-2"
 EXPECTED_EMBEDDING_DIMENSIONS = 1536
@@ -55,8 +59,7 @@ class EnvironmentConsistencyTests(unittest.TestCase):
         cls.synology_env, cls.synology_commented = parse_dotenv(ROOT / "release-template/synology/.env.example")
         cls.apps_compose = yaml.safe_load((ROOT / "docker/compose/apps.yml").read_text(encoding="utf-8"))
         cls.synology_compose = yaml.safe_load((ROOT / "release-template/synology/compose.yaml").read_text(encoding="utf-8"))
-        cls.taskfile_text = (ROOT / "Taskfile.yml").read_text(encoding="utf-8")
-        cls.taskfile = yaml.safe_load(cls.taskfile_text)
+        cls.taskfile = load_taskfile_data(ROOT)
         cls.schema_sql = (ROOT / "api/database/schema.sql").read_text(encoding="utf-8")
 
     def test_node_and_npm_versions_align_across_nvmrc_package_json_and_taskfile(self):

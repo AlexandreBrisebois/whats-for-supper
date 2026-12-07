@@ -14,6 +14,7 @@
       "greeting": "Bonjour {{name}} !",
       "dishCountOne": "1 plat · vos choix restent privés",
       "dishCountOther": "{{count}} plats · vos choix restent privés",
+      "whatHappensNext": "Votre hôte choisira le menu quand tout le monde aura voté.",
       "startVoting": "Commencer à voter"
     },
     "voting": {

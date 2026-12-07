@@ -29,11 +29,11 @@ outputs simultaneously. Partition multi-agent feature work into three phases:
      `task agent:worktree -- create <worker-slug>` (assigns deterministic
      `WFS_PWA_PORT`, `WFS_API_PORT`, `WFS_ISOLATED_RUNNER=1`, and worktree-local
      `.task/handover.md` so workers never trigger cross-agent `Mutation during
-     verification` or collide on port `3000` / `HANDOVER.md`).
+verification` or collide on port `3000` / `HANDOVER.md`).
    - Assign strictly disjoint write sets:
-     - *Backend Worker:* `api/src/RecipeApi/Services/<Domain>/` + domain unit/DB tests.
-     - *Frontend Worker:* `pwa/src/components/<domain>/`, route hooks, and slice Vitest files.
-     - *Mock & E2E Worker:* `pwa/e2e/mock-api/routes/<domain>.ts`, domain test builders, and `<feature>.spec.ts`.
+     - _Backend Worker:_ `api/src/RecipeApi/Services/<Domain>/` + domain unit/DB tests.
+     - _Frontend Worker:_ `pwa/src/components/<domain>/`, route hooks, and slice Vitest files.
+     - _Mock & E2E Worker:_ `pwa/e2e/mock-api/routes/<domain>.ts`, domain test builders, and `<feature>.spec.ts`.
 3. **Phase 2 — Serialized Rebase & Deterministic Artifact Regeneration:**
    - Integrate one worker branch at a time. Never ask an LLM to hand-merge
      conflict markers in stitched/generated files (`specs/openapi.yaml`,

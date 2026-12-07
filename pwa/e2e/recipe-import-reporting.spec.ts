@@ -93,7 +93,6 @@ async function installRecipeHarness(
       contentType: 'application/json',
       body: JSON.stringify({
         data: {
-          topPick: null,
           results: [searchResult(state.recipe, state.recipe.importIssue?.status ?? null)],
           appliedFilters: {},
           searchMode: 'explicit',
@@ -480,9 +479,6 @@ test.describe('Recipe import issue reporting', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: readyOnly
-              ? null
-              : searchResult(reported, RecipeImportIssueStatusObject.Reported),
             results: readyOnly
               ? [searchResult(ready, RecipeImportIssueStatusObject.ReadyToReview)]
               : [
@@ -565,8 +561,8 @@ test.describe('Recipe import issue reporting', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: searchResult(currentPick),
             results: [
+              searchResult(currentPick),
               searchResult(reported, RecipeImportIssueStatusObject.Reported),
               searchResult(ready, RecipeImportIssueStatusObject.ReadyToReview),
               searchResult(eligible, null, true),
@@ -620,7 +616,6 @@ test.describe('Recipe import issue reporting', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: null,
             results: [searchResult(synthesized)],
             appliedFilters: lastFilters,
             searchMode: 'explicit',
@@ -734,7 +729,6 @@ test.describe('Recipe import issue reporting', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: null,
             results: [searchResult(currentNewRecipe, currentNewRecipe.importIssue?.status ?? null)],
             appliedFilters: {},
             searchMode: 'explicit',

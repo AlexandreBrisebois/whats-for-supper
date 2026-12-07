@@ -66,7 +66,7 @@ export function PassThePhoneSettingsSection() {
         >
           {t(
             'settings.passThePhone.singleMemberHint',
-            'Add another family member above to use this.'
+            'Add another family member in Settings to use this.'
           )}
         </p>
       )}

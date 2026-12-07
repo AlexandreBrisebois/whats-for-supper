@@ -76,7 +76,7 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
     private async Task<Guid> AssignDayAsync(DateOnly date, Guid recipeId)
     {
         var dayIndex = ((int)date.DayOfWeek + 6) % 7;
-        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
         await schedule.AssignRecipeAsync(new AssignScheduleDto(0, dayIndex, recipeId), referenceWeekStartDate: Monday);
         return (await _db.CalendarEvents.AsNoTracking().SingleAsync(e => e.Date == date)).Id;
     }

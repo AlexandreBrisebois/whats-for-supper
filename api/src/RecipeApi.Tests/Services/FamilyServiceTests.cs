@@ -348,6 +348,56 @@ public class FamilyServiceTests
             () => service.UpdateFamilyMemberPreferences(member.Id, null, null, null, null));
     }
 
+    [Fact]
+    public async Task CreateFamilyMember_Defaults_BrowseSortMode_To_Alphabetical()
+    {
+        await using var ctx = TestDbContextFactory.Create();
+        using var harness = CreateService(ctx);
+        var member = await harness.Service.CreateFamilyMember("Alice");
+
+        Assert.Equal("alphabetical", member.BrowseSortMode);
+    }
+
+    [Theory]
+    [InlineData("smart", "smart")]
+    [InlineData("SMART", "smart")]
+    [InlineData("  Alphabetical  ", "alphabetical")]
+    public async Task UpdateFamilyMemberPreferences_Persists_And_Normalizes_BrowseSortMode_Only(
+        string supplied,
+        string expected)
+    {
+        await using var ctx = TestDbContextFactory.Create();
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
+        var member = await service.CreateFamilyMember("Alex");
+        await service.UpdateFamilyMemberPreferences(member.Id, "stack", "fr", "step-by-step", "high");
+
+        var updated = await service.UpdateFamilyMemberPreferences(member.Id, null, null, null, null, supplied);
+
+        Assert.Equal(expected, updated.BrowseSortMode);
+        Assert.Equal("stack", updated.BrowseViewMode);
+        Assert.Equal("fr", updated.PreferredLanguage);
+        Assert.Equal("step-by-step", updated.CookingViewMode);
+        Assert.Equal("high", updated.ContrastMode);
+        Assert.Equal("Alex", updated.Name);
+    }
+
+    [Theory]
+    [InlineData("random")]
+    [InlineData("   ")]
+    public async Task UpdateFamilyMemberPreferences_Invalid_BrowseSortMode_Does_Not_Change_Member(string supplied)
+    {
+        await using var ctx = TestDbContextFactory.Create();
+        using var harness = CreateService(ctx);
+        var service = harness.Service;
+        var member = await service.CreateFamilyMember("Alex");
+        await service.UpdateFamilyMemberPreferences(member.Id, null, null, null, null, "smart");
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.UpdateFamilyMemberPreferences(member.Id, null, null, null, null, supplied));
+        Assert.Equal("smart", member.BrowseSortMode);
+    }
+
     // ── DeleteFamilyMember ────────────────────────────────────────────────────
 
     [Fact]

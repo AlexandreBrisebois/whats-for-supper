@@ -142,8 +142,12 @@ class DockerHubReleaseHelperTests(unittest.TestCase):
             self.release.assert_branch_matches_release_kind("main", "beta")
 
     def test_taskfile_routes_tagging_by_current_branch(self):
-        taskfile = (ROOT / "Taskfile.yml").read_text()
-        self.assertIn('"{{.PYTHON}}" -B scripts/agent/dockerhub_release.py auto {{.CLI_ARGS}}', taskfile)
+        import sys
+        if str(ROOT / "scripts/agent") not in sys.path:
+            sys.path.insert(0, str(ROOT / "scripts/agent"))
+        from taskfile_loader import load_taskfile_tasks
+        cmds = load_taskfile_tasks(ROOT)["tag"]["cmds"]
+        self.assertIn('"{{.PYTHON}}" -B scripts/agent/dockerhub_release.py auto {{.CLI_ARGS}}', cmds)
 
 
 class DockerHubWorkflowContractTests(unittest.TestCase):

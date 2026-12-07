@@ -33,10 +33,11 @@ import * as fc from 'fast-check';
 
 // Mock next/navigation — MinimalCapture calls useRouter() and useSearchParams()
 const mockPush = vi.fn();
+let mockSearchParams = new URLSearchParams();
 vi.mock('next/navigation', () => ({
   usePathname: () => '/capture',
   useRouter: () => ({ push: mockPush }),
-  useSearchParams: () => ({ get: () => null }),
+  useSearchParams: () => mockSearchParams,
 }));
 
 // Mock @/locales — avoids localStorage.getItem call in getLocale() during jsdom render
@@ -716,4 +717,47 @@ describe('MinimalCapture — Family Cookbook dual-mode contrast & accessibility'
       createSpy.mockRestore();
     }
   });
+});
+
+describe('MinimalCapture — safe returnTo navigation', () => {
+  beforeEach(() => {
+    mockPush.mockClear();
+    mockSubmitRecipe.mockClear();
+    mockCaptureImages = [];
+    mockSearchParams = new URLSearchParams();
+  });
+
+  it('returns to /recipes on save when returnTo=/recipes', async () => {
+    mockSearchParams = new URLSearchParams('returnTo=/recipes');
+    mockCaptureImages = [new File(['img'], 'dish.jpg', { type: 'image/jpeg' })];
+    mockSubmitRecipe.mockResolvedValueOnce({ id: 'recipe-123' });
+
+    render(<MinimalCapture />);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('capture-save-btn'));
+    });
+
+    expect(mockPush).toHaveBeenCalledWith('/recipes');
+  });
+
+  it('returns to /recipes on Cancel when returnTo=/recipes', () => {
+    mockSearchParams = new URLSearchParams('returnTo=/recipes');
+    render(<MinimalCapture />);
+
+    fireEvent.click(screen.getByTestId('capture-cancel-btn'));
+    expect(mockPush).toHaveBeenCalledWith('/recipes');
+  });
+
+  it.each(['https://evil.example', '//evil.example', 'javascript:alert(1)', ''])(
+    'falls back to /home on unsafe or empty returnTo (%s)',
+    (unsafeReturnTo) => {
+      mockSearchParams = unsafeReturnTo
+        ? new URLSearchParams({ returnTo: unsafeReturnTo })
+        : new URLSearchParams();
+      render(<MinimalCapture />);
+
+      fireEvent.click(screen.getByTestId('capture-cancel-btn'));
+      expect(mockPush).toHaveBeenCalledWith('/home');
+    }
+  );
 });

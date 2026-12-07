@@ -105,6 +105,12 @@ export function deserializeIntoFamilyPutResponse_data(
   familyPutResponse_data: Partial<FamilyPutResponse_data> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    browseSortMode: (n) => {
+      familyPutResponse_data.browseSortMode =
+        n.getEnumValue<FamilyPutResponse_data_browseSortMode>(
+          FamilyPutResponse_data_browseSortModeObject
+        ) ?? FamilyPutResponse_data_browseSortModeObject.Alphabetical;
+    },
     browseViewMode: (n) => {
       familyPutResponse_data.browseViewMode = n.getEnumValue<FamilyPutResponse_data_browseViewMode>(
         FamilyPutResponse_data_browseViewModeObject
@@ -201,6 +207,10 @@ export interface FamilyPutResponse extends AdditionalDataHolder, Parsable {
 }
 export interface FamilyPutResponse_data extends AdditionalDataHolder, Parsable {
   /**
+   * The browseSortMode property
+   */
+  browseSortMode?: FamilyPutResponse_data_browseSortMode | null;
+  /**
    * The browseViewMode property
    */
   browseViewMode?: FamilyPutResponse_data_browseViewMode | null;
@@ -233,6 +243,8 @@ export interface FamilyPutResponse_data extends AdditionalDataHolder, Parsable {
    */
   updatedAt?: Date | null;
 }
+export type FamilyPutResponse_data_browseSortMode =
+  (typeof FamilyPutResponse_data_browseSortModeObject)[keyof typeof FamilyPutResponse_data_browseSortModeObject];
 export type FamilyPutResponse_data_browseViewMode =
   (typeof FamilyPutResponse_data_browseViewModeObject)[keyof typeof FamilyPutResponse_data_browseViewModeObject];
 export type FamilyPutResponse_data_contrastMode =
@@ -296,6 +308,11 @@ export function serializeFamilyPutResponse_data(
   if (!familyPutResponse_data || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<FamilyPutResponse_data_browseSortMode>(
+    'browseSortMode',
+    familyPutResponse_data.browseSortMode ??
+      FamilyPutResponse_data_browseSortModeObject.Alphabetical
+  );
   writer.writeEnumValue<FamilyPutResponse_data_browseViewMode>(
     'browseViewMode',
     familyPutResponse_data.browseViewMode
@@ -360,6 +377,10 @@ export const FamilyItemRequestBuilderRequestsMetadata: RequestsMetadata = {
     requestInformationContentSetMethod: 'setContentFromParsable',
   },
 };
+export const FamilyPutResponse_data_browseSortModeObject = {
+  Alphabetical: 'alphabetical',
+  Smart: 'smart',
+} as const;
 export const FamilyPutResponse_data_browseViewModeObject = {
   Stack: 'stack',
   List: 'list',

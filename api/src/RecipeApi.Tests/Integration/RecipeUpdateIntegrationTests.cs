@@ -278,4 +278,41 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             Assert.True(!diskDoc.RootElement.TryGetProperty("totalTime", out var tt) || tt.ValueKind == JsonValueKind.Null);
         }
     }
+
+    [Fact]
+    public async Task GetRecipe_ExposesLastCookedDateAndInCooldownStatus()
+    {
+        var neverCookedId = Guid.NewGuid();
+        var cooldownDate = new DateTimeOffset(2026, 11, 24, 0, 0, 0, TimeSpan.Zero);
+        var cooldownId = Guid.NewGuid();
+
+        _db.Recipes.AddRange(
+            new Recipe
+            {
+                Id = neverCookedId,
+                Name = "Never Cooked Chili",
+                IsReady = true,
+                LastCookedDate = null,
+                CookedSuppressed = false
+            },
+            new Recipe
+            {
+                Id = cooldownId,
+                Name = "Resting Lasagna",
+                IsReady = true,
+                LastCookedDate = cooldownDate,
+                CookedSuppressed = true
+            });
+        await _db.SaveChangesAsync();
+
+        using var neverCookedDoc = JsonDocument.Parse(await _client.GetStringAsync($"/api/recipes/{neverCookedId}"));
+        var neverCookedRecipe = neverCookedDoc.RootElement.GetProperty("recipe");
+        Assert.Equal(JsonValueKind.Null, neverCookedRecipe.GetProperty("lastCookedDate").ValueKind);
+        Assert.False(neverCookedRecipe.GetProperty("inCooldown").GetBoolean());
+
+        using var cooldownDoc = JsonDocument.Parse(await _client.GetStringAsync($"/api/recipes/{cooldownId}"));
+        var cooldownRecipe = cooldownDoc.RootElement.GetProperty("recipe");
+        Assert.Equal(cooldownDate, cooldownRecipe.GetProperty("lastCookedDate").GetDateTimeOffset());
+        Assert.True(cooldownRecipe.GetProperty("inCooldown").GetBoolean());
+    }
 }

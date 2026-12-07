@@ -6,7 +6,7 @@ import type { RecipeDto } from '@/lib/api/generated/models/index';
 import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useBrowseStackStore } from '@/store/browseStackStore';
 import { useFamilyStore } from '@/store/familyStore';
-import { STACK_PAGE_SIZE, type BrowseViewMode } from './recipesSearchHelpers';
+import { STACK_PAGE_SIZE, type BrowseSortMode, type BrowseViewMode } from './recipesSearchHelpers';
 import { useRecipesBrowsePagination } from './useRecipesBrowsePagination';
 
 export function useBrowseViewModeState() {
@@ -17,14 +17,24 @@ export function useBrowseViewModeState() {
   const selectedMember = familyMembers.find((member) => member.id === selectedFamilyMemberId);
   const savedBrowseViewMode: BrowseViewMode =
     selectedMember?.browseViewMode === 'stack' ? 'stack' : 'list';
+  const savedBrowseSortMode: BrowseSortMode =
+    selectedMember?.browseSortMode === 'smart' ? 'smart' : 'alphabetical';
   const [browseViewModeOverride, setBrowseViewModeOverride] = useState<{
     memberId: string | null;
     mode: BrowseViewMode;
+  } | null>(null);
+  const [browseSortModeOverride, setBrowseSortModeOverride] = useState<{
+    memberId: string | null;
+    mode: BrowseSortMode;
   } | null>(null);
   const browseViewMode: BrowseViewMode =
     browseViewModeOverride?.memberId === selectedFamilyMemberId
       ? browseViewModeOverride.mode
       : savedBrowseViewMode;
+  const browseSortMode: BrowseSortMode =
+    browseSortModeOverride?.memberId === selectedFamilyMemberId
+      ? browseSortModeOverride.mode
+      : savedBrowseSortMode;
 
   useEffect(() => {
     if (bootstrapStatus === 'loading') return;
@@ -35,9 +45,11 @@ export function useBrowseViewModeState() {
 
   return {
     browseViewMode,
+    browseSortMode,
     selectedFamilyMemberId,
     gotoMembershipVersion,
     setBrowseViewModeOverride,
+    setBrowseSortModeOverride,
     updateMemberPreferences,
   };
 }
@@ -75,9 +87,11 @@ export function useRecipesBrowseCollection({
 }: UseRecipesBrowseCollectionParams) {
   const {
     browseViewMode,
+    browseSortMode,
     selectedFamilyMemberId,
     gotoMembershipVersion,
     setBrowseViewModeOverride,
+    setBrowseSortModeOverride,
     updateMemberPreferences,
   } = viewModeState;
   const appliedGotoVersion = gotoOnly ? gotoMembershipVersion : 0;
@@ -117,6 +131,7 @@ export function useRecipesBrowseCollection({
 
   const pagination = useRecipesBrowsePagination({
     browseViewMode,
+    browseSortMode,
     isDiscoverableOnly,
     gotoOnly,
     appliedGotoVersion,
@@ -150,11 +165,8 @@ export function useRecipesBrowseCollection({
 
   const handleSwipeLeft = useCallback(() => {
     if (searchActive) {
-      const known = new Set([
-        searchData?.topPick?.id,
-        ...(searchData?.results ?? []).map((item) => item.id),
-      ]);
-      const count = known.size - (known.has(undefined) ? 1 : 0);
+      const known = new Set((searchData?.results ?? []).map((item) => item.id));
+      const count = known.size;
       if (searchIndex < count - 1) setSearchIndex(searchIndex + 1);
       else if (searchData?.nextCursor) void loadMoreSearch();
       return;
@@ -245,10 +257,34 @@ export function useRecipesBrowseCollection({
     ]
   );
 
+  const handleSortModeToggle = useCallback(() => {
+    const nextSort: BrowseSortMode = browseSortMode === 'smart' ? 'alphabetical' : 'smart';
+    setBrowseSortModeOverride({ memberId: selectedFamilyMemberId, mode: nextSort });
+    setIsEndCard(false);
+    setCurrentIndex(0);
+    bumpStackRenderVersion();
+    if (selectedFamilyMemberId) {
+      void updateMemberPreferences(selectedFamilyMemberId, { browseSortMode: nextSort }).catch(
+        () => {
+          setBrowseSortModeOverride({ memberId: selectedFamilyMemberId, mode: browseSortMode });
+        }
+      );
+    }
+    return nextSort;
+  }, [
+    browseSortMode,
+    bumpStackRenderVersion,
+    selectedFamilyMemberId,
+    setBrowseSortModeOverride,
+    setIsEndCard,
+    setCurrentIndex,
+    updateMemberPreferences,
+  ]);
+
   const visibleRecipes = useMemo(() => {
     if (searchActive) {
       const known = new Set<string>();
-      return [searchData?.topPick, ...(searchData?.results ?? [])]
+      return (searchData?.results ?? [])
         .filter((result): result is NonNullable<typeof result> => Boolean(result?.id))
         .filter((result) => !known.has(result.id) && Boolean(known.add(result.id)))
         .map(
@@ -285,6 +321,7 @@ export function useRecipesBrowseCollection({
 
   return {
     browseViewMode,
+    browseSortMode,
     recipes,
     isEndCard,
     isPrefetching,
@@ -306,5 +343,6 @@ export function useRecipesBrowseCollection({
     handleSwipeRight,
     handleIndividualToggleDiscoverable,
     handleViewModeChange,
+    handleSortModeToggle,
   };
 }

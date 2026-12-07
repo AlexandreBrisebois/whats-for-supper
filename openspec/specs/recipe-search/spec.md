@@ -42,12 +42,12 @@ Preserved references to the former combined owners resolve through these current
 
 ### Requirement: Enter Search with optional planning and detail context
 
-Recipes navigation SHALL open `/recipes` in Explore with collapsed controls and empty Search criteria. `focus=search`, Home Search and planner Search SHALL expand controls; supplied Similar SHALL activate Search. An `open` identity SHALL select detail independently of collection loading. Planning context SHALL retain its existing target, reference week, cancellation and assignment meanings.
+Recipes navigation SHALL open `/recipes` in Explore with collapsed search controls, empty criteria, and the **Filters** button visible beside **Search** in the top header. `focus=search`, Home Search, and planner Search SHALL expand search controls. An `open` identity SHALL select detail independently of collection loading. Planning context SHALL keep its existing semantics, and any legacy `similarTo` parameter SHALL be ignored.
 
 #### Scenario: Ordinary entry
 
 - **WHEN** the person opens Search without mode parameters
-- **THEN** Explore is loaded from GET `/api/recipes?order=explore`, All scope is selected and search controls are collapsed
+- **THEN** Explore is loaded from GET `/api/recipes?order=explore`, All scope is selected, search controls are collapsed, and the **Filters** button is visible beside **Search** in the header
 
 #### Scenario: Planning entry
 
@@ -65,9 +65,14 @@ Recipes navigation SHALL open `/recipes` in Explore with collapsed controls and 
 - **THEN** controls open expanded and the same planning banner, filters, selection and cancellation behavior apply as when the planner opens Search for that day
 - **AND** successful selection follows the existing planner success return and occupied-slot recovery, without a new Home/Today mode
 
+#### Scenario: Retired similarTo query parameter
+
+- **WHEN** `/recipes?similarTo=<id>` opens without other search parameters
+- **THEN** Recipes opens in Explore with collapsed search controls and no Similar chip or similarity search request
+
 ### Requirement: Submit typed search after settling or Enter
 
-The text input SHALL resolve after 500 ms without a change. Nonblank text SHALL clear Similar before submission; blank text SHALL retain Similar unless removed. Submission with no Search criteria SHALL return to scoped Explore. Enter SHALL cancel pending debounce, blur the input and resolve current criteria. The client SHALL transmit text as supplied; the server SHALL trim for retrieval without rewriting request text.
+The text input SHALL resolve after 500 ms without a change. Submission with no Search criteria SHALL return to scoped Explore. Enter SHALL cancel pending debounce, blur the input and resolve current criteria. The client SHALL transmit text as supplied; the server SHALL trim for retrieval without rewriting request text.
 
 #### Scenario: Settled typing
 
@@ -81,13 +86,12 @@ The text input SHALL resolve after 500 ms without a change. Nonblank text SHALL 
 
 #### Scenario: Type over Similar
 
-- **WHEN** a person types nonblank text while Similar is active, then waits 500 ms or presses Enter
-- **THEN** both paths submit text without a similar target, retaining other applied filters, scope and planning context
-- **AND** no earlier Similar debounce can submit afterward
+- **WHEN** a person types nonblank text even if a legacy `similarTo` URL parameter was present, then waits 500 ms or presses Enter
+- **THEN** both paths submit text without any similar target, retaining other applied filters, scope and planning context
 
 #### Scenario: Submit with no Search criteria
 
-- **WHEN** submitted text is blank and Similar, Focus and non-scope Search filters are absent
+- **WHEN** submitted text is blank and Focus and non-scope Search filters are absent
 - **THEN** the active collection becomes Explore with the current Discovery/Go-To scope rather than an empty-query POST search
 
 ### Requirement: Represent search results and loading feedback
@@ -106,7 +110,7 @@ While the current initial or replacement Search is loading, Recipes SHALL show l
 
 ### Requirement: Offer recovery navigation for successful empty results
 
-On a current successful zero-match response, Search SHALL show empty feedback, Clear Filters and Clear search and browse. Active filters or concepts SHALL use filter-specific feedback. Clear Filters SHALL clear filters, preferences and Discovery/Go-To scope while retaining text and Similar. Clear search and browse SHALL clear criteria and return to scoped Explore. Zero-match Search SHALL NOT silently show Explore results.
+On a current successful zero-match response, Search SHALL show empty feedback, Clear Filters and Clear search and browse. Active filters or concepts SHALL use filter-specific feedback. Clear Filters SHALL clear filters, preferences and Discovery/Go-To scope while retaining text. Clear search and browse SHALL clear criteria and return to scoped Explore. Zero-match Search SHALL NOT silently show Explore results.
 
 #### Scenario: Unfiltered empty response
 
@@ -131,7 +135,7 @@ Selecting a search card SHALL open recipe detail without replacing the mounted S
 #### Scenario: Close a card
 
 - **WHEN** the person opens a loaded card and then closes detail
-- **THEN** the mounted query, Similar, filters, scope, planning context, disclosure state, presentation, pagination and loaded cards remain at their recorded position without a close-triggered search
+- **THEN** the mounted query, filters, scope, planning context, disclosure state, presentation, pagination and loaded cards remain at their recorded position without a close-triggered search
 
 #### Scenario: Open another linked identity
 
@@ -140,7 +144,7 @@ Selecting a search card SHALL open recipe detail without replacing the mounted S
 
 ### Requirement: Refresh Search after a successful detail deletion
 
-When detail invokes its successful-deletion callback, Search SHALL request replacement results using its current text, similar context, filters, preferences and planning target. Soft deletion eligibility and persistence SHALL follow recipe-library Soft-delete the loaded recipe when not assigned to active planner slots and Exclude soft-deleted recipes from standard library listings and search.
+When detail invokes its successful-deletion callback, Search SHALL request replacement results using its current text, filters, preferences and planning target. Soft deletion eligibility and persistence SHALL follow recipe-library Soft-delete the loaded recipe when not assigned to active planner slots and Exclude soft-deleted recipes from standard library listings and search.
 
 #### Scenario: Deleted card
 
@@ -154,7 +158,7 @@ When detail invokes its successful-deletion callback, Search SHALL request repla
 
 ### Requirement: Apply or discard filter drafts
 
-Search SHALL offer one Filters chooser for narrow and wide layouts. Opening SHALL copy active filters, preferences and scope selections into a draft. Apply SHALL replace active selections, close the chooser and resolve the collection using current query, Similar and planning context: scope-only criteria use Explore; effective Search criteria use Search. Closing by Close, Escape or backdrop SHALL discard unsubmitted changes.
+Search SHALL offer one Filters chooser for narrow and wide layouts, opened directly from the **Filters** button beside **Search** in the top header. Opening SHALL copy active filters, preferences and scope selections into a draft. Apply SHALL replace active selections, close the chooser and resolve the collection using current query and planning context: scope-only criteria use Explore; effective Search criteria use Search. Closing by Close, Escape or backdrop SHALL discard unsubmitted changes.
 
 #### Scenario: Dismiss selection
 
@@ -168,9 +172,9 @@ Search SHALL offer one Filters chooser for narrow and wide layouts. Opening SHAL
 
 #### Scenario: Apply scope alone
 
-- **WHEN** only Discovery and/or Go-To remain selected after Apply with blank text and no Similar or Focus
-- **THEN** the chooser closes, toolbar scope reflects those applied values and Recipes loads scoped Explore
-- **AND** changing or dismissing an unapplied scope draft never changes toolbar scope or results
+- **WHEN** only Discovery and/or Go-To remain selected after Apply with blank text and no Focus
+- **THEN** the chooser closes, header/toolbar state reflects those applied values and Recipes loads scoped Explore
+- **AND** changing or dismissing an unapplied scope draft never changes applied scope or results
 
 ### Requirement: Clear selections without clearing the search text
 
@@ -184,11 +188,11 @@ Clear filters within the chooser SHALL clear draft filters and preferences inclu
 #### Scenario: Apply cleared draft
 
 - **WHEN** the person clears then applies
-- **THEN** active filters, preferences and scope selections are empty, text and Similar are retained, and source selection follows the remaining criteria
+- **THEN** active filters, preferences and scope selections are empty, text is retained, and source selection follows the remaining criteria
 
 ### Requirement: Expose supported shortcut and grouped controls
 
-The chooser SHALL offer Quick, Family Favorite, Never Tried and GOTO initially, with New, It's Been a While, Reported and Ready to review behind More filters unless selected. Selected secondary choices SHALL remain visible after collapse. It SHALL offer Meal, Focus and available Cuisine groups with pressed-state feedback.
+The chooser SHALL offer Quick, Family Favorite, Never Tried and GOTO initially, with New, It's Been a While, Reported and Ready to review behind More filters unless selected. It SHALL offer Meal, Focus and Cuisine groups with pressed-state feedback. Meal SHALL show Supper, Lunch, Breakfast and Dessert initially, with additional meal types behind All meal types unless selected. Selected secondary choices SHALL remain visible after collapse.
 
 #### Scenario: Retain visible selection
 
@@ -197,8 +201,13 @@ The chooser SHALL offer Quick, Family Favorite, Never Tried and GOTO initially, 
 
 #### Scenario: Reveal additional vocabulary
 
-- **WHEN** configured Focus choices exceed six or unpromoted cuisines exist
+- **WHEN** configured Focus choices exceed six, unpromoted cuisines exist, or secondary meal types (Brunch, Snack, Sides, Appetizer, Beverage, Celebration, Holiday, Tradition, Party) exist
 - **THEN** disclosure controls expose additional choices and selected additional choices remain visible when collapsed
+
+#### Scenario: Select and collapse secondary meal type
+
+- **WHEN** the person expands All meal types, selects Celebration, and collapses All meal types
+- **THEN** the selected Celebration choice remains visible and active in the Meal group
 
 ### Requirement: Separate Focus preferences from hard selections
 
@@ -263,7 +272,7 @@ Search SHALL consume recipe-quality Select saved issue membership for review for
 
 ### Requirement: Keep mounted search state through detail and chooser use
 
-Query, Similar, applied filters/preferences, scope, loaded results, pagination, position, presentation and planning context SHALL remain within mounted Recipes through detail, chooser use and search disclosure. Normal departure SHALL discard the session. A fresh ordinary entry SHALL start in Explore with collapsed controls and All scope; explicit URL context SHALL initialize independently. Only existing member presentation preferences SHALL persist.
+Query, applied filters/preferences, scope, loaded results, pagination, position, presentation and planning context SHALL remain within mounted Recipes through detail, chooser use and search disclosure. Normal departure SHALL discard the session. A fresh ordinary entry SHALL start in Explore with collapsed search input and All scope; explicit URL context SHALL initialize independently. Only existing member presentation preferences SHALL persist.
 
 #### Scenario: Return from detail
 
@@ -272,8 +281,8 @@ Query, Similar, applied filters/preferences, scope, loaded results, pagination, 
 
 #### Scenario: Reload Search
 
-- **WHEN** Search mounts afresh without similarTo or open context
-- **THEN** text, filters, preferences and scope begin empty, controls are collapsed and Explore is selected with the saved member presentation preference
+- **WHEN** Search mounts afresh without open or focus context
+- **THEN** text, filters, preferences and scope begin empty, search input is collapsed and Explore is selected with the saved member presentation preference
 
 ### Requirement: Load filter vocabulary without blocking built-in choices
 
@@ -310,7 +319,7 @@ Filter vocabulary SHALL preserve a valid configured Focus list order, requiring 
 
 ### Requirement: Classify search mode from normalized effective intent
 
-Search SHALL classify a request after normalization. Find Similar SHALL take precedence when a source recipe identity is supplied. Otherwise nonblank text, at least one nonblank concept or at least one effective filter SHALL select Explicit; only a request with none of those inputs SHALL select Discovery.
+Search SHALL classify a request after normalization. Nonblank text, at least one nonblank concept or at least one effective filter SHALL select Explicit; only a request with none of those inputs SHALL select Discovery.
 
 #### Scenario: Empty request object
 
@@ -329,13 +338,13 @@ Search SHALL classify a request after normalization. Find Similar SHALL take pre
 
 #### Scenario: Similar takes precedence
 
-- **WHEN** a source recipe identity is supplied with any combination of text, concepts or filters
-- **THEN** Search selects Find Similar and never applies Discovery personalization
+- **WHEN** a legacy request supplies no text, concepts or effective filters alongside a retired `similarToRecipeId` field
+- **THEN** Search ignores the retired field and selects Discovery rather than any `similar` mode
 
 #### Scenario: Response reports the selected policy
 
-- **WHEN** Search returns Discovery, Explicit or Find Similar results
-- **THEN** response `searchMode` is respectively `discovery`, `explicit` or `similar`, never the legacy `standard` value
+- **WHEN** Search returns Discovery or Explicit results
+- **THEN** response `searchMode` is respectively `discovery` or `explicit`, never `similar` or the legacy `standard` value
 
 ### Requirement: Treat only effective filter values as explicit intent
 
@@ -377,7 +386,7 @@ After hard filters, filter-only Explicit results SHALL follow a field-specific o
 
 ### Requirement: Preserve Explicit and Similar retrieval order
 
-Explicit and Find Similar SHALL preserve their base retrieval order after hard eligibility filters. Household ratings, votes, historical interest, report status and planner preferences SHALL NOT promote, demote or tie-break qualified candidates. Find Similar SHALL retain its distinct similarity scorer and source exclusion.
+Explicit SHALL preserve its base retrieval order after hard eligibility filters. Household ratings, votes, historical interest, report status and planner preferences SHALL NOT promote, demote or tie-break qualified candidates.
 
 #### Scenario: Stronger result is disliked
 
@@ -391,12 +400,12 @@ Explicit and Find Similar SHALL preserve their base retrieval order after hard e
 
 #### Scenario: Find Similar request
 
-- **WHEN** Find Similar returns candidates with household signals or planner context
-- **THEN** similarity order remains unchanged by those signals or planner preferences
+- **WHEN** a legacy request omits Explicit text/filters and only supplies a retired `similarToRecipeId` field
+- **THEN** no `similar` scorer or source-similarity ranking runs
 
 ### Requirement: Apply planner constraints without preference reranking
 
-A planner rule that is mandatory for the request SHALL constrain eligibility before candidate limits. A planner preference SHALL NOT alter Explicit or Find Similar scores or order. Discovery MAY retain its separately specified calendar guards and promotion behavior.
+A planner rule that is mandatory for the request SHALL constrain eligibility before candidate limits. A planner preference SHALL NOT alter Explicit scores or order. Discovery MAY retain its separately specified calendar guards and promotion behavior.
 
 #### Scenario: Mandatory planner constraint
 
@@ -405,12 +414,12 @@ A planner rule that is mandatory for the request SHALL constrain eligibility bef
 
 #### Scenario: Already-planned preference
 
-- **WHEN** an otherwise eligible Explicit or Find Similar candidate already appears in the selected week
+- **WHEN** an otherwise eligible Explicit candidate already appears in the selected week
 - **THEN** that fact alone does not demote or reorder the candidate
 
 ### Requirement: Present strict-mode Top Pick without promotion
 
-For Explicit and Find Similar, the API `topPick` field SHALL be only the first qualified candidate. If rank 1 is ineligible for Top Pick presentation, Search SHALL omit Top Pick and retain rank 1 first in ordinary results. It SHALL NOT scan lower ranks for a replacement. The API Discovery response path SHALL retain its separate promotion contract; Recipes SHALL flatten any supplied initial `topPick` into ordinary results.
+For Explicit, the API `topPick` field SHALL be only the first qualified candidate. If rank 1 is ineligible for Top Pick presentation, Search SHALL omit Top Pick and retain rank 1 first in ordinary results. It SHALL NOT scan lower ranks for a replacement. The API Discovery response path SHALL retain its separate promotion contract; Recipes SHALL flatten any supplied initial `topPick` into ordinary results.
 
 #### Scenario: Rank one has an active report
 
@@ -419,7 +428,7 @@ For Explicit and Find Similar, the API `topPick` field SHALL be only the first q
 
 #### Scenario: Rank one is eligible
 
-- **WHEN** the first Explicit or Find Similar candidate is eligible for Top Pick presentation
+- **WHEN** the first Explicit candidate is eligible for Top Pick presentation
 - **THEN** it is returned in the API `topPick` field and omitted once from the API alternatives; Recipes displays it as the first ordinary result
 
 #### Scenario: Review filter
@@ -429,7 +438,7 @@ For Explicit and Find Similar, the API `topPick` field SHALL be only the first q
 
 ### Requirement: Continue from a frozen strict-mode sequence
 
-An Explicit or Find Similar continuation SHALL consume the ordered initial snapshot without rerunning retrieval, qualification or ranking. It SHALL recheck current hard eligibility as already specified and SHALL NOT append candidates from another representation or recovery generation.
+An Explicit continuation SHALL consume the ordered initial snapshot without rerunning retrieval, qualification or ranking. It SHALL recheck current hard eligibility as already specified and SHALL NOT append candidates from another representation or recovery generation.
 
 #### Scenario: Household state changes between pages
 
@@ -481,11 +490,11 @@ Evaluation SHALL report per-query macro candidate recall at the fused window, pr
 
 ### Requirement: Choose browse only without usable search content
 
-With no similar target, no nonblank text, no usable preference concepts and no effective filters, Search SHALL return Discovery browse results without generating a query embedding. Candidates SHALL use recipe-library readiness/deletion facts and need not have a published search document. Effective filters SHALL select filter-only Explicit instead of personalized Discovery.
+With no nonblank text, no usable preference concepts and no effective filters, Search SHALL return Discovery browse results without generating a query embedding. Candidates SHALL use recipe-library readiness/deletion facts and need not have a published search document. Effective filters SHALL select filter-only Explicit instead of personalized Discovery.
 
 #### Scenario: Blank content
 
-- **WHEN** a request has whitespace text, only blank concepts and no effective filters without a similar target
+- **WHEN** a request has whitespace text, only blank concepts and no effective filters
 - **THEN** the service follows Discovery browse without query embedding generation
 
 #### Scenario: Empty filter representation
@@ -563,45 +572,6 @@ Disabled or unavailable semantic retrieval SHALL allow typed lexical serving. A 
 
 - **WHEN** the caller cancellation token is canceled during semantic work
 - **THEN** cancellation propagates instead of being handled as a fallback-only timeout
-
-### Requirement: Enter Similar from loaded detail
-
-Activating Find similar in Recipes detail SHALL dismiss detail, expand search controls, clear text and any pending typing debounce, and submit the loaded recipe identity as the similar target while retaining active filters, preferences, scope, presentation and planning context. Similar SHALL exclude the source recipe and return no candidates when that source is missing, deleted or not ready.
-
-#### Scenario: Find similar action
-
-- **WHEN** the person activates Find similar on a loaded recipe
-- **THEN** detail closes and an empty-query request identifies that recipe as similar target
-
-#### Scenario: Source unavailable
-
-- **WHEN** the source is missing, deleted or not ready when Similar is evaluated
-- **THEN** no similar candidates are returned
-
-#### Scenario: Recognize and remove Similar
-
-- **WHEN** Similar is active with controls expanded
-- **THEN** a localized removable `Similar ×` indicator identifies its context immediately beside the `Filters` button on the same single-line row without requiring the source name to be available
-- **AND** removing it retains text, filters, scope and planner context and resolves Search or Explore from the remaining criteria
-
-### Requirement: Rank Similar using source recipe facts with lexical recovery
-
-Similar SHALL use a compatible ready source embedding for candidate retrieval when enabled and available, falling back to a bounded lexical query from source facts if unavailable or failed. Candidate filters and source exclusion SHALL apply before retrieval limits. Ranking SHALL combine source/candidate ingredient, cuisine, meal-type, known vegetarian and time similarity with the semantic term; family rating and vote boosts SHALL not apply.
-
-#### Scenario: Source embedding unavailable
-
-- **WHEN** the source has no compatible ready embedding
-- **THEN** source facts produce a bounded lexical candidate query with the same hard filters and source exclusion
-
-#### Scenario: Strongly aligned recipe
-
-- **WHEN** a candidate aligns on structured source facts while another only has a closer vector
-- **THEN** the structured score participates in the final order rather than vector distance alone
-
-#### Scenario: Family favorite unrelated
-
-- **WHEN** a similar candidate has high family rating or votes
-- **THEN** those facts do not add family-fit boosts in Similar
 
 ### Requirement: Keep semantic availability a serving option
 
@@ -996,7 +966,7 @@ A confirmed local membership save SHALL refresh mounted applied-GOTO Search with
 
 ### Requirement: Resolve collection mode independently of control visibility
 
-Effective nonblank text, Similar, Focus or another supported Search filter SHALL select POST `/api/recipes/search`, constrained by applied Discovery/Go-To scope. Scope selections alone SHALL select GET Explore. Expanding or collapsing controls SHALL NOT change collection mode. Search ranking, retrieval, semantic fallback, review eligibility and cursor contracts SHALL remain unchanged.
+Effective nonblank text, Focus or another supported Search filter SHALL select POST `/api/recipes/search`, constrained by applied Discovery/Go-To scope. Scope selections alone SHALL select GET Explore. Expanding or collapsing the search input SHALL NOT change collection mode. Search ranking, retrieval, semantic fallback, review eligibility and cursor contracts SHALL remain unchanged.
 
 #### Scenario: Expand over Explore
 
@@ -1005,23 +975,23 @@ Effective nonblank text, Similar, Focus or another supported Search filter SHALL
 
 #### Scenario: Search within scope
 
-- **WHEN** text, Similar, Focus or Quick is active alongside Discovery and/or Go-To
+- **WHEN** text, Focus or Quick is active alongside Discovery and/or Go-To
 - **THEN** POST search carries the existing discoverableOnly/gotoOnly constraints with Search criteria and any planner target
 - **AND** both presentations display the Search order rather than reordering matches into Explore order
 
 #### Scenario: Remove the last Search criterion
 
 - **WHEN** submitted or applied criteria contain only library scope
-- **THEN** the collection returns to scoped Explore, even if controls remain expanded
+- **THEN** the collection returns to scoped Explore, even if the search input remains expanded
 
 ### Requirement: Hide and restore Search without altering its session
 
-Closing Search SHALL hide only its input, Filters and Similar indicator. It SHALL retain criteria, applied filters/preferences, scope, results, pagination, position, presentation and planning context. Reopening SHALL restore current values and focus the input. Hiding SHALL NOT submit a request, cancel pending debounce or invalidate an in-flight request.
+Closing Search SHALL hide only the expanded search input and its inline clear control, leaving the **Filters** button visible beside **Search** in the top header. It SHALL retain criteria, applied filters/preferences, scope, results, pagination, position, presentation and planning context. Reopening SHALL restore the current query and focus the input. Hiding SHALL NOT submit a request, cancel pending debounce or invalidate an in-flight request.
 
 #### Scenario: Hide during debounce
 
 - **WHEN** nonblank text has a pending 500 ms debounce and the person hides Search before it fires
-- **THEN** that debounce still submits its current criteria once on schedule and the result can settle while controls remain hidden
+- **THEN** that debounce still submits its current criteria once on schedule and the result can settle while the search input remains hidden
 
 #### Scenario: Hide during request or continuation
 
@@ -1031,47 +1001,47 @@ Closing Search SHALL hide only its input, Filters and Similar indicator. It SHAL
 
 #### Scenario: Hide loaded Search
 
-- **WHEN** a person at a later Search stack card or scrolled list position hides and reopens controls
-- **THEN** the same query, Similar, applied filters, loaded results, pagination, position and view remain; opening focuses the input without resetting collection position
+- **WHEN** a person at a later Search stack card or scrolled list position hides and reopens the search input
+- **THEN** the same query, applied filters, loaded results, pagination, position and view remain, the header **Filters** button remains accessible throughout, and opening focuses the input without resetting collection position
 
 ### Requirement: Indicate active Search when its controls are collapsed
 
-The collapsed Search toolbar control SHALL visibly and accessibly distinguish active Search from ordinary Explore without relying on colour alone. It SHALL expose disclosure expansion separately from active collection state and provide a localized accessible description of active Search. Planning context SHALL remain visible independently of disclosure.
+The collapsed Search toolbar control SHALL visibly and accessibly distinguish an active text Search from ordinary Explore without relying on colour alone. It SHALL expose disclosure expansion separately from active collection state and provide a localized accessible description of active Search. The header **Filters** button SHALL independently indicate applied filter/scope count whether Search is collapsed or expanded. Planning context SHALL remain visible independently of disclosure.
 
 #### Scenario: Active collapsed state
 
-- **WHEN** Search is active but controls are collapsed, including a zero-match, loading or failed Search
+- **WHEN** a text Search is active while the search input is collapsed, including a zero-match, loading or failed Search
 - **THEN** the Search icon has a persistent non-colour active indicator, an accessible active-search description and collapsed disclosure state
 
 #### Scenario: Collapsed Explore state
 
-- **WHEN** only Discovery/Go-To scope is active with controls collapsed
-- **THEN** the Search control is collapsed without claiming an active Search; scope controls retain their selected states
+- **WHEN** only Discovery/Go-To scope is active with the search input collapsed
+- **THEN** the Search control is collapsed without claiming an active text Search; the header **Filters** button displays the active filter count and Go-To retains its selected state
 
 ### Requirement: Clear Search explicitly while retaining library scope
 
-Toolbar `Clear search and browse` SHALL render as a compact icon button with an accessible localized name inline beside `Filters` and any `Similar` chip on a single row, clearing text, Similar, Focus and non-scope Search filters, cancelling debounce, and loading scoped Explore while keeping scope, presentation and planner context. Empty-state recovery SHALL retain its text button.
+When Search is active and its input is expanded, `Clear search and browse` SHALL render as a compact icon button with an accessible localized name inline at the trailing edge of the search input row (without a separate filter sub-toolbar row), clearing text, Focus and non-scope Search filters, cancelling debounce, and loading scoped Explore while keeping scope, presentation and planner context. Empty-state recovery SHALL retain its text button.
 
 #### Scenario: Clear active Search
 
-- **WHEN** a person activates the compact `Clear search and browse` icon button in the Search toolbar (sitting inline on one row with `Filters` and optional `Similar ×`) while Search is loaded, pending, empty or failed
+- **WHEN** a person activates the inline `Clear search and browse` icon button in the expanded search input row while Search is loaded, pending, empty or failed
 - **THEN** scoped Explore replaces it without stale Search results or errors arriving later
 - **AND** scope, presentation, planning context and current disclosure visibility are retained
 
 ### Requirement: Synchronize applied scope and discard unapplied scope drafts
 
-Toolbar scope SHALL apply immediately. Filters SHALL initialize from current applied scope and commit scope only on Apply. Clear Filters SHALL clear both scope selections and all filter/preference selections, retaining text and Similar. Dismissing a chooser draft SHALL discard it without requests or changes to applied scope.
+Toolbar Go-To scope SHALL apply immediately. Filters SHALL initialize from current applied scope and commit scope only on Apply. Clear Filters SHALL clear both Discovery and Go-To scope selections and all filter/preference selections, retaining text. Dismissing a chooser draft SHALL discard it without requests or changes to applied scope.
 
 #### Scenario: Toolbar to chooser and back
 
-- **WHEN** Go-To or Discovery is toggled in the toolbar, then Filters is opened
-- **THEN** the draft reflects that scope; applying a changed scope updates the toolbar and reloads the correct collection from the beginning
+- **WHEN** Go-To is toggled in the toolbar, then Filters is opened from the header **Filters** button
+- **THEN** the draft reflects that Go-To scope alongside any active Discovery filter; applying a changed scope updates the toolbar and reloads the correct collection from the beginning
 
 #### Scenario: Clear Filters with and without remaining intent
 
-- **WHEN** Clear Filters is applied with text or Similar still active
+- **WHEN** Clear Filters is applied with text still active
 - **THEN** Search continues without scope or filter/preference constraints
-- **AND** if neither text nor Similar remains, Explore starts in All scope
+- **AND** if no text remains, Explore starts in All scope
 
 ### Requirement: Navigate Search stacks within cursor boundaries
 
@@ -1095,18 +1065,18 @@ A Search stack SHALL move backward only through loaded matches and forward throu
 
 ### Requirement: Keep Search disclosure accessible and responsive
 
-Search disclosure SHALL use semantic keyboard-operable controls with visible focus, 48 CSS px toolbar targets, correct expansion state and localized names. Expanded controls, planning banner, both presentations and recovery actions SHALL reflow or scroll above safe-area-aware app navigation. Reduced motion SHALL preserve the same actions and state transitions.
+The `/recipes` top header SHALL preserve reading and tab order (`Search` → `Filters` → `Go-To` → `Stack/List` → `Recycle Bin`) with semantic, keyboard-operable, localized controls, visible focus, `>= 48 × 48 CSS px` targets, and accurate expansion state. Recipes controls, banner, presentations, and recovery actions SHALL reflow without horizontal overflow above safe-area-aware navigation. Reduced motion SHALL preserve all actions and transitions.
 
 #### Scenario: Keyboard disclosure and sheet return
 
 - **WHEN** Search is opened by keyboard, hidden, or Filters/detail/bin is explicitly dismissed
-- **THEN** opening focuses the input; hiding from inside its region returns focus to Search; sheet dismissal returns focus to its connected trigger or an appropriate current result
-- **AND** route departure never restores focus to a departed trigger and hidden input/Filters are absent from the tab order
+- **THEN** opening focuses the input; hiding from inside its region returns focus to Search; dismissing Filters returns focus to the header **Filters** button; dismissing detail/bin returns focus to its connected trigger or an appropriate current result
+- **AND** route departure never restores focus to a departed trigger and hidden search input is absent from the tab order
 
 #### Scenario: Locale and available space
 
-- **WHEN** either presentation is used in English or French at short portrait, landscape, tablet or 200% text sizes
-- **THEN** toolbar reading order, active-state meaning, input, Filters, recovery actions and bottom navigation remain usable without clipped essential content or horizontal overflow
+- **WHEN** either presentation is used in English or French at `320 CSS px`, short portrait, landscape, tablet or `200%` text sizes
+- **THEN** the header (`Search`, `Filters`, `Go-To`, `Stack/List`, `Recycle Bin`) fits on a single row at `320 CSS px` without clipped essential content or horizontal overflow, and active-state meaning remains clear
 
 ### Requirement: Make expanded Search recognizable and localized
 
@@ -1130,12 +1100,12 @@ When Search controls are expanded, the input SHALL show a magnifier, a soft ligh
 
 ### Requirement: Show applied Search selections and ordinary result context
 
-Expanded Search SHALL show Filters with a visible count of applied selections and an accessible count description, counting shared scope choices once. A loaded nonempty Search list SHALL have a modest localized Results heading above its ordinary cards. Stack SHALL retain its compact position context. These cues SHALL not promote any result or change recovery actions.
+The header **Filters** button beside **Search** SHALL display a `ListFilter` icon and, when filters or scope are applied, a tonal Hearth active state with a `>= 12 CSS px` numeric count badge and localized accessible count (counting shared scope once) whether Search is collapsed or expanded. A nonempty Search list SHALL show a modest localized Results heading and stack SHALL keep its compact position context, without promoting results or changing recovery.
 
 #### Scenario: Applied filters in either presentation
 
-- **WHEN** filters or scope selections are applied and Search controls are expanded in stack or list
-- **THEN** Filters shows the applied count in text or digits as well as an accessible description
+- **WHEN** filters or scope selections are applied in stack or list with Search collapsed or expanded
+- **THEN** the header **Filters** button shows the applied count in digits alongside tonal active styling and an accessible description
 - **AND** draft selections dismissed without Apply do not change that count
 
 #### Scenario: Ordinary list results
@@ -1151,7 +1121,7 @@ Expanded Search SHALL show Filters with a visible count of applied selections an
 
 ### Requirement: Show planner target in a compact independent Recipes context
 
-Planner-targeted Recipes SHALL show a compact, localized context row identifying the target day above the toolbar. It SHALL remain separate from Filters and visible whether Search controls are expanded or hidden, in stack and list. Search field and Filters SHALL still open directly below the toolbar. At ordinary phone text size the row's single-line height SHALL be no greater than 52 CSS px; long or enlarged text SHALL wrap and remain scrollable rather than clip.
+Planner-targeted Recipes SHALL show a compact, localized context row identifying the target day above the toolbar. It SHALL remain separate from the header **Filters** button and visible whether Search controls are expanded or hidden, in stack and list. The search input SHALL open directly below the toolbar. At ordinary phone text size the row's single-line height SHALL be no greater than 52 CSS px; long or enlarged text SHALL wrap and remain scrollable rather than clip.
 
 #### Scenario: Enter from Planner or Home
 
@@ -1161,8 +1131,8 @@ Planner-targeted Recipes SHALL show a compact, localized context row identifying
 
 #### Scenario: Filters expand or change
 
-- **WHEN** Filters opens, is dismissed, or applies selections that change its count or wrapping
-- **THEN** the planning context keeps its independent position and target, without becoming part of the Filters row or changing the active Search session
+- **WHEN** the header **Filters** button opens the chooser, is dismissed, or applies selections that change its count
+- **THEN** the planning context keeps its independent position and target, without becoming part of the header controls or changing the active Search session
 
 #### Scenario: Hide Search or change view
 
@@ -1224,3 +1194,12 @@ For explicit typed multi-term queries, ingredient matching SHALL ignore common E
 
 - **WHEN** multi-term ingredient-overlap candidates differ in household ratings or votes, or a continuation page is requested
 - **THEN** household ratings and votes do not reorder explicit results and valid continuation requests preserve the frozen initial order
+
+### Requirement: Omit Discovery toggle from the Recipes top toolbar
+
+`/recipes` SHALL NOT render an **All / Discovery** toggle button in the top toolbar, while retaining **Discovery** (`discoverableOnly`) inside the Search Filters chooser and honoring `/recipes?discoverableOnly=true` on entry.
+
+#### Scenario: Toolbar omits Discovery toggle while Search Filters retains it
+
+- **WHEN** a household member opens `/recipes`
+- **THEN** the top toolbar omits the **All / Discovery** toggle, and opening Search **Filters** still exposes the **Discovery** filter toggle

@@ -18,6 +18,9 @@ public class NonCookingScheduleTests : IDisposable
         .UseInMemoryDatabase(Guid.NewGuid().ToString())
         .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options);
     private readonly ScheduleService _service;
+    private readonly ScheduleMovementService _movement;
+    private readonly ScheduleAssignmentService _assignment;
+    private readonly ScheduleVotingService _voting;
     private readonly DateOnly _monday = new(2026, 10, 12);
 
     public NonCookingScheduleTests()
@@ -26,8 +29,12 @@ public class NonCookingScheduleTests : IDisposable
         var clock = new FixedClock(new DateTimeOffset(2026, 10, 12, 12, 0, 0, TimeSpan.Zero));
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         var coordinator = RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(_db);
-        var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, calendar, coordinator, publisher.Object);
-        _service = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, publisher.Object, grocery, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), new SupperProjectionInvalidation(_db, clock, calendar), new ScheduleReadService(_db, clock, calendar, null, null, null));
+        var grocery = RecipeApi.Tests.Infrastructure.TestGroceryRecomputeService.Create(_db, new AisleMapper(), clock, calendar, coordinator, publisher.Object);
+        var readService = new ScheduleReadService(_db, clock, calendar, null, null, null);
+        _service = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(_db, publisher.Object, grocery, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), new SupperProjectionInvalidation(_db, clock, calendar), readService);
+        _movement = new ScheduleMovementService(_db, NullLogger<ScheduleMovementService>.Instance, publisher.Object, grocery, clock, calendar, new SupperProjectionInvalidation(_db, clock, calendar), readService);
+        _assignment = new ScheduleAssignmentService(_db, NullLogger<ScheduleAssignmentService>.Instance, publisher.Object, grocery, clock, calendar, new SupperProjectionInvalidation(_db, clock, calendar), readService);
+        _voting = new ScheduleVotingService(_db, publisher.Object, clock, calendar, readService);
     }
 
     private static ValidationDto Plan(string kind, string? label = null, int status = 3) =>
@@ -58,8 +65,8 @@ public class NonCookingScheduleTests : IDisposable
     public async Task MysteryNight_SurvivesVotingLockAndExcludesAutomaticPlacement()
     {
         await _service.ValidateDayAsync("2026-10-12", Plan("mystery"));
-        await _service.OpenVotingAsync(0);
-        await _service.LockScheduleAsync(0);
+        await _voting.OpenVotingAsync(0);
+        await _voting.LockScheduleAsync(0);
         _db.ChangeTracker.Clear();
         var day = await Day();
         Assert.Equal("mystery", day.GetProperty("plan").GetProperty("kind").GetString());
@@ -78,9 +85,9 @@ public class NonCookingScheduleTests : IDisposable
         _db.WeeklyPlans.Add(new WeeklyPlan { Id = Guid.NewGuid(), WeekStartDate = _monday, Status = state });
         await _db.SaveChangesAsync();
         await _service.ValidateDayAsync("2026-10-12", Plan("custom", "  Supper at Grandma’s  "));
-        await _service.OpenVotingAsync(0);
+        await _voting.OpenVotingAsync(0);
         var opened = await _service.GetScheduleAsync(0);
-        await _service.LockScheduleAsync(0, votingRoundId: opened.VotingRoundId);
+        await _voting.LockScheduleAsync(0, votingRoundId: opened.VotingRoundId);
         var day = await Day();
         Assert.Equal(3, day.GetProperty("status").GetInt32());
         Assert.Equal("Supper at Grandma’s", day.GetProperty("plan").GetProperty("notCooking").GetProperty("customLabel").GetString());
@@ -101,7 +108,7 @@ public class NonCookingScheduleTests : IDisposable
         _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = _monday, Dishes = SupperDishTestHelpers.SingleDish(recipeId), Status = CalendarEventStatus.Planned });
         await _db.SaveChangesAsync();
         await _service.ValidateDayAsync("2026-10-13", Plan(kind, label));
-        await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, FromIndex: 0));
+        await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, FromIndex: 0));
         var source = await Day();
         Assert.Equal(3, source.GetProperty("status").GetInt32());
         if (kind == "mystery")
@@ -148,7 +155,7 @@ public class NonCookingScheduleTests : IDisposable
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Soup", Ingredients = "[]" });
         await _db.SaveChangesAsync();
-        await _service.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
+        await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
         Assert.Equal("meal", (await Day()).GetProperty("plan").GetProperty("kind").GetString());
     }
 
@@ -203,10 +210,10 @@ public class NonCookingScheduleTests : IDisposable
     public async Task MoveDefer_WithSourceNonCookingPersistsNormalizedPlanAndRejectsMystery()
     {
         var recipeId = await AddRecipe(_monday);
-        await Assert.ThrowsAsync<ArgumentException>(() => _service.MoveScheduleEventAsync(
+        await Assert.ThrowsAsync<ArgumentException>(() => _movement.MoveScheduleEventAsync(
             new MoveScheduleDto(0, recipeId, Intent: "defer", TargetWeekOffset: 1, SourceDate: _monday,
                 SourceNonCooking: new NonCookingPlanDto("mystery"))));
-        var result = await _service.MoveScheduleEventAsync(
+        var result = await _movement.MoveScheduleEventAsync(
             new MoveScheduleDto(0, recipeId, Intent: "defer", TargetWeekOffset: 1, SourceDate: _monday,
                 SourceNonCooking: new NonCookingPlanDto("custom", "  Supper at Grandma's  ")));
         Assert.NotNull(result);
@@ -239,7 +246,7 @@ public class NonCookingScheduleTests : IDisposable
     {
         var recipeId = await AddRecipe(_monday);
         await _service.ValidateDayAsync("2026-10-13", Plan("custom", "Birthday"));
-        await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "tomorrow", FromIndex: 0));
+        await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "tomorrow", FromIndex: 0));
         Assert.Equal("Birthday", _db.CalendarEvents.Single(e => e.Date == _monday.AddDays(1)).NonCookingLabel);
         Assert.Equal(recipeId, _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == _monday.AddDays(2)).HeadlineRecipeId());
     }
@@ -250,7 +257,7 @@ public class NonCookingScheduleTests : IDisposable
         var recipeId = await AddRecipe(_monday);
         await _service.ValidateDayAsync("2026-10-13", Plan("custom", "Birthday"));
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "push", FromIndex: 0)));
+            _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "push", FromIndex: 0)));
         Assert.Equal("Birthday", _db.CalendarEvents.Single(e => e.Date == _monday.AddDays(1)).NonCookingLabel);
         Assert.Equal(recipeId, _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == _monday).HeadlineRecipeId());
     }
@@ -260,7 +267,7 @@ public class NonCookingScheduleTests : IDisposable
     {
         var recipeId = await AddRecipe(_monday);
         await _service.ValidateDayAsync("2026-10-19", Plan("custom", "Grandma"));
-        await _service.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, Intent: "defer", TargetWeekOffset: 1, FromIndex: 0));
+        await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, Intent: "defer", TargetWeekOffset: 1, FromIndex: 0));
         Assert.Equal("Grandma", _db.CalendarEvents.Single(e => e.Date == _monday.AddDays(7)).NonCookingLabel);
         Assert.Equal(recipeId, _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == _monday.AddDays(8)).HeadlineRecipeId());
     }
@@ -273,7 +280,7 @@ public class NonCookingScheduleTests : IDisposable
         var replacement = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = replacement, Name = "Soup", Ingredients = "[]" });
         await _db.SaveChangesAsync();
-        await _service.AssignRecipeAsync(new AssignScheduleDto(0, 6, replacement));
+        await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 6, replacement));
         var target = _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == _monday.AddDays(7));
         Assert.Equal(displaced, target.HeadlineRecipeId());
         Assert.Null(target.NonCookingKind);

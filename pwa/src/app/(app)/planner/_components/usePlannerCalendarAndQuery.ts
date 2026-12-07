@@ -1,19 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReadonlyURLSearchParams, useRouter } from 'next/navigation';
 import type { DetailSource } from '@/lib/planner/plannerOverlay';
-import {
-  absoluteMonday,
-  calendarAnchorIsFresh,
-  calendarTime,
-  readCalendar,
-} from '@/lib/deployment-calendar';
+import { absoluteMonday } from '@/lib/deployment-calendar';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { readPlanningResult } from '@/lib/planner/planningResult';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
+import { usePlannerCalendarFreshness } from './usePlannerCalendarFreshness';
+import { usePlannerDeepLinkEntries } from './usePlannerDeepLinkEntries';
+import { usePlannerReviewHighlight } from './usePlannerReviewHighlight';
 
 interface UsePlannerCalendarAndQueryParams {
   currentWeekOffset: number;
@@ -54,40 +52,8 @@ export function usePlannerCalendarAndQuery({
   openPortions,
   requestPortionsDeparture,
 }: UsePlannerCalendarAndQueryParams) {
-  const bootstrapStatus = useShellBootstrapStore((s) => s.status);
-  const calendar = useWeekStore((s) => s.calendar);
-  const calendarAnchor = useWeekStore((s) => s.calendarAnchor);
-  const calendarVersion = useWeekStore((s) => s.calendarVersion);
-  const ensureCalendar = useWeekStore((s) => s.ensureCalendar);
-  const [, expireCalendar] = useState(0);
-  const authoritativeToday = calendarAnchorIsFresh(calendarAnchor)
-    ? (readCalendar(calendar)?.today ?? null)
-    : null;
-
-  useEffect(() => {
-    if (bootstrapStatus === 'loading' || useShellBootstrapStore.getState().status === 'loading') {
-      return;
-    }
-    const refresh = () => {
-      void ensureCalendar().catch(() => {});
-    };
-    if (!calendar || !calendarAnchor || !calendarAnchorIsFresh(calendarAnchor)) {
-      refresh();
-      return;
-    }
-    // One timer for the shared monotonic anchor. Replacements retire the old timer;
-    // a failed refresh leaves retained meals usable with neutral date presentation.
-    const remaining =
-      calendarAnchor.expiresAfterMs - (calendarTime.elapsed() - calendarAnchor.receivedAtElapsed);
-    const timer = window.setTimeout(
-      () => {
-        expireCalendar((revision) => revision + 1);
-        refresh();
-      },
-      Math.max(0, Math.ceil(remaining))
-    );
-    return () => window.clearTimeout(timer);
-  }, [bootstrapStatus, calendar, calendarAnchor, calendarVersion, ensureCalendar]);
+  const { bootstrapStatus, calendar, calendarVersion, authoritativeToday } =
+    usePlannerCalendarFreshness();
 
   const { session: votingSession } = useDiscoveryStore();
   const isVotingOpen = status === 1;
@@ -109,65 +75,19 @@ export function usePlannerCalendarAndQuery({
     );
   });
 
-  const portionEntry = searchParams.get('portions') === 'true' ? searchParams.toString() : null;
-  const enteredPortions = useRef<string | null>(null);
-  useEffect(() => {
-    if (!portionEntry) {
-      enteredPortions.current = null;
-      return;
-    }
-    if (enteredPortions.current === portionEntry || !schedule.some((day) => day.date === planDate))
-      return;
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (!active || enteredPortions.current === portionEntry) return;
-      enteredPortions.current = portionEntry;
-      void openPortions();
-    });
-    return () => {
-      active = false;
-    };
-    // The captured query owns this single entry; ordinary editor state updates do not reopen it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portionEntry, schedule, planDate]);
-
-  const detailEntry = searchParams.get('detailRecipe');
-  const enteredDetail = useRef<string | null>(null);
-  useEffect(() => {
-    if (!detailEntry) {
-      enteredDetail.current = null;
-      return;
-    }
-    if (enteredDetail.current === detailEntry || !planDate) return;
-    const day = schedule.find((item) => item.date === planDate);
-    if (!day) return;
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (!active || enteredDetail.current === detailEntry) return;
-      enteredDetail.current = detailEntry;
-      openDetail(detailEntry, {
-        date: planDate,
-        dayIndex: schedule.findIndex((item) => item.date === planDate),
-        reference: referenceWeekStartDate ?? '',
-        weekOffset: currentWeekOffset,
-        occurrenceId: searchParams.get('detailOccurrence') ?? undefined,
-        context: searchParams.get('detailContext') === 'proposed' ? 'proposed' : 'assigned',
-      });
-    });
-    return () => {
-      active = false;
-    };
-  }, [
-    detailEntry,
+  usePlannerDeepLinkEntries({
+    currentWeekOffset,
+    setActiveTab,
     schedule,
+    isLoading,
     planDate,
     referenceWeekStartDate,
-    currentWeekOffset,
     searchParams,
+    openPivot,
     openDetail,
-  ]);
+    openPortions,
+  });
 
-  const openedPlanDate = useRef<string | null>(null);
   const [prevOffset, setPrevOffset] = useState(currentWeekOffset);
   const reviewDayParam = searchParams.get('dayIndex');
   const reviewSuccessParam = searchParams.get('success');
@@ -225,93 +145,21 @@ export function usePlannerCalendarAndQuery({
     reviewDayParam,
   ]);
 
-  useEffect(() => {
-    if (!planDate) {
-      openedPlanDate.current = null;
-      return;
-    }
-    if (isLoading || currentWeekOffset !== 0 || openedPlanDate.current === planDate) return;
-    const day = schedule.find((item) => item.date === planDate);
-    const plan = day ? (day.plan ?? resolveDayPlan(day)) : null;
-    if (!day || (plan?.kind !== 'notCooking' && plan?.kind !== 'mystery')) return;
-    openedPlanDate.current = planDate;
-    setActiveTab('planner');
-    openPivot(schedule.indexOf(day));
-  }, [planDate, isLoading, currentWeekOffset, schedule, setActiveTab, openPivot]);
-
   // Update prevOffset during render for animation direction (not in effect to avoid lint warning)
   if (currentWeekOffset !== prevOffset) {
     setPrevOffset(currentWeekOffset);
   }
 
-  const [reviewDay, setReviewDay] = useState<number | null>(null);
-  const [reviewSeq, setReviewSeq] = useState(0);
-  const [reviewFadedSeq, setReviewFadedSeq] = useState<number | null>(null);
-  const consumedReviewTarget = useRef<string | null>(null);
-  const clearConsumedReviewTarget = useCallback(() => {
-    consumedReviewTarget.current = null;
-  }, []);
-  const reviewContext = `${currentWeekOffset}/${referenceWeekStartDate ?? ''}/${reviewDayParam ?? ''}/${reviewSuccessParam ?? ''}`;
-  const [previousReviewContext, setPreviousReviewContext] = useState(reviewContext);
-  if (previousReviewContext !== reviewContext) {
-    setPreviousReviewContext(reviewContext);
-    setReviewDay(null);
-  }
-
-  useEffect(() => {
-    consumedReviewTarget.current = null;
-  }, [reviewContext]);
-
-  useEffect(() => {
-    if (reviewDay === null) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fade = reduced ? undefined : window.setTimeout(() => setReviewFadedSeq(reviewSeq), 2500);
-    const clear = window.setTimeout(() => setReviewDay(null), 3000);
-    return () => {
-      if (fade !== undefined) window.clearTimeout(fade);
-      window.clearTimeout(clear);
-    };
-  }, [reviewDay, reviewSeq]);
-
-  useEffect(() => {
-    if (reviewSuccessParam || reviewDayParam === null || !/^\d+$/.test(reviewDayParam)) return;
-    const parsedDay = Number.parseInt(reviewDayParam, 10);
-    if (!Number.isInteger(parsedDay) || parsedDay < 0 || parsedDay > 6) return;
-    if (isLoading || schedule.length !== 7) return;
-    const weekOffsetParam = searchParams.get('weekOffset');
-    const requestedOffset = weekOffsetParam === null ? 0 : Number.parseInt(weekOffsetParam, 10);
-    if (Number.isFinite(requestedOffset) && requestedOffset !== currentWeekOffset) return;
-    if (
-      referenceWeekStartDate &&
-      weekCalendarReference &&
-      weekCalendarReference !== referenceWeekStartDate
-    )
-      return;
-    const reviewKey = `${currentWeekOffset}/${referenceWeekStartDate ?? weekCalendarReference ?? ''}/${parsedDay}`;
-    if (consumedReviewTarget.current === reviewKey) return;
-    const card = document.getElementById(`day-card-${parsedDay}`);
-    if (!card) return;
-    consumedReviewTarget.current = reviewKey;
-    // Focus and ring highlight synchronize after the matching week renders.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReviewDay(parsedDay);
-    setReviewSeq((seq) => seq + 1);
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    card.scrollIntoView?.({
-      behavior: reduced ? 'auto' : 'smooth',
-      block: 'center',
-    });
-    card.focus?.();
-  }, [
-    reviewSuccessParam,
-    reviewDayParam,
-    isLoading,
-    schedule.length,
-    searchParams,
+  const { reviewDay, reviewFading, clearConsumedReviewTarget } = usePlannerReviewHighlight({
     currentWeekOffset,
     referenceWeekStartDate,
     weekCalendarReference,
-  ]);
+    reviewDayParam,
+    reviewSuccessParam,
+    isLoading,
+    scheduleLength: schedule.length,
+    searchParams,
+  });
 
   const navigateToWeekOffset = (nextWeekOffset: number) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -343,7 +191,7 @@ export function usePlannerCalendarAndQuery({
     canOpenVoting,
     prevOffset,
     reviewDay,
-    reviewFading: reviewDay !== null && reviewFadedSeq === reviewSeq,
+    reviewFading,
     clearConsumedReviewTarget,
     navigateToWeekOffset,
     handlePrevWeek,

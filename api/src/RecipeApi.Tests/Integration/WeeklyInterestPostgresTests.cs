@@ -73,7 +73,9 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
 
     private RecipeDbContext Context() => new(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connection).Options);
     private ScheduleService Schedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
-        new(context, NullLogger<ScheduleService>.Instance, publisher ?? Mock.Of<IScheduleEventPublisher>(), null!, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar), new SupperProjectionInvalidation(context, clock, calendar), new ScheduleReadService(context, clock, calendar, null, null, null));
+        RecipeApi.Tests.Infrastructure.TestScheduleService.Create(context, publisher ?? Mock.Of<IScheduleEventPublisher>(), null!, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar), new SupperProjectionInvalidation(context, clock, calendar), new ScheduleReadService(context, clock, calendar, null, null, null));
+    private ScheduleVotingService VotingSchedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
+        new(context, publisher ?? Mock.Of<IScheduleEventPublisher>(), clock, calendar, new ScheduleReadService(context, clock, calendar, null, null, null));
     private DiscoveryService Voting(RecipeDbContext context) => new(context, Mock.Of<IScheduleEventPublisher>(), clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar));
 
     [DeploymentCalendarPostgresTests.CalendarLiveFact]
@@ -157,12 +159,12 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
             new WeeklyPlan { WeekStartDate = new(2026, 10, 12), Status = WeeklyPlanStatus.VotingOpen });
         db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe, FamilyMemberId = member, Vote = VoteType.Like });
         await db.SaveChangesAsync();
-        await Schedule(db).OpenVotingAsync(0);
+        await VotingSchedule(db).OpenVotingAsync(0);
         Assert.Equal(1, await db.WeeklyPlans.CountAsync(p => p.Status == WeeklyPlanStatus.VotingOpen));
         Assert.All(await db.WeeklyPlans.ToListAsync(), p => Assert.True(p.RequiresRoundIdentity));
         Assert.Equal(1, await db.RecipeVotes.CountAsync());
         Assert.Empty(await db.WeeklyHouseholdInterests.ToListAsync());
-        await Assert.ThrowsAsync<VotingConflictException>(() => Schedule(db).LockScheduleAsync(0));
+        await Assert.ThrowsAsync<VotingConflictException>(() => VotingSchedule(db).LockScheduleAsync(0));
     }
 
     [PostgresFact]
@@ -214,16 +216,15 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
         await db.SaveChangesAsync();
         Assert.Equal(old.Id, (await Voting(db).GetRecipesForDiscoveryAsync(member, "Supper"))[0].Id);
         var history = new HistoricalInterestService(db, clock, calendar, new(new ConfigurationBuilder().Build()));
-        var search = new RecipeSearchService(clock, history, db, continuationStore: new(clock));
+        var search = RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(clock, history, db, calendar);
         var browse = await search.SearchAsync(new RecipeSearchRequestDto { Query = "", Limit = 1 });
-        Assert.Null(browse.TopPick);
         Assert.Equal(old.Id, Assert.Single(browse.Results).Id);
         Assert.NotNull(browse.NextCursor);
         await using var app = await TestWebApplicationFactory.CreateWithAuthAsync(clock, new() { ["Tests:PostgresConnectionString"] = connection });
         using var client = app.CreateAuthenticatedClient();
         var first = await client.GetFromJsonAsync<RecipeListResponseDto>("/api/recipes?order=explore&limit=1");
         Assert.Equal(old.Id, Assert.Single(first!.Recipes).Id);
-        await Schedule(db).OpenVotingAsync(-1);
+        await VotingSchedule(db).OpenVotingAsync(-1);
         using (var conflictWithGen = await client.GetAsync($"/api/recipes?order=explore&limit=1&page=2&historyGeneration={first.HistoryGeneration}"))
             Assert.Equal(HttpStatusCode.Conflict, conflictWithGen.StatusCode);
         using (var conflictWithoutGen = await client.GetAsync("/api/recipes?order=explore&limit=1&page=2"))
@@ -275,7 +276,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
             for (var i = 0; i < rows.Length; i++)
                 db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(rows[i].Id), Date = cutoff.AddDays(i - 1), Status = CalendarEventStatus.Planned });
             await db.SaveChangesAsync();
-            var schedule = new ScheduleService(db, NullLogger<ScheduleService>.Instance, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), new SupperProjectionInvalidation(db,calendarClock,localCalendar), new ScheduleReadService(db, calendarClock, localCalendar, null, null, null));
+            var schedule = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(db, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), new SupperProjectionInvalidation(db, calendarClock, localCalendar), new ScheduleReadService(db, calendarClock, localCalendar, null, null, null));
             await schedule.FinalizeOverdueMealsAsync();
             for (var i = 0; i < rows.Length; i++)
             {
@@ -509,25 +510,25 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
     [PostgresFact]
     public async Task CloseAndVoteRace_NoPositiveVoteIsLost_AndReplayPreservesEarlyVotes()
     {
-        await Schedule(db).OpenVotingAsync(0);
+        await VotingSchedule(db).OpenVotingAsync(0);
         var round = (await Schedule(db).GetScheduleAsync(0)).VotingRoundId;
         await using var closeContext = Context();
         await using var voteContext = Context();
-        await Task.WhenAll(Schedule(closeContext).LockScheduleAsync(0, votingRoundId: round),
+        await Task.WhenAll(VotingSchedule(closeContext).LockScheduleAsync(0, votingRoundId: round),
             Voting(voteContext).SubmitVoteAsync(recipe, member, VoteType.Like));
         db.ChangeTracker.Clear();
         var captured = await db.WeeklyHouseholdInterests.SumAsync(row => (int?)row.PositiveCount) ?? 0;
         var live = await db.RecipeVotes.CountAsync();
         Assert.Equal(1, captured + live);
         await Voting(db).SubmitVoteAsync(recipe, member, VoteType.Like);
-        await Schedule(db).LockScheduleAsync(0, votingRoundId: round);
+        await VotingSchedule(db).LockScheduleAsync(0, votingRoundId: round);
         Assert.Equal(1, await db.RecipeVotes.CountAsync());
     }
 
     [PostgresFact]
     public async Task FailedHistoryInsert_RollsBackPlanAndVoteClear()
     {
-        await Schedule(db).OpenVotingAsync(0);
+        await VotingSchedule(db).OpenVotingAsync(0);
         await Voting(db).SubmitVoteAsync(recipe, member, VoteType.Like);
         await db.Database.ExecuteSqlRawAsync("""
             CREATE FUNCTION reject_history() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -535,7 +536,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
             CREATE TRIGGER reject_history BEFORE INSERT ON weekly_household_interest
             FOR EACH ROW EXECUTE FUNCTION reject_history();
             """);
-        await Assert.ThrowsAsync<DbUpdateException>(() => Schedule(db).LockScheduleAsync(0));
+        await Assert.ThrowsAsync<DbUpdateException>(() => VotingSchedule(db).LockScheduleAsync(0));
         db.ChangeTracker.Clear();
         Assert.Equal(1, await db.RecipeVotes.CountAsync());
         Assert.Empty(await db.WeeklyHouseholdInterests.ToListAsync());
@@ -545,16 +546,16 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
     [PostgresFact]
     public async Task ConcurrentCloseAndPublicationFailure_HaveOneDurableOutcome()
     {
-        await Schedule(db).OpenVotingAsync(0);
+        await VotingSchedule(db).OpenVotingAsync(0);
         await Voting(db).SubmitVoteAsync(recipe, member, VoteType.Like);
         var round = (await Schedule(db).GetScheduleAsync(0)).VotingRoundId;
         var publisher = new Mock<IScheduleEventPublisher>();
         publisher.Setup(x => x.PublishWeekUpdatedAsync(It.IsAny<RecipeApi.Dto.ScheduleDays>(), It.IsAny<string?>()))
             .ThrowsAsync(new IOException("injected SSE failure"));
-        await Assert.ThrowsAsync<IOException>(() => Schedule(db, publisher.Object).LockScheduleAsync(0, votingRoundId: round));
+        await Assert.ThrowsAsync<IOException>(() => VotingSchedule(db, publisher.Object).LockScheduleAsync(0, votingRoundId: round));
         await using var first = Context();
         await using var second = Context();
-        await Task.WhenAll(Schedule(first).LockScheduleAsync(0, votingRoundId: round), Schedule(second).LockScheduleAsync(0, votingRoundId: round));
+        await Task.WhenAll(VotingSchedule(first).LockScheduleAsync(0, votingRoundId: round), VotingSchedule(second).LockScheduleAsync(0, votingRoundId: round));
         Assert.Equal(1, await db.WeeklyHouseholdInterests.CountAsync());
         Assert.Equal(1, (await db.WeeklyHouseholdInterests.SingleAsync()).PositiveCount);
         Assert.Empty(await db.RecipeVotes.ToListAsync());

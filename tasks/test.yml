@@ -1,0 +1,116 @@
+version: '3'
+shell:
+  program: bash
+  args: [-c]
+
+set: [pipefail]
+shopt: [globstar]
+
+tasks:
+  test:
+    desc: "🧪 Run all tests (API unit/integration + PWA unit + E2E)"
+    cmds:
+      - task: test:api
+      - task: test:unit
+      - task: test:e2e
+      - echo ""
+      - echo "✓ All tests passed!"
+
+  test:api:
+    desc: "Test API (unit + integration)"
+    dir: api
+    cmds:
+      - dotnet test src/RecipeApi.Tests/RecipeApi.Tests.csproj {{.CLI_ARGS}}
+
+  test:api:coverage:
+    desc: "🧪 Run API tests with coverage report (Coverlet)"
+    dir: api
+    cmds:
+      - dotnet test src/RecipeApi.Tests/RecipeApi.Tests.csproj --collect:"XPlat Code Coverage" {{.CLI_ARGS}}
+
+  test:database:
+    desc: "Run real PostgreSQL tests using an isolated local database; no API/PWA deployment"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/database_tests.py {{.CLI_ARGS}}'
+
+  test:api:watch:
+    desc: "Test API in watch mode"
+    dir: api
+    cmds:
+      - dotnet watch test
+
+  test:unit:
+    desc: "🧪 Run PWA unit tests (Vitest — fast, no server needed)"
+    dir: pwa
+    cmds:
+      - npm run test:unit -- {{.CLI_ARGS}}
+
+  test:unit:coverage:
+    desc: "🧪 Run PWA unit tests with coverage report (requires @vitest/coverage-v8)"
+    dir: pwa
+    cmds:
+      - npm run test:unit:coverage
+
+  test:coverage:
+    desc: "🧪 Run API + PWA unit tests with coverage reports"
+    cmds:
+      - task: test:api:coverage
+      - task: test:unit:coverage
+
+  test:unit:watch:
+    desc: "Run PWA unit tests in watch mode"
+    dir: pwa
+    cmds:
+      - npm run test:unit:watch
+
+  test:e2e:
+    desc: "🎭 Run E2E suites (Playwright — requires running PWA)"
+    dir: pwa
+    cmds:
+      - npx playwright test {{.CLI_ARGS}}
+
+  test:e2e:reuse-server:
+    desc: "🎭 Run E2E suites against an existing local PWA to avoid Playwright webServer startup"
+    dir: pwa
+    cmds:
+      - BASE_URL="${BASE_URL:-http://127.0.0.1:3000}" npm run test:e2e:reuse-server -- {{.CLI_ARGS}}
+
+  test:e2e:ci:
+    desc: "Run E2E against production build (CI parity: build + test)"
+    dir: pwa
+    cmds:
+      - node ../scripts/ci/production-browser.cjs qualify -- {{.CLI_ARGS}}
+
+  test:e2e:smoke:
+    desc: "🎭 Run fast core mocked E2E smoke subset (Playwright)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/test_ops.py --smoke {{.CLI_ARGS}}'
+
+  test:audit:
+    desc: "🔍 Audit tests for a specific area (Usage: task test:audit AREA=<keyword>)"
+    internal: true
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/test_audit.py "{{.AREA}}"'
+
+  test:smoke:
+    desc: "Docker smoke: fresh disposable development DB, shared local/CI checks, teardown"
+    summary: |
+      Resets development Compose containers and volumes, builds with CI configuration,
+      checks migration, Postgres/API/PWA health and endpoint drift, then tears down.
+      Uses synthetic configuration; local seed files are not mounted or modified.
+      Pass -- --isolated for owned project/container/network names and dynamic loopback ports.
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/docker_smoke.py {{.CLI_ARGS}}'
+
+  test:smoke:down:
+    desc: "Remove disposable development Compose containers and volumes"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/docker_smoke.py --down'
+
+  test:agent:
+    desc: "🤖 Repository agent harness and shared CI selector tests"
+    preconditions:
+      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+        msg: "Python venv not found. Run: task init:python"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/test_agent.py'

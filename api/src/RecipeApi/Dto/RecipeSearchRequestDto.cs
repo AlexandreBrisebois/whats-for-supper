@@ -7,9 +7,6 @@ public class RecipeSearchRequestDto
     [JsonPropertyName("query")]
     public string? Query { get; set; }
 
-    [JsonPropertyName("similarToRecipeId")]
-    public Guid? SimilarToRecipeId { get; set; }
-
     [JsonPropertyName("weekOffset")]
     public int? WeekOffset { get; set; }
 
@@ -18,6 +15,9 @@ public class RecipeSearchRequestDto
 
     [JsonPropertyName("limit")]
     public int? Limit { get; set; }
+
+    [JsonPropertyName("order")]
+    public string? Order { get; set; }
 
     [JsonPropertyName("filters")]
     public RecipeSearchFiltersDto? Filters { get; set; }

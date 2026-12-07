@@ -219,11 +219,21 @@ public partial class RecipeLexicalSearchPostgresTests
 
     private RecipeSearchService CreateFilterService(IEmbeddingProvider? provider, bool enabled = true, int candidateLimit = 50)
     {
-        return new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), _db, provider, lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: new() { Semantic = new() { Enabled = enabled, CandidateLimit = candidateLimit, EmbeddingModel = "task4", EmbeddingVersion = "v1" } }, continuationStore: new RecipeSearchContinuationStore(new RecipeApi.Services.SystemClock()));
+        var clock = new SystemClock();
+        var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        return RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(
+            clock,
+            RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar),
+            _db,
+            calendar,
+            embeddingProvider: provider,
+            lexicalRepository: new RecipeLexicalSearchRepository(_db, clock),
+            semanticRepository: new RecipeSemanticSearchRepository(_db, clock),
+            rolloutOptions: new() { Semantic = new() { Enabled = enabled, CandidateLimit = candidateLimit, EmbeddingModel = "task4", EmbeddingVersion = "v1" } });
     }
 
     private static Guid[] ResultIds(RecipeSearchResponseDto response) => response.Results
-        .Concat(response.TopPick is null ? [] : new[] { response.TopPick }).Select(result => result.Id).ToArray();
+        .Select(result => result.Id).ToArray();
 
     private sealed class ConceptEmbeddingProvider : IEmbeddingProvider
     {

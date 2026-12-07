@@ -14,6 +14,7 @@
       "greeting": "Hi {{name}}!",
       "dishCountOne": "1 dish · only you see your picks",
       "dishCountOther": "{{count}} dishes · only you see your picks",
+      "whatHappensNext": "Your host picks the menu once everyone chimes in.",
       "startVoting": "Start voting"
     },
     "voting": {

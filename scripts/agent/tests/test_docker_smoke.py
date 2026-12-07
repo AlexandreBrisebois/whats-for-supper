@@ -189,7 +189,10 @@ class DockerSmokeTests(unittest.TestCase):
         self.assertEqual(env['COMPOSE_DISABLE_ENV_FILE'], '1')
 
     def test_local_and_ci_share_runner_without_dev_overrides(self):
-        task = yaml.safe_load((ROOT / 'Taskfile.yml').read_text())
+        if str(ROOT / 'scripts/agent') not in sys.path:
+            sys.path.insert(0, str(ROOT / 'scripts/agent'))
+        from taskfile_loader import load_taskfile_data
+        task = load_taskfile_data(ROOT)
         validation = yaml.safe_load((ROOT / '.github/workflows/validate.yml').read_text())
         smoke_overrides = yaml.safe_load((ROOT / 'docker/compose/ci-overrides.yml').read_text())
         self.assertEqual(task['tasks']['test:smoke']['cmds'], ['"{{.PYTHON}}" -B scripts/agent/docker_smoke.py {{.CLI_ARGS}}'])
@@ -229,7 +232,7 @@ class DockerSmokeTests(unittest.TestCase):
             with self.subTest(port=failing_port), \
                  mock.patch.object(self.smoke.subprocess, 'run', side_effect=self.fake_run), \
                  mock.patch.object(self.smoke.time, 'sleep'), \
-                 mock.patch.object(self.smoke, 'probe', side_effect=lambda url, **kw: failing_port not in url), \
+                 mock.patch.object(self.smoke, 'probe', side_effect=lambda url, **_kw: failing_port not in url), \
                  contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertNotEqual(self.smoke.run_smoke(), 0)
                 self.assertIn('down', self.calls[-1])

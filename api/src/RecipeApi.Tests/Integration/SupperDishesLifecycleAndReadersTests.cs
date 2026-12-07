@@ -264,7 +264,7 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             (caesar, "side", 1)));
         await db.SaveChangesAsync();
 
-        await schedule.OpenVotingAsync(0, referenceWeekStartDate: Monday);
+        await scope.ServiceProvider.GetRequiredService<ScheduleVotingService>().OpenVotingAsync(0, referenceWeekStartDate: Monday);
 
         db.RecipeVotes.AddRange(
             new RecipeVote { RecipeId = lasagna.Id, FamilyMemberId = member.Id, Vote = VoteType.Like },
@@ -272,7 +272,7 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             new RecipeVote { RecipeId = curry.Id, FamilyMemberId = member.Id, Vote = VoteType.Like });
         await db.SaveChangesAsync();
 
-        await schedule.LockScheduleAsync(0, referenceWeekStartDate: Monday);
+        await scope.ServiceProvider.GetRequiredService<ScheduleVotingService>().LockScheduleAsync(0, referenceWeekStartDate: Monday);
 
         var interests = await db.WeeklyHouseholdInterests
             .Where(x => x.WeekStartDate == Monday)
@@ -355,7 +355,7 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
 
         // 4. VotingSession: once member votes on Curry (the only unplanned eligible recipe),
         // member is no longer pending even without voting on Caesar Salad (planned as side).
-        await schedule.OpenVotingAsync(0, referenceWeekStartDate: Monday);
+        await scope.ServiceProvider.GetRequiredService<ScheduleVotingService>().OpenVotingAsync(0, referenceWeekStartDate: Monday);
         db.RecipeVotes.Add(new RecipeVote { RecipeId = curry.Id, FamilyMemberId = member.Id, Vote = VoteType.Like });
         await db.SaveChangesAsync();
 
@@ -415,9 +415,7 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             Limit = 10,
         }, CancellationToken.None);
 
-        var orderedIds = (browse.TopPick is not null ? new[] { browse.TopPick.Id } : Array.Empty<Guid>())
-            .Concat(browse.Results.Select(i => i.Id))
-            .ToList();
+        var orderedIds = browse.Results.Select(i => i.Id).ToList();
         var curryIdx = orderedIds.IndexOf(curry.Id);
         var caesarIdx = orderedIds.IndexOf(caesar.Id);
         Assert.True(curryIdx >= 0 && caesarIdx >= 0);

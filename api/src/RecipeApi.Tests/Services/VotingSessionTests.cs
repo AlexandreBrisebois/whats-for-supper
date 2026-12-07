@@ -19,6 +19,8 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     private IServiceScope _scope = null!;
     private RecipeDbContext _db = null!;
     private ScheduleService _schedule = null!;
+    private ScheduleAssignmentService _assignment = null!;
+    private ScheduleVotingService _voting = null!;
     private VotingSession _session = null!;
     private readonly DateOnly _monday = new(2026, 10, 19);
     private bool _disposed;
@@ -29,6 +31,8 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         _scope = _app.Services.CreateScope();
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         _schedule = _scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        _assignment = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
+        _voting = _scope.ServiceProvider.GetRequiredService<ScheduleVotingService>();
         _session = _app.Services.GetRequiredService<VotingSession>();
     }
 
@@ -91,7 +95,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     public async Task WithdrawalIsLatchedButRestartRecalculatesInsufficientCoverage()
     {
         await SeedAsync();
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         var first = await _session.ReadAsync();
         Assert.Equal("converged", first.Phase);
         _db.RecipeVotes.RemoveRange(_db.RecipeVotes);
@@ -111,9 +115,9 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     public async Task RestartWithCoverageAndRepeatedOpenRemainConverged()
     {
         await SeedAsync();
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         var first = await _session.ReadAsync();
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         var repeated = await _session.ReadAsync();
         Assert.Equal(first.RoundId, repeated.RoundId);
         Assert.True(repeated.Revision > first.Revision);
@@ -125,17 +129,17 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     public async Task ZeroCapacityConvergesWithoutAssignmentsAndNextRoundRevisionsRemainMonotonic()
     {
         await SeedAsync(7, 0);
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         var first = await _session.ReadAsync();
         Assert.Equal("converged", first.Phase);
         Assert.Equal(0, first.RequiredSlots);
-        await _schedule.LockScheduleAsync(1, votingRoundId: first.RoundId);
+        await _voting.LockScheduleAsync(1, votingRoundId: first.RoundId);
         var closed = await _session.ReadAsync();
         Assert.Equal("unowned", closed.Phase);
         Assert.NotEqual(first.RoundId, closed.RoundId);
         Assert.True(closed.Revision > first.Revision);
-        await _schedule.RemoveRecipeAsync(_monday);
-        await _schedule.OpenVotingAsync(1);
+        await _assignment.RemoveRecipeAsync(_monday);
+        await _voting.OpenVotingAsync(1);
         var reopened = await _session.ReadAsync();
         Assert.Equal("collecting", reopened.Phase);
         Assert.Equal(1, reopened.RequiredSlots);
@@ -184,7 +188,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         foreach (var recipe in recipes)
             _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id, FamilyMemberId = members[0].Id, Vote = VoteType.Like });
         await _db.SaveChangesAsync();
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         var first = await _session.ReadAsync();
         Assert.Equal(recipes[1].Id, Assert.Single(first.SmartDefaults!.PreSelectedRecipes).RecipeId);
         await _scope.ServiceProvider.GetRequiredService<DiscoveryService>().SubmitVoteAsync(recipes[0].Id, members[1].Id, VoteType.Like);
@@ -211,7 +215,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
                 FamilyMemberId = _app.DefaultFamilyMemberId, Vote = VoteType.Like });
             await _db.SaveChangesAsync();
         }
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
 
         var first = await _session.ReadAsync();
         var second = await _session.ReadAsync();
@@ -228,7 +232,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         var recipes = await SeedAsync(6, 2);
         _db.RecipeVotes.Remove(_db.RecipeVotes.Single(v => v.RecipeId == recipes[1].Id));
         await _db.SaveChangesAsync();
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         var first = await _session.ReadAsync();
         Assert.Equal("converged", first.Phase);
         Assert.Equal(1, first.CandidateCount);
@@ -249,7 +253,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         var recipes = await SeedAsync();
         _db.RecipeVotes.RemoveRange(_db.RecipeVotes);
         await _db.SaveChangesAsync();
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         using var client = _app.CreateClient();
         client.DefaultRequestHeaders.Add("X-Family-Member-Id", _app.DefaultFamilyMemberId.ToString());
         using var body = new StringContent("{\"vote\":\"invalid\"}", Encoding.UTF8, "application/json");
@@ -263,7 +267,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     public async Task UnrelatedWeekPublicationDoesNotNotifyTheOwnedSession()
     {
         await SeedAsync();
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         var manager = _app.Services.GetRequiredService<SseConnectionManager>();
         using var body = new MemoryStream();
         var context = new DefaultHttpContext();
@@ -288,7 +292,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     public async Task RelevantCommittedMutationPublishesRefreshedSession(string mutation)
     {
         await SeedAsync();
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         var before = await _session.ReadAsync();
         var manager = _app.Services.GetRequiredService<SseConnectionManager>();
         using var body = new MemoryStream();
@@ -299,10 +303,10 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         {
             switch (mutation)
             {
-                case "remove": await _schedule.RemoveRecipeAsync(_monday); break;
+                case "remove": await _assignment.RemoveRecipeAsync(_monday); break;
                 case "other": await _schedule.ValidateDayAsync(_monday.AddDays(6).ToString("yyyy-MM-dd"),
                     new ValidationDto(3, NonCooking: new NonCookingPlanDto("eating_out", null))); break;
-                case "close": await _schedule.LockScheduleAsync(1, votingRoundId: before.RoundId); break;
+                case "close": await _voting.LockScheduleAsync(1, votingRoundId: before.RoundId); break;
                 case "delete-member": await _scope.ServiceProvider.GetRequiredService<FamilyService>().DeleteFamilyMember(_app.DefaultFamilyMemberId); break;
                 case "family": await _scope.ServiceProvider.GetRequiredService<FamilyService>().CreateFamilyMember("New member"); break;
                 case "recipe": await _scope.ServiceProvider.GetRequiredService<IScheduleEventPublisher>().PublishAllSuggestionsInvalidatedAsync(); break;
@@ -385,7 +389,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         }
 
         // Open voting with 0 consensus candidates -> phase is "collecting".
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
 
         using (var collectingResp = await client.GetAsync("/api/discovery/session"))
         {
@@ -451,7 +455,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             });
         await _db.SaveChangesAsync();
 
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
 
         var snapshot = await _session.ReadAsync();
         Assert.Equal("collecting", snapshot.Phase);
@@ -488,7 +492,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         });
         await _db.SaveChangesAsync();
 
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
 
         using var client = _app.CreateClient();
         using var resp = await client.GetAsync("/api/discovery/session");
@@ -503,7 +507,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     public async Task ExpiredPastWeekVotingOpen_ProjectsAsUnowned()
     {
         await SeedAsync();
-        await _schedule.OpenVotingAsync(-1);
+        await _voting.OpenVotingAsync(-1);
 
         var snapshot = await _session.ReadAsync();
 
@@ -535,7 +539,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         });
         await _db.SaveChangesAsync();
 
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
 
         var snapshot = await _session.ReadAsync();
         Assert.Equal("collecting", snapshot.Phase);
@@ -563,7 +567,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         });
         await _db.SaveChangesAsync();
 
-        await _schedule.OpenVotingAsync(1);
+        await _voting.OpenVotingAsync(1);
         var initial = await _session.ReadAsync();
         Assert.Equal("collecting", initial.Phase);
         Assert.Single(initial.PendingDiscoveryMemberIds);

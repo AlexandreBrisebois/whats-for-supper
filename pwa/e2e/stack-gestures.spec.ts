@@ -295,7 +295,7 @@ for (const departure of ['filter', 'list', 'search'] as const) {
     await page.mouse.up();
     const target =
       departure === 'filter'
-        ? 'stack-toggle-discoverable'
+        ? 'recipes-sort-toggle'
         : departure === 'list'
           ? 'browse-view-list'
           : 'recipes-search-disclosure';

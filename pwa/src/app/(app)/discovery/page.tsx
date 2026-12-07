@@ -1,511 +1,58 @@
 'use client';
 
-import { SuccessCard } from '@/components/ui/SuccessCard';
-import { usePlannerStore } from '@/store/plannerStore';
-import { FamilyNudgeDialog } from '@/components/discovery/FamilyNudgeDialog';
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Loader2, RefreshCcw, Star } from 'lucide-react';
 import { DiscoveryCard } from '@/components/discovery/DiscoveryCard';
+import { FamilyNudgeDialog } from '@/components/discovery/FamilyNudgeDialog';
 import { PassThePhone } from '@/components/discovery/PassThePhone';
-import { RefreshCcw, Loader2, Sparkles, Star } from 'lucide-react';
-import { getDiscoveryStack, submitVote } from '@/lib/api/discovery';
-import {
-  DEFAULT_QUICK_VOTES_SETTINGS,
-  readQuickVotesSettings,
-  type QuickVotesSettings,
-} from '@/lib/api/quick-votes';
-import { useDiscoveryStore } from '@/store/discoveryStore';
-import { useFamily } from '@/hooks/useFamily';
-import { useRouter } from 'next/navigation';
-import { t, tWithVars } from '@/locales';
-import { getImageUrl } from '@/lib/imageUtils';
-import {
-  clearHandoffLock,
-  isHandoffSettling,
-  setHandoffLock,
-  trackPendingVote,
-  useHandoffLock,
-  usePassThePhoneEnabled,
-  waitForPendingVotes,
-} from '@/lib/discovery/passThePhone';
-import { useUiStore } from '@/store/uiStore';
-
-const PINNED_DISCOVERY_MEAL_TYPE = 'Supper';
+import { tWithVars } from '@/locales';
+import { DiscoveryConvergedView } from './_components/DiscoveryConvergedView';
+import { DiscoveryEmptyState } from './_components/DiscoveryEmptyState';
+import { DiscoveryQuickVotesCheckIn } from './_components/DiscoveryQuickVotesCheckIn';
+import { useDiscoveryController } from './_components/useDiscoveryController';
 
 export default function DiscoveryPage() {
-  const router = useRouter();
-  const { setHasPendingCards } = useDiscoveryStore();
-  // Lift state to store — SSE can now update the stack without the page being mounted
-  const recipes = useDiscoveryStore((s) => s.discoveryStack);
-  const [showNudgeDialog, setShowNudgeDialog] = useState(false);
-  const closeNudgeDialog = useCallback(() => setShowNudgeDialog(false), []);
-  const ownsRound = useDiscoveryStore((s) => s.session?.phase === 'collecting');
-  const session = useDiscoveryStore((s) => s.session);
-  const converged = session?.phase === 'converged';
-  const refreshSession = useDiscoveryStore((s) => s.refreshSession);
-  const fillTheGapVersion = useDiscoveryStore((s) => s.fillTheGapVersion);
   const {
-    selectedFamilyMemberId,
-    _hasHydrated,
+    recipes,
+    visibleRecipes,
+    isLoading,
+    matchCount,
+    ownsRound,
+    session,
+    converged,
     familyMembers,
-    selectedMember,
     selectFamilyMember,
-  } = useFamily();
-  const passThePhoneEnabled = usePassThePhoneEnabled();
-  const handoffLock = useHandoffLock();
-  const isCurtainPending = Boolean(handoffLock?.pendingTargetMemberId);
-  const isLockedTurn = Boolean(handoffLock && !isCurtainPending);
-  const pendingCurtainTarget = useMemo(
-    () =>
-      handoffLock?.pendingTargetMemberId
-        ? { id: handoffLock.pendingTargetMemberId, name: handoffLock.participantName }
-        : null,
-    [handoffLock]
-  );
-  const [isLoading, setIsLoading] = useState(true);
-  const [matchCount, setMatchCount] = useState(0);
-  const [quickVotes, setQuickVotes] = useState<QuickVotesSettings>(DEFAULT_QUICK_VOTES_SETTINGS);
-  const [quickVotesCheckInOpen, setQuickVotesCheckInOpen] = useState(false);
-  const [quickVotesKidCompleted, setQuickVotesKidCompleted] = useState(false);
-  const likesThisTurnRef = useRef(0);
-  const checkInHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const [isReturningFromConverged, setIsReturningFromConverged] = useState(false);
-  const [convergedReturnError, setConvergedReturnError] = useState(false);
-  const prevMemberIdRef = useRef<string | null>(selectedFamilyMemberId);
-  const memberTurnRef = useRef(0);
-  const fetchGenerationRef = useRef(0);
-  // Tracks the last fillTheGapVersion we already handled (prevents double-refetch
-  // when recipes.length dep re-fires the effect after the stack loads).
-  const lastHandledFillTheGapVersionRef = useRef(0);
-  const lastHandledAllSuggestionsVersionRef = useRef(
-    useDiscoveryStore.getState().allSuggestionsVersion
-  );
-  // Tracks whether the initial stack has been committed to the store
-  const stackIsLoadedRef = useRef(false);
-  // Micro-badge: "Just planned ✓" shown when a card is removed from the visible top 4
-  const [showJustPlannedBadge, setShowJustPlannedBadge] = useState(false);
-  const justPlannedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    passThePhoneEnabled,
+    handoffLock,
+    isCurtainPending,
+    isLockedTurn,
+    pendingCurtainTarget,
+    otherMembers,
+    currentMember,
+    quickVotesCheckInOpen,
+    quickVotesKidCompleted,
+    showJustPlannedBadge,
+    showNudgeDialog,
+    setShowNudgeDialog,
+    closeNudgeDialog,
+    fetchSupperStack,
+    handleSwipeRight,
+    handleSwipeLeft,
+    handleSelectHandoffTarget,
+    handleCancelHandoffTarget,
+    handleConfirmHandoff,
+    handleKeepVoting,
+  } = useDiscoveryController();
 
-  const fetchSupperStack = useCallback(async () => {
-    const generation = ++fetchGenerationRef.current;
-    setIsLoading(true);
-    try {
-      const stack = await getDiscoveryStack(PINNED_DISCOVERY_MEAL_TYPE);
-      if (generation !== fetchGenerationRef.current) return;
-      useDiscoveryStore
-        .getState()
-        .setStack(stack.map((r) => ({ ...r, imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`) })));
-      stackIsLoadedRef.current = true;
-    } catch (error) {
-      console.error('Failed to fetch discovery data', error);
-    } finally {
-      if (generation === fetchGenerationRef.current) setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    readQuickVotesSettings()
-      .then((settings) => {
-        if (active) setQuickVotes(settings);
-      })
-      .catch(() => {
-        if (active) setQuickVotes(DEFAULT_QUICK_VOTES_SETTINGS);
-      });
-    return () => {
-      active = false;
-      useDiscoveryStore.getState().setHandoffTurnCompleted(false);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (quickVotesCheckInOpen && !converged) {
-      checkInHeadingRef.current?.focus();
-    }
-  }, [quickVotesCheckInOpen, converged]);
-
-  useEffect(() => {
-    if (!_hasHydrated || !selectedFamilyMemberId) return;
-
-    if (prevMemberIdRef.current !== selectedFamilyMemberId) {
-      prevMemberIdRef.current = selectedFamilyMemberId;
-      memberTurnRef.current += 1;
-      likesThisTurnRef.current = 0;
-      setQuickVotesCheckInOpen(false);
-      setQuickVotesKidCompleted(false);
-      useDiscoveryStore.getState().setHandoffTurnCompleted(false);
-      setMatchCount(0);
-      useDiscoveryStore.getState().setStack([]);
-      setIsLoading(true);
-    }
-
-    let ignore = false;
-    const generation = ++fetchGenerationRef.current;
-    const initialize = async () => {
-      try {
-        const stack = await getDiscoveryStack(PINNED_DISCOVERY_MEAL_TYPE);
-        if (ignore || generation !== fetchGenerationRef.current) return;
-        useDiscoveryStore
-          .getState()
-          .setStack(
-            stack.map((r) => ({ ...r, imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`) }))
-          );
-        stackIsLoadedRef.current = true;
-      } catch (error) {
-        console.error('Initial discovery fetch failed', error);
-      } finally {
-        if (!ignore && generation === fetchGenerationRef.current) setIsLoading(false);
-      }
-    };
-
-    const { isConnected, session: hydratedSession, sessionStatus } = useDiscoveryStore.getState();
-    if (!isConnected || !hydratedSession || sessionStatus !== 'ready') {
-      void refreshSession();
-    }
-    initialize();
-    return () => {
-      ignore = true;
-      fetchGenerationRef.current = generation + 1;
-    };
-  }, [_hasHydrated, selectedFamilyMemberId, refreshSession]);
-
-  // Sync pending cards status to store
-  useEffect(() => {
-    setHasPendingCards(!converged && recipes.length > 0);
-    return () => setHasPendingCards(false);
-  }, [recipes.length, setHasPendingCards, converged]);
-
-  /**
-   * Silent refetch of the Supper discovery stack triggered by fill-the-gap
-   * invalidation SSE events. Diffs IDs against the current discoveryStack and
-   * reconciles recipes removed or restored by planning, history and rotation changes.
-   * Does NOT flash a loading state — existing cards stay visible until the diff
-   * is applied.
-   */
-  const voteRevisionRef = useRef(0);
-  const pendingVotesRef = useRef(new Set<string>());
-
-  const refetchSupperStack = useCallback(async function refreshSupperStack(
-    plannedChange = false
-  ): Promise<void> {
-    const voteRevision = voteRevisionRef.current;
-    const generation = ++fetchGenerationRef.current;
-    try {
-      const rawStack = await getDiscoveryStack(PINNED_DISCOVERY_MEAL_TYPE);
-      if (generation !== fetchGenerationRef.current) return;
-      if (voteRevision !== voteRevisionRef.current) {
-        void refreshSupperStack(plannedChange);
-        return;
-      }
-      const freshStack = rawStack
-        .filter((r) => !pendingVotesRef.current.has(r.id))
-        .map((r) => ({
-          ...r,
-          imageUrl: getImageUrl(`/api/recipes/${r.id}/hero`),
-        }));
-
-      const freshIds = new Set(freshStack.map((r) => r.id));
-      const currentStack = useDiscoveryStore.getState().discoveryStack;
-
-      // Determine which IDs were removed and whether any were in the visible top 4
-      const visibleTop4Ids = new Set(currentStack.slice(0, 4).map((r) => r.id));
-      let removedFromVisible = false;
-
-      for (const recipe of currentStack) {
-        if (!freshIds.has(recipe.id)) {
-          if (visibleTop4Ids.has(recipe.id)) {
-            removedFromVisible = true;
-          }
-          useDiscoveryStore.getState().removeFromStack(recipe.id);
-        }
-      }
-
-      // A successful reconciliation can also restore cards or change historical ties.
-      useDiscoveryStore.getState().setStack(freshStack);
-
-      if (freshStack.length === 0) {
-        return;
-      }
-
-      // Show micro-badge if any visible card was removed
-      if (removedFromVisible && plannedChange) {
-        setShowJustPlannedBadge(true);
-        if (justPlannedTimerRef.current) clearTimeout(justPlannedTimerRef.current);
-        justPlannedTimerRef.current = setTimeout(() => {
-          setShowJustPlannedBadge(false);
-        }, 2000);
-      }
-    } catch (error) {
-      console.error('Silent refetch of discovery stack failed', error);
-    }
-  }, []);
-
-  // Subscribe to fill-the-gap invalidation signal from SSE.
-  // recipes.length is included so the effect re-fires once the stack loads,
-  // handling SSE events that arrived before the initial fetch completed.
-  // lastHandledFillTheGapVersionRef prevents double-processing the same version
-  // when recipes.length changes for other reasons (e.g. a swipe).
-  useEffect(() => {
-    if (fillTheGapVersion === 0) return; // skip initial mount
-    if (!stackIsLoadedRef.current) return; // stack not ready yet
-    if (fillTheGapVersion <= lastHandledFillTheGapVersionRef.current) return; // already handled
-    const globalVersion = useDiscoveryStore.getState().allSuggestionsVersion;
-    const plannedChange = globalVersion === lastHandledAllSuggestionsVersionRef.current;
-    lastHandledAllSuggestionsVersionRef.current = globalVersion;
-    lastHandledFillTheGapVersionRef.current = fillTheGapVersion;
-    refetchSupperStack(plannedChange);
-  }, [fillTheGapVersion, refetchSupperStack, recipes.length]);
-
-  // Cleanup timer on unmount
-  useEffect(() => {
-    return () => {
-      if (justPlannedTimerRef.current) clearTimeout(justPlannedTimerRef.current);
-    };
-  }, []);
-
-  const handleSwipeRight = (recipeId: string) => {
-    if (useDiscoveryStore.getState().session?.phase === 'converged') return;
-    ++voteRevisionRef.current;
-    pendingVotesRef.current.add(recipeId);
-    // Optimistic Update
-    const recipe = recipes.find((r) => r.id === recipeId);
-    console.log('handleSwipeRight:', {
-      recipeId,
-      recipeKeys: recipe ? Object.keys(recipe) : 'no recipe',
-      hasFamilyInterest: recipe?.hasFamilyInterest,
-      recipe,
-    });
-    const updatedRecipes = recipes.filter((r) => r.id !== recipeId);
-    useDiscoveryStore.getState().setStack(updatedRecipes);
-
-    if (recipe?.hasFamilyInterest) {
-      console.log('Match found! Incrementing matchCount');
-      setMatchCount((prev) => prev + 1);
-    }
-
-    const nextLikesThisTurn = likesThisTurnRef.current + 1;
-    likesThisTurnRef.current = nextLikesThisTurn;
-
-    // Background Vote
-    const turnAtVote = memberTurnRef.current;
-    const votePromise = submitVote(recipeId, 1)
-      .then(() => {
-        pendingVotesRef.current.delete(recipeId);
-        ++voteRevisionRef.current;
-        if (!useDiscoveryStore.getState().isConnected) {
-          void refreshSession();
-        }
-      })
-      .catch((error) => {
-        pendingVotesRef.current.delete(recipeId);
-        console.error('Failed to submit like vote', error);
-        void refreshSession();
-        if (turnAtVote === memberTurnRef.current && !isHandoffSettling()) {
-          refetchSupperStack();
-        }
-      });
-    trackPendingVote(votePromise);
-
-    if (
-      updatedRecipes.length > 0 &&
-      quickVotes.enabled &&
-      nextLikesThisTurn >= quickVotes.targetLikes &&
-      useDiscoveryStore.getState().session?.phase !== 'converged'
-    ) {
-      if (isLockedTurn) {
-        setQuickVotesKidCompleted(true);
-        useDiscoveryStore.getState().setHandoffTurnCompleted(true);
-      } else {
-        setQuickVotesCheckInOpen(true);
-      }
-    }
-  };
-
-  const handleSwipeLeft = (recipeId: string) => {
-    if (useDiscoveryStore.getState().session?.phase === 'converged') return;
-    ++voteRevisionRef.current;
-    pendingVotesRef.current.add(recipeId);
-    // Optimistic Update
-    const updatedRecipes = recipes.filter((r) => r.id !== recipeId);
-    useDiscoveryStore.getState().setStack(updatedRecipes);
-
-    // Background Vote
-    const turnAtVote = memberTurnRef.current;
-    const votePromise = submitVote(recipeId, 2)
-      .then(() => {
-        pendingVotesRef.current.delete(recipeId);
-        ++voteRevisionRef.current;
-        if (!useDiscoveryStore.getState().isConnected) {
-          void refreshSession();
-        }
-      })
-      .catch((error) => {
-        pendingVotesRef.current.delete(recipeId);
-        console.error('Failed to submit dislike vote', error);
-        void refreshSession();
-        if (turnAtVote === memberTurnRef.current && !isHandoffSettling()) {
-          refetchSupperStack();
-        }
-      });
-    trackPendingVote(votePromise);
-  };
-
-  const otherMembers = useMemo(() => {
-    const activeId = (selectedMember?.id ?? selectedFamilyMemberId ?? '').toLowerCase();
-    return (familyMembers ?? []).filter((m) => m.id.toLowerCase() !== activeId);
-  }, [familyMembers, selectedMember, selectedFamilyMemberId]);
-
-  const currentMember = useMemo(() => {
-    if (selectedMember) return selectedMember;
-    if (selectedFamilyMemberId) {
-      return { id: selectedFamilyMemberId, name: '' };
-    }
-    return null;
-  }, [selectedMember, selectedFamilyMemberId]);
-
-  const handleSelectHandoffTarget = useCallback(
-    (targetMember: { id: string; name: string }) => {
-      const originId = selectedMember?.id ?? selectedFamilyMemberId;
-      if (!originId) return;
-      setHandoffLock({
-        originMemberId: originId,
-        participantName: targetMember.name,
-        pendingTargetMemberId: targetMember.id,
-      });
-    },
-    [selectedMember, selectedFamilyMemberId]
-  );
-
-  const handleCancelHandoffTarget = useCallback(() => {
-    setQuickVotesKidCompleted(false);
-    useDiscoveryStore.getState().setHandoffTurnCompleted(false);
-    clearHandoffLock();
-  }, []);
-
-  const handleConfirmHandoff = useCallback(
-    async (targetMember: { id: string; name: string }) => {
-      const originId = handoffLock?.originMemberId ?? selectedMember?.id ?? selectedFamilyMemberId;
-      if (!originId) return;
-      await waitForPendingVotes();
-      fetchGenerationRef.current += 1;
-      await selectFamilyMember(targetMember.id);
-      memberTurnRef.current += 1;
-      likesThisTurnRef.current = 0;
-      setQuickVotesCheckInOpen(false);
-      setQuickVotesKidCompleted(false);
-      useDiscoveryStore.getState().setHandoffTurnCompleted(false);
-      useDiscoveryStore.getState().setStack([]);
-      setMatchCount(0);
-      setHandoffLock({ originMemberId: originId, participantName: targetMember.name });
-    },
-    [handoffLock, selectedMember, selectedFamilyMemberId, selectFamilyMember]
-  );
-
-  const handleKeepVoting = useCallback(() => {
-    likesThisTurnRef.current = 0;
-    setQuickVotesCheckInOpen(false);
-  }, []);
-
-  // Only render the top 4 cards for performance and visual clarity
-  const visibleRecipes = useMemo(() => {
-    return recipes.slice(0, 4);
-  }, [recipes]);
-
-  if (converged) {
-    const originMember = handoffLock
-      ? (familyMembers ?? []).find(
-          (m) => m.id.toLowerCase() === handoffLock.originMemberId.toLowerCase()
-        )
-      : null;
-    const originName = originMember?.name ?? '';
-    const participantName = handoffLock?.participantName ?? currentMember?.name ?? '';
-
-    const handleConvergedAction = async () => {
-      if (handoffLock) {
-        if (isReturningFromConverged) return;
-        setIsReturningFromConverged(true);
-        setConvergedReturnError(false);
-        try {
-          await waitForPendingVotes();
-          await selectFamilyMember(handoffLock.originMemberId);
-          clearHandoffLock();
-          useUiStore.getState().addToast({
-            type: 'success',
-            message: tWithVars(
-              'discovery.passThePhone.welcomeBackToast',
-              "Welcome back, {{origin}} — {{participant}}'s votes are saved.",
-              { origin: originName, participant: participantName }
-            ),
-          });
-        } catch {
-          setConvergedReturnError(true);
-          setIsReturningFromConverged(false);
-          return;
-        }
-        setIsReturningFromConverged(false);
-      }
-      const params = new URLSearchParams({
-        weekOffset: '0',
-        referenceWeekStartDate: session.weekStartDate!.toString(),
-      });
-      usePlannerStore.getState().setActiveTab('planner');
-      router.push(`/planner?${params.toString()}`);
-    };
-
-    const actionLabel = handoffLock
-      ? isReturningFromConverged
-        ? tWithVars('discovery.passThePhone.returningBusy', 'Returning to {{name}}…', {
-            name: originName,
-          })
-        : convergedReturnError
-          ? t('discovery.passThePhone.tryAgain', 'Try again')
-          : tWithVars(
-              'discovery.passThePhone.convergedReturnAction',
-              'Back to {{name}} & see matches',
-              { name: originName }
-            )
-      : t('discovery.seeMatches', 'See your matches');
-
+  if (converged && session) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        data-testid="discovery-converged"
-        className="flex flex-1 items-center justify-center px-6 py-8"
-      >
-        <div className="w-full max-w-sm">
-          <SuccessCard
-            testId="discovery-celebration-card"
-            actionTestId="discovery-see-matches"
-            headingAs="h1"
-            smallTextTone="dark"
-            title={t('discovery.menuIsIn', "Menu's in!")}
-            description={t('discovery.familyMatches', '')}
-            actionLabel={actionLabel}
-            onAction={() => void handleConvergedAction()}
-          />
-          {convergedReturnError && handoffLock && (
-            <div
-              role="alert"
-              data-testid="discovery-converged-error"
-              className="mt-4 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-hearth-ink"
-            >
-              <p className="font-bold">
-                {tWithVars(
-                  'discovery.passThePhone.switchError',
-                  "Couldn't switch to {{name}} just now.",
-                  { name: originName }
-                )}
-              </p>
-              <p className="mt-0.5">
-                {tWithVars('discovery.passThePhone.stillSelected', '{{name}} is still selected.', {
-                  name: participantName,
-                })}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
+      <DiscoveryConvergedView
+        weekStartDate={session.weekStartDate!.toString()}
+        handoffLock={handoffLock}
+        familyMembers={familyMembers}
+        currentMemberName={currentMember?.name ?? ''}
+        selectFamilyMember={selectFamilyMember}
+      />
     );
   }
 
@@ -534,6 +81,8 @@ export default function DiscoveryPage() {
 
   const showingCheckIn = quickVotesCheckInOpen && !isLockedTurn && recipes.length > 0;
   const showingKidWrapUp = isLockedTurn && (recipes.length === 0 || quickVotesKidCompleted);
+  const showPassThePhone =
+    (passThePhoneEnabled || isCurtainPending) && !converged && otherMembers.length > 0;
 
   return (
     <div
@@ -543,9 +92,7 @@ export default function DiscoveryPage() {
           : 'overflow-y-auto'
       }`}
     >
-      {/* Centered Card Stack Container */}
       <div className="flex-1 flex flex-col items-center justify-center w-full">
-        {/* Card Arena */}
         <div
           className={
             recipes.length > 0 && !showingCheckIn && !showingKidWrapUp
@@ -553,7 +100,6 @@ export default function DiscoveryPage() {
               : 'relative z-10 w-full max-w-sm py-4'
           }
         >
-          {/* Micro-badge: "Just planned ✓" — shown inline at top of card stack, 2s auto-fade */}
           <AnimatePresence>
             {showJustPlannedBadge && !showingCheckIn && !showingKidWrapUp && (
               <motion.div
@@ -572,66 +118,18 @@ export default function DiscoveryPage() {
 
           <AnimatePresence>
             {showingCheckIn ? (
-              <motion.div
-                key="quick-votes-checkin"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                data-testid="discovery-quick-votes-checkin"
-                className="flex w-full min-w-0 flex-col items-center justify-center rounded-[2.5rem] border border-chrome-line bg-white px-4 py-8 text-center shadow-card sm:px-6"
-              >
-                <div className="mb-4 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-sunlight-line bg-ochre-100 text-sunlight-ink">
-                  <Sparkles size={28} aria-hidden="true" />
-                </div>
-                <h1
-                  ref={checkInHeadingRef}
-                  tabIndex={-1}
-                  className="max-w-full break-words font-heading text-2xl font-bold text-ink-body focus:outline-none"
-                >
-                  {t('discovery.quickVotes.title', 'Your picks are in!')}
-                </h1>
-                <p className="mt-2 mb-6 max-w-full break-words px-2 text-sm font-medium leading-relaxed text-ink-muted">
-                  {t(
-                    'discovery.quickVotes.body',
-                    "Let's see what the rest of the family thinks. Come back anytime, or keep going."
-                  )}
-                </p>
-
-                <div className="flex w-full min-w-0 flex-col gap-3">
-                  <button
-                    type="button"
-                    data-testid="discovery-quick-votes-keep-voting"
-                    onClick={handleKeepVoting}
-                    className="min-h-12 w-full min-w-0 break-words rounded-full bg-hearth-fill px-4 py-3.5 font-semibold text-cream-100 shadow-sm transition-all hover:bg-hearth-fill-hover active:scale-95 active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body sm:px-6"
-                  >
-                    {t('discovery.quickVotes.keepVoting', 'Keep voting')}
-                  </button>
-
-                  {(passThePhoneEnabled || isCurtainPending) &&
-                    !converged &&
-                    otherMembers.length > 0 &&
-                    currentMember && (
-                      <PassThePhone
-                        currentMember={currentMember}
-                        otherMembers={otherMembers}
-                        pendingTarget={pendingCurtainTarget}
-                        onSelectTarget={handleSelectHandoffTarget}
-                        onCancelTarget={handleCancelHandoffTarget}
-                        onConfirmHandoff={handleConfirmHandoff}
-                      />
-                    )}
-
-                  {ownsRound && (
-                    <button
-                      type="button"
-                      data-testid="discovery-nudge-family"
-                      onClick={() => setShowNudgeDialog(true)}
-                      className="min-h-12 w-full min-w-0 break-words rounded-full border border-garden-line bg-white px-4 py-3.5 font-semibold text-garden-ink transition-colors hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body sm:px-6"
-                    >
-                      {t('planner.nudgeFamily', 'Nudge family')}
-                    </button>
-                  )}
-                </div>
-              </motion.div>
+              <DiscoveryQuickVotesCheckIn
+                onKeepVoting={handleKeepVoting}
+                showPassThePhone={showPassThePhone}
+                currentMember={currentMember}
+                otherMembers={otherMembers}
+                pendingCurtainTarget={pendingCurtainTarget}
+                onSelectHandoffTarget={handleSelectHandoffTarget}
+                onCancelHandoffTarget={handleCancelHandoffTarget}
+                onConfirmHandoff={handleConfirmHandoff}
+                ownsRound={ownsRound}
+                onNudgeFamily={() => setShowNudgeDialog(true)}
+              />
             ) : showingKidWrapUp ? (
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
@@ -649,89 +147,29 @@ export default function DiscoveryPage() {
                 </h1>
               </motion.div>
             ) : recipes.length > 0 ? (
-              visibleRecipes.map((recipe, index) => {
-                return (
-                  <DiscoveryCard
-                    key={recipe.id}
-                    {...recipe}
-                    isFront={index === 0}
-                    stackIndex={index}
-                    onSwipeRight={() => handleSwipeRight(recipe.id)}
-                    onSwipeLeft={() => handleSwipeLeft(recipe.id)}
-                  />
-                );
-              })
+              visibleRecipes.map((recipe, index) => (
+                <DiscoveryCard
+                  key={recipe.id}
+                  {...recipe}
+                  isFront={index === 0}
+                  stackIndex={index}
+                  onSwipeRight={() => handleSwipeRight(recipe.id)}
+                  onSwipeLeft={() => handleSwipeLeft(recipe.id)}
+                />
+              ))
             ) : (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                data-testid="discovery-empty-state"
-                className="flex w-full min-w-0 flex-col items-center justify-center rounded-[2.5rem] bg-white border-2 border-dashed border-chrome-line px-4 sm:px-6 py-8 text-center shadow-card"
-              >
-                <div className="mb-4 rounded-full bg-ochre-100 p-4 text-sunlight-ink">
-                  <RefreshCcw size={32} aria-hidden="true" />
-                </div>
-                <h3 className="max-w-full break-words text-xl font-bold font-heading text-ink-body mb-2">
-                  {t('discovery.wrapUpTitle', "That's a wrap!")}
-                </h3>
-                <p className="max-w-full break-words px-2 text-sm font-medium text-ink-muted leading-relaxed mb-8">
-                  {matchCount > 0
-                    ? tWithVars(
-                        'discovery.matchesFound',
-                        `You found ${matchCount} matches with your family! Ready to get cooking?`,
-                        { count: matchCount }
-                      )
-                    : t(
-                        'discovery.noMoreRecipes',
-                        "You've seen everything for now. Why not add some fresh ideas?"
-                      )}
-                </p>
-
-                <div className="flex flex-col w-full min-w-0 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => router.push(matchCount > 0 ? '/planner' : '/capture')}
-                    className="min-h-12 w-full min-w-0 break-words rounded-full bg-hearth-fill px-4 sm:px-6 py-3.5 font-semibold text-cream-100 shadow-sm active:scale-95 transition-all hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
-                  >
-                    {matchCount > 0
-                      ? t('discovery.goToPlanner', 'Go to Planner')
-                      : t('discovery.captureNew', 'Capture a New Recipe')}
-                  </button>
-
-                  {matchCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => router.push('/capture')}
-                      className="min-h-12 w-full min-w-0 break-words rounded-full bg-white px-4 sm:px-6 py-3.5 font-semibold text-hearth-ink border border-hearth-line hover:bg-terracotta-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
-                    >
-                      {t('discovery.captureNew', 'Capture a New Recipe')}
-                    </button>
-                  )}
-                  {(passThePhoneEnabled || isCurtainPending) &&
-                    !converged &&
-                    otherMembers.length > 0 &&
-                    currentMember && (
-                      <PassThePhone
-                        currentMember={currentMember}
-                        otherMembers={otherMembers}
-                        pendingTarget={pendingCurtainTarget}
-                        onSelectTarget={handleSelectHandoffTarget}
-                        onCancelTarget={handleCancelHandoffTarget}
-                        onConfirmHandoff={handleConfirmHandoff}
-                      />
-                    )}
-                  {ownsRound && (
-                    <button
-                      type="button"
-                      data-testid="discovery-nudge-family"
-                      onClick={() => setShowNudgeDialog(true)}
-                      className="min-h-12 w-full min-w-0 break-words rounded-full bg-white px-4 sm:px-6 py-3.5 font-semibold text-garden-ink border border-garden-line hover:bg-sage-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
-                    >
-                      {t('planner.nudgeFamily', 'Nudge family')}
-                    </button>
-                  )}
-                </div>
-              </motion.div>
+              <DiscoveryEmptyState
+                matchCount={matchCount}
+                showPassThePhone={showPassThePhone}
+                currentMember={currentMember}
+                otherMembers={otherMembers}
+                pendingCurtainTarget={pendingCurtainTarget}
+                onSelectHandoffTarget={handleSelectHandoffTarget}
+                onCancelHandoffTarget={handleCancelHandoffTarget}
+                onConfirmHandoff={handleConfirmHandoff}
+                ownsRound={ownsRound}
+                onNudgeFamily={() => setShowNudgeDialog(true)}
+              />
             )}
           </AnimatePresence>
         </div>
@@ -755,7 +193,6 @@ export default function DiscoveryPage() {
           />
         )}
 
-      {/* Control Buttons (Thumb Zone) */}
       {!showingKidWrapUp && !showingCheckIn && (
         <div className="mt-10 flex w-full max-w-sm shrink-0 items-center justify-between px-8 pb-4">
           <button

@@ -38,6 +38,8 @@ public static class RecipeMapper
                 : RenderStructuredInstructions(content),
             IsVegetarian = r.IsVegetarian ?? false,
             IsDiscoverable = r.IsDiscoverable,
+            InCooldown = r.CookedSuppressed,
+            LastCookedDate = r.LastCookedDate,
             CreatedAt = r.CreatedAt,
             DeletedAt = r.DeletedAt,
             SourceType = sourceType,

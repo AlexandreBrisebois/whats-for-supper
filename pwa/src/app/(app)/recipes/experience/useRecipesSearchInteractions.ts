@@ -12,12 +12,9 @@ import { hasSearchIntent } from './recipesSearchHelpers';
 interface UseRecipesSearchInteractionsParams {
   query: string;
   setQuery: React.Dispatch<React.SetStateAction<string>>;
-  similarToRecipeId: string | null;
-  setSimilarToRecipeId: React.Dispatch<React.SetStateAction<string | null>>;
   activeFilters: RecipeSearchFiltersDto;
   activePreferences: RecipeSearchPreferencesDto;
   isDiscoverableOnly: boolean;
-  setIsDiscoverableOnly: React.Dispatch<React.SetStateAction<boolean>>;
   gotoOnly: boolean;
   setGotoOnly: React.Dispatch<React.SetStateAction<boolean>>;
   searchActive: boolean;
@@ -34,8 +31,7 @@ interface UseRecipesSearchInteractionsParams {
     nextQuery: string,
     nextFilters?: RecipeSearchFiltersDto,
     nextPreferences?: RecipeSearchPreferencesDto,
-    nextScope?: { discoverableOnly: boolean; gotoOnly: boolean },
-    nextSimilarTo?: string | null
+    nextScope?: { discoverableOnly: boolean; gotoOnly: boolean }
   ) => Promise<void>;
   deactivateInlineSearch: (resetContinuationFlags: boolean) => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -47,12 +43,9 @@ interface UseRecipesSearchInteractionsParams {
 export function useRecipesSearchInteractions({
   query,
   setQuery,
-  similarToRecipeId,
-  setSimilarToRecipeId,
   activeFilters,
   activePreferences,
   isDiscoverableOnly,
-  setIsDiscoverableOnly,
   gotoOnly,
   setGotoOnly,
   searchActive,
@@ -100,29 +93,22 @@ export function useRecipesSearchInteractions({
     (value: string) => {
       setQuery(value);
       clearSearchDebounce();
-      if (value.trim()) setSimilarToRecipeId(null);
-      const nextSimilar = value.trim() ? null : similarToRecipeId;
-      if (hasSearchIntent(value, activeFilters, activePreferences, nextSimilar)) {
+      if (hasSearchIntent(value, activeFilters, activePreferences)) {
         scheduleDebouncedSearch(
           () =>
-            void runSearch(
-              value,
-              activeFilters,
-              activePreferences,
-              { discoverableOnly: isDiscoverableOnly, gotoOnly },
-              nextSimilar
-            ),
+            void runSearch(value, activeFilters, activePreferences, {
+              discoverableOnly: isDiscoverableOnly,
+              gotoOnly,
+            }),
           500
         );
-      } else if (searchActive && !similarToRecipeId) {
+      } else if (searchActive) {
         deactivateInlineSearch(true);
       }
     },
     [
       setQuery,
       clearSearchDebounce,
-      setSimilarToRecipeId,
-      similarToRecipeId,
       activeFilters,
       activePreferences,
       scheduleDebouncedSearch,
@@ -144,14 +130,11 @@ export function useRecipesSearchInteractions({
       }
       if (event.key !== 'Enter') return;
       clearSearchDebounce();
-      if (hasSearchIntent(query, activeFilters, activePreferences, similarToRecipeId))
-        void runSearch(
-          query,
-          activeFilters,
-          activePreferences,
-          { discoverableOnly: isDiscoverableOnly, gotoOnly },
-          query.trim() ? null : similarToRecipeId
-        );
+      if (hasSearchIntent(query, activeFilters, activePreferences))
+        void runSearch(query, activeFilters, activePreferences, {
+          discoverableOnly: isDiscoverableOnly,
+          gotoOnly,
+        });
       event.currentTarget.blur();
     },
     [
@@ -161,7 +144,6 @@ export function useRecipesSearchInteractions({
       query,
       activeFilters,
       activePreferences,
-      similarToRecipeId,
       runSearch,
       isDiscoverableOnly,
       gotoOnly,
@@ -181,75 +163,6 @@ export function useRecipesSearchInteractions({
     setIsFiltersOpen(false);
     filtersTriggerRef.current?.focus({ preventScroll: true });
   }, [setIsFiltersOpen, filtersTriggerRef]);
-
-  const handleRemoveSimilarChip = useCallback(() => {
-    setSimilarToRecipeId(null);
-    clearSearchDebounce();
-    if (hasSearchIntent(query, activeFilters, activePreferences))
-      void runSearch(
-        query,
-        activeFilters,
-        activePreferences,
-        { discoverableOnly: isDiscoverableOnly, gotoOnly },
-        null
-      );
-    else deactivateInlineSearch(false);
-  }, [
-    setSimilarToRecipeId,
-    clearSearchDebounce,
-    query,
-    activeFilters,
-    activePreferences,
-    runSearch,
-    isDiscoverableOnly,
-    gotoOnly,
-    deactivateInlineSearch,
-  ]);
-
-  const handleFindSimilar = useCallback(
-    (recipeId: string) => {
-      setQuery('');
-      setSimilarToRecipeId(recipeId);
-      setSearchControlsExpanded(true);
-      clearSearchDebounce();
-      void runSearch(
-        '',
-        activeFilters,
-        activePreferences,
-        { discoverableOnly: isDiscoverableOnly, gotoOnly },
-        recipeId
-      );
-    },
-    [
-      setQuery,
-      setSimilarToRecipeId,
-      setSearchControlsExpanded,
-      clearSearchDebounce,
-      runSearch,
-      activeFilters,
-      activePreferences,
-      isDiscoverableOnly,
-      gotoOnly,
-    ]
-  );
-
-  const handleGlobalToggleDiscoverable = useCallback(() => {
-    setStackRenderVersion((version) => version + 1);
-    const next = !isDiscoverableOnly;
-    setIsDiscoverableOnly(next);
-    if (searchActive)
-      void runSearch(query, activeFilters, activePreferences, { discoverableOnly: next, gotoOnly });
-  }, [
-    setStackRenderVersion,
-    isDiscoverableOnly,
-    setIsDiscoverableOnly,
-    searchActive,
-    runSearch,
-    query,
-    activeFilters,
-    activePreferences,
-    gotoOnly,
-  ]);
 
   const handleToggleGotoOnly = useCallback(() => {
     setStackRenderVersion((version) => version + 1);
@@ -296,9 +209,6 @@ export function useRecipesSearchInteractions({
     handleSearchInputKeyDown,
     handleOpenFilters,
     handleCloseFilters,
-    handleRemoveSimilarChip,
-    handleFindSimilar,
-    handleGlobalToggleDiscoverable,
     handleToggleGotoOnly,
     handleRecipeDeleted,
   };

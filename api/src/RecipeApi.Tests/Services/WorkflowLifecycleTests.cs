@@ -113,7 +113,8 @@ public sealed class WorkflowLifecycleTests
 
     internal static async Task CheckPrune(Func<Task<TestWebApplicationFactory>>? create = null)
     {
-        await using var factory = await (create?.Invoke() ?? TestWebApplicationFactory.CreateAsync());
+        create ??= static () => TestWebApplicationFactory.CreateAsync();
+        await using var factory = await create();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var now = scope.ServiceProvider.GetRequiredService<IClock>().UtcNow;
@@ -148,7 +149,8 @@ public sealed class WorkflowLifecycleTests
 
     internal static async Task CheckMaintenance(Func<Task<TestWebApplicationFactory>>? create = null)
     {
-        await using var factory = await (create?.Invoke() ?? TestWebApplicationFactory.CreateAsync());
+        create ??= static () => TestWebApplicationFactory.CreateAsync();
+        await using var factory = await create();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var id = Guid.NewGuid();

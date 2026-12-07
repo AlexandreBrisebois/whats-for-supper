@@ -54,6 +54,7 @@ interface FamilyState {
     id: string,
     preferences: {
       browseViewMode?: 'stack' | 'list';
+      browseSortMode?: 'alphabetical' | 'smart';
       preferredLanguage?: 'en' | 'fr';
       cookingViewMode?: 'step-by-step' | 'all-steps';
       contrastMode?: 'standard' | 'high';

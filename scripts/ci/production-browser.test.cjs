@@ -15,6 +15,9 @@ function fixture(t) {
   for (const name of ['scripts/ci', 'pwa/e2e', 'bin']) fs.mkdirSync(path.join(dir, name), { recursive: true });
   fs.cpSync(__dirname, path.join(dir, 'scripts/ci'), { recursive: true });
   fs.copyFileSync(path.join(root, 'Taskfile.yml'), path.join(dir, 'Taskfile.yml'));
+  if (fs.existsSync(path.join(root, 'tasks'))) {
+    fs.cpSync(path.join(root, 'tasks'), path.join(dir, 'tasks'), { recursive: true });
+  }
   fs.copyFileSync(path.join(root, 'pwa/package.json'), path.join(dir, 'pwa/package.json'));
   fs.writeFileSync(path.join(dir, '.nvmrc'), process.versions.node);
   const { suites } = require('./e2e-suites.cjs');

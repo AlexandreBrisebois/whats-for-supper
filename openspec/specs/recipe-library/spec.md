@@ -89,17 +89,27 @@ Successful authorized GET `/api/recipes` with `order=explore` SHALL order eligib
 
 ### Requirement: Request list pages for the selected library filter
 
-In the Explore collection, in list presentation the library SHALL request GET `/api/recipes` with `order=explore`, limit 12 and the current All/Discovery filter. All SHALL send `discoverableOnly=false` and Discovery SHALL send true. After successful summary retrieval, entry into list presentation or changing All/Discovery SHALL request page 1.
+In the Explore/Recipes collection, in list presentation the library SHALL request `GET /api/recipes` with `order=explore` when the member's resolved `browseSortMode` is `'smart'` and `order=alphabetical` otherwise (default), limit `12`, and the current All/Discovery filter (`discoverableOnly=false` or `true`). After successful summary retrieval, entry into list presentation, changing All/Discovery, or changing sort mode SHALL request page 1.
 
 #### Scenario: Load the All list
 
 - **WHEN** list presentation loads with the initial All filter and its preceding summary request succeeds
-- **THEN** it requests page 1 with explore ordering, limit 12 and `discoverableOnly=false`
+- **THEN** it requests page 1 with the active sort ordering (`alphabetical` by default), limit 12 and `discoverableOnly=false`
 
 #### Scenario: Change to Discovery
 
 - **WHEN** a person changes All to Discovery in list presentation and the preceding summary request succeeds
-- **THEN** it requests page 1 with explore ordering, limit 12 and `discoverableOnly=true`
+- **THEN** it requests page 1 with the active sort ordering (`alphabetical` by default), limit 12 and `discoverableOnly=true`
+
+#### Scenario: Load list with default Alphabetical sort
+
+- **WHEN** `/recipes` loads in list presentation for a member whose `browseSortMode` is `'alphabetical'` (or unset)
+- **THEN** it requests page 1 with `order=alphabetical`, limit `12`, and `discoverableOnly=false`
+
+#### Scenario: Load list with saved Smart Sort
+
+- **WHEN** `/recipes` loads for a member whose saved `browseSortMode` is `'smart'`
+- **THEN** it requests page 1 with `order=explore` and renders the `Sort` toggle active (`aria-pressed="true"`)
 
 ### Requirement: Display successfully returned library items
 
@@ -1087,7 +1097,7 @@ Both collections and presentations SHALL retain existing detail, editing, member
 
 ### Requirement: Redirect legacy Browse entry with supplied context
 
-`/browse-all-stack` SHALL redirect to `/recipes` while preserving supported `gotoOnly`, `discoverableOnly`, `focus=search`, `similarTo`, `open`, `addToDay`, `weekOffset` and `referenceWeekStartDate` context. Retired `manageGoto` SHALL NOT reopen management. Scope-only entry SHALL use Explore; Search, Similar, detail and planner entry SHALL follow their existing contextual meanings.
+`/browse-all-stack` SHALL redirect to `/recipes` while preserving supported `gotoOnly`, `discoverableOnly`, `focus=search`, `open`, `addToDay`, `weekOffset` and `referenceWeekStartDate` context. Retired `manageGoto` SHALL NOT reopen management, and retired `similarTo` SHALL NOT activate a Similar search mode. Scope-only entry SHALL use Explore; Search, detail and planner entry SHALL follow their existing contextual meanings.
 
 #### Scenario: Legacy scope entry
 
@@ -1096,8 +1106,13 @@ Both collections and presentations SHALL retain existing detail, editing, member
 
 #### Scenario: Legacy contextual entry
 
-- **WHEN** a supported legacy link supplies focused Search, Similar, detail identity or planner context alongside scope
+- **WHEN** a supported legacy link supplies focused Search, detail identity or planner context alongside scope
 - **THEN** the redirect retains those supported values and Recipes honors them without assigning a meal on entry
+
+#### Scenario: Retired similarTo parameter
+
+- **WHEN** `/browse-all-stack?similarTo=<id>` opens
+- **THEN** `/recipes` opens without activating any Similar search mode or displaying a `Similar ×` chip
 
 ### Requirement: Fill the Recipes canvas while bounding its content
 
@@ -1725,26 +1740,6 @@ The next best enabled action SHALL use the established terracotta primary treatm
 - **WHEN** target resolution fails or an assignment needs reconciliation
 - **THEN** the applicable safe Retry/Review action owns primary emphasis; disabled or unrelated actions cannot bypass the unresolved operation
 
-### Requirement: Expose Find Similar without opening a menu
-
-Loaded readable detail SHALL show one quiet labeled Find Similar action in its overview before Ingredients, outside both docks. It SHALL reuse the existing Similar function, current recipe identity and applicable navigation/draft guards, without a menu duplicate, ranking change or saved recipe/plan mutation. Rating → Notes → Ask the Family SHALL retain their ending order. Loading/edit/unavailable states SHALL retain existing eligibility.
-
-#### Scenario: Discover and activate Similar from both entry points
-
-- **WHEN** a loaded recipe is read from Planner or Recipes and Find Similar is activated
-- **THEN** the existing Similar flow opens for that recipe without first opening the three-dot menu or writing recipe/plan state
-- **AND** only one actionable Similar entry exists in detail, with its existing Search icon/localized label
-
-#### Scenario: Keep notes and owned recovery safe
-
-- **WHEN** notes contain a pending/failed draft or a planning operation owns unresolved state
-- **THEN** Similar follows existing draft-retention/departure safeguards and cannot silently discard or bypass that state
-
-#### Scenario: Bilingual and constrained layouts
-
-- **WHEN** detail uses French, a 320 CSS px viewport, tablet or 200% text
-- **THEN** the visible Similar label wraps legibly with a 48 CSS px target and keyboard focus, without adding a bottom action row or displacing required reading controls
-
 ### Requirement: Reveal portions explanation after a deliberate reading change
 
 Ordinary detail SHALL retain one effective Ingredients count and eligible 2/4/6 controls without repeated date/basis/scaling exposition. Changed preview SHALL retain its original-count label and use Preview portions/selected state for temporary meaning, without the preview-only sentence or inline original/planned links. Reset SHALL collapse that context. Preparation facts, scoped loading/errors, retry and saved-basis editor consequences SHALL remain explicit.
@@ -1807,3 +1802,39 @@ Recipe actions SHALL offer Reset view while a temporary preview or original insp
 - **WHEN** the changed-preview area and Recipe actions are used in English/French at 320 CSS px or 200% text
 - **THEN** removed inline links/sentence are absent, the existing original serving-count label remains, and original inspection/Reset view have localized names, visible focus and 48 CSS px targets
 - **AND** menu closure/activation restores focus to a connected meaningful control or the Ingredients heading
+
+### Requirement: Support alphabetical ordering on library listings
+
+Successful authorized `GET /api/recipes` with `order=alphabetical` SHALL order eligible records case-insensitively by recipe name ascending, with a stable recipe identity tie-breaker, and SHALL return the requested offset page in `recipes` with `updatedAt` and `pagination` (`page`, `limit`, and eligible filtered `total`) without requiring a `historyGeneration` token. An unrecognized non-empty `order` value other than `alphabetical` or `explore` SHALL be rejected with `400 Bad Request`.
+
+#### Scenario: Alphabetical ordering
+
+- **WHEN** an authorized `GET /api/recipes` request succeeds with `order=alphabetical` across eligible ready non-deleted recipes
+- **THEN** returned `recipes` are ordered by case-insensitive recipe name ascending with stable ID tie-breaking
+- **AND** pagination across pages preserves deterministic alphabetical order without `historyGeneration`
+
+#### Scenario: Invalid order parameter rejected
+
+- **WHEN** an authorized `GET /api/recipes` request supplies an unsupported `order` value
+- **THEN** the API responds with `400 Bad Request` indicating allowed values (`alphabetical`, `explore`)
+
+### Requirement: Provide + Add capture trigger and Sort toggle in Recipes header
+
+The `/recipes` top header SHALL replace the `GOTO` toggle with a `+ Add` control (`recipes-add-capture`) styled as the single Hearth primary creation action (`>= 48 × 48 CSS px`) that navigates to `/capture?returnTo=/recipes`, and SHALL place a `Sort` toggle (`recipes-sort-toggle`, `>= 48 × 48 CSS px`, `aria-pressed`) directly left of `Filters`. `GOTO` SHALL remain in `RecipeFiltersSheet` (`mobile-filter-goto`), reflected in the `Filters` badge.
+
+#### Scenario: Default Alphabetical sort and Smart Sort toggle
+
+- **WHEN** `/recipes` opens with no Smart Sort preference (`browseSortMode` is `'alphabetical'` or unset)
+- **THEN** the `Sort` toggle renders in its inactive A–Z state (`aria-pressed="false"`, `ArrowDownAZ` icon) and the whole recipes list is requested in alphabetical order (`order=alphabetical`)
+- **WHEN** the user activates the `Sort` toggle
+- **THEN** `aria-pressed` becomes `"true"` with the `Sparkles` icon and Garden tonal styling, the whole recipes list re-fetches with `order=explore`, and the selected member's `browseSortMode` preference is saved as `'smart'`
+
+#### Scenario: + Add opens Capture with Recipes return target
+
+- **WHEN** the user activates `+ Add` in the `/recipes` header
+- **THEN** the application navigates to `/capture?returnTo=/recipes`
+
+#### Scenario: 320px narrow French reflow and High Contrast AAA
+
+- **WHEN** `/recipes` is rendered at `320px` width in French or under `data-contrast="high"`
+- **THEN** the header wraps cleanly into two grouped clusters (Row 1: `Search`, `Sort`, `Filters`; Row 2: `+ Add`, `Stack/List`, `Recycle Bin`) with zero horizontal overflow, `>= 48 × 48 CSS px` targets, and WCAG 2.2 AA/AAA contrast

@@ -1,0 +1,45 @@
+# Tasks
+
+## 1. Member `browseSortMode` Preference, Demo/Recovery Parity & OpenAPI Contract
+
+**Outcome and scenarios:** `FamilyMember` persists `browseSortMode` (`'alphabetical'` default | `'smart'`) across `PUT /api/family/{id}/preferences`, `GET /api/family`, `GET /api/bootstrap`, and demo/recovery snapshots (`member-preferences`: Default browseSortMode, Persist Smart Sort, Partial update preserves browseSortMode, Reject invalid browseSortMode; `demo-household`: Demo restore preserves member browse_sort_mode, Legacy snapshot restores safely).
+**Owners and boundaries:** `specs/openapi/paths/family.yaml`, `specs/openapi/schemas/bootstrap.yaml`, `specs/openapi.yaml`, `api/src/RecipeApi/Models/FamilyMember.cs`, `api/src/RecipeApi/Data/RecipeDbContext.cs`, EF Core migration, `api/src/RecipeApi/Dto/FamilyMemberDto.cs`, `UpdateFamilyMemberPreferencesDto.cs`, `api/src/RecipeApi/Controllers/FamilyController.cs`, `api/src/RecipeApi/Services/FamilyService.cs`, `BootstrapService.cs`, `ManagementMemberRecoveryService.cs`, `RecoverySnapshotService.Demo.cs`, `RecoverySnapshotService.Restore.cs`, `pwa/src/lib/api/generated/`.
+**Dependencies and prerequisites:** PostgreSQL / EF Core test environment for API tests; OpenAPI bundle + Kiota generator (`task api:bundle` / `task pwa:generate-client` or repo client generation task).
+**Acceptance boundary:** Real EF Core / PostgreSQL persistence, real `FamilyService` & `RecoverySnapshotService` tests; no mocked DB in API tests.
+
+- [x] 1.1 Write failing API tests in `api/src/RecipeApi.Tests/` covering `browseSortMode` default (`'alphabetical'`), `PUT /api/family/{id}/preferences` persisting `'smart'` and rejecting invalid values (`400`), partial update preserving `browseSortMode`, `BootstrapService` exposure, and `ManagementMemberRecoveryService` / demo snapshot `browse_sort_mode` preservation; run `dotnet test api/src/RecipeApi.Tests --filter "BrowseSortMode|FamilyPreferences|Recovery"` and observe expected failure.
+- [x] 1.2 Update OpenAPI (`specs/openapi/paths/family.yaml`, `specs/openapi/schemas/bootstrap.yaml`, `specs/openapi.yaml`), regenerate the Kiota client (`pwa/src/lib/api/generated/`), add `BrowseSortMode` + EF migration on `FamilyMember` (`"alphabetical"` default), wire `FamilyService`, `FamilyController`, `BootstrapService`, and `ManagementMemberRecoveryService` (and verify `RecoverySnapshotService.Demo.cs` / `.Restore.cs` preserve `browse_sort_mode` and declared `family_settings` keys); rerun `dotnet test api/src/RecipeApi.Tests --filter "BrowseSortMode|FamilyPreferences|Recovery"` and verify green.
+
+## 2. `GET /api/recipes?order=alphabetical` Endpoint & Contract
+
+**Outcome and scenarios:** `GET /api/recipes?order=alphabetical` returns eligible recipes sorted case-insensitively by name ascending with stable ID tie-breaker and rejects unknown `order` values with `400 Bad Request` (`recipe-library`: Alphabetical ordering, Invalid order parameter rejected).
+**Owners and boundaries:** `specs/openapi/paths/recipes.yaml`, `specs/openapi.yaml`, `pwa/src/lib/api/generated/`, `api/src/RecipeApi/Controllers/RecipeController.cs`, `api/src/RecipeApi/Services/Recipes/RecipeQueryService.cs`.
+**Dependencies and prerequisites:** Task 1 client/OpenAPI baseline.
+**Acceptance boundary:** Real `RecipeQueryService` + `RecipeController` tests against PostgreSQL/EF; update `pwa/e2e/mock-api/routes/recipes.ts` to support `order=alphabetical` alongside `order=explore`.
+
+- [x] 2.1 Write failing API tests in `api/src/RecipeApi.Tests/` for `GET /api/recipes?order=alphabetical` (case-insensitive alphabetical ordering across pages, stable ID tie-break, no `historyGeneration` requirement) and invalid `order` returning `400`; run `dotnet test api/src/RecipeApi.Tests --filter "RecipeQuery|RecipeController"` and observe expected failure.
+- [x] 2.2 Update `specs/openapi/paths/recipes.yaml` & `specs/openapi.yaml` (`order` enum/description adding `alphabetical`), regenerate `pwa/src/lib/api/generated/`, implement `order=alphabetical` in `RecipeController.cs` and `RecipeQueryService.cs`, and update `pwa/e2e/mock-api/routes/recipes.ts`; rerun `dotnet test api/src/RecipeApi.Tests --filter "RecipeQuery|RecipeController"` and verify green.
+
+## 3. Recipes Header (`+ Add` + `Sort` Left of `Filters`, `GOTO` in Flyout) & Profile Store Wiring
+
+**Outcome and scenarios:** `/recipes` replaces header `GOTO` (`browse-filter-goto`) with `+ Add` (`recipes-add-capture` → `/capture?returnTo=/recipes`), inserts `Sort` (`recipes-sort-toggle`, `ArrowDownAZ` / `Sparkles`, `aria-pressed`) left of `Filters` (`mobile-filters-button`) persisting `browseSortMode` to `FamilyMember`, defaults the whole list to `order=alphabetical`, toggles to `order=explore`, keeps `GOTO` in `RecipeFiltersSheet`, and wraps cleanly at `320px` in EN/FR with AA/AAA contrast (`recipe-library`: Provide + Add capture trigger and Sort toggle, Default Alphabetical sort and Smart Sort toggle, + Add opens Capture, 320px narrow French reflow and High Contrast AAA, Request list pages for the selected library filter).
+**Owners and boundaries:** `pwa/src/store/familyStore.ts`, `pwa/src/app/(app)/recipes/RecipesExperience.tsx`, `pwa/src/app/(app)/recipes/experience/RecipesToolbarAndSearch.tsx`, `useRecipesBrowseCollection.ts`, `useRecipesBrowsePagination.ts`, `useRecipesSearchController.ts`, `pwa/src/locales/en/recipes.json`, `pwa/src/locales/fr/recipes.json`, `pwa/e2e/mock-api/routes/family.ts`.
+**Dependencies and prerequisites:** Tasks 1 and 2 (generated client & mock routes).
+**Acceptance boundary:** Vitest component/hook tests (`pwa/src/app/(app)/recipes/page.*.test.tsx`) + `visual-contract.test.ts` + `tokens.test.ts` + `pwa/e2e/mock-api/` parity (`browseSortMode` in `family.ts`).
+
+- [x] 3.1 Update/add Vitest tests in `pwa/src/app/(app)/recipes/page.test.tsx` and `pwa/src/app/(app)/recipes/page.search-visibility.test.tsx` asserting: `+ Add` replaces header `GOTO` and navigates to `/capture?returnTo=/recipes`, `GOTO` remains in `RecipeFiltersSheet`, `Sort` sits left of `Filters` defaulting to `order=alphabetical` (`aria-pressed="false"`), toggling `Sort` re-fetches `order=explore` (`aria-pressed="true"`) and persists `browseSortMode: 'smart'` via `updateMemberPreferences`; run `npm --prefix pwa run test -- src/app/(app)/recipes/` and observe expected failure.
+- [x] 3.2 Implement `browseSortMode` in `pwa/src/store/familyStore.ts` and `pwa/e2e/mock-api/routes/family.ts`, wire `useBrowseSortModeState` + `useRecipesBrowsePagination` (`order=alphabetical` vs `explore`), update `RecipesToolbarAndSearch.tsx` (`+ Add`, `Sort` left of `Filters`, grouped 2-row `flex-wrap` at `320px`, Era 3 tokens) and `en/recipes.json` + `fr/recipes.json`, and rerun `npm --prefix pwa run test -- src/app/(app)/recipes/ src/test/visual-contract.test.ts src/test/tokens.test.ts` to verify green.
+
+## 4. Capture Safe `returnTo` Loop & E2E / Visual A11y Verification
+
+**Outcome and scenarios:** Opening `/capture?returnTo=/recipes` returns to `/recipes` on capture save (photo, URL, describe, bundle) and Cancel (`×`), while absent or unsafe `returnTo` falls back to `/home` (`recipe-capture`: Capture from Recipes returns to Recipes on save, Cancel capture from Recipes returns to Recipes, Unsafe or absent returnTo falls back to Home).
+**Owners and boundaries:** `pwa/src/app/(app)/capture/page.tsx`, `pwa/src/components/capture/CaptureWithPdf.tsx`, `pwa/src/components/capture/minimal/useMinimalCaptureController.ts`, `pwa/src/components/capture/MinimalCapture*.test.tsx`, `pwa/e2e/unified-recipes.spec.ts`.
+**Dependencies and prerequisites:** Task 3.
+**Acceptance boundary:** Vitest Capture tests + Playwright `unified-recipes.spec.ts` exercising `+ Add` → Capture → return to `/recipes`, `Sort` toggle persistence across reload/member switch, `GOTO` in `RecipeFiltersSheet`, and `assertCookbookVisualA11y` at `320px` (FR) and `390px` (Standard AA & High Contrast AAA).
+
+- [x] 4.1 Add Vitest tests in `pwa/src/components/capture/MinimalCapture.test.tsx` for validated `returnTo=/recipes` on save and cancel vs `/home` fallback on absent or external `returnTo`; run `npm --prefix pwa run test -- src/components/capture/MinimalCapture.test.tsx` and observe expected failure.
+- [x] 4.2 Implement `resolveSafeReturnTo` and wire `returnTo` through `pwa/src/app/(app)/capture/page.tsx`, `CaptureWithPdf.tsx`, and `useMinimalCaptureController.ts`; add Playwright coverage in `pwa/e2e/unified-recipes.spec.ts` (including `assertCookbookVisualA11y` for `contrastLevel: 'aa'`, `'aaa'`, and `320px` FR reflow); run `npm --prefix pwa run test -- src/components/capture/MinimalCapture.test.tsx` and `npx --prefix pwa playwright test e2e/unified-recipes.spec.ts` and verify green.
+
+## 5. Final Integration and Verification
+
+- [ ] 5.1 Reconcile all scenario acceptance and evidence against `docs/design/visual-language/designs/recipes-ux-suite.svg`, review `git status --short` and the complete task-owned diff, run `openspec validate recipes-header-add-and-sort` and `task verify` (with the complete reviewed changed-path set), and record actual statuses and `record_path`.

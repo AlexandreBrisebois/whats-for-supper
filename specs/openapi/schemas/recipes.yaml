@@ -278,6 +278,8 @@
         voteCount: { type: [integer, 'null'], description: 'Aggregate Like count; populated by Discovery responses.' }
         isVegetarian: { type: boolean }
         isDiscoverable: { type: boolean }
+        inCooldown: { type: boolean }
+        lastCookedDate: { type: [string, 'null'], format: date-time }
         notes: { type: [string, 'null'] }
         sourceUrl: { type: [string, 'null'] }
         sourceType: { type: string, enum: [url, photos, synthesized] }
@@ -455,15 +457,6 @@
         limit: { type: integer }
         total: { type: integer }
 
-    RecommendationsResponse:
-      type: object
-      required: [topPick, results]
-      properties:
-        topPick: { $ref: '#/components/schemas/TopPickDto' }
-        results:
-          type: array
-          items: { $ref: '#/components/schemas/RecommendationResultDto' }
-
     RecipeSearchFiltersDto:
       type: object
       properties:
@@ -526,10 +519,13 @@
       type: object
       properties:
         query: { type: [string, 'null'], description: Original caller query. Omit or leave empty for browse only when preferences.concepts has no usable value; concept-only requests are ranked searches. }
-        similarToRecipeId: { type: [string, 'null'], format: uuid }
         weekOffset: { type: [integer, 'null'] }
         dayIndex: { type: [integer, 'null'] }
-        limit: { type: integer, minimum: 1, maximum: 50, default: 12, description: Number of alternatives only; topPick is not counted. }
+        limit: { type: integer, minimum: 1, maximum: 50, default: 12, description: Maximum number of results returned. }
+        order:
+          type: [string, 'null']
+          enum: [alphabetical, explore, null]
+          description: Optional sort order for search and filtered results. "alphabetical" orders matched recipes case-insensitively by name ascending with a stable identity tie-breaker; "explore" uses smart browse ranking for browse/filter-only results and relevance ranking for text/concept queries.
         filters: { $ref: '#/components/schemas/RecipeSearchFiltersDto' }
         preferences: { $ref: '#/components/schemas/RecipeSearchPreferencesDto' }
         continuationToken: { type: [string, 'null'], description: Opaque continuation token. Expired tokens return 409 with restart guidance. }
@@ -574,37 +570,14 @@
       type: object
       required: [results, appliedFilters, searchMode, resultPath]
       properties:
-        topPick:
-          oneOf:
-            - { $ref: '#/components/schemas/RecipeSearchResultDto' }
-            - { type: 'null' }
         results:
           type: array
           items: { $ref: '#/components/schemas/RecipeSearchResultDto' }
         appliedFilters: { $ref: '#/components/schemas/RecipeSearchFiltersDto' }
         searchMode:
           type: string
-          enum: [discovery, explicit, similar]
+          enum: [discovery, explicit]
         resultPath:
           type: string
           enum: [lexical-only, hybrid, fallback-lexical, browse]
         nextCursor: { type: [string, 'null'] }
-
-    TopPickDto:
-      type: object
-      required: [id, name, description, imageUrl, totalTime]
-      properties:
-        id: { type: string, format: uuid }
-        name: { type: string }
-        description: { type: string }
-        imageUrl: { type: string, description: 'Relative path proxied through /backend', example: '/api/recipes/550e8400-e29b-41d4-a716-446655440000/hero' }
-        totalTime: { type: string }
-
-    RecommendationResultDto:
-      type: object
-      required: [id, name, totalTime, image]
-      properties:
-        id: { type: string, format: uuid }
-        name: { type: string }
-        totalTime: { type: string }
-        image: { type: string, description: 'Relative path proxied through /backend', example: '/api/recipes/550e8400-e29b-41d4-a716-446655440001/hero' }

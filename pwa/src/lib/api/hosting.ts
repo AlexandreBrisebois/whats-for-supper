@@ -6,13 +6,9 @@ import type {
   HostingOverviewDto,
   HostingParticipantDto,
   HostingParticipantLinkDto,
-  HostingParticipantVotesDto,
-  HostingPastGuestItemDto,
   HostingPastGuestsDto,
   HostingPastOccasionDto,
   HostingSetupDefaultsDto,
-  HostingShortlistItemDto,
-  HostingTallyItemDto,
   MoveHostingDateDto,
   MoveHostingDateDto_cookedDisposition,
   MoveHostingDisplacedDto_action,
@@ -28,13 +24,9 @@ export type {
   HostingOverviewDto,
   HostingParticipantDto,
   HostingParticipantLinkDto,
-  HostingParticipantVotesDto,
-  HostingPastGuestItemDto,
   HostingPastGuestsDto,
   HostingPastOccasionDto,
   HostingSetupDefaultsDto,
-  HostingShortlistItemDto,
-  HostingTallyItemDto,
 };
 
 export interface HostingUpdatedPayload {
@@ -410,8 +402,6 @@ export function getHostingConflictDetails(error: unknown): {
   return { statusCode, code, currentStatus, occasionId, occasionTitle };
 }
 
-export type HostingDateConflictCode = 'TARGET_DATE_OCCUPIED' | 'TARGET_DATE_HAS_OCCASION';
-
 export class HostingDateConflictError extends Error {
   override name = 'HostingDateConflictError';
   readonly responseStatusCode: number;
@@ -439,15 +429,6 @@ export class HostingDateConflictError extends Error {
     this.occasionId = details?.occasionId ?? null;
     this.occasionTitle = details?.occasionTitle ?? null;
   }
-}
-
-export function isHostingDateConflict(
-  error: unknown,
-  expectedCode?: HostingDateConflictCode
-): error is HostingDateConflictError {
-  const details = getHostingConflictDetails(error);
-  if (details.statusCode !== 409) return false;
-  return expectedCode ? details.code === expectedCode : true;
 }
 
 export async function getHouseholdParticipantVotes(

@@ -5,6 +5,7 @@ import type {
 import { getLocale } from '@/locales';
 
 export type BrowseViewMode = 'stack' | 'list';
+export type BrowseSortMode = 'alphabetical' | 'smart';
 
 export const STACK_PAGE_SIZE = 20;
 export const LIST_PAGE_SIZE = 12;
@@ -12,7 +13,6 @@ export const LIST_PAGE_SIZE = 12;
 export interface RecipesEntryContext {
   gotoOnly: boolean;
   discoverableOnly: boolean;
-  similarTo: string | null;
   focus: boolean;
   addToDay: string | null;
   weekOffset: string | null;
@@ -28,7 +28,6 @@ export function buildRecipesEntryContext(
   return {
     gotoOnly: searchParams.get('gotoOnly') === 'true',
     discoverableOnly: searchParams.get('discoverableOnly') === 'true',
-    similarTo: searchParams.get('similarTo'),
     focus: searchParams.get('focus') === 'search',
     addToDay: searchParams.get('addToDay'),
     weekOffset: searchParams.get('weekOffset'),
@@ -68,11 +67,10 @@ export function buildHostingPlannerReturnUrl({
 export function hasSearchIntent(
   query: string,
   filters: RecipeSearchFiltersDto,
-  preferences: RecipeSearchPreferencesDto,
-  similarToRecipeId?: string | null
+  preferences: RecipeSearchPreferencesDto
 ) {
   return (
-    Boolean(query.trim() || similarToRecipeId) ||
+    Boolean(query.trim()) ||
     Object.entries(filters).some(
       ([key, value]) =>
         key !== 'gotoOnly' &&

@@ -77,6 +77,8 @@ public class BootstrapControllerTests
         Assert.Equal(JsonValueKind.Null, data.GetProperty("currentMemberId").ValueKind);
         Assert.Equal(JsonValueKind.Array, data.GetProperty("familyMembers").ValueKind);
         Assert.NotEmpty(data.GetProperty("familyMembers").EnumerateArray());
+        var firstMember = data.GetProperty("familyMembers").EnumerateArray().First();
+        Assert.Equal("alphabetical", firstMember.GetProperty("browseSortMode").GetString());
         Assert.Equal(JsonValueKind.Array, data.GetProperty("featureFlags").ValueKind);
         Assert.Empty(data.GetProperty("featureFlags").EnumerateArray());
         Assert.False(data.GetProperty("demoMode").GetBoolean());

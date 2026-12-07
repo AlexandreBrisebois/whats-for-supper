@@ -4,17 +4,17 @@ A registry of custom scripts and tools designed to optimize agent efficiency.
 
 ## Tool Registry
 
-| Tool              | Purpose                                                                   | Usage                                        |
-| :---------------- | :------------------------------------------------------------------------ | :------------------------------------------- |
-| `api_tools.py`    | Multi-purpose tool for API Discovery and Parity Reconciliation.           | `task agent:api` or `task agent:reconcile`   |
-| `slice.py`            | Vertical Slice Viewer for full-stack route context.                             | `task agent:slice -- /api/route`             |
-| `feature_map.py`      | Top-down user journey → OpenSpec capability → code/E2E navigation generator.    | `task agent:features`                        |
-| `drift.py`        | Live endpoint comparison and static DTO property/requiredness checks.     | `task agent:drift`                           |
-| `test_ops.py`         | Explainable, cache-aware impact runner with untracked-file coverage.           | `task agent:test:impact`                     |
-| `modularity_audit.py` | Read-only SRP, partial-class, and multi-agent contention hotspot ranker.       | `task agent:modularity`                      |
-| `boundary_guard.py`   | Ratcheted architectural boundary checker (controllers, ctors, PWA routes).     | `task agent:boundaries`                      |
-| `swarm_worktree.py`   | Ephemeral Git worktree + deterministic port (`WFS_PWA_PORT`) lifecycle tool.   | `task agent:worktree -- <action>`            |
-| `kiota_client.py`     | Runtime-safe Kiota generation and drift checking with a one-shot timeout.      | `task gen:client` or `task gen:client:check` |
+| Tool                  | Purpose                                                                      | Usage                                        |
+| :-------------------- | :--------------------------------------------------------------------------- | :------------------------------------------- |
+| `api_tools.py`        | Multi-purpose tool for API Discovery and Parity Reconciliation.              | `task agent:api` or `task agent:reconcile`   |
+| `slice.py`            | Vertical Slice Viewer for full-stack route context.                          | `task agent:slice -- /api/route`             |
+| `feature_map.py`      | Top-down user journey → OpenSpec capability → code/E2E navigation generator. | `task agent:features`                        |
+| `drift.py`            | Live endpoint comparison and static DTO property/requiredness checks.        | `task agent:drift`                           |
+| `test_ops.py`         | Explainable, cache-aware impact runner with untracked-file coverage.         | `task agent:test:impact`                     |
+| `modularity_audit.py` | Read-only SRP, partial-class, and multi-agent contention hotspot ranker.     | `task agent:modularity`                      |
+| `boundary_guard.py`   | Ratcheted architectural boundary checker (controllers, ctors, PWA routes).   | `task agent:boundaries`                      |
+| `swarm_worktree.py`   | Ephemeral Git worktree + deterministic port (`WFS_PWA_PORT`) lifecycle tool. | `task agent:worktree -- <action>`            |
+| `kiota_client.py`     | Runtime-safe Kiota generation and drift checking with a one-shot timeout.    | `task gen:client` or `task gen:client:check` |
 
 ---
 

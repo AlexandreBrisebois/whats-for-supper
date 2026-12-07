@@ -1,0 +1,119 @@
+version: '3'
+shell:
+  program: bash
+  args: [-c]
+
+set: [pipefail]
+shopt: [globstar]
+
+tasks:
+  # ============================================================================
+  # CODE & ASSET GENERATION
+  # ============================================================================
+
+  openapi:bundle:
+    desc: "📦 Bundle modular OpenAPI spec partials into specs/openapi.yaml"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/bundle_openapi.py bundle'
+
+  openapi:check:
+    desc: "🔍 Verify specs/openapi.yaml matches modular OpenAPI spec partials"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/bundle_openapi.py check'
+
+  gen:client:
+    desc: "🔄 Regenerate Kiota API client from specs/openapi.yaml"
+    summary: |
+      Regenerates the Kiota TypeScript API client using the tool's compatible
+      runtime, non-interactive clean output, and a one-shot timeout.
+    dir: pwa
+    cmds:
+      - task: openapi:bundle
+      - npm run api:generate
+
+  gen:client:sync:
+    desc: "🔄 Regenerate Kiota client and stage changes (for local development)"
+    dir: pwa
+    cmds:
+      - task: gen:client
+      - git add src/lib/api/generated
+      - echo "✅ Kiota client regenerated and staged."
+
+  gen:client:check:
+    desc: "🔍 Verify Kiota client is up to date (non-destructive check)"
+    cmds:
+      - task: openapi:check
+      - '"{{.PYTHON}}" -B scripts/agent/kiota_client.py check'
+
+  gen:splash:
+    desc: "🎨 Generate PWA splash screens. Usage: task gen:splash -- [--background=/path/to/image.png]"
+    dir: pwa
+    cmds:
+      - node scripts/generate-splash.mjs {{.CLI_ARGS}}
+    silent: true
+
+  # ============================================================================
+  # CODE QUALITY
+  # ============================================================================
+
+  format:
+    desc: "✨ Format code and Markdown (API + PWA + docs)"
+    cmds:
+      - task: format:api
+      - task: format:pwa
+      - ./pwa/node_modules/.bin/prettier --config pwa/.prettierrc.json --ignore-path .gitignore --prose-wrap preserve --write "**/*.md"
+      - echo "✓ Code and Markdown formatted"
+
+  format:api:
+    desc: "Format C# code"
+    dir: api
+    cmds:
+      - dotnet format
+
+  format:pwa:
+    desc: "Format JavaScript/TypeScript code"
+    dir: pwa
+    cmds:
+      - npm run format
+
+  format:check:pwa:
+    desc: "Verify PWA formatting without writing source"
+    dir: pwa
+    cmds:
+      - npm run format:check
+
+  lint:
+    desc: "🔍 Lint code (API + PWA + Python)"
+    cmds:
+      - task: lint:api
+      - task: lint:pwa
+      - task: lint:python
+      - echo "✓ No lint errors"
+
+  lint:api:
+    desc: "Lint C# code"
+    dir: api
+    cmds:
+      - dotnet format --verify-no-changes --verbosity diagnostic
+
+  lint:pwa:
+    desc: "Lint JavaScript/TypeScript code"
+    dir: pwa
+    cmds:
+      - npm run lint
+      - npm run deadcode
+
+  lint:python:
+    desc: "Lint Python scripts for dead code and unused symbols"
+    preconditions:
+      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+        msg: "Python venv not found. Run: task init:python"
+    cmds:
+      - .venv/bin/ruff check --select F401,F841 scripts
+      - .venv/bin/vulture scripts --min-confidence 80
+
+  typecheck:
+    desc: "Type check TypeScript code"
+    dir: pwa
+    cmds:
+      - npm run typecheck

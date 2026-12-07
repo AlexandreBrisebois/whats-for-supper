@@ -45,11 +45,11 @@ At startup, maintenance seeding SHALL skip when a dreaming instance is Pending o
 
 ### Requirement: Compose maintenance without waiting for launched child completion
 
-The dreaming workflow SHALL request seven-day shared history pruning, backup launch, maintenance commands, overdue meal finalization, grocery-extra rollover, search reconciliation launch and filter materialization. Materialization SHALL depend on finalization; reporting SHALL depend on those seven tasks; the next scheduled dreaming launch SHALL depend on reporting.
+The dreaming workflow SHALL request seven-day shared history pruning, `sync-to-disk` launch, maintenance commands, overdue meal finalization, grocery-extra rollover, search reconciliation launch and filter materialization. Materialization SHALL depend on finalization; reporting SHALL depend on those seven tasks; the next scheduled dreaming launch SHALL depend on reporting.
 
 #### Scenario: Report after launch
 
-- **WHEN** backup and reconciliation launch tasks have completed but their children remain active
+- **WHEN** `sync-to-disk` and reconciliation launch tasks have completed but their children remain active
 - **THEN** report dependencies do not require child completion
 
 #### Scenario: Next maintenance request
@@ -102,7 +102,7 @@ For a failed-capture residue command, maintenance SHALL retain a recipe that is 
 
 ### Requirement: Write a dated local maintenance report
 
-Reporting SHALL write reports/dreaming-YYYY-MM-DD.md under the data root with prune and maintenance summaries, latest backup status by update time, failures updated in the last 24 hours, and Pending/Processing workflows older than one hour, or 24 hours for dreaming. It SHALL return path and failure/stuck counts.
+Reporting SHALL write `reports/dreaming-YYYY-MM-DD.md` under the data root with prune and maintenance summaries, latest `sync-to-disk` status by update time, failures updated in the last 24 hours, and Pending/Processing workflows older than one hour, or 24 hours for dreaming. It SHALL return path and failure/stuck counts.
 
 #### Scenario: Stuck thresholds
 

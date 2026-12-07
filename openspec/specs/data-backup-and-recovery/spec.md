@@ -40,24 +40,24 @@ Shared management-status selection and result projection are owned by [Project t
 
 ## Requirements
 
-### Requirement: Accept ordinary management requests through household access
+### Requirement: Accept operational disk-sync requests through household access
 
-Management operations SHALL apply the household-identity requirement “Authenticate protected API requests independently”. Successful ordinary workflow acceptance SHALL return HTTP 202 with a flat message and taskId identifying the accepted workflow instance.
+Operational disk-sync management endpoints SHALL apply the household-identity requirement “Authenticate protected API requests independently”. Successful workflow acceptance SHALL return HTTP 202 with a flat `message` and `taskId` identifying the accepted workflow instance. The retired `POST /api/management/disaster-recovery` route SHALL not be exposed.
 
-#### Scenario: Backup acceptance
+#### Scenario: Operational sync-to-disk acceptance
 
-- **WHEN** an authenticated POST /api/management/backup successfully accepts db-backup
-- **THEN** the response contains message “Backup task enqueued.” and the accepted instance identity as taskId
+- **WHEN** an authenticated `POST /api/management/sync/to-disk` successfully accepts `sync-to-disk`
+- **THEN** the response contains message `"Sync to disk task enqueued."` and the accepted instance identity as `taskId`
 
-#### Scenario: Restore acceptance
+#### Scenario: Operational sync-from-disk acceptance
 
-- **WHEN** an authenticated POST /api/management/seed successfully accepts db-restore
-- **THEN** the response contains message “Restore task enqueued.” and the accepted instance identity as taskId
+- **WHEN** an authenticated `POST /api/management/sync/from-disk` successfully accepts `sync-from-disk`
+- **THEN** the response contains message `"Sync from disk task enqueued."` and the accepted instance identity as `taskId`
 
-#### Scenario: Recovery acceptance
+#### Scenario: Retired disaster-recovery route rejected
 
-- **WHEN** an authenticated POST /api/management/disaster-recovery successfully accepts db-disaster-recovery
-- **THEN** the response contains message “Disaster recovery task enqueued.” and the accepted instance identity as taskId
+- **WHEN** a caller sends `POST /api/management/disaster-recovery`
+- **THEN** the API does not expose the retired route and returns HTTP 404
 
 ### Requirement: Keep management acceptance separate from recovery completion
 
@@ -70,7 +70,7 @@ Management acceptance SHALL use the background-processing persisted lifecycle an
 
 ### Requirement: Project the latest selected management result
 
-GET /api/management/status SHALL select the newest created instance among db-backup, db-restore, db-disaster-recovery, demo-capture and demo-restore. When found, it SHALL return its instance identity as workflowId, workflowType, persisted status, createdAt and updatedAt, with the most recently updated completed task result that is non-null, or a null result.
+`GET /api/management/status` SHALL select the newest created instance among `sync-to-disk`, `sync-from-disk`, `recipes-export`, `recipes-import`, `demo-capture`, and `demo-restore`. When found, it SHALL return its instance identity as `workflowId`, `workflowType`, persisted `status`, `createdAt`, and `updatedAt`, with the most recently updated completed task result that is non-null, or a null result.
 
 #### Scenario: Completed result
 
@@ -84,8 +84,8 @@ GET /api/management/status SHALL select the newest created instance among db-bac
 
 #### Scenario: Latest management selection
 
-- **WHEN** several selected management workflows exist and status is read successfully
-- **THEN** the newest by createdAt is returned even if it differs from the caller's earlier taskId
+- **WHEN** several selected management workflows exist (including `sync-to-disk`, `sync-from-disk`, `recipes-export`, `recipes-import`, `demo-capture`, or `demo-restore`) and status is read successfully
+- **THEN** the newest by `createdAt` is returned even if it differs from the caller's earlier `taskId`
 
 #### Scenario: Completed task result
 
@@ -94,22 +94,22 @@ GET /api/management/status SHALL select the newest created instance among db-bac
 
 ### Requirement: Append missing member identities to the member export
 
-Application export SHALL replace family-members.json with current members and their current supported preferences, including an empty array when there are no members. The separate disaster-recovery attribution-repair helper SHALL retain its append-only behavior.
+Operational disk sync (`sync-to-disk`) SHALL replace `family-members.json` with current members and their current supported preferences, including an empty array when there are no members.
 
 #### Scenario: New member identity
 
 - **WHEN** the database contains a member ID absent from the previous member file
-- **THEN** export includes that current member
+- **THEN** `sync-to-disk` includes that current member
 
 #### Scenario: Repeated identity
 
 - **WHEN** a current member changes name or preferences
-- **THEN** export replaces the old values with the current values
+- **THEN** `sync-to-disk` replaces the old values with the current values
 
 #### Scenario: Removed member
 
 - **WHEN** a previously exported member no longer exists
-- **THEN** the next export omits that identity, including writing an empty array after the last member is removed
+- **THEN** the next `sync-to-disk` omits that identity, including writing an empty array after the last member is removed
 
 ### Requirement: Select recipes with persisted export payload
 

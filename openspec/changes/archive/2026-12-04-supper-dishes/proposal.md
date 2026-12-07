@@ -3,6 +3,7 @@
 ## Why
 
 A supper in WFS is one recipe. Real suppers are often a main with a salad, a side and a dessert, or a brunch spread with two mains. Families who want to plan those today have no good option:
+
 - they keep the extras in their head;
 - they use a second date;
 - or they add the extra ingredients to the grocery list by hand.
@@ -12,6 +13,7 @@ The grocery list, Tonight and cooking only ever know about the one recipe.
 Hosting makes this sharper. Guests vote on the main course, and then the hosts build the rest of the menu around the winner. That menu should feed the grocery list like any other plan.
 
 Observed facts that make this a contained change:
+
 - Recipes already carry Sides, Dessert, Appetizer and Beverage meal types (`recipe-editing`).
 - Grocery contributors are already keyed by `(occurrenceId, recipeId, ingredientLineId)` (`GroceryDemandEvidence.cs`).
 - After `unify-supper-plan-model`, every reader already sees a supper as `plan.kind = meal` with an ordered `dishes` list, and `PlannerSlot` carries `occurrenceId` and `plan`.
@@ -33,6 +35,7 @@ A household can plan several recipes for one date: other mains, sides, desserts,
 - **Moving and clearing.** Moving a supper (swap, drag, Tomorrow including Order-In replacement, Save for Next Week, Sunday carry-forward) moves all of its dishes. `Save for Next Week` on a partly prepared supper reuses `CookedDeferConfirmSheet` (keep vs. reset prepared dishes).
 
 Boundaries:
+
 - **One supper per date.** Dishes belong to the date's supper entry. A second meal on the same date (another meal slot) is out of scope. A brunch or dinner menu is a list of mains and courses on that entry.
 - **One portion count per supper**, applied to every dish. Different portions per dish are deferred.
 - **Status stays per supper; preparation is per dish.** Each dish records `{ preparedOn, preparedAtUtc }` (no per-dish portion count). The supper's status (Planned, Cooked, Skipped…) stays one value, and it becomes prepared once every dish is. To leave a dish out, remove it.

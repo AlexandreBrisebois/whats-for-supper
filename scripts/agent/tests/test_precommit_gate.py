@@ -2,7 +2,6 @@
 import os
 import hashlib
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -12,13 +11,16 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT / 'scripts/agent') not in sys.path:
+    sys.path.insert(0, str(ROOT / 'scripts/agent'))
+from taskfile_loader import load_taskfile_tasks
 
 
 class PrecommitGateTests(unittest.TestCase):
     def setUp(self):
         self.config = yaml.safe_load((ROOT / '.pre-commit-config.yaml').read_text())
         self.hooks = {hook['id']: hook for hook in self.config['repos'][0]['hooks']}
-        self.tasks = yaml.safe_load((ROOT / 'Taskfile.yml').read_text())['tasks']
+        self.tasks = load_taskfile_tasks(ROOT)
 
     def test_commit_stage_is_read_only_and_has_no_production_builds(self):
         self.assertEqual(self.config['default_install_hook_types'], ['pre-commit'])

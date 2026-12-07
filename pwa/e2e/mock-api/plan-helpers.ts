@@ -151,9 +151,8 @@ const ACTIVE_SEARCH_BOOLEAN_FILTERS = [
   'gotoOnly',
 ] as const;
 
-export function mockSearchMode(requestBody: unknown): 'discovery' | 'explicit' | 'similar' {
+export function mockSearchMode(requestBody: unknown): 'discovery' | 'explicit' {
   const request = (requestBody ?? {}) as Record<string, unknown>;
-  if (request.similarToRecipeId) return 'similar';
   if (typeof request.query === 'string' && request.query.trim()) return 'explicit';
 
   const preferences = (request.preferences ?? {}) as Record<string, unknown>;

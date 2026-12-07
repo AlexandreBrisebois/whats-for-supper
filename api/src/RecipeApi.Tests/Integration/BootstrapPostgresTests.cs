@@ -115,8 +115,8 @@ public sealed class BootstrapPostgresTests : IAsyncLifetime, IDisposable
             });
             await db.SaveChangesAsync();
 
-            var schedule = scope.ServiceProvider.GetRequiredService<ScheduleService>();
-            await schedule.OpenVotingAsync(1);
+            var scheduleVoting = scope.ServiceProvider.GetRequiredService<ScheduleVotingService>();
+            await scheduleVoting.OpenVotingAsync(1);
         }
 
         using var client = _app.CreateAuthenticatedClient();

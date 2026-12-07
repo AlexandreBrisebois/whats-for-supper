@@ -57,7 +57,6 @@ describe('Recipe Detail meal-type localization', () => {
         onFailedHero={vi.fn()}
         readyTime={null}
         shareError={null}
-        departureBlocked={false}
         originalButtonRef={createRef()}
         fileInputRef={createRef()}
         onOpenOriginalPhotos={vi.fn()}

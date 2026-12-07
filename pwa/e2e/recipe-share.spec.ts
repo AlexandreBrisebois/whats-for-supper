@@ -26,17 +26,18 @@ test.describe('Recipe Share And Capture', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: {
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              name: 'Homemade Lasagna',
-              imageUrl: 'https://images.unsplash.com/photo-1574894709920-11b28e7367e3',
-              totalTime: 'PT45M',
-              rating: 3,
-              isDiscoverable: true,
-              notes: null,
-              reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-            },
-            results: [],
+            results: [
+              {
+                id: MOCK_IDS.RECIPE_LASAGNA,
+                name: 'Homemade Lasagna',
+                imageUrl: 'https://images.unsplash.com/photo-1574894709920-11b28e7367e3',
+                totalTime: 'PT45M',
+                rating: 3,
+                isDiscoverable: true,
+                notes: null,
+                reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+              },
+            ],
             appliedFilters: {},
             searchMode: 'explicit',
             resultPath: 'lexical-only',

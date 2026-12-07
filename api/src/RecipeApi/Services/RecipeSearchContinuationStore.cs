@@ -14,8 +14,8 @@ public sealed class RecipeSearchContinuationStore(IClock clock)
     public string StoreRanked(string fingerprint, IReadOnlyList<RecipeSearchResultDto> results, RecipeSearchResponseDto response)
         => Store(new RankedContinuation(fingerprint, results.Select(Clone).ToList(), Clone(response), clock.UtcNow.Add(Lifetime)));
 
-    public string StoreBrowse(string fingerprint, BrowsePosition position, Guid? topPickId, RecipeSearchResponseDto response)
-        => Store(new BrowseContinuation(fingerprint, position, topPickId, Clone(response), clock.UtcNow.Add(Lifetime)));
+    public string StoreBrowse(string fingerprint, BrowsePosition position, RecipeSearchResponseDto response)
+        => Store(new BrowseContinuation(fingerprint, position, Clone(response), clock.UtcNow.Add(Lifetime)));
 
     public SearchContinuation Get(string token, string fingerprint)
     {
@@ -42,7 +42,7 @@ public sealed class RecipeSearchContinuationStore(IClock clock)
     public abstract record SearchContinuation(string Fingerprint, RecipeSearchResponseDto Response, DateTimeOffset ExpiresAt);
     public sealed record RankedContinuation(string Fingerprint, IReadOnlyList<RecipeSearchResultDto> Results, RecipeSearchResponseDto Response, DateTimeOffset ExpiresAt)
         : SearchContinuation(Fingerprint, Response, ExpiresAt);
-    public sealed record BrowseContinuation(string Fingerprint, BrowsePosition Position, Guid? TopPickId, RecipeSearchResponseDto Response, DateTimeOffset ExpiresAt)
+    public sealed record BrowseContinuation(string Fingerprint, BrowsePosition Position, RecipeSearchResponseDto Response, DateTimeOffset ExpiresAt)
         : SearchContinuation(Fingerprint, Response, ExpiresAt);
     public sealed record BrowsePosition(DateTimeOffset? LastCookedDate, DateTimeOffset CreatedAt, Guid Id, int? WeekOffset = null, string? HistoryGeneration = null);
 
@@ -63,7 +63,6 @@ public sealed class RecipeSearchContinuationStore(IClock clock)
 
     public static RecipeSearchResponseDto Clone(RecipeSearchResponseDto response) => new()
     {
-        TopPick = response.TopPick is null ? null : Clone(response.TopPick),
         Results = response.Results.Select(Clone).ToList(),
         AppliedFilters = response.AppliedFilters,
         SearchMode = response.SearchMode,

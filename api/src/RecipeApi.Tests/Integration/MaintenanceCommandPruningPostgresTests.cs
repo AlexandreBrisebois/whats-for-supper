@@ -9,6 +9,7 @@ using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Services.Management;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
@@ -254,15 +255,15 @@ public sealed class MaintenanceCommandPruningPostgresTests : IAsyncLifetime, IDi
     }
 
     private static ManagementService CreateService(IServiceScope scope, RecipeDbContext db, DateTimeOffset? now = null) => new(
-        db,
-        scope.ServiceProvider.GetRequiredService<IRecipeStore>(),
-        scope.ServiceProvider.GetRequiredService<RecipesRootResolver>(),
-        scope.ServiceProvider.GetRequiredService<DataRootResolver>(),
-        new FixedClock(now ?? Now),
-        NullLogger<ManagementService>.Instance,
-        scope.ServiceProvider.GetRequiredService<DemoModeOptions>(),
-        scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>(),
-        scope.ServiceProvider.GetRequiredService<DeploymentCalendar>());
+        scope.ServiceProvider.GetRequiredService<ManagementBackupRestoreCoordinator>(),
+        scope.ServiceProvider.GetRequiredService<ManagementRecipeLibraryCoordinator>(),
+        scope.ServiceProvider.GetRequiredService<DemoManagementService>(),
+        new ManagementMaintenanceCoordinator(
+            db,
+            scope.ServiceProvider.GetRequiredService<RecipesRootResolver>(),
+            scope.ServiceProvider.GetRequiredService<DataRootResolver>(),
+            new FixedClock(now ?? Now),
+            NullLogger<ManagementService>.Instance));
 
     private static MaintenanceCommand Command(string status, DateTimeOffset? completedAt) => new()
     {

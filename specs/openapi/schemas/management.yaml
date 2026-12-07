@@ -91,6 +91,13 @@
         activeIndexingJobs: { type: integer }
         demoMode: { type: boolean }
 
+    ManagementDiscoveryStatusResponse:
+      type: object
+      required: [inDiscoveryCount, inCooldownCount]
+      properties:
+        inDiscoveryCount: { type: integer }
+        inCooldownCount: { type: integer }
+
     RecipeReindexAcceptedResponse:
       type: object
       required: [message, queued]

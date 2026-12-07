@@ -191,7 +191,7 @@ internal static class WorkflowProcessorHistory
             ValidateRecipeAssociation(request, Agents.WebAcquisitionAgent.ValidateOriginalHistory(
                 request.Task.Payload));
         if (outcome.ProcessorReturned && request.Task.ProcessorName is "ExtractRecipe" or "GenerateDescription" or "SynthesizeRecipe")
-            ValidateRecipeAssociation(request, Agents.RecipeAgent.ValidateOriginalHistory(
+            ValidateRecipeAssociation(request, Agents.RecipeAgentSupport.ValidateOriginalHistory(
                 request.Task.Payload));
         if (outcome.ProcessorReturned && request.Task.ProcessorName == "GenerateHero")
             ValidateRecipeAssociation(request, Agents.RecipeHeroAgent.ValidateOriginalHistory(

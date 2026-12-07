@@ -1,8 +1,6 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { calendarTime } from '@/lib/deployment-calendar';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
-import { useWeekStore } from '@/store/weekStore';
 
 const mocks = vi.hoisted(() => {
   const searchRecipes = vi.fn();
@@ -73,7 +71,12 @@ const mocks = vi.hoisted(() => {
     },
     getFamilySettings: () => familySettings,
     setFamilyMembers: (
-      members: Array<{ id: string; name: string; browseViewMode?: string | null }>,
+      members: Array<{
+        id: string;
+        name: string;
+        browseViewMode?: string | null;
+        browseSortMode?: string | null;
+      }>,
       selectedId: string | null = members[0]?.id ?? null
     ) => {
       familyMembers = members;
@@ -266,18 +269,18 @@ import UnifiedRecipesPage from './page';
 
 function makeSearchResponse(overrides: Record<string, unknown> = {}) {
   return {
-    topPick: {
-      id: '11111111-1111-1111-1111-111111111111',
-      name: 'Chicken Soup',
-      imageUrl: 'https://example.com/chicken-soup.jpg',
-      totalTime: '30 min',
-      rating: 2,
-      isDiscoverable: true,
-      notes: null,
-      reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-      isPromotionEligible: true,
-    },
     results: [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'Chicken Soup',
+        imageUrl: 'https://example.com/chicken-soup.jpg',
+        totalTime: '30 min',
+        rating: 2,
+        isDiscoverable: true,
+        notes: null,
+        reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+        isPromotionEligible: true,
+      },
       {
         id: '22222222-2222-2222-2222-222222222222',
         name: 'Chicken Pasta',
@@ -294,13 +297,6 @@ function makeSearchResponse(overrides: Record<string, unknown> = {}) {
     searchMode: 'explicit',
     resultPath: 'lexical-only',
     ...overrides,
-  };
-}
-
-function mealDayPlan(recipe: Record<string, unknown>) {
-  return {
-    kind: 'meal' as const,
-    dishes: [{ role: 'main' as const, recipe }],
   };
 }
 
@@ -448,10 +444,13 @@ describe('RecipesPage', () => {
       'aria-expanded',
       'false'
     );
+    expect(screen.queryByTestId('stack-toggle-discoverable')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('browse-filter-goto')).not.toBeInTheDocument();
     const toolbar = [
       'recipes-search-disclosure',
-      'stack-toggle-discoverable',
-      'browse-filter-goto',
+      'recipes-sort-toggle',
+      'mobile-filters-button',
+      'recipes-add-capture',
       'browse-view-stack',
       'browse-view-list',
       'recycle-bin-entry',
@@ -460,9 +459,157 @@ describe('RecipesPage', () => {
     expect(firstToolbarItem).toBeDefined();
     if (!firstToolbarItem) return;
     expect(toolbar.map((element) => element.compareDocumentPosition(firstToolbarItem))).toEqual([
-      0, 2, 2, 2, 2, 2,
+      0, 2, 2, 2, 2, 2, 2,
     ]);
     expect(screen.queryByTestId('browse-all-exit')).not.toBeInTheDocument();
+  });
+
+  it('defaults Sort to alphabetical (order=alphabetical), toggles to Smart Sort (order=explore), and persists browseSortMode', async () => {
+    mocks.setSearchParams('');
+    mocks.setFamilyMembers(
+      [{ id: 'member-1', name: 'Alex', browseViewMode: 'list', browseSortMode: 'alphabetical' }],
+      'member-1'
+    );
+
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
+    expect(mocks.recipesGet).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        queryParameters: expect.objectContaining({ order: 'alphabetical' }),
+      })
+    );
+    const sortButton = screen.getByTestId('recipes-sort-toggle');
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(sortButton);
+
+    expect(sortButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mocks.updateMemberPreferences).toHaveBeenCalledWith('member-1', {
+      browseSortMode: 'smart',
+    });
+    await waitFor(() =>
+      expect(mocks.recipesGet).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          queryParameters: expect.objectContaining({ order: 'explore' }),
+        })
+      )
+    );
+  });
+
+  it('defaults text search to non-persisted smart mode, toggles without persisting, and restores preference on clear', async () => {
+    mocks.setSearchParams('focus=search');
+    mocks.setFamilyMembers(
+      [{ id: 'member-1', name: 'Alex', browseViewMode: 'list', browseSortMode: 'alphabetical' }],
+      'member-1'
+    );
+
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    const sortButton = screen.getByTestId('recipes-sort-toggle');
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+
+    const input = screen.getByTestId('recipe-search-input');
+    fireEvent.change(input, { target: { value: 'pasta' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: 'pasta',
+        order: 'explore',
+      })
+    );
+    expect(sortButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mocks.updateMemberPreferences).not.toHaveBeenCalled();
+
+    fireEvent.click(sortButton);
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(2));
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: 'pasta',
+        order: 'alphabetical',
+      })
+    );
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+    expect(mocks.updateMemberPreferences).not.toHaveBeenCalled();
+
+    fireEvent.click(sortButton);
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(3));
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: 'pasta',
+        order: 'explore',
+      })
+    );
+    expect(sortButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mocks.updateMemberPreferences).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('recipes-clear-search'));
+
+    await waitFor(() => expect(sortButton).toHaveAttribute('aria-pressed', 'false'));
+    expect(mocks.updateMemberPreferences).not.toHaveBeenCalled();
+  });
+
+  it('sends active sort order on filter-only search and re-runs and persists when Sort is toggled', async () => {
+    mocks.setSearchParams('');
+    mocks.setFamilyMembers(
+      [{ id: 'member-1', name: 'Alex', browseViewMode: 'list', browseSortMode: 'alphabetical' }],
+      'member-1'
+    );
+
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
+    const sortButton = screen.getByTestId('recipes-sort-toggle');
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-quick'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: '',
+        order: 'alphabetical',
+        filters: expect.objectContaining({ quickOnly: true }),
+      })
+    );
+    expect(sortButton).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(sortButton);
+
+    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(2));
+    expect(sortButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mocks.updateMemberPreferences).toHaveBeenCalledWith('member-1', {
+      browseSortMode: 'smart',
+    });
+    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: '',
+        order: 'explore',
+        filters: expect.objectContaining({ quickOnly: true }),
+      })
+    );
+  });
+
+  it('navigates to /capture?returnTo=/recipes when + Add is clicked', async () => {
+    mocks.setSearchParams('');
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    fireEvent.click(screen.getByTestId('recipes-add-capture'));
+    expect(mocks.push).toHaveBeenCalledWith('/capture?returnTo=/recipes');
   });
 
   it('defaults library presentation to list (limit 12) when member has no saved stack preference', async () => {
@@ -478,7 +625,7 @@ describe('RecipesPage', () => {
       expect.objectContaining({
         queryParameters: expect.objectContaining({
           limit: 12,
-          order: 'explore',
+          order: 'alphabetical',
           discoverableOnly: false,
         }),
       })
@@ -533,7 +680,7 @@ describe('RecipesPage', () => {
       await waitFor(() =>
         expect(screen.queryByTestId('recipe-detail-sheet')).not.toBeInTheDocument()
       );
-      const filter = screen.getByTestId('browse-filter-goto');
+      const filter = screen.getByTestId('mobile-filters-button');
       filter.focus();
       expect(filter).toHaveFocus();
       await act(async () => {
@@ -564,12 +711,14 @@ describe('RecipesPage', () => {
     expect(input.parentElement?.querySelector('.lucide-search')).toBeInTheDocument();
     expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters');
 
-    fireEvent.click(screen.getByTestId('stack-toggle-discoverable'));
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
-    expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 2 active');
     fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
+    expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Discovery' }));
     fireEvent.click(screen.getByTestId('mobile-filter-quick'));
-    expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 2 active');
+    expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
     fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 3 active');
   });
@@ -616,24 +765,28 @@ describe('RecipesPage', () => {
     }
   });
 
-  it('keeps toolbar scope and Filters drafts separate in Explore', async () => {
+  it('keeps Filters drafts separate in Explore', async () => {
     mocks.setSearchParams('');
     await act(async () => {
       render(<UnifiedRecipesPage />);
     });
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
     fireEvent.click(screen.getByTestId('mobile-filters-button'));
     expect(screen.getByRole('button', { name: 'GOTO' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Discovery' }));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.getByTestId('stack-toggle-discoverable')).toHaveAttribute(
-      'aria-label',
-      'Showing all recipes'
+    expect(screen.queryByTestId('stack-toggle-discoverable')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    expect(screen.getByRole('button', { name: 'Discovery' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
     );
-    expect(screen.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'true');
     expect(mocks.searchRecipes).not.toHaveBeenCalled();
   });
 
@@ -642,7 +795,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse({ nextCursor: 'cursor-2' }));
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [{ ...makeSearchResult(3), name: 'Third match' }],
         nextCursor: null,
       })
@@ -708,7 +860,6 @@ describe('RecipesPage', () => {
     await act(async () =>
       completeCursor?.(
         makeSearchResponse({
-          topPick: null,
           results: [
             makeSearchResponse().results[0],
             { ...makeSearchResult(3), name: 'Third match' },
@@ -738,7 +889,6 @@ describe('RecipesPage', () => {
     );
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [
           { ...makeSearchResult(3), name: 'Pasta one' },
           { ...makeSearchResult(4), name: 'Pasta two' },
@@ -747,7 +897,7 @@ describe('RecipesPage', () => {
       })
     );
     mocks.searchRecipes.mockResolvedValueOnce(
-      makeSearchResponse({ topPick: null, results: [], nextCursor: null })
+      makeSearchResponse({ results: [], nextCursor: null })
     );
     await act(async () => {
       render(<UnifiedRecipesPage />);
@@ -776,7 +926,6 @@ describe('RecipesPage', () => {
     await act(async () =>
       finishOld(
         makeSearchResponse({
-          topPick: null,
           results: [{ ...makeSearchResult(5), name: 'Obsolete' }],
           nextCursor: null,
         })
@@ -790,7 +939,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse({ nextCursor: 'cursor-2' }));
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [makeSearchResponse().results[0]],
         nextCursor: null,
       })
@@ -820,7 +968,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockRejectedValueOnce({ responseStatusCode: 409 });
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [{ ...makeSearchResult(4), name: 'Restarted match' }],
         nextCursor: null,
       })
@@ -855,7 +1002,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockRejectedValueOnce({ responseStatusCode: 409 });
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [{ ...makeSearchResult(4), name: 'Manual retry match' }],
         nextCursor: null,
       })
@@ -895,7 +1041,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockRejectedValueOnce({ responseStatusCode: 503 });
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [{ ...makeSearchResult(3), name: 'Third match' }],
         nextCursor: null,
       })
@@ -932,7 +1077,9 @@ describe('RecipesPage', () => {
       render(<UnifiedRecipesPage />);
     });
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
     const input = screen.getByTestId('recipe-search-input');
@@ -963,46 +1110,26 @@ describe('RecipesPage', () => {
     await waitFor(() => expect(screen.getByTestId('recipe-search-input')).toHaveFocus());
   });
 
-  it('uses explicit Similar context in the unified Search and can remove it', async () => {
+  it('ignores legacy ?similarTo= and opens Explore with collapsed search controls', async () => {
     mocks.setSearchParams('similarTo=11111111-1111-1111-1111-111111111111');
     await act(async () => {
       render(<UnifiedRecipesPage />);
     });
-    await waitFor(() =>
-      expect(mocks.searchRecipes).toHaveBeenCalledWith(
-        expect.objectContaining({
-          similarToRecipeId: '11111111-1111-1111-1111-111111111111',
-        })
-      )
-    );
-    expect(screen.getByTestId('recipe-search-input')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('search-similar-chip-remove'));
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalled());
+    expect(mocks.searchRecipes).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('recipe-search-input')).not.toBeInTheDocument();
     expect(screen.queryByTestId('search-similar-chip-remove')).not.toBeInTheDocument();
   });
 
-  it('retains Similar when clearing only filter selections', async () => {
-    mocks.setSearchParams('similarTo=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByTestId('mobile-filters-button'));
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
-    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(2));
-    expect(screen.getByTestId('search-similar-chip-remove')).toBeInTheDocument();
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup');
-  });
-
   it.each(['debounce', 'Enter'] as const)(
-    'typing over Similar removes its source for %s submission',
+    'submits typed query without similarToRecipeId even when legacy ?similarTo= is in the URL (%s)',
     async (submit) => {
       mocks.setSearchParams('similarTo=11111111-1111-1111-1111-111111111111');
       await act(async () => {
         render(<UnifiedRecipesPage />);
       });
-      await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalled());
+      fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
       vi.useFakeTimers();
       try {
         const input = screen.getByTestId('recipe-search-input');
@@ -1013,2116 +1140,16 @@ describe('RecipesPage', () => {
           await act(async () => {
             await vi.advanceTimersByTimeAsync(500);
           });
-        expect(mocks.searchRecipes).toHaveBeenCalledTimes(2);
+        expect(mocks.searchRecipes).toHaveBeenCalledTimes(1);
         expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
           expect.objectContaining({
             query: 'pasta',
-            similarToRecipeId: undefined,
           })
         );
+        expect(mocks.searchRecipes.mock.calls[0]?.[0]).not.toHaveProperty('similarToRecipeId');
       } finally {
         vi.useRealTimers();
       }
     }
   );
-
-  it('keeps a planner target visible outside the Search disclosure', async () => {
-    mocks.setSearchParams('addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    expect(screen.getByTestId('planning-mode-banner')).toHaveTextContent('Choosing for');
-    expect(screen.getByTestId('planning-mode-banner')).toHaveClass(
-      'mt-3',
-      'border-hearth-line',
-      'bg-terracotta-50'
-    );
-    expect(screen.getByTestId('planning-mode-cancel')).toHaveClass(
-      'min-h-12',
-      'focus-visible:outline-ink-body'
-    );
-    expect(
-      screen
-        .getByTestId('planning-mode-banner')
-        .compareDocumentPosition(screen.getByTestId('recipes-search-disclosure')) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    expect(screen.queryByTestId('recipe-search-input')).not.toBeInTheDocument();
-    expect(screen.getByTestId('planning-mode-banner')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('planning-mode-cancel'));
-    expect(mocks.push).toHaveBeenCalledWith('/planner');
-  });
-
-  it.each(['addToDay=8&weekOffset=1', 'addToDay=2', 'weekOffset=1'])(
-    'retains invalid target %s without assigning Tonight',
-    async (target) => {
-      mocks.setSearchParams(`${target}&open=11111111-1111-1111-1111-111111111111`);
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      const action = await screen.findByTestId('action-add-to-day');
-      fireEvent.click(action);
-      expect(await screen.findByRole('alert')).toHaveTextContent(/choose.*day|invalid.*day/i);
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      expect(mocks.push).not.toHaveBeenCalled();
-    }
-  );
-
-  it('saves the loaded recipe to the captured day with an empty-slot guard', async () => {
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    fireEvent.click(await screen.findByTestId('action-add-to-day'));
-    await waitFor(() =>
-      expect(mocks.assignRecipeToDay).toHaveBeenCalledWith(
-        0,
-        2,
-        expect.objectContaining({ name: 'Chicken Soup' }),
-        '2026-05-04',
-        true
-      )
-    );
-    expect(mocks.push).toHaveBeenCalledWith(
-      '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
-    );
-  });
-
-  it('checks an unknown save before retry and never blindly replays it', async () => {
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    mocks.assignRecipeToDay.mockRejectedValueOnce(new Error('Reply lost'));
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    const action = await screen.findByTestId('action-add-to-day');
-    fireEvent.click(action);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Activate again to check');
-    expect(action).toHaveAccessibleName('Retry check');
-    mocks.getSchedule.mockRejectedValueOnce(new Error('Read unavailable'));
-    fireEvent.click(action);
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Read unavailable'));
-    expect(mocks.assignRecipeToDay).toHaveBeenCalledTimes(1);
-    const snapshot = await mocks.getSchedule.mock.results[0]?.value;
-    mocks.getSchedule.mockResolvedValue({
-      ...snapshot,
-      days: snapshot.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
-      ),
-    });
-    fireEvent.click(action);
-    await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
-      )
-    );
-    expect(mocks.assignRecipeToDay).toHaveBeenCalledTimes(1);
-  });
-
-  it('returns to the selected replacement detail when recovery is closed before mutation', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              plan: mealDayPlan({ id: 'original', name: 'Lasagna' }),
-              occurrenceId: 'occ-2',
-            }
-          : day
-      ),
-    });
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    fireEvent.click(await screen.findByTestId('action-add-to-day'));
-    fireEvent.click(await screen.findByTestId('recovery-close'));
-    expect(await screen.findByTestId('recipe-detail-name')).toHaveTextContent('Chicken Soup');
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-
-  it('retains acknowledged recovery through a rejected replacement and confirms the final result', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              plan: mealDayPlan({ id: 'original', name: 'Lasagna' }),
-              occurrenceId: 'occ-2',
-            }
-          : day
-      ),
-    });
-    mocks.movePost.mockImplementation(async () => {
-      mocks.getSchedule.mockResolvedValue(base);
-      return {
-        data: {
-          moved: true,
-          sourceDate: '2026-05-06',
-          destinationDate: '2026-05-18',
-          scheduledWeekOffset: 2,
-          refreshComplete: true,
-          message: 'Full week',
-        },
-      };
-    });
-    mocks.assignRecipeToDay.mockRejectedValueOnce({ responseStatusCode: 400 });
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    fireEvent.click(await screen.findByTestId('action-add-to-day'));
-    fireEvent.click(await screen.findByTestId('recovery-action-next-week'));
-    await waitFor(() => expect(mocks.movePost).toHaveBeenCalledTimes(1));
-    mocks.getSchedule.mockResolvedValue(base);
-    fireEvent.click(await screen.findByTestId('recovery-retry-save'));
-    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
-    expect(mocks.movePost).toHaveBeenCalledTimes(1);
-    expect(mocks.assignRecipeToDay).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(sessionStorage.getItem('wfs.planning-result')!)).toMatchObject({
-      recipeId: makeRecipeDetail().id,
-      original: { recipeName: 'Lasagna', destinationDate: '2026-05-18' },
-    });
-  });
-
-  it('resolves authoritative reference for a valid legacy target before saving', async () => {
-    mocks.setSearchParams('addToDay=2&weekOffset=0&open=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    fireEvent.click(await screen.findByTestId('action-add-to-day'));
-    await waitFor(() =>
-      expect(mocks.assignRecipeToDay).toHaveBeenCalledWith(
-        0,
-        2,
-        expect.anything(),
-        '2026-05-04',
-        true
-      )
-    );
-  });
-
-  it.each([1, 2, 3, 4])(
-    'preserves status %i while classifying an occupied target',
-    async (status) => {
-      const base = await mocks.getSchedule();
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        days: base.days.map((day: any, index: number) =>
-          index === 2
-            ? {
-                ...day,
-                status,
-                occurrenceId: 'occ-2',
-                plan: mealDayPlan({
-                  id: '22222222-2222-2222-2222-222222222222',
-                  name: 'Original supper',
-                }),
-              }
-            : day
-        ),
-      });
-      mocks.setSearchParams(
-        'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-      );
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      const planAction = await screen.findByTestId('action-add-to-day');
-      const expectedLabel =
-        status === 2 ? 'Plan for another day' : status === 4 ? 'Open voting in Planner' : 'May 6';
-      await waitFor(() => expect(planAction).toHaveTextContent(expectedLabel));
-      fireEvent.click(planAction);
-      if (status === 1)
-        expect(await screen.findByTestId('recovery-dialog-title')).toBeInTheDocument();
-      else if (status === 2) {
-        expect(await screen.findByRole('status')).toHaveTextContent('Prepared for Wed, May 6');
-        expect(screen.getByTestId('action-open-day-in-planner')).toHaveTextContent(
-          'Open Wed, May 6 in Planner'
-        );
-        expect(screen.queryByTestId('recovery-dialog-title')).not.toBeInTheDocument();
-      } else if (status === 4) {
-        expect(await screen.findByRole('status')).toHaveTextContent(
-          'Your household is still voting on Wed, May 6.'
-        );
-        expect(screen.getByTestId('action-plan-another-day')).toHaveTextContent(
-          'Plan for another day'
-        );
-        expect(screen.queryByTestId('recovery-dialog-title')).not.toBeInTheDocument();
-      } else {
-        expect(await screen.findByRole('alert')).toHaveTextContent('Your plan changed');
-        expect(screen.queryByTestId('recovery-dialog-title')).not.toBeInTheDocument();
-      }
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    }
-  );
-
-  it('shows Tonight before activation and never writes on opening or cancelling Change day', async () => {
-    mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    expect(await screen.findByTestId('action-add-to-day')).toHaveTextContent('May 4');
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('action-change-day'));
-    expect(await screen.findByTestId('planning-day-chooser')).toHaveTextContent('May 4');
-    fireEvent.click(screen.getByTestId('planning-day-close'));
-    expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4');
-    expect(screen.getByTestId('recipe-detail-name')).toHaveTextContent('Chicken Soup');
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-  it('offers a compact Era 3 chooser with a top-right close, week range navigation and no bottom Cancel', async () => {
-    mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(await screen.findByTestId('action-change-day'));
-    const chooser = await screen.findByTestId('planning-day-chooser');
-    expect(chooser).toHaveClass('bg-cream', 'border-chrome-line');
-    expect(screen.queryByTestId('planning-day-cancel')).not.toBeInTheDocument();
-    expect(within(chooser).queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
-    const close = screen.getByTestId('planning-day-close');
-    expect(close).toHaveAccessibleName('Close');
-    expect(close).toHaveClass('h-[48px]', 'w-[48px]');
-    expect(screen.getByTestId('planning-week-previous')).toHaveAccessibleName('Previous week');
-    expect(screen.getByTestId('planning-week-next')).toHaveAccessibleName('Next week');
-    expect(screen.getByTestId('planning-week-range')).toHaveTextContent(/May\s*4\D+10/);
-    fireEvent.click(screen.getByTestId('planning-week-next'));
-    await waitFor(() =>
-      expect(screen.getByTestId('planning-week-range')).toHaveTextContent(/May\s*11\D+17/)
-    );
-    fireEvent.click(close);
-    expect(screen.queryByTestId('planning-day-chooser')).not.toBeInTheDocument();
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-  it('returns Cancel focus to the same Change day trigger while target invalidation is still refreshing', async () => {
-    const base = await mocks.getSchedule();
-    mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4'));
-    const change = screen.getByTestId('action-change-day');
-    change.focus();
-    fireEvent.click(change);
-    expect(await screen.findByTestId('planning-day-chooser')).toBeInTheDocument();
-    screen.getByTestId('planning-day-close').focus();
-    let finish!: (value: typeof base) => void;
-    const refreshed = new Promise<typeof base>((resolve) => {
-      finish = resolve;
-    });
-    mocks.getSchedule.mockReturnValue(refreshed);
-    try {
-      await act(async () => {
-        useWeekStore.setState((state) => ({ schedule: [...state.schedule] }));
-      });
-      expect(screen.getByTestId('action-add-to-day')).toBeDisabled();
-      fireEvent.click(screen.getByTestId('planning-day-close'));
-      expect(screen.queryByTestId('planning-day-chooser')).not.toBeInTheDocument();
-      expect(change).toHaveFocus();
-      expect(screen.getByTestId('action-change-day')).toBe(change);
-      expect(change).toHaveAttribute('aria-disabled', 'true');
-      fireEvent.click(change);
-      expect(screen.queryByTestId('planning-day-chooser')).not.toBeInTheDocument();
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      await act(async () => {
-        finish(base);
-      });
-      await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toBeEnabled());
-      expect(screen.getByTestId('action-change-day')).toBe(change);
-      expect(change).toHaveFocus();
-      expect(change).not.toHaveAttribute('aria-disabled', 'true');
-      fireEvent.click(change);
-      expect(await screen.findByTestId('planning-day-chooser')).toBeInTheDocument();
-      fireEvent.click(screen.getByTestId('planning-day-close'));
-      expect(change).toHaveFocus();
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    } finally {
-      await act(async () => {
-        finish(base);
-      });
-    }
-  });
-  it('shows the next ordinary empty proposal and saves only the selected alternate date', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 0 ? { ...day, plan: mealDayPlan({ id: 'original' }), occurrenceId: 'occ-0' } : day
-      ),
-    });
-    mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    expect(await screen.findByTestId('action-add-to-day')).toHaveTextContent('May 5');
-    fireEvent.click(screen.getByTestId('action-change-day'));
-    fireEvent.click(await screen.findByTestId('planning-day-4'));
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 8'));
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('action-add-to-day'));
-    await waitFor(() =>
-      expect(mocks.assignRecipeToDay).toHaveBeenCalledWith(
-        0,
-        4,
-        expect.anything(),
-        '2026-05-04',
-        true
-      )
-    );
-  });
-  it('offers Planned navigation for the identical dated recipe without a write', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
-      ),
-    });
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    expect(await screen.findByTestId('action-planned')).toHaveTextContent('May 6');
-    expect(screen.queryByTestId('action-change-day')).not.toBeInTheDocument();
-    expect(screen.getByTestId('recipe-planning-actions')).not.toHaveTextContent('Already planned');
-    fireEvent.click(screen.getByTestId('action-planned'));
-    await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/planner?dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
-      )
-    );
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-  it.each([2, 4])(
-    'shows calm status guidance and omits date arrows for a same-recipe status %i target',
-    async (mealStatus) => {
-      const base = await mocks.getSchedule();
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        days: base.days.map((day: any, i: number) =>
-          i === 2
-            ? {
-                ...day,
-                plan: mealDayPlan(makeRecipeDetail()),
-                occurrenceId: 'occ-2',
-                status: mealStatus,
-                ...(mealStatus === 2 ? { preparation: { preparedOn: '2026-05-05' } } : {}),
-              }
-            : day
-        ),
-      });
-      mocks.setSearchParams(
-        'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-      );
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      if (mealStatus === 2) {
-        await waitFor(() =>
-          expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('Plan for another day')
-        );
-        expect(screen.getByRole('status')).toHaveTextContent('Prepared on Tue, May 5');
-        expect(screen.getByTestId('action-open-day-in-planner')).toHaveTextContent(
-          'Open Wed, May 6 in Planner'
-        );
-      } else {
-        await waitFor(() =>
-          expect(screen.getByTestId('action-add-to-day')).toHaveTextContent(
-            'Open voting in Planner'
-          )
-        );
-        expect(screen.getByRole('status')).toHaveTextContent(
-          'Your household is still voting on Wed, May 6.'
-        );
-        expect(screen.getByTestId('action-plan-another-day')).toHaveTextContent(
-          'Plan for another day'
-        );
-      }
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('action-planned')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('action-change-day')).not.toBeInTheDocument();
-      expect(screen.getByTestId('action-cooks-mode')).toBeEnabled();
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    }
-  );
-
-  it('hides the prepared banner in RecipeDetailSheet once past the planned meal date while preserving recovery actions', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      calendar: {
-        ...base.calendar,
-        today: '2026-05-07',
-      },
-      days: base.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              plan: mealDayPlan(makeRecipeDetail()),
-              occurrenceId: 'occ-2',
-              status: 2,
-              preparation: { preparedOn: '2026-05-05', preparedAtUtc: '2026-05-05T22:00:00Z' },
-            }
-          : day
-      ),
-    });
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() =>
-      expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('Plan for another day')
-    );
-    expect(screen.getByTestId('action-open-day-in-planner')).toHaveTextContent(
-      'Open Wed, May 6 in Planner'
-    );
-    expect(screen.queryByTestId('recipe-planning-status-banner')).not.toBeInTheDocument();
-  });
-  it('retires a chosen identical target when the existing schedule signal changes', async () => {
-    const base = await mocks.getSchedule();
-    const assigned = {
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
-      ),
-    };
-    mocks.getSchedule.mockResolvedValue(assigned);
-    mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(await screen.findByTestId('action-change-day'));
-    fireEvent.click(await screen.findByTestId('planning-day-2'));
-    expect(await screen.findByTestId('action-planned')).toBeInTheDocument();
-    const changed = {
-      ...assigned,
-      days: assigned.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              plan: mealDayPlan({
-                id: '22222222-2222-2222-2222-222222222222',
-                name: 'Replacement',
-              }),
-              occurrenceId: 'occ-2',
-            }
-          : day
-      ),
-    };
-    let finish!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    mocks.getSchedule.mockImplementation(() => gate.then(() => changed));
-    await act(async () => useWeekStore.setState((state) => ({ schedule: [...state.schedule] })));
-    expect(screen.queryByTestId('action-planned')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('recipe-portion-context')).not.toBeInTheDocument();
-    expect(mocks.ingredientProjectionRead).toHaveBeenLastCalledWith(
-      '11111111-1111-1111-1111-111111111111',
-      { context: 'proposed', supperDate: '2026-05-06' }
-    );
-    expect(screen.getByTestId('action-add-to-day')).toBeDisabled();
-    expect(screen.queryByTestId('action-change-day')).not.toBeInTheDocument();
-    await act(async () => finish());
-    expect(screen.queryByTestId('action-planned')).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-  it('keeps the dated reading context through a failed recheck and retry', async () => {
-    const base = await mocks.getSchedule();
-    const assigned = {
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
-      ),
-    };
-    mocks.getSchedule.mockResolvedValue(assigned);
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    expect(await screen.findByTestId('action-planned')).toBeInTheDocument();
-    mocks.getSchedule.mockRejectedValue(new Error('Schedule unavailable'));
-    await act(async () => useWeekStore.setState((state) => ({ schedule: [...state.schedule] })));
-    await waitFor(() =>
-      expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('Retry check')
-    );
-    expect(screen.queryByTestId('recipe-portion-context')).not.toBeInTheDocument();
-    expect(mocks.ingredientProjectionRead).toHaveBeenLastCalledWith(
-      '11111111-1111-1111-1111-111111111111',
-      { context: 'proposed', supperDate: '2026-05-06' }
-    );
-    expect(screen.queryByTestId('action-planned')).not.toBeInTheDocument();
-    expect(screen.getByTestId('action-cooks-mode')).toBeDisabled();
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    const changed = {
-      ...assigned,
-      days: assigned.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              plan: mealDayPlan({
-                id: '22222222-2222-2222-2222-222222222222',
-                name: 'Replacement',
-              }),
-              occurrenceId: 'occ-2',
-            }
-          : day
-      ),
-    };
-    mocks.getSchedule.mockResolvedValue(changed);
-    fireEvent.click(screen.getByTestId('action-add-to-day'));
-    expect(screen.queryByTestId('recipe-portion-context')).not.toBeInTheDocument();
-    expect(mocks.ingredientProjectionRead).toHaveBeenLastCalledWith(
-      '11111111-1111-1111-1111-111111111111',
-      { context: 'proposed', supperDate: '2026-05-06' }
-    );
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    expect(screen.queryByTestId('action-planned')).not.toBeInTheDocument();
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-  it('keeps the dated reading context when Planned navigation finds a changed meal', async () => {
-    const base = await mocks.getSchedule();
-    const assigned = {
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
-      ),
-    };
-    mocks.getSchedule.mockResolvedValue(assigned);
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    const planned = await screen.findByTestId('action-planned');
-    const changed = {
-      ...assigned,
-      days: assigned.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              plan: mealDayPlan({
-                id: '22222222-2222-2222-2222-222222222222',
-                name: 'Replacement',
-              }),
-              occurrenceId: 'occ-2',
-            }
-          : day
-      ),
-    };
-    mocks.getSchedule.mockResolvedValue(changed);
-    fireEvent.click(planned);
-    await waitFor(() =>
-      expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('Retry check')
-    );
-    expect(screen.queryByTestId('recipe-portion-context')).not.toBeInTheDocument();
-    expect(mocks.ingredientProjectionRead).toHaveBeenLastCalledWith(
-      '11111111-1111-1111-1111-111111111111',
-      { context: 'proposed', supperDate: '2026-05-06' }
-    );
-    expect(screen.queryByTestId('action-planned')).not.toBeInTheDocument();
-    expect(screen.getByTestId('action-cooks-mode')).toBeDisabled();
-    expect(mocks.push).not.toHaveBeenCalled();
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-  it('asks before replacing a named non-cooking plan and declining writes nothing', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              status: 3,
-              plan: {
-                kind: 'notCooking',
-                notCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
-              },
-              occurrenceId: 'occ-2',
-              removalToken: 'saved',
-            }
-          : day
-      ),
-    });
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    const planAction = await screen.findByTestId('action-add-to-day');
-    await waitFor(() => expect(planAction).toBeEnabled());
-    fireEvent.click(planAction);
-    expect(await screen.findByTestId('non-cooking-confirmation')).toHaveTextContent(
-      'Birthday dinner'
-    );
-    fireEvent.click(screen.getByTestId('non-cooking-cancel'));
-    expect(screen.getByTestId('recipe-detail-name')).toHaveTextContent('Chicken Soup');
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-
-  it('retires a delayed recommendation after an explicit day is chosen', async () => {
-    const base = await mocks.getSchedule();
-    let finish!: (value: any) => void;
-    mocks.getSchedule.mockResolvedValueOnce(base).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        })
-    );
-    mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(await screen.findByTestId('action-change-day'));
-    fireEvent.click(await screen.findByTestId('planning-day-4'));
-    await act(async () => finish(base));
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 8'));
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-  it('keeps the explicit future target while recommendation is unnecessary', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockImplementation(async (offset: number) => ({
-      ...base,
-      days: base.days.map((day: any, i: number) => ({
-        ...day,
-        date: new Date(Date.parse('2026-05-04T00:00:00Z') + (offset * 7 + i) * 86400000)
-          .toISOString()
-          .slice(0, 10),
-      })),
-    }));
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=2&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() =>
-      expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 20')
-    );
-    fireEvent.click(screen.getByTestId('action-add-to-day'));
-    await waitFor(() =>
-      expect(mocks.assignRecipeToDay).toHaveBeenCalledWith(
-        2,
-        2,
-        expect.anything(),
-        '2026-05-04',
-        true
-      )
-    );
-  });
-
-  it('never reconciles a departed recipe save as the next recipe’s result', async () => {
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    mocks.assignRecipeToDay.mockRejectedValueOnce(new Error('Reply lost'));
-    let view: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    fireEvent.click(await screen.findByTestId('action-add-to-day'));
-    await screen.findByText(/Activate again to check/);
-    fireEvent.click(screen.getByTestId('action-close-sheet'));
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-2' } : day
-      ),
-    });
-    mocks.getRecipe.mockResolvedValue(
-      makeRecipeDetail({ id: '22222222-2222-2222-2222-222222222222', name: 'Recipe B' })
-    );
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=22222222-2222-2222-2222-222222222222'
-    );
-    await act(async () => {
-      view!.rerender(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    fireEvent.click(await screen.findByTestId('action-add-to-day'));
-    await waitFor(() => expect(screen.getByTestId('recovery-dialog-title')).toBeInTheDocument());
-    expect(mocks.push).not.toHaveBeenCalled();
-    expect(mocks.assignRecipeToDay).toHaveBeenCalledTimes(1);
-  });
-
-  it('uses its authoritative calendar read even when an unrelated store refresh was retired', async () => {
-    const retired = vi
-      .spyOn(useWeekStore.getState(), 'ensureCalendar')
-      .mockRejectedValue(new Error('Global calendar read retired'));
-    try {
-      mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4')
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    } finally {
-      retired.mockRestore();
-    }
-  });
-
-  it('retires an open non-cooking consent when the external dated target changes', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              status: 3,
-              plan: {
-                kind: 'notCooking',
-                notCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
-              },
-              occurrenceId: 'occ-2',
-              removalToken: 'saved',
-            }
-          : day
-      ),
-    });
-    mocks.setSearchParams(
-      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    let view: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<UnifiedRecipesPage />);
-    });
-    const addToDay = await screen.findByTestId('action-add-to-day');
-    await waitFor(() => expect(addToDay).toHaveTextContent('May 6'));
-    fireEvent.click(addToDay);
-    await screen.findByTestId('non-cooking-confirmation');
-    mocks.setSearchParams(
-      'addToDay=4&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-    );
-    await act(async () => {
-      view!.rerender(<UnifiedRecipesPage />);
-    });
-    expect(screen.queryByTestId('non-cooking-confirmation')).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 8'));
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-
-  it('does not retain a global-store Retry banner after its dated context was authoritatively read', async () => {
-    const retired = vi
-      .spyOn(useWeekStore.getState(), 'ensureCalendar')
-      .mockRejectedValue(new Error('Global read retired'));
-    try {
-      mocks.setSearchParams(
-        'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-      );
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6')
-      );
-      expect(
-        within(screen.getByTestId('planning-mode-banner')).queryByRole('button', { name: 'Retry' })
-      ).not.toBeInTheDocument();
-    } finally {
-      retired.mockRestore();
-    }
-  });
-  it('opens an explicit recipe detail over Explore without forcing Search', async () => {
-    mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalled());
-    expect(mocks.searchRecipes).not.toHaveBeenCalled();
-    expect(screen.getByTestId('recipe-detail-sheet')).toBeInTheDocument();
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-  });
-
-  it('hides and restores loaded Search without replacing its results or position', async () => {
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
-    fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup')
-    );
-    fireEvent.click(screen.getByTestId('unit-stack-next'));
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Pasta');
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    expect(screen.queryByTestId('recipe-search-input')).not.toBeInTheDocument();
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAccessibleName(/search active/i);
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Pasta');
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    expect(screen.getByTestId('recipe-search-input')).toHaveValue('chicken');
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Pasta');
-    expect(mocks.searchRecipes).toHaveBeenCalledTimes(1);
-  });
-
-  it('resets position when switching Search presentation without replacing the result set', async () => {
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
-    fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup')
-    );
-    fireEvent.click(screen.getByTestId('unit-stack-next'));
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Pasta');
-    fireEvent.click(screen.getByTestId('browse-view-list'));
-    expect(screen.getAllByTestId('browse-list-recipe-card')).toHaveLength(2);
-    fireEvent.click(screen.getByTestId('browse-view-stack'));
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup');
-    expect(mocks.searchRecipes).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the originally scheduled Search request when controls are hidden', async () => {
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    vi.useFakeTimers();
-    try {
-      fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
-      fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-      expect(mocks.searchRecipes).not.toHaveBeenCalled();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(500);
-      });
-      expect(mocks.searchRecipes).toHaveBeenCalledTimes(1);
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup');
-      expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-        'aria-expanded',
-        'false'
-      );
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('keeps loaded cards visible while a hidden replacement Search is pending', async () => {
-    let finishReplacement: ((response: ReturnType<typeof makeSearchResponse>) => void) | undefined;
-    mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse());
-    mocks.searchRecipes.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finishReplacement = resolve;
-        })
-    );
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    const input = screen.getByTestId('recipe-search-input');
-    fireEvent.change(input, { target: { value: 'chicken' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup')
-    );
-    fireEvent.change(input, { target: { value: 'pasta' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup');
-    await act(async () =>
-      finishReplacement?.(
-        makeSearchResponse({
-          topPick: null,
-          results: [{ ...makeSearchResult(3), name: 'Pasta dinner' }],
-        })
-      )
-    );
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Pasta dinner')
-    );
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-  });
-
-  it('clears Search explicitly while keeping the applied library scope', async () => {
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
-    fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
-    await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByTestId('recipes-clear-search'));
-    expect(screen.getByTestId('recipe-search-input')).toHaveValue('');
-    expect(screen.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    );
-    await waitFor(() =>
-      expect(mocks.recipesGet).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          queryParameters: expect.objectContaining({ gotoOnly: true }),
-        })
-      )
-    );
-  });
-
-  it('offers filter and Search recovery for a successful zero-match response while controls are hidden', async () => {
-    mocks.setSearchParams('');
-    mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse({ topPick: null, results: [] }));
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    fireEvent.change(screen.getByTestId('recipe-search-input'), {
-      target: { value: 'unfindable' },
-    });
-    fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
-    await waitFor(() => expect(screen.getByTestId('search-empty-state')).toBeInTheDocument());
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    expect(screen.getByTestId('search-empty-state')).toBeInTheDocument();
-    expect(screen.getByTestId('search-empty-clear-filters')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('search-empty-clear-search'));
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup')
-    );
-    expect(screen.queryByTestId('search-empty-state')).not.toBeInTheDocument();
-  });
-
-  it('hides Search with Escape and returns focus to the disclosure', async () => {
-    mocks.setSearchParams('focus=search');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    const input = screen.getByTestId('recipe-search-input');
-    await waitFor(() => expect(input).toHaveFocus());
-    fireEvent.keyDown(input, { key: 'Escape' });
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveFocus();
-  });
-
-  it('lets the current initial Search settle while its controls stay hidden', async () => {
-    let completeInitial: ((response: ReturnType<typeof makeSearchResponse>) => void) | undefined;
-    mocks.searchRecipes.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          completeInitial = resolve;
-        })
-    );
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
-    fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    expect(screen.getByTestId('browse-all-loader')).toBeInTheDocument();
-    await act(async () => completeInitial?.(makeSearchResponse()));
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup')
-    );
-    expect(mocks.searchRecipes).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-  });
-
-  it('keeps a hidden continuation in flight and appends its result without reopening controls', async () => {
-    let completeCursor: ((response: ReturnType<typeof makeSearchResponse>) => void) | undefined;
-    mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse({ nextCursor: 'cursor-2' }));
-    mocks.searchRecipes.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          completeCursor = resolve;
-        })
-    );
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
-    fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup')
-    );
-    fireEvent.click(screen.getByTestId('unit-stack-next'));
-    fireEvent.click(screen.getByTestId('unit-stack-next'));
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Pasta');
-    await act(async () =>
-      completeCursor?.(
-        makeSearchResponse({
-          topPick: null,
-          results: [{ ...makeSearchResult(3), name: 'Third match' }],
-          nextCursor: null,
-        })
-      )
-    );
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Third match')
-    );
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-    expect(mocks.searchRecipes).toHaveBeenCalledTimes(2);
-  });
-
-  it('shows a hidden initial failure as a retryable error without another request', async () => {
-    let failInitial: ((error: Error) => void) | undefined;
-    mocks.searchRecipes.mockImplementationOnce(
-      () =>
-        new Promise((_resolve, reject) => {
-          failInitial = reject;
-        })
-    );
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
-    fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    await act(async () => failInitial?.(new Error('offline')));
-    await waitFor(() => expect(screen.getByTestId('search-request-error')).toBeInTheDocument());
-    expect(screen.getByTestId('search-request-error')).toHaveClass(
-      'border-hearth-line',
-      'bg-terracotta-50'
-    );
-    expect(screen.getByTestId('search-request-retry')).toHaveClass(
-      'min-h-12',
-      'focus-visible:outline-ink-body'
-    );
-    expect(screen.queryByTestId('search-empty-state')).not.toBeInTheDocument();
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-    expect(mocks.searchRecipes).toHaveBeenCalledTimes(1);
-  });
-
-  it('discards Search on ordinary departure and ignores the departed response', async () => {
-    let completeOld: ((response: ReturnType<typeof makeSearchResponse>) => void) | undefined;
-    mocks.searchRecipes.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          completeOld = resolve;
-        })
-    );
-    mocks.setSearchParams('');
-    const first = render(<UnifiedRecipesPage />);
-    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalled());
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
-    fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
-    expect(mocks.searchRecipes).toHaveBeenCalledTimes(1);
-    first.unmount();
-    await act(async () => completeOld?.(makeSearchResponse()));
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(2));
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-    expect(screen.queryByTestId('recipe-search-input')).not.toBeInTheDocument();
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup');
-    expect(mocks.searchRecipes).toHaveBeenCalledTimes(1);
-  });
-
-  it('refreshes a hidden Search after promotion invalidation with its submitted request', async () => {
-    mocks.setSearchParams('');
-    mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse());
-    mocks.searchRecipes.mockResolvedValueOnce(
-      makeSearchResponse({
-        topPick: null,
-        results: [{ ...makeSearchResult(3), name: 'Fresh recipe' }],
-      })
-    );
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    fireEvent.change(screen.getByTestId('recipe-search-input'), { target: { value: 'chicken' } });
-    fireEvent.keyDown(screen.getByTestId('recipe-search-input'), { key: 'Enter' });
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup')
-    );
-    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-    await act(async () => useSearchPromotionStore.getState().invalidate());
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Fresh recipe')
-    );
-    expect(mocks.searchRecipes).toHaveBeenCalledTimes(2);
-    expect(mocks.searchRecipes).toHaveBeenLastCalledWith(
-      expect.objectContaining({ query: 'chicken' })
-    );
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-  });
-
-  it('refreshes active Explore after promotion invalidation without POST Search', async () => {
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
-    await act(async () => useSearchPromotionStore.getState().invalidate());
-    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(2));
-    expect(mocks.searchRecipes).not.toHaveBeenCalled();
-    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
-  });
-
-  it('keeps an Explore card and offers read retry after invalidation refresh fails', async () => {
-    mocks.setSearchParams('');
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await waitFor(() =>
-      expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup')
-    );
-    mocks.recipesGet.mockRejectedValueOnce(new Error('offline'));
-    await act(async () => useSearchPromotionStore.getState().invalidate());
-    await waitFor(() => expect(screen.getByTestId('browse-request-error')).toBeInTheDocument());
-    expect(screen.getByTestId('browse-request-error')).toHaveClass(
-      'border-hearth-line',
-      'bg-terracotta-50'
-    );
-    expect(screen.getByTestId('browse-request-retry')).toHaveClass(
-      'min-h-12',
-      'focus-visible:outline-ink-body'
-    );
-    expect(screen.getByTestId('stack-card-front')).toHaveTextContent('Chicken Soup');
-    fireEvent.click(screen.getByTestId('browse-request-retry'));
-    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(3));
-    expect(screen.queryByTestId('browse-request-error')).not.toBeInTheDocument();
-  });
-  // Group 5 route integration: real controller + sheet + existing slot guards.
-  const groceryEntry =
-    'open=11111111-1111-1111-1111-111111111111&reviewAmounts=true&sourceGroceryWeekOffset=-1&sourceGroceryReferenceWeekStartDate=2026-05-04';
-
-  it('transitions original grocery review to a fresh normal target without assigning', async () => {
-    mocks.setSearchParams(groceryEntry);
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    expect(await screen.findByTestId('action-begin-planning')).toHaveAccessibleName('Plan');
-    expect(screen.queryByTestId('action-add-to-day')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('recipe-ingredient-projection')).not.toBeInTheDocument();
-    expect(screen.getByTestId('action-cooks-mode')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('action-begin-planning'));
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4'));
-    expect(screen.queryByTestId('action-begin-planning')).not.toBeInTheDocument();
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    expect(mocks.updateRecipe).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('action-add-to-day'));
-    await waitFor(() =>
-      expect(mocks.assignRecipeToDay).toHaveBeenCalledWith(
-        0,
-        0,
-        expect.objectContaining({ name: 'Chicken Soup' }),
-        '2026-05-04',
-        true
-      )
-    );
-  });
-
-  it.each([false, true])(
-    'closes grocery review after transition=%s to the fixed source week without writes',
-    async (transition) => {
-      mocks.setSearchParams(groceryEntry);
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      await screen.findByTestId('action-begin-planning');
-      if (transition) {
-        fireEvent.click(screen.getByTestId('action-begin-planning'));
-        await waitFor(() =>
-          expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4')
-        );
-      }
-      fireEvent.click(screen.getByTestId('action-close-sheet'));
-      expect(mocks.replace).toHaveBeenCalledWith(
-        '/planner?weekOffset=-1&referenceWeekStartDate=2026-05-04'
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      expect(mocks.updateRecipe).not.toHaveBeenCalled();
-    }
-  );
-
-  it.each(['521', '0.5', '1e2', 'https://elsewhere.invalid'])(
-    'rejects unsafe grocery return offset %s',
-    async (offset) => {
-      mocks.setSearchParams(
-        groceryEntry.replace('sourceGroceryWeekOffset=-1', `sourceGroceryWeekOffset=${offset}`)
-      );
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      await screen.findByTestId('action-begin-planning');
-      fireEvent.click(screen.getByTestId('action-close-sheet'));
-      expect(mocks.replace).not.toHaveBeenCalled();
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    }
-  );
-
-  it.each([2, 4])(
-    'retains review-only status %s after grocery Plan and explicit day choice',
-    async (status) => {
-      const base = await mocks.getSchedule();
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        days: base.days.map((day: any, i: number) =>
-          i === 2
-            ? {
-                ...day,
-                status,
-                plan: mealDayPlan({ id: 'other', name: 'Existing supper' }),
-                occurrenceId: 'occ-2',
-              }
-            : day
-        ),
-      });
-      mocks.setSearchParams(groceryEntry);
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      fireEvent.click(await screen.findByTestId('action-begin-planning'));
-      await screen.findByTestId('action-change-day');
-      fireEvent.click(screen.getByTestId('action-change-day'));
-      fireEvent.click(await screen.findByTestId('planning-day-2'));
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent(
-          status === 2 ? 'Plan for another day' : 'Open voting in Planner'
-        )
-      );
-      if (status === 4) {
-        fireEvent.click(screen.getByTestId('action-add-to-day'));
-        expect(mocks.push).toHaveBeenCalledWith(
-          '/planner?dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
-        );
-      } else {
-        fireEvent.click(screen.getByTestId('action-open-day-in-planner'));
-        expect(mocks.push).toHaveBeenCalledWith(
-          '/planner?dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
-        );
-      }
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    }
-  );
-
-  it('keeps non-cooking consent separate after grocery Plan and preserves cancellation', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              status: 3,
-              plan: {
-                kind: 'notCooking',
-                notCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
-              },
-              occurrenceId: 'occ-2',
-              removalToken: 'saved',
-            }
-          : day
-      ),
-    });
-    mocks.setSearchParams(groceryEntry);
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(await screen.findByTestId('action-begin-planning'));
-    await screen.findByTestId('action-change-day');
-    fireEvent.click(screen.getByTestId('action-change-day'));
-    fireEvent.click(await screen.findByTestId('planning-day-2'));
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    fireEvent.click(screen.getByTestId('action-add-to-day'));
-    expect(await screen.findByTestId('non-cooking-confirmation')).toHaveTextContent(
-      'Birthday dinner'
-    );
-    fireEvent.click(screen.getByTestId('non-cooking-cancel'));
-    expect(screen.getByTestId('recipe-detail-name')).toHaveTextContent('Chicken Soup');
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-
-  it('retires a held source planning recommendation when another recipe route opens', async () => {
-    const base = await mocks.getSchedule();
-    mocks.setSearchParams(groceryEntry);
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<UnifiedRecipesPage />);
-    });
-    await screen.findByTestId('action-begin-planning');
-    let release!: (value: any) => void;
-    mocks.getSchedule.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          release = resolve;
-        })
-    );
-    fireEvent.click(screen.getByTestId('action-begin-planning'));
-    await waitFor(() => expect(release).toBeDefined());
-    mocks.getSchedule.mockResolvedValue(base);
-    mocks.setSearchParams(
-      'addToDay=4&weekOffset=0&referenceWeekStartDate=2026-05-04&open=22222222-2222-2222-2222-222222222222'
-    );
-    mocks.getRecipe.mockResolvedValue(
-      makeRecipeDetail({ id: '22222222-2222-2222-2222-222222222222', name: 'Recipe B' })
-    );
-    await act(async () => {
-      view.rerender(<UnifiedRecipesPage />);
-    });
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 8'));
-    await act(async () => release(base));
-    expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 8');
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-
-  it('retries a failed fresh target check after grocery Plan without assigning', async () => {
-    const base = await mocks.getSchedule();
-    mocks.setSearchParams(groceryEntry);
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    await screen.findByTestId('action-begin-planning');
-    mocks.getSchedule.mockRejectedValue(new Error('Unavailable'));
-    fireEvent.click(screen.getByTestId('action-begin-planning'));
-    await waitFor(() =>
-      expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('Retry check')
-    );
-    expect(screen.getByTestId('action-cooks-mode')).toBeDisabled();
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    mocks.getSchedule.mockResolvedValue(base);
-    fireEvent.click(screen.getByTestId('action-add-to-day'));
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4'));
-    expect(screen.getByTestId('action-cooks-mode')).toBeEnabled();
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-
-  it('keeps occupied target recovery separate after grocery Plan', async () => {
-    const base = await mocks.getSchedule();
-    mocks.getSchedule.mockResolvedValue({
-      ...base,
-      days: base.days.map((day: any, i: number) =>
-        i === 2
-          ? {
-              ...day,
-              plan: mealDayPlan({ id: 'original', name: 'Existing supper' }),
-              occurrenceId: 'occ-2',
-            }
-          : day
-      ),
-    });
-    mocks.setSearchParams(groceryEntry);
-    await act(async () => {
-      render(<UnifiedRecipesPage />);
-    });
-    fireEvent.click(await screen.findByTestId('action-begin-planning'));
-    await screen.findByTestId('action-change-day');
-    fireEvent.click(screen.getByTestId('action-change-day'));
-    fireEvent.click(await screen.findByTestId('planning-day-2'));
-    await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 6'));
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('action-add-to-day'));
-    fireEvent.click(await screen.findByTestId('add-or-replace-replace'));
-    expect(await screen.findByTestId('recovery-dialog-title')).toBeVisible();
-    expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-  });
-
-  describe('automatic date freshness', () => {
-    let elapsed = 0;
-    let base: any;
-    const open = 'open=11111111-1111-1111-1111-111111111111';
-    beforeEach(async () => {
-      elapsed = 0;
-      vi.spyOn(calendarTime, 'elapsed').mockImplementation(() => elapsed);
-      base = await mocks.getSchedule();
-      mocks.getSchedule.mockClear();
-      mocks.setSearchParams(open);
-    });
-    afterEach(() => {
-      vi.restoreAllMocks();
-      vi.useRealTimers();
-    });
-    const rollover = () => {
-      elapsed = 43200001;
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        calendar: {
-          ...base.calendar,
-          today: '2026-05-05',
-          capturedAtUtc: '2026-05-05T00:00:01Z',
-          nextDayAtUtc: '2026-05-06T00:00:00Z',
-        },
-      });
-    };
-    const mount = async () => {
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4')
-      );
-    };
-
-    it('refreshes an open automatic suggestion at the authoritative boundary', async () => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4');
-      rollover();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(43200001);
-      });
-      expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 5');
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    });
-
-    it.each(['focus', 'visibilitychange'])(
-      'refreshes on %s after suspended elapsed time',
-      async (event) => {
-        await mount();
-        rollover();
-        await act(async () => {
-          (event === 'focus' ? window : document).dispatchEvent(new Event(event));
-        });
-        await waitFor(() =>
-          expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 5')
-        );
-        expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      }
-    );
-
-    it('requires another activation when midnight passes just before the click', async () => {
-      await mount();
-      rollover();
-      fireEvent.click(screen.getByTestId('action-add-to-day'));
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 5')
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByTestId('action-add-to-day'));
-      await waitFor(() =>
-        expect(mocks.assignRecipeToDay).toHaveBeenCalledWith(
-          0,
-          1,
-          expect.anything(),
-          '2026-05-04',
-          true
-        )
-      );
-    });
-
-    it('blocks a fresh-calendar failure before a new automatic write', async () => {
-      await mount();
-      mocks.getSchedule.mockRejectedValue(new Error('Calendar offline'));
-      fireEvent.click(screen.getByTestId('action-add-to-day'));
-      await waitFor(() =>
-        expect(screen.getByTestId('recipe-planning-actions')).toHaveTextContent(
-          /could not confirm|retry/i
-        )
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    });
-
-    it.each(['rejected', 'absent'])(
-      'turns a %s target reread into read retry rather than another dated save',
-      async (result) => {
-        await mount();
-        mocks.getSchedule.mockResolvedValueOnce(base);
-        if (result === 'rejected')
-          mocks.getSchedule.mockRejectedValueOnce(new Error('Target read offline'));
-        else mocks.getSchedule.mockResolvedValueOnce({ ...base, days: [] });
-        fireEvent.click(screen.getByTestId('action-add-to-day'));
-        await waitFor(() =>
-          expect(screen.getByTestId('action-add-to-day')).toHaveAccessibleName('Retry check')
-        );
-        expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      }
-    );
-
-    it('does not revive a cached expired calendar reply on resume', async () => {
-      await mount();
-      elapsed = 43200001;
-      await act(async () => {
-        window.dispatchEvent(new Event('focus'));
-      });
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveAccessibleName('Retry check')
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    });
-
-    it('keeps a still-future displayed date usable after a fresh coherent check', async () => {
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        days: base.days.map((day: any, i: number) =>
-          i === 0 ? { ...day, removalToken: 'occupied' } : day
-        ),
-      });
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 5')
-      );
-      rollover();
-      fireEvent.click(screen.getByTestId('action-add-to-day'));
-      await waitFor(() =>
-        expect(mocks.assignRecipeToDay).toHaveBeenCalledWith(
-          0,
-          1,
-          expect.anything(),
-          '2026-05-04',
-          true
-        )
-      );
-    });
-
-    it('does not publish a scan completed after its calendar anchor expired', async () => {
-      let release!: (value: any) => void;
-      let held = false;
-      mocks.getSchedule.mockImplementation(async () => {
-        if (!held) {
-          held = true;
-          return base;
-        }
-        return new Promise((resolve) => {
-          release = resolve;
-        });
-      });
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      await waitFor(() => expect(release).toBeTypeOf('function'));
-      rollover();
-      await act(async () => {
-        release(base);
-      });
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 5')
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    });
-
-    it.each(['route', 'chooser'])('preserves an explicit historical %s date', async (origin) => {
-      rollover();
-      if (origin === 'route')
-        mocks.setSearchParams(open + '&addToDay=0&weekOffset=0&referenceWeekStartDate=2026-05-04');
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      if (origin === 'chooser') {
-        fireEvent.click(await screen.findByTestId('action-change-day'));
-        fireEvent.click(await screen.findByTestId('planning-day-0'));
-      }
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4')
-      );
-      fireEvent.click(screen.getByTestId('action-add-to-day'));
-      await waitFor(() =>
-        expect(mocks.assignRecipeToDay).toHaveBeenCalledWith(
-          0,
-          0,
-          expect.anything(),
-          '2026-05-04',
-          true
-        )
-      );
-    });
-
-    it('blocks new saves while refreshing after an uncertain write is confirmed absent', async () => {
-      await mount();
-      mocks.assignRecipeToDay.mockRejectedValueOnce(new Error('Reply lost'));
-      fireEvent.click(screen.getByTestId('action-add-to-day'));
-      await screen.findByRole('alert');
-      let release!: (value: any) => void;
-      mocks.getSchedule.mockResolvedValueOnce(base).mockImplementation(
-        () =>
-          new Promise((resolve) => {
-            release = resolve;
-          })
-      );
-      fireEvent.click(screen.getByTestId('action-add-to-day'));
-      await waitFor(() => expect(release).toBeTypeOf('function'));
-      expect(screen.getByTestId('action-add-to-day')).toBeDisabled();
-      expect(mocks.assignRecipeToDay).toHaveBeenCalledTimes(1);
-      mocks.getSchedule.mockResolvedValue(base);
-      await act(async () => {
-        release(base);
-      });
-      await waitFor(() => expect(screen.getByTestId('action-add-to-day')).toBeEnabled());
-      expect(mocks.assignRecipeToDay).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not abort an unresolved initial target scan when a week update arrives during recipe editing', async () => {
-      let releaseFirstRead!: (value: any) => void;
-      mocks.getSchedule.mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            releaseFirstRead = resolve;
-          })
-      );
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-      await waitFor(() => expect(releaseFirstRead).toBeTypeOf('function'));
-      expect(mocks.getSchedule).toHaveBeenCalledTimes(1);
-      await act(async () => {
-        useWeekStore.setState({
-          ingredientProjectionUpdate: { weekStartDate: '2026-05-04', sequence: 1 },
-        });
-      });
-      expect(mocks.getSchedule).toHaveBeenCalledTimes(1);
-      await act(async () => {
-        releaseFirstRead(base);
-      });
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4')
-      );
-    });
-
-    it('checks an uncertain automatic write on its original date after midnight', async () => {
-      await mount();
-      mocks.assignRecipeToDay.mockRejectedValueOnce(new Error('Reply lost'));
-      fireEvent.click(screen.getByTestId('action-add-to-day'));
-      await screen.findByRole('alert');
-      rollover();
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        calendar: {
-          ...base.calendar,
-          today: '2026-05-05',
-          capturedAtUtc: '2026-05-05T12:00:00Z',
-          nextDayAtUtc: '2026-05-06T00:00:00Z',
-        },
-        days: base.days.map((day: any, i: number) =>
-          i === 0 ? { ...day, plan: mealDayPlan(makeRecipeDetail()), occurrenceId: 'occ-0' } : day
-        ),
-      });
-      await act(async () => {
-        window.dispatchEvent(new Event('focus'));
-      });
-      fireEvent.click(screen.getByTestId('action-add-to-day'));
-      await waitFor(() =>
-        expect(mocks.push).toHaveBeenCalledWith(
-          '/planner?success=1&dayIndex=0&weekOffset=0&referenceWeekStartDate=2026-05-04'
-        )
-      );
-      expect(mocks.assignRecipeToDay).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('search toolbar layout and dynamic fill-the-gap placeholder', () => {
-    it('places Filters, Similar chip, and icon-only Clear on a single horizontal toolbar row', async () => {
-      mocks.setSearchParams('similarTo=22222222-2222-2222-2222-222222222222');
-      await act(async () => render(<UnifiedRecipesPage />));
-
-      const toolbar = screen.getByTestId('recipes-search-toolbar');
-      expect(toolbar.className).toContain('flex');
-      expect(toolbar.className).toContain('items-center');
-
-      const filtersBtn = within(toolbar).getByTestId('mobile-filters-button');
-      const similarChip = within(toolbar).getByTestId('search-similar-chip-remove');
-      const clearBtn = within(toolbar).getByTestId('recipes-clear-search');
-
-      const children = Array.from(toolbar.children);
-      expect(children.indexOf(filtersBtn)).toBeLessThan(children.indexOf(similarChip));
-      expect(children.indexOf(similarChip)).toBeLessThan(children.indexOf(clearBtn));
-
-      expect(clearBtn).toHaveAccessibleName('Clear search and browse');
-      expect(clearBtn.textContent?.trim()).toBe('');
-      expect(clearBtn.querySelector('svg')).toBeInTheDocument();
-      expect(clearBtn.className).toContain('h-12');
-      expect(clearBtn.className).toContain('w-12');
-      expect(clearBtn.className).toContain('ml-auto');
-    });
-
-    it('uses the top getFillTheGap(0) suggestion as search placeholder and falls back safely', async () => {
-      mocks.setSearchParams('');
-      mocks.getFillTheGap.mockResolvedValueOnce([
-        { id: 'sug-1', name: 'Thai Basil Chicken' },
-        { id: 'sug-2', name: 'Lentil Soup' },
-      ]);
-      const view = render(<UnifiedRecipesPage />);
-      await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalled());
-
-      fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-      await waitFor(() => expect(mocks.getFillTheGap).toHaveBeenCalledWith(0));
-      const input = screen.getByTestId('recipe-search-input');
-      await waitFor(() => expect(input).toHaveAttribute('placeholder', 'Thai Basil Chicken'));
-      expect(input).toHaveValue('');
-
-      view.unmount();
-      mocks.setSearchParams('referenceWeekStartDate=2026-05-04');
-      mocks.getFillTheGap.mockReset().mockRejectedValueOnce(new Error('offline'));
-      await act(async () => render(<UnifiedRecipesPage />));
-      fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
-      await waitFor(() => expect(mocks.getFillTheGap).toHaveBeenCalledWith(0, '2026-05-04'));
-      const fallbackInput = await screen.findByTestId('recipe-search-input');
-      await waitFor(() =>
-        expect(fallbackInput).toHaveAttribute('placeholder', "Try 'Chicken' or 'Quick'…")
-      );
-      expect(fallbackInput).toHaveValue('');
-    });
-  });
-
-  describe('meal-preserving PlanningDayChooser recovery', () => {
-    it('preserves the chosen recipe when choosing another day from a pre-commit SkipRecoveryDialog conflict without flashing detail', async () => {
-      const base = await mocks.getSchedule();
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        days: base.days.map((day: any, index: number) =>
-          index === 2
-            ? {
-                ...day,
-                plan: mealDayPlan({
-                  id: '22222222-2222-2222-2222-222222222222',
-                  name: 'Existing supper',
-                }),
-                occurrenceId: 'occ-2',
-                status: 0,
-              }
-            : day
-        ),
-      });
-      mocks.movePost.mockRejectedValueOnce({ responseStatusCode: 409 });
-      mocks.setSearchParams(
-        'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-      );
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-
-      const addBtn = await screen.findByTestId('action-add-to-day');
-      await waitFor(() => expect(addBtn).toHaveTextContent('May 6'));
-      fireEvent.click(addBtn);
-
-      expect(await screen.findByTestId('recovery-dialog-title')).toBeInTheDocument();
-      fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
-
-      const chooseBtn = await screen.findByTestId('recovery-choose-another-day');
-      expect(screen.getByTestId('replacement-feedback')).toHaveTextContent(
-        'Your plan on Wed, May 6 changed before anything was saved.'
-      );
-      fireEvent.click(chooseBtn);
-
-      expect(await screen.findByTestId('planning-day-chooser')).toBeInTheDocument();
-      expect(screen.queryByTestId('recipe-detail-sheet')).not.toBeInTheDocument();
-
-      fireEvent.click(await screen.findByTestId('planning-day-4'));
-      expect(await screen.findByTestId('recipe-detail-sheet')).toBeInTheDocument();
-      await waitFor(() =>
-        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 8')
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    });
-
-    it.each([2, 4])(
-      'opens PlanningDayChooser with the retained recipe when activating Plan for another day on status %i',
-      async (mealStatus) => {
-        const base = await mocks.getSchedule();
-        mocks.getSchedule.mockResolvedValue({
-          ...base,
-          days: base.days.map((day: any, index: number) =>
-            index === 2
-              ? {
-                  ...day,
-                  status: mealStatus,
-                  plan: mealDayPlan({
-                    id: '22222222-2222-2222-2222-222222222222',
-                    name: 'Locked supper',
-                  }),
-                  occurrenceId: 'occ-2',
-                }
-              : day
-          ),
-        });
-        mocks.setSearchParams(
-          'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
-        );
-        await act(async () => {
-          render(<UnifiedRecipesPage />);
-        });
-
-        const planAnotherBtn =
-          mealStatus === 2
-            ? await screen.findByTestId('action-add-to-day')
-            : await screen.findByTestId('action-plan-another-day');
-        await waitFor(() => expect(planAnotherBtn).toHaveTextContent('Plan for another day'));
-        fireEvent.click(planAnotherBtn);
-
-        expect(await screen.findByTestId('planning-day-chooser')).toBeInTheDocument();
-        fireEvent.click(await screen.findByTestId('planning-day-4'));
-        await waitFor(() =>
-          expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 8')
-        );
-        expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      }
-    );
-
-    it('adds a recipe directly to an occupied meal day via upsertSupperDish when intent=addDish', async () => {
-      const base = await mocks.getSchedule();
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        days: base.days.map((day: any, i: number) =>
-          i === 2
-            ? {
-                ...day,
-                plan: mealDayPlan({
-                  id: '22222222-2222-2222-2222-222222222222',
-                  name: 'Existing Supper',
-                }),
-                occurrenceId: 'occ-2',
-              }
-            : day
-        ),
-      });
-      mocks.setSearchParams(
-        'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&intent=addDish&open=11111111-1111-1111-1111-111111111111'
-      );
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-
-      const addToDay = await screen.findByTestId('action-add-to-day');
-      await waitFor(() => expect(addToDay).toHaveTextContent('May 6'));
-      fireEvent.click(addToDay);
-
-      await waitFor(() =>
-        expect(mocks.upsertSupperDish).toHaveBeenCalledWith(
-          '2026-05-06',
-          '11111111-1111-1111-1111-111111111111',
-          { occurrenceId: 'occ-2' }
-        )
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
-      );
-    });
-
-    it('adds a recipe directly to a chosen hosting occasion day via upsertSupperDish when intent=addDish', async () => {
-      const base = await mocks.getSchedule();
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        days: base.days.map((day: any, i: number) =>
-          i === 2
-            ? {
-                ...day,
-                removalToken: 'rem-occ-2',
-                occurrenceId: 'occ-2',
-                plan: {
-                  kind: 'hosting',
-                  occasionId: 'host-occ-2',
-                  title: "Grandma's Birthday",
-                  status: 'chosen',
-                  canShare: true,
-                  votedCount: 2,
-                  voterCount: 2,
-                  headcount: 4,
-                  dishes: [
-                    {
-                      role: 'main',
-                      recipe: {
-                        id: '22222222-2222-2222-2222-222222222222',
-                        name: 'Existing Supper',
-                        mealTypes: ['Dinner'],
-                        ingredients: [],
-                      },
-                    },
-                  ],
-                },
-              }
-            : day
-        ),
-      });
-      mocks.setSearchParams(
-        'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&intent=addDish&open=11111111-1111-1111-1111-111111111111'
-      );
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-
-      const addToDay = await screen.findByTestId('action-add-to-day');
-      await waitFor(() => expect(addToDay).toHaveTextContent('May 6'));
-      fireEvent.click(addToDay);
-
-      await waitFor(() =>
-        expect(mocks.upsertSupperDish).toHaveBeenCalledWith(
-          '2026-05-06',
-          '11111111-1111-1111-1111-111111111111',
-          { occurrenceId: 'occ-2' }
-        )
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
-      );
-    });
-
-    it('adds the selected recipe to an Open hosting occasion vote when selecting it in PlanningDayChooser', async () => {
-      mocks.addHostingCandidate.mockResolvedValue({ id: 'host-open-1', version: 2 });
-      const base = await mocks.getSchedule();
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        days: base.days.map((day: any, i: number) =>
-          i === 3
-            ? {
-                ...day,
-                occurrenceId: 'occ-open-entry',
-                plan: {
-                  kind: 'hosting',
-                  occasionId: 'host-open-1',
-                  title: "Grandma's Birthday",
-                  status: 'open',
-                  canShare: true,
-                  votedCount: 1,
-                  voterCount: 3,
-                  headcount: 3,
-                },
-              }
-            : day
-        ),
-      });
-      mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-
-      fireEvent.click(await screen.findByTestId('action-change-day'));
-      const openHostingDay = await screen.findByTestId('planning-day-3');
-      expect(openHostingDay).toHaveTextContent("Add to Grandma's Birthday's vote");
-      fireEvent.click(openHostingDay);
-
-      await waitFor(() =>
-        expect(mocks.addHostingCandidate).toHaveBeenCalledWith(
-          'host-open-1',
-          '11111111-1111-1111-1111-111111111111',
-          expect.any(String)
-        )
-      );
-      await waitFor(() =>
-        expect(mocks.push).toHaveBeenCalledWith(
-          '/planner?weekOffset=0&referenceWeekStartDate=2026-05-04&hostingOccasion=host-open-1&hostingSheet=overview'
-        )
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    });
-
-    it('opens AddOrReplaceSheet without Replace when selecting a Chosen hosting day in PlanningDayChooser', async () => {
-      const base = await mocks.getSchedule();
-      mocks.getSchedule.mockResolvedValue({
-        ...base,
-        days: base.days.map((day: any, i: number) =>
-          i === 4
-            ? {
-                ...day,
-                occurrenceId: 'occ-chosen-entry',
-                plan: {
-                  kind: 'hosting',
-                  occasionId: 'host-chosen-1',
-                  title: 'Friday Feast',
-                  status: 'chosen',
-                  canShare: true,
-                  votedCount: 3,
-                  voterCount: 3,
-                  headcount: 4,
-                  dishes: [
-                    {
-                      role: 'main',
-                      recipe: {
-                        id: '22222222-2222-2222-2222-222222222222',
-                        name: 'Homemade Lasagna',
-                        image: '',
-                      },
-                    },
-                  ],
-                },
-              }
-            : day
-        ),
-      });
-      mocks.setSearchParams('open=11111111-1111-1111-1111-111111111111');
-      await act(async () => {
-        render(<UnifiedRecipesPage />);
-      });
-
-      fireEvent.click(await screen.findByTestId('action-change-day'));
-      const chosenHostingDay = await screen.findByTestId('planning-day-4');
-      expect(chosenHostingDay).toHaveTextContent("Add to Friday's supper");
-      fireEvent.click(chosenHostingDay);
-
-      const sheet = await screen.findByTestId('add-or-replace-sheet');
-      expect(sheet).toBeInTheDocument();
-      expect(screen.getByTestId('add-or-replace-add')).toBeInTheDocument();
-      expect(screen.queryByTestId('add-or-replace-replace')).toBeNull();
-
-      fireEvent.click(screen.getByTestId('add-or-replace-add'));
-      await waitFor(() =>
-        expect(mocks.upsertSupperDish).toHaveBeenCalledWith(
-          '2026-05-08',
-          '11111111-1111-1111-1111-111111111111',
-          { occurrenceId: 'occ-chosen-entry' }
-        )
-      );
-      expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-    });
-  });
 });

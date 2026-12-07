@@ -1,0 +1,194 @@
+'use client';
+
+import { ChevronDown, Utensils } from 'lucide-react';
+import { useId, useState } from 'react';
+import type { IngredientContext } from '@/lib/api/recipes';
+import { getImageUrl } from '@/lib/imageUtils';
+import { ingredientProjectionText } from '@/lib/ingredient-presentation';
+import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
+import type { SupperDish } from '@/lib/planner/supperPlan';
+import { t, tWithVars } from '@/locales';
+import { useDishIngredientProjection } from './useDishIngredientProjection';
+
+function DishRowThumbnail({ image }: { image?: string | null }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = image ? getImageUrl(image) : null;
+  const showImage = Boolean(src) && failedSrc !== src;
+  return (
+    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-cream text-garden-ink flex items-center justify-center">
+      {showImage && src ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={src}
+          alt=""
+          onError={() => setFailedSrc(src)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <Utensils size={16} aria-hidden="true" />
+      )}
+    </div>
+  );
+}
+
+function SecondaryDishIngredients({
+  dishId,
+  recipeId,
+  ingredientContext,
+}: {
+  dishId: string;
+  recipeId: string;
+  ingredientContext?: IngredientContext | null;
+}) {
+  const detailsId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const { projection, projectionError, resetProjection, reloadProjection } =
+    useDishIngredientProjection({
+      recipeId,
+      expanded,
+      ingredientContext,
+    });
+  const datedReading = ingredientContext !== undefined;
+  const displayedIngredients = (projection?.lines ?? []).map(ingredientProjectionText);
+
+  return (
+    <div className="px-1 pb-1">
+      <button
+        type="button"
+        data-testid={`tonight-dish-ingredients-toggle-${dishId}`}
+        aria-expanded={expanded}
+        aria-controls={detailsId}
+        onClick={() => {
+          if (!expanded) resetProjection();
+          setExpanded((prev) => !prev);
+        }}
+        className="flex min-h-12 min-w-12 items-center justify-start gap-1.5 rounded-xl px-1 py-1.5 text-sm font-medium text-hearth-ink hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+      >
+        {expanded
+          ? t('home.hideIngredients', 'Hide ingredients')
+          : t('home.viewIngredients', 'View ingredients')}
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className={expanded ? 'shrink-0 rotate-180' : 'shrink-0'}
+        />
+      </button>
+      <div id={detailsId} hidden={!expanded}>
+        {expanded && (
+          <div data-testid={`tonight-dish-ingredients-list-${dishId}`} className="mt-2 pb-2">
+            {projection?.targetServings != null && (
+              <p className="mb-2 text-xs font-semibold text-ink-muted">
+                {tWithVars('recipes.portionCount', '{{count}} portions', {
+                  count: projection.targetServings,
+                })}
+              </p>
+            )}
+            {datedReading && !projection && !projectionError && (
+              <p role="status" className="mb-2 text-xs text-ink-muted">
+                {t('recipes.projectionLoading', 'Loading ingredients for this date…')}
+              </p>
+            )}
+            {projectionError && (
+              <p role="alert" className="mb-2 text-xs text-ink-body">
+                {t('recipes.projectionFailed', 'Could not confirm ingredients for this supper.')}{' '}
+                {ingredientContext && (
+                  <button
+                    type="button"
+                    data-testid={`tonight-dish-ingredients-retry-${dishId}`}
+                    className="min-h-12 min-w-12 rounded-xl px-2 font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                    onClick={() => reloadProjection.current()}
+                  >
+                    {t('common.retry', 'Retry')}
+                  </button>
+                )}
+              </p>
+            )}
+            {(projection?.status === 'partial' || projection?.status === 'unresolved') && (
+              <p className="mb-2 text-xs text-ink-muted">
+                {t(
+                  'recipes.projectionReview',
+                  'Some amounts need review. Consult the original recipe.'
+                )}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {displayedIngredients.map((ing, i) => (
+                <span
+                  key={i}
+                  className="text-xs font-medium bg-charcoal/10 px-2.5 py-1 rounded-xl text-ink-body"
+                >
+                  {ing}
+                </span>
+              ))}
+              {displayedIngredients.length === 0 && (!datedReading || projection) && (
+                <span className="text-xs text-ink-muted italic">
+                  {t('home.noIngredients', 'No ingredients listed')}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface TonightSecondaryDishesProps {
+  dishes: SupperDish[];
+  ingredientContext?: IngredientContext | null;
+  onCookMode?: (id: string) => void;
+}
+
+export function TonightSecondaryDishes({
+  dishes,
+  ingredientContext,
+  onCookMode,
+}: TonightSecondaryDishesProps) {
+  if (dishes.length === 0) return null;
+
+  return (
+    <ul
+      data-testid="tonight-other-dishes"
+      className="mt-4 flex flex-col divide-y divide-chrome-line border-t border-chrome-line pt-2"
+    >
+      {dishes.map((dish, idx) => {
+        const dishId = dish.recipe.id ?? `dish-${idx}`;
+        const dishName = dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe');
+        const prepDate = dish.preparation?.preparedOn?.toString() ?? '';
+        return (
+          <li key={dishId}>
+            <button
+              type="button"
+              data-testid={`tonight-dish-row-${dishId}`}
+              onClick={() => {
+                if (dish.recipe.id) onCookMode?.(dish.recipe.id);
+              }}
+              className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1 py-2 text-left transition-colors hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+            >
+              <DishRowThumbnail image={dish.recipe.image} />
+              <div className="min-w-0 flex-1">
+                <p className="font-heading text-base font-bold text-ink-body leading-snug break-words">
+                  {dishName}
+                </p>
+                {prepDate && (
+                  <p className="text-xs font-semibold text-garden-ink">
+                    {tWithVars('cook.preparedOn', 'Prepared {{date}}', {
+                      date: formatSupperPlanDate(prepDate),
+                    })}
+                  </p>
+                )}
+              </div>
+            </button>
+            {dish.recipe.id && ingredientContext !== undefined && (
+              <SecondaryDishIngredients
+                dishId={dishId}
+                recipeId={dish.recipe.id}
+                ingredientContext={ingredientContext}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

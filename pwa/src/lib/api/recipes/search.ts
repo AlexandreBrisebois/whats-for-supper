@@ -19,9 +19,9 @@ export async function searchRecipes(
     RecipeSearchRequestDto,
     | 'query'
     | 'limit'
+    | 'order'
     | 'weekOffset'
     | 'dayIndex'
-    | 'similarToRecipeId'
     | 'filters'
     | 'preferences'
     | 'continuationToken'
@@ -52,7 +52,6 @@ export async function searchRecipes(
     .filter((recipe): recipe is RecipeSearchResult => recipe !== null);
 
   return {
-    topPick: mapSearchResult(readField<RecipeSearchResultDto>(data, 'topPick') ?? null),
     results,
     appliedFilters: readField<Record<string, boolean | null>>(data, 'appliedFilters') || {},
     searchMode: readField<string>(data, 'searchMode') || null,

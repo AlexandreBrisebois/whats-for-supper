@@ -20,6 +20,8 @@ import signal
 import socket
 import time
 
+from taskfile_loader import taskfile_paths
+
 
 ROOT = Path(__file__).resolve().parents[2]
 E2E_DIR = ROOT / "pwa" / "e2e"
@@ -212,7 +214,7 @@ def build_impact_plan(changed_files: list[str]) -> ImpactPlan:
     for file in changed_files:
         if file.startswith("pwa/"):
             continue
-        if file == "Taskfile.yml" or file == "specs/openapi.yaml" or file.startswith("specs/openapi/"):
+        if file == "Taskfile.yml" or file.startswith("tasks/") or file == "specs/openapi.yaml" or file.startswith("specs/openapi/"):
             reasons.append(f"{file}: shared contract or test infrastructure requires all E2E")
             return ImpactPlan((str(E2E_DIR),), tuple(reasons), True)
 
@@ -329,7 +331,8 @@ def build_impact_digest(root: Path, changed_files: list[str], tests: list[str], 
     # reuse evidence after switching branches or editing an unselected dependency.
     # Next rewrites this generated declaration when switching dev/build mode.
     # It is excluded from Git change discovery and from content identity.
-    paths = (set(content_paths(root)) | set(changed_files) | set(CACHE_CONTEXT_FILES)) - VOLATILE_GENERATED_PATHS
+    taskfiles = {str(p.relative_to(root)) for p in taskfile_paths(root)}
+    paths = (set(content_paths(root)) | set(changed_files) | set(CACHE_CONTEXT_FILES) | taskfiles) - VOLATILE_GENERATED_PATHS
     for relative_path in sorted(paths):
         add_file_to_digest(digest, root, relative_path)
     for test in sorted(tests):
@@ -473,7 +476,7 @@ def run_impacted(
     if not external_base_url and isolated_port != 3000:
         try:
             with managed_isolated_pwa_server(ROOT / "pwa", isolated_port) as owned_url:
-                with mock.patch.dict(os.environ, {"BASE_URL": owned_url}) if False else _scoped_env(BASE_URL=owned_url):
+                with _scoped_env(BASE_URL=owned_url):
                     status, detail = run_command(command, timeout=900, cwd=ROOT / "pwa")
         except (OSError, RuntimeError, TimeoutError) as exc:
             print(f"blocked: impact tests: {exc}")

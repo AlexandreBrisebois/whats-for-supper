@@ -18,7 +18,11 @@ function CaptureInputs(props: ComponentProps<typeof MinimalCapture>) {
   return (
     <>
       {mode === false ? (
-        <PdfCapturePanel isGoto={props.intent === 'goto'} resetPhotos={resetPhotos} />
+        <PdfCapturePanel
+          isGoto={props.intent === 'goto'}
+          resetPhotos={resetPhotos}
+          initialReturnTo={props.initialReturnTo}
+        />
       ) : (
         <DemoAiActionGate>{null}</DemoAiActionGate>
       )}

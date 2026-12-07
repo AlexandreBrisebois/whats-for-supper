@@ -4,7 +4,6 @@ const supportedContext = [
   'gotoOnly',
   'discoverableOnly',
   'focus',
-  'similarTo',
   'open',
   'addToDay',
   'weekOffset',

@@ -130,6 +130,11 @@ vi.mock('@/lib/api/api-client', () => ({
         librarySummary: {
           get: (...args: unknown[]) => mocks.librarySummaryGet(...args),
         },
+        search: {
+          filters: {
+            get: vi.fn().mockResolvedValue({}),
+          },
+        },
         get: (...args: unknown[]) => mocks.recipesGet(...args),
       },
       family: {
@@ -319,11 +324,11 @@ describe('BrowseAllStack — mount fetches', () => {
       expect(mocks.recipesGet).toHaveBeenCalledTimes(1);
     });
 
-    // Verify it requested explore order, page 1, limit 20
+    // Verify it requested alphabetical order, page 1, limit 20
     expect(mocks.recipesGet).toHaveBeenCalledWith(
       expect.objectContaining({
         queryParameters: expect.objectContaining({
-          order: 'explore',
+          order: 'alphabetical',
           page: 1,
           limit: 20,
         }),
@@ -427,7 +432,7 @@ describe('BrowseAllStack — initial card display', () => {
     });
 
     expect(await screen.findByLabelText('Recipe reported')).toBeInTheDocument();
-    expect(screen.getByTestId('browse-filter-goto')).toBeInTheDocument();
+    expect(screen.getByTestId('mobile-filters-button')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ready for review' })).not.toBeInTheDocument();
   });
 });
@@ -537,7 +542,7 @@ describe('BrowseAllStack — pre-fetch', () => {
     expect(mocks.recipesGet).toHaveBeenLastCalledWith(
       expect.objectContaining({
         queryParameters: expect.objectContaining({
-          order: 'explore',
+          order: 'alphabetical',
           page: 2,
         }),
       })
@@ -1070,6 +1075,11 @@ describe('complete stack traversal', () => {
 
 describe('stack page recovery', () => {
   it('keeps cards through history expiry and a failed restart, then replaces the sequence', async () => {
+    useFamilyStore.setState((state) => ({
+      familyMembers: state.familyMembers.map((m) =>
+        m.id === state.selectedFamilyMemberId ? { ...m, browseSortMode: 'smart' } : m
+      ),
+    }));
     const ids = makeRecipeIds(126);
     mocks.librarySummaryGet.mockResolvedValue(makeSummaryResponse(126));
     mocks.recipesGet
@@ -1151,7 +1161,10 @@ describe('stack page recovery', () => {
     await act(async () => {
       await mocks.getCapturedOnDragEnd()!(null, makeDragInfo(120));
     });
-    fireEvent.click(screen.getByTestId('stack-toggle-discoverable'));
+    fireEvent.click(screen.getByTestId('recipes-search-disclosure'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Discovery' }));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     await waitFor(() =>
       expect(screen.getByTestId('stack-card-front')).toHaveAttribute('data-recipe-id', ids[3])
     );
@@ -1173,7 +1186,9 @@ describe('Browse GOTO filter drafts', () => {
     );
     render(<BrowseAllStackPage />);
     await screen.findByTestId('stack-card-front');
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     await waitFor(() =>
       expect(mocks.recipesGet).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -1194,8 +1209,9 @@ describe('Browse immediate GOTO management saves', () => {
     await screen.findByTestId('stack-card-front');
     expect(screen.queryByTestId('browse-filters-entry')).not.toBeInTheDocument();
     expect(screen.queryByText('Manage GOTOs')).not.toBeInTheDocument();
-    expect(screen.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByTestId('browse-filter-goto')).toHaveAccessibleName('Go-To recipes only');
+    expect(screen.queryByTestId('browse-filter-goto')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    expect(screen.getByTestId('mobile-filter-goto')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('refreshes only after confirmed membership saving, retries failed reading without PUT, and preserves a cancelled draft', async () => {
@@ -1216,7 +1232,9 @@ describe('Browse immediate GOTO management saves', () => {
     });
     render(<BrowseAllStackPage />);
     await screen.findByTestId('stack-card-front');
-    fireEvent.click(screen.getByTestId('browse-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filters-button'));
+    fireEvent.click(screen.getByTestId('mobile-filter-goto'));
+    fireEvent.click(screen.getByTestId('mobile-filter-apply'));
     await waitFor(() =>
       expect(mocks.recipesGet).toHaveBeenLastCalledWith(
         expect.objectContaining({ queryParameters: expect.objectContaining({ gotoOnly: true }) })
@@ -1238,7 +1256,7 @@ describe('Browse immediate GOTO management saves', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByTestId('browse-goto-empty')).toBeVisible();
     expect(mocks.gotoPut).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
     expect((useFamilyStore.getState().familySettings.family_goto as any).items).toEqual([]);
   });
 });
@@ -1255,7 +1273,7 @@ it('opens the GOTO capture-return collection with pending management visible wit
   expect(await screen.findByTestId('browse-goto-empty')).toBeVisible();
   expect(screen.queryByText('Manage GOTOs')).not.toBeInTheDocument();
   expect(screen.queryByText('Pending family supper')).not.toBeInTheDocument();
-  expect(screen.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
   expect(mocks.recipesGet).toHaveBeenCalledWith(
     expect.objectContaining({ queryParameters: expect.objectContaining({ gotoOnly: true }) })
   );

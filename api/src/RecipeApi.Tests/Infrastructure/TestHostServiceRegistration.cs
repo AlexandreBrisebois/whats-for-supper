@@ -1,0 +1,194 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using RecipeApi.Data;
+using RecipeApi.Infrastructure;
+using RecipeApi.Infrastructure.DependencyInjection;
+using RecipeApi.Models;
+using RecipeApi.Services;
+
+namespace RecipeApi.Tests.Infrastructure;
+
+internal sealed record TestHostOptions(
+    string DataRoot,
+    string DbName,
+    string TestSecret,
+    bool EnableAuth,
+    IChatClient? ChatClient,
+    IClock? Clock,
+    ISearchTelemetry? Telemetry,
+    IReadOnlyDictionary<string, string?> ConfigurationOverrides,
+    Func<IServiceProvider> GetServices);
+
+internal static class TestHostServiceRegistration
+{
+    public static void ConfigureConfiguration(WebApplicationBuilder builder, TestHostOptions options)
+    {
+        Directory.CreateDirectory(options.DataRoot);
+
+        var configuration = new Dictionary<string, string?>
+        {
+            ["Serilog:MinimumLevel:Default"] = "Warning",
+            ["Logging:LogLevel:Default"] = "Warning",
+            ["Logging:LogLevel:Microsoft.AspNetCore"] = "Warning",
+            ["DataRoot"] = options.DataRoot,
+            ["HEARTH_SECRET"] = options.TestSecret,
+        };
+        foreach (var (key, value) in options.ConfigurationOverrides)
+        {
+            configuration[key] = value;
+        }
+
+        builder.Configuration.AddInMemoryCollection(configuration);
+    }
+
+    public static Mock<IWorkflowOrchestrator> ConfigureServices(WebApplicationBuilder builder, TestHostOptions options)
+    {
+        // Auth is omitted by default so business-logic tests are not coupled to
+        // credential plumbing. Pass enableAuth: true (via CreateWithAuthAsync) to
+        // get the full HearthSecret stack for auth contract tests.
+        // AddApplicationPart is required because WebApplication.CreateBuilder()
+        // in the test assembly only scans RecipeApi.Tests.dll by default.
+        if (options.EnableAuth)
+        {
+            builder.Services
+                .AddAuthentication(HearthAuthenticationOptions.DefaultScheme)
+                .AddScheme<HearthAuthenticationOptions, HearthAuthenticationHandler>(
+                    HearthAuthenticationOptions.DefaultScheme,
+                    opts => opts.Secret = options.TestSecret);
+            builder.Services.AddAuthorization();
+        }
+
+        builder.Services
+            .AddControllers(mvcOptions =>
+            {
+                mvcOptions.Filters.Add<SuccessWrappingFilter>();
+                if (options.EnableAuth)
+                {
+                    var policy = new AuthorizationPolicyBuilder()
+                        .RequireAuthenticatedUser()
+                        .Build();
+                    mvcOptions.Filters.Add(new AuthorizeFilter(policy));
+                }
+            })
+            .AddApplicationPart(typeof(RecipeApi.Controllers.HealthController).Assembly)
+            .AddJsonOptions(opts =>
+            {
+                opts.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+                opts.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+                opts.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
+            });
+
+        PdfCaptureOpenApi.AddServices(builder.Services);
+        builder.Services
+            .AddRecoveryAndStorageServices()
+            .AddRecipeServices(builder.Configuration)
+            .AddScheduleAndGroceryServices()
+            .AddSearchServices(
+                builder.Configuration,
+                registerPostgresRepositories: options.ConfigurationOverrides.GetValueOrDefault("Tests:PostgresConnectionString") is not null);
+
+        var mockEmbedding = new Mock<IEmbeddingProvider>();
+        mockEmbedding.Setup(e => e.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new float[1536]);
+        builder.Services.AddSingleton<IEmbeddingProvider>(mockEmbedding.Object);
+
+        // The default stub inspects prompts and returns shape-correct payloads for each test path.
+        if (options.ChatClient is not null)
+        {
+            builder.Services.AddSingleton(options.ChatClient);
+        }
+        else
+        {
+            builder.Services.AddSingleton<IChatClient>(_ => new StubChatClient(null));
+        }
+
+        if (options.Clock is not null)
+        {
+            builder.Services.AddSingleton(options.Clock);
+        }
+
+        if (options.Telemetry is not null)
+        {
+            builder.Services.AddSingleton(options.Telemetry);
+        }
+
+        var orchestratorMock = TestWorkflowOrchestratorFactory.Create(
+            options.GetServices,
+            options.ConfigurationOverrides);
+        builder.Services.AddSingleton<IWorkflowOrchestrator>(orchestratorMock.Object);
+        if (options.ConfigurationOverrides.GetValueOrDefault("Tests:RealWorkflowOrchestrator") == "true")
+        {
+            builder.Services.AddScoped<WorkflowRepository>();
+            builder.Services.AddScoped<IWorkflowOrchestrator, WorkflowOrchestrator>();
+        }
+
+        if (options.ConfigurationOverrides.GetValueOrDefault("Tests:LocalRecipeStore") == "true")
+        {
+            builder.Services.AddSingleton<IRecipeStore, LocalRecipeStore>();
+        }
+        else
+        {
+            builder.Services.AddSingleton<IRecipeStore, InMemoryRecipeStore>();
+        }
+
+        builder.Services.AddDbContext<RecipeDbContext>(opts =>
+        {
+            var postgres = options.ConfigurationOverrides.GetValueOrDefault("Tests:PostgresConnectionString");
+            if (postgres is not null)
+            {
+                opts.UseNpgsql(postgres);
+            }
+            else
+            {
+                opts.UseInMemoryDatabase(options.DbName)
+                    .ConfigureWarnings(warnings => warnings.Ignore(
+                        Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning));
+            }
+        });
+
+        if (options.ConfigurationOverrides.GetValueOrDefault("Tests:HttpUrl") is { } httpUrl)
+        {
+            builder.WebHost.UseKestrel().UseUrls(httpUrl);
+        }
+        else
+        {
+            builder.WebHost.UseTestServer();
+        }
+
+        return orchestratorMock;
+    }
+
+    public static async Task<Guid> EnsureDatabaseSeededAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        await db.Database.EnsureCreatedAsync();
+
+        // Seed with the same supplied clock as application creation owners.
+        var seededAt = scope.ServiceProvider.GetRequiredService<IClock>().UtcNow;
+        var member = await db.FamilyMembers.FirstOrDefaultAsync(m => m.Name == "CI Test User");
+        if (member is null)
+        {
+            member = new FamilyMember
+            {
+                Name = "CI Test User",
+                CreatedAt = seededAt,
+                UpdatedAt = seededAt
+            };
+            db.FamilyMembers.Add(member);
+            await db.SaveChangesAsync();
+        }
+
+        return member.Id;
+    }
+}

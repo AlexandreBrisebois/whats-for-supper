@@ -1,0 +1,238 @@
+version: '3'
+shell:
+  program: bash
+  args: [-c]
+
+set: [pipefail]
+shopt: [globstar]
+
+tasks:
+  # ============================================================================
+  # RELEASE
+  # ============================================================================
+
+  tag:
+    desc: "🏷️ Publish an annotated Docker Hub trigger tag: stable on main, beta on every other branch"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/dockerhub_release.py auto {{.CLI_ARGS}}'
+
+  # ============================================================================
+  # SETUP & INITIALIZATION
+  # ============================================================================
+
+  init:
+    desc: "Initialize project (first-time setup: hooks:setup + env + client + Docker + seed)"
+    cmds:
+      - |
+        echo "Setting up What's For Supper..."
+        echo ""
+      - task: init:tools
+      - task: hooks:setup
+      - task: init:env
+      - task: gen:client
+      - task: up
+      - task: migrate
+      - task: seed
+      - |
+        echo ""
+        echo "✓ Project initialized!"
+        echo ""
+        echo "Next steps:"
+        echo "  1. Open http://localhost:{{.PWA_PORT}} in your browser"
+        echo "  2. Run: task logs (to watch all services)"
+        echo "  3. Edit code and see changes instantly"
+        echo "  4. Run: task test (before committing)"
+
+  init:env:
+    desc: "Create docker/.env from template"
+    internal: true
+    cmds:
+      - |
+        if [ ! -f docker/.env ]; then
+          cp docker/.env.example docker/.env
+          echo "✓ Created docker/.env"
+        else
+          echo "✓ docker/.env already exists"
+        fi
+    status:
+      - test -f docker/.env
+
+  init:dependencies:
+    desc: "Install API, PWA, and Playwright dependencies deterministically"
+    internal: true
+    cmds:
+      - dotnet tool restore
+      - dotnet restore api/RecipeApi.csproj
+      - dotnet restore api/src/RecipeApi.Tests/RecipeApi.Tests.csproj
+      - |
+        if [ -f pwa/package-lock.json ]; then
+          npm ci --prefix pwa
+        else
+          npm install --prefix pwa
+        fi
+      - npm exec --prefix pwa -- playwright install chromium
+
+  # ============================================================================
+  # DEPENDENCY UPDATES (.agents/core/dependency-upgrades.md)
+  # ============================================================================
+
+  deps:check:
+    desc: "📦 Report available updates for api, api-tests, pwa, python, tools (no writes). Usage: task deps:check -- [--major] [--only pwa,api]"
+    preconditions:
+      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+        msg: "Python venv not found. Run: task init:python"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/deps_update.py check {{.CLI_ARGS}}'
+
+  deps:update:
+    desc: "⬆️  Update dependencies in every project, then validate. Usage: task deps:update -- [--major] [--only pwa,api] [--no-validate] [--allow-dirty]"
+    preconditions:
+      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+        msg: "Python venv not found. Run: task init:python"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/deps_update.py update {{.CLI_ARGS}}'
+
+  init:python:
+    desc: "Create the repository Python environment and install pinned tooling dependencies"
+    internal: true
+    cmds:
+      - python3 -m venv .venv
+      - .venv/bin/python -m pip install --disable-pip-version-check --no-cache-dir --retries 0 --timeout 15 -r scripts/requirements.txt
+      - .venv/bin/python -B -c "import yaml; print('PyYAML ' + yaml.__version__)"
+
+  init:tools:
+    desc: "Install required development tools (pre-commit, etc.)"
+    internal: true
+    cmds:
+      - |
+        # Check for core CLI tools
+        for tool in dotnet node npm python3 jq curl; do
+          if ! command -v $tool &> /dev/null; then
+            echo "❌ Missing required tool: $tool"
+            exit 1
+          fi
+          echo "✓ $tool found"
+        done
+
+        # Install/Check pre-commit
+        if ! command -v pre-commit &> /dev/null; then
+          echo "Installing pre-commit..."
+          if command -v brew &> /dev/null; then
+            brew install pre-commit
+          else
+            pip3 install pre-commit || echo "⚠️ Failed to install pre-commit automatically. Please install it manually: https://pre-commit.com/#install"
+          fi
+        else
+          echo "✓ pre-commit found"
+        fi
+
+      - task: check:node
+      - task: init:python
+
+  # ============================================================================
+  # GIT HOOKS & CHECKS
+  # ============================================================================
+
+  hooks:install:
+    desc: "Install read-only commit checks and remove automatic push validation"
+    cmds:
+      - pre-commit uninstall --hook-type pre-push
+      - pre-commit install --hook-type pre-commit --overwrite
+      - echo "✓ Commit hooks installed. After committing, run task check:push manually before git push."
+
+  hooks:setup:
+    desc: "One-time local validation setup after selecting the Node version in .nvmrc"
+    cmds:
+      - task: check:node
+      - task: init:python
+      - npm install --global @fission-ai/openspec
+      - task: spec:check
+      - npm install --global npm@11.21.1
+      - task: init:dependencies
+      - task: hooks:install
+
+  check:node:
+    desc: "Verify local Node matches the exact CI version"
+    preconditions:
+      - sh: test "$(node --version)" = "v$(cat .nvmrc)"
+        msg: "Select the Node version in .nvmrc with your version manager, then retry."
+    cmds:
+      - node --version
+
+  check:commit:
+    desc: "Run quick read-only checks on staged changes before committing"
+    cmds:
+      - pre-commit run --hook-stage pre-commit
+
+  check:contracts:
+    desc: "Static route, DTO/schema and mock checks; no live API required"
+    cmds:
+      - task: agent:drift:routes
+      - task: agent:drift:schemas
+      - task: agent:drift:mocks
+
+  check:push:
+    desc: "Manually validate affected committed source in a clean worktree before pushing (--plan, --full, --base REF)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/push_guard.py --run {{.CLI_ARGS}}'
+
+  check:push:api:
+    desc: "C# formatting, Release build and API tests"
+    cmds:
+      - task: lint:api
+      - dotnet build api/src/RecipeApi.Tests/RecipeApi.Tests.csproj --configuration Release
+      - dotnet test api/src/RecipeApi.Tests/RecipeApi.Tests.csproj --no-build --configuration Release
+
+  check:push:pwa:
+    desc: "PWA production checks and selected E2E suites (SUITES defaults to all)"
+    dir: pwa
+    env:
+      WFS_PUSH_E2E_SUITES: '{{.SUITES | default "all"}}'
+    cmds:
+      - node ../scripts/ci/production-browser.cjs check --suites "$WFS_PUSH_E2E_SUITES"
+
+  # ============================================================================
+  # AUTH
+  # ============================================================================
+
+  check:auth:
+    desc: "Verify PWA and API both accept a HMAC token generated from HEARTH_SECRET"
+    vars:
+      SECRET: '{{.HEARTH_SECRET | default (env "HEARTH_SECRET")}}'
+      API_URL: '{{.API_URL | default "http://localhost:9001"}}'
+      PWA_URL: '{{.PWA_URL | default "http://localhost:3000"}}'
+    cmds:
+      - |
+        SECRET="{{.SECRET}}"
+        if [ -z "$SECRET" ]; then
+          echo "✗ HEARTH_SECRET is not set. Export it or pass HEARTH_SECRET=... to this task."
+          exit 1
+        fi
+
+        TOKEN=$(node scripts/generate-auth-token.mjs "$SECRET" token)
+        echo "  token: ${TOKEN:0:20}…"
+
+        # --- API check ---
+        API_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+          -H "Authorization: Bearer $TOKEN" \
+          "{{.API_URL}}/api/recipes")
+        if [ "$API_STATUS" = "200" ] || [ "$API_STATUS" = "204" ]; then
+          echo "✔ API  ({{.API_URL}}) accepted token — HTTP $API_STATUS"
+        else
+          echo "✗ API  ({{.API_URL}}) rejected token — HTTP $API_STATUS"
+          exit 1
+        fi
+
+        # --- PWA check (middleware HMAC gate on a protected page) ---
+        # A valid h_access cookie on / returns 200; an invalid one redirects to /welcome (307).
+        PWA_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-redirs 0 \
+          -H "Cookie: h_access=$TOKEN; x-family-member-id=check-auth-probe" \
+          "{{.PWA_URL}}/")
+        if [ "$PWA_STATUS" = "200" ]; then
+          echo "✔ PWA  ({{.PWA_URL}}) accepted token — HTTP $PWA_STATUS"
+        else
+          echo "✗ PWA  ({{.PWA_URL}}) rejected token — HTTP $PWA_STATUS (expected 200)"
+          exit 1
+        fi
+
+        echo "✔ check:auth passed — both services validated the same HEARTH_SECRET token"

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { HostingWelcomeCard } from './HostingWelcomeCard';
 
 describe('HostingWelcomeCard', () => {
-  it('renders text-only welcome card in English with plural dish count and no images or other guests', () => {
+  it('renders welcome card in English with decorative calendar vignette, plural dish count, and no food images or other guests', () => {
     const onStartVoting = vi.fn();
     render(
       <HostingWelcomeCard
@@ -20,6 +20,14 @@ describe('HostingWelcomeCard', () => {
     expect(screen.getByText("Grandma's Birthday")).toBeInTheDocument();
     expect(screen.getByText('Sat, Dec 19')).toBeInTheDocument();
     expect(screen.getByText('3 dishes · only you see your picks')).toBeInTheDocument();
+    expect(
+      screen.getByText('Your host picks the menu once everyone chimes in.')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('hosting-welcome-vignette')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('hosting-welcome-vignette')).toHaveAttribute(
+      'data-vignette-kind',
+      'custom'
+    );
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByText('Date changed')).not.toBeInTheDocument();
     expect(screen.queryByTestId('hosting-date-changed-badge')).not.toBeInTheDocument();
@@ -64,6 +72,9 @@ describe('HostingWelcomeCard', () => {
     expect(screen.getByText('sam. 19 déc.')).toBeInTheDocument();
     expect(screen.queryByTestId('hosting-date-changed-badge')).not.toBeInTheDocument();
     expect(screen.getByText('3 plats · vos choix restent privés')).toBeInTheDocument();
+    expect(
+      screen.getByText('Votre hôte choisira le menu quand tout le monde aura voté.')
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Commencer à voter' })).toBeInTheDocument();
   });
 

@@ -15,6 +15,50 @@
       <stop offset="55%" stop-color="#B85542"/>
       <stop offset="100%" stop-color="#524A43"/>
     </linearGradient>
+    <linearGradient id="vignetteBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F1F3EB"/>
+      <stop offset="100%" stop-color="#FDFCF0"/>
+    </linearGradient>
+    <clipPath id="welcomeVignetteClip">
+      <rect x="0" y="0" width="264" height="116" rx="20"/>
+    </clipPath>
+    <g id="welcomeCalendarVignette">
+      <g clip-path="url(#welcomeVignetteClip)">
+        <rect x="0" y="0" width="264" height="116" fill="url(#vignetteBg)"/>
+        <!-- Soft warm table horizon -->
+        <path d="M 0 90 Q 132 76 264 90 L 264 116 L 0 116 Z" fill="#E3E7D7" opacity="0.55"/>
+        <!-- Symmetrical botanical sprigs framing the keepsake invitation -->
+        <path d="M 24 84 C 19 61, 35 49, 49 54 C 47 67, 37 79, 24 84 Z" fill="#C7CFB0" opacity="0.55"/>
+        <path d="M 240 84 C 245 61, 229 49, 215 54 C 217 67, 227 79, 240 84 Z" fill="#C7CFB0" opacity="0.55"/>
+        <!-- Layered keepsake invitation card behind medallion -->
+        <g transform="rotate(-4, 132, 60)">
+          <rect x="66" y="29" width="132" height="60" rx="13" fill="#FAF8F5" stroke="#C7CFB0" stroke-width="1.2"/>
+        </g>
+        <rect x="68" y="31" width="128" height="58" rx="13" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.3"/>
+        <!-- Delicate invitation lines on left & right wings -->
+        <line x1="80" y1="47" x2="98" y2="47" stroke="#E5DFD7" stroke-width="2" stroke-linecap="round"/>
+        <line x1="80" y1="56" x2="94" y2="56" stroke="#E5DFD7" stroke-width="2" stroke-linecap="round"/>
+        <line x1="80" y1="65" x2="96" y2="65" stroke="#E5DFD7" stroke-width="2" stroke-linecap="round"/>
+        <line x1="166" y1="47" x2="184" y2="47" stroke="#E5DFD7" stroke-width="2" stroke-linecap="round"/>
+        <line x1="170" y1="56" x2="184" y2="56" stroke="#E5DFD7" stroke-width="2" stroke-linecap="round"/>
+        <line x1="168" y1="65" x2="184" y2="65" stroke="#E5DFD7" stroke-width="2" stroke-linecap="round"/>
+        <!-- Cookbook ribbon tail peeking under card -->
+        <path d="M 124 86 L 140 86 L 140 104 L 132 98.5 L 124 104 Z" fill="#E6B3A9" opacity="0.85"/>
+        <!-- Center emblem medallion (CalendarDays) -->
+        <circle cx="132" cy="55" r="28" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.5" filter="url(#softShadow)"/>
+        <g transform="translate(118, 41) scale(1.1667)" fill="none" stroke="#4E6E52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 2v4"/><path d="M16 2v4"/>
+          <rect width="18" height="18" x="3" y="4" rx="2"/>
+          <path d="M3 10h18"/>
+          <path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/>
+          <path d="M8 18h.01"/><path d="M12 18h.01"/>
+        </g>
+        <!-- Warm celebration sparkle + hearth dot -->
+        <path d="M 204 24 L 206 28.5 L 210.5 30.5 L 206 32.5 L 204 37 L 202 32.5 L 197.5 30.5 L 202 28.5 Z" fill="#E1AD01" opacity="0.85"/>
+        <circle cx="54" cy="35" r="3.2" fill="#E6B3A9"/>
+      </g>
+      <rect x="0" y="0" width="264" height="116" rx="20" fill="none" stroke="#E3E7D7" stroke-width="1"/>
+    </g>
   </defs>
   <style>
     text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -39,11 +83,17 @@
   <text x="270" y="283" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
   <text x="318" y="283" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="61" y1="306" x2="359" y2="306" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="78" y="424" font-size="24" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma!</text>
-  <text x="78" y="456" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Grandma's Birthday</text>
-  <g transform="translate(78,468) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
-  <text x="99" y="480" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 19</text>
-  <text x="78" y="516" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">3 dishes · only you see your picks</text>
+  <use href="#welcomeCalendarVignette" x="78" y="322"/>
+  <text x="78" y="476" font-size="24" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma!</text>
+  <text x="78" y="506" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Grandma's Birthday</text>
+  <g transform="translate(78,518) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+  <text x="99" y="530" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 19</text>
+  <rect x="78" y="556" width="264" height="114" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(92,573) scale(0.6250)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
+  <text x="114" y="585" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="start">3 dishes · only you see your picks</text>
+  <g transform="translate(92,605) scale(0.6250)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g>
+  <text x="114" y="617" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="start">Your host picks the menu once</text>
+  <text x="114" y="635" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="start">everyone chimes in.</text>
   <rect x="78" y="726" width="264" height="52" rx="16" fill="#B85542"/>
   <text x="210" y="757.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Start voting</text>
   <rect x="380" y="248" width="300" height="560" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
@@ -53,11 +103,17 @@
   <text x="590" y="283" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">EN</text>
   <text x="638" y="283" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">FR</text>
   <line x1="381" y1="306" x2="679" y2="306" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="398" y="424" font-size="24" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Bonjour Grandma !</text>
-  <text x="398" y="456" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Fête de Grand-maman</text>
-  <g transform="translate(398,468) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
-  <text x="419" y="480" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">sam. 19 déc.</text>
-  <text x="398" y="516" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">3 plats · vos choix restent privés</text>
+  <use href="#welcomeCalendarVignette" x="398" y="322"/>
+  <text x="398" y="476" font-size="24" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Bonjour Grandma !</text>
+  <text x="398" y="506" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Fête de Grand-maman</text>
+  <g transform="translate(398,518) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+  <text x="419" y="530" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">sam. 19 déc.</text>
+  <rect x="398" y="556" width="264" height="114" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(412,573) scale(0.6250)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
+  <text x="434" y="585" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="start">3 plats · vos choix restent privés</text>
+  <g transform="translate(412,605) scale(0.6250)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g>
+  <text x="434" y="617" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="start">Votre hôte choisira le menu quand</text>
+  <text x="434" y="635" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="start">tout le monde aura voté.</text>
   <rect x="398" y="726" width="264" height="52" rx="16" fill="#B85542"/>
   <text x="530" y="757.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Commencer à voter</text>
   <rect x="700" y="248" width="300" height="560" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
@@ -67,13 +123,19 @@
   <text x="910" y="283" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">EN</text>
   <text x="958" y="283" font-size="12" font-weight="700" fill="#6E645B" text-anchor="middle">FR</text>
   <line x1="701" y1="306" x2="999" y2="306" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="718" y="424" font-size="24" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma!</text>
-  <text x="718" y="456" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Grandma's Birthday</text>
-  <g transform="translate(718,468) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
-  <text x="739" y="480" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 26</text>
-  <rect x="822" y="464" width="104" height="24" rx="12" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
-  <text x="874.0" y="480.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">Date changed</text>
-  <text x="718" y="516" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">3 dishes · only you see your picks</text>
+  <use href="#welcomeCalendarVignette" x="718" y="322"/>
+  <text x="718" y="476" font-size="24" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Hi Grandma!</text>
+  <text x="718" y="506" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Grandma's Birthday</text>
+  <g transform="translate(718,518) scale(0.6250)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+  <text x="739" y="530" font-size="13" font-weight="600" fill="#6E645B" text-anchor="start">Sat, Dec 26</text>
+  <rect x="822" y="514" width="104" height="24" rx="12" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
+  <text x="874.0" y="530.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">Date changed</text>
+  <rect x="718" y="556" width="264" height="114" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(732,573) scale(0.6250)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>
+  <text x="754" y="585" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="start">3 dishes · only you see your picks</text>
+  <g transform="translate(732,605) scale(0.6250)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g>
+  <text x="754" y="617" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="start">Your host picks the menu once</text>
+  <text x="754" y="635" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="start">everyone chimes in.</text>
   <rect x="718" y="726" width="264" height="52" rx="16" fill="#B85542"/>
   <text x="850" y="757.04" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Start voting</text>
   <rect x="1020" y="248" width="360" height="560" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
@@ -82,12 +144,13 @@
   <text x="1036" y="320" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Header: wordmark + EN | FR (&gt;= 48×48); no bottom</text>
   <text x="1036" y="338" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  nav, install prompt or member UI</text>
   <text x="1036" y="358" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• EN | FR saved separately from household locale</text>
-  <text x="1036" y="378" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Short text-only card (no photo); asks nothing —</text>
-  <text x="1036" y="396" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  dietary restrictions come after voting (§2A)</text>
-  <text x="1036" y="416" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• 'Date changed' sits beside the new date</text>
-  <text x="1036" y="436" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Start voting is text only, like the kids' turn</text>
-  <text x="1036" y="454" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  'Let's go, &lt;Name&gt;!' (a heart would read as Like)</text>
-  <text x="1036" y="474" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, guest frame and welcome</text>
+  <text x="1036" y="378" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Keepsake calendar vignette (aria-hidden)</text>
+  <text x="1036" y="396" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  welcomes first-time guests without a food</text>
+  <text x="1036" y="414" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  photo; dietary restrictions come after (§2A)</text>
+  <text x="1036" y="434" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• 'Date changed' sits beside the new date</text>
+  <text x="1036" y="454" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Start voting is text only, like the kids' turn</text>
+  <text x="1036" y="472" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  'Let's go, &lt;Name&gt;!' (a heart would read as Like)</text>
+  <text x="1036" y="492" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Behavior: spec.md, guest frame and welcome</text>
   <rect x="40" y="848" width="668" height="600" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="60" y="864" width="348" height="26" rx="13" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
   <text x="234.0" y="881.5" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">guest §1B · Loading, error &amp; empty shortlist</text>

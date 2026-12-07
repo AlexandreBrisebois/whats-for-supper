@@ -29,17 +29,18 @@ test.describe('Recipe Action Pivot', () => {
           contentType: 'application/json',
           body: JSON.stringify({
             data: {
-              topPick: {
-                id: MOCK_IDS.RECIPE_LASAGNA,
-                name: 'Homemade Lasagna',
-                imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
-                totalTime: '45 min',
-                rating: 3,
-                isDiscoverable: true,
-                notes: null,
-                reasons: [{ source: 'AI', label: 'Matches your craving' }],
-              },
-              results: [],
+              results: [
+                {
+                  id: MOCK_IDS.RECIPE_LASAGNA,
+                  name: 'Homemade Lasagna',
+                  imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
+                  totalTime: '45 min',
+                  rating: 3,
+                  isDiscoverable: true,
+                  notes: null,
+                  reasons: [{ source: 'AI', label: 'Matches your craving' }],
+                },
+              ],
               appliedFilters: {},
               searchMode: 'explicit',
               resultPath: 'lexical-only',

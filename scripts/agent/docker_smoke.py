@@ -189,7 +189,7 @@ def main():
     args = parser.parse_args()
     if args.down and args.isolated:
         parser.error('--isolated owns its teardown; do not combine it with --down')
-    def interrupt(signum, frame):
+    def interrupt(signum, _frame):
         raise Interrupted(signum)
     signal.signal(signal.SIGTERM, interrupt)
     return run_isolated_smoke() if args.isolated else run_smoke(args.down)

@@ -141,7 +141,6 @@ async function prepare(
     route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: [recipe],
           appliedFilters: {},
           searchMode: 'explicit',
@@ -192,29 +191,13 @@ async function prepare(
 for (const locale of ['en', 'fr'] as const)
   test.describe(`recipe detail layout ${locale}`, () => {
     test.use({ appLocale: locale });
-    test('visible Similar opens existing search without plan or recipe writes', async ({
+    test('omits Find Similar from reading body and gear menu without plan or recipe writes', async ({
       page,
     }) => {
       const mutations = await prepare(page, locale, { originalServings: 2 });
-      const similar = page.getByTestId('action-find-similar');
-      await expect(similar).toHaveCount(1);
-      await expect(similar).toHaveAccessibleName(
-        locale === 'fr' ? 'Trouver similaire' : 'Find Similar'
-      );
+      await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
       await page.getByTestId('action-gear-menu').click();
-      await expect(page.getByTestId('action-find-similar')).toHaveCount(1);
-      await page.getByTestId('action-gear-menu').click();
-      const search = page.waitForRequest(
-        (r) =>
-          r.method() === 'POST' &&
-          new URL(r.url()).pathname === '/api/recipes/search' &&
-          r.postDataJSON()?.similarToRecipeId === recipeId
-      );
-      await similar.click();
-      await search;
-      await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
-      await expect(page.getByTestId('search-similar-chip-remove')).toBeVisible();
-      await expect(page.getByTestId('stack-card-front')).toBeVisible();
+      await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
       expect(mutations).toEqual([]);
     });
     test('keeps Cook top-left and dated actions in one row without navigation writes', async ({

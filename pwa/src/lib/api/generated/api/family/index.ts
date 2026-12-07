@@ -171,6 +171,12 @@ export function deserializeIntoFamilyGetResponse_data(
   familyGetResponse_data: Partial<FamilyGetResponse_data> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    browseSortMode: (n) => {
+      familyGetResponse_data.browseSortMode =
+        n.getEnumValue<FamilyGetResponse_data_browseSortMode>(
+          FamilyGetResponse_data_browseSortModeObject
+        ) ?? FamilyGetResponse_data_browseSortModeObject.Alphabetical;
+    },
     browseViewMode: (n) => {
       familyGetResponse_data.browseViewMode = n.getEnumValue<FamilyGetResponse_data_browseViewMode>(
         FamilyGetResponse_data_browseViewModeObject
@@ -249,6 +255,12 @@ export function deserializeIntoFamilyPostResponse_data(
   familyPostResponse_data: Partial<FamilyPostResponse_data> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    browseSortMode: (n) => {
+      familyPostResponse_data.browseSortMode =
+        n.getEnumValue<FamilyPostResponse_data_browseSortMode>(
+          FamilyPostResponse_data_browseSortModeObject
+        ) ?? FamilyPostResponse_data_browseSortModeObject.Alphabetical;
+    },
     browseViewMode: (n) => {
       familyPostResponse_data.browseViewMode =
         n.getEnumValue<FamilyPostResponse_data_browseViewMode>(
@@ -310,6 +322,10 @@ export interface FamilyGetResponse extends AdditionalDataHolder, Parsable {
 }
 export interface FamilyGetResponse_data extends AdditionalDataHolder, Parsable {
   /**
+   * The browseSortMode property
+   */
+  browseSortMode?: FamilyGetResponse_data_browseSortMode | null;
+  /**
    * The browseViewMode property
    */
   browseViewMode?: FamilyGetResponse_data_browseViewMode | null;
@@ -342,6 +358,8 @@ export interface FamilyGetResponse_data extends AdditionalDataHolder, Parsable {
    */
   updatedAt?: Date | null;
 }
+export type FamilyGetResponse_data_browseSortMode =
+  (typeof FamilyGetResponse_data_browseSortModeObject)[keyof typeof FamilyGetResponse_data_browseSortModeObject];
 export type FamilyGetResponse_data_browseViewMode =
   (typeof FamilyGetResponse_data_browseViewModeObject)[keyof typeof FamilyGetResponse_data_browseViewModeObject];
 export type FamilyGetResponse_data_contrastMode =
@@ -363,6 +381,10 @@ export interface FamilyPostResponse extends AdditionalDataHolder, Parsable {
   data?: FamilyPostResponse_data | null;
 }
 export interface FamilyPostResponse_data extends AdditionalDataHolder, Parsable {
+  /**
+   * The browseSortMode property
+   */
+  browseSortMode?: FamilyPostResponse_data_browseSortMode | null;
   /**
    * The browseViewMode property
    */
@@ -396,6 +418,8 @@ export interface FamilyPostResponse_data extends AdditionalDataHolder, Parsable 
    */
   updatedAt?: Date | null;
 }
+export type FamilyPostResponse_data_browseSortMode =
+  (typeof FamilyPostResponse_data_browseSortModeObject)[keyof typeof FamilyPostResponse_data_browseSortModeObject];
 export type FamilyPostResponse_data_browseViewMode =
   (typeof FamilyPostResponse_data_browseViewModeObject)[keyof typeof FamilyPostResponse_data_browseViewModeObject];
 export type FamilyPostResponse_data_contrastMode =
@@ -534,6 +558,11 @@ export function serializeFamilyGetResponse_data(
   if (!familyGetResponse_data || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<FamilyGetResponse_data_browseSortMode>(
+    'browseSortMode',
+    familyGetResponse_data.browseSortMode ??
+      FamilyGetResponse_data_browseSortModeObject.Alphabetical
+  );
   writer.writeEnumValue<FamilyGetResponse_data_browseViewMode>(
     'browseViewMode',
     familyGetResponse_data.browseViewMode
@@ -611,6 +640,11 @@ export function serializeFamilyPostResponse_data(
   if (!familyPostResponse_data || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<FamilyPostResponse_data_browseSortMode>(
+    'browseSortMode',
+    familyPostResponse_data.browseSortMode ??
+      FamilyPostResponse_data_browseSortModeObject.Alphabetical
+  );
   writer.writeEnumValue<FamilyPostResponse_data_browseViewMode>(
     'browseViewMode',
     familyPostResponse_data.browseViewMode
@@ -637,6 +671,10 @@ export function serializeFamilyPostResponse_data(
  * Uri template for the request builder.
  */
 export const FamilyRequestBuilderUriTemplate = '{+baseurl}/api/family';
+export const FamilyGetResponse_data_browseSortModeObject = {
+  Alphabetical: 'alphabetical',
+  Smart: 'smart',
+} as const;
 export const FamilyGetResponse_data_browseViewModeObject = {
   Stack: 'stack',
   List: 'list',
@@ -652,6 +690,10 @@ export const FamilyGetResponse_data_cookingViewModeObject = {
 export const FamilyGetResponse_data_preferredLanguageObject = {
   En: 'en',
   Fr: 'fr',
+} as const;
+export const FamilyPostResponse_data_browseSortModeObject = {
+  Alphabetical: 'alphabetical',
+  Smart: 'smart',
 } as const;
 export const FamilyPostResponse_data_browseViewModeObject = {
   Stack: 'stack',

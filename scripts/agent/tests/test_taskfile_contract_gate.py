@@ -1,15 +1,19 @@
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
-import yaml
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT / "scripts/agent") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts/agent"))
+from taskfile_loader import load_taskfile_data
 
 
 class TaskfileContractGateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.root = Path(__file__).resolve().parents[3]
-        cls.taskfile = yaml.safe_load((cls.root / "Taskfile.yml").read_text())
+        cls.root = ROOT
+        cls.taskfile = load_taskfile_data(cls.root)
 
     def test_review_contracts_reconciles_spec_mock_and_api_routes(self):
         commands = self.taskfile["tasks"]["review:contracts"]["cmds"]

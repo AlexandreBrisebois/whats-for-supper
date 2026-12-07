@@ -42,14 +42,16 @@ test.describe('Recipe Stack Browse', () => {
     await expect(page.getByTestId('browse-all-stack-container')).not.toBeVisible();
   });
 
-  test('can toggle discoverable filter', async ({ page }) => {
+  test('can toggle discoverable filter via Search Filters', async ({ page }) => {
     await page.getByRole('navigation').getByRole('link', { name: 'Recipes' }).click();
 
-    const toggle = page.getByTestId('stack-toggle-discoverable');
-    await expect(toggle).toContainText('All');
-
-    await toggle.click();
-    await expect(toggle).toContainText('Discovery');
+    await expect(page.getByTestId('stack-toggle-discoverable')).toHaveCount(0);
+    await page.getByTestId('recipes-search-disclosure').click();
+    await page.getByTestId('mobile-filters-button').click();
+    const discoveryFilter = page.getByTestId('mobile-filter-discovery');
+    await expect(discoveryFilter).toHaveAttribute('aria-pressed', 'false');
+    await discoveryFilter.click();
+    await page.getByTestId('mobile-filter-apply').click();
 
     // Should trigger a reload (mocked API handles this)
     await expect(page.getByTestId('stack-card-front').first()).toBeVisible();
@@ -77,12 +79,20 @@ test('Browse filter dismissal restores focus and submits no mutations', async ({
   });
   await page.goto('/recipes');
   await expect(page.getByTestId('stack-card-front')).toBeVisible();
-  const star = page.getByTestId('browse-filter-goto');
-  await star.focus();
+  await page.getByTestId('mobile-filters-button').click();
+  const gotoChip = page.getByTestId('mobile-filter-goto');
+  await gotoChip.focus();
   await page.keyboard.press('Space');
-  await expect(star).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Space');
-  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('mobile-filter-goto-active')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await page.getByTestId('mobile-filter-apply').click();
+  await expect(page.getByTestId('mobile-filters-count')).toHaveText('1');
+  await page.getByTestId('mobile-filters-button').click();
+  await page.getByTestId('mobile-filter-goto-active').click();
+  await page.getByTestId('mobile-filter-apply').click();
+  await expect(page.getByTestId('mobile-filters-count')).toHaveCount(0);
   await expect(page.getByTestId('browse-filters-entry')).toHaveCount(0);
   expect(mutations).toEqual([]);
 });

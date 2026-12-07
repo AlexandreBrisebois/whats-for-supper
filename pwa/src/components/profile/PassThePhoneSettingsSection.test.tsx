@@ -90,7 +90,7 @@ describe('PassThePhoneSettingsSection', () => {
 
     const hint = screen.getByTestId('pass-the-phone-single-member-hint');
     expect(hint).toBeVisible();
-    expect(hint).toHaveTextContent(/Add another family member above/i);
+    expect(hint).toHaveTextContent(/Add another family member in Settings/i);
   });
 
   it('does not show single-member guidance when 2+ members are loaded', () => {

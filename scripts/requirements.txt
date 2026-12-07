@@ -1,2 +1,4 @@
 # Dependencies for repository Python tooling and its regression suite.
 PyYAML==6.0.4
+ruff==0.11.4
+vulture==2.14

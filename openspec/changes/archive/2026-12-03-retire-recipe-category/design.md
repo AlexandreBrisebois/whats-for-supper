@@ -47,6 +47,7 @@ For motivation, compatibility boundaries, and affected capability scope, see `pr
 ## First Observable Slice
 
 The first vertical slice updates the OpenAPI contract + Kiota client and applies the PostgreSQL schema migration (`compatibility.sql` + `schema.sql`), EF Core models (`Recipe`, `DiscoveryRecipe`, `RecipeDbContext`), and historical replay records (`StructuredRecipeContentStore.History.cs`, `RecipePhysicalLifecycle.cs`) against real PostgreSQL:
+
 - **Entry point & boundary:** `compatibility.sql` / `schema.sql` executed against PostgreSQL, verified through real EF Core queries (`RecipeDbContext`), `DiscoveryService.GetRecipesForDiscoveryAsync(memberId, mealType: "Supper")`, and `StructuredRecipeContentStore.ValidateOriginalOperation` / `RecipePhysicalLifecycle` integration tests.
 - **Observable result:** Legacy rows with `category = 'Dinner'` and empty `meal_types` gain `meal_types = ['Supper']` prior to dropping `recipes.category`; `vw_discovery_recipes` returns Supper-suitable rows without `category`; historical structured-edit and physical-deletion records containing `"category"` still pass hash verification.
 

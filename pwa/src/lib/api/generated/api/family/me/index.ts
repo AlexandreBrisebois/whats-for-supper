@@ -97,6 +97,12 @@ export function deserializeIntoMeGetResponse_data(
   meGetResponse_data: Partial<MeGetResponse_data> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    browseSortMode: (n) => {
+      meGetResponse_data.browseSortMode =
+        n.getEnumValue<MeGetResponse_data_browseSortMode>(
+          MeGetResponse_data_browseSortModeObject
+        ) ?? MeGetResponse_data_browseSortModeObject.Alphabetical;
+    },
     browseViewMode: (n) => {
       meGetResponse_data.browseViewMode = n.getEnumValue<MeGetResponse_data_browseViewMode>(
         MeGetResponse_data_browseViewModeObject
@@ -145,6 +151,10 @@ export interface MeGetResponse extends AdditionalDataHolder, Parsable {
 }
 export interface MeGetResponse_data extends AdditionalDataHolder, Parsable {
   /**
+   * The browseSortMode property
+   */
+  browseSortMode?: MeGetResponse_data_browseSortMode | null;
+  /**
    * The browseViewMode property
    */
   browseViewMode?: MeGetResponse_data_browseViewMode | null;
@@ -177,6 +187,8 @@ export interface MeGetResponse_data extends AdditionalDataHolder, Parsable {
    */
   updatedAt?: Date | null;
 }
+export type MeGetResponse_data_browseSortMode =
+  (typeof MeGetResponse_data_browseSortModeObject)[keyof typeof MeGetResponse_data_browseSortModeObject];
 export type MeGetResponse_data_browseViewMode =
   (typeof MeGetResponse_data_browseViewModeObject)[keyof typeof MeGetResponse_data_browseViewModeObject];
 export type MeGetResponse_data_contrastMode =
@@ -263,6 +275,10 @@ export function serializeMeGetResponse_data(
   if (!meGetResponse_data || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<MeGetResponse_data_browseSortMode>(
+    'browseSortMode',
+    meGetResponse_data.browseSortMode ?? MeGetResponse_data_browseSortModeObject.Alphabetical
+  );
   writer.writeEnumValue<MeGetResponse_data_browseViewMode>(
     'browseViewMode',
     meGetResponse_data.browseViewMode
@@ -289,6 +305,10 @@ export function serializeMeGetResponse_data(
  * Uri template for the request builder.
  */
 export const MeRequestBuilderUriTemplate = '{+baseurl}/api/family/me';
+export const MeGetResponse_data_browseSortModeObject = {
+  Alphabetical: 'alphabetical',
+  Smart: 'smart',
+} as const;
 export const MeGetResponse_data_browseViewModeObject = {
   Stack: 'stack',
   List: 'list',

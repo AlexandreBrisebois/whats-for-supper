@@ -3,6 +3,7 @@
 ## Why
 
 `recipe.Category` is a redundant single-value leftover from before `MealTypes` (which shares the identical 9-value vocabulary: `Breakfast`, `Brunch`, `Snack`, `Lunch`, `Supper`, `Sides`, `Dessert`, `Appetizer`, `Beverage`) and `SupperSuitable` existed, and before Discovery was pinned to `Supper`. Observed in source today:
+
 - The PWA never renders `category` (`RecipeStackCard` in `pwa/src/components/recipes/RecipeStackCard.tsx` and `DiscoveryCard` in `pwa/src/components/discovery/DiscoveryCard.tsx` declare unused `category` props; `useRecipeDraftReconciliation` in `pwa/src/components/recipes/detail/useRecipeDraftReconciliation.ts` only reads it as a legacy fallback when `mealTypes` is empty).
 - Editing a recipe's `MealTypes` in `RecipeMutationService.ApplyEditableDetailFields` (`api/src/RecipeApi/Services/Recipes/RecipeMutationService.cs`) leaves `recipe.Category` stale unless `mealTypes` is empty, creating silent drift between `Category` and `MealTypes`.
 - `RecipeSearchDocumentBuilder` (`api/src/RecipeApi/Services/RecipeSearchDocumentBuilder.cs`) and `RecipeSimilarityScorer` (`api/src/RecipeApi/Services/RecipeSimilarityScorer.cs`) double-count `Category` alongside `MealTypes`.

@@ -6,12 +6,16 @@ namespace RecipeApi.Controllers;
 
 [ApiController]
 [Route("api/schedule")]
-public class ScheduleController(ScheduleService scheduleService, GroceryMutationService groceryMutations, ScheduleReadService scheduleRead, SupperDishService supperDishes) : ControllerBase
+public class ScheduleController(ScheduleService scheduleService, GroceryMutationService groceryMutations, ScheduleReadService scheduleRead, SupperDishService supperDishes, ScheduleVotingService scheduleVoting, ScheduleMovementService scheduleMovement, ScheduleAssignmentService scheduleAssignment, SchedulePreparationService schedulePreparation) : ControllerBase
 {
     private readonly ScheduleService _scheduleService = scheduleService;
     private readonly GroceryMutationService _groceryMutations = groceryMutations;
     private readonly ScheduleReadService _scheduleRead = scheduleRead;
     private readonly SupperDishService _supperDishes = supperDishes;
+    private readonly ScheduleVotingService _scheduleVoting = scheduleVoting;
+    private readonly ScheduleMovementService _scheduleMovement = scheduleMovement;
+    private readonly ScheduleAssignmentService _scheduleAssignment = scheduleAssignment;
+    private readonly SchedulePreparationService _schedulePreparation = schedulePreparation;
 
     [HttpGet]
     public async Task<IActionResult> GetSchedule([FromQuery] int weekOffset = 0, [FromQuery] string? referenceWeekStartDate = null)
@@ -27,7 +31,7 @@ public class ScheduleController(ScheduleService scheduleService, GroceryMutation
     {
         if (!TryReadReference(referenceWeekStartDate, out var reference))
             return BadRequest(new { message = "referenceWeekStartDate must be a yyyy-MM-dd Monday." });
-        try { await _scheduleService.LockScheduleAsync(weekOffset, GetConnectionId(), reference, votingRoundId); }
+        try { await _scheduleVoting.LockScheduleAsync(weekOffset, GetConnectionId(), reference, votingRoundId); }
         catch (VotingConflictException ex) { return Conflict(new { message = ex.Message }); }
         return Ok(new { message = "Schedule locked" });
     }
@@ -39,7 +43,7 @@ public class ScheduleController(ScheduleService scheduleService, GroceryMutation
             return BadRequest(new { message = "referenceWeekStartDate must be a yyyy-MM-dd Monday." });
         try
         {
-            var result = await _scheduleService.MoveScheduleEventAsync(dto, GetConnectionId(), reference, HttpContext.RequestAborted);
+            var result = await _scheduleMovement.MoveScheduleEventAsync(dto, GetConnectionId(), reference, HttpContext.RequestAborted);
             return result is null ? Ok(new { message = "Recipe moved" }) : Ok(result);
         }
         catch (TomorrowMoveConflictException ex) { return Conflict(new { message = ex.Message }); }
@@ -60,7 +64,7 @@ public class ScheduleController(ScheduleService scheduleService, GroceryMutation
             return BadRequest(new { message = "Guarded assignment requires a reference Monday and dayIndex 0-6." });
         try
         {
-            var displaced = await _scheduleService.AssignRecipeAsync(dto, GetConnectionId(), reference);
+            var displaced = await _scheduleAssignment.AssignRecipeAsync(dto, GetConnectionId(), reference);
             return Ok(new { message = "Recipe assigned", displacedRecipe = displaced });
         }
         catch (AssignmentConflictException ex) { return Conflict(new { message = ex.Message }); }
@@ -91,7 +95,7 @@ public class ScheduleController(ScheduleService scheduleService, GroceryMutation
     {
         if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day))
             return BadRequest(new { message = "Capture a yyyy-MM-dd supper date." });
-        try { return Ok(new { data = await _scheduleService.PrepareSupperAsync(day, body, GetConnectionId(), HttpContext.RequestAborted) }); }
+        try { return Ok(new { data = await _schedulePreparation.PrepareSupperAsync(day, body, GetConnectionId(), HttpContext.RequestAborted) }); }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
         catch (PreparationConflictException ex) { return Conflict(new { message = ex.Message }); }
     }
@@ -123,7 +127,7 @@ public class ScheduleController(ScheduleService scheduleService, GroceryMutation
     {
         if (!TryReadReference(referenceWeekStartDate, out var reference))
             return BadRequest(new { message = "referenceWeekStartDate must be a yyyy-MM-dd Monday." });
-        try { await _scheduleService.OpenVotingAsync(weekOffset, GetConnectionId(), reference); }
+        try { await _scheduleVoting.OpenVotingAsync(weekOffset, GetConnectionId(), reference); }
         catch (VotingConflictException ex) { return Conflict(new { message = ex.Message }); }
         return Ok(new { message = "Voting opened" });
     }
@@ -165,7 +169,7 @@ public class ScheduleController(ScheduleService scheduleService, GroceryMutation
         if (Request.Query.ContainsKey("expectedPlanToken") && !ScheduleService.IsRemovalToken(expectedPlanToken))
             return BadRequest(new { message = "expectedPlanToken must be a valid captured removal token." });
         var d = DateOnly.Parse(date);
-        try { await _scheduleService.RemoveRecipeAsync(d, GetConnectionId(), expectedPlanToken); }
+        try { await _scheduleAssignment.RemoveRecipeAsync(d, GetConnectionId(), expectedPlanToken); }
         catch (RemovalConflictException ex) { return Conflict(new { message = ex.Message }); }
         return NoContent();
     }

@@ -54,11 +54,6 @@ import {
 } from './librarySummary/index';
 // @ts-ignore
 import {
-  RecommendationsRequestBuilderRequestsMetadata,
-  type RecommendationsRequestBuilder,
-} from './recommendations/index';
-// @ts-ignore
-import {
   SearchRequestBuilderNavigationMetadata,
   SearchRequestBuilderRequestsMetadata,
   type SearchRequestBuilder,
@@ -256,10 +251,6 @@ export interface RecipesRequestBuilder extends BaseRequestBuilder<RecipesRequest
    */
   get librarySummary(): LibrarySummaryRequestBuilder;
   /**
-   * The recommendations property
-   */
-  get recommendations(): RecommendationsRequestBuilder;
-  /**
    * The search property
    */
   get search(): SearchRequestBuilder;
@@ -341,7 +332,7 @@ export interface RecipesRequestBuilderGetQueryParameters {
    */
   name?: string;
   /**
-   * Sort order for recipes. When "explore" is specified, recipes are ordered bylastCookedDate ASC NULLS FIRST, then recent unselected household interest, creation time and stable identity.When absent, default ordering (newest-created first) is applied.Returns HTTP 400 for unrecognised values.
+   * Sort order for recipes. When "alphabetical" is specified, recipes are orderedcase-insensitively by recipe name ascending with a stable identity tie-breaker.When "explore" is specified, recipes are ordered bylastCookedDate ASC NULLS FIRST, then recent unselected household interest, creation time and stable identity.When absent, default ordering (newest-created first) is applied.Returns HTTP 400 for unrecognised values.
    */
   order?: GetOrderQueryParameterType;
   page?: number;
@@ -433,6 +424,7 @@ export function serializeRecipesPostResponse_data(
 export const RecipesRequestBuilderUriTemplate =
   '{+baseurl}/api/recipes{?discoverableOnly*,gotoOnly*,historyGeneration*,id*,limit*,name*,order*,page*,url*}';
 export const GetOrderQueryParameterTypeObject = {
+  Alphabetical: 'alphabetical',
   Explore: 'explore',
 } as const;
 /**
@@ -467,9 +459,6 @@ export const RecipesRequestBuilderNavigationMetadata: Record<
   },
   librarySummary: {
     requestsMetadata: LibrarySummaryRequestBuilderRequestsMetadata,
-  },
-  recommendations: {
-    requestsMetadata: RecommendationsRequestBuilderRequestsMetadata,
   },
   search: {
     requestsMetadata: SearchRequestBuilderRequestsMetadata,

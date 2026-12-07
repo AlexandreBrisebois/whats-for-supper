@@ -89,7 +89,8 @@ public class ManualAgentTests : IDisposable
         services.AddDbContext<RecipeDbContext>(opts => opts.UseNpgsql(connectionString));
 
         // 5. Agents & Processors
-        services.AddScoped<RecipeAgent>();
+        services.AddScoped<ExtractRecipeProcessor>();
+        services.AddScoped<GenerateDescriptionProcessor>();
         services.AddScoped<RecipeHeroAgent>();
 
         _services = services.BuildServiceProvider();
@@ -100,7 +101,7 @@ public class ManualAgentTests : IDisposable
     {
         EnsureApiKey();
         using var scope = _services.CreateScope();
-        var agent = scope.ServiceProvider.GetRequiredService<RecipeAgent>();
+        var agent = scope.ServiceProvider.GetRequiredService<ExtractRecipeProcessor>();
         var repository = scope.ServiceProvider.GetRequiredService<RecipeRepository>();
 
         _output.WriteLine($"Starting extraction for recipe {_sampleRecipeId}...");
@@ -118,7 +119,7 @@ public class ManualAgentTests : IDisposable
     {
         EnsureApiKey();
         using var scope = _services.CreateScope();
-        var agent = scope.ServiceProvider.GetRequiredService<RecipeAgent>();
+        var agent = scope.ServiceProvider.GetRequiredService<GenerateDescriptionProcessor>();
         var repository = scope.ServiceProvider.GetRequiredService<RecipeRepository>();
 
         _output.WriteLine($"Generating description for recipe {_sampleRecipeId}...");

@@ -19,6 +19,10 @@ public class FamilyMember
     [Column("browse_view_mode")]
     public string BrowseViewMode { get; set; } = "list";
 
+    [Required]
+    [Column("browse_sort_mode")]
+    public string BrowseSortMode { get; set; } = "alphabetical";
+
     [Column("preferred_language")]
     public string? PreferredLanguage { get; set; }
 

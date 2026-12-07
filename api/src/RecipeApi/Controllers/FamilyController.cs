@@ -69,7 +69,8 @@ public class FamilyController(FamilyService familyService, DemoModeOptions demoM
             dto.BrowseViewMode,
             dto.PreferredLanguage,
             dto.CookingViewMode,
-            dto.ContrastMode);
+            dto.ContrastMode,
+            dto.BrowseSortMode);
         return Ok(ToDto(member));
     }
 
@@ -85,6 +86,7 @@ public class FamilyController(FamilyService familyService, DemoModeOptions demoM
         Id = member.Id,
         Name = member.Name,
         BrowseViewMode = member.BrowseViewMode,
+        BrowseSortMode = member.BrowseSortMode,
         PreferredLanguage = member.PreferredLanguage,
         CookingViewMode = member.CookingViewMode,
         ContrastMode = member.ContrastMode,

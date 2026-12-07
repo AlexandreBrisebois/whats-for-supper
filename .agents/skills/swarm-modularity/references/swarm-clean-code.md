@@ -6,7 +6,7 @@ Grounded in [mission](../../../core/mission.md),
 
 ## 1. Why Human Clean Code Needs Adaptation for Agent Teams
 
-Classic *Clean Code* optimizes for human visual scanning and working memory.
+Classic _Clean Code_ optimizes for human visual scanning and working memory.
 Multi-agent swarms operating in parallel worktrees under WFS's
 **one-writer-per-shared-file** rule face four stricter operational constraints:
 
@@ -27,16 +27,16 @@ Multi-agent swarms operating in parallel worktrees under WFS's
 
 ## 2. Core Principles for Swarm-Ready Code
 
-| Principle | Swarm Rule of Thumb | Anti-Pattern to Reject |
-| :--- | :--- | :--- |
-| **Vertical Single Responsibility** | One file owns **one capability seam** (one reason to change, one owning team at a time). | Horizontal catch-alls (`PlannerOverlays.tsx` importing 16 dialogs across 5 features). |
-| **Bounded File Budgets** | Aim for **<350 LOC** (soft cap **500 LOC**) for production code; **<600 LOC** for test suites. | 900-LOC services/pages or 3,000–4,500-LOC append-only `.test.ts(x)` files. |
-| **Constructor & Prop Honesty** | Max **5–6 injected services**; max **10–12 component props**. Every dependency is real and required. | Nullable `Service? x = null` constructor hacks or `x ?? new Service(...)` inline fallbacks added to avoid updating unit tests. |
-| **Shared Composition Modules** | Register features via domain modules (`AddHostingServices()`, `IEntityTypeConfiguration<T>`) shared by prod and `TestWebApplicationFactory`. | Hand-mirroring 60+ registrations separately in `Program.cs` and `TestWebApplicationFactory.cs`. |
-| **Domain Events Over Fan-Out** | Publish domain notifications/outbox intents so downstream slices react independently. | Injecting 8+ downstream services (Grocery, Interest, Search, SSE) directly into `ScheduleService`. |
-| **True Decomposition Over `partial`** | Split classes by **state and interface ownership** once workflows diverge. | Splitting a 2,400-LOC class into 14 `partial class` files that still share one 14-dependency constructor and one test fixture. |
-| **Enforced Feature Boundaries** | Keep route `_components` private to their route and keep `RecipeDbContext` out of controllers. | Reaching across `app/(app)/<other>/_components/` or querying EF tables inline inside HTTP controllers. |
-| **Worktree & Port Isolation** | Run concurrent writers in `task agent:worktree` checkouts with dedicated `WFS_PWA_PORT` and `.task/handover.md`. | Running parallel agents in one dirty working tree or fighting over `127.0.0.1:3000` and global `HANDOVER.md`. |
+| Principle                             | Swarm Rule of Thumb                                                                                                                          | Anti-Pattern to Reject                                                                                                         |
+| :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| **Vertical Single Responsibility**    | One file owns **one capability seam** (one reason to change, one owning team at a time).                                                     | Horizontal catch-alls (`PlannerOverlays.tsx` importing 16 dialogs across 5 features).                                          |
+| **Bounded File Budgets**              | Aim for **<350 LOC** (soft cap **500 LOC**) for production code; **<600 LOC** for test suites.                                               | 900-LOC services/pages or 3,000–4,500-LOC append-only `.test.ts(x)` files.                                                     |
+| **Constructor & Prop Honesty**        | Max **5–6 injected services**; max **10–12 component props**. Every dependency is real and required.                                         | Nullable `Service? x = null` constructor hacks or `x ?? new Service(...)` inline fallbacks added to avoid updating unit tests. |
+| **Shared Composition Modules**        | Register features via domain modules (`AddHostingServices()`, `IEntityTypeConfiguration<T>`) shared by prod and `TestWebApplicationFactory`. | Hand-mirroring 60+ registrations separately in `Program.cs` and `TestWebApplicationFactory.cs`.                                |
+| **Domain Events Over Fan-Out**        | Publish domain notifications/outbox intents so downstream slices react independently.                                                        | Injecting 8+ downstream services (Grocery, Interest, Search, SSE) directly into `ScheduleService`.                             |
+| **True Decomposition Over `partial`** | Split classes by **state and interface ownership** once workflows diverge.                                                                   | Splitting a 2,400-LOC class into 14 `partial class` files that still share one 14-dependency constructor and one test fixture. |
+| **Enforced Feature Boundaries**       | Keep route `_components` private to their route and keep `RecipeDbContext` out of controllers.                                               | Reaching across `app/(app)/<other>/_components/` or querying EF tables inline inside HTTP controllers.                         |
+| **Worktree & Port Isolation**         | Run concurrent writers in `task agent:worktree` checkouts with dedicated `WFS_PWA_PORT` and `.task/handover.md`.                             | Running parallel agents in one dirty working tree or fighting over `127.0.0.1:3000` and global `HANDOVER.md`.                  |
 
 ## 3. Two-Phase Swarm Execution Protocol
 

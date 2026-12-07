@@ -118,7 +118,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                         });
                     await services.GetRequiredService<HouseholdFoodOverrideStore>().ReclassifyCategoryAsync(BoundedVocabularyInput.Onion, "Pantry", null);
                     corrections = JsonSerializer.Serialize(await services.GetRequiredService<HouseholdFoodOverrideStore>().ReadRecoveryRowsAsync(), Json);
-                    await services.GetRequiredService<ScheduleService>().AssignRecipeAsync(new(0, 0, id),
+                    await services.GetRequiredService<ScheduleAssignmentService>().AssignRecipeAsync(new(0, 0, id),
                         referenceWeekStartDate: new DateOnly(2026, 10, 12));
                     var plan = await db.WeeklyPlans.AsNoTracking().SingleAsync(x => x.WeekStartDate == new DateOnly(2026, 10, 12));
                     var onion = Assert.Single(JsonSerializer.Deserialize<List<GroceryLineItemDto>>(plan.GroceryItems, Json)!,

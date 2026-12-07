@@ -938,7 +938,6 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
         await route.fulfill({
           json: {
             data: {
-              topPick: null,
               results: [recipe],
               appliedFilters: {},
               searchMode: 'explicit',

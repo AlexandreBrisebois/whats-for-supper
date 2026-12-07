@@ -1,14 +1,7 @@
-using System.Text.Json;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
-using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
-using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Controllers;
 
@@ -16,61 +9,9 @@ namespace RecipeApi.Controllers;
 [Route("api/recipes")]
 public class RecipeController(
     RecipeService recipeService,
-    RecipeSearchService recipeSearchService,
-    ImageService imageService,
-    RecipeImportService importService,
-    RecipeImportReportService importReportService,
-    RecipeImportBulkService bulkImportService,
     RecipePurgeService recipePurgeService,
-    RecipeDbContext db,
-    RecipeSearchFilterOptions filterOptions,
-    IWorkflowOrchestrator orchestrator,
-    IRecipeSearchDocumentBuilder searchDocumentBuilder,
-    ILogger<RecipeController> logger,
-    IOptions<GeminiOptions>? geminiOptions = null) : ControllerBase
+    ILogger<RecipeController> logger) : ControllerBase
 {
-    private readonly GeminiOptions _geminiOptions = geminiOptions?.Value ?? GeminiOptions.FromConfiguration();
-    /// <summary>GET /api/recipes/search/filters — configured and materialized search vocabulary.</summary>
-    [HttpGet("search/filters")]
-    [SkipWrapping]
-    public async Task<IActionResult> GetSearchFilters(CancellationToken ct)
-    {
-        var state = await db.RecipeSearchFilterStates
-            .AsNoTracking()
-            .SingleOrDefaultAsync(item => item.Id == RecipeSearchFilterState.SingletonId, ct);
-        if (state is null)
-            return Ok(RecipeSearchFilterDiscoveryDto.CreateFallback(filterOptions));
-
-        try
-        {
-            var cuisines = JsonSerializer.Deserialize<MaterializedCuisinePayload>(state.CuisinePayload,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            if (cuisines is null)
-                return Ok(RecipeSearchFilterDiscoveryDto.CreateFallback(filterOptions));
-
-            return Ok(new RecipeSearchFilterDiscoveryDto
-            {
-                GeneratedAt = state.GeneratedAt,
-                Main = filterOptions.Main.Select(definition => new RecipeSearchMainDefinitionDto
-                {
-                    Id = definition.Id,
-                    Concept = definition.Concept,
-                    Label = definition.Label
-                }).ToList(),
-                MealTypes = [.. RecipeSearchFilterDiscoveryDto.FixedMealTypes],
-                Cuisines = new RecipeSearchCuisineOptionsDto
-                {
-                    Promoted = cuisines.Promoted ?? [],
-                    All = cuisines.All ?? []
-                }
-            });
-        }
-        catch (JsonException)
-        {
-            return Ok(RecipeSearchFilterDiscoveryDto.CreateFallback(filterOptions));
-        }
-    }
-
     /// <summary>POST /api/recipes — upload images and create a new recipe.</summary>
     [HttpPost]
     [DemoAiAction]
@@ -87,9 +28,6 @@ public class RecipeController(
         return Accepted(new { id = recipeId });
     }
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
-    private sealed record MaterializedCuisinePayload(List<string>? Promoted, List<string>? All);
-
     /// <summary>GET /api/recipes — paginated list. Default: newest first. order=explore: lastCookedDate ASC NULLS FIRST.</summary>
     [HttpGet]
     [SkipWrapping]
@@ -104,8 +42,10 @@ public class RecipeController(
         [FromQuery] string? historyGeneration = null,
         [FromQuery] bool? gotoOnly = null)
     {
-        if (order is not null && !string.Equals(order, "explore", StringComparison.OrdinalIgnoreCase))
-            return BadRequest(new { error = "Invalid order parameter. Allowed values: explore" });
+        if (order is not null
+            && !string.Equals(order, "explore", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(order, "alphabetical", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { error = "Invalid order parameter. Allowed values: alphabetical, explore" });
 
         try
         {
@@ -216,265 +156,6 @@ public class RecipeController(
         }
     }
 
-    [HttpPost("{id:guid}/import-report")]
-    [DemoAiAction]
-    [SkipWrapping]
-    public async Task<IActionResult> SubmitImportReport(
-        Guid id,
-        [FromBody] RecipeImportIssueRequest request,
-        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId = null)
-    {
-        if (familyMemberId is null)
-            return BadRequest(new { status = StatusCodes.Status400BadRequest, message = "X-Family-Member-Id header is required." });
-
-        try
-        {
-            return Ok(await importReportService.SubmitAsync(id, familyMemberId.Value, request));
-        }
-        catch (RecipeImportReportIneligibleException ex)
-        {
-            return Conflict(new { message = ex.Message });
-        }
-        catch (RecipeImportReportActiveException ex)
-        {
-            return Conflict(new { message = ex.Message });
-        }
-    }
-
-    [HttpDelete("{id:guid}/import-report")]
-    [SkipWrapping]
-    public async Task<IActionResult> DeleteImportReport(
-        Guid id,
-        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId = null)
-    {
-        if (familyMemberId is null)
-            return BadRequest(new { status = StatusCodes.Status400BadRequest, message = "X-Family-Member-Id header is required." });
-
-        try
-        {
-            return Ok(await importReportService.DeleteAsync(id, familyMemberId.Value));
-        }
-        catch (RecipeImportReportActiveException ex)
-        {
-            return Conflict(new { message = ex.Message });
-        }
-    }
-
-    /// <summary>
-    /// GET /api/recipes/import-status — get a summary of the import pipeline's health.
-    /// </summary>
-    [HttpGet("import-status")]
-    [SkipWrapping]
-    public async Task<IActionResult> GetImportSummary()
-    {
-        var summary = await importService.GetImportSummary();
-        return Ok(summary);
-    }
-
-    /// <summary>
-    /// POST /api/recipes/imports/bulk — queue a recipe-import workflow for every unimported recipe.
-    /// </summary>
-    [HttpPost("imports/bulk")]
-    [DemoAiAction]
-    [SkipWrapping]
-    public async Task<IActionResult> BulkTriggerImport()
-    {
-        var result = await bulkImportService.TriggerAllPendingAsync();
-        return Accepted(result);
-    }
-
-    /// <summary>
-    /// POST /api/recipes/describe — create a stub recipe from a text description.
-    /// Triggers the goto-synthesis workflow (added in Phase C).
-    /// </summary>
-    [HttpPost("describe")]
-    [DemoAiAction]
-    public async Task<IActionResult> Describe(
-        [FromBody] DescribeRecipeDto dto,
-        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId = null)
-    {
-        if (familyMemberId is null)
-            return BadRequest(new { message = "X-Family-Member-Id header is required." });
-
-        var result = await recipeService.DescribeRecipe(dto, familyMemberId);
-        return Ok(result);
-    }
-
-    /// <summary>
-    /// GET /api/recipes/{id}/status — synthesis status for a recipe.
-    /// Returns "pending" while the goto-synthesis workflow is running; "ready" once complete.
-    /// </summary>
-    [HttpGet("{id:guid}/status")]
-    public async Task<IActionResult> GetStatus(Guid id)
-    {
-        try
-        {
-            var result = await recipeService.GetRecipeStatus(id);
-            return Ok(result);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { message = ex.Message });
-        }
-    }
-
-    /// <summary>
-    /// POST /api/recipes/capture-url — capture a recipe from a URL.
-    /// Triggers the url-import workflow.
-    /// </summary>
-    [HttpPost("capture-url")]
-    [DemoAiAction]
-    public async Task<IActionResult> CaptureUrl(
-        [FromBody] CaptureUrlDto dto,
-        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId = null)
-    {
-        if (familyMemberId is null)
-            return BadRequest(new { message = "X-Family-Member-Id header is required." });
-
-        var recipeId = await recipeService.CaptureUrl(dto, familyMemberId.Value);
-        return Accepted(new { data = new { id = recipeId } });
-    }
-
-    /// <summary>POST /api/recipes/import-bundle — import a reviewed recipe bundle.</summary>
-    [HttpPost("import-bundle")]
-    public async Task<IActionResult> ImportBundle(
-        [FromBody] RecipeShareBundleDto dto,
-        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId = null)
-    {
-        if (familyMemberId is null)
-            return BadRequest(new { message = "X-Family-Member-Id header is required." });
-
-        try
-        {
-            var result = await recipeService.ImportRecipeShareBundle(dto, familyMemberId.Value);
-            return Created($"/api/recipes/{result.Id}", result);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
-        catch (FormatException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
-    }
-
-    /// <summary>GET /api/recipes/recommendations — mock recommendations (100% mocked data for development).</summary>
-    [HttpGet("recommendations")]
-    public IActionResult GetRecommendations()
-    {
-        var response = new RecommendationsDto
-        {
-            TopPick = new TopPickDto
-            {
-                Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440010"),
-                Name = "Homemade Lasagna",
-                Description = "The ultimate comfort food, layered with rich meat sauce and creamy béchamel.",
-                ImageUrl = "https://images.unsplash.com/photo-1574894709920-11b28e7367e3",
-                TotalTime = "45 mins",
-            },
-            Results = new List<RecommendationResultDto>
-            {
-                new RecommendationResultDto
-                {
-                    Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440011"),
-                    Name = "Zesty Lemon Chicken",
-                    TotalTime = "30m",
-                    Image = "https://images.unsplash.com/photo-1532550907401-a500c9a57435",
-                },
-                new RecommendationResultDto
-                {
-                    Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440012"),
-                    Name = "Creamy Pesto Pasta",
-                    TotalTime = "15m",
-                    Image = "https://images.unsplash.com/photo-1473093226795-af9932fe5856",
-                },
-            },
-        };
-        return Ok(response);
-    }
-
-    /// <summary>POST /api/recipes/search — deterministic hybrid recipe search.</summary>
-    [HttpPost("search")]
-    [SkipWrapping]
-    public async Task<IActionResult> Search([FromBody] RecipeSearchRequestDto dto, CancellationToken ct)
-    {
-        if (dto.Limit is < 1 or > 50)
-            return BadRequest(new { error = "limit must be between 1 and 50" });
-        if (dto.Filters?.ExcludedIngredients is { Count: > 0 })
-            return BadRequest(new { error = "excludedIngredients is not supported" });
-
-        try
-        {
-            var result = await recipeSearchService.SearchAsync(dto, ct);
-            return Ok(result);
-        }
-        catch (RecipeSearchContinuationExpiredException)
-        {
-            return Conflict(new { error = "Search continuation expired. Restart the search to continue." });
-        }
-    }
-
-    /// <summary>GET /api/recipes/{id}/original/{photoIndex} — raw image binary.</summary>
-    [HttpGet("{recipeId:guid}/original/{photoIndex:int}")]
-    [AllowAnonymous]
-    public async Task<IActionResult> GetImage(Guid recipeId, int photoIndex)
-    {
-        var (stream, contentType) = await imageService.GetImage(recipeId, photoIndex);
-        return File(stream, contentType);
-    }
-
-    /// <summary>
-    /// GET /api/recipes/{id}/hero — AI-generated hero thumbnail (JPEG).
-    /// Returns 404 until a recipe import has been completed.
-    /// Exempt from auth so Next.js Image Optimization can fetch it server-side.
-    /// </summary>
-    [HttpGet("{id:guid}/hero")]
-    [AllowAnonymous]
-    public async Task<IActionResult> GetHero(Guid id)
-    {
-        var (stream, contentType) = await imageService.GetHeroImage(id);
-        Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
-        return File(stream, contentType);
-    }
-
-    /// <summary>POST /api/recipes/{id}/originals — upload a single original photo and trigger regeneration.</summary>
-    [HttpPost("{id:guid}/originals")]
-    [DemoAiAction]
-    public async Task<IActionResult> UploadOriginal(Guid id, IFormFile file)
-    {
-        try
-        {
-            var newIndex = await recipeService.AddOriginalImageAsync(id, file);
-            return Created($"/api/recipes/{id}/original/{newIndex}", new { id = newIndex });
-        }
-        catch (RecipeContentConflictException conflict)
-        {
-            return Conflict(new RecipeContentConflictDto("recipe_content_conflict",
-                conflict.CurrentContentRevision, conflict.UpgradeRequired));
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { message = ex.Message });
-        }
-    }
-
-    /// <summary>POST /api/recipes/{id}/hero/regenerate — force trigger background hero regeneration.</summary>
-    [HttpPost("{id:guid}/hero/regenerate")]
-    [DemoAiAction]
-    public async Task<IActionResult> RegenerateHero(Guid id)
-    {
-        try
-        {
-            await recipeService.TriggerHeroRegenerationAsync(id);
-            return Accepted(new { message = "Hero regeneration triggered." });
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { message = ex.Message });
-        }
-    }
-
     /// <summary>DELETE /api/recipes/{id} — soft-delete a recipe (sets deleted_at). Returns 409 if in an active planner slot.</summary>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(
@@ -577,56 +258,5 @@ public class RecipeController(
             PurgeResult.NotFound => NotFound(new { message = "Recipe not found." }),
             _ => StatusCode(500)
         };
-    }
-
-    /// <summary>POST /api/recipes/{id}/reindex — queue search index refresh for a single ready recipe.</summary>
-    [HttpPost("{id:guid}/reindex")]
-    [SkipWrapping]
-    public async Task<IActionResult> Reindex(Guid id, CancellationToken ct)
-    {
-        var recipe = await db.Recipes
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .SingleOrDefaultAsync(r => r.Id == id && r.DeletedAt == null, ct);
-
-        if (recipe is null)
-            return NotFound(new { message = "Recipe not found." });
-
-        if (!recipe.IsReady)
-            return Conflict(new { message = "Recipe is not ready for search indexing." });
-
-        var content = searchDocumentBuilder.Build(recipe);
-        var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
-        if (await SearchReconciliationWorkflow.HasActiveIndexAsync(db, recipe.Id, fingerprint, ct))
-            return Accepted(new { message = "Recipe search reindex already queued.", queued = false });
-
-        var sidecar = await db.RecipeSearchDocuments.FindAsync([recipe.Id], ct);
-        if (sidecar is null)
-        {
-            db.RecipeSearchDocuments.Add(new RecipeSearchDocument
-            {
-                RecipeId = recipe.Id,
-                DocumentText = string.Empty,
-                SearchMetadata = "{}",
-                IndexStatus = "pending",
-                EmbeddingStatus = "pending",
-                EmbeddingModel = _geminiOptions.EmbeddingModelId,
-                SchemaVersion = content.SchemaVersion,
-            });
-        }
-        else
-        {
-            sidecar.IndexStatus = "pending";
-            sidecar.EmbeddingStatus = "pending";
-        }
-
-        await db.SaveChangesAsync(ct);
-        await orchestrator.TriggerAsync("index-recipe-search", new Dictionary<string, string>
-        {
-            ["recipeId"] = recipe.Id.ToString(),
-            ["fingerprint"] = fingerprint,
-        });
-
-        return Accepted(new { message = "Recipe queued for search reindex.", queued = true });
     }
 }

@@ -26,7 +26,7 @@ export default function RetirementFixture(){
  <button data-testid="retirement-detail" onClick={()=>setDetail(true)}>Recipe detail</button>
  <button data-testid="retirement-error" onClick={()=>setFailure(true)}>Render failure</button>
  {detail&&<RecipeDetailSheet recipeId="${MOCK_IDS.RECIPE_LASAGNA}" plannerDayLabel={null}
- onUseForDay={async()=>{}} onFindSimilar={()=>{}} onClose={()=>setDetail(false)}/>}
+ onUseForDay={async()=>{}} onClose={()=>setDetail(false)}/>}
  </main>;
 }`;
 const sha = (value: Buffer) => createHash('sha256').update(value).digest('hex');
@@ -86,7 +86,16 @@ test('legacy telemetry configuration cannot activate collection while navigation
     ]) {
       await cp(path.join(pwa, name), path.join(root, name), {
         recursive: true,
-        filter: (file) => !/\.(test|spec)\.tsx?$/.test(file),
+        filter: (file) => {
+          const rel = path.relative(pwa, file).replaceAll('\\', '/');
+          return (
+            !/\.(test|spec)\.tsx?$/.test(rel) &&
+            rel !== 'src/testing' &&
+            !rel.startsWith('src/testing/') &&
+            rel !== 'src/test' &&
+            !rel.startsWith('src/test/')
+          );
+        },
       });
     }
     await cp(path.join(pwa, '..', '.gitignore'), path.join(root, '.gitignore'));

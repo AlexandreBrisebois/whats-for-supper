@@ -233,6 +233,7 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
         await TomorrowPushPostgresTests.Seed(factory);
         using var firstScope = factory.Services.CreateScope();
         var service = firstScope.ServiceProvider.GetRequiredService<RecipeApi.Services.ScheduleService>();
+        var assignment = firstScope.ServiceProvider.GetRequiredService<RecipeApi.Services.ScheduleAssignmentService>();
         var read = await service.GetScheduleAsync(0, new DateOnly(2026,10,5));
         var token = read.Days[6].RemovalToken;
         using (var secondScope = factory.Services.CreateScope()) {
@@ -241,7 +242,7 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
             SupperDishTestHelpers.SetSingleDish(db, source, TomorrowPushPostgresTests.Other);
             await db.SaveChangesAsync();
         }
-        await Assert.ThrowsAsync<RecipeApi.Services.RemovalConflictException>(() => service.RemoveRecipeAsync(TomorrowPushPostgresTests.Sunday, expectedPlanToken: token));
+        await Assert.ThrowsAsync<RecipeApi.Services.RemovalConflictException>(() => assignment.RemoveRecipeAsync(TomorrowPushPostgresTests.Sunday, expectedPlanToken: token));
         using var checkScope = factory.Services.CreateScope();
         var check = checkScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         Assert.Equal(TomorrowPushPostgresTests.Other, (await check.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0)).HeadlineRecipeId());

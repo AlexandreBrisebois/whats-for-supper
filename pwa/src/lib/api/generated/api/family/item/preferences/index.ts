@@ -93,6 +93,12 @@ export function deserializeIntoPreferencesPutRequestBody(
   preferencesPutRequestBody: Partial<PreferencesPutRequestBody> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    browseSortMode: (n) => {
+      preferencesPutRequestBody.browseSortMode =
+        n.getEnumValue<PreferencesPutRequestBody_browseSortMode>(
+          PreferencesPutRequestBody_browseSortModeObject
+        );
+    },
     browseViewMode: (n) => {
       preferencesPutRequestBody.browseViewMode =
         n.getEnumValue<PreferencesPutRequestBody_browseViewMode>(
@@ -146,6 +152,12 @@ export function deserializeIntoPreferencesPutResponse_data(
   preferencesPutResponse_data: Partial<PreferencesPutResponse_data> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    browseSortMode: (n) => {
+      preferencesPutResponse_data.browseSortMode =
+        n.getEnumValue<PreferencesPutResponse_data_browseSortMode>(
+          PreferencesPutResponse_data_browseSortModeObject
+        ) ?? PreferencesPutResponse_data_browseSortModeObject.Alphabetical;
+    },
     browseViewMode: (n) => {
       preferencesPutResponse_data.browseViewMode =
         n.getEnumValue<PreferencesPutResponse_data_browseViewMode>(
@@ -195,6 +207,10 @@ export interface Preferences400Error extends AdditionalDataHolder, ApiError, Par
  */
 export interface PreferencesPutRequestBody extends AdditionalDataHolder, Parsable {
   /**
+   * The browseSortMode property
+   */
+  browseSortMode?: PreferencesPutRequestBody_browseSortMode | null;
+  /**
    * The browseViewMode property
    */
   browseViewMode?: PreferencesPutRequestBody_browseViewMode | null;
@@ -211,6 +227,8 @@ export interface PreferencesPutRequestBody extends AdditionalDataHolder, Parsabl
    */
   preferredLanguage?: PreferencesPutRequestBody_preferredLanguage | null;
 }
+export type PreferencesPutRequestBody_browseSortMode =
+  (typeof PreferencesPutRequestBody_browseSortModeObject)[keyof typeof PreferencesPutRequestBody_browseSortModeObject];
 export type PreferencesPutRequestBody_browseViewMode =
   (typeof PreferencesPutRequestBody_browseViewModeObject)[keyof typeof PreferencesPutRequestBody_browseViewModeObject];
 export type PreferencesPutRequestBody_contrastMode =
@@ -226,6 +244,10 @@ export interface PreferencesPutResponse extends AdditionalDataHolder, Parsable {
   data?: PreferencesPutResponse_data | null;
 }
 export interface PreferencesPutResponse_data extends AdditionalDataHolder, Parsable {
+  /**
+   * The browseSortMode property
+   */
+  browseSortMode?: PreferencesPutResponse_data_browseSortMode | null;
   /**
    * The browseViewMode property
    */
@@ -259,6 +281,8 @@ export interface PreferencesPutResponse_data extends AdditionalDataHolder, Parsa
    */
   updatedAt?: Date | null;
 }
+export type PreferencesPutResponse_data_browseSortMode =
+  (typeof PreferencesPutResponse_data_browseSortModeObject)[keyof typeof PreferencesPutResponse_data_browseSortModeObject];
 export type PreferencesPutResponse_data_browseViewMode =
   (typeof PreferencesPutResponse_data_browseViewModeObject)[keyof typeof PreferencesPutResponse_data_browseViewModeObject];
 export type PreferencesPutResponse_data_contrastMode =
@@ -328,6 +352,10 @@ export function serializePreferencesPutRequestBody(
   if (!preferencesPutRequestBody || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<PreferencesPutRequestBody_browseSortMode>(
+    'browseSortMode',
+    preferencesPutRequestBody.browseSortMode
+  );
   writer.writeEnumValue<PreferencesPutRequestBody_browseViewMode>(
     'browseViewMode',
     preferencesPutRequestBody.browseViewMode
@@ -383,6 +411,11 @@ export function serializePreferencesPutResponse_data(
   if (!preferencesPutResponse_data || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<PreferencesPutResponse_data_browseSortMode>(
+    'browseSortMode',
+    preferencesPutResponse_data.browseSortMode ??
+      PreferencesPutResponse_data_browseSortModeObject.Alphabetical
+  );
   writer.writeEnumValue<PreferencesPutResponse_data_browseViewMode>(
     'browseViewMode',
     preferencesPutResponse_data.browseViewMode
@@ -409,6 +442,10 @@ export function serializePreferencesPutResponse_data(
  * Uri template for the request builder.
  */
 export const PreferencesRequestBuilderUriTemplate = '{+baseurl}/api/family/{id}/preferences';
+export const PreferencesPutRequestBody_browseSortModeObject = {
+  Alphabetical: 'alphabetical',
+  Smart: 'smart',
+} as const;
 export const PreferencesPutRequestBody_browseViewModeObject = {
   Stack: 'stack',
   List: 'list',
@@ -424,6 +461,10 @@ export const PreferencesPutRequestBody_cookingViewModeObject = {
 export const PreferencesPutRequestBody_preferredLanguageObject = {
   En: 'en',
   Fr: 'fr',
+} as const;
+export const PreferencesPutResponse_data_browseSortModeObject = {
+  Alphabetical: 'alphabetical',
+  Smart: 'smart',
 } as const;
 export const PreferencesPutResponse_data_browseViewModeObject = {
   Stack: 'stack',

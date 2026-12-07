@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useRouter } from 'next/navigation';
 import { SolarLoader } from '@/components/ui/SolarLoader';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { t } from '@/locales';
@@ -42,7 +41,6 @@ export function CooksMode({
   onCooked,
   ingredientContext,
 }: CooksModeProps) {
-  const router = useRouter();
   const stackedLayout = useMediaQuery('(max-width: 767px)');
   const instructionScrollRef = useRef<HTMLDivElement>(null);
   const originalActionRef = useRef<HTMLButtonElement>(null);
@@ -374,11 +372,6 @@ export function CooksMode({
           onClose();
         }}
         onCloseDetail={() => completion.setShowDetailId(null)}
-        onFindSimilar={(id) => {
-          completion.setShowDetailId(null);
-          onClose();
-          router.push(`/recipes?similarTo=${id}`);
-        }}
         onCloseReport={() => completion.setReportContext(null)}
         onSaveImportIssue={completion.handleSaveImportIssue}
         onResolveImportIssue={completion.handleResolveImportIssue}

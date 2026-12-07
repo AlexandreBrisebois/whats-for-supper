@@ -19,6 +19,7 @@ import uuid
 import test_ops
 import worktree
 import harness_identity as harness_runtime
+from taskfile_loader import taskfile_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKS = ('documentation', 'spec:check', 'test:agent', 'lint', 'format:check:pwa', 'typecheck', 'test:unit',
@@ -128,7 +129,7 @@ def classes_for(paths):
             classes.add('contract')
         elif (openspec_class := test_ops.openspec_path_class(path)) is not None:
             classes.add(openspec_class)
-        elif path in {'Taskfile.yml', '.gitignore', '.pre-commit-config.yaml', '.nvmrc', 'scripts/requirements.txt'} or path.startswith(('scripts/agent/', 'scripts/ci/', '.agents/', '.github/workflows/')):
+        elif path in {'Taskfile.yml', '.gitignore', '.pre-commit-config.yaml', '.nvmrc', 'scripts/requirements.txt'} or path.startswith(('tasks/', 'scripts/agent/', 'scripts/ci/', '.agents/', '.github/workflows/', '.github/actions/')):
             classes.add('harness')
         elif path.endswith('.md') or test_ops.documentation_artifact(path):
             classes.add('documentation')
@@ -255,7 +256,9 @@ def documentation_inputs(paths):
     """Inputs to bounded link/grammar checks, not application qualification."""
     inputs = set(paths) | {'Taskfile.yml', '.gitignore', 'openspec/config.yaml',
                            'openspec/config.yml', 'scripts/agent/finish.py',
+                           'scripts/agent/taskfile_loader.py',
                            'scripts/agent/test_ops.py', 'scripts/agent/worktree.py'}
+    inputs.update(str(p.relative_to(ROOT)) for p in taskfile_paths(ROOT))
     directories = {ROOT / 'openspec/schemas'}
     for name, kind in documentation_spec_targets(paths):
         directory = ROOT / 'openspec' / ('changes' if kind == 'change' else 'specs') / name

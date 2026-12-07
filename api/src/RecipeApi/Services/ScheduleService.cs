@@ -1,21 +1,14 @@
-using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-public partial class ScheduleService(RecipeDbContext dbContext, ILogger<ScheduleService> logger, IScheduleEventPublisher publisher, GroceryRecomputeService groceryRecomputeService, IClock clock, DeploymentCalendar calendar, HistoricalInterestService historicalInterest, SupperProjectionInvalidation projectionInvalidation, ScheduleReadService scheduleRead)
+public class ScheduleService(
+    ScheduleReadService scheduleRead,
+    ScheduleGapFillService gapFill,
+    ScheduleLifecycleService lifecycle)
 {
-    private readonly RecipeDbContext _dbContext = dbContext;
-    private readonly ILogger<ScheduleService> _logger = logger;
-    private readonly IScheduleEventPublisher _publisher = publisher;
-    private readonly GroceryRecomputeService _groceryRecomputeService = groceryRecomputeService;
-    private readonly IClock _clock = clock;
-    private readonly DeploymentCalendar _calendar = calendar;
-    private readonly HistoricalInterestService _historicalInterest = historicalInterest;
-
     public Task<ScheduleDays> GetScheduleAsync(int weekOffset, DateOnly? referenceWeekStartDate = null) =>
         scheduleRead.GetScheduleAsync(weekOffset, referenceWeekStartDate);
 
@@ -25,43 +18,23 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
     public Task<SmartDefaultsDto> GetSmartDefaultsAsync(int weekOffset, DateOnly? referenceWeekStartDate = null) =>
         scheduleRead.GetSmartDefaultsAsync(weekOffset, referenceWeekStartDate);
 
-    private Task<HostingOccasion?> GetActiveHostingOccasionAsync(Guid scheduleEntryId, CancellationToken ct = default) =>
-        _dbContext.HostingOccasions.AsNoTracking()
-            .SingleOrDefaultAsync(h => h.ScheduleEntryId == scheduleEntryId && h.Status != "cancelled", ct);
+    public Task<List<ScheduleRecipeDto>> FillTheGapAsync(int weekOffset = 0, DateOnly? referenceWeekStartDate = null) =>
+        gapFill.FillTheGapAsync(weekOffset, referenceWeekStartDate);
 
-    private Task<bool> IsActiveHostingEntryAsync(Guid scheduleEntryId, CancellationToken ct = default) =>
-        _dbContext.HostingOccasions.AsNoTracking()
-            .AnyAsync(h => h.ScheduleEntryId == scheduleEntryId && h.Status != "cancelled", ct);
+    public Task FinalizeOverdueMealsAsync(CancellationToken ct = default) =>
+        lifecycle.FinalizeOverdueMealsAsync(ct);
 
-    private Task<bool> HasActiveHostingOnDateAsync(DateOnly date, CancellationToken ct = default) =>
-        _dbContext.HostingOccasions.AsNoTracking()
-            .AnyAsync(h => h.SupperDate == date && h.Status != "cancelled", ct);
+    public Task<bool> ValidateDayAsync(string dateStr, ValidationDto dto, string? excludeConnectionId = null) =>
+        lifecycle.ValidateDayAsync(dateStr, dto, excludeConnectionId);
 
-    private async Task<SupperPlanDto> BuildHostingPlanAsync(HostingOccasion occasion, CalendarEvent? entry, CancellationToken ct = default)
-    {
-        var liveMembers = await _dbContext.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
-        var liveRecipeIds = await _dbContext.Recipes.AsNoTracking().Select(r => r.Id).ToHashSetAsync(ct);
-        return HostingProjection.ToPlanDto(occasion, entry, liveMembers, liveRecipeIds);
-    }
+    internal static Task<bool> IsActiveHostingEntryAsync(RecipeDbContext dbContext, Guid scheduleEntryId, CancellationToken ct = default) =>
+        ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, scheduleEntryId, ct);
 
-    private async Task EnsureWeekPlanExistsAsync(DateOnly monday)
-    {
-        var exists = await _dbContext.WeeklyPlans.AnyAsync(p => p.WeekStartDate == monday);
-        if (!exists)
-        {
-            _dbContext.WeeklyPlans.Add(new WeeklyPlan
-            {
-                CreatedAt = _clock.UtcNow,
-                Id = Guid.NewGuid(),
-                WeekStartDate = monday,
-                Status = WeeklyPlanStatus.Draft
-            });
-            _logger.LogInformation("Created WeeklyPlan for week starting {Date}", monday);
-            await _dbContext.SaveChangesAsync();
-        }
-    }
+    internal static Task<bool> HasActiveHostingOnDateAsync(RecipeDbContext dbContext, DateOnly date, CancellationToken ct = default) =>
+        ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, date, ct);
 
-    private static readonly string[] DayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    internal static Task EnsureWeekPlanExistsAsync(RecipeDbContext dbContext, IClock clock, ILogger logger, DateOnly monday) =>
+        ScheduleHelpers.EnsureWeekPlanExistsAsync(dbContext, clock, logger, monday);
 
     internal static ScheduleDayDto BuildScheduleDayDto(
         DateOnly date,
@@ -69,21 +42,30 @@ public partial class ScheduleService(RecipeDbContext dbContext, ILogger<Schedule
         HostingOccasion? hostingOccasion = null,
         IReadOnlyDictionary<Guid, FamilyMember>? liveMembers = null,
         IReadOnlySet<Guid>? liveRecipeIds = null) =>
-        new(
-            DayNames[((int)date.DayOfWeek + 6) % 7],
-            date.ToString("yyyy-MM-dd"),
-            (int)(@event?.Status ?? CalendarEventStatus.Planned),
-            @event is null ? null : PlanToken(@event),
-            @event?.Id,
-            Preparation(@event))
-        {
-            Plan = hostingOccasion is not null
-                ? HostingProjection.ToPlanDto(hostingOccasion, @event, liveMembers ?? new Dictionary<Guid, FamilyMember>(), liveRecipeIds ?? new HashSet<Guid>())
-                : SupperPlan.From(@event),
-        };
+        ScheduleHelpers.BuildScheduleDayDto(date, @event, hostingOccasion, liveMembers, liveRecipeIds);
 
-    private static DateOnly GetMonday(DateOnly date) => date.AddDays(-((int)date.DayOfWeek + 6) % 7);
+    internal static DateOnly GetMonday(DateOnly date) => ScheduleHelpers.GetMonday(date);
 
-    private int GetWeekOffset(DateOnly monday, DeploymentCalendarContext? context = null) =>
-        (monday.DayNumber - (context ?? _calendar.Capture(_clock.UtcNow)).ReferenceWeekStartDate.DayNumber) / 7;
+    internal static void ClearPreparation(CalendarEvent entry) => ScheduleHelpers.ClearPreparation(entry);
+
+    internal static void SwapPreparation(CalendarEvent left, CalendarEvent right) => ScheduleHelpers.SwapPreparation(left, right);
+
+    internal static void CopyPreparation(CalendarEvent source, CalendarEvent destination) => ScheduleHelpers.CopyPreparation(source, destination);
+
+    internal static SupperPreparationDto? Preparation(CalendarEvent? entry) => ScheduleHelpers.Preparation(entry);
+
+    public static bool IsRemovalToken(string? token) => ScheduleHelpers.IsRemovalToken(token);
+
+    internal static string PlanToken(CalendarEvent entry) => ScheduleHelpers.PlanToken(entry);
+
+    internal static string PreparationPlanToken(CalendarEvent entry) => ScheduleHelpers.PreparationPlanToken(entry);
+
+    internal static Task RecalculateLastCookedDateAsync(RecipeDbContext dbContext, Guid recipeId, CancellationToken ct, DateTimeOffset? observedLegacyCookingAt = null) =>
+        ScheduleHelpers.RecalculateLastCookedDateAsync(dbContext, recipeId, ct, observedLegacyCookingAt);
+
+    internal static Task SaveChangesAndRecalculateLastCookedDatesAsync(RecipeDbContext dbContext, IEnumerable<Guid> recipeIds, CancellationToken ct) =>
+        ScheduleHelpers.SaveChangesAndRecalculateLastCookedDatesAsync(dbContext, recipeIds, ct);
+
+    internal static NonCookingPlanDto NormalizeNonCookingPlan(NonCookingPlanDto plan, bool allowMystery) =>
+        ScheduleHelpers.NormalizeNonCookingPlan(plan, allowMystery);
 }

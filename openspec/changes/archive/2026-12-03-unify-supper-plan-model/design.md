@@ -22,6 +22,7 @@ Motivation and scope are in `proposal.md`. Observed facts:
   - `ScheduleDays` also reaches `GET /api/bootstrap` (`currentWeek`) and the `connected` and `week_updated` events.
 
 Terms:
+
 - **Supper plan:** what a date's supper is: nothing, a meal of one or more dishes, a recipe-free night, or a mystery night.
 - **Dish:** one recipe in a meal, with a course role.
 - **Headline dish:** the first dish, the one shown when the day is collapsed.
@@ -36,16 +37,16 @@ The supper plan is separate from **status**, which is where that plan is in its 
 SupperPlanDto:
   oneOf: [EmptyPlan, MealPlan, NotCookingPlan, MysteryPlan]
   discriminator: { propertyName: kind }
-EmptyPlan:      { kind: empty }
-MealPlan:       { kind: meal, dishes: [SupperDishDto] }      # minItems 1; dishes[0] is the headline
-SupperDishDto:  { role: main|side|dessert|appetizer|beverage, recipe: ScheduleRecipeDto }
+EmptyPlan: { kind: empty }
+MealPlan: { kind: meal, dishes: [SupperDishDto] } # minItems 1; dishes[0] is the headline
+SupperDishDto: { role: main|side|dessert|appetizer|beverage, recipe: ScheduleRecipeDto }
 NotCookingPlan: { kind: notCooking, notCooking: { kind: order_in|eating_out|custom, customLabel } }
-MysteryPlan:    { kind: mystery }
+MysteryPlan: { kind: mystery }
 ```
 
 `status` stays, because Locked, Cooked and AwaitingConsensus describe where the whole supper is in its lifecycle, not a different kind of day. Status stays one value per supper; per-dish preparation is added later in `supper-dishes`.
 
-*Alternative:* fold status into the kind (`cooked`, `skipped`, …). Rejected. It would multiply the kinds, and a recipe-backed Skipped entry would have no obvious kind.
+_Alternative:_ fold status into the kind (`cooked`, `skipped`, …). Rejected. It would multiply the kinds, and a recipe-backed Skipped entry would have no obvious kind.
 
 ### 2. A dish list from the start, with exactly one dish here
 
@@ -59,7 +60,7 @@ MysteryPlan:    { kind: mystery }
   - A recipe's meal types (Breakfast, Brunch, Supper, Sides, Dessert, …) describe the recipe. A dish's role describes its place in this meal.
   - A brunch or dinner menu is therefore just a list of mains and other courses on the day's supper entry. A second meal on the same date (another meal slot) stays out of scope.
 
-*Alternative:* keep one `recipe` and add an optional `sides` list later. Rejected: it gives the main dish a special place forever and splits every reader.
+_Alternative:_ keep one `recipe` and add an optional `sides` list later. Rejected: it gives the main dish a special place forever and splits every reader.
 
 ### 3. Derivation rule, stated once on each side
 
@@ -79,7 +80,7 @@ This reproduces today's output exactly. In particular, an entry whose recipe ID 
   - Code that needs "the recipe" (Tonight card, cook mode, recipe day chooser, move confirmations) calls one `headlineDish(plan)` helper in `lib/planner/` that returns `dishes[0] ?? null` for any plan carrying a non-empty `dishes` list (`meal` here, and Chosen `hosting` in `hosting-occasion-voting`).
   - No component derives a kind from `recipe`, `status` and `nonCooking` again, or indexes `dishes[0]` directly.
 
-*Alternative:* derive the kind only in the PWA and leave the contract alone. Rejected. The server's guards would keep their own copy of the rule, and both later changes need the server to know the kind.
+_Alternative:_ derive the kind only in the PWA and leave the contract alone. Rejected. The server's guards would keep their own copy of the rule, and both later changes need the server to know the kind.
 
 ### 4. Additive first, then retire the old fields within this change
 

@@ -22,36 +22,18 @@ public class DemoSearchTests
         await db.SaveChangesAsync();
         var provider = new ForbiddenEmbedding();
         var semantic = new PreparedSemantic(db);
-        var service = ActivatorUtilities.CreateInstance<RecipeSearchService>(scope.ServiceProvider, provider, semantic, Options());
+        var retrieval = new RecipeSearchRetrievalService(
+            db,
+            provider,
+            scope.ServiceProvider.GetService<RecipeLexicalSearchRepository>(),
+            semantic,
+            Options(),
+            scope.ServiceProvider.GetRequiredService<DemoModeOptions>());
+        var service = ActivatorUtilities.CreateInstance<RecipeSearchService>(scope.ServiceProvider, retrieval);
         var response = await service.SearchAsync(new RecipeSearchRequestDto { Query = "lentil" });
-        Assert.Equal(recipe.Id, response.TopPick!.Id);
+        Assert.Equal(recipe.Id, Assert.Single(response.Results).Id);
         Assert.Equal(0, provider.Calls);
         Assert.Equal(0, semantic.Calls);
-    }
-
-    [Theory]
-    [InlineData("compatible")]
-    [InlineData("obsolete")]
-    [InlineData("missing")]
-    public async Task Similar_UsesPreparedVectorOrLocalFallbackWithoutNewEmbedding(string vector)
-    {
-        await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["DEMO_MODE"] = "true" });
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var source = Seed(db, factory.DefaultFamilyMemberId, "Synthetic lentil soup");
-        var target = Seed(db, factory.DefaultFamilyMemberId, "Synthetic lentil stew");
-        var sourceDoc = db.RecipeSearchDocuments.Local.Single(d => d.RecipeId == source.Id);
-        var compatible = vector == "compatible";
-        sourceDoc.EmbeddingModel = compatible ? "synthetic" : "obsolete";
-        if (vector == "missing") sourceDoc.Embedding = null;
-        await db.SaveChangesAsync();
-        var provider = new ForbiddenEmbedding();
-        var semantic = new PreparedSemantic(db, target.Id);
-        var service = ActivatorUtilities.CreateInstance<RecipeSearchService>(scope.ServiceProvider, provider, semantic, Options());
-        var response = await service.SearchAsync(new RecipeSearchRequestDto { SimilarToRecipeId = source.Id });
-        Assert.Equal(target.Id, response.TopPick!.Id);
-        Assert.Equal(compatible ? 1 : 0, semantic.Calls);
-        Assert.Equal(0, provider.Calls);
     }
 
     [Theory]

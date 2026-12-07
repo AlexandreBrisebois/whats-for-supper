@@ -67,7 +67,17 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
     [PostgresFact]
     public async Task BaselineHarness_RecordsVersionedRelevanceMeasurements()
     {
-        var service = new RecipeSearchService(new SystemClock(), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, new SystemClock(), new DeploymentCalendar(new ConfigurationBuilder().Build())), _db, new FixtureEmbeddingProvider(), lexicalRepository: new RecipeLexicalSearchRepository(_db, new RecipeApi.Services.SystemClock()), semanticRepository: new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()), rolloutOptions: new RecipeSearchRolloutOptions
+        var clock = new SystemClock();
+        var calendar = new DeploymentCalendar(new ConfigurationBuilder().Build());
+        var service = RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(
+            clock,
+            RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar),
+            _db,
+            calendar,
+            embeddingProvider: new FixtureEmbeddingProvider(),
+            lexicalRepository: new RecipeLexicalSearchRepository(_db, clock),
+            semanticRepository: new RecipeSemanticSearchRepository(_db, clock),
+            rolloutOptions: new RecipeSearchRolloutOptions
             {
                 Semantic = new RecipeSemanticSearchOptions
                 {
@@ -83,7 +93,7 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
             var response = await service.SearchAsync(new RecipeSearchRequestDto { Query = fixtureCase.Query, Limit = 20 });
             Assert.Equal("hybrid", response.ResultPath);
             started.Stop();
-            var ids = new[] { response.TopPick?.Id }.Concat(response.Results.Select(result => (Guid?)result.Id)).Where(id => id.HasValue).Select(id => id!.Value).ToArray();
+            var ids = response.Results.Select(result => result.Id).ToArray();
             reports.Add(new(
                 fixtureCase.Query,
                 ids.Take(5).ToArray(),

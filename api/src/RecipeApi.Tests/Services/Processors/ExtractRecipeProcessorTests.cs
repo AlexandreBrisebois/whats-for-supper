@@ -19,7 +19,7 @@ public class ExtractRecipeProcessorTests : IDisposable
     private readonly InMemoryStorageProvider _storage;
     private readonly RecipeRepository _recipeRepository;
     private readonly RecipeDbContext _db;
-    private readonly RecipeAgent _agent;
+    private readonly ExtractRecipeProcessor _agent;
     private readonly Guid _recipeId = Guid.NewGuid();
 
     public ExtractRecipeProcessorTests()
@@ -43,15 +43,16 @@ public class ExtractRecipeProcessorTests : IDisposable
         _db.Recipes.Add(new Recipe { Id = _recipeId, Name = "Pending" });
         _db.SaveChanges();
 
-        _agent = new RecipeAgent(
+        _agent = new ExtractRecipeProcessor(
             _chatClientMock.Object,
             promptRepositoryMock.Object,
             mockConfig.Object,
-            new Mock<ILogger<RecipeAgent>>().Object,
-            "ExtractRecipe",
+            new Mock<ILogger<ExtractRecipeProcessor>>().Object,
             _db,
+            recipeStore: null,
             recipeRepository: _recipeRepository,
-            vocabulary: TestPublicationStore.Vocabulary(_db, _recipeRepository.StorageProvider, new SystemClock()));
+            vocabulary: TestPublicationStore.Vocabulary(_db, _recipeRepository.StorageProvider, new SystemClock()),
+            clock: null);
     }
 
     public void Dispose()

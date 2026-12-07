@@ -1,0 +1,694 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2460" viewBox="0 0 1440 2460" role="img" aria-labelledby="suite-title suite-desc">
+  <title id="suite-title">Recipes UX: + Add Capture, Sort Toggle &amp; Filter Flyout Suite (Family Cookbook Era 3)</title>
+  <desc id="suite-desc">Era 3 visual design specification for the Recipes header, profile-saved A-Z / Smart Sort toggle, GOTO retained in RecipeFiltersSheet, and + Add Capture return journey. Replaces the header GOTO toggle with + Add (tapping goes to /capture?returnTo=/recipes and returns to /recipes when captured), adds an A-Z default / Smart Sort toggle left of Filters persisted in user profile settings, and verifies Standard AA, 320px French 2-row reflow, and High Contrast AAA tokens.</desc>
+  <!-- Icon outlines reused from Lucide 1.60.0. ISC License
+  Copyright (c) 2026 Lucide Icons and Contributors
+  Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+  -->
+
+  <defs>
+    <filter id="sheetShadow" x="-10%" y="-8%" width="120%" height="122%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#28231F" flood-opacity="0.16"/>
+    </filter>
+    <filter id="softShadow" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#28231F" flood-opacity="0.06"/>
+    </filter>
+    <linearGradient id="fajitaPhoto" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D97B59"/>
+      <stop offset="55%" stop-color="#B85542"/>
+      <stop offset="100%" stop-color="#52251B"/>
+    </linearGradient>
+    <linearGradient id="rigatoniPhoto" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C96442"/>
+      <stop offset="55%" stop-color="#A44A37"/>
+      <stop offset="100%" stop-color="#3D3630"/>
+    </linearGradient>
+    <linearGradient id="pastaThumb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E6B3A9"/>
+      <stop offset="50%" stop-color="#4E6E52"/>
+      <stop offset="100%" stop-color="#3D5940"/>
+    </linearGradient>
+    <linearGradient id="granolaThumb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF9E0"/>
+      <stop offset="55%" stop-color="#E6B3A9"/>
+      <stop offset="100%" stop-color="#A44A37"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .heading { font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+  </style>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1440" height="2460" fill="#FDFCF0"/>
+
+  <!-- ====================================================================== -->
+  <!-- BOARD HEADER                                                           -->
+  <!-- ====================================================================== -->
+  <text x="40" y="44" font-size="14" font-weight="700" fill="#A44A37">WFS / Shared Table · Family Cookbook Era 3 · Recipes Header, Sort &amp; Capture Return</text>
+  <rect x="1032" y="24" width="368" height="28" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="1216" y="42.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Standard AA &amp; High Contrast AAA · EN / FR · 320px+</text>
+
+  <text x="40" y="88" font-size="32" font-weight="800" fill="#28231F" class="heading">Recipes UX: + Add Capture, Sort Toggle &amp; Filter Flyout Suite</text>
+  <text x="40" y="116" font-size="15" font-weight="400" fill="#6E645B">Replaces header GOTO with + Add (Capture → return to Recipes), keeps GOTO in RecipeFiltersSheet, and adds a profile-saved A–Z / Smart Sort toggle left of Filters.</text>
+  <line x1="40" y1="136" x2="1400" y2="136" stroke="#E5DFD7" stroke-width="1"/>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 1 · RECIPES HEADER & SORT STATES (390PX MOBILE · AA)           -->
+  <!-- ====================================================================== -->
+  <text x="40" y="170" font-size="18" font-weight="700" fill="#28231F" class="heading">1. Recipes Header &amp; Sort States — Sort Left of Filters, + Add Replaces Header GOTO (390px · Standard AA)</text>
+
+  <!-- COL 1: STATE A · BROWSE DEFAULT (A-Z SORT, LIST VIEW) -->
+  <g transform="translate(40, 190)">
+    <rect x="0" y="0" width="436" height="720" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="18" y="16" width="234" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="135" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">State A · Browse Default (A–Z)</text>
+    <text x="418" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">0 filters · List View</text>
+
+    <!-- Phone Viewport (390px) -->
+    <rect x="23" y="56" width="390" height="560" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+
+    <!-- Single-Row Header (390px: left 152px + 16px + right 202px = 370px) -->
+    <!-- Search (48x48) at cx=57 -->
+    <circle cx="57" cy="96" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(47, 86) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
+    </g>
+
+    <!-- Sort (48x48, Default A-Z, left of Filters) at cx=109 -->
+    <circle cx="109" cy="96" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(99, 86) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>
+    </g>
+
+    <!-- Filters (48x48, idle) at cx=161 -->
+    <circle cx="161" cy="96" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(151, 86) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
+    </g>
+
+    <!-- Right cluster: + Add (48) + Stack/List (98) + Recycle (48) -->
+    <circle cx="225" cy="96" r="24" fill="#B85542"/>
+    <g transform="translate(215, 86) scale(0.8333)" fill="none" stroke="#FDFCF0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14"/><path d="M12 5v14"/>
+    </g>
+
+    <rect x="253" y="72" width="98" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(269, 87) scale(0.75)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
+      <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>
+    </g>
+    <rect x="303" y="74" width="46" height="44" rx="22" fill="#E3E7D7"/>
+    <g transform="translate(317, 87) scale(0.75)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>
+    </g>
+
+    <circle cx="379" cy="96" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(369, 86) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+      <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/>
+      <path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+      <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+      <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+    </g>
+
+    <!-- Alphabetical List Grid -->
+    <text x="39" y="156" font-size="14" font-weight="700" fill="#6E645B" class="heading">All recipes · Sorted A–Z</text>
+
+    <!-- Card 1: A -->
+    <rect x="39" y="170" width="172" height="178" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <rect x="47" y="178" width="156" height="106" rx="10" fill="url(#granolaThumb)"/>
+    <text x="51" y="308" font-size="13.5" font-weight="800" fill="#28231F">Almond Granola</text>
+    <text x="51" y="330" font-size="12" font-weight="600" fill="#6E645B">Ready in 20m</text>
+
+    <!-- Card 2: B -->
+    <rect x="223" y="170" width="172" height="178" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <rect x="231" y="178" width="156" height="106" rx="10" fill="url(#fajitaPhoto)"/>
+    <text x="235" y="308" font-size="13.5" font-weight="800" fill="#28231F">Beef Fajitas</text>
+    <text x="235" y="330" font-size="12" font-weight="600" fill="#6E645B">Ready in 30m</text>
+
+    <!-- Card 3: C -->
+    <rect x="39" y="362" width="172" height="178" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <rect x="47" y="370" width="156" height="106" rx="10" fill="url(#rigatoniPhoto)"/>
+    <text x="51" y="500" font-size="13.5" font-weight="800" fill="#28231F">Creamy Rigatoni</text>
+    <text x="51" y="522" font-size="12" font-weight="600" fill="#6E645B">Ready in 35m</text>
+
+    <!-- Card 4: H -->
+    <rect x="223" y="362" width="172" height="178" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <rect x="231" y="370" width="156" height="106" rx="10" fill="url(#pastaThumb)"/>
+    <text x="235" y="500" font-size="13.5" font-weight="800" fill="#28231F">Herb Roast Bowl</text>
+    <text x="235" y="522" font-size="12" font-weight="600" fill="#6E645B">Ready in 40m</text>
+
+    <!-- Bottom glass-nav bar -->
+    <path d="M 23 558 H 413 V 592 Q 413 616 389 616 H 47 Q 23 616 23 592 Z" fill="#FDFCF0" fill-opacity="0.92"/>
+    <line x1="23" y1="558" x2="413" y2="558" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="72" y="592" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Tonight</text>
+    <text x="168" y="592" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Planner</text>
+    <text x="266" y="592" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Recipes</text>
+    <text x="362" y="592" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Profile</text>
+
+    <!-- Card Footer Notes -->
+    <text x="23" y="644" font-size="12.5" font-weight="700" fill="#28231F">Default sort: Alphabetical (A–Z)</text>
+    <text x="23" y="664" font-size="12" fill="#6E645B">Sort (ArrowDownAZ) sits left of Filters (48×48px).</text>
+    <text x="23" y="684" font-size="12" fill="#6E645B">+ Add (Hearth #B85542) replaces header GOTO and</text>
+    <text x="23" y="702" font-size="12" fill="#6E645B">routes to Capture, returning to /recipes on save.</text>
+  </g>
+
+  <!-- COL 2: STATE B · SMART SORT TOGGLED + GOTO FILTER ACTIVE (STACK VIEW) -->
+  <g transform="translate(502, 190)">
+    <rect x="0" y="0" width="436" height="720" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="18" y="16" width="248" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="142" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">State B · Smart Sort + GOTO Filter</text>
+    <text x="418" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">1 filter · Stack View</text>
+
+    <!-- Phone Viewport (390px) -->
+    <rect x="23" y="56" width="390" height="560" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+
+    <!-- Header Row -->
+    <!-- Search (48x48, idle) -->
+    <circle cx="57" cy="96" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(47, 86) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
+    </g>
+
+    <!-- Sort (48x48, ACTIVE Smart Sort: Garden tonal #F1F3EB + #C7CFB0 + Sparkles #4E6E52) -->
+    <circle cx="109" cy="96" r="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.2"/>
+    <g transform="translate(99, 86) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+      <path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>
+    </g>
+
+    <!-- Filters (48x48, ACTIVE badge "1" for GOTO) -->
+    <circle cx="161" cy="96" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <g transform="translate(151, 86) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
+    </g>
+    <circle cx="179" cy="78" r="10" fill="#B85542"/>
+    <text x="179" y="82.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">1</text>
+
+    <!-- + Add (Hearth solid) -->
+    <circle cx="225" cy="96" r="24" fill="#B85542"/>
+    <g transform="translate(215, 86) scale(0.8333)" fill="none" stroke="#FDFCF0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14"/><path d="M12 5v14"/>
+    </g>
+
+    <!-- Stack / List with Stack Active -->
+    <rect x="253" y="72" width="98" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="255" y="74" width="46" height="44" rx="22" fill="#E3E7D7"/>
+    <g transform="translate(269, 87) scale(0.75)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
+      <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>
+    </g>
+    <g transform="translate(317, 87) scale(0.75)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>
+    </g>
+
+    <circle cx="379" cy="96" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(369, 86) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+      <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/>
+      <path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+      <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+      <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+    </g>
+
+    <!-- RecipeStackCard -->
+    <rect x="39" y="138" width="358" height="398" rx="32" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <rect x="55" y="154" width="326" height="236" rx="22" fill="url(#fajitaPhoto)"/>
+    <rect x="69" y="168" width="122" height="30" rx="15" fill="#FDFCF0"/>
+    <text x="130" y="187.5" font-size="12" font-weight="700" fill="#28231F" text-anchor="middle">Ready in 30m</text>
+
+    <text x="55" y="424" font-size="22" font-weight="800" fill="#28231F" class="heading">Ground Beef Fajitas</text>
+    <rect x="55" y="438" width="76" height="26" rx="13" fill="#FFF9E0" stroke="#FFE666" stroke-width="1"/>
+    <text x="93" y="455" font-size="12" font-weight="600" fill="#856400" text-anchor="middle">Mexican</text>
+    <rect x="139" y="438" width="70" height="26" rx="13" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="174" y="455" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="middle">Supper</text>
+    <text x="55" y="492" font-size="13" fill="#6E645B">Warm tortillas, spiced beef, and peppers</text>
+    <text x="55" y="512" font-size="13" fill="#6E645B">for everyone to assemble at the table.</text>
+
+    <!-- Bottom glass-nav bar -->
+    <path d="M 23 558 H 413 V 592 Q 413 616 389 616 H 47 Q 23 616 23 592 Z" fill="#FDFCF0" fill-opacity="0.92"/>
+    <line x1="23" y1="558" x2="413" y2="558" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="72" y="592" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Tonight</text>
+    <text x="168" y="592" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Planner</text>
+    <text x="266" y="592" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Recipes</text>
+    <text x="362" y="592" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Profile</text>
+
+    <!-- Card Footer Notes -->
+    <text x="23" y="644" font-size="12.5" font-weight="700" fill="#28231F">Smart Sort toggled (saved to Profile)</text>
+    <text x="23" y="664" font-size="12" fill="#6E645B">Applies existing Smart Sort (order=explore) across the whole</text>
+    <text x="23" y="684" font-size="12" fill="#6E645B">recipes list; icon morphs ArrowDownAZ ↔ Sparkles.</text>
+    <text x="23" y="702" font-size="12" fill="#6E645B">GOTO filter active in flyout → surfaced via Filters badge "1".</text>
+  </g>
+
+  <!-- COL 3: STATE C · SEARCH EXPANDED + PLANNING BANNER -->
+  <g transform="translate(964, 190)">
+    <rect x="0" y="0" width="436" height="720" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="18" y="16" width="248" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="142" y="33.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">State C · Search + Planning Banner</text>
+    <text x="418" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">2 filters · A–Z</text>
+
+    <!-- Phone Viewport (390px) -->
+    <rect x="23" y="56" width="390" height="560" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+
+    <!-- Optional Planning Mode Banner -->
+    <rect x="39" y="70" width="358" height="44" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="53" y="96.5" font-size="13" font-weight="700" fill="#A44A37" class="heading">Choosing for Wednesday</text>
+    <text x="383" y="96.5" font-size="13" font-weight="700" fill="#A44A37" text-anchor="end">Cancel</text>
+
+    <!-- Single-row header shifted below banner -->
+    <!-- Search (expanded active) -->
+    <circle cx="57" cy="148" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <g transform="translate(47, 138) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
+    </g>
+
+    <!-- Sort (Default A-Z) -->
+    <circle cx="109" cy="148" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(99, 138) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>
+    </g>
+
+    <!-- Filters (2 active) -->
+    <circle cx="161" cy="148" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <g transform="translate(151, 138) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
+    </g>
+    <circle cx="179" cy="130" r="10" fill="#B85542"/>
+    <text x="179" y="134.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">2</text>
+
+    <!-- + Add -->
+    <circle cx="225" cy="148" r="24" fill="#B85542"/>
+    <g transform="translate(215, 138) scale(0.8333)" fill="none" stroke="#FDFCF0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14"/><path d="M12 5v14"/>
+    </g>
+
+    <!-- Stack / List -->
+    <rect x="253" y="124" width="98" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="255" y="126" width="46" height="44" rx="22" fill="#E3E7D7"/>
+    <g transform="translate(269, 139) scale(0.75)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
+      <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>
+    </g>
+    <g transform="translate(317, 139) scale(0.75)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>
+    </g>
+
+    <circle cx="379" cy="148" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(369, 138) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+      <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/>
+      <path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+      <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+      <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+    </g>
+
+    <!-- Single-row expanded search bar -->
+    <rect x="39" y="184" width="358" height="48" rx="24" fill="#FFFFFF" stroke="#B85542" stroke-width="1.5" filter="url(#softShadow)"/>
+    <g transform="translate(55, 198) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
+    </g>
+    <text x="85" y="213" font-size="14" font-weight="500" fill="#28231F">Chicken</text>
+    <circle cx="373" cy="208" r="20" fill="#F3EFEA"/>
+    <g transform="translate(364, 199) scale(0.75)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+    </g>
+
+    <!-- Card -->
+    <rect x="39" y="248" width="358" height="292" rx="28" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <rect x="55" y="264" width="326" height="176" rx="20" fill="url(#fajitaPhoto)"/>
+    <rect x="69" y="278" width="122" height="30" rx="15" fill="#FDFCF0"/>
+    <text x="130" y="297.5" font-size="12" font-weight="700" fill="#28231F" text-anchor="middle">Ready in 25m</text>
+    <text x="55" y="472" font-size="20" font-weight="800" fill="#28231F" class="heading">Skillet Lemon Chicken</text>
+    <rect x="55" y="486" width="70" height="26" rx="13" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="90" y="503" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="middle">Supper</text>
+
+    <!-- Bottom glass-nav bar -->
+    <path d="M 23 558 H 413 V 592 Q 413 616 389 616 H 47 Q 23 616 23 592 Z" fill="#FDFCF0" fill-opacity="0.92"/>
+    <line x1="23" y1="558" x2="413" y2="558" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="72" y="592" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Tonight</text>
+    <text x="168" y="592" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Planner</text>
+    <text x="266" y="592" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Recipes</text>
+    <text x="362" y="592" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Profile</text>
+
+    <!-- Card Footer Notes -->
+    <text x="23" y="644" font-size="12.5" font-weight="700" fill="#28231F">Single-row 390px header even with Planning banner</text>
+    <text x="23" y="664" font-size="12" fill="#6E645B">358px total controls ≤ 378px inner width (16px center gap).</text>
+    <text x="23" y="684" font-size="12" fill="#6E645B">Every control preserves ≥ 48 × 48 CSS px touch target.</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 2 · FILTER FLYOUT (GOTO), CAPTURE RETURN & PROFILE PERSISTENCE -->
+  <!-- ====================================================================== -->
+  <text x="40" y="950" font-size="18" font-weight="700" fill="#28231F" class="heading">2. Filter Flyout (GOTO Retained), + Add Capture Return Journey &amp; Profile Persistence</text>
+
+  <!-- LEFT PANEL: RECIPE FILTERS SHEET (390PX) -->
+  <g transform="translate(40, 970)">
+    <rect x="0" y="0" width="436" height="720" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="18" y="16" width="236" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="136" y="33.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">RecipeFiltersSheet · GOTO Here</text>
+    <text x="418" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">390px · Standard AA</text>
+
+    <!-- Sheet Viewport -->
+    <rect x="23" y="56" width="390" height="538" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+
+    <!-- Sheet Header -->
+    <text x="43" y="94" font-size="20" font-weight="800" fill="#28231F" class="heading">Filter recipes</text>
+    <circle cx="375" cy="88" r="20" fill="#F3EFEA"/>
+    <path d="M369 82 L381 94 M381 82 L369 94" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- SHORTCUTS Section -->
+    <text x="43" y="132" font-size="12" font-weight="800" fill="#6E645B" letter-spacing="1.2">SHORTCUTS</text>
+    <!-- Row 1 chips -->
+    <rect x="43" y="144" width="106" height="44" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="96" y="170.5" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Discovery</text>
+
+    <rect x="157" y="144" width="84" height="44" rx="22" fill="#B85542"/>
+    <text x="199" y="170.5" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">GOTO</text>
+
+    <rect x="249" y="144" width="84" height="44" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="291" y="170.5" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Quick</text>
+
+    <!-- Row 2 chips -->
+    <rect x="43" y="196" width="144" height="44" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="115" y="222.5" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Family Favorite</text>
+
+    <rect x="195" y="196" width="122" height="44" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="256" y="222.5" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Never Tried</text>
+
+    <!-- Disclosure -->
+    <text x="51" y="266" font-size="13.5" font-weight="700" fill="#A44A37">More filters ▾</text>
+
+    <!-- MEAL Section -->
+    <text x="43" y="310" font-size="12" font-weight="800" fill="#6E645B" letter-spacing="1.2">MEAL</text>
+    <rect x="43" y="322" width="90" height="44" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="88" y="348.5" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Supper</text>
+    <rect x="141" y="322" width="84" height="44" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="183" y="348.5" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Lunch</text>
+    <rect x="233" y="322" width="104" height="44" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="285" y="348.5" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Breakfast</text>
+    <rect x="43" y="374" width="94" height="44" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="90" y="400.5" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Dessert</text>
+    <text x="51" y="446" font-size="13.5" font-weight="700" fill="#A44A37">All meal types ▾</text>
+
+    <!-- Bottom Sheet Dock -->
+    <line x1="23" y1="510" x2="413" y2="510" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="43" y="528" width="166" height="46" rx="23" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="126" y="555.5" font-size="13.5" font-weight="700" fill="#28231F" text-anchor="middle">Clear filters</text>
+    <rect x="221" y="528" width="172" height="46" rx="23" fill="#B85542"/>
+    <text x="307" y="555.5" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Apply filters</text>
+
+    <!-- Panel Footer -->
+    <text x="23" y="622" font-size="12.5" font-weight="700" fill="#28231F">GOTO remains a first-class filter inside RecipeFiltersSheet</text>
+    <text x="23" y="642" font-size="12" fill="#6E645B">Existing mobile-filter-goto chip + ?gotoOnly=true URL param stay</text>
+    <text x="23" y="660" font-size="12" fill="#6E645B">intact; active state surfaces via header Filters count badge.</text>
+  </g>
+
+  <!-- RIGHT PANEL: CAPTURE RETURN FLOW, PROFILE PERSISTENCE & AUDIT -->
+  <g transform="translate(502, 970)">
+    <rect x="0" y="0" width="898" height="720" rx="28" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+    <rect x="24" y="20" width="318" height="28" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="183" y="38.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Capture Return Loop &amp; Profile Sort Persistence</text>
+    <text x="874" y="38.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Designer + Everyday Household Lens</text>
+
+    <!-- 1. + Add -> Capture -> Return to Recipes Flow -->
+    <text x="24" y="78" font-size="16" font-weight="700" fill="#28231F" class="heading">1. + Add → Capture → Return to Recipes Journey</text>
+    <rect x="24" y="92" width="850" height="128" rx="18" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+
+    <!-- Step 1 -->
+    <rect x="42" y="108" width="240" height="96" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <circle cx="68" cy="134" r="14" fill="#B85542"/>
+    <text x="68" y="138.5" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">+</text>
+    <text x="90" y="138" font-size="13" font-weight="700" fill="#28231F">1. Tap + in Header</text>
+    <text x="56" y="162" font-size="12" fill="#6E645B">Navigates from /recipes to</text>
+    <text x="56" y="180" font-size="12" font-weight="600" fill="#A44A37">/capture?returnTo=/recipes</text>
+
+    <!-- Arrow 1->2 -->
+    <path d="M 288 156 H 322 M 316 150 L 322 156 L 316 162" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Step 2 -->
+    <rect x="328" y="108" width="240" height="96" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="344" y="134" font-size="13" font-weight="700" fill="#28231F">2. Capture Recipe</text>
+    <text x="344" y="156" font-size="12" fill="#6E645B">MinimalCapture (Photo · URL ·</text>
+    <text x="344" y="174" font-size="12" fill="#6E645B">Describe · Recipe Bundle)</text>
+    <text x="344" y="192" font-size="12" fill="#6E645B">with Cancel or Save completion.</text>
+
+    <!-- Arrow 2->3 -->
+    <path d="M 574 156 H 608 M 602 150 L 608 156 L 602 162" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Step 3 -->
+    <rect x="614" y="108" width="242" height="96" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.2"/>
+    <text x="630" y="134" font-size="13" font-weight="700" fill="#4E6E52">3. Return to /recipes</text>
+    <text x="630" y="156" font-size="12" fill="#28231F">Redirects to validated returnTo</text>
+    <text x="630" y="174" font-size="12" fill="#28231F">(/recipes), refreshes list &amp; keeps</text>
+    <text x="630" y="192" font-size="12" fill="#4E6E52" font-weight="600">Home entry → / unchanged.</text>
+
+    <!-- 2. Profile Persistence & Existing Code Seams -->
+    <text x="24" y="254" font-size="16" font-weight="700" fill="#28231F" class="heading">2. Profile Settings Persistence, Demo Capture Keys &amp; Existing Seams</text>
+    <rect x="24" y="268" width="850" height="212" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="44" y="294" font-size="13" font-weight="700" fill="#28231F">• FamilyMember Preferences (useFamilyStore.updateMemberPreferences / FamilyMemberDto / BootstrapService)</text>
+    <text x="58" y="313" font-size="12.5" fill="#6E645B">Add browseSortMode: 'alphabetical' | 'smart' (default 'alphabetical') beside browseViewMode: 'list' | 'stack'.</text>
+    <text x="44" y="340" font-size="13" font-weight="700" fill="#28231F">• Demo Capture &amp; Recovery Snapshot Keys (RecoverySnapshotService.Demo.cs / .Restore.cs / ManagementMemberRecoveryService)</text>
+    <text x="58" y="359" font-size="12.5" fill="#6E645B">Preserve browse_sort_mode in family_members ("restore") &amp; member recovery; declare any family_settings key in NormalizeDemoRows &amp; allowedDemoSettings.</text>
+    <text x="44" y="386" font-size="13" font-weight="700" fill="#28231F">• Whole Recipes List Query (useRecipesBrowsePagination.ts / GET /api/recipes)</text>
+    <text x="58" y="405" font-size="12.5" fill="#6E645B">Extend order parameter with 'alphabetical' (default) alongside existing 'explore' (Smart sort); resets pagination cleanly.</text>
+    <text x="44" y="432" font-size="13" font-weight="700" fill="#28231F">• Toolbar &amp; Capture Seams (RecipesToolbarAndSearch.tsx / useMinimalCaptureController.ts)</text>
+    <text x="58" y="451" font-size="12.5" fill="#6E645B">Replace browse-filter-goto with recipes-add-capture; insert recipes-sort-toggle left of mobile-filters-button; honor safe returnTo.</text>
+
+    <!-- 3. Everyday Household (mere-designer) Audit -->
+    <text x="24" y="512" font-size="16" font-weight="700" fill="#28231F" class="heading">3. Everyday Household (mere-designer) Verification</text>
+    <rect x="24" y="526" width="414" height="174" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="42" y="554" font-size="13.5" font-weight="700" fill="#4E6E52">Don't Make Me Think &amp; Closed Loop</text>
+    <text x="42" y="578" font-size="12.5" fill="#28231F">• + Add sits directly in the cookbook header;</text>
+    <text x="52" y="596" font-size="12.5" fill="#28231F">returning to /recipes avoids stranding on Home.</text>
+    <text x="42" y="622" font-size="12.5" fill="#28231F">• A–Z default makes known recipes predictable;</text>
+    <text x="52" y="640" font-size="12.5" fill="#28231F">Smart Sort is 1 tap away for supper inspiration.</text>
+    <text x="42" y="666" font-size="12.5" fill="#28231F">• Profile saves sort mode per family member.</text>
+
+    <rect x="460" y="526" width="414" height="174" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="478" y="554" font-size="13.5" font-weight="700" fill="#28231F">Protected Era 3 Contracts Preserved</text>
+    <text x="478" y="578" font-size="12.5" fill="#28231F">• Not color alone: ArrowDownAZ ↔ Sparkles</text>
+    <text x="488" y="596" font-size="12.5" fill="#28231F">plus tonal Garden fill &amp; border when active.</text>
+    <text x="478" y="622" font-size="12.5" fill="#28231F">• All 6 header targets keep ≥ 48 × 48 CSS px.</text>
+    <text x="478" y="646" font-size="12.5" fill="#28231F">• Keyboard focus: 2px outline-ink-body + offset.</text>
+    <text x="478" y="670" font-size="12.5" fill="#28231F">• Clean 2-row flex-wrap at 320px (0 overflow).</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 3 · 320PX FRENCH REFLOW & HIGH CONTRAST AAA VERIFICATION       -->
+  <!-- ====================================================================== -->
+  <text x="40" y="1730" font-size="18" font-weight="700" fill="#28231F" class="heading">3. 320px Narrow French (fr) Reflow &amp; High Contrast AAA Verification</text>
+
+  <!-- LEFT PANEL: 320PX NARROW FRENCH (FR) -->
+  <g transform="translate(40, 1750)">
+    <rect x="0" y="0" width="668" height="670" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="256" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="148" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">320px Narrow Phone · French (fr)</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Clean 2-row wrap · 0 overflow</text>
+
+    <!-- 320px Phone Frame -->
+    <rect x="24" y="56" width="320" height="584" rx="22" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+
+    <!-- French Planning Banner -->
+    <rect x="34" y="68" width="300" height="40" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="46" y="92.5" font-size="12.5" font-weight="700" fill="#A44A37">Choix pour mercredi</text>
+    <text x="322" y="92.5" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="end">Annuler</text>
+
+    <!-- 2-Row Flex-Wrap Header at 320px (308px inner width) -->
+    <!-- Row 1: Left cluster (Search 48 + Sort 48 + Filters 48 = 152px) -->
+    <circle cx="54" cy="140" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <g transform="translate(44, 130) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
+    </g>
+
+    <circle cx="106" cy="140" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(96, 130) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>
+    </g>
+
+    <circle cx="158" cy="140" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <g transform="translate(148, 130) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
+    </g>
+    <circle cx="176" cy="122" r="10" fill="#B85542"/>
+    <text x="176" y="126.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">2</text>
+
+    <!-- Row 2: Right cluster (+ Add 48 + Stack/List 98 + Recycle 48 = 202px, right-aligned) -->
+    <circle cx="160" cy="196" r="24" fill="#B85542"/>
+    <g transform="translate(150, 186) scale(0.8333)" fill="none" stroke="#FDFCF0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14"/><path d="M12 5v14"/>
+    </g>
+
+    <rect x="188" y="172" width="98" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="190" y="174" width="46" height="44" rx="22" fill="#E3E7D7"/>
+    <g transform="translate(204, 187) scale(0.75)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
+      <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>
+    </g>
+    <g transform="translate(252, 187) scale(0.75)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>
+    </g>
+
+    <circle cx="314" cy="196" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(304, 186) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+      <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/>
+      <path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+      <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+      <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+    </g>
+
+    <!-- French Search Input -->
+    <rect x="34" y="232" width="300" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="54" y="261" font-size="13" fill="#6E645B">Ex. 'Poulet' ou 'Rapide'…</text>
+
+    <!-- French Recipe Card -->
+    <rect x="34" y="294" width="300" height="328" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="48" y="308" width="272" height="148" rx="14" fill="url(#fajitaPhoto)"/>
+    <rect x="60" y="320" width="112" height="28" rx="14" fill="#FDFCF0"/>
+    <text x="116" y="338" font-size="12" font-weight="700" fill="#28231F" text-anchor="middle">Prêt en 30m</text>
+    <text x="48" y="486" font-size="19" font-weight="800" fill="#28231F" class="heading">Fajitas au bœuf</text>
+    <rect x="48" y="500" width="84" height="26" rx="13" fill="#FFF9E0" stroke="#FFE666" stroke-width="1"/>
+    <text x="90" y="517" font-size="12" font-weight="600" fill="#856400" text-anchor="middle">Mexicain</text>
+    <rect x="140" y="500" width="76" height="26" rx="13" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="178" y="517" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="middle">Souper</text>
+    <rect x="48" y="544" width="272" height="48" rx="14" fill="#B85542"/>
+    <text x="184" y="573" font-size="13.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Prévoir pour mer. 5 déc.</text>
+
+    <!-- Right-side 320px Pixel Budget Specs -->
+    <text x="366" y="84" font-size="15" font-weight="700" fill="#28231F" class="heading">320px Header Reflow Budget</text>
+    <rect x="366" y="100" width="282" height="218" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="382" y="128" font-size="12.5" font-weight="700" fill="#28231F">≥ 376px (Single Row):</text>
+    <text x="382" y="148" font-size="12" fill="#6E645B">Left (152) + gap + Right (202) = 358px</text>
+    <text x="382" y="180" font-size="12.5" font-weight="700" fill="#28231F">320px (308px inner, 2-Row Wrap):</text>
+    <text x="382" y="200" font-size="12" fill="#6E645B">Row 1: Search + Sort + Filters = 152px</text>
+    <text x="382" y="218" font-size="12" fill="#6E645B">Row 2: + Add + Stack/List + Bin = 202px</text>
+    <text x="382" y="248" font-size="12.5" font-weight="700" fill="#4E6E52">✓ Grouped cluster wrap (0 orphans)</text>
+    <text x="382" y="270" font-size="12.5" font-weight="700" fill="#4E6E52">✓ Zero horizontal overflow at 320px</text>
+    <text x="382" y="292" font-size="12.5" font-weight="700" fill="#4E6E52">✓ All 6 targets ≥ 48 × 48 CSS px</text>
+
+    <rect x="366" y="336" width="282" height="220" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="382" y="364" font-size="13" font-weight="700" fill="#28231F">French Accessibility &amp; Copy</text>
+    <text x="382" y="392" font-size="12" font-weight="700" fill="#A44A37">+ Add:</text>
+    <text x="382" y="410" font-size="12" fill="#6E645B">• "Ajouter une recette"</text>
+    <text x="382" y="438" font-size="12" font-weight="700" fill="#4E6E52">Sort (aria-pressed):</text>
+    <text x="382" y="456" font-size="12" fill="#6E645B">• "Tri alphabétique (A–Z)"</text>
+    <text x="382" y="474" font-size="12" fill="#6E645B">• "Tri intelligent"</text>
+    <text x="382" y="502" font-size="12" font-weight="700" fill="#28231F">Filters:</text>
+    <text x="382" y="520" font-size="12" fill="#6E645B">• "Filtres" / "Filtres actifs : 2"</text>
+    <text x="382" y="538" font-size="12" fill="#6E645B">• GOTO chip preserved in flyout</text>
+  </g>
+
+  <!-- RIGHT PANEL: HIGH CONTRAST AAA (data-contrast="high") -->
+  <g transform="translate(732, 1750)">
+    <rect x="0" y="0" width="668" height="670" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1"/>
+    <rect x="20" y="16" width="246" height="26" rx="13" fill="#FFFFFF" stroke="#6E645B" stroke-width="1"/>
+    <text x="143" y="33.5" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">High Contrast AAA (data-contrast="high")</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#524A43" text-anchor="end">390px · ≥ 7.0:1 text &amp; icons</text>
+
+    <!-- 390px AAA Phone Frame -->
+    <rect x="24" y="56" width="390" height="584" rx="24" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.5" filter="url(#sheetShadow)"/>
+
+    <!-- Single-row Header AAA (390px) -->
+    <!-- Search AAA -->
+    <circle cx="58" cy="96" r="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <g transform="translate(48, 86) scale(0.8333)" fill="none" stroke="#524A43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
+    </g>
+
+    <!-- Sort AAA Active (Smart Sort) + Focus Ring Demo (2px #191512, offset 4px) -->
+    <circle cx="110" cy="96" r="29" fill="none" stroke="#191512" stroke-width="2"/>
+    <circle cx="110" cy="96" r="24" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
+    <g transform="translate(100, 86) scale(0.8333)" fill="none" stroke="#324D36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+      <path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>
+    </g>
+
+    <!-- Filters AAA Active -->
+    <circle cx="162" cy="96" r="24" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.5"/>
+    <g transform="translate(152, 86) scale(0.8333)" fill="none" stroke="#7B3829" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
+    </g>
+    <circle cx="180" cy="78" r="10" fill="#7B3829"/>
+    <text x="180" y="82.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">1</text>
+
+    <!-- + Add AAA (Hearth fill #7B3829) -->
+    <circle cx="226" cy="96" r="24" fill="#7B3829"/>
+    <g transform="translate(216, 86) scale(0.8333)" fill="none" stroke="#FDFCF0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14"/><path d="M12 5v14"/>
+    </g>
+
+    <!-- Stack/List AAA -->
+    <rect x="254" y="72" width="98" height="48" rx="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <rect x="256" y="74" width="46" height="44" rx="22" fill="#E3E7D7" stroke="#324D36" stroke-width="1"/>
+    <g transform="translate(270, 87) scale(0.75)" fill="none" stroke="#324D36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
+      <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>
+    </g>
+    <g transform="translate(318, 87) scale(0.75)" fill="none" stroke="#524A43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>
+    </g>
+
+    <circle cx="380" cy="96" r="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <g transform="translate(370, 86) scale(0.8333)" fill="none" stroke="#524A43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+      <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/>
+      <path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+      <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+      <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+    </g>
+
+    <!-- Search Input AAA -->
+    <rect x="40" y="142" width="358" height="48" rx="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <text x="60" y="171" font-size="13.5" font-weight="500" fill="#524A43">Search recipes...</text>
+
+    <!-- AAA Card -->
+    <rect x="40" y="206" width="358" height="330" rx="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <rect x="56" y="222" width="326" height="176" rx="16" fill="url(#fajitaPhoto)"/>
+    <rect x="68" y="234" width="122" height="30" rx="15" fill="#FDFCF0" stroke="#6E645B" stroke-width="1"/>
+    <text x="129" y="253.5" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">Ready in 30m</text>
+    <text x="56" y="432" font-size="21" font-weight="800" fill="#191512" class="heading">Ground Beef Fajitas</text>
+    <rect x="56" y="446" width="76" height="26" rx="13" fill="#FFF9E0" stroke="#8F6D01" stroke-width="1.2"/>
+    <text x="94" y="463" font-size="12" font-weight="700" fill="#664E01" text-anchor="middle">Mexican</text>
+    <rect x="140" y="446" width="70" height="26" rx="13" fill="#FFFFFF" stroke="#324D36" stroke-width="1.2"/>
+    <text x="175" y="463" font-size="12" font-weight="700" fill="#324D36" text-anchor="middle">Supper</text>
+    <text x="56" y="498" font-size="13" fill="#524A43">Crisp #6E645B chrome borders · #191512 body ink</text>
+
+    <!-- Opaque High-Contrast .glass-nav -->
+    <path d="M 24 582 H 414 V 616 Q 414 640 390 640 H 48 Q 24 640 24 616 Z" fill="#FDFCF0"/>
+    <line x1="24" y1="582" x2="414" y2="582" stroke="#6E645B" stroke-width="1.5"/>
+    <text x="72" y="616" font-size="12" font-weight="600" fill="#524A43" text-anchor="middle">Tonight</text>
+    <text x="168" y="616" font-size="12" font-weight="600" fill="#524A43" text-anchor="middle">Planner</text>
+    <text x="266" y="616" font-size="12" font-weight="700" fill="#7B3829" text-anchor="middle">Recipes</text>
+    <text x="362" y="616" font-size="12" font-weight="600" fill="#524A43" text-anchor="middle">Profile</text>
+
+    <!-- AAA Token Breakdown -->
+    <text x="434" y="84" font-size="15" font-weight="700" fill="#191512" class="heading">AAA Token Verification</text>
+    <rect x="434" y="100" width="214" height="540" rx="16" fill="#FFFFFF" stroke="#6E645B" stroke-width="1"/>
+    <text x="450" y="130" font-size="12.5" font-weight="700" fill="#7B3829">+ Add (Hearth AAA):</text>
+    <text x="450" y="148" font-size="12" fill="#524A43">#FDFCF0 on #7B3829 (8.34:1)</text>
+    <text x="450" y="180" font-size="12.5" font-weight="700" fill="#324D36">Sort Smart (AAA):</text>
+    <text x="450" y="198" font-size="12" fill="#524A43">#324D36 on #F1F3EB (8.34:1)</text>
+    <text x="450" y="216" font-size="12" fill="#524A43">Border: #324D36 (1.5px)</text>
+    <text x="450" y="248" font-size="12.5" font-weight="700" fill="#191512">Sort A–Z Idle (AAA):</text>
+    <text x="450" y="266" font-size="12" fill="#524A43">#524A43 on #FFFFFF (8.68:1)</text>
+    <text x="450" y="298" font-size="12.5" font-weight="700" fill="#7B3829">Filters Active (AAA):</text>
+    <text x="450" y="316" font-size="12" fill="#524A43">Icon #7B3829 (7.46:1)</text>
+    <text x="450" y="334" font-size="12" fill="#524A43">Badge #7B3829 (8.34:1)</text>
+    <text x="450" y="366" font-size="12.5" font-weight="700" fill="#324D36">Stack / List (AAA):</text>
+    <text x="450" y="384" font-size="12" fill="#524A43">#324D36 (7.41:1)</text>
+    <text x="450" y="416" font-size="12.5" font-weight="700" fill="#191512">Focus Ring:</text>
+    <text x="450" y="434" font-size="12" fill="#524A43">2px #191512, offset 4px</text>
+    <text x="450" y="466" font-size="12.5" font-weight="700" fill="#191512">Opaque .glass-nav:</text>
+    <text x="450" y="484" font-size="12" fill="#524A43">#FDFCF0 + 1.5px #6E645B</text>
+    <text x="450" y="540" font-size="12" font-weight="700" fill="#324D36">✓ Meets WCAG 2.2 AAA</text>
+    <text x="450" y="560" font-size="12" font-weight="700" fill="#324D36">✓ Forced Colors safe</text>
+    <text x="450" y="580" font-size="12" font-weight="700" fill="#324D36">✓ Non-color icon morph</text>
+  </g>
+</svg>

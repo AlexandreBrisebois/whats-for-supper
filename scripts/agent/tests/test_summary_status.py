@@ -1,11 +1,17 @@
 """Exercise the real Task targets in a disposable directory with sentinel context."""
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT / "scripts/agent") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts/agent"))
+from taskfile_loader import load_taskfile_tasks
 
 
 class SummaryStatusTests(unittest.TestCase):
@@ -24,8 +30,7 @@ class SummaryStatusTests(unittest.TestCase):
         self.assertNotIn("WHOLE_REGISTRY_SENTINEL", result.stdout + result.stderr)
 
     def run_target(self, target):
-        root = Path(__file__).resolve().parents[3]
-        tasks = yaml.safe_load((root / "Taskfile.yml").read_text())["tasks"]
+        tasks = load_taskfile_tasks(ROOT)
         with tempfile.TemporaryDirectory() as directory:
             fixture = Path(directory)
             (fixture / "HANDOVER.md").write_text("PRIVATE_RESUME_SENTINEL\n")

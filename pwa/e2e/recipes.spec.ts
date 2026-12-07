@@ -23,7 +23,7 @@ const FILTER_MAIN_IDS = {
 } as const;
 
 const MOCK_SEARCH_RESULTS = {
-  topPick: {
+  first: {
     id: MOCK_IDS.RECIPE_LASAGNA,
     name: 'Homemade Lasagna',
     imageUrl: 'https://images.unsplash.com/photo-1574894709920-11b28e7367e3',
@@ -91,14 +91,12 @@ test.describe('Recipes Search Page', () => {
       const response =
         query === 'chicken'
           ? {
-              topPick: MOCK_SEARCH_RESULTS.topPick,
-              results: MOCK_SEARCH_RESULTS.secondary,
+              results: [MOCK_SEARCH_RESULTS.first, ...MOCK_SEARCH_RESULTS.secondary],
               appliedFilters: {},
               searchMode: 'explicit',
               resultPath: 'lexical-only',
             }
           : {
-              topPick: null,
               results: [],
               appliedFilters: {},
               searchMode: 'explicit',
@@ -569,7 +567,6 @@ test.describe('Recipes Search Page', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: null,
             results: [],
             appliedFilters: {},
             searchMode: 'explicit',
@@ -804,7 +801,6 @@ test.describe('Recipes Search Page', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: null,
             results: [],
             appliedFilters: { neverCooked: true },
             searchMode: 'explicit',
@@ -836,7 +832,6 @@ test.describe('Recipes Search Page', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: null,
             results: [],
             appliedFilters: {},
             searchMode: 'explicit',
@@ -859,42 +854,7 @@ test.describe('Recipes Search Page', () => {
       .toMatchObject({ neverCooked: true, quickOnly: true });
   });
 
-  test('Find Similar fires a new search with similarToRecipeId set and the source recipe excluded', async ({
-    page,
-  }) => {
-    let lastSearchBody: Record<string, unknown> | null = null;
-
-    const SIMILAR_TOP_PICK = {
-      id: MOCK_IDS.RECIPE_STIR_FRY,
-      name: 'Chicken Stir Fry',
-      imageUrl: 'https://images.unsplash.com/photo-1559847844-5315695dadae',
-      totalTime: 'PT20M',
-      rating: 2,
-      isDiscoverable: true,
-      notes: null,
-      reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-    };
-
-    await page.unroute('**/api/recipes/search');
-    await page.route('**/api/recipes/search', async (route) => {
-      lastSearchBody = route.request().postDataJSON() as Record<string, unknown>;
-      const similarId = (lastSearchBody as any)?.similarToRecipeId;
-
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: {
-            topPick: similarId ? SIMILAR_TOP_PICK : MOCK_SEARCH_RESULTS.topPick,
-            results: similarId ? [] : MOCK_SEARCH_RESULTS.secondary,
-            appliedFilters: {},
-            searchMode: similarId ? 'similar' : 'standard',
-            resultPath: 'lexical-only',
-          },
-        }),
-      });
-    });
-
+  test('RecipeDetailSheet omits Find Similar from reading body and gear menu', async ({ page }) => {
     await page.goto('/recipes?focus=search');
     await expect(page.getByTestId('browse-all-loader')).not.toBeVisible({ timeout: 15_000 });
     await page.getByTestId('recipe-search-input').fill('chicken');
@@ -903,196 +863,181 @@ test.describe('Recipes Search Page', () => {
     await expect(page.getByTestId('stack-card-front')).toBeVisible();
     await page.getByTestId('stack-card-front').click();
 
+    await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
     await page.getByTestId('action-gear-menu').click();
-    await expect(page.getByTestId('action-find-similar')).toBeVisible();
-    await page.getByTestId('action-find-similar').click();
-
-    await expect
-      .poll(() => lastSearchBody)
-      .toMatchObject({ similarToRecipeId: MOCK_IDS.RECIPE_LASAGNA });
-
-    const similarFront = page.locator(
-      `[data-testid="stack-card-front"][data-recipe-id="${MOCK_IDS.RECIPE_STIR_FRY}"]`
-    );
-    await expect(similarFront).toBeVisible();
-    await expect(
-      page.locator(`[data-testid="stack-card-front"][data-recipe-id="${MOCK_IDS.RECIPE_LASAGNA}"]`)
-    ).toHaveCount(0);
+    await expect(page.getByTestId('action-find-similar')).toHaveCount(0);
   });
 
   // ── Discovery toggle ───────────────────────────────────────────────────────
 
   for (const width of [360, 390, 430]) {
-    for (const hasTopPick of [true, false]) {
-      test(`compact ordinary search cards at ${width}px with API topPick ${hasTopPick}`, async ({
-        page,
-      }, testInfo) => {
-        await page.setViewportSize({ width, height: 900 });
-        const names = [
-          'Roasted vegetables with lemon and herb couscous for the whole family',
-          'Slow cooked tomato and white bean supper with fresh garden herbs',
-        ];
-        const results = MOCK_SEARCH_RESULTS.secondary.map((recipe, index) => ({
-          ...recipe,
-          name: names[index],
-          imageUrl: '/test-card.svg',
-          importIssueStatus: index === 0 ? 'reported' : 'readyToReview',
-          isPromotionEligible: false,
-        }));
-        const topPick = hasTopPick
-          ? { ...MOCK_SEARCH_RESULTS.topPick, imageUrl: '/test-card.svg' }
-          : null;
-        let searchCount = 0;
-        await page.route('**/test-card.svg', (route) =>
-          route.fulfill({
-            contentType: 'image/svg+xml',
-            body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#bcc9a8"/><circle cx="200" cy="150" r="100" fill="#f4e5c5"/><circle cx="200" cy="150" r="70" fill="#c07b46"/></svg>',
-          })
-        );
-        await page.route('**/api/recipes/search', (route) => {
-          searchCount++;
-          return route.fulfill({
-            json: {
-              data: {
-                topPick,
-                results,
-                appliedFilters: {},
-                searchMode: 'explicit',
-                resultPath: 'lexical-only',
-              },
+    test(`compact ordinary search cards at ${width}px`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      const names = [
+        'Roasted vegetables with lemon and herb couscous for the whole family',
+        'Slow cooked tomato and white bean supper with fresh garden herbs',
+      ];
+      const results = MOCK_SEARCH_RESULTS.secondary.map((recipe, index) => ({
+        ...recipe,
+        name: names[index],
+        imageUrl: '/test-card.svg',
+        importIssueStatus: index === 0 ? 'reported' : 'readyToReview',
+        isPromotionEligible: false,
+      }));
+      const firstResult = { ...MOCK_SEARCH_RESULTS.first, imageUrl: '/test-card.svg' };
+      let searchCount = 0;
+      await page.route('**/test-card.svg', (route) =>
+        route.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#bcc9a8"/><circle cx="200" cy="150" r="100" fill="#f4e5c5"/><circle cx="200" cy="150" r="70" fill="#c07b46"/></svg>',
+        })
+      );
+      await page.route('**/api/recipes/search', (route) => {
+        searchCount++;
+        return route.fulfill({
+          json: {
+            data: {
+              results: [firstResult, ...results],
+              appliedFilters: {},
+              searchMode: 'explicit',
+              resultPath: 'lexical-only',
             },
-          });
+          },
         });
-        await page.route('**/api/family', (route) =>
-          route.fulfill({
-            json: {
-              data: [
-                builders.familyMember({
-                  id: MOCK_IDS.MEMBER_ALEX,
-                  name: 'Alex',
-                  browseViewMode: 'list',
-                }),
-              ],
-            },
-          })
-        );
-        await page.goto('/recipes?focus=search');
-        await expect(page.getByTestId('browse-all-loader')).not.toBeVisible({ timeout: 15_000 });
-        await page.getByTestId('recipe-search-input').fill('chicken');
-        await page.getByTestId('recipe-search-input').press('Enter');
-        const cards = results.map((recipe) =>
-          page.getByTestId('browse-list-recipe-card').filter({ hasText: recipe.name })
-        );
-        const [firstCard, secondCard] = cards;
-        const [firstName, secondName] = names;
-        if (!firstCard || !secondCard || !firstName || !secondName) {
-          throw new Error('Expected two recipe cards and names');
-        }
-        await expect(firstCard).toBeVisible();
-        await expect(page.getByTestId('browse-list-recipe-card')).toHaveCount(hasTopPick ? 3 : 2);
-        if (hasTopPick) {
-          await expect(page.getByTestId('browse-list-recipe-card').first()).toContainText(
-            'Homemade Lasagna'
-          );
-          await expect(page.getByText('Name matches your search')).toHaveCount(0);
-          await expect(page.getByTestId('top-pick-feeling-lucky')).toHaveCount(0);
-        }
-        await expect(firstCard.getByTestId('recipe-import-issue-status-reported')).toBeVisible();
-        await expect(
-          secondCard.getByTestId('recipe-import-issue-status-readyToReview')
-        ).toBeVisible();
-        const measure = (card: Locator) =>
-          card.evaluate((element) => {
-            const image = element.querySelector('img')!.parentElement!;
-            const content = image.nextElementSibling!;
-            const title = content.querySelector('h4, p')!;
-            const time = Array.from(content.children).find((child) =>
-              child.textContent?.includes('READY IN')
-            )!;
-            const badge = image.querySelector('[data-testid^="recipe-import-issue-status"]')!;
-            const c = element.getBoundingClientRect(),
-              i = image.getBoundingClientRect();
-            const n = title.getBoundingClientRect(),
-              b = badge.getBoundingClientRect();
-            const round = (v: number) => Math.round(v * 100) / 100;
-            return {
-              imageRatio: round(i.width / i.height),
-              imageInset: round(i.left - c.left),
-              imageToTitle: round(n.top - i.bottom),
-              textInset: round(n.left - i.left),
-              radius: parseFloat(getComputedStyle(element).borderTopLeftRadius),
-              titleLines: round(n.height / parseFloat(getComputedStyle(title).lineHeight)),
-              timeSize: parseFloat(getComputedStyle(time).fontSize),
-              gridGap: parseFloat(getComputedStyle(element.parentElement!).columnGap),
-              badgeContained:
-                b.left >= i.left && b.right <= i.right && b.top >= i.top && b.bottom <= i.bottom,
-              noOverflow: element.scrollWidth <= element.clientWidth,
-            };
-          });
-        // Geometry can be correct while entrance animations are still transparent.
-        // Wait for the actual cards and their ancestors before capturing review proof.
-        for (const card of cards) {
-          await expect
-            .poll(() =>
-              card.evaluate((element) => {
-                let current: Element | null = element;
-                while (current) {
-                  if (getComputedStyle(current).opacity !== '1') return false;
-                  current = current.parentElement;
-                }
-                return true;
-              })
-            )
-            .toBe(true);
-        }
-        const expected = {
-          imageRatio: 1.33,
-          imageInset: 1,
-          imageToTitle: 12,
-          textInset: 12,
-          radius: 8,
-          titleLines: 2,
-          timeSize: 12,
-          gridGap: 12,
-          badgeContained: true,
-          noOverflow: true,
-        };
-        try {
-          for (const card of cards) await expect.poll(() => measure(card)).toEqual(expected);
-        } finally {
-          await testInfo.attach('search-card-geometry', {
-            body: JSON.stringify(await measure(firstCard)),
-            contentType: 'application/json',
-          });
-          await testInfo.attach('search-synthetic', {
-            body: await page.screenshot({ fullPage: true }),
-            contentType: 'image/png',
-          });
-        }
-        const before = searchCount;
-        const url = page.url();
-        await firstCard.click();
-        await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
-        await page.getByTestId('action-close-sheet').click();
-        await expect(page.getByTestId('recipe-detail-sheet')).not.toBeVisible();
-        await expect(page).toHaveURL(url);
-        await expect.poll(() => measure(firstCard)).toEqual(expected);
-        expect(searchCount).toBe(before);
-        await expect(firstCard).toContainText(firstName);
-        await expect(secondCard).toContainText(secondName);
+      });
+      await page.route('**/api/family', (route) =>
+        route.fulfill({
+          json: {
+            data: [
+              builders.familyMember({
+                id: MOCK_IDS.MEMBER_ALEX,
+                name: 'Alex',
+                browseViewMode: 'list',
+              }),
+            ],
+          },
+        })
+      );
+      await page.goto('/recipes?focus=search');
+      await expect(page.getByTestId('browse-all-loader')).not.toBeVisible({ timeout: 15_000 });
+      await page.getByTestId('recipe-search-input').fill('chicken');
+      await page.getByTestId('recipe-search-input').press('Enter');
+      const cards = results.map((recipe) =>
+        page.getByTestId('browse-list-recipe-card').filter({ hasText: recipe.name })
+      );
+      const [firstCard, secondCard] = cards;
+      const [firstName, secondName] = names;
+      if (!firstCard || !secondCard || !firstName || !secondName) {
+        throw new Error('Expected two recipe cards and names');
+      }
+      await expect(firstCard).toBeVisible();
+      await expect(page.getByTestId('browse-list-recipe-card')).toHaveCount(3);
+      await expect(page.getByTestId('browse-list-recipe-card').first()).toContainText(
+        'Homemade Lasagna'
+      );
+      await expect(page.getByText('Name matches your search')).toHaveCount(0);
+      await expect(page.getByTestId('top-pick-feeling-lucky')).toHaveCount(0);
+      await expect(firstCard.getByTestId('recipe-import-issue-status-reported')).toBeVisible();
+      await expect(
+        secondCard.getByTestId('recipe-import-issue-status-readyToReview')
+      ).toBeVisible();
+      const measure = (card: Locator) =>
+        card.evaluate((element) => {
+          const image = element.querySelector('img')!.parentElement!;
+          const content = image.nextElementSibling!;
+          const title = content.querySelector('h4, p')!;
+          const time = Array.from(content.children).find((child) =>
+            child.textContent?.includes('READY IN')
+          )!;
+          const badge = image.querySelector('[data-testid^="recipe-import-issue-status"]')!;
+          const c = element.getBoundingClientRect(),
+            i = image.getBoundingClientRect();
+          const n = title.getBoundingClientRect(),
+            b = badge.getBoundingClientRect();
+          const round = (v: number) => Math.round(v * 100) / 100;
+          return {
+            imageRatio: round(i.width / i.height),
+            imageInset: round(i.left - c.left),
+            imageToTitle: round(n.top - i.bottom),
+            textInset: round(n.left - i.left),
+            radius: parseFloat(getComputedStyle(element).borderTopLeftRadius),
+            titleLines: round(n.height / parseFloat(getComputedStyle(title).lineHeight)),
+            timeSize: parseFloat(getComputedStyle(time).fontSize),
+            gridGap: parseFloat(getComputedStyle(element.parentElement!).columnGap),
+            badgeContained:
+              b.left >= i.left && b.right <= i.right && b.top >= i.top && b.bottom <= i.bottom,
+            noOverflow: element.scrollWidth <= element.clientWidth,
+          };
+        });
+      // Geometry can be correct while entrance animations are still transparent.
+      // Wait for the actual cards and their ancestors before capturing review proof.
+      for (const card of cards) {
+        await expect
+          .poll(() =>
+            card.evaluate((element) => {
+              let current: Element | null = element;
+              while (current) {
+                if (getComputedStyle(current).opacity !== '1') return false;
+                current = current.parentElement;
+              }
+              return true;
+            })
+          )
+          .toBe(true);
+      }
+      const expected = {
+        imageRatio: 1.33,
+        imageInset: 1,
+        imageToTitle: 12,
+        textInset: 12,
+        radius: 8,
+        titleLines: 2,
+        timeSize: 12,
+        gridGap: 12,
+        badgeContained: true,
+        noOverflow: true,
+      };
+      try {
+        for (const card of cards) await expect.poll(() => measure(card)).toEqual(expected);
+      } finally {
+        await testInfo.attach('search-card-geometry', {
+          body: JSON.stringify(await measure(firstCard)),
+          contentType: 'application/json',
+        });
+        await testInfo.attach('search-synthetic', {
+          body: await page.screenshot({ fullPage: true }),
+          contentType: 'image/png',
+        });
+      }
+      const before = searchCount;
+      const url = page.url();
+      await firstCard.click();
+      await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
+      await page.getByTestId('action-close-sheet').click();
+      await expect(page.getByTestId('recipe-detail-sheet')).not.toBeVisible();
+      await expect(page).toHaveURL(url);
+      await expect.poll(() => measure(firstCard)).toEqual(expected);
+      expect(searchCount).toBe(before);
+      await expect(firstCard).toContainText(firstName);
+      await expect(secondCard).toContainText(secondName);
 
-        // Compare the unchanged Browse list's actual geometry with the same long-name fixtures.
-        const recipes = results.map((recipe) =>
-          builders.recipe({
-            ...recipe,
-            importIssue: {
-              status: recipe.importIssueStatus as 'reported' | 'readyToReview',
-              reasons: [],
-              note: null,
-            },
-          })
-        );
-        await page.route('**/api/recipes?**order=explore**', (route) =>
+      // Compare the unchanged Browse list's actual geometry with the same long-name fixtures.
+      const recipes = results.map((recipe) =>
+        builders.recipe({
+          ...recipe,
+          importIssue: {
+            status: recipe.importIssueStatus as 'reported' | 'readyToReview',
+            reasons: [],
+            note: null,
+          },
+        })
+      );
+      await page.route(
+        (url) =>
+          url.pathname === '/api/recipes' &&
+          (url.searchParams.get('order') === 'alphabetical' ||
+            url.searchParams.get('order') === 'explore'),
+        (route) =>
           route.fulfill({
             json: {
               updatedAt: '2026-05-04T12:00:00Z',
@@ -1100,30 +1045,29 @@ test.describe('Recipes Search Page', () => {
               pagination: { page: 1, limit: 20, total: 2 },
             },
           })
-        );
-        await page.route('**/api/family', (route) =>
-          route.fulfill({
-            json: {
-              data: [
-                builders.familyMember({
-                  id: MOCK_IDS.MEMBER_ALEX,
-                  name: 'Alex',
-                  browseViewMode: 'list',
-                }),
-              ],
-            },
-          })
-        );
-        await page.goto('/browse-all-stack');
-        await expect(page.getByTestId('browse-list-grid')).toBeVisible();
-        const browseCard = page.getByTestId('browse-list-recipe-card').first();
-        await expect.poll(() => measure(browseCard)).toEqual(expected);
-        await testInfo.attach('browse-card-geometry', {
-          body: JSON.stringify(await measure(browseCard)),
-          contentType: 'application/json',
-        });
+      );
+      await page.route('**/api/family', (route) =>
+        route.fulfill({
+          json: {
+            data: [
+              builders.familyMember({
+                id: MOCK_IDS.MEMBER_ALEX,
+                name: 'Alex',
+                browseViewMode: 'list',
+              }),
+            ],
+          },
+        })
+      );
+      await page.goto('/browse-all-stack');
+      await expect(page.getByTestId('browse-list-grid')).toBeVisible();
+      const browseCard = page.getByTestId('browse-list-recipe-card').first();
+      await expect.poll(() => measure(browseCard)).toEqual(expected);
+      await testInfo.attach('browse-card-geometry', {
+        body: JSON.stringify(await measure(browseCard)),
+        contentType: 'application/json',
       });
-    }
+    });
   }
 
   for (const width of [320, 390, 1280]) {
@@ -1205,8 +1149,7 @@ test.describe('Recipes Search Page', () => {
           contentType: 'application/json',
           body: JSON.stringify({
             data: {
-              topPick: MOCK_SEARCH_RESULTS.topPick,
-              results: MOCK_SEARCH_RESULTS.secondary,
+              results: [MOCK_SEARCH_RESULTS.first, ...MOCK_SEARCH_RESULTS.secondary],
               nextCursor: 'cursor-expired-1',
               appliedFilters: {},
               searchMode: 'explicit',
@@ -1232,8 +1175,8 @@ test.describe('Recipes Search Page', () => {
           contentType: 'application/json',
           body: JSON.stringify({
             data: {
-              topPick: MOCK_SEARCH_RESULTS.topPick,
               results: [
+                MOCK_SEARCH_RESULTS.first,
                 ...MOCK_SEARCH_RESULTS.secondary,
                 {
                   id: MOCK_IDS.RECIPE_SPAGHETTI,
@@ -1262,8 +1205,7 @@ test.describe('Recipes Search Page', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: MOCK_SEARCH_RESULTS.topPick,
-            results: MOCK_SEARCH_RESULTS.secondary,
+            results: [MOCK_SEARCH_RESULTS.first, ...MOCK_SEARCH_RESULTS.secondary],
             nextCursor: null,
             appliedFilters: {},
             searchMode: 'explicit',

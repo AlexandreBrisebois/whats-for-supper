@@ -1,5 +1,8 @@
 import { apiClient } from './api-client';
-import type { ManagementSearchStatusResponse } from './generated/models';
+import type {
+  ManagementDiscoveryStatusResponse,
+  ManagementSearchStatusResponse,
+} from './generated/models';
 
 export interface SearchIndexStatus {
   totalReadyRecipes: number;
@@ -7,6 +10,11 @@ export interface SearchIndexStatus {
   enrichedRecipes: number;
   activeIndexingJobs: number;
   demoMode: boolean;
+}
+
+export interface DiscoveryStatus {
+  inDiscoveryCount: number;
+  inCooldownCount: number;
 }
 
 function mapSearchStatus(dto: ManagementSearchStatusResponse | undefined): SearchIndexStatus {
@@ -30,6 +38,21 @@ function mapSearchStatus(dto: ManagementSearchStatusResponse | undefined): Searc
 export async function getSearchIndexStatus(): Promise<SearchIndexStatus> {
   const response = await apiClient.api.management.searchStatus.get();
   return mapSearchStatus(response);
+}
+
+function mapDiscoveryStatus(dto: ManagementDiscoveryStatusResponse | undefined): DiscoveryStatus {
+  if (dto?.inDiscoveryCount == null || dto.inCooldownCount == null) {
+    throw new Error('Discovery status unavailable');
+  }
+  return {
+    inDiscoveryCount: dto.inDiscoveryCount,
+    inCooldownCount: dto.inCooldownCount,
+  };
+}
+
+export async function getDiscoveryStatus(): Promise<DiscoveryStatus> {
+  const response = await apiClient.api.management.discoveryStatus.get();
+  return mapDiscoveryStatus(response);
 }
 
 export async function triggerSearchBackfill(force = false): Promise<{ message: string }> {

@@ -19,6 +19,11 @@ import {
 } from './demoRestore/index';
 // @ts-ignore
 import {
+  DiscoveryStatusRequestBuilderRequestsMetadata,
+  type DiscoveryStatusRequestBuilder,
+} from './discoveryStatus/index';
+// @ts-ignore
+import {
   RecipesRequestBuilderNavigationMetadata,
   type RecipesRequestBuilder,
 } from './recipes/index';
@@ -60,6 +65,10 @@ export interface ManagementRequestBuilder extends BaseRequestBuilder<ManagementR
    */
   get demoRestore(): DemoRestoreRequestBuilder;
   /**
+   * The discoveryStatus property
+   */
+  get discoveryStatus(): DiscoveryStatusRequestBuilder;
+  /**
    * The recipes property
    */
   get recipes(): RecipesRequestBuilder;
@@ -99,6 +108,9 @@ export const ManagementRequestBuilderNavigationMetadata: Record<
   },
   demoRestore: {
     requestsMetadata: DemoRestoreRequestBuilderRequestsMetadata,
+  },
+  discoveryStatus: {
+    requestsMetadata: DiscoveryStatusRequestBuilderRequestsMetadata,
   },
   recipes: {
     navigationMetadata: RecipesRequestBuilderNavigationMetadata,
