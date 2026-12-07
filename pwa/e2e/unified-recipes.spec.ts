@@ -430,6 +430,7 @@ test.describe('French Search anchor', () => {
       document.documentElement.style.fontSize = '200%';
     });
     const search = page.getByTestId('recipes-search-disclosure');
+    await expect(search).toBeVisible();
     const first = (await search.boundingBox())!.x;
     await page.getByTestId('recipes-sort-toggle').click();
     expect(Math.abs((await search.boundingBox())!.x - first)).toBeLessThanOrEqual(1);

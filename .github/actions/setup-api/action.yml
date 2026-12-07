@@ -1,0 +1,36 @@
+name: Set up API toolchain
+description: Set up .NET 11 Preview, restore RecipeApi test project, and optionally lint and build.
+
+inputs:
+  lint:
+    description: Run dotnet format verification before building.
+    required: false
+    default: 'false'
+  build:
+    description: Build RecipeApi.Tests in Release configuration.
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up .NET 11 Preview
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '11.0.100'
+        cache: true
+        cache-dependency-path: '**/*.csproj'
+    - name: Restore dependencies
+      shell: bash
+      working-directory: api
+      run: dotnet restore src/RecipeApi.Tests/RecipeApi.Tests.csproj
+    - name: Lint (C#)
+      if: inputs.lint == 'true'
+      shell: bash
+      working-directory: api
+      run: dotnet format --verify-no-changes --verbosity diagnostic
+    - name: Build
+      if: inputs.build == 'true'
+      shell: bash
+      working-directory: api
+      run: dotnet build src/RecipeApi.Tests/RecipeApi.Tests.csproj --no-restore --configuration Release

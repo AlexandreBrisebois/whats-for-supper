@@ -22,15 +22,15 @@ class BoundaryGuardTests(unittest.TestCase):
             root = Path(tmp)
             ctrl_dir = root / "api/src/RecipeApi/Controllers"
             ctrl_dir.mkdir(parents=True)
+            (ctrl_dir / "BootstrapController.cs").write_text(
+                "public class BootstrapController(RecipeDbContext db) {}\n", encoding="utf-8"
+            )
             (ctrl_dir / "RecipeController.cs").write_text(
                 "public class RecipeController(RecipeDbContext db) {}\n", encoding="utf-8"
             )
-            (ctrl_dir / "NewCleanController.cs").write_text(
-                "public class NewCleanController(RecipeDbContext db) {}\n", encoding="utf-8"
-            )
             violations = boundary_guard.check_controller_dbcontext(root)
             self.assertEqual(len(violations), 1)
-            self.assertIn("NewCleanController.cs", violations[0])
+            self.assertIn("RecipeController.cs", violations[0])
 
     def test_catches_new_or_increased_optional_null_service_constructors(self):
         with tempfile.TemporaryDirectory() as tmp:

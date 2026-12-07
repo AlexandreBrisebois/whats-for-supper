@@ -1045,14 +1045,19 @@ test.describe('Recipes Search Page', () => {
             },
           })
         );
-        await page.route('**/api/recipes?**order=explore**', (route) =>
-          route.fulfill({
-            json: {
-              updatedAt: '2026-05-04T12:00:00Z',
-              recipes,
-              pagination: { page: 1, limit: 20, total: 2 },
-            },
-          })
+        await page.route(
+          (url) =>
+            url.pathname === '/api/recipes' &&
+            (url.searchParams.get('order') === 'alphabetical' ||
+              url.searchParams.get('order') === 'explore'),
+          (route) =>
+            route.fulfill({
+              json: {
+                updatedAt: '2026-05-04T12:00:00Z',
+                recipes,
+                pagination: { page: 1, limit: 20, total: 2 },
+              },
+            })
         );
         await page.route('**/api/family', (route) =>
           route.fulfill({

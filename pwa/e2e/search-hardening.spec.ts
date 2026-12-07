@@ -122,17 +122,23 @@ async function setupPage(page: import('@playwright/test').Page) {
     });
 
     // Recipes list mock for Browse Library navigation
-    await page.route('**/api/recipes?**order=explore**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          updatedAt: new Date().toISOString(),
-          recipes: [MOCK_SEARCH_TOP_PICK],
-          pagination: { page: 1, limit: 20, total: 1 },
-        }),
-      });
-    });
+    await page.route(
+      (url) =>
+        url.pathname === '/api/recipes' &&
+        (url.searchParams.get('order') === 'alphabetical' ||
+          url.searchParams.get('order') === 'explore'),
+      async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            recipes: [MOCK_SEARCH_TOP_PICK],
+            pagination: { page: 1, limit: 20, total: 1 },
+          }),
+        });
+      }
+    );
 
     await route.fallback();
   });
@@ -636,7 +642,8 @@ test('GOTO chooser uses configured membership and an empty list never falls back
   await page.getByTestId('mobile-filters-button').click();
   await page.getByTestId('mobile-filter-goto').click();
   await page.getByTestId('mobile-filter-apply').click();
-  await expect(page.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('browse-filter-goto')).toHaveCount(0);
+  await expect(page.getByTestId('mobile-filters-count')).toHaveText('1');
   await expect(page.getByTestId('stack-card-front')).toBeVisible();
   await expect(page.getByTestId('stack-card-front')).not.toContainText('Carbonara');
   await page.evaluate(async () =>
@@ -770,7 +777,7 @@ test('changed GOTO controls retain rendered text, indicator and focus contrast',
   await recordGotoContrast(helper.locator('p'), '../.task/goto-review/contrast/home-helper.json');
   await expect(page.getByTestId('add-goto-btn')).toHaveCount(0);
   await page.goto('/browse-all-stack');
-  const filter = page.getByTestId('browse-filter-goto');
+  const filter = page.getByTestId('mobile-filters-button');
   await filter.focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');
@@ -780,6 +787,8 @@ test('changed GOTO controls retain rendered text, indicator and focus contrast',
     true
   );
   await filter.click();
+  await page.getByTestId('mobile-filter-goto').click();
+  await page.getByTestId('mobile-filter-apply').click();
   await filter.focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');
@@ -903,9 +912,9 @@ for (const surface of ['browse', 'search'] as const) {
         ? '/browse-all-stack?gotoOnly=true&manageGoto=true'
         : '/recipes?focus=search'
     );
-    if (surface === 'search') await page.getByTestId('mobile-filters-button').click();
+    await page.getByTestId('mobile-filters-button').click();
     await expect(
-      page.getByTestId(surface === 'browse' ? 'browse-filter-goto' : 'mobile-filter-goto')
+      page.getByTestId(surface === 'browse' ? 'mobile-filter-goto-active' : 'mobile-filter-goto')
     ).toBeVisible();
     await expect(page.getByTestId('goto-management-toggle')).toHaveCount(0);
     await expect(page.getByTestId('add-goto-btn')).toHaveCount(0);

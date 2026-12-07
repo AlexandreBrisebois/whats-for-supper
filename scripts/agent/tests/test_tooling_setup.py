@@ -12,11 +12,14 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT / 'scripts/agent') not in sys.path:
+    sys.path.insert(0, str(ROOT / 'scripts/agent'))
+from taskfile_loader import load_taskfile_data
 
 
 class ToolingSetupTests(unittest.TestCase):
     def tasks(self):
-        return yaml.safe_load((ROOT / 'Taskfile.yml').read_text())
+        return load_taskfile_data(ROOT)
 
     def test_spec_check_accepts_any_cli_version_and_propagates_failures(self):
         config = self.tasks()

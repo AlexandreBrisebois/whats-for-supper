@@ -28,14 +28,19 @@ test('notes acknowledge persistence, restore A, flush close and retain failed dr
       },
     })
   );
-  await page.route('**/api/recipes?**order=explore**', (route) =>
-    route.fulfill({
-      json: {
-        updatedAt: '2026-05-04T12:00:00Z',
-        recipes: [recipe()],
-        pagination: { page: 1, limit: 20, total: 1 },
-      },
-    })
+  await page.route(
+    (url) =>
+      url.pathname === '/api/recipes' &&
+      (url.searchParams.get('order') === 'alphabetical' ||
+        url.searchParams.get('order') === 'explore'),
+    (route) =>
+      route.fulfill({
+        json: {
+          updatedAt: '2026-05-04T12:00:00Z',
+          recipes: [recipe()],
+          pagination: { page: 1, limit: 20, total: 1 },
+        },
+      })
   );
   await page.route(`**/api/recipes/${id}`, async (route) => {
     if (route.request().method() === 'PATCH') {

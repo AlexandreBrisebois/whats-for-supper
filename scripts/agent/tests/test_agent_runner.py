@@ -11,6 +11,8 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'scripts/agent'))
+from taskfile_loader import load_taskfile_tasks
 
 
 def clean_git_environment():
@@ -34,7 +36,7 @@ class AgentRunnerTests(unittest.TestCase):
             runner = ROOT / 'scripts/agent/test_agent.py'
             if runner.exists():
                 shutil.copy(runner, root / 'scripts/agent/test_agent.py')
-            task = yaml.safe_load((ROOT / 'Taskfile.yml').read_text())['tasks']['test:agent']
+            task = load_taskfile_tasks(ROOT)['test:agent']
             (root / 'Taskfile.yml').write_text(yaml.safe_dump({
                 'version': '3', 'vars': {'PYTHON': sys.executable}, 'tasks': {'test:agent': task},
             }))

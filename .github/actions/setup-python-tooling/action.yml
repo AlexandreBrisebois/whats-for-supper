@@ -1,0 +1,13 @@
+name: Set up Python tooling
+description: Set up Python 3.x and install repository scripting dependencies from scripts/requirements.txt.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.x'
+    - name: Install Python dependencies
+      shell: bash
+      run: python3 -m pip install -r scripts/requirements.txt

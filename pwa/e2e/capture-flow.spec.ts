@@ -596,10 +596,17 @@ test.describe('Browse Filters — GOTO pending state', () => {
 
     await page.goto('/browse-all-stack?gotoOnly=true&manageGoto=true');
 
-    await expect(page.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('browse-filter-goto')).toHaveCount(0);
+    await expect(page.getByTestId('mobile-filters-count')).toHaveText('1');
     await expect(page.getByTestId('goto-management-toggle')).toHaveCount(0);
     await expect(page.getByTestId('goto-pending-description')).toHaveCount(0);
-    await page.getByTestId('browse-filter-goto').click();
+    await page.getByTestId('mobile-filters-button').click();
+    await expect(page.getByTestId('mobile-filter-goto-active')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await page.getByTestId('mobile-filter-goto-active').click();
+    await page.getByTestId('mobile-filter-apply').click();
     await expect(page.getByTestId('stack-card-front')).toBeVisible();
   });
 });

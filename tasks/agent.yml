@@ -1,0 +1,219 @@
+version: '3'
+shell:
+  program: bash
+  args: [-c]
+
+set: [pipefail]
+shopt: [globstar]
+
+tasks:
+  # ============================================================================
+  # DOCUMENTATION & SPECIFICATIONS
+  # ============================================================================
+
+  spec:check:
+    desc: "Validate all OpenSpec artifacts, or a selected name/type via CLI args"
+    preconditions:
+      - sh: 'openspec --version >/dev/null 2>&1'
+        msg: 'OpenSpec is required. Install with npm install --global @fission-ai/openspec.'
+    cmds:
+      - openspec validate {{.CLI_ARGS | default "--all"}} --strict --no-interactive
+
+  spec:search:
+    desc: "Search specification documents before creating or revising a spec"
+    cmds:
+      - |
+        if command -v rg >/dev/null 2>&1; then
+          rg -n -i --glob '*.md' -- {{.CLI_ARGS}} openspec/specs openspec/changes
+        else
+          grep -rn -i -E --include='*.md' -- {{.CLI_ARGS}} openspec/specs openspec/changes
+        fi
+
+  spec:audit:
+    desc: "Read-only canonical inventory (use -- --format json or --capability <exact-id>)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/openspec_audit.py {{.CLI_ARGS}}'
+
+  # ============================================================================
+  # GATES & REVIEW
+  # ============================================================================
+
+  gate:
+    desc: "⚡ Fast dev loop: catch what changed (lint + types + unit + impact)"
+    cmds:
+      - task: dev:kill
+      - task: test:kill
+      - task: gate:contracts
+      - task: gate:validate
+      - echo ""
+      - echo "✅ Gate passed! You're good to keep building."
+
+  gate:contracts:
+    desc: "Check contract integrity first (route drift + Kiota client + schema drift)"
+    internal: true
+    cmds:
+      - task: agent:drift:routes
+      - task: gen:client:check
+      - task: agent:drift:schemas
+
+  gate:validate:
+    desc: "Parallel quality checks (lint + typecheck + unit tests + impact)"
+    internal: true
+    deps:
+      - lint
+      - typecheck
+      - test:unit
+      - test:agent
+      - agent:test:impact
+
+  review:
+    desc: "Read-only application validation; prepare formatting/generation first"
+    cmds:
+      - task: review:contracts
+      - task: review:validate
+
+  review:contracts:
+    desc: "Check all contract integrity (route drift + Kiota client + schema drift + mock compliance)"
+    internal: true
+    cmds:
+      - task: agent:drift:routes
+      - task: gen:client:check
+      - task: agent:drift:schemas
+      - task: agent:drift:mocks
+      - task: agent:reconcile
+
+  review:validate:
+    desc: "Parallel quality checks (lint + typecheck + unit tests + API tests)"
+    internal: true
+    deps:
+      - lint
+      - format:check:pwa
+      - typecheck
+      - test:unit
+      - test:agent
+      - test:api
+
+  # ============================================================================
+  # AGENT TOOLS (AI OPTIMIZED)
+  # ============================================================================
+
+  agent:reconcile:
+    desc: "🤖 Reconcile Spec vs Mock vs Real API"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/api_tools.py'
+
+  agent:summary:
+    desc: "Compact repository navigation; resume context is explicit"
+    cmds:
+      - |
+        echo "Entrypoint: AGENT.md (shared policy and conditional loading)"
+        echo "Source: api/src/RecipeApi/ and pwa/src/"
+        echo "Contract: specs/openapi.yaml"
+        echo "Specifications: openspec/specs/ and openspec/changes/"
+        echo "Feature map: docs/generated/feature-map.md (refresh: task agent:features)"
+        echo "Codebase map: docs/generated/route-map.md (refresh: task agent:map)"
+        echo "Targeted discovery: task agent:slice -- <route>"
+        echo "Resume or state ambiguity: task agent:status"
+
+  agent:map:
+    desc: "🤖 Generate or verify codebase route map (docs/generated/route-map.md; pass -- --check to verify)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/route_map.py {{.CLI_ARGS}}'
+
+  agent:features:
+    desc: "🤖 Generate or verify user-facing feature & capability map (docs/generated/feature-map.md; pass -- --check or --active-changes)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/feature_map.py {{.CLI_ARGS}}'
+
+  agent:api:
+    desc: "🤖 Map all API endpoints (Low token discovery)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/api_tools.py --discovery'
+
+  agent:status:
+    desc: "Read the explicit resume checkpoint"
+    cmds:
+      - cat HANDOVER.md
+
+  agent:slice:
+    desc: "🤖 Vertical Slice Viewer (Contract ↔ Backend ↔ Client). Usage: task agent:slice -- /api/route"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/slice.py {{.CLI_ARGS}}'
+
+  agent:skills:claude:
+    desc: "🤖 Regenerate .claude/skills shims from .agents/skills (use --check via agent:skills:claude:check)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/claude_skills.py'
+
+  agent:skills:claude:check:
+    desc: "🤖 Fail when .claude/skills shims drift from .agents/skills"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/claude_skills.py --check'
+
+  agent:drift:
+    desc: "🤖 Schema Drift — static route drift + Tier 0 endpoint diff + Tier 1 DTO schema comparison + Tier 2 Mock compliance"
+    cmds:
+      - task: agent:drift:routes
+      - '"{{.PYTHON}}" -B scripts/agent/drift.py'
+      - '"{{.PYTHON}}" -B scripts/agent/drift_mocks.py'
+
+  agent:drift:routes:
+    desc: "🤖 Static Route Drift — compare C# controller routes vs specs/openapi.yaml (no API needed)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/api_tools.py --route-drift'
+
+  agent:drift:endpoints:
+    desc: "🤖 Schema Drift — Tier 0 only: diff generated API endpoints vs specs/openapi.yaml (needs API running)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/drift.py --endpoint-diff'
+
+  agent:drift:schemas:
+    desc: "🤖 Schema Drift — Tier 1 only: compare spec schemas vs C# DTOs (no API needed)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/drift.py --schema-only'
+
+  agent:drift:mocks:
+    desc: "🤖 Schema Drift — Tier 2 only: verify E2E mocks use valid GUIDs and builders"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/drift_mocks.py'
+
+  agent:audit:
+    desc: "🤖 High-Fidelity Test Audit — coverage identification + migration analysis + brittle selector detection"
+    cmds:
+      - task: test:audit
+        vars: { AREA: "{{.AREA}}" }
+
+  agent:modularity:
+    desc: "🤖 SRP & Multi-Agent Contention Audit (pass -- --area <kw>, --paths <files>, --include-tests, --format json)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/modularity_audit.py {{.CLI_ARGS}}'
+
+  agent:boundaries:
+    desc: "🤖 Enforce ratcheted architectural boundaries (controller DbContext, ctor '= null' ratchet, PWA route/client isolation)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/boundary_guard.py {{.CLI_ARGS}}'
+
+  agent:worktree:
+    desc: "🤖 Manage isolated multi-agent swarm worktrees and derived ports (create, list, env, remove)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/swarm_worktree.py {{.CLI_ARGS}}'
+
+  agent:test:impact:
+    desc: "🤖 Impact-Aware Test Runner (tests affected by current Git changes)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/test_ops.py --impact {{.CLI_ARGS}}'
+
+  prepare:
+    desc: "Prepare applicable formatting/generation before final validation (inspect effects first)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/finish.py --prepare {{.CLI_ARGS}}'
+
+  verify:
+    desc: "Validate selected changes and record evidence; reconcile task acceptance separately"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/finish.py {{.CLI_ARGS}}'
+
+  verify:plan:
+    desc: "Preview verification selection and reasons as JSON; no checks or evidence writes"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/finish.py --plan {{.CLI_ARGS}}'

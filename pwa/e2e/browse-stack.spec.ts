@@ -79,12 +79,20 @@ test('Browse filter dismissal restores focus and submits no mutations', async ({
   });
   await page.goto('/recipes');
   await expect(page.getByTestId('stack-card-front')).toBeVisible();
-  const star = page.getByTestId('browse-filter-goto');
-  await star.focus();
+  await page.getByTestId('mobile-filters-button').click();
+  const gotoChip = page.getByTestId('mobile-filter-goto');
+  await gotoChip.focus();
   await page.keyboard.press('Space');
-  await expect(star).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Space');
-  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('mobile-filter-goto-active')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await page.getByTestId('mobile-filter-apply').click();
+  await expect(page.getByTestId('mobile-filters-count')).toHaveText('1');
+  await page.getByTestId('mobile-filters-button').click();
+  await page.getByTestId('mobile-filter-goto-active').click();
+  await page.getByTestId('mobile-filter-apply').click();
+  await expect(page.getByTestId('mobile-filters-count')).toHaveCount(0);
   await expect(page.getByTestId('browse-filters-entry')).toHaveCount(0);
   expect(mutations).toEqual([]);
 });

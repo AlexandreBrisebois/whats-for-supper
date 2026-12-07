@@ -265,6 +265,7 @@ export function useRecipesBrowseCollection({
     setBrowseSortModeOverride({ memberId: selectedFamilyMemberId, mode: nextSort });
     setIsEndCard(false);
     setCurrentIndex(0);
+    bumpStackRenderVersion();
     if (selectedFamilyMemberId) {
       void updateMemberPreferences(selectedFamilyMemberId, { browseSortMode: nextSort }).catch(
         () => {
@@ -274,6 +275,7 @@ export function useRecipesBrowseCollection({
     }
   }, [
     browseSortMode,
+    bumpStackRenderVersion,
     selectedFamilyMemberId,
     setBrowseSortModeOverride,
     setIsEndCard,

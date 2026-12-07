@@ -51,7 +51,7 @@ function digest(paths, excluded = new Set()) {
 }
 
 function sourceDigest() {
-  return digest(['.nvmrc', 'Taskfile.yml', '.github/workflows/validate.yml', 'scripts/ci',
+  return digest(['.nvmrc', 'Taskfile.yml', 'tasks', '.github/workflows/validate.yml', '.github/actions', 'scripts/ci',
     ...fs.readdirSync(pwa).filter(name => name.startsWith('.env') || name.startsWith('.prettier')).map(name => `pwa/${name}`),
     ...fs.readdirSync(pwa).filter(name => !name.startsWith('.') && name !== 'node_modules' &&
       !['test-results', 'playwright-report', 'blob-report', 'next-env.d.ts', 'tsconfig.tsbuildinfo'].includes(name))

@@ -18,7 +18,6 @@ LEGACY_DBCONTEXT_CONTROLLERS = frozenset({
     "HealthController.cs",
     "ManagementController.cs",
     "PdfCaptureController.cs",
-    "RecipeController.cs",
     "StreamController.cs",
     "WorkflowController.cs",
 })

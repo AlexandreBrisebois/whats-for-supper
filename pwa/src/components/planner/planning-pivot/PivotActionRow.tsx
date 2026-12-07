@@ -78,9 +78,7 @@ export const PivotActionRow: React.FC<PivotActionRowProps> = ({
         >
           {title}
         </span>{' '}
-        <span className="mt-0.5 block text-xs font-medium leading-snug text-ink-muted">
-          {subtitle}
-        </span>
+        <p className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">{subtitle}</p>
       </span>
       {showChevron && (
         <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />

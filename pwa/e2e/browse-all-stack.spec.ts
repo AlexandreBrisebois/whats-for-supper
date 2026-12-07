@@ -238,32 +238,38 @@ async function setupBrowseAllStack(
     });
   });
 
-  // Override explore order with test-specific recipes
-  await page.route('**/api/recipes?**order=explore**', async (route) => {
-    const url = new URL(route.request().url());
-    const pageNumber = Number(url.searchParams.get('page') ?? '1');
-    const limit = Number(url.searchParams.get('limit') ?? '20');
-    const start = (pageNumber - 1) * limit;
-    const eligible = recipes.filter(
-      (recipe) =>
-        (url.searchParams.get('gotoOnly') !== 'true' ||
-          (options?.gotoIds ?? []).includes(recipe.id!)) &&
-        (url.searchParams.get('discoverableOnly') !== 'true' || recipe.isDiscoverable)
-    );
-    const filtered =
-      url.searchParams.get('gotoOnly') === 'true' ||
-      url.searchParams.get('discoverableOnly') === 'true';
-    const pageRecipes = eligible.slice(start, start + limit);
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        updatedAt: FIXED_NOW,
-        recipes: pageRecipes,
-        pagination: { page: pageNumber, limit, total: filtered ? eligible.length : total },
-      }),
-    });
-  });
+  // Override browse order with test-specific recipes
+  await page.route(
+    (url) =>
+      url.pathname === '/api/recipes' &&
+      (url.searchParams.get('order') === 'alphabetical' ||
+        url.searchParams.get('order') === 'explore'),
+    async (route) => {
+      const url = new URL(route.request().url());
+      const pageNumber = Number(url.searchParams.get('page') ?? '1');
+      const limit = Number(url.searchParams.get('limit') ?? '20');
+      const start = (pageNumber - 1) * limit;
+      const eligible = recipes.filter(
+        (recipe) =>
+          (url.searchParams.get('gotoOnly') !== 'true' ||
+            (options?.gotoIds ?? []).includes(recipe.id!)) &&
+          (url.searchParams.get('discoverableOnly') !== 'true' || recipe.isDiscoverable)
+      );
+      const filtered =
+        url.searchParams.get('gotoOnly') === 'true' ||
+        url.searchParams.get('discoverableOnly') === 'true';
+      const pageRecipes = eligible.slice(start, start + limit);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          updatedAt: FIXED_NOW,
+          recipes: pageRecipes,
+          pagination: { page: pageNumber, limit, total: filtered ? eligible.length : total },
+        }),
+      });
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -450,29 +456,35 @@ test.describe('Browse All Stack — Card Navigation', () => {
     let sawFilteredWrapRequest = false;
 
     await setupBrowseAllStack(page, { recipes: libraryRecipes, total: 3 });
-    await page.route('**/api/recipes?**order=explore**', async (route) => {
-      const url = new URL(route.request().url());
-      const pageNumber = Number(url.searchParams.get('page') ?? '1');
-      const limit = Number(url.searchParams.get('limit') ?? '20');
-      const discoverableOnly = url.searchParams.get('discoverableOnly') === 'true';
+    await page.route(
+      (url) =>
+        url.pathname === '/api/recipes' &&
+        (url.searchParams.get('order') === 'alphabetical' ||
+          url.searchParams.get('order') === 'explore'),
+      async (route) => {
+        const url = new URL(route.request().url());
+        const pageNumber = Number(url.searchParams.get('page') ?? '1');
+        const limit = Number(url.searchParams.get('limit') ?? '20');
+        const discoverableOnly = url.searchParams.get('discoverableOnly') === 'true';
 
-      const source = discoverableOnly ? filterRecipes : libraryRecipes;
-      if (discoverableOnly) {
-        sawFilteredWrapRequest = true;
+        const source = discoverableOnly ? filterRecipes : libraryRecipes;
+        if (discoverableOnly) {
+          sawFilteredWrapRequest = true;
+        }
+
+        const start = (pageNumber - 1) * limit;
+        const pageRecipes = source.slice(start, start + limit);
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            updatedAt: FIXED_NOW,
+            recipes: pageRecipes,
+            pagination: { page: pageNumber, limit, total: source.length },
+          }),
+        });
       }
-
-      const start = (pageNumber - 1) * limit;
-      const pageRecipes = source.slice(start, start + limit);
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          updatedAt: FIXED_NOW,
-          recipes: pageRecipes,
-          pagination: { page: pageNumber, limit, total: source.length },
-        }),
-      });
-    });
+    );
 
     await page.goto('/recipes');
     await expect(page.getByTestId('stack-card-front')).toBeVisible({ timeout: 10_000 });
@@ -494,23 +506,29 @@ test.describe('Browse All Stack — Card Navigation', () => {
   }) => {
     const requestedPages: number[] = [];
     await setupBrowseAllStack(page, { recipes: LARGE_LIBRARY_RECIPES, total: 180 });
-    await page.route('**/api/recipes?**order=explore**', async (route) => {
-      const url = new URL(route.request().url());
-      const pageNumber = Number(url.searchParams.get('page') ?? '1');
-      const limit = Number(url.searchParams.get('limit') ?? '20');
-      requestedPages.push(pageNumber);
-      const start = (pageNumber - 1) * limit;
-      const pageRecipes = LARGE_LIBRARY_RECIPES.slice(start, start + limit);
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          updatedAt: FIXED_NOW,
-          recipes: pageRecipes,
-          pagination: { page: pageNumber, limit, total: LARGE_LIBRARY_RECIPES.length },
-        }),
-      });
-    });
+    await page.route(
+      (url) =>
+        url.pathname === '/api/recipes' &&
+        (url.searchParams.get('order') === 'alphabetical' ||
+          url.searchParams.get('order') === 'explore'),
+      async (route) => {
+        const url = new URL(route.request().url());
+        const pageNumber = Number(url.searchParams.get('page') ?? '1');
+        const limit = Number(url.searchParams.get('limit') ?? '20');
+        requestedPages.push(pageNumber);
+        const start = (pageNumber - 1) * limit;
+        const pageRecipes = LARGE_LIBRARY_RECIPES.slice(start, start + limit);
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            updatedAt: FIXED_NOW,
+            recipes: pageRecipes,
+            pagination: { page: pageNumber, limit, total: LARGE_LIBRARY_RECIPES.length },
+          }),
+        });
+      }
+    );
 
     await page.goto('/recipes');
     await expect(page.getByTestId('stack-card-front')).toBeVisible({ timeout: 10_000 });
@@ -830,9 +848,13 @@ test.describe('Browse All Stack — Recycle Bin', () => {
       throw new Error('Could not get bounding boxes for header buttons');
     }
 
-    const starBox = await page.getByTestId('browse-filter-goto').boundingBox();
-    expect(searchBox.x).toBeLessThan(starBox!.x);
-    expect(starBox!.x).toBeLessThan(viewBox.x);
+    const sortBox = await page.getByTestId('recipes-sort-toggle').boundingBox();
+    const filtersBox = await page.getByTestId('mobile-filters-button').boundingBox();
+    const addBox = await page.getByTestId('recipes-add-capture').boundingBox();
+    expect(searchBox.x).toBeLessThan(sortBox!.x);
+    expect(sortBox!.x).toBeLessThan(filtersBox!.x);
+    expect(filtersBox!.x).toBeLessThan(addBox!.x);
+    expect(addBox!.x).toBeLessThan(viewBox.x);
     expect(viewBox.x).toBeLessThan(recycleBox.x);
   });
 });
@@ -868,7 +890,8 @@ for (const count of [40, 46]) {
       if (
         response.request().method() === 'GET' &&
         url.pathname === '/api/recipes' &&
-        url.searchParams.get('order') === 'explore'
+        (url.searchParams.get('order') === 'alphabetical' ||
+          url.searchParams.get('order') === 'explore')
       )
         reads.push({
           page: Number(url.searchParams.get('page')),
@@ -929,11 +952,17 @@ for (const count of [40, 46]) {
 test('failed wrap keeps the current card and retries the requested page', async ({ page }) => {
   await setupBrowseAllStack(page, { recipes: LARGE_LIBRARY_RECIPES, total: 180 });
   let fail = true;
-  await page.route('**/api/recipes?**order=explore**', async (route) => {
-    if (new URL(route.request().url()).searchParams.get('page') === '9' && fail) {
-      await route.fulfill({ status: 400, json: { message: 'Page unavailable' } });
-    } else await route.fallback();
-  });
+  await page.route(
+    (url) =>
+      url.pathname === '/api/recipes' &&
+      (url.searchParams.get('order') === 'alphabetical' ||
+        url.searchParams.get('order') === 'explore'),
+    async (route) => {
+      if (new URL(route.request().url()).searchParams.get('page') === '9' && fail) {
+        await route.fulfill({ status: 400, json: { message: 'Page unavailable' } });
+      } else await route.fallback();
+    }
+  );
   await page.goto('/recipes');
   await swipeRight(page);
   await expect(page.getByTestId('stack-page-retry')).toBeVisible();
@@ -953,30 +982,36 @@ test('a delayed All wrap cannot replace the new Discovery collection', async ({ 
   await setupBrowseAllStack(page, { recipes: LARGE_LIBRARY_RECIPES, total: 180 });
   let release: (() => void) | undefined;
   let completed = false;
-  await page.route('**/api/recipes?**order=explore**', async (route) => {
-    const query = new URL(route.request().url()).searchParams;
-    if (query.get('discoverableOnly') === 'true') {
-      await route.fulfill({
-        json: {
-          updatedAt: FIXED_NOW,
-          recipes: [RECIPE_1],
-          pagination: { page: 1, limit: 20, total: 1 },
-        },
-      });
-    } else if (query.get('page') === '9') {
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await route.fulfill({
-        json: {
-          updatedAt: FIXED_NOW,
-          recipes: LARGE_LIBRARY_RECIPES.slice(160),
-          pagination: { page: 9, limit: 20, total: 180 },
-        },
-      });
-      completed = true;
-    } else await route.fallback();
-  });
+  await page.route(
+    (url) =>
+      url.pathname === '/api/recipes' &&
+      (url.searchParams.get('order') === 'alphabetical' ||
+        url.searchParams.get('order') === 'explore'),
+    async (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      if (query.get('discoverableOnly') === 'true') {
+        await route.fulfill({
+          json: {
+            updatedAt: FIXED_NOW,
+            recipes: [RECIPE_1],
+            pagination: { page: 1, limit: 20, total: 1 },
+          },
+        });
+      } else if (query.get('page') === '9') {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await route.fulfill({
+          json: {
+            updatedAt: FIXED_NOW,
+            recipes: LARGE_LIBRARY_RECIPES.slice(160),
+            pagination: { page: 9, limit: 20, total: 180 },
+          },
+        });
+        completed = true;
+      } else await route.fallback();
+    }
+  );
   await page.goto('/recipes');
   await swipeRight(page);
   await expect.poll(() => Boolean(release)).toBe(true);
@@ -992,29 +1027,38 @@ test('a delayed All wrap cannot replace the new Discovery collection', async ({ 
   await expectFrontRecipe(page, RECIPE_1.id as string);
 });
 
+async function toggleGotoFilter(page: Page) {
+  await page.getByTestId('mobile-filters-button').click();
+  await page
+    .locator('[data-testid="mobile-filter-goto"], [data-testid="mobile-filter-goto-active"]')
+    .click();
+  await page.getByTestId('mobile-filter-apply').click();
+}
+
 test.describe('Browse GOTO filtering', () => {
   test('immediately filters membership, intersects Discovery and clears', async ({ page }) => {
     await setupBrowseAllStack(page, { gotoIds: [RECIPE_2.id!, RECIPE_3.id!] });
     await page.goto('/recipes');
     await expect(page.getByTestId('stack-depth-indicator')).toHaveText('1 / 3');
-    await expect(page.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'false');
-    await page.getByTestId('browse-filter-goto').click();
+    await expect(page.getByTestId('browse-filter-goto')).toHaveCount(0);
+    await expect(page.getByTestId('mobile-filters-count')).toHaveCount(0);
+    await toggleGotoFilter(page);
+    await expect(page.getByTestId('mobile-filters-count')).toHaveText('1');
     await expect(page.getByTestId('stack-depth-indicator')).toHaveText('1 / 2');
     await expectFrontRecipe(page, RECIPE_2.id!);
-    await page.getByTestId('recipes-search-disclosure').click();
     await page.getByTestId('mobile-filters-button').click();
     await page.getByTestId('mobile-filter-discovery').click();
     await page.getByTestId('mobile-filter-apply').click();
     await expect(page.getByTestId('stack-depth-indicator')).toHaveText('1 / 1');
     await expectFrontRecipe(page, RECIPE_3.id!);
-    await page.getByTestId('browse-filter-goto').click();
+    await toggleGotoFilter(page);
     await expect(page.getByTestId('stack-depth-indicator')).toHaveText('1 / 2');
   });
 
   test('empty membership offers clearing without claiming an empty library', async ({ page }) => {
     await setupBrowseAllStack(page, { gotoIds: [] });
     await page.goto('/recipes');
-    await page.getByTestId('browse-filter-goto').click();
+    await toggleGotoFilter(page);
     await expect(page.getByTestId('browse-goto-empty')).toBeVisible();
     await page.getByTestId('browse-goto-clear').click();
     await expect(page.getByTestId('stack-card-front')).toBeVisible();
@@ -1032,7 +1076,8 @@ test.describe('Browse GOTO filtering', () => {
         await page.setViewportSize(viewport);
         await setupBrowseAllStack(page, { browseViewMode: mode });
         await page.goto('/recipes');
-        await expect(page.getByTestId('browse-filter-goto')).toBeVisible();
+        await expect(page.getByTestId('recipes-add-capture')).toBeVisible();
+        await expect(page.getByTestId('mobile-filters-button')).toBeVisible();
         const content = page
           .getByTestId(mode === 'stack' ? 'stack-card-front' : 'browse-list-recipe-card')
           .first();
@@ -1073,26 +1118,32 @@ test('GOTO stack wraps, retries its failed filtered page and ignores a departed 
   let release: (() => void) | undefined;
   let delayPage = false;
   const requests: URL[] = [];
-  await page.route('**/api/recipes?**order=explore**', async (route) => {
-    const url = new URL(route.request().url());
-    requests.push(url);
-    if (url.searchParams.get('gotoOnly') === 'true' && url.searchParams.get('page') === '2') {
-      if (failPage) {
-        failPage = false;
-        return route.fulfill({ status: 400, json: { message: 'Unavailable' } });
+  await page.route(
+    (url) =>
+      url.pathname === '/api/recipes' &&
+      (url.searchParams.get('order') === 'alphabetical' ||
+        url.searchParams.get('order') === 'explore'),
+    async (route) => {
+      const url = new URL(route.request().url());
+      requests.push(url);
+      if (url.searchParams.get('gotoOnly') === 'true' && url.searchParams.get('page') === '2') {
+        if (failPage) {
+          failPage = false;
+          return route.fulfill({ status: 400, json: { message: 'Unavailable' } });
+        }
+        if (delayPage)
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
       }
-      if (delayPage)
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
+      await route.fallback();
     }
-    await route.fallback();
-  });
+  );
   await page.goto('/recipes');
   const firstFilteredPage = page.waitForResponse(
     (response) => response.url().includes('gotoOnly=true') && response.url().includes('page=1')
   );
-  await page.getByTestId('browse-filter-goto').click();
+  await toggleGotoFilter(page);
   await firstFilteredPage;
   await expect(page.getByTestId('browse-all-loader')).not.toBeVisible();
   const firstId = recipes[0]?.id;
@@ -1117,7 +1168,7 @@ test('GOTO stack wraps, retries its failed filtered page and ignores a departed 
   // request-race test hold the response without awaiting a gesture handoff.
   await swipeRight(page);
   await expect.poll(() => Boolean(release)).toBe(true);
-  await page.getByTestId('browse-filter-goto').click();
+  await toggleGotoFilter(page);
   await expectFrontRecipe(page, firstId);
   release!();
   await expectFrontRecipe(page, firstId);
@@ -1138,8 +1189,8 @@ test('GOTO list appends filtered pages and retains selection on presentation cha
     browseViewMode: 'list',
   });
   await page.goto('/recipes');
-  await page.getByTestId('browse-filter-goto').click();
-  await expect(page.getByTestId('browse-filter-goto')).toHaveAttribute('aria-pressed', 'true');
+  await toggleGotoFilter(page);
+  await expect(page.getByTestId('mobile-filters-count')).toHaveText('1');
   await page.getByTestId('browse-list-scroll-container').evaluate((node) => {
     node.scrollTop = node.scrollHeight;
     node.dispatchEvent(new Event('scroll'));

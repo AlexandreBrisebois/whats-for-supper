@@ -84,12 +84,12 @@ jobs:
           selected() {
             if [ "$FULL_VALIDATION" = 'true' ] || matches "$1"; then echo true; else echo false; fi
           }
-          echo "pipeline=$(selected '^(\.github/workflows/|scripts/ci/|scripts/release/|release-template/synology/|pwa/playwright\.config\.ts$|scripts/agent/(docker_smoke|dockerhub_release|install_identity)\.py$|scripts/agent/tests/(test_ci_candidates|test_docker_smoke|test_dockerhub_release|test_workflow_security|test_install_identity|test_install_bundle)\.py$)')" >> "$GITHUB_OUTPUT"
+          echo "pipeline=$(selected '^(\.github/(workflows|actions)/|tasks/|Taskfile\.yml$|scripts/ci/|scripts/release/|release-template/synology/|pwa/playwright\.config\.ts$|scripts/agent/(docker_smoke|dockerhub_release|install_identity|taskfile_loader)\.py$|scripts/agent/tests/(test_ci_candidates|test_docker_smoke|test_dockerhub_release|test_workflow_security|test_install_identity|test_install_bundle)\.py$)')" >> "$GITHUB_OUTPUT"
           echo "e2e-suites=$(printf '%s\n' "$files" | node scripts/ci/select-e2e.cjs)" >> "$GITHUB_OUTPUT"
-          echo "api=$(selected '^(api/|specs/openapi(/.*|\.yaml)$|scripts/requirements\.txt$|scripts/agent/(api_tools|drift)\.py$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
-          echo "pwa=$(selected '^(pwa/|\.nvmrc$|scripts/ci/|specs/openapi(/.*|\.yaml)$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
-          echo "contract=$(selected '^(api/|pwa/|specs/openapi(/.*|\.yaml)$|scripts/requirements\.txt$|scripts/agent/(api_tools|drift)\.py$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
-          echo "docker=$(selected '^(api/database/|api/src/RecipeApi/(Data|Models)/|api/Dockerfile$|pwa/Dockerfile$|docker/|release-template/synology/compose\.yaml$|Taskfile\.yml$|scripts/requirements\.txt$|scripts/agent/docker_smoke\.py$|\.github/workflows/)')" >> "$GITHUB_OUTPUT"
+          echo "api=$(selected '^(api/|specs/openapi(/.*|\.yaml)$|scripts/requirements\.txt$|scripts/agent/(api_tools|drift)\.py$|\.github/(workflows|actions)/)')" >> "$GITHUB_OUTPUT"
+          echo "pwa=$(selected '^(pwa/|\.nvmrc$|scripts/ci/|specs/openapi(/.*|\.yaml)$|\.github/(workflows|actions)/)')" >> "$GITHUB_OUTPUT"
+          echo "contract=$(selected '^(api/|pwa/|specs/openapi(/.*|\.yaml)$|scripts/requirements\.txt$|scripts/agent/(api_tools|drift)\.py$|\.github/(workflows|actions)/)')" >> "$GITHUB_OUTPUT"
+          echo "docker=$(selected '^(api/database/|api/src/RecipeApi/(Data|Models)/|api/Dockerfile$|pwa/Dockerfile$|docker/|release-template/synology/compose\.yaml$|Taskfile\.yml$|tasks/|scripts/requirements\.txt$|scripts/agent/docker_smoke\.py$|\.github/(workflows|actions)/)')" >> "$GITHUB_OUTPUT"
 
   pipeline-tests:
     name: Pipeline — regression checks
@@ -100,14 +100,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.x'
+      - uses: ./.github/actions/setup-python-tooling
       - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
-      - name: Install tooling test dependency
-        run: python3 -m pip install -r scripts/requirements.txt
       - name: Install Task for command regression tests
         run: npm install --global @go-task/cli@3.54.0
       - name: Test pipeline selection, smoke and release boundaries
@@ -125,21 +121,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - name: Set up .NET 11 Preview
-        uses: actions/setup-dotnet@v6
+      - uses: ./.github/actions/setup-api
         with:
-          dotnet-version: '11.0.100'
-          cache: true
-          cache-dependency-path: '**/*.csproj'
-      - name: Restore dependencies
-        run: dotnet restore src/RecipeApi.Tests/RecipeApi.Tests.csproj
-        working-directory: api
-      - name: Lint (C#)
-        run: dotnet format --verify-no-changes --verbosity diagnostic
-        working-directory: api
-      - name: Build
-        run: dotnet build src/RecipeApi.Tests/RecipeApi.Tests.csproj --no-restore --configuration Release
-        working-directory: api
+          lint: 'true'
 
   api-test:
     name: API — test
@@ -161,18 +145,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - name: Set up .NET 11 Preview
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '11.0.100'
-          cache: true
-          cache-dependency-path: '**/*.csproj'
-      - name: Restore dependencies
-        run: dotnet restore src/RecipeApi.Tests/RecipeApi.Tests.csproj
-        working-directory: api
-      - name: Build
-        run: dotnet build src/RecipeApi.Tests/RecipeApi.Tests.csproj --no-restore --configuration Release
-        working-directory: api
+      - uses: ./.github/actions/setup-api
       - name: Test
         run: >
           dotnet test src/RecipeApi.Tests/RecipeApi.Tests.csproj --no-build --configuration Release
@@ -198,17 +171,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - name: Set up pinned Node
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-          cache: npm
-          cache-dependency-path: pwa/package-lock.json
-      - name: Install pinned npm
-        run: npm install --global npm@11.21.1
-      - name: Install PWA dependencies
-        run: npm ci
-        working-directory: pwa
+      - uses: ./.github/actions/setup-pwa
       - name: Formatting check
         run: npm run format:check
         working-directory: pwa
@@ -231,12 +194,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.x'
-      - name: Install Python dependencies
-        run: python3 -m pip install -r scripts/requirements.txt
+      - uses: ./.github/actions/setup-python-tooling
       - name: Verify bundled OpenAPI spec
         run: python3 -B scripts/agent/bundle_openapi.py check
       - name: Verify API ↔ Spec ↔ Mock parity
@@ -255,17 +213,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - name: Set up pinned Node
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-          cache: npm
-          cache-dependency-path: pwa/package-lock.json
-      - name: Install pinned npm
-        run: npm install --global npm@11.21.1
-      - name: Install PWA dependencies
-        run: npm ci
-        working-directory: pwa
+      - uses: ./.github/actions/setup-pwa
       - name: Check capability suite inventory
         run: |
           npm install --global @go-task/cli@3.54.0
@@ -304,17 +252,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - name: Set up pinned Node
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-          cache: npm
-          cache-dependency-path: pwa/package-lock.json
-      - name: Install pinned npm
-        run: npm install --global npm@11.21.1
-      - name: Install PWA dependencies
-        run: npm ci
-        working-directory: pwa
+      - uses: ./.github/actions/setup-pwa
       - uses: actions/download-artifact@v8
         with:
           name: pwa-e2e-build
@@ -336,21 +274,7 @@ jobs:
           WFS_WELCOME_SECRET: Swipe-Match-Cook
       - name: Beta Welcome and Home regression
         if: matrix.suite == 'household'
-        working-directory: pwa
-        env:
-          WFS_WELCOME_CHANNEL: beta
-          WFS_WELCOME_DEV: 'true'
-          WFS_WELCOME_DEMO: 'false'
-          WFS_WELCOME_SECRET: Synthetic-Beta-Family
-          HEARTH_SECRET: Synthetic-Beta-Family
-          NEXT_PUBLIC_ENVIRONMENT: test
-        run: |
-          beta_channel_source=src/lib/server/release-channel.json
-          beta_channel_backup="$RUNNER_TEMP/beta-release-channel.json"
-          cp "$beta_channel_source" "$beta_channel_backup"
-          trap 'cp "$beta_channel_backup" "$beta_channel_source"' EXIT
-          printf '{ "channel": "beta" }\n' > "$beta_channel_source"
-          npm run test:e2e -- --config=e2e/welcome-demo.playwright.config.ts --grep 'Beta context' --output=test-results/beta-context
+        uses: ./.github/actions/pwa-beta-welcome-check
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -371,17 +295,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - name: Set up pinned Node
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-          cache: npm
-          cache-dependency-path: pwa/package-lock.json
-      - name: Install pinned npm
-        run: npm install --global npm@11.21.1
-      - name: Install PWA dependencies
-        run: npm ci
-        working-directory: pwa
+      - uses: ./.github/actions/setup-pwa
       - uses: actions/download-artifact@v8
         with:
           pattern: playwright-*
@@ -426,8 +340,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
       - uses: docker/setup-buildx-action@v4
-      - name: Install smoke runner dependencies
-        run: python3 -m pip install -r scripts/requirements.txt
+      - uses: ./.github/actions/setup-python-tooling
       - name: Build and smoke the disposable database stack
         run: python3 -B scripts/agent/docker_smoke.py
       - name: Fallback teardown

@@ -189,7 +189,10 @@ class DockerSmokeTests(unittest.TestCase):
         self.assertEqual(env['COMPOSE_DISABLE_ENV_FILE'], '1')
 
     def test_local_and_ci_share_runner_without_dev_overrides(self):
-        task = yaml.safe_load((ROOT / 'Taskfile.yml').read_text())
+        if str(ROOT / 'scripts/agent') not in sys.path:
+            sys.path.insert(0, str(ROOT / 'scripts/agent'))
+        from taskfile_loader import load_taskfile_data
+        task = load_taskfile_data(ROOT)
         validation = yaml.safe_load((ROOT / '.github/workflows/validate.yml').read_text())
         smoke_overrides = yaml.safe_load((ROOT / 'docker/compose/ci-overrides.yml').read_text())
         self.assertEqual(task['tasks']['test:smoke']['cmds'], ['"{{.PYTHON}}" -B scripts/agent/docker_smoke.py {{.CLI_ARGS}}'])

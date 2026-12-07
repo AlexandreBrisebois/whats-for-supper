@@ -8,6 +8,14 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services;
 
+public enum RecipeReindexStatus
+{
+    NotFound,
+    NotReady,
+    AlreadyQueued,
+    Queued,
+}
+
 /// <summary>Bounded, keyset-paginated repair for derived search sidecars.</summary>
 public sealed class SearchReconciliationWorkflow(
     RecipeDbContext db,
@@ -62,6 +70,54 @@ public sealed class SearchReconciliationWorkflow(
         }
         logger.LogInformation("Reconciled {Count} recipes (force={Force}); queued {Queued} index jobs.", recipes.Count, force, queued);
         return new { scanned = recipes.Count, queued, force, cursor = recipes.LastOrDefault()?.Id };
+    }
+
+    public async Task<RecipeReindexStatus> ReindexRecipeAsync(Guid id, CancellationToken ct = default)
+    {
+        var recipe = await db.Recipes
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(r => r.Id == id && r.DeletedAt == null, ct);
+
+        if (recipe is null)
+            return RecipeReindexStatus.NotFound;
+
+        if (!recipe.IsReady)
+            return RecipeReindexStatus.NotReady;
+
+        var content = builder.Build(recipe);
+        var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
+        if (await HasActiveIndexAsync(db, recipe.Id, fingerprint, ct))
+            return RecipeReindexStatus.AlreadyQueued;
+
+        var sidecar = await db.RecipeSearchDocuments.FindAsync([recipe.Id], ct);
+        if (sidecar is null)
+        {
+            db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+            {
+                RecipeId = recipe.Id,
+                DocumentText = string.Empty,
+                SearchMetadata = "{}",
+                IndexStatus = "pending",
+                EmbeddingStatus = "pending",
+                EmbeddingModel = _geminiOptions.EmbeddingModelId,
+                SchemaVersion = content.SchemaVersion,
+            });
+        }
+        else
+        {
+            sidecar.IndexStatus = "pending";
+            sidecar.EmbeddingStatus = "pending";
+        }
+
+        await db.SaveChangesAsync(ct);
+        await orchestrator.TriggerAsync("index-recipe-search", new Dictionary<string, string>
+        {
+            ["recipeId"] = recipe.Id.ToString(),
+            ["fingerprint"] = fingerprint,
+        });
+
+        return RecipeReindexStatus.Queued;
     }
 
     internal static async Task<bool> HasActiveIndexAsync(RecipeDbContext db, Guid recipeId, string fingerprint, CancellationToken ct)

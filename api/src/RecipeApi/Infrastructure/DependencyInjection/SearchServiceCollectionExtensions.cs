@@ -28,6 +28,7 @@ public static class SearchServiceCollectionExtensions
             sp.GetService<RecipeSearchRolloutOptions>(),
             sp.GetService<DemoModeOptions>()));
         services.AddScoped<RecipeSearchService>();
+        services.AddScoped<RecipeSearchFilterService>();
         services.AddScoped<RecipeSearchFilterMaterializer>();
         services.AddScoped<RecipeSearchFilterBackfillService>();
         services.AddSingleton<RecipeSearchContinuationStore>();

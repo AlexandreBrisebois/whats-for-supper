@@ -128,7 +128,7 @@ for (const locale of ['en', 'fr'] as const) {
         for (const route of ['/recipes', '/home']) {
           await page.goto(route);
           const browse = route === '/recipes';
-          const control = page.getByTestId(browse ? 'browse-filter-goto' : 'discover-btn');
+          const control = page.getByTestId(browse ? 'recipes-sort-toggle' : 'discover-btn');
           await expect(control).toBeVisible();
           await page.evaluate(() => document.fonts.ready);
           await page.addStyleTag({ content: 'nextjs-portal { display:none !important; }' });
@@ -181,7 +181,7 @@ for (const locale of ['en', 'fr'] as const) {
                 node.style.paddingBottom = '24px';
               });
               expect(
-                (await page.getByTestId('browse-filter-goto').boundingBox())!.y
+                (await page.getByTestId('recipes-sort-toggle').boundingBox())!.y
               ).toBeGreaterThanOrEqual(20);
               await page.getByTestId('stack-action-bar').scrollIntoViewIfNeeded();
               await expect(page.getByTestId('stack-action-bar')).toBeInViewport();

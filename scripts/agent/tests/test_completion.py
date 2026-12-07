@@ -484,8 +484,8 @@ class CompletionTests(IsolatedGitTestCase):
             self.assertNotIn('selector', test_audit.analyze_e2e(str(spec), tmp))
 
     def test_taskfile_final_validation_has_no_format_or_process_kill(self):
-        import yaml
-        tasks = yaml.safe_load((SCRIPTS.parents[1] / 'Taskfile.yml').read_text())['tasks']
+        from taskfile_loader import load_taskfile_tasks
+        tasks = load_taskfile_tasks(SCRIPTS.parents[1])
         self.assertEqual(tasks['verify']['cmds'], ['"{{.PYTHON}}" -B scripts/agent/finish.py {{.CLI_ARGS}}'])
         self.assertEqual(tasks['prepare']['cmds'], ['"{{.PYTHON}}" -B scripts/agent/finish.py --prepare {{.CLI_ARGS}}'])
         for removed in ['agent:prepare', 'agent:finish', 'agent:begin', 'agent:abort', 'agent:session:status']:
