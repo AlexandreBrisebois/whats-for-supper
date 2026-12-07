@@ -32,6 +32,9 @@ vi.mock('@/components/profile/LanguageSelection', () => ({
 vi.mock('@/components/profile/ContrastSelection', () => ({
   ContrastSelection: () => <div data-testid="contrast-selection-stub" />,
 }));
+vi.mock('@/components/profile/PassThePhoneSettingsSection', () => ({
+  PassThePhoneSettingsSection: () => <div data-testid="pass-the-phone-stub" />,
+}));
 describe('ProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -52,6 +55,7 @@ describe('ProfilePage', () => {
       expect(languageEl).toBeInTheDocument();
       expect(contrastEl).toBeInTheDocument();
       expect(languageEl.nextElementSibling).toBe(contrastEl);
+      expect(screen.getByTestId('pass-the-phone-stub')).toBeInTheDocument();
       expect(screen.getByTestId('settings-btn')).toBeInTheDocument();
       expect(state.push).not.toHaveBeenCalled();
       if (variant === 'loading') expect(state.loadFamily).toHaveBeenCalledOnce();
@@ -100,6 +104,7 @@ describe('ProfilePage', () => {
     expect(screen.getByTestId('settings-btn')).toBeInTheDocument();
     expect(screen.getByTestId('language-selection-stub')).toBeInTheDocument();
     expect(screen.getByTestId('contrast-selection-stub')).toBeInTheDocument();
+    expect(screen.getByTestId('pass-the-phone-stub')).toBeInTheDocument();
     expect(screen.getByTestId('profile-dropdown-stub')).toBeInTheDocument();
   });
 });

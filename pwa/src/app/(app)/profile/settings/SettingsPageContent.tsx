@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { FamilyManagement } from '@/components/profile/FamilyManagement';
-import { PassThePhoneSettingsSection } from '@/components/profile/PassThePhoneSettingsSection';
 import { QuickVotesSettingsSection } from '@/components/profile/QuickVotesSettingsSection';
 import { FailedCapturesSection } from '@/components/profile/FailedCapturesSection';
 import { t } from '@/locales';
@@ -53,8 +52,6 @@ export function SettingsPageContent({ buildVersion }: SettingsPageContentProps) 
         <UsualPortionsSection />
 
         <QuickVotesSettingsSection />
-
-        <PassThePhoneSettingsSection />
 
         <SearchIndexSection />
 

@@ -1205,7 +1205,7 @@ test.describe('Pass the phone discovery handoff', () => {
   test('Pass the phone from exhausted queue and hand back', async ({ page }) => {
     const { voteHeaders, stackRequests } = await setupPassThePhoneScenario(page);
 
-    await page.goto('/profile/settings');
+    await page.goto('/profile');
     const optInSwitch = page.getByTestId('pass-the-phone-switch');
     await expect(optInSwitch).toHaveAttribute('aria-checked', 'false');
     await optInSwitch.click();
@@ -1399,8 +1399,8 @@ test.describe('Pass the phone discovery handoff', () => {
             preferredLanguage: locale,
           });
 
-          // 1. Settings flyout at 320px and 200% text scaling
-          await page.goto('/profile/settings');
+          // 1. Profile Pass the phone flyout at 320px and 200% text scaling
+          await page.goto('/profile');
           await page.getByTestId('pass-the-phone-switch').click();
           await page.getByTestId('pass-the-phone-how-it-works-toggle').click();
           await expect(page.getByTestId('pass-the-phone-how-it-works-body')).toBeVisible();
@@ -1698,8 +1698,10 @@ test.describe('Quick Votes discovery cadence', () => {
   }) => {
     await setupQuickVotesScenario(page);
 
-    await page.goto('/profile/settings');
+    await page.goto('/profile');
     await page.getByTestId('pass-the-phone-switch').click();
+
+    await page.goto('/profile/settings');
 
     const saveSwitchReq = page.waitForRequest(
       (req) => req.method() === 'POST' && req.url().endsWith('/api/settings/quick_votes')
@@ -1768,9 +1770,11 @@ test.describe('Quick Votes discovery cadence', () => {
             preferredLanguage: locale,
           });
 
+          await page.goto('/profile');
+          await page.getByTestId('pass-the-phone-switch').click();
+
           // 1. Settings Quick Votes card (expanded + How it works open) at 320px and 200% text scaling
           await page.goto('/profile/settings');
-          await page.getByTestId('pass-the-phone-switch').click();
 
           const saveSwitchReq = page.waitForRequest(
             (req) => req.method() === 'POST' && req.url().endsWith('/api/settings/quick_votes')

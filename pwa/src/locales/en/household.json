@@ -79,7 +79,7 @@
       "howItWorksLead": "Let the kids help pick supper from your phone.",
       "howItWorksBody": "After you finish voting, pass your phone along — the rest of the app stays tucked away until they hand it back. For an OS-level lock, use iOS Guided Access or Android App Pinning.",
       "deviceScopeNote": "Only turns on for this device.",
-      "singleMemberHint": "Add another family member above to use this."
+      "singleMemberHint": "Add another family member in Settings to use this."
     },
     "quickVotes": {
       "title": "Quick Votes",
