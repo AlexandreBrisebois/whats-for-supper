@@ -17,10 +17,10 @@ namespace RecipeApi.Controllers;
 [ApiController]
 [Route("api/stream")]
 [SkipWrapping]
-public class StreamController(SseConnectionManager manager, ScheduleService scheduleService, RecipeDbContext db, DemoModeOptions demoMode, RecoveryBoundary? recovery = null) : ControllerBase
+public class StreamController(SseConnectionManager manager, ScheduleReadService scheduleRead, RecipeDbContext db, DemoModeOptions demoMode, RecoveryBoundary? recovery = null) : ControllerBase
 {
     private readonly SseConnectionManager _manager = manager;
-    private readonly ScheduleService _scheduleService = scheduleService;
+    private readonly ScheduleReadService _scheduleRead = scheduleRead;
 
     [HttpGet]
     public async Task Stream(CancellationToken cancellationToken)
@@ -48,7 +48,7 @@ public class StreamController(SseConnectionManager manager, ScheduleService sche
             Guid? demoGeneration;
             await using (var lease = recovery is null ? null : await recovery.EnterAsync(RecoveryAccess.Read, cancellationToken))
             {
-                schedule = await _scheduleService.GetScheduleAsync(0);
+                schedule = await _scheduleRead.GetScheduleAsync(0);
                 demoGeneration = demoMode.Enabled ? await DemoGenerationProtocol.CurrentAsync(db, cancellationToken) : null;
             }
             var connectedPayload = JsonSerializer.Serialize(

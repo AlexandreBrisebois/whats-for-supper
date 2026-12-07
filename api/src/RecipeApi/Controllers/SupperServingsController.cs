@@ -6,7 +6,7 @@ namespace RecipeApi.Controllers;
 
 [ApiController]
 [Route("api/schedule/servings")]
-public class SupperServingsController(SupperServingsService servings, ScheduleService schedule, IScheduleEventPublisher publisher, ILogger<SupperServingsController> logger) : ControllerBase
+public class SupperServingsController(SupperServingsService servings, ScheduleReadService scheduleRead, IScheduleEventPublisher publisher, ILogger<SupperServingsController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Read([FromQuery] int weekOffset = 0, [FromQuery] string? referenceWeekStartDate = null)
@@ -30,7 +30,7 @@ public class SupperServingsController(SupperServingsService servings, ScheduleSe
             try
             {
                 var offset = (week.DayNumber - body.ReferenceWeekStartDate.DayNumber) / 7;
-                await publisher.PublishWeekUpdatedAsync(await schedule.GetScheduleAsync(offset, body.ReferenceWeekStartDate));
+                await publisher.PublishWeekUpdatedAsync(await scheduleRead.GetScheduleAsync(offset, body.ReferenceWeekStartDate));
             }
             catch (Exception ex) { logger.LogWarning(ex, "Saved portions; could not publish week {Week}", week); }
         }

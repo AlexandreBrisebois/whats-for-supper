@@ -188,7 +188,9 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         builder.Services.AddScoped<GroceryExtraService>();
         builder.Services.AddScoped<GroceryExtraRolloverService>();
         builder.Services.AddScoped<IngredientCategoryService>();
+        builder.Services.AddScoped<ScheduleReadService>();
         builder.Services.AddScoped<ScheduleService>();
+        builder.Services.AddScoped<GroceryMutationService>();
         builder.Services.AddSingleton<HostingWriteCoordinator>();
         builder.Services.AddScoped<HostingService>();
         builder.Services.AddSingleton<VotingSession>();

@@ -30,17 +30,17 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
             await SeedPlan(factory);
             using var a = factory.Services.CreateScope();
             using var b = factory.Services.CreateScope();
-            var first = a.ServiceProvider.GetRequiredService<ScheduleService>().ToggleGroceryItemAsync(0, "Tomato", true);
+            var first = a.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "Tomato", true);
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
             using var cts = new CancellationTokenSource();
-            var waiting = b.ServiceProvider.GetRequiredService<ScheduleService>().ToggleGroceryItemAsync(0, "Canceled", true, ct: cts.Token);
+            var waiting = b.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "Canceled", true, ct: cts.Token);
             cts.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
             Assert.Equal(1, count);
             Assert.DoesNotContain("Canceled", (await ReadChecks(factory)).Keys);
             release.TrySetResult();
             await first;
-            await b.ServiceProvider.GetRequiredService<ScheduleService>().ToggleGroceryItemAsync(0, "Lettuce", true).WaitAsync(TimeSpan.FromSeconds(15));
+            await b.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "Lettuce", true).WaitAsync(TimeSpan.FromSeconds(15));
             Assert.True((await ReadChecks(factory))["Tomato"]);
             Assert.True((await ReadChecks(factory))["Lettuce"]);
             Assert.Equal(2, count);
@@ -65,7 +65,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
             await SeedPlan(factory);
             failure.Enabled = true;
             using var scope = factory.Services.CreateScope();
-            var service = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+            var service = scope.ServiceProvider.GetRequiredService<GroceryMutationService>();
             var request = service.ToggleGroceryItemAsync(0, "NotSaved", true, ct: cts.Token);
             if (cancel) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
             else await Assert.ThrowsAsync<IOException>(() => request);
@@ -96,16 +96,16 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 await SeedPlan(firstHost);
                 using var scope = firstHost.Services.CreateScope();
                 interruptedSave.Enabled = true;
-                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scope.ServiceProvider.GetRequiredService<ScheduleService>().ToggleGroceryItemAsync(0, "NotSaved", true, ct: shutdown.Token));
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scope.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "NotSaved", true, ct: shutdown.Token));
                 interruptedSave.Enabled = false;
-                await Assert.ThrowsAsync<IOException>(() => scope.ServiceProvider.GetRequiredService<ScheduleService>().ToggleGroceryItemAsync(0, "Committed", true));
+                await Assert.ThrowsAsync<IOException>(() => scope.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "Committed", true));
                 Assert.True((await ReadChecks(firstHost))["Committed"]);
             }
             // Recreate the host/gate against the same relational database, without replay.
             await using var restarted = await Factory(settings.ConnectionString);
             Assert.True((await ReadChecks(restarted))["Committed"]);
             using var fresh = restarted.Services.CreateScope();
-            await fresh.ServiceProvider.GetRequiredService<ScheduleService>().ToggleGroceryItemAsync(0, "AfterRestart", true).WaitAsync(TimeSpan.FromSeconds(15));
+            await fresh.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "AfterRestart", true).WaitAsync(TimeSpan.FromSeconds(15));
             var state = await ReadChecks(restarted);
             Assert.True(state["Committed"]);
             Assert.True(state["AfterRestart"]);

@@ -124,7 +124,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                     var onion = Assert.Single(JsonSerializer.Deserialize<List<GroceryLineItemDto>>(plan.GroceryItems, Json)!,
                         row => row.FoodId == BoundedVocabularyInput.Onion);
                     var epoch = (await services.GetRequiredService<FoodVocabularyStore>().CapturePresentationAsync([])).Epoch;
-                    await services.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0,
+                    await services.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0,
                         new(Guid.Parse(onion.RowId), plan.WeekStartDate, onion.RowVersion, true, Guid.NewGuid(), epoch), reference: plan.WeekStartDate);
                     checkedPlan = await db.WeeklyPlans.AsNoTracking().SingleAsync(x => x.WeekStartDate == plan.WeekStartDate);
                     recipe = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);

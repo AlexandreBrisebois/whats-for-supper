@@ -102,7 +102,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 var scheduleSvc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
                 var week = await scheduleSvc.GetScheduleAsync(0, new DateOnly(2026, 10, 5));
                 var firstItem = Assert.Single(week.GroceryItems!.Take(1));
-                await scheduleSvc.MutateGroceryItemAsync(0, new GroceryItemMutationDto(
+                await scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0, new GroceryItemMutationDto(
                     Guid.Parse(firstItem.RowId!), new DateOnly(2026, 10, 5), firstItem.RowVersion, true, Guid.NewGuid(), week.PresentationEpoch),
                     reference: new DateOnly(2026, 10, 5));
             }

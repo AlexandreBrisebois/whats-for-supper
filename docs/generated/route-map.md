@@ -69,35 +69,35 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 4. Backend Controllers (`api/src/RecipeApi/Controllers/*.cs`)
 
-| Controller                 | Route Prefix               | Endpoints                      | Injected Services                                                               |
-| -------------------------- | -------------------------- | ------------------------------ | ------------------------------------------------------------------------------- |
-| `BootstrapController`      | `/api/bootstrap`           | 1 (GET)                        | `BootstrapService`, `DemoModeOptions`, `RecipeDbContext`                        |
-| `CapturesController`       | `/api/captures`            | 5 (DELETE/GET/POST)            | `CaptureFailureService`                                                         |
-| `DiscoveryController`      | `/api/discovery`           | 3 (GET/POST)                   | `DiscoveryService`, `VotingSession`                                             |
-| `FamilyController`         | `/api/family`              | 6 (DELETE/GET/POST/PUT)        | `FamilyService`, `DemoModeOptions`                                              |
-| `FeatureFlagsController`   | `/api/feature-flags`       | 2 (GET/PATCH)                  | `FeatureFlagService`                                                            |
-| `FoodsController`          | `/api/foods`               | 1 (PATCH)                      | `HouseholdFoodOverrideStore`                                                    |
-| `GoToController`           | `/api/goto`                | 3 (GET/PUT)                    | `GoToService`                                                                   |
-| `GroceryExtrasController`  | `/api/grocery-extras`      | 4 (DELETE/GET/PATCH/POST)      | `GroceryExtraService`                                                           |
-| `HealthController`         | `/api/health`              | 1 (GET)                        | `IClock`, `RecipeDbContext`, `DemoModeOptions`, `CronScheduleCalculator`        |
-| `HostingController`        | `/api/hosting`             | 22 (DELETE/GET/PATCH/POST/PUT) | `HostingService`                                                                |
-| `IngredientsController`    | `/api/ingredients`         | 1 (PATCH)                      | `IngredientCategoryService`                                                     |
-| `ManagementController`     | `/api/management`          | 9 (GET/POST)                   | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`         |
-| `PdfCaptureController`     | `/api/recipes`             | 1 (POST)                       | `RecipeDbContext`, `PdfCaptureService`                                          |
-| `RecipeController`         | `/api/recipes`             | 28 (DELETE/GET/PATCH/POST)     | `RecipeService`, `RecipeSearchService`, `ImageService`, `RecipeImportService`   |
-| `RecipeImportController`   | `/api/recipe-imports`      | 1 (GET)                        | `RecipeImportService`                                                           |
-| `RecoveryController`       | `/api/management/recovery` | 5 (GET/POST)                   | `RecoverySnapshotService`                                                       |
-| `ScheduleController`       | `/api/schedule`            | 14 (DELETE/GET/PATCH/POST/PUT) | `ScheduleService`                                                               |
-| `SettingsController`       | `/api/settings`            | 2 (GET/POST)                   | `SettingsService`                                                               |
-| `StreamController`         | `/api/stream`              | 1 (GET)                        | `SseConnectionManager`, `ScheduleService`, `RecipeDbContext`, `DemoModeOptions` |
-| `SupperServingsController` | `/api/schedule/servings`   | 3 (GET/POST/PUT)               | `SupperServingsService`, `ScheduleService`, `IScheduleEventPublisher`           |
-| `WorkflowController`       | `/api/workflows`           | 5 (GET/POST)                   | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`         |
+| Controller                 | Route Prefix               | Endpoints                      | Injected Services                                                                   |
+| -------------------------- | -------------------------- | ------------------------------ | ----------------------------------------------------------------------------------- |
+| `BootstrapController`      | `/api/bootstrap`           | 1 (GET)                        | `BootstrapService`, `DemoModeOptions`, `RecipeDbContext`                            |
+| `CapturesController`       | `/api/captures`            | 5 (DELETE/GET/POST)            | `CaptureFailureService`                                                             |
+| `DiscoveryController`      | `/api/discovery`           | 3 (GET/POST)                   | `DiscoveryService`, `VotingSession`                                                 |
+| `FamilyController`         | `/api/family`              | 6 (DELETE/GET/POST/PUT)        | `FamilyService`, `DemoModeOptions`                                                  |
+| `FeatureFlagsController`   | `/api/feature-flags`       | 2 (GET/PATCH)                  | `FeatureFlagService`                                                                |
+| `FoodsController`          | `/api/foods`               | 1 (PATCH)                      | `HouseholdFoodOverrideStore`                                                        |
+| `GoToController`           | `/api/goto`                | 3 (GET/PUT)                    | `GoToService`                                                                       |
+| `GroceryExtrasController`  | `/api/grocery-extras`      | 4 (DELETE/GET/PATCH/POST)      | `GroceryExtraService`                                                               |
+| `HealthController`         | `/api/health`              | 1 (GET)                        | `IClock`, `RecipeDbContext`, `DemoModeOptions`, `CronScheduleCalculator`            |
+| `HostingController`        | `/api/hosting`             | 22 (DELETE/GET/PATCH/POST/PUT) | `HostingService`                                                                    |
+| `IngredientsController`    | `/api/ingredients`         | 1 (PATCH)                      | `IngredientCategoryService`                                                         |
+| `ManagementController`     | `/api/management`          | 9 (GET/POST)                   | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`             |
+| `PdfCaptureController`     | `/api/recipes`             | 1 (POST)                       | `RecipeDbContext`, `PdfCaptureService`                                              |
+| `RecipeController`         | `/api/recipes`             | 28 (DELETE/GET/PATCH/POST)     | `RecipeService`, `RecipeSearchService`, `ImageService`, `RecipeImportService`       |
+| `RecipeImportController`   | `/api/recipe-imports`      | 1 (GET)                        | `RecipeImportService`                                                               |
+| `RecoveryController`       | `/api/management/recovery` | 5 (GET/POST)                   | `RecoverySnapshotService`                                                           |
+| `ScheduleController`       | `/api/schedule`            | 14 (DELETE/GET/PATCH/POST/PUT) | `ScheduleService`, `GroceryMutationService`, `ScheduleReadService`                  |
+| `SettingsController`       | `/api/settings`            | 2 (GET/POST)                   | `SettingsService`                                                                   |
+| `StreamController`         | `/api/stream`              | 1 (GET)                        | `SseConnectionManager`, `ScheduleReadService`, `RecipeDbContext`, `DemoModeOptions` |
+| `SupperServingsController` | `/api/schedule/servings`   | 3 (GET/POST/PUT)               | `SupperServingsService`, `ScheduleReadService`, `IScheduleEventPublisher`           |
+| `WorkflowController`       | `/api/workflows`           | 5 (GET/POST)                   | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`             |
 
 ## 5. Backend Domain Service Groups
 
 | Directory                               | Units | Representative Types                                                                                                                                                                              |
 | --------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/src/RecipeApi/Services`            | 126   | `AisleMapper`, `BootstrapService`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection` (+121 more)                                                                     |
+| `api/src/RecipeApi/Services`            | 128   | `AisleMapper`, `BootstrapService`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection` (+123 more)                                                                     |
 | `api/src/RecipeApi/Services/Agents`     | 3     | `RecipeAgent`, `RecipeHeroAgent`, `WebAcquisitionAgent`                                                                                                                                           |
 | `api/src/RecipeApi/Services/Ai`         | 2     | `AiExceptionHandler`, `GeminiOptions`                                                                                                                                                             |
 | `api/src/RecipeApi/Services/Hosting`    | 5     | `HostingGuestAccessService`, `HostingOccasionService`, `HostingParticipantService`, `HostingSharedContext`, `HostingVotingService`                                                                |

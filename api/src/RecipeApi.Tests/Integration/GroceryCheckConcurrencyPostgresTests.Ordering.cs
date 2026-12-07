@@ -31,8 +31,8 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
             {
                 using var a = factory.Services.CreateScope();
                 using var b = factory.Services.CreateScope();
-                var first = a.ServiceProvider.GetRequiredService<ScheduleService>();
-                var second = b.ServiceProvider.GetRequiredService<ScheduleService>();
+                var first = a.ServiceProvider.GetRequiredService<GroceryMutationService>();
+                var second = b.ServiceProvider.GetRequiredService<GroceryMutationService>();
                 await first.UpdateGroceryStateAsync(0, new() { ["unrelated"] = true });
                 attempts.Clear();
                 entered = new(TaskCreationOptions.RunContinuationsAsynchronously);

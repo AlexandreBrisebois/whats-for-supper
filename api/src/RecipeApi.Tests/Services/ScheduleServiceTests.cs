@@ -29,7 +29,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
         var logger = _scope.ServiceProvider.GetRequiredService<ILogger<ScheduleService>>();
         _publisherMock = new Mock<IScheduleEventPublisher>();
         var groceryRecomputeService = _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>();
-        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db,_scope.ServiceProvider.GetRequiredService<IClock>(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())));
+        _service = new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), new SupperProjectionInvalidation(_db,_scope.ServiceProvider.GetRequiredService<IClock>(),new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), new ScheduleReadService(_db, _scope.ServiceProvider.GetRequiredService<IClock>(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), null, null, null));
     }
 
     public async Task DisposeAsync()
@@ -482,7 +482,8 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
             checkCoordinator);
         var service = new ScheduleService(_db, _scope.ServiceProvider.GetRequiredService<ILogger<ScheduleService>>(),
             _publisherMock.Object, grocery, clock, calendar, TestHistoricalInterest.Create(_db, clock, calendar),
-            _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db,clock,calendar));
+            new SupperProjectionInvalidation(_db,clock,calendar),
+            new ScheduleReadService(_db, clock, calendar, null, null, null));
 
         var result = await service.MoveScheduleEventAsync(new MoveScheduleDto(0, moved.Id, Intent: "defer", TargetWeekOffset: 1, FromIndex: 0));
 
@@ -815,7 +816,7 @@ public class ScheduleServiceTests : IAsyncLifetime, IDisposable
     {
         var logger = _scope.ServiceProvider.GetRequiredService<ILogger<ScheduleService>>();
         var groceryRecomputeService = _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>();
-        return new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(), new SupperProjectionInvalidation(_db,clock,new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())));
+        return new ScheduleService(_db, logger, _publisherMock.Object, groceryRecomputeService, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), new SupperProjectionInvalidation(_db,clock,new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())), new ScheduleReadService(_db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), null, null, null));
     }
 
     private sealed class FixedClock(DateTimeOffset now) : IClock

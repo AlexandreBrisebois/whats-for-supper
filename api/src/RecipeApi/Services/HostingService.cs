@@ -19,7 +19,7 @@ public sealed class HostingService
         DeploymentCalendar calendar,
         IConfiguration configuration,
         IScheduleEventPublisher publisher,
-        ScheduleService scheduleService,
+        ScheduleReadService scheduleRead,
         SupperProjectionInvalidation projectionInvalidation,
         ILogger<HostingService> logger,
         GroceryRecomputeService? groceryRecomputeService = null)
@@ -31,7 +31,7 @@ public sealed class HostingService
             calendar,
             configuration,
             publisher,
-            scheduleService,
+            scheduleRead,
             projectionInvalidation,
             logger,
             groceryRecomputeService);

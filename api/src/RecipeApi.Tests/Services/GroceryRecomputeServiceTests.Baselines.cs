@@ -15,7 +15,7 @@ public partial class GroceryRecomputeServiceTests
         {
             _db.ChangeTracker.Clear();
             var row = (await GetGroceryItemsAsync(TestMonday)).Single(row => row.NormalizedKey == name);
-            await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0,
+            await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0,
                 new(Guid.Parse(row.RowId), TestMonday, row.RowVersion, value, Guid.NewGuid()), reference: TestMonday);
         }
         _db.ChangeTracker.Clear();
@@ -78,7 +78,7 @@ public partial class GroceryRecomputeServiceTests
         {
             var plan = await GetWeeklyPlanAsync(TestMonday);
             var checks = JsonSerializer.Deserialize<Dictionary<string, bool>>(plan.GroceryState)!;
-            await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryBulkAsync(0,
+            await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryBulkAsync(0,
                 new(TestMonday, plan.GroceryListVersion, checks, Guid.NewGuid()), reference: TestMonday);
         }
         await SetRangeAsync(id, action == "decrease" ? "3" : "4–5");

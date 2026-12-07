@@ -27,7 +27,7 @@ public class NonCookingScheduleTests : IDisposable
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         var coordinator = RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(_db);
         var grocery = new GroceryRecomputeService(_db, new AisleMapper(), NullLogger<GroceryRecomputeService>.Instance, clock, calendar, coordinator, publisher.Object);
-        _service = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, publisher.Object, grocery, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), coordinator, new SupperProjectionInvalidation(_db, clock, calendar));
+        _service = new ScheduleService(_db, NullLogger<ScheduleService>.Instance, publisher.Object, grocery, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), new SupperProjectionInvalidation(_db, clock, calendar), new ScheduleReadService(_db, clock, calendar, null, null, null));
     }
 
     private static ValidationDto Plan(string kind, string? label = null, int status = 3) =>

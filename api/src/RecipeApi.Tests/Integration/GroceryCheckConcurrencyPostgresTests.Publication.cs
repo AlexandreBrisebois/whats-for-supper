@@ -39,19 +39,19 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 });
             await using var factory = await Factory(settings.ConnectionString, services => services.AddSingleton(publisher.Object));
             await SeedRowPlan(factory, tomato: true);
-            Task Item(ScheduleService service, string id) => service.MutateGroceryItemAsync(0,
+            Task Item(GroceryMutationService service, string id) => service.MutateGroceryItemAsync(0,
                 new(Guid.Parse(id), Monday, "1", true, Guid.NewGuid()));
             using var a = factory.Services.CreateScope();
             using var b = factory.Services.CreateScope();
             Task earlier = recomputeFirst
                 ? a.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(Monday, CancellationToken.None)
-                : Item(a.ServiceProvider.GetRequiredService<ScheduleService>(), TomatoRow);
+                : Item(a.ServiceProvider.GetRequiredService<GroceryMutationService>(), TomatoRow);
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
             // This third context proves commit preceded the blocked publication attempt.
             var committed = await ReadChecks(factory);
             Assert.Equal(attempts[0].OrderBy(p => p.Key), committed.OrderBy(p => p.Key));
             Task later = recomputeFirst
-                ? Item(b.ServiceProvider.GetRequiredService<ScheduleService>(), LettuceRow)
+                ? Item(b.ServiceProvider.GetRequiredService<GroceryMutationService>(), LettuceRow)
                 : b.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(Monday, CancellationToken.None);
             Assert.False(later.IsCompleted);
             Assert.Single(attempts);

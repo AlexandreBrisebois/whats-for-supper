@@ -109,7 +109,7 @@ public partial class GroceryRecomputeServiceTests
         await SeedQualifiedFood(TestMonday.AddDays(1), "oignon", "50");
         await _service.RecomputeForWeekAsync(TestMonday, default);
         var row = Assert.Single(await GetGroceryItemsAsync(TestMonday));
-        await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0,
+        await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0,
             new(Guid.Parse(row.RowId), TestMonday, row.RowVersion, true, Guid.NewGuid(), await BilingualMutationEpoch()), reference: TestMonday);
         var before = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
         var response = await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday);
@@ -160,7 +160,7 @@ public partial class GroceryRecomputeServiceTests
         await SeedQualifiedFood(TestMonday.AddDays(1), "oignon");
         await _service.RecomputeForWeekAsync(TestMonday, default);
         var original = Assert.Single(await GetGroceryItemsAsync(TestMonday));
-        await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0,
+        await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0,
             new(Guid.Parse(original.RowId), TestMonday, original.RowVersion, true, Guid.NewGuid(), await BilingualMutationEpoch()), reference: TestMonday);
         var checkedBefore = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
         using var client = _factory.CreateClient();
@@ -214,7 +214,7 @@ public partial class GroceryRecomputeServiceTests
         var large = Assert.Single(rows, row => row.RecipeIds.Contains(largeId));
         Assert.Equal(CannedTomatoFood, small.FoodId);
         Assert.Equal(CannedTomatoFood, large.FoodId);
-        foreach (var row in rows) await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0,
+        foreach (var row in rows) await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0,
             new(Guid.Parse(row.RowId), TestMonday, row.RowVersion, true, Guid.NewGuid(), await BilingualMutationEpoch()), reference: TestMonday);
         var before = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
         using var baselineDoc = JsonDocument.Parse(before.GroceryCheckedDemandBaselines);
@@ -252,7 +252,7 @@ public partial class GroceryRecomputeServiceTests
         await SeedQualifiedFood(TestMonday.AddDays(1), "oignon");
         await _service.RecomputeForWeekAsync(TestMonday, default);
         var before = Assert.Single(await GetGroceryItemsAsync(TestMonday));
-        await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0,
+        await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0,
             new(Guid.Parse(before.RowId), TestMonday, before.RowVersion, true, Guid.NewGuid(), await BilingualMutationEpoch()), reference: TestMonday);
         var recipe = await _db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
         var content = StructuredRecipeContentStore.Read(recipe)!;
@@ -320,7 +320,7 @@ public partial class GroceryRecomputeServiceTests
         var row = Assert.Single(await GetGroceryItemsAsync(TestMonday));
         var mutationId = Guid.NewGuid();
         var request = new GroceryItemMutationDto(Guid.Parse(row.RowId), TestMonday, row.RowVersion, true, mutationId, await BilingualMutationEpoch());
-        var checkedResponse = await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0, request, reference: TestMonday);
+        var checkedResponse = await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0, request, reference: TestMonday);
         var before = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
         var savedOutcome = await _db.GroceryMutationOutcomes.AsNoTracking().SingleAsync(x => x.Id == mutationId);
         Assert.DoesNotContain("displayLabels", savedOutcome.Outcome, StringComparison.Ordinal);
@@ -336,7 +336,7 @@ public partial class GroceryRecomputeServiceTests
         release["foods"]![0]!["labels"]!["fr"] = "Oignon bulbe frais";
         document["releases"]!.AsArray().Add(release);
         await store.PublishReviewedAsync(System.Text.Encoding.UTF8.GetBytes(document.ToJsonString()), active.Reference, Guid.NewGuid(), "test-review:labels-only");
-        var replay = await _scope.ServiceProvider.GetRequiredService<ScheduleService>().MutateGroceryItemAsync(0, request, reference: TestMonday);
+        var replay = await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0, request, reference: TestMonday);
         var shown = Assert.Single(replay.Rows);
         Assert.Equal("Fresh onion", shown.Presentation!.DisplayLabels.En);
         Assert.Equal("Oignon bulbe frais", shown.Presentation.DisplayLabels.Fr);
@@ -476,7 +476,7 @@ public partial class GroceryRecomputeServiceTests
         next["releases"]!.AsArray().Add(release);
         await store.PublishReviewedAsync(System.Text.Encoding.UTF8.GetBytes(next.ToJsonString()), active.Reference, Guid.NewGuid(), "test-review:next-head");
         var before = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
-        var error = await Assert.ThrowsAsync<GroceryMutationConflictException>(() => _scope.ServiceProvider.GetRequiredService<ScheduleService>()
+        var error = await Assert.ThrowsAsync<GroceryMutationConflictException>(() => _scope.ServiceProvider.GetRequiredService<GroceryMutationService>()
             .MutateGroceryItemAsync(0, request, reference: TestMonday));
         Assert.Equal("epoch_conflict", error.Code);
         var after = await _db.WeeklyPlans.AsNoTracking().SingleAsync();

@@ -44,7 +44,6 @@ LEGACY_OPTIONAL_SERVICE_CTORS: dict[str, int] = {
     "RecipeService": 4,
     "RecipeShareBundleService": 2,
     "RecoverySnapshotService": 1,
-    "ScheduleService": 5,
     "SearchIndexWorkflow": 4,
     "StructuredRecipeContentStore": 1,
     "WebAcquisitionAgent": 2,
