@@ -1,0 +1,418 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="3220" viewBox="0 0 1440 3220" role="img" aria-labelledby="suite-title suite-desc">
+  <title id="suite-title">Recipe Detail Sheet — Shipped Reading, Planning &amp; Editing Suite (Family Cookbook Era 3)</title>
+  <desc id="suite-desc">As-built Era 3 visual reference for RecipeDetailSheet.tsx and components/recipes/detail/*: Desktop dialog (max-w-5xl), Mobile 390px reading and dock variants, Household &amp; Cooldown states, Inline Edit &amp; Conflict Reconcile, Overlays, and High Contrast AAA verification.</desc>
+  <!-- Icon outlines reused from Lucide (lucide-react, ISC License). -->
+  <defs>
+    <filter id="sheetShadow" x="-10%" y="-8%" width="120%" height="122%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#28231F" flood-opacity="0.18"/>
+    </filter>
+    <filter id="softShadow" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#28231F" flood-opacity="0.07"/>
+    </filter>
+    <linearGradient id="heroPhoto" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D97B59"/>
+      <stop offset="55%" stop-color="#B85542"/>
+      <stop offset="100%" stop-color="#52251B"/>
+    </linearGradient>
+    <linearGradient id="heroPhotoDim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8A4834"/>
+      <stop offset="100%" stop-color="#28231F"/>
+    </linearGradient>
+  </defs>
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .heading { font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+  </style>
+<rect x="0.0" y="0.0" width="1440.0" height="3220.0" rx="0" fill="#FDFCF0"/>
+<text x="40.0" y="44.0" font-size="14" font-weight="700" fill="#A44A37" text-anchor="start">WFS / Shared Table · Family Cookbook Era 3 · Detailed Recipe View</text>
+<rect x="990.0" y="24.0" width="410.0" height="28.0" rx="14.0" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1195.0" y="42.3" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Source: RecipeDetailSheet.tsx &amp; detail/* · Standard AA &amp; AAA</text>
+<text x="40.0" y="88.0" font-size="32" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Recipe Detail Sheet — Reading, Planning &amp; Editing Architecture</text>
+<text x="40.0" y="116.0" font-size="15" font-weight="400" fill="#6E645B" text-anchor="start">As-built visual specification from shipped code: Desktop (&gt;= 768px) dialog, Mobile (390px) full-screen sheet, Planning Dock variants, Inline Editor, and High Contrast AAA.</text>
+<line x1="40" y1="136" x2="1400" y2="136" stroke="#E5DFD7" stroke-width="1"/>
+<text x="40.0" y="170.0" font-size="18" font-weight="700" fill="#28231F" text-anchor="start" class="heading">1. Desktop / Tablet Dialog (&gt;= 768px · max-w-5xl · Standard AA)</text>
+<rect x="40.0" y="190.0" width="980.0" height="1020.0" rx="28" fill="#28231F" fill-opacity="0.45"/>
+<rect x="68.0" y="214.0" width="924.0" height="972.0" rx="28" fill="#FDFCF0" stroke="#CFC6BC" stroke-width="1" filter="url(#sheetShadow)"/>
+<rect x="68.0" y="214.0" width="924.0" height="72.0" rx="28" fill="#FDFCF0"/>
+<line x1="68" y1="286" x2="992" y2="286" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="100.0" y="226.0" width="102.0" height="48.0" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<g transform="translate(116.00,241.00) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></g>
+<text x="142.0" y="255.0" font-size="14" font-weight="600" fill="#28231F" text-anchor="start">Cook</text>
+<text x="216.0" y="254.0" font-size="12" font-weight="500" fill="#6E645B" text-anchor="start">bg-hearth-fill when confirmed planned</text>
+<rect x="654.0" y="226.0" width="98.0" height="48.0" rx="24" fill="#FFF7CC" stroke="#FFE666" stroke-width="1" filter="url(#softShadow)"/>
+<g transform="translate(670.00,242.00) scale(0.6250)" fill="#856400" stroke="#856400" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></g>
+<text x="692.0" y="255.0" font-size="14" font-weight="700" fill="#856400" text-anchor="start">GOTO</text>
+<rect x="762.0" y="226.0" width="48.0" height="48.0" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<g transform="translate(778.00,242.00) scale(0.6667)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></g>
+<rect x="818.0" y="226.0" width="48.0" height="48.0" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(833.00,241.00) scale(0.7500)" fill="none" stroke="#6E645B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></g>
+<rect x="874.0" y="226.0" width="48.0" height="48.0" rx="24" fill="#F3EFEA"/>
+<g transform="translate(889.00,241.00) scale(0.7500)" fill="none" stroke="#9B9085" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
+<rect x="100.0" y="304.0" width="860.0" height="188.0" rx="24" fill="url(#heroPhoto)"/>
+<rect x="116.0" y="320.0" width="128.0" height="34.0" rx="17" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<g transform="translate(128.00,330.00) scale(0.5833)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
+<text x="148.0" y="341.5" font-size="13" font-weight="600" fill="#28231F" text-anchor="start">Ready in 35m</text>
+<rect x="896.0" y="320.0" width="48.0" height="48.0" rx="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1" filter="url(#softShadow)"/>
+<g transform="translate(911.00,335.00) scale(0.7500)" fill="none" stroke="#A44A37" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></g>
+<rect x="794.0" y="428.0" width="150.0" height="48.0" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" fill-opacity="0.90" filter="url(#softShadow)"/>
+<g transform="translate(810.00,443.00) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></g>
+<text x="836.0" y="457.0" font-size="13.5" font-weight="600" fill="#28231F" text-anchor="start">View Original</text>
+<text x="100.0" y="528.0" font-size="30" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Rigatoni Bolognese with garlic bread</text>
+<rect x="100.0" y="542.0" width="68.0" height="28.0" rx="14.0" fill="#FFFBE6" stroke="#FFE666" stroke-width="1"/>
+<text x="134.0" y="560.3" font-size="12" font-weight="600" fill="#856400" text-anchor="middle">Italian</text>
+<rect x="176.0" y="542.0" width="78.0" height="28.0" rx="14.0" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+<text x="215.0" y="560.3" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">SUPPER</text>
+<rect x="262.0" y="542.0" width="70.0" height="28.0" rx="14.0" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+<text x="297.0" y="560.3" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">LUNCH</text>
+<text x="100.0" y="592.0" font-size="14" font-weight="400" fill="#6E645B" text-anchor="start">Rich beef and tomato ragu simmered with carrots, onions, and herbs, served with crisp garlic bread.</text>
+<text x="100.0" y="636.0" font-size="20" font-weight="600" fill="#28231F" text-anchor="start" class="heading">Ingredients</text>
+<rect x="216.0" y="617.0" width="86.0" height="26.0" rx="13" fill="#F3EFEA"/>
+<text x="259.0" y="634.0" font-size="12" font-weight="500" fill="#28231F" text-anchor="middle">4 servings</text>
+<text x="100.0" y="674.0" font-size="14" font-weight="600" fill="#28231F" text-anchor="start">Preview portions</text>
+<rect x="226.0" y="652.0" width="48.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="250.0" y="681.0" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">2</text>
+<rect x="282.0" y="652.0" width="48.0" height="48.0" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="306.0" y="681.0" font-size="14" font-weight="600" fill="#A44A37" text-anchor="middle">4</text>
+<rect x="338.0" y="652.0" width="48.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="362.0" y="681.0" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">6</text>
+<text x="100.0" y="728.0" font-size="15" font-weight="400" fill="#28231F" text-anchor="start">450 g rigatoni pasta</text>
+<line x1="100" y1="742" x2="480" y2="742" stroke="#C7CFB0" stroke-width="1"/>
+<text x="100.0" y="766.0" font-size="15" font-weight="400" fill="#28231F" text-anchor="start">500 g lean ground beef</text>
+<line x1="100" y1="780" x2="480" y2="780" stroke="#C7CFB0" stroke-width="1"/>
+<text x="100.0" y="804.0" font-size="15" font-weight="400" fill="#28231F" text-anchor="start">1 medium onion, finely diced</text>
+<line x1="100" y1="818" x2="480" y2="818" stroke="#C7CFB0" stroke-width="1"/>
+<text x="100.0" y="842.0" font-size="15" font-weight="400" fill="#28231F" text-anchor="start">700 ml crushed San Marzano tomatoes</text>
+<line x1="100" y1="856" x2="480" y2="856" stroke="#C7CFB0" stroke-width="1"/>
+<text x="100.0" y="880.0" font-size="15" font-weight="400" fill="#28231F" text-anchor="start">1 baguette + 3 tbsp garlic butter</text>
+<text x="512.0" y="636.0" font-size="20" font-weight="600" fill="#28231F" text-anchor="start" class="heading">Instructions</text>
+<text x="512.0" y="666.0" font-size="16" font-weight="600" fill="#4E6E52" text-anchor="start">Prepare sauce &amp; pasta</text>
+<rect x="512.0" y="688.0" width="32.0" height="32.0" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="528.0" y="709.0" font-size="14" font-weight="600" fill="#4E6E52" text-anchor="middle">1</text>
+<text x="556.0" y="704.0" font-size="14.5" font-weight="400" fill="#28231F" text-anchor="start">Brown beef with diced onion and carrot over</text>
+<text x="556.0" y="724.0" font-size="14.5" font-weight="400" fill="#28231F" text-anchor="start">medium heat for 8 minutes.</text>
+<rect x="512.0" y="748.0" width="32.0" height="32.0" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="528.0" y="769.0" font-size="14" font-weight="600" fill="#4E6E52" text-anchor="middle">2</text>
+<text x="556.0" y="764.0" font-size="14.5" font-weight="400" fill="#28231F" text-anchor="start">Stir in crushed tomatoes and simmer gently for</text>
+<text x="556.0" y="784.0" font-size="14.5" font-weight="400" fill="#28231F" text-anchor="start">20 minutes until thickened.</text>
+<rect x="512.0" y="808.0" width="32.0" height="32.0" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="528.0" y="829.0" font-size="14" font-weight="600" fill="#4E6E52" text-anchor="middle">3</text>
+<text x="556.0" y="824.0" font-size="14.5" font-weight="400" fill="#28231F" text-anchor="start">Boil rigatoni until al dente, toss with sauce,</text>
+<text x="556.0" y="844.0" font-size="14.5" font-weight="400" fill="#28231F" text-anchor="start">and serve with garlic bread.</text>
+<text x="100.0" y="930.0" font-size="18" font-weight="600" fill="#28231F" text-anchor="start" class="heading">Rating</text>
+<text x="157.0" y="970.0" font-size="20" font-weight="400" fill="#28231F" text-anchor="middle">👎</text>
+<text x="157.0" y="994.0" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Dislike</text>
+<text x="281.0" y="970.0" font-size="20" font-weight="400" fill="#28231F" text-anchor="middle">👍</text>
+<text x="281.0" y="994.0" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Like</text>
+<rect x="348.0" y="942.0" width="114.0" height="66.0" rx="16" fill="#FFFFFF" filter="url(#softShadow)"/>
+<text x="405.0" y="970.0" font-size="20" font-weight="400" fill="#28231F" text-anchor="middle">❤️</text>
+<text x="405.0" y="994.0" font-size="12" font-weight="600" fill="#28231F" text-anchor="middle">Love</text>
+<text x="512.0" y="930.0" font-size="18" font-weight="600" fill="#28231F" text-anchor="start" class="heading">Notes</text>
+<g transform="translate(574.00,918.00) scale(0.5000)" fill="none" stroke="#4E6E52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
+<text x="590.0" y="929.0" font-size="13" font-weight="500" fill="#4E6E52" text-anchor="start">Saved</text>
+<rect x="512.0" y="942.0" width="448.0" height="66.0" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="528.0" y="968.0" font-size="13.5" font-weight="400" fill="#28231F" text-anchor="start">Kids loved the crispy garlic bread — double the butter next time.</text>
+<rect x="100.0" y="1024.0" width="380.0" height="66.0" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(116.00,1049.00) scale(0.6667)" fill="none" stroke="#9B9085" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+<text x="140.0" y="1062.0" font-size="12" font-weight="600" fill="#6E645B" text-anchor="start">Last cooked</text>
+<text x="218.0" y="1062.0" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Nov 28, 2026</text>
+<rect x="512.0" y="1024.0" width="448.0" height="66.0" rx="20" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="528.0" y="1052.0" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Ask the Family</text>
+<text x="528.0" y="1072.0" font-size="12" font-weight="600" fill="#6E645B" text-anchor="start">Shows in Discovery voting</text>
+<rect x="888.0" y="1041.0" width="56.0" height="32.0" rx="16" fill="#4E6E52"/>
+<circle cx="928" cy="1057" r="12" fill="#FFFFFF"/>
+<rect x="68.0" y="1110.0" width="924.0" height="76.0" rx="28" fill="#FDFCF0"/>
+<line x1="68" y1="1110" x2="992" y2="1110" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="100.0" y="1124.0" width="804.0" height="48.0" rx="12" fill="#B85542"/>
+<text x="502.0" y="1153.0" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Plan for Wednesday, Dec 9</text>
+<rect x="912.0" y="1124.0" width="48.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<g transform="translate(927.00,1139.00) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></g>
+<rect x="1040.0" y="190.0" width="360.0" height="1020.0" rx="24" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1064.0" y="226.0" font-size="17" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Shipped Component Architecture</text>
+<text x="1064.0" y="248.0" font-size="12" font-weight="600" fill="#A44A37" text-anchor="start">pwa/src/components/recipes/</text>
+<line x1="1064" y1="262" x2="1376" y2="262" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1064.0" y="286.0" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Shell · RecipeDetailSheet.tsx</text>
+<text x="1064.0" y="304.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Scrim: bg-charcoal/45 backdrop-blur-sm</text>
+<text x="1064.0" y="320.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Phone (&lt;768px): h-dvh w-full (full-screen)</text>
+<text x="1064.0" y="336.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Tablet/Desktop: max-w-5xl rounded-[1.75rem]</text>
+<text x="1064.0" y="352.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Reading body scrolls independently between</text>
+<text x="1064.0" y="368.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">  sticky Toolbar and sticky Footer Dock</text>
+<text x="1064.0" y="396.0" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Toolbar · RecipeDetailToolbar.tsx</text>
+<text x="1064.0" y="414.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Cook button: bg-hearth-fill when confirmed</text>
+<text x="1064.0" y="430.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">  planned; white bordered pill otherwise</text>
+<text x="1064.0" y="446.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• GOTO pill: bg-ochre-100 (active) / ochre-50</text>
+<text x="1064.0" y="462.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Share2: hidden if placeholder or not ready</text>
+<text x="1064.0" y="478.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• ActionGearMenu (•••): Edit, Original</text>
+<text x="1064.0" y="494.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">  quantities, Reset view, Reindex, Report</text>
+<text x="1064.0" y="510.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">  import issue, Move to bin</text>
+<text x="1064.0" y="538.0" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Hero &amp; Header · RecipeDetailHeroAndHeader</text>
+<text x="1064.0" y="556.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Ready in pill: solid bg-cream top-left</text>
+<text x="1064.0" y="572.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Import issue badge: 48×48 Flag/Check top-right</text>
+<text x="1064.0" y="588.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• View Original: bg-cream/90 blur bottom-right</text>
+<text x="1064.0" y="604.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Tags: cuisine (ochre-50), mealTypes (garden)</text>
+<text x="1064.0" y="632.0" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Portions &amp; Steps</text>
+<text x="1064.0" y="650.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• 2-col grid on md+: [1fr_1.2fr] gap-8</text>
+<text x="1064.0" y="666.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Preview portions (2 / 4 / 6): terracotta-50</text>
+<text x="1064.0" y="682.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">  when active; Set recipe portions if null</text>
+<text x="1064.0" y="698.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Ingredients: divide-y divide-garden-line</text>
+<text x="1064.0" y="714.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Instructions: numbered sage-50 circles</text>
+<text x="1064.0" y="742.0" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Household · Notes &amp; Participation</text>
+<text x="1064.0" y="760.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Order: Rating -&gt; Notes -&gt; Last cooked -&gt;</text>
+<text x="1064.0" y="776.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">  Ask the Family (DiscoveryToggleCard)</text>
+<text x="1064.0" y="792.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Rating: borderless, raised white selected</text>
+<text x="1064.0" y="808.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Notes: autosave textarea + inline Retry</text>
+<text x="1064.0" y="836.0" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Planning Dock · RecipePlanningActionsDock</text>
+<text x="1064.0" y="854.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Sticky bottom max-h-[45dvh] safe-bottom</text>
+<text x="1064.0" y="870.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">• Single primary CTA (bg-hearth-fill) +</text>
+<text x="1064.0" y="886.0" font-size="12" font-weight="400" fill="#524A43" text-anchor="start">  48×48 Change day button (ArrowRightLeft)</text>
+<text x="40.0" y="1252.0" font-size="18" font-weight="700" fill="#28231F" text-anchor="start" class="heading">2. Mobile 390px Layout, Planning Dock Variants &amp; Household States (Standard AA)</text>
+<rect x="40.0" y="1272.0" width="436.0" height="620.0" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="58.0" y="1288.0" width="238.0" height="26.0" rx="13.0" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="177.0" y="1305.3" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Mobile 390px · Full-Screen &amp; Fallback</text>
+<text x="458.0" y="1305.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">h-dvh · 1-col</text>
+<rect x="63.0" y="1328.0" width="390.0" height="540.0" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+<rect x="79.0" y="1340.0" width="92.0" height="48.0" rx="24" fill="#B85542"/>
+<g transform="translate(93.00,1355.00) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></g>
+<text x="119.0" y="1369.0" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="start">Cook</text>
+<rect x="213.0" y="1340.0" width="64.0" height="48.0" rx="24" fill="#FFFBE6" stroke="#FFE666" stroke-width="1"/>
+<text x="245.0" y="1369.0" font-size="13" font-weight="700" fill="#856400" text-anchor="middle">GOTO</text>
+<rect x="285.0" y="1340.0" width="48.0" height="48.0" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(301.00,1356.00) scale(0.6250)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></g>
+<rect x="341.0" y="1340.0" width="48.0" height="48.0" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(356.00,1355.00) scale(0.7500)" fill="none" stroke="#6E645B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></g>
+<rect x="397.0" y="1340.0" width="48.0" height="48.0" rx="24" fill="#F3EFEA"/>
+<g transform="translate(412.00,1355.00) scale(0.7500)" fill="none" stroke="#9B9085" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
+<line x1="63" y1="1400" x2="453" y2="1400" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="83.0" y="1414.0" width="350.0" height="112.0" rx="24" fill="#F3EFEA"/>
+<g transform="translate(238.00,1450.00) scale(1.6667)" fill="none" stroke="#9B9085" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></g>
+<rect x="95.0" y="1426.0" width="122.0" height="32.0" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(107.00,1435.00) scale(0.5833)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
+<text x="127.0" y="1446.0" font-size="12.5" font-weight="600" fill="#28231F" text-anchor="start">Ready in 25m</text>
+<text x="83.0" y="1556.0" font-size="24" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Quick Sheet-Pan Salmon</text>
+<rect x="83.0" y="1568.0" width="74.0" height="26.0" rx="13.0" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+<text x="120.0" y="1585.3" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">SUPPER</text>
+<text x="83.0" y="1624.0" font-size="19" font-weight="600" fill="#28231F" text-anchor="start" class="heading">Ingredients</text>
+<text x="83.0" y="1654.0" font-size="14" font-weight="500" fill="#4E6E52" text-anchor="start">Set recipe portions</text>
+<line x1="83" y1="1658" x2="211" y2="1658" stroke="#4E6E52" stroke-width="1"/>
+<text x="83.0" y="1690.0" font-size="15" font-weight="400" fill="#28231F" text-anchor="start">4 salmon fillets</text>
+<line x1="83" y1="1704" x2="433" y2="1704" stroke="#C7CFB0" stroke-width="1"/>
+<text x="83.0" y="1730.0" font-size="15" font-weight="400" fill="#28231F" text-anchor="start">2 tbsp miso glaze</text>
+<line x1="83" y1="1744" x2="433" y2="1744" stroke="#C7CFB0" stroke-width="1"/>
+<text x="83.0" y="1770.0" font-size="15" font-weight="400" fill="#28231F" text-anchor="start">1 lb baby potatoes, halved</text>
+<line x1="63" y1="1792" x2="453" y2="1792" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="83.0" y="1806.0" width="350.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<text x="258.0" y="1835.0" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Planned for Wednesday, Dec 9</text>
+<rect x="502.0" y="1272.0" width="436.0" height="620.0" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="520.0" y="1288.0" width="224.0" height="26.0" rx="13.0" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="632.0" y="1305.3" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">RecipePlanningActionsDock · 4 States</text>
+<rect x="522.0" y="1332.0" width="396.0" height="122.0" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<text x="538.0" y="1358.0" font-size="12.5" font-weight="700" fill="#6E645B" text-anchor="start">1 · Dated target (plannerDayLabel)</text>
+<line x1="522" y1="1372" x2="918" y2="1372" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="538.0" y="1388.0" width="302.0" height="48.0" rx="12" fill="#B85542"/>
+<text x="689.0" y="1417.0" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Plan for Wednesday, Dec 9</text>
+<rect x="848.0" y="1388.0" width="48.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(863.00,1403.00) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></g>
+<rect x="522.0" y="1470.0" width="396.0" height="122.0" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<text x="538.0" y="1496.0" font-size="12.5" font-weight="700" fill="#6E645B" text-anchor="start">2 · Confirmed planned (isConfirmedPlanned)</text>
+<line x1="522" y1="1510" x2="918" y2="1510" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="538.0" y="1526.0" width="358.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="717.0" y="1555.0" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Planned for Wednesday, Dec 9</text>
+<rect x="522.0" y="1608.0" width="396.0" height="122.0" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<text x="538.0" y="1634.0" font-size="12.5" font-weight="700" fill="#6E645B" text-anchor="start">3 · Hosting / Secondary action</text>
+<line x1="522" y1="1648" x2="918" y2="1648" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="538.0" y="1664.0" width="154.0" height="48.0" rx="12" fill="#B85542"/>
+<text x="615.0" y="1693.0" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">Plan for Sat, Dec 19</text>
+<rect x="700.0" y="1664.0" width="140.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="770.0" y="1693.0" font-size="13.5" font-weight="600" fill="#28231F" text-anchor="middle">Add to menu</text>
+<rect x="848.0" y="1664.0" width="48.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(863.00,1679.00) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></g>
+<rect x="522.0" y="1746.0" width="396.0" height="122.0" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<text x="538.0" y="1772.0" font-size="12.5" font-weight="700" fill="#6E645B" text-anchor="start">4 · Generic Browse entry (onBeginPlanning)</text>
+<line x1="522" y1="1786" x2="918" y2="1786" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="538.0" y="1802.0" width="302.0" height="48.0" rx="12" fill="#B85542"/>
+<text x="689.0" y="1831.0" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Plan</text>
+<rect x="848.0" y="1802.0" width="48.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(863.00,1817.00) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></g>
+<rect x="964.0" y="1272.0" width="436.0" height="620.0" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="982.0" y="1288.0" width="232.0" height="26.0" rx="13.0" fill="#FFFBE6" stroke="#FFE666" stroke-width="1"/>
+<text x="1098.0" y="1305.3" font-size="12" font-weight="700" fill="#856400" text-anchor="middle">Household · Cooldown &amp; Error States</text>
+<rect x="984.0" y="1332.0" width="396.0" height="102.0" rx="22" fill="#FFFBE6" stroke="#FFE666" stroke-width="1"/>
+<g transform="translate(1000.00,1352.00) scale(0.6667)" fill="none" stroke="#9B9085" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+<text x="1024.0" y="1365.0" font-size="12" font-weight="600" fill="#6E645B" text-anchor="start">Last cooked</text>
+<text x="1102.0" y="1365.0" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Dec 2, 2026</text>
+<rect x="1250.0" y="1346.0" width="114.0" height="28.0" rx="14" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
+<g transform="translate(1260.00,1353.00) scale(0.5833)" fill="none" stroke="#856400" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
+<text x="1279.0" y="1364.5" font-size="12" font-weight="700" fill="#856400" text-anchor="start">In cooldown</text>
+<text x="1000.0" y="1404.0" font-size="12" font-weight="500" fill="#856400" text-anchor="start">Resting from Discovery voting · still searchable</text>
+<rect x="984.0" y="1452.0" width="396.0" height="82.0" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1002.0" y="1484.0" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Ask the Family</text>
+<text x="1002.0" y="1504.0" font-size="12" font-weight="600" fill="#6E645B" text-anchor="start">Shows in Discovery voting (Off)</text>
+<rect x="1306.0" y="1477.0" width="56.0" height="32.0" rx="16" fill="#E5DFD7"/>
+<circle cx="1322" cy="1493" r="12" fill="#FFFFFF"/>
+<rect x="984.0" y="1552.0" width="396.0" height="152.0" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1002.0" y="1580.0" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Notes (Autosave Error Recovery)</text>
+<rect x="1002.0" y="1592.0" width="360.0" height="44.0" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1016.0" y="1618.0" font-size="13" font-weight="400" fill="#28231F" text-anchor="start">Use low-sodium soy sauce...</text>
+<rect x="1002.0" y="1646.0" width="360.0" height="44.0" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="1014.0" y="1672.0" font-size="12.5" font-weight="500" fill="#28231F" text-anchor="start">Notes could not be saved.</text>
+<rect x="1256.0" y="1652.0" width="96.0" height="32.0" rx="16" fill="#B85542"/>
+<text x="1304.0" y="1672.0" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Retry save</text>
+<rect x="984.0" y="1722.0" width="396.0" height="150.0" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1002.0" y="1750.0" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">ActionGearMenu (•••) Items</text>
+<text x="1002.0" y="1776.0" font-size="12.5" font-weight="400" fill="#524A43" text-anchor="start">1. Edit recipe (opens inline editor)</text>
+<text x="1002.0" y="1798.0" font-size="12.5" font-weight="400" fill="#524A43" text-anchor="start">2. Original quantities / Reset view</text>
+<text x="1002.0" y="1820.0" font-size="12.5" font-weight="400" fill="#524A43" text-anchor="start">3. Reindex for search (queues job)</text>
+<text x="1002.0" y="1842.0" font-size="12.5" font-weight="400" fill="#524A43" text-anchor="start">4. Report import issue · 5. Move to bin</text>
+<text x="40.0" y="1934.0" font-size="18" font-weight="700" fill="#28231F" text-anchor="start" class="heading">3. Inline Edit Mode, Conflict Reconcile &amp; Detail Overlays</text>
+<rect x="40.0" y="1954.0" width="668.0" height="560.0" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="60.0" y="1970.0" width="252.0" height="26.0" rx="13.0" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="186.0" y="1987.3" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">isEditing = true · Inline Editor &amp; Dock</text>
+<text x="688.0" y="1987.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">RecipeEditorFooterDock</text>
+<rect x="60.0" y="2008.0" width="628.0" height="486.0" rx="22" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
+<rect x="80.0" y="2024.0" width="588.0" height="92.0" rx="18" fill="url(#heroPhotoDim)"/>
+<rect x="96.0" y="2060.0" width="44.0" height="44.0" rx="22" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1" fill-opacity="0.22"/>
+<g transform="translate(108.00,2072.00) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g>
+<rect x="608.0" y="2060.0" width="44.0" height="44.0" rx="22" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1" fill-opacity="0.22"/>
+<g transform="translate(620.00,2072.00) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></g>
+<text x="374.0" y="2074.0" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">DemoAiActionGate · Regenerate / Take new photo</text>
+<text x="80.0" y="2140.0" font-size="12" font-weight="600" fill="#6E645B" text-anchor="start">Name</text>
+<rect x="80.0" y="2148.0" width="380.0" height="40.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="94.0" y="2173.0" font-size="13.5" font-weight="500" fill="#28231F" text-anchor="start">Rigatoni Bolognese with garlic bread</text>
+<text x="476.0" y="2140.0" font-size="12" font-weight="600" fill="#6E645B" text-anchor="start">Time (minutes)</text>
+<rect x="476.0" y="2148.0" width="192.0" height="40.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="490.0" y="2173.0" font-size="13.5" font-weight="500" fill="#28231F" text-anchor="start">35</text>
+<rect x="80.0" y="2204.0" width="286.0" height="132.0" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="94.0" y="2228.0" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Ingredients (Structured)</text>
+<rect x="94.0" y="2240.0" width="60.0" height="32.0" rx="8" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="124.0" y="2260.0" font-size="12.5" font-weight="400" fill="#28231F" text-anchor="middle">450</text>
+<rect x="160.0" y="2240.0" width="54.0" height="32.0" rx="8" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="187.0" y="2260.0" font-size="12.5" font-weight="400" fill="#28231F" text-anchor="middle">g</text>
+<rect x="220.0" y="2240.0" width="132.0" height="32.0" rx="8" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="230.0" y="2260.0" font-size="12.5" font-weight="400" fill="#28231F" text-anchor="start">rigatoni pasta</text>
+<text x="94.0" y="2300.0" font-size="12" font-weight="500" fill="#6E645B" text-anchor="start">+ Package details · Fixed flag</text>
+<text x="94.0" y="2322.0" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="start">+ Add ingredient</text>
+<rect x="382.0" y="2204.0" width="286.0" height="132.0" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="396.0" y="2228.0" font-size="13" font-weight="700" fill="#28231F" text-anchor="start">Instructions (Sections)</text>
+<rect x="396.0" y="2240.0" width="220.0" height="32.0" rx="8" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="406.0" y="2260.0" font-size="12.5" font-weight="400" fill="#28231F" text-anchor="start">Prepare sauce &amp; pasta</text>
+<g transform="translate(626.00,2247.00) scale(0.7500)" fill="none" stroke="#9B9085" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></g>
+<rect x="396.0" y="2282.0" width="258.0" height="40.0" rx="8" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="406.0" y="2306.0" font-size="12.5" font-weight="400" fill="#28231F" text-anchor="start">Step 1: Brown beef with onion...</text>
+<rect x="80.0" y="2350.0" width="588.0" height="64.0" rx="16" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="96.0" y="2374.0" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="start">Saved recipe changed while editing — choose per field:</text>
+<rect x="96.0" y="2382.0" width="120.0" height="24.0" rx="12.0" fill="#B85542"/>
+<text x="156.0" y="2398.1" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">Keep my draft</text>
+<rect x="224.0" y="2382.0" width="152.0" height="24.0" rx="12.0" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="300.0" y="2398.1" font-size="11.5" font-weight="600" fill="#A44A37" text-anchor="middle">Use currently saved</text>
+<line x1="60" y1="2428" x2="688" y2="2428" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="80.0" y="2440.0" width="420.0" height="44.0" rx="12" fill="#B85542"/>
+<text x="290.0" y="2467.0" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Save changes</text>
+<rect x="512.0" y="2440.0" width="156.0" height="44.0" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="590.0" y="2467.0" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Cancel</text>
+<rect x="732.0" y="1954.0" width="668.0" height="560.0" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="752.0" y="1970.0" width="232.0" height="26.0" rx="13.0" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="868.0" y="1987.3" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">RecipeDetailOverlays.tsx · 4 Modals</text>
+<rect x="752.0" y="2014.0" width="628.0" height="108.0" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="772.0" y="2044.0" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">1 · CooksModeView</text>
+<rect x="1112.0" y="2028.0" width="248.0" height="24.0" rx="12.0" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1236.0" y="2044.1" font-size="11.5" font-weight="600" fill="#6E645B" text-anchor="middle">Trigger: Toolbar [Cook] button</text>
+<text x="772.0" y="2074.0" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">Full-screen step-by-step cooking view; sets parent dialog inert + aria-</text>
+<text x="772.0" y="2094.0" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">hidden while open.</text>
+<rect x="752.0" y="2136.0" width="628.0" height="108.0" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="772.0" y="2166.0" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">2 · OriginalPhotosModal</text>
+<rect x="1112.0" y="2150.0" width="248.0" height="24.0" rx="12.0" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1236.0" y="2166.1" font-size="11.5" font-weight="600" fill="#6E645B" text-anchor="middle">Trigger: Hero [View Original] (photo sources)</text>
+<text x="772.0" y="2196.0" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">Displays original captured recipe photos. URL-sourced recipes open</text>
+<text x="772.0" y="2216.0" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">sourceUrl in a new tab instead.</text>
+<rect x="752.0" y="2258.0" width="628.0" height="108.0" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="772.0" y="2288.0" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">3 · RecipeImportIssueSheet</text>
+<rect x="1112.0" y="2272.0" width="248.0" height="24.0" rx="12.0" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1236.0" y="2288.1" font-size="11.5" font-weight="600" fill="#6E645B" text-anchor="middle">Trigger: Hero Flag/Check badge or Gear menu</text>
+<text x="772.0" y="2318.0" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">Report extraction/import issues or review re-import results when status is</text>
+<text x="772.0" y="2338.0" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">readyToReview.</text>
+<rect x="752.0" y="2380.0" width="628.0" height="108.0" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="772.0" y="2410.0" font-size="15" font-weight="700" fill="#28231F" text-anchor="start" class="heading">4 · DuplicateReviewSheet</text>
+<rect x="1112.0" y="2394.0" width="248.0" height="24.0" rx="12.0" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1236.0" y="2410.1" font-size="11.5" font-weight="600" fill="#6E645B" text-anchor="middle">Trigger: initialReviewDuplicate / import issue</text>
+<text x="772.0" y="2440.0" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">Paired comparison against suspectedDuplicateId with option to move the new</text>
+<text x="772.0" y="2460.0" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">duplicate to bin.</text>
+<text x="40.0" y="2536.0" font-size="18" font-weight="700" fill="#191512" text-anchor="start" class="heading">4. High Contrast AAA Mode (:root[data-contrast=&quot;high&quot;]) Verification</text>
+<rect x="40.0" y="2556.0" width="668.0" height="620.0" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.2"/>
+<rect x="60.0" y="2572.0" width="260.0" height="26.0" rx="13.0" fill="#FFFFFF" stroke="#191512" stroke-width="1"/>
+<text x="190.0" y="2589.3" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">High Contrast AAA · Reading &amp; Portions</text>
+<text x="688.0" y="2589.5" font-size="12" font-weight="700" fill="#524A43" text-anchor="end">ink #191512 · chrome #6E645B</text>
+<rect x="60.0" y="2612.0" width="628.0" height="544.0" rx="24" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.5"/>
+<rect x="80.0" y="2624.0" width="98.0" height="48.0" rx="24" fill="#7B3829"/>
+<g transform="translate(96.00,2639.00) scale(0.7500)" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></g>
+<text x="122.0" y="2653.0" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="start">Cook</text>
+<rect x="424.0" y="2624.0" width="92.0" height="48.0" rx="24" fill="#FFF7CC" stroke="#8F6D01" stroke-width="1.2"/>
+<g transform="translate(438.00,2640.00) scale(0.6250)" fill="#664E01" stroke="#664E01" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></g>
+<text x="460.0" y="2653.0" font-size="14" font-weight="700" fill="#664E01" text-anchor="start">GOTO</text>
+<rect x="524.0" y="2624.0" width="48.0" height="48.0" rx="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
+<g transform="translate(540.00,2640.00) scale(0.6667)" fill="none" stroke="#191512" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></g>
+<rect x="580.0" y="2624.0" width="48.0" height="48.0" rx="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
+<g transform="translate(595.00,2639.00) scale(0.7500)" fill="none" stroke="#524A43" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></g>
+<rect x="636.0" y="2624.0" width="48.0" height="48.0" rx="24" fill="#F3EFEA" stroke="#6E645B" stroke-width="1.2"/>
+<g transform="translate(651.00,2639.00) scale(0.7500)" fill="none" stroke="#524A43" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
+<line x1="60" y1="2684" x2="688" y2="2684" stroke="#6E645B" stroke-width="1.2"/>
+<rect x="80.0" y="2700.0" width="588.0" height="120.0" rx="20" fill="url(#heroPhoto)"/>
+<rect x="92.0" y="2712.0" width="128.0" height="32.0" rx="16" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.2"/>
+<g transform="translate(104.00,2721.00) scale(0.5833)" fill="none" stroke="#191512" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
+<text x="124.0" y="2732.0" font-size="12.5" font-weight="600" fill="#191512" text-anchor="start">Ready in 35m</text>
+<rect x="506.0" y="2762.0" width="150.0" height="46.0" rx="23" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.2"/>
+<g transform="translate(522.00,2776.00) scale(0.7500)" fill="none" stroke="#191512" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></g>
+<text x="548.0" y="2790.0" font-size="13" font-weight="600" fill="#191512" text-anchor="start">View Original</text>
+<text x="80.0" y="2854.0" font-size="24" font-weight="700" fill="#191512" text-anchor="start" class="heading">Rigatoni Bolognese with garlic bread</text>
+<rect x="80.0" y="2868.0" width="70.0" height="26.0" rx="13.0" fill="#FFFBE6" stroke="#8F6D01" stroke-width="1"/>
+<text x="115.0" y="2885.3" font-size="12" font-weight="700" fill="#664E01" text-anchor="middle">Italian</text>
+<rect x="158.0" y="2868.0" width="78.0" height="26.0" rx="13.0" fill="#FFFFFF" stroke="#324D36" stroke-width="1"/>
+<text x="197.0" y="2885.3" font-size="12" font-weight="700" fill="#324D36" text-anchor="middle">SUPPER</text>
+<text x="80.0" y="2930.0" font-size="18" font-weight="700" fill="#191512" text-anchor="start" class="heading">Ingredients</text>
+<text x="80.0" y="2966.0" font-size="13.5" font-weight="600" fill="#191512" text-anchor="start">Preview portions</text>
+<rect x="204.0" y="2944.0" width="48.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
+<text x="228.0" y="2973.0" font-size="14" font-weight="700" fill="#191512" text-anchor="middle">2</text>
+<rect x="260.0" y="2944.0" width="48.0" height="48.0" rx="12" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.5"/>
+<text x="284.0" y="2973.0" font-size="14" font-weight="700" fill="#7B3829" text-anchor="middle">4</text>
+<rect x="316.0" y="2944.0" width="48.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
+<text x="340.0" y="2973.0" font-size="14" font-weight="700" fill="#191512" text-anchor="middle">6</text>
+<text x="80.0" y="3024.0" font-size="15" font-weight="400" fill="#191512" text-anchor="start">450 g rigatoni pasta</text>
+<line x1="80" y1="3038" x2="668" y2="3038" stroke="#324D36" stroke-width="1.2"/>
+<text x="80.0" y="3064.0" font-size="15" font-weight="400" fill="#191512" text-anchor="start">500 g lean ground beef</text>
+<line x1="80" y1="3078" x2="668" y2="3078" stroke="#324D36" stroke-width="1.2"/>
+<text x="80.0" y="3104.0" font-size="15" font-weight="400" fill="#191512" text-anchor="start">700 ml crushed San Marzano tomatoes</text>
+<rect x="732.0" y="2556.0" width="668.0" height="620.0" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.2"/>
+<rect x="752.0" y="2572.0" width="268.0" height="26.0" rx="13.0" fill="#FFFFFF" stroke="#191512" stroke-width="1"/>
+<text x="886.0" y="2589.3" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">High Contrast AAA · Household &amp; Dock</text>
+<text x="1380.0" y="2589.5" font-size="12" font-weight="700" fill="#524A43" text-anchor="end">&gt;= 7.0:1 text · &gt;= 4.5:1 large</text>
+<rect x="752.0" y="2612.0" width="628.0" height="544.0" rx="24" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.5"/>
+<text x="772.0" y="2646.0" font-size="18" font-weight="700" fill="#191512" text-anchor="start" class="heading">Rating</text>
+<text x="862.0" y="2684.0" font-size="18" font-weight="400" fill="#28231F" text-anchor="middle">👎</text>
+<text x="862.0" y="2704.0" font-size="12" font-weight="700" fill="#524A43" text-anchor="middle">Dislike</text>
+<text x="1058.0" y="2684.0" font-size="18" font-weight="400" fill="#28231F" text-anchor="middle">👍</text>
+<text x="1058.0" y="2704.0" font-size="12" font-weight="700" fill="#524A43" text-anchor="middle">Like</text>
+<rect x="1164.0" y="2658.0" width="180.0" height="56.0" rx="16" fill="#FFFFFF" stroke="#191512" stroke-width="1.2"/>
+<text x="1254.0" y="2684.0" font-size="18" font-weight="400" fill="#28231F" text-anchor="middle">❤️</text>
+<text x="1254.0" y="2704.0" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">Love</text>
+<text x="772.0" y="2744.0" font-size="18" font-weight="700" fill="#191512" text-anchor="start" class="heading">Notes</text>
+<g transform="translate(834.00,2732.00) scale(0.5000)" fill="none" stroke="#324D36" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></g>
+<text x="850.0" y="2743.0" font-size="13" font-weight="600" fill="#324D36" text-anchor="start">Saved</text>
+<rect x="772.0" y="2756.0" width="588.0" height="56.0" rx="18" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
+<text x="788.0" y="2789.0" font-size="13.5" font-weight="500" fill="#191512" text-anchor="start">Double the garlic butter next time.</text>
+<rect x="772.0" y="2828.0" width="588.0" height="88.0" rx="20" fill="#FFFBE6" stroke="#8F6D01" stroke-width="1.2"/>
+<g transform="translate(788.00,2848.00) scale(0.6667)" fill="none" stroke="#524A43" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>
+<text x="812.0" y="2861.0" font-size="12" font-weight="700" fill="#524A43" text-anchor="start">Last cooked</text>
+<text x="894.0" y="2861.0" font-size="14" font-weight="700" fill="#191512" text-anchor="start">Dec 2, 2026</text>
+<rect x="1230.0" y="2842.0" width="114.0" height="28.0" rx="14" fill="#FFF7CC" stroke="#8F6D01" stroke-width="1.2"/>
+<g transform="translate(1240.00,2849.00) scale(0.5833)" fill="none" stroke="#664E01" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
+<text x="1259.0" y="2860.5" font-size="12" font-weight="700" fill="#664E01" text-anchor="start">In cooldown</text>
+<text x="788.0" y="2896.0" font-size="12" font-weight="600" fill="#664E01" text-anchor="start">Resting from Discovery voting · still searchable</text>
+<rect x="772.0" y="2932.0" width="588.0" height="72.0" rx="20" fill="#F1F3EB" stroke="#324D36" stroke-width="1.2"/>
+<text x="790.0" y="2962.0" font-size="14" font-weight="700" fill="#191512" text-anchor="start">Ask the Family</text>
+<text x="790.0" y="2982.0" font-size="12" font-weight="600" fill="#524A43" text-anchor="start">Shows in Discovery voting</text>
+<rect x="1286.0" y="2952.0" width="56.0" height="32.0" rx="16" fill="#324D36"/>
+<circle cx="1326" cy="2968" r="12" fill="#FFFFFF"/>
+<line x1="752" y1="3060" x2="1380" y2="3060" stroke="#6E645B" stroke-width="1.2"/>
+<rect x="772.0" y="3080.0" width="524.0" height="52.0" rx="12" fill="#7B3829"/>
+<text x="1034.0" y="3111.0" font-size="14.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">Plan for Wednesday, Dec 9</text>
+<rect x="1308.0" y="3080.0" width="52.0" height="52.0" rx="12" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
+<g transform="translate(1325.00,3097.00) scale(0.7500)" fill="none" stroke="#191512" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></g>
+</svg>
