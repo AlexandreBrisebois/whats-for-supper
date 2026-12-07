@@ -509,7 +509,6 @@ test.describe('French list viewport with reduced motion', () => {
       await route.fulfill({
         json: {
           data: {
-            topPick: null,
             results: items.map((recipe) => ({
               ...recipe,
               isPromotionEligible: false,
@@ -710,7 +709,6 @@ test('visible result viewport keeps a pending Search through hide and resize', a
     await route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: [
             {
               id: MOCK_IDS.RECIPE_CHICKEN,
@@ -1054,13 +1052,13 @@ test('expanded Search restores field cues, applied count and ordinary list headi
     route.fulfill({
       json: {
         data: {
-          topPick: {
-            id: MOCK_IDS.RECIPE_LASAGNA,
-            name: 'Lasagna',
-            imageUrl: '/test-card.svg',
-            totalTime: 'PT30M',
-          },
           results: [
+            {
+              id: MOCK_IDS.RECIPE_LASAGNA,
+              name: 'Lasagna',
+              imageUrl: '/test-card.svg',
+              totalTime: 'PT30M',
+            },
             {
               id: MOCK_IDS.RECIPE_STIR_FRY,
               name: 'Stir Fry',
@@ -1506,13 +1504,13 @@ test('Search keeps the next match visible beneath a swipe with controls hidden',
     await route.fulfill({
       json: {
         data: {
-          topPick: {
-            id: MOCK_IDS.RECIPE_LASAGNA,
-            name: 'First Search match',
-            imageUrl: '/test-card.svg',
-            totalTime: 'PT30M',
-          },
           results: [
+            {
+              id: MOCK_IDS.RECIPE_LASAGNA,
+              name: 'First Search match',
+              imageUrl: '/test-card.svg',
+              totalTime: 'PT30M',
+            },
             {
               id: MOCK_IDS.RECIPE_CARBONARA,
               name: 'Visible next Search match',
@@ -1656,7 +1654,6 @@ test('rendered toolbar and empty recovery text meet measured composite contrast'
     route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: [],
           nextCursor: null,
           appliedFilters: {},
@@ -1772,15 +1769,14 @@ for (const mode of ['stack', 'list'] as const) {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: {
-              id: MOCK_IDS.RECIPE_CHICKEN,
-              name: 'Chicken Soup',
-              description: 'Comforting soup',
-              imageUrl: '/soup.jpg',
-              totalTime: 'PT30M',
-            },
             results: [
-              { id: MOCK_IDS.RECIPE_CHICKEN, name: 'Chicken Soup', imageUrl: '/soup.jpg' },
+              {
+                id: MOCK_IDS.RECIPE_CHICKEN,
+                name: 'Chicken Soup',
+                description: 'Comforting soup',
+                imageUrl: '/soup.jpg',
+                totalTime: 'PT30M',
+              },
               {
                 id: MOCK_IDS.RECIPE_STIR_FRY,
                 name: 'Chicken Stir Fry',
@@ -1880,13 +1876,13 @@ for (const mode of ['stack', 'list'] as const) {
       return route.fulfill({
         json: {
           data: {
-            topPick: {
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              name: 'Lasagna',
-              imageUrl: '/lasagna.jpg',
-              totalTime: 'PT45M',
-            },
             results: [
+              {
+                id: MOCK_IDS.RECIPE_LASAGNA,
+                name: 'Lasagna',
+                imageUrl: '/lasagna.jpg',
+                totalTime: 'PT45M',
+              },
               {
                 id: MOCK_IDS.RECIPE_STIR_FRY,
                 name: 'Stir Fry',
@@ -2057,7 +2053,6 @@ test('hiding Search preserves a scrolled list and its loaded results', async ({ 
     return route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: Array.from({ length: 12 }, (_, index) => ({
             id: `660e8400-e29b-41d4-a716-${String(index + 100).padStart(12, '0')}`,
             name: `Recipe ${index + 1}`,
@@ -2449,7 +2444,6 @@ test('Planner detail visible Similar starts results without reopening detail or 
     await route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: [builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Similar Chicken' })],
           nextCursor: null,
           appliedFilters: {},

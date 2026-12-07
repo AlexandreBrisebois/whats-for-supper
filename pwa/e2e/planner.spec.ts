@@ -172,17 +172,18 @@ test.describe('Supper Planner', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: {
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              name: 'Homemade Lasagna',
-              imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
-              totalTime: '45 min',
-              rating: 3,
-              isDiscoverable: true,
-              notes: null,
-              reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-            },
-            results: [],
+            results: [
+              {
+                id: MOCK_IDS.RECIPE_LASAGNA,
+                name: 'Homemade Lasagna',
+                imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
+                totalTime: '45 min',
+                rating: 3,
+                isDiscoverable: true,
+                notes: null,
+                reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+              },
+            ],
             appliedFilters: {},
             searchMode: 'explicit',
             resultPath: 'lexical-only',

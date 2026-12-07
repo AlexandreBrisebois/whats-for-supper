@@ -53,31 +53,25 @@ public sealed class RecipeSearchBrowseService(
         await using var rankingBoundary = await VotingBoundary.BeginAsync(db, ct);
         var history = await historicalInterest.CaptureAsync(ct);
         var ranked = await GetBrowseRankedRecipesAsync(recipesQuery, filters, weekOffset, history, ct);
-        var recipes = ranked.Take(limit + 2).Select(candidate => candidate.Recipe).ToList();
+        var recipes = ranked.Take(limit + 1).Select(candidate => candidate.Recipe).ToList();
         var candidates = RecipeSearchRanking.BuildDefaultCandidates(recipes);
         var promotionEligibleIds = ranked.Where(candidate => candidate.IsPromotionEligible).Select(candidate => candidate.Recipe.Id).ToHashSet();
         var reportStatuses = await GetReportStatusesAsync(candidates.Select(candidate => candidate.Recipe.Id), ct);
-        var reviewFilterActive = filters.ReportedOnly == true || filters.ReadyToReviewOnly == true;
-        var topPick = reviewFilterActive ? null : candidates.FirstOrDefault(candidate =>
-            promotionEligibleIds.Contains(candidate.Recipe.Id) && !reportStatuses.ContainsKey(candidate.Recipe.Id));
-        var alternatives = candidates.Where(candidate => candidate.Recipe.Id != topPick?.Recipe.Id).ToList();
-        var results = alternatives.Take(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses, promotionEligibleIds.Contains(candidate.Recipe.Id))).ToList();
+        var results = candidates.Take(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses, promotionEligibleIds.Contains(candidate.Recipe.Id))).ToList();
         var response = new RecipeSearchResponseDto
         {
-            TopPick = topPick is null ? null : RecipeSearchRanking.MapResult(topPick, reportStatuses, true),
             Results = results,
             AppliedFilters = filters,
             SearchMode = searchMode,
             ResultPath = "browse"
         };
 
-        if (alternatives.Count > limit && results.Count > 0)
+        if (candidates.Count > limit && results.Count > 0)
         {
-            var last = alternatives[limit - 1].Recipe;
+            var last = candidates[limit - 1].Recipe;
             response.NextCursor = continuationStore.StoreBrowse(
                 fingerprint,
                 new RecipeSearchContinuationStore.BrowsePosition(last.LastCookedDate, last.CreatedAt, last.Id, weekOffset, history.Generation),
-                topPick?.Recipe.Id,
                 response);
         }
 
@@ -104,19 +98,16 @@ public sealed class RecipeSearchBrowseService(
                 .ToList();
         var candidates = RecipeSearchRanking.BuildDefaultCandidates(orderedRecipes);
         var reportStatuses = await GetReportStatusesAsync(candidates.Select(candidate => candidate.Recipe.Id), ct);
-        var reviewFilterActive = filters.ReportedOnly == true || filters.ReadyToReviewOnly == true;
-        var (topPick, alternatives) = RecipeSearchRanking.SelectStrictTopPick(candidates, reportStatuses, reviewFilterActive);
-        var results = alternatives.Take(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses)).ToList();
+        var results = candidates.Take(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses)).ToList();
         var response = new RecipeSearchResponseDto
         {
-            TopPick = topPick is null ? null : RecipeSearchRanking.MapResult(topPick, reportStatuses),
             Results = results,
             AppliedFilters = filters,
             SearchMode = "explicit",
             ResultPath = "browse"
         };
 
-        var remaining = alternatives.Skip(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses)).ToList();
+        var remaining = candidates.Skip(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses)).ToList();
         if (remaining.Count > 0)
             response.NextCursor = continuationStore.StoreRanked(fingerprint, remaining, response);
 
@@ -144,7 +135,6 @@ public sealed class RecipeSearchBrowseService(
         var eligible = continuation.Results.Where(result => eligibleIds.Contains(result.Id)).ToList();
         var page = eligible.Take(limit).Select(RecipeSearchContinuationStore.Clone).ToList();
         var response = RecipeSearchContinuationStore.Clone(continuation.Response);
-        response.TopPick = null;
         response.Results = page;
         response.NextCursor = eligible.Count > limit
             ? continuationStore.StoreRanked(fingerprint, eligible.Skip(limit).ToList(), response)
@@ -164,18 +154,15 @@ public sealed class RecipeSearchBrowseService(
         if (continuation.Position.HistoryGeneration != history.Generation) throw new RecipeSearchContinuationExpiredException();
         var ranked = await GetBrowseRankedRecipesAsync(recipesQuery, continuation.Response.AppliedFilters, continuation.Position.WeekOffset, history, ct);
         var afterPosition = ranked.SkipWhile(candidate => candidate.Recipe.Id != continuation.Position.Id).Skip(1);
-        if (continuation.TopPickId is Guid topPickId)
-            afterPosition = afterPosition.Where(candidate => candidate.Recipe.Id != topPickId);
         var recipes = afterPosition.Take(limit + 1).Select(candidate => candidate.Recipe).ToList();
         var candidates = RecipeSearchRanking.BuildDefaultCandidates(recipes);
         var promotionEligibleIds = ranked.Where(candidate => candidate.IsPromotionEligible).Select(candidate => candidate.Recipe.Id).ToHashSet();
         var reportStatuses = await GetReportStatusesAsync(candidates.Select(candidate => candidate.Recipe.Id), ct);
         var results = candidates.Take(limit).Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses, promotionEligibleIds.Contains(candidate.Recipe.Id))).ToList();
         var response = RecipeSearchContinuationStore.Clone(continuation.Response);
-        response.TopPick = null;
         response.Results = results;
         response.NextCursor = candidates.Count > limit && results.Count > 0
-            ? continuationStore.StoreBrowse(fingerprint, new RecipeSearchContinuationStore.BrowsePosition(candidates[limit - 1].Recipe.LastCookedDate, candidates[limit - 1].Recipe.CreatedAt, candidates[limit - 1].Recipe.Id, continuation.Position.WeekOffset, history.Generation), continuation.TopPickId, response)
+            ? continuationStore.StoreBrowse(fingerprint, new RecipeSearchContinuationStore.BrowsePosition(candidates[limit - 1].Recipe.LastCookedDate, candidates[limit - 1].Recipe.CreatedAt, candidates[limit - 1].Recipe.Id, continuation.Position.WeekOffset, history.Generation), response)
             : null;
         return response;
     }

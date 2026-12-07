@@ -264,18 +264,18 @@ import UnifiedRecipesPage from './page';
 
 function makeSearchResponse(overrides: Record<string, unknown> = {}) {
   return {
-    topPick: {
-      id: '11111111-1111-1111-1111-111111111111',
-      name: 'Chicken Soup',
-      imageUrl: 'https://example.com/chicken-soup.jpg',
-      totalTime: '30 min',
-      rating: 2,
-      isDiscoverable: true,
-      notes: null,
-      reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-      isPromotionEligible: true,
-    },
     results: [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'Chicken Soup',
+        imageUrl: 'https://example.com/chicken-soup.jpg',
+        totalTime: '30 min',
+        rating: 2,
+        isDiscoverable: true,
+        notes: null,
+        reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+        isPromotionEligible: true,
+      },
       {
         id: '22222222-2222-2222-2222-222222222222',
         name: 'Chicken Pasta',
@@ -519,7 +519,6 @@ describe('RecipesPage', () => {
     await act(async () =>
       finishReplacement?.(
         makeSearchResponse({
-          topPick: null,
           results: [{ ...makeSearchResult(3), name: 'Pasta dinner' }],
         })
       )
@@ -563,7 +562,7 @@ describe('RecipesPage', () => {
 
   it('offers filter and Search recovery for a successful zero-match response while controls are hidden', async () => {
     mocks.setSearchParams('');
-    mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse({ topPick: null, results: [] }));
+    mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse({ results: [] }));
     await act(async () => {
       render(<UnifiedRecipesPage />);
     });
@@ -652,7 +651,6 @@ describe('RecipesPage', () => {
     await act(async () =>
       completeCursor?.(
         makeSearchResponse({
-          topPick: null,
           results: [{ ...makeSearchResult(3), name: 'Third match' }],
           nextCursor: null,
         })
@@ -737,7 +735,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse());
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [{ ...makeSearchResult(3), name: 'Fresh recipe' }],
       })
     );

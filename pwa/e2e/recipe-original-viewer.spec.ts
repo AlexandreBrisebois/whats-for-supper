@@ -53,7 +53,6 @@ test.describe('Recipe Original Viewer', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: null,
             results: [recipe],
             appliedFilters: {},
             searchMode: 'explicit',

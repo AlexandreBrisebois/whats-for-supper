@@ -269,18 +269,18 @@ import UnifiedRecipesPage from './page';
 
 function makeSearchResponse(overrides: Record<string, unknown> = {}) {
   return {
-    topPick: {
-      id: '11111111-1111-1111-1111-111111111111',
-      name: 'Chicken Soup',
-      imageUrl: 'https://example.com/chicken-soup.jpg',
-      totalTime: '30 min',
-      rating: 2,
-      isDiscoverable: true,
-      notes: null,
-      reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-      isPromotionEligible: true,
-    },
     results: [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'Chicken Soup',
+        imageUrl: 'https://example.com/chicken-soup.jpg',
+        totalTime: '30 min',
+        rating: 2,
+        isDiscoverable: true,
+        notes: null,
+        reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+        isPromotionEligible: true,
+      },
       {
         id: '22222222-2222-2222-2222-222222222222',
         name: 'Chicken Pasta',
@@ -692,7 +692,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse({ nextCursor: 'cursor-2' }));
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [{ ...makeSearchResult(3), name: 'Third match' }],
         nextCursor: null,
       })
@@ -758,7 +757,6 @@ describe('RecipesPage', () => {
     await act(async () =>
       completeCursor?.(
         makeSearchResponse({
-          topPick: null,
           results: [
             makeSearchResponse().results[0],
             { ...makeSearchResult(3), name: 'Third match' },
@@ -788,7 +786,6 @@ describe('RecipesPage', () => {
     );
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [
           { ...makeSearchResult(3), name: 'Pasta one' },
           { ...makeSearchResult(4), name: 'Pasta two' },
@@ -797,7 +794,7 @@ describe('RecipesPage', () => {
       })
     );
     mocks.searchRecipes.mockResolvedValueOnce(
-      makeSearchResponse({ topPick: null, results: [], nextCursor: null })
+      makeSearchResponse({ results: [], nextCursor: null })
     );
     await act(async () => {
       render(<UnifiedRecipesPage />);
@@ -826,7 +823,6 @@ describe('RecipesPage', () => {
     await act(async () =>
       finishOld(
         makeSearchResponse({
-          topPick: null,
           results: [{ ...makeSearchResult(5), name: 'Obsolete' }],
           nextCursor: null,
         })
@@ -840,7 +836,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockResolvedValueOnce(makeSearchResponse({ nextCursor: 'cursor-2' }));
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [makeSearchResponse().results[0]],
         nextCursor: null,
       })
@@ -870,7 +865,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockRejectedValueOnce({ responseStatusCode: 409 });
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [{ ...makeSearchResult(4), name: 'Restarted match' }],
         nextCursor: null,
       })
@@ -905,7 +899,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockRejectedValueOnce({ responseStatusCode: 409 });
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [{ ...makeSearchResult(4), name: 'Manual retry match' }],
         nextCursor: null,
       })
@@ -945,7 +938,6 @@ describe('RecipesPage', () => {
     mocks.searchRecipes.mockRejectedValueOnce({ responseStatusCode: 503 });
     mocks.searchRecipes.mockResolvedValueOnce(
       makeSearchResponse({
-        topPick: null,
         results: [{ ...makeSearchResult(3), name: 'Third match' }],
         nextCursor: null,
       })

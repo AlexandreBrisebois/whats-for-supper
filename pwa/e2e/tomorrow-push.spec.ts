@@ -114,11 +114,12 @@ for (const entry of ['Home', 'Planner', 'Search', 'Browse'] as const) {
       route.fulfill({
         json: {
           data: {
-            topPick: {
-              ...builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Replacement Lasagna' }),
-              reasons: [],
-            },
-            results: [],
+            results: [
+              {
+                ...builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Replacement Lasagna' }),
+                reasons: [],
+              },
+            ],
             appliedFilters: {},
             searchMode: 'explicit',
             resultPath: 'lexical-only',

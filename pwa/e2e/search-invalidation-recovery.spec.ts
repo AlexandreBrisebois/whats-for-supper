@@ -35,7 +35,6 @@ async function expectCurrentCard(page: Page, label: string) {
 function results(name: string, path = 'lexical-only', searchMode = 'explicit') {
   return {
     data: {
-      topPick: null,
       results: [
         {
           id: MOCK_IDS.RECIPE_LASAGNA,

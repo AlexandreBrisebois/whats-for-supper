@@ -88,7 +88,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `RecipeImportController`    | `/api/recipe-imports`      | 1 (GET)                        | `RecipeImportService`                                                                          |
 | `RecipeIngestionController` | `/api/recipes`             | 8 (DELETE/GET/POST)            | `RecipeService`, `RecipeImportService`, `RecipeImportReportService`, `RecipeImportBulkService` |
 | `RecipeMediaController`     | `/api/recipes`             | 4 (GET/POST)                   | `ImageService`, `RecipeService`                                                                |
-| `RecipeSearchController`    | `/api/recipes`             | 4 (GET/POST)                   | `RecipeSearchService`, `RecipeSearchFilterService`, `SearchReconciliationWorkflow`             |
+| `RecipeSearchController`    | `/api/recipes`             | 3 (GET/POST)                   | `RecipeSearchService`, `RecipeSearchFilterService`, `SearchReconciliationWorkflow`             |
 | `RecoveryController`        | `/api/management/recovery` | 5 (GET/POST)                   | `RecoverySnapshotService`                                                                      |
 | `ScheduleController`        | `/api/schedule`            | 14 (DELETE/GET/PATCH/POST/PUT) | `ScheduleService`, `GroceryMutationService`, `ScheduleReadService`, `SupperDishService`        |
 | `SettingsController`        | `/api/settings`            | 2 (GET/POST)                   | `SettingsService`                                                                              |

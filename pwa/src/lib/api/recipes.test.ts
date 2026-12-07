@@ -171,8 +171,8 @@ describe('searchRecipes', () => {
       ok: true,
       json: async () => ({
         data: {
-          topPick: { id: 'first', name: 'First', description: 'A family recipe' },
           results: [
+            { id: 'first', name: 'First', description: 'A family recipe' },
             { additionalData: { id: 'second', name: 'Second', description: 'A quick meal' } },
           ],
           appliedFilters: {},
@@ -181,8 +181,8 @@ describe('searchRecipes', () => {
     });
 
     const response = await searchRecipes({ query: 'meal', limit: 12 });
-    expect(response.topPick?.description).toBe('A family recipe');
-    expect(response.results[0]?.description).toBe('A quick meal');
+    expect(response.results[0]?.description).toBe('A family recipe');
+    expect(response.results[1]?.description).toBe('A quick meal');
   });
 
   it('posts the query to the search endpoint and normalizes the response', async () => {
@@ -190,17 +190,17 @@ describe('searchRecipes', () => {
       ok: true,
       json: async () => ({
         data: {
-          topPick: {
-            id: '11111111-1111-1111-1111-111111111111',
-            name: 'Chicken Soup',
-            imageUrl: 'https://example.com/chicken-soup.jpg',
-            totalTime: '30 min',
-            rating: 2,
-            isDiscoverable: true,
-            notes: 'weeknight staple',
-            reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-          },
           results: [
+            {
+              id: '11111111-1111-1111-1111-111111111111',
+              name: 'Chicken Soup',
+              imageUrl: 'https://example.com/chicken-soup.jpg',
+              totalTime: '30 min',
+              rating: 2,
+              isDiscoverable: true,
+              notes: 'weeknight staple',
+              reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+            },
             {
               id: '22222222-2222-2222-2222-222222222222',
               name: 'Chicken Pasta',
@@ -232,9 +232,9 @@ describe('searchRecipes', () => {
         body: JSON.stringify({ query: 'chicken', limit: 5 }),
       })
     );
-    expect(result.topPick?.name).toBe('Chicken Soup');
-    expect(result.results).toHaveLength(1);
-    expect(result.results[0]).toMatchObject({
+    expect(result.results).toHaveLength(2);
+    expect(result.results[0]?.name).toBe('Chicken Soup');
+    expect(result.results[1]).toMatchObject({
       id: '22222222-2222-2222-2222-222222222222',
       name: 'Chicken Pasta',
       totalTime: '25 min',
@@ -246,17 +246,18 @@ describe('searchRecipes', () => {
     fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({
-        topPick: {
-          id: '11111111-1111-1111-1111-111111111111',
-          name: 'Chicken Soup',
-          imageUrl: 'https://example.com/chicken-soup.jpg',
-          totalTime: '30 min',
-          rating: 2,
-          isDiscoverable: true,
-          notes: 'weeknight staple',
-          reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-        },
-        results: [],
+        results: [
+          {
+            id: '11111111-1111-1111-1111-111111111111',
+            name: 'Chicken Soup',
+            imageUrl: 'https://example.com/chicken-soup.jpg',
+            totalTime: '30 min',
+            rating: 2,
+            isDiscoverable: true,
+            notes: 'weeknight staple',
+            reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+          },
+        ],
         appliedFilters: {},
         searchMode: 'explicit',
         resultPath: 'lexical-only',
@@ -265,29 +266,30 @@ describe('searchRecipes', () => {
 
     const result = await searchRecipes({ query: 'chicken', limit: 5 });
 
-    expect(result.topPick?.name).toBe('Chicken Soup');
-    expect(result.results).toEqual([]);
+    expect(result.results).toHaveLength(1);
+    expect(result.results[0]?.name).toBe('Chicken Soup');
     expect(result.resultPath).toBe('lexical-only');
   });
 
-  it('recovers topPick fields from additionalData and treats empty marker objects as null', async () => {
+  it('recovers result fields from additionalData and filters empty marker objects', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({
         data: {
-          topPick: {
-            additionalData: {
-              id: '33333333-3333-3333-3333-333333333333',
-              name: 'Homemade Lasagna',
-              imageUrl: 'https://example.com/lasagna.jpg',
-              totalTime: '45 min',
-              rating: 3,
-              isDiscoverable: true,
-              notes: null,
-              reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+          results: [
+            {
+              additionalData: {
+                id: '33333333-3333-3333-3333-333333333333',
+                name: 'Homemade Lasagna',
+                imageUrl: 'https://example.com/lasagna.jpg',
+                totalTime: '45 min',
+                rating: 3,
+                isDiscoverable: true,
+                notes: null,
+                reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+              },
             },
-          },
-          results: [],
+          ],
           appliedFilters: {},
           searchMode: 'explicit',
           resultPath: 'lexical-only',
@@ -296,15 +298,14 @@ describe('searchRecipes', () => {
     });
 
     const recovered = await searchRecipes({ query: 'lasagna', limit: 5 });
-    expect(recovered.topPick?.name).toBe('Homemade Lasagna');
-    expect(recovered.topPick?.reasons[0]?.label).toBe('Name matches your search');
+    expect(recovered.results[0]?.name).toBe('Homemade Lasagna');
+    expect(recovered.results[0]?.reasons[0]?.label).toBe('Name matches your search');
 
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({
         data: {
-          topPick: { additionalData: {} },
-          results: [],
+          results: [{ additionalData: {} }],
           appliedFilters: {},
           searchMode: 'explicit',
           resultPath: 'lexical-only',
@@ -313,7 +314,7 @@ describe('searchRecipes', () => {
     });
 
     const emptyMarker = await searchRecipes({ query: 'missing', limit: 5 });
-    expect(emptyMarker.topPick).toBeNull();
+    expect(emptyMarker.results).toEqual([]);
   });
 });
 

@@ -31,7 +31,7 @@ public class DemoSearchTests
             scope.ServiceProvider.GetRequiredService<DemoModeOptions>());
         var service = ActivatorUtilities.CreateInstance<RecipeSearchService>(scope.ServiceProvider, retrieval);
         var response = await service.SearchAsync(new RecipeSearchRequestDto { Query = "lentil" });
-        Assert.Equal(recipe.Id, response.TopPick!.Id);
+        Assert.Equal(recipe.Id, Assert.Single(response.Results).Id);
         Assert.Equal(0, provider.Calls);
         Assert.Equal(0, semantic.Calls);
     }

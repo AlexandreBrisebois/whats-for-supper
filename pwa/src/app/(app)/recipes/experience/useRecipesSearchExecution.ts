@@ -128,22 +128,17 @@ export function useRecipesSearchExecution({
         if (generation !== searchGenerationRef.current) return;
         searchCursorRestartedRef.current = false;
         lastContinuationExpiredRef.current = false;
-        const before = new Set([
-          searchData?.topPick?.id,
-          ...(searchData?.results ?? []).map((item) => item.id),
-        ]);
-        before.delete(undefined);
+        const before = new Set((searchData?.results ?? []).map((item) => item.id));
         const hasFollowingMatch = response.results.some((item) => item.id && !before.has(item.id));
         if (hasFollowingMatch && browseViewMode === 'stack') setSearchIndex(before.size);
         setSearchData((current) => {
           if (!current) return current;
-          const known = new Set([current.topPick?.id, ...current.results.map((item) => item.id)]);
+          const known = new Set(current.results.map((item) => item.id));
           const additions = response.results.filter(
             (item) => item.id && !known.has(item.id) && Boolean(known.add(item.id))
           );
           return {
             ...response,
-            topPick: current.topPick,
             results: [...current.results, ...additions],
           };
         });

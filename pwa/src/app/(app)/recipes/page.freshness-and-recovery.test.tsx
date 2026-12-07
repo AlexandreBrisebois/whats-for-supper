@@ -266,18 +266,18 @@ import UnifiedRecipesPage from './page';
 
 function makeSearchResponse(overrides: Record<string, unknown> = {}) {
   return {
-    topPick: {
-      id: '11111111-1111-1111-1111-111111111111',
-      name: 'Chicken Soup',
-      imageUrl: 'https://example.com/chicken-soup.jpg',
-      totalTime: '30 min',
-      rating: 2,
-      isDiscoverable: true,
-      notes: null,
-      reasons: [{ source: 'name-match', label: 'Name matches your search' }],
-      isPromotionEligible: true,
-    },
     results: [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'Chicken Soup',
+        imageUrl: 'https://example.com/chicken-soup.jpg',
+        totalTime: '30 min',
+        rating: 2,
+        isDiscoverable: true,
+        notes: null,
+        reasons: [{ source: 'name-match', label: 'Name matches your search' }],
+        isPromotionEligible: true,
+      },
       {
         id: '22222222-2222-2222-2222-222222222222',
         name: 'Chicken Pasta',

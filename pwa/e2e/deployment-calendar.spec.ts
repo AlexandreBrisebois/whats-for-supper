@@ -54,11 +54,12 @@ test('Tonight uses Toronto Sunday in a Tokyo browser and pins assignment', async
     await route.fulfill({
       json: {
         data: {
-          topPick: {
-            ...builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Sunday Chicken' }),
-            reasons: [],
-          },
-          results: [],
+          results: [
+            {
+              ...builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Sunday Chicken' }),
+              reasons: [],
+            },
+          ],
           appliedFilters: {},
           searchMode: 'discovery',
           nextCursor: null,
@@ -185,8 +186,7 @@ test('Sunday day chooser preserves deployment next Monday in Search', async ({ p
     await route.fulfill({
       json: {
         data: {
-          topPick: builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Sunday Lasagna' }),
-          results: [],
+          results: [builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Sunday Lasagna' })],
           appliedFilters: {},
           searchMode: 'explicit',
           resultPath: 'lexical-only',

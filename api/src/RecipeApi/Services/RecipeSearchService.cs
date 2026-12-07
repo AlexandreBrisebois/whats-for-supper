@@ -83,26 +83,20 @@ public class RecipeSearchService(
         var finalCandidates = RecipeSearchRanking.OrderStrictCandidates(candidates, searchMode, appliedFilters);
         var reportStatuses = await browseService.GetReportStatusesAsync(finalCandidates.Select(candidate => candidate.Recipe.Id), ct);
 
-        var reviewFilterActive = appliedFilters.ReportedOnly == true || appliedFilters.ReadyToReviewOnly == true;
-        var (topPick, resultsList) = RecipeSearchRanking.SelectStrictTopPick(finalCandidates, reportStatuses, reviewFilterActive);
-
-        RecipeSearchResultDto? finalTopPick = topPick != null ? RecipeSearchRanking.MapResult(topPick, reportStatuses) : null;
-
-        var results = resultsList
+        var results = finalCandidates
             .Take(limit)
             .Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses))
             .ToList();
 
         var response = new RecipeSearchResponseDto
         {
-            TopPick = finalTopPick,
             Results = results,
             AppliedFilters = appliedFilters,
             SearchMode = searchMode,
             ResultPath = retrieval.ResultPath
         };
 
-        var remainingResults = resultsList
+        var remainingResults = finalCandidates
             .Skip(limit)
             .Select(candidate => RecipeSearchRanking.MapResult(candidate, reportStatuses))
             .ToList();
@@ -121,7 +115,6 @@ public class RecipeSearchService(
             ["latencyPopulation"] = RecipeSearchRanking.GetLatencyPopulation(response.ResultPath),
             ["failureClass"] = retrieval.FailureClass ?? "none",
             ["resultCount"] = results.Count,
-            ["topPickPresent"] = response.TopPick is not null,
             ["durationMs"] = stopwatch.ElapsedMilliseconds,
             ["lexicalDurationMs"] = retrieval.LexicalDurationMs,
             ["semanticAttemptDurationMs"] = retrieval.SemanticAttemptDurationMs,

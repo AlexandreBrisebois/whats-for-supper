@@ -89,7 +89,6 @@ public class SearchTelemetryTests : IAsyncLifetime
         Assert.True(evt.Payload.ContainsKey("mode"));
         Assert.True(evt.Payload.ContainsKey("resultPath"));
         Assert.True(evt.Payload.ContainsKey("resultCount"));
-        Assert.True(evt.Payload.ContainsKey("topPickPresent"));
         Assert.True(evt.Payload.ContainsKey("durationMs"));
     }
 

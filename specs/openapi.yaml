@@ -662,15 +662,6 @@ components:
         limit: { type: integer }
         total: { type: integer }
 
-    RecommendationsResponse:
-      type: object
-      required: [topPick, results]
-      properties:
-        topPick: { $ref: '#/components/schemas/TopPickDto' }
-        results:
-          type: array
-          items: { $ref: '#/components/schemas/RecommendationResultDto' }
-
     RecipeSearchFiltersDto:
       type: object
       properties:
@@ -735,7 +726,7 @@ components:
         query: { type: [string, 'null'], description: Original caller query. Omit or leave empty for browse only when preferences.concepts has no usable value; concept-only requests are ranked searches. }
         weekOffset: { type: [integer, 'null'] }
         dayIndex: { type: [integer, 'null'] }
-        limit: { type: integer, minimum: 1, maximum: 50, default: 12, description: Number of alternatives only; topPick is not counted. }
+        limit: { type: integer, minimum: 1, maximum: 50, default: 12, description: Maximum number of results returned. }
         filters: { $ref: '#/components/schemas/RecipeSearchFiltersDto' }
         preferences: { $ref: '#/components/schemas/RecipeSearchPreferencesDto' }
         continuationToken: { type: [string, 'null'], description: Opaque continuation token. Expired tokens return 409 with restart guidance. }
@@ -780,10 +771,6 @@ components:
       type: object
       required: [results, appliedFilters, searchMode, resultPath]
       properties:
-        topPick:
-          oneOf:
-            - { $ref: '#/components/schemas/RecipeSearchResultDto' }
-            - { type: 'null' }
         results:
           type: array
           items: { $ref: '#/components/schemas/RecipeSearchResultDto' }
@@ -795,25 +782,6 @@ components:
           type: string
           enum: [lexical-only, hybrid, fallback-lexical, browse]
         nextCursor: { type: [string, 'null'] }
-
-    TopPickDto:
-      type: object
-      required: [id, name, description, imageUrl, totalTime]
-      properties:
-        id: { type: string, format: uuid }
-        name: { type: string }
-        description: { type: string }
-        imageUrl: { type: string, description: 'Relative path proxied through /backend', example: '/api/recipes/550e8400-e29b-41d4-a716-446655440000/hero' }
-        totalTime: { type: string }
-
-    RecommendationResultDto:
-      type: object
-      required: [id, name, totalTime, image]
-      properties:
-        id: { type: string, format: uuid }
-        name: { type: string }
-        totalTime: { type: string }
-        image: { type: string, description: 'Relative path proxied through /backend', example: '/api/recipes/550e8400-e29b-41d4-a716-446655440001/hero' }
 
     # --- Schedule ---
     DeploymentCalendarContext:
@@ -4379,41 +4347,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RecoveryBusyError' }
 
-  /api/recipes/recommendations:
-    get:
-      summary: Get recipe recommendations
-      responses:
-        '503':
-          description: Online recovery coordination is busy; retry after Retry-After seconds
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
-        '200':
-          description: OK (Wrapped in data envelope because it doesn't end in ResponseDto)
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { $ref: '#/components/schemas/RecommendationsResponse' }
-                example:
-                  data:
-                    topPick:
-                      id: '550e8400-e29b-41d4-a716-446655440000'
-                      name: 'Homemade Lasagna'
-                      description: 'Classic comfort food with layered pasta, rich meat sauce, and melted cheese.'
-                      imageUrl: '/api/recipes/550e8400-e29b-41d4-a716-446655440000/hero'
-                      prepTime: '45 mins'
-                    results:
-                      - id: '550e8400-e29b-41d4-a716-446655440001'
-                        name: 'Zesty Lemon Chicken'
-                        time: '25 mins'
-                        image: '/api/recipes/550e8400-e29b-41d4-a716-446655440001/hero'
-                      - id: '550e8400-e29b-41d4-a716-446655440002'
-                        name: 'Gorgonzola Gnocchi'
-                        time: '20 mins'
-                        image: '/api/recipes/550e8400-e29b-41d4-a716-446655440002/hero'
-
   /api/recipes/search:
     post:
       summary: Search recipes
@@ -4436,7 +4369,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RecipeSearchResponseDto' }
               example:
-                topPick: null
                 results: []
                 appliedFilters: {}
                 searchMode: discovery

@@ -66,7 +66,6 @@ export type RecipeSearchResult = {
 };
 
 export type RecipeSearchResponse = {
-  topPick: RecipeSearchResult | null;
   results: RecipeSearchResult[];
   appliedFilters: Record<string, boolean | null>;
   searchMode: string | null;

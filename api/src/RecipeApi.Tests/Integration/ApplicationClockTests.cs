@@ -196,9 +196,7 @@ public class ApplicationClockTests
         var response = await scope.ServiceProvider.GetRequiredService<RecipeSearchService>().SearchAsync(
             new RecipeSearchRequestDto { Query = "", Filters = new() { NewRecipes = true } });
         var returnedIds = response.Results
-            .Append(response.TopPick)
-            .Where(result => result is not null)
-            .Select(result => result!.Id)
+            .Select(result => result.Id)
             .Order();
         Assert.Equal(new[] { exact.Id, after.Id }.Order(), returnedIds);
     }

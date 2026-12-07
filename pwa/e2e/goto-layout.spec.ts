@@ -307,11 +307,12 @@ test('Home Search selects today through planner and cancellation submits no meal
     await route.fulfill({
       json: {
         data: {
-          topPick: {
-            ...builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Garden supper' }),
-            reasons: [],
-          },
-          results: [],
+          results: [
+            {
+              ...builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Garden supper' }),
+              reasons: [],
+            },
+          ],
           appliedFilters: {},
           searchMode: 'discovery',
           resultPath: 'browse',

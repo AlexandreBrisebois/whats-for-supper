@@ -50,12 +50,10 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
 
         using var document = await ReadDataAsync(response);
         var data = document.RootElement;
-        var topPick = data.GetProperty("topPick");
-        Assert.Equal("Chicken Stir Fry", topPick.GetProperty("name").GetString());
-
-        var results = data.GetProperty("results");
-        Assert.DoesNotContain(results.EnumerateArray(), result => result.GetProperty("name").GetString() == "Chicken Stir Fry");
-        Assert.DoesNotContain(topPick.GetProperty("reasons").EnumerateArray(), reason =>
+        var results = data.GetProperty("results").EnumerateArray().ToList();
+        var firstResult = Assert.Single(results);
+        Assert.Equal("Chicken Stir Fry", firstResult.GetProperty("name").GetString());
+        Assert.DoesNotContain(firstResult.GetProperty("reasons").EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "inventory-fit");
     }
 
@@ -78,7 +76,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
 
         using var document = await ReadDataAsync(await PostSearchAsync(new { query }));
 
-        Assert.Equal("Curry végétarien de lentilles", document.RootElement.GetProperty("topPick").GetProperty("name").GetString());
+        Assert.Equal("Curry végétarien de lentilles", document.RootElement.GetProperty("results")[0].GetProperty("name").GetString());
     }
 
     [Fact]
@@ -101,9 +99,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var document = await ReadDataAsync(response);
-        var returned = SearchResultIds(document.RootElement)
-            .Append(document.RootElement.GetProperty("topPick").GetProperty("id").GetGuid())
-            .ToHashSet();
+        var returned = SearchResultIds(document.RootElement).ToHashSet();
         Assert.Equal([vegetarian.Id], returned);
     }
 
@@ -127,10 +123,10 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
-        Assert.Equal("Lemon Pasta", topPick.GetProperty("name").GetString());
+        var firstResult = document.RootElement.GetProperty("results")[0];
+        Assert.Equal("Lemon Pasta", firstResult.GetProperty("name").GetString());
 
-        var reasons = topPick.GetProperty("reasons");
+        var reasons = firstResult.GetProperty("reasons");
         Assert.Contains(reasons.EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "notes-match" &&
             reason.GetProperty("label").GetString() == "Your notes mention this");
@@ -156,10 +152,9 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
-        Assert.Equal("Chicken Stir Fry", topPick.GetProperty("name").GetString());
-        var results = document.RootElement.GetProperty("results");
-        Assert.DoesNotContain(results.EnumerateArray(), result => result.GetProperty("name").GetString() == "Chicken Stir Fry");
+        var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
+        var firstResult = Assert.Single(results);
+        Assert.Equal("Chicken Stir Fry", firstResult.GetProperty("name").GetString());
     }
 
     [Fact]
@@ -210,10 +205,10 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(12, SearchResultIds(first.RootElement).Count);
 
         using var next = await ReadDataAsync(await PostSearchAsync(new { query = "chicken", limit = 12, continuationToken = cursor }));
-        var firstIds = SearchResultIds(first.RootElement).Append(first.RootElement.GetProperty("topPick").GetProperty("id").GetGuid()).ToHashSet();
+        var firstIds = SearchResultIds(first.RootElement).ToHashSet();
 
-        Assert.Equal(JsonValueKind.Null, next.RootElement.GetProperty("topPick").ValueKind);
-        Assert.Equal(2, SearchResultIds(next.RootElement).Count);
+        Assert.False(next.RootElement.TryGetProperty("topPick", out _));
+        Assert.Equal(3, SearchResultIds(next.RootElement).Count);
         Assert.DoesNotContain(SearchResultIds(next.RootElement), firstIds.Contains);
         Assert.Equal(JsonValueKind.Null, next.RootElement.GetProperty("nextCursor").ValueKind);
     }
@@ -241,8 +236,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         do
         {
             using var page = await ReadDataAsync(await PostSearchAsync(new { query = "", limit = 12, continuationToken = cursor }));
-            if (page.RootElement.GetProperty("topPick").ValueKind != JsonValueKind.Null)
-                seen.Add(page.RootElement.GetProperty("topPick").GetProperty("id").GetGuid());
             foreach (var id in SearchResultIds(page.RootElement))
                 Assert.True(seen.Add(id), $"Duplicate recipe {id}");
             cursor = page.RootElement.GetProperty("nextCursor").GetString();
@@ -279,9 +272,9 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
 
         using var document = await ReadDataAsync(await PostSearchAsync(new { query = "", limit = 12 }));
 
-        Assert.Equal(favorite.Id, document.RootElement.GetProperty("topPick").GetProperty("id").GetGuid());
-        Assert.True(document.RootElement.GetProperty("topPick").GetProperty("isPromotionEligible").GetBoolean());
         var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
+        Assert.Equal(favorite.Id, results[0].GetProperty("id").GetGuid());
+        Assert.True(results[0].GetProperty("isPromotionEligible").GetBoolean());
         Assert.Contains(results, result => result.GetProperty("id").GetGuid() == disliked.Id &&
             !result.GetProperty("isPromotionEligible").GetBoolean());
         Assert.Contains(results, result => result.GetProperty("id").GetGuid() == neverCookedLiked.Id &&
@@ -305,8 +298,9 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
 
         using var document = await ReadDataAsync(await PostSearchAsync(new { query = "", limit = 12, weekOffset = 0 }));
 
-        Assert.Equal(fallback.Id, document.RootElement.GetProperty("topPick").GetProperty("id").GetGuid());
-        var guardedFavorite = document.RootElement.GetProperty("results").EnumerateArray()
+        var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
+        Assert.Equal(fallback.Id, results[0].GetProperty("id").GetGuid());
+        var guardedFavorite = results
             .Single(result => result.GetProperty("id").GetGuid() == favorite.Id);
         Assert.False(guardedFavorite.GetProperty("isPromotionEligible").GetBoolean());
     }
@@ -324,11 +318,11 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
             (favorite.Id, new DateOnly(2026, 9, 22), CalendarEventStatus.AwaitingConsensus));
 
         using var blocked = await ReadDataAsync(await PostSearchAsync(new { query = "", limit = 12 }));
-        Assert.Equal(fallback.Id, blocked.RootElement.GetProperty("topPick").GetProperty("id").GetGuid());
+        Assert.Equal(fallback.Id, blocked.RootElement.GetProperty("results")[0].GetProperty("id").GetGuid());
 
         await RemoveCalendarEventsAsync(favorite.Id, CalendarEventStatus.AwaitingConsensus);
         using var restored = await ReadDataAsync(await PostSearchAsync(new { query = "", limit = 12 }));
-        Assert.Equal(favorite.Id, restored.RootElement.GetProperty("topPick").GetProperty("id").GetGuid());
+        Assert.Equal(favorite.Id, restored.RootElement.GetProperty("results")[0].GetProperty("id").GetGuid());
     }
 
     [Fact]
@@ -419,8 +413,8 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        Assert.Equal(eligibleFallback.Id, document.RootElement.GetProperty("topPick").GetProperty("id").GetGuid());
         var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
+        Assert.Equal(eligibleFallback.Id, results[0].GetProperty("id").GetGuid());
         Assert.False(results.Single(r => r.GetProperty("id").GetGuid() == cookedThisTorontoWeek.Id).GetProperty("isPromotionEligible").GetBoolean());
         Assert.False(results.Single(r => r.GetProperty("id").GetGuid() == cooked27DaysAgoToronto.Id).GetProperty("isPromotionEligible").GetBoolean());
         Assert.False(results.Single(r => r.GetProperty("id").GetGuid() == plannedTonightToronto.Id).GetProperty("isPromotionEligible").GetBoolean());
@@ -480,8 +474,8 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
-        var firstReason = topPick.GetProperty("reasons")[0];
+        var firstResult = document.RootElement.GetProperty("results")[0];
+        var firstReason = firstResult.GetProperty("reasons")[0];
 
         Assert.False(string.IsNullOrWhiteSpace(firstReason.GetProperty("source").GetString()));
         Assert.False(string.IsNullOrWhiteSpace(firstReason.GetProperty("label").GetString()));
@@ -517,7 +511,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("topPick").ValueKind);
+        Assert.False(document.RootElement.TryGetProperty("topPick", out _));
         Assert.Equal(
             new[] { "Newest Recipe", "Older Recipe" },
             document.RootElement.GetProperty("results").EnumerateArray()
@@ -574,16 +568,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var returnedIds = new List<Guid>();
-        var topPick = document.RootElement.GetProperty("topPick");
-        if (topPick.ValueKind != JsonValueKind.Null)
-        {
-            returnedIds.Add(topPick.GetProperty("id").GetGuid());
-        }
-
-        returnedIds.AddRange(document.RootElement.GetProperty("results")
-            .EnumerateArray()
-            .Select(result => result.GetProperty("id").GetGuid()));
+        var returnedIds = SearchResultIds(document.RootElement);
 
         Assert.Contains(ready.Id, returnedIds);
         Assert.DoesNotContain(pendingPhotoImport.Id, returnedIds);
@@ -660,9 +645,9 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         using var document = await ReadDataAsync(response);
         var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
 
-        Assert.Equal(oldest.Id, document.RootElement.GetProperty("topPick").GetProperty("id").GetGuid());
-        Assert.Equal(middle.Id, results[0].GetProperty("id").GetGuid());
-        Assert.Equal(newest.Id, results[1].GetProperty("id").GetGuid());
+        Assert.Equal(oldest.Id, results[0].GetProperty("id").GetGuid());
+        Assert.Equal(middle.Id, results[1].GetProperty("id").GetGuid());
+        Assert.Equal(newest.Id, results[2].GetProperty("id").GetGuid());
     }
 
     [Fact]
@@ -689,12 +674,12 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
-        var results = document.RootElement.GetProperty("results");
+        var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
+        var firstResult = results[0];
 
-        Assert.Equal(assignedRecipe.Id, topPick.GetProperty("id").GetGuid());
-        Assert.Contains(results.EnumerateArray(), result => result.GetProperty("id").GetGuid() == availableRecipe.Id);
-        Assert.DoesNotContain(topPick.GetProperty("reasons").EnumerateArray(), reason =>
+        Assert.Equal(assignedRecipe.Id, firstResult.GetProperty("id").GetGuid());
+        Assert.Contains(results, result => result.GetProperty("id").GetGuid() == availableRecipe.Id);
+        Assert.DoesNotContain(firstResult.GetProperty("reasons").EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "planner-fit");
     }
 
@@ -719,10 +704,10 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
+        var firstResult = document.RootElement.GetProperty("results")[0];
 
-        Assert.Equal(exactMatch.Id, topPick.GetProperty("id").GetGuid());
-        Assert.False(topPick.TryGetProperty("plannerFitNote", out _));
+        Assert.Equal(exactMatch.Id, firstResult.GetProperty("id").GetGuid());
+        Assert.False(firstResult.TryGetProperty("plannerFitNote", out _));
     }
 
     [Fact]
@@ -742,10 +727,10 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
+        var firstResult = document.RootElement.GetProperty("results")[0];
 
-        Assert.Equal(lovedRecipe.Id, topPick.GetProperty("id").GetGuid());
-        Assert.DoesNotContain(topPick.GetProperty("reasons").EnumerateArray(), reason =>
+        Assert.Equal(lovedRecipe.Id, firstResult.GetProperty("id").GetGuid());
+        Assert.DoesNotContain(firstResult.GetProperty("reasons").EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "rating-boost");
     }
 
@@ -768,13 +753,13 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
-        var neutralResult = document.RootElement.GetProperty("results")
-            .EnumerateArray()
+        var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
+        var firstResult = results[0];
+        var neutralResult = results
             .Single(result => result.GetProperty("id").GetGuid() == neutralRecipe.Id);
 
-        Assert.Equal(dislikedRecipe.Id, topPick.GetProperty("id").GetGuid());
-        Assert.DoesNotContain(topPick.GetProperty("reasons").EnumerateArray(), reason =>
+        Assert.Equal(dislikedRecipe.Id, firstResult.GetProperty("id").GetGuid());
+        Assert.DoesNotContain(firstResult.GetProperty("reasons").EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "rating-boost");
         Assert.DoesNotContain(neutralResult.GetProperty("reasons").EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "rating-boost");
@@ -797,10 +782,10 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
+        var firstResult = document.RootElement.GetProperty("results")[0];
 
-        Assert.Equal(notesRecipe.Id, topPick.GetProperty("id").GetGuid());
-        Assert.Contains(topPick.GetProperty("reasons").EnumerateArray(), reason =>
+        Assert.Equal(notesRecipe.Id, firstResult.GetProperty("id").GetGuid());
+        Assert.Contains(firstResult.GetProperty("reasons").EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "notes-match" &&
             reason.GetProperty("label").GetString() == "Your notes mention this");
     }
@@ -820,11 +805,10 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
-        var results = document.RootElement.GetProperty("results");
+        var firstResult = document.RootElement.GetProperty("results")[0];
 
-        Assert.Equal(votedRecipe.Id, topPick.GetProperty("id").GetGuid());
-        Assert.DoesNotContain(topPick.GetProperty("reasons").EnumerateArray(), reason =>
+        Assert.Equal(votedRecipe.Id, firstResult.GetProperty("id").GetGuid());
+        Assert.DoesNotContain(firstResult.GetProperty("reasons").EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "vote-boost");
     }
 
@@ -852,14 +836,14 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var topPick = document.RootElement.GetProperty("topPick");
-        var results = document.RootElement.GetProperty("results");
+        var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
+        var firstResult = results[0];
 
-        Assert.Equal(cappedRecipe.Id, topPick.GetProperty("id").GetGuid());
-        Assert.DoesNotContain(topPick.GetProperty("reasons").EnumerateArray(), reason =>
+        Assert.Equal(cappedRecipe.Id, firstResult.GetProperty("id").GetGuid());
+        Assert.DoesNotContain(firstResult.GetProperty("reasons").EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "vote-boost");
 
-        var baselineResult = results.EnumerateArray().Single(result => result.GetProperty("id").GetGuid() == baselineRecipe.Id);
+        var baselineResult = results.Single(result => result.GetProperty("id").GetGuid() == baselineRecipe.Id);
         Assert.DoesNotContain(baselineResult.GetProperty("reasons").EnumerateArray(), reason =>
             reason.GetProperty("source").GetString() == "vote-boost");
     }
@@ -881,11 +865,10 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var document = await ReadDataAsync(response);
-        var results = document.RootElement.GetProperty("results");
-        var topPick = document.RootElement.GetProperty("topPick");
+        var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
 
-        Assert.Equal(matchingRecipe.Id, topPick.GetProperty("id").GetGuid());
-        Assert.DoesNotContain(results.EnumerateArray(), result => result.GetProperty("id").GetGuid() == lovedNonMatch.Id);
+        Assert.Equal(matchingRecipe.Id, results[0].GetProperty("id").GetGuid());
+        Assert.DoesNotContain(results, result => result.GetProperty("id").GetGuid() == lovedNonMatch.Id);
     }
 
     [Fact]
@@ -909,7 +892,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
             query = "chicken",
             filters = new { reportedOnly = true }
         }));
-        Assert.Equal(JsonValueKind.Null, reportedDocument.RootElement.GetProperty("topPick").ValueKind);
+        Assert.False(reportedDocument.RootElement.TryGetProperty("topPick", out _));
         Assert.Equal(
             new[] { failed.Id, ready.Id, reported.Id }.Order(),
             SearchResultIds(reportedDocument.RootElement).Order());
@@ -919,7 +902,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
             query = "chicken",
             filters = new { readyToReviewOnly = true }
         }));
-        Assert.Equal(JsonValueKind.Null, readyDocument.RootElement.GetProperty("topPick").ValueKind);
+        Assert.False(readyDocument.RootElement.TryGetProperty("topPick", out _));
         Assert.Equal(new[] { ready.Id }, SearchResultIds(readyDocument.RootElement));
 
         using var bothDocument = await ReadDataAsync(await PostSearchAsync(new
@@ -927,7 +910,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
             query = "chicken",
             filters = new { reportedOnly = true, readyToReviewOnly = true }
         }));
-        Assert.Equal(JsonValueKind.Null, bothDocument.RootElement.GetProperty("topPick").ValueKind);
+        Assert.False(bothDocument.RootElement.TryGetProperty("topPick", out _));
         Assert.Equal(new[] { ready.Id }, SearchResultIds(bothDocument.RootElement));
     }
 
@@ -997,10 +980,10 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
 
         using var document = await ReadDataAsync(await PostSearchAsync(new { query = "chicken" }));
         var root = document.RootElement;
-        Assert.Equal(ordinary.Id, root.GetProperty("topPick").GetProperty("id").GetGuid());
-        Assert.Equal(JsonValueKind.Null, root.GetProperty("topPick").GetProperty("importIssueStatus").ValueKind);
-
         var results = root.GetProperty("results").EnumerateArray().ToList();
+        Assert.Equal(ordinary.Id, results[0].GetProperty("id").GetGuid());
+        Assert.Equal(JsonValueKind.Null, results[0].GetProperty("importIssueStatus").ValueKind);
+
         var reportedResult = results.Single(result => result.GetProperty("id").GetGuid() == reported.Id);
         var readyResult = results.Single(result => result.GetProperty("id").GetGuid() == ready.Id);
         Assert.Equal("reported", reportedResult.GetProperty("importIssueStatus").GetString());
@@ -1024,10 +1007,11 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
 
         using var document = await ReadDataAsync(await PostSearchAsync(new { query = "chicken" }));
 
-        Assert.Equal(ordinary.Id, document.RootElement.GetProperty("topPick").GetProperty("id").GetGuid());
+        var results = document.RootElement.GetProperty("results").EnumerateArray().ToList();
+        Assert.Equal(ordinary.Id, results[0].GetProperty("id").GetGuid());
         Assert.Contains(
-            document.RootElement.GetProperty("results").EnumerateArray(),
-            result => result.GetProperty("id").GetGuid() == reported.Id);
+            results,
+            result => result.GetProperty("id").GetGuid() == reported.Id && !result.GetProperty("isPromotionEligible").GetBoolean());
     }
 
     private async Task<HttpResponseMessage> PostSearchAsync(object payload)

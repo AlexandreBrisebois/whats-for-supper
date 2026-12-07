@@ -135,8 +135,7 @@ export function mapSearchResult(
     null) as RecipeImportIssueStatus | null;
   const isPromotionEligible = readField<boolean>(dto, 'isPromotionEligible') ?? false;
 
-  // Kiota currently deserializes nullable union topPick into an empty marker object.
-  // Treat that shape as null so the page can show the real empty state.
+  // Treat empty marker objects as null so callers do not render blank cards.
   if (!id && !name && !imageUrl && !totalTime && !notes) {
     return null;
   }

@@ -37,15 +37,6 @@ export async function registerRecipeRoutes(
     });
   });
 
-  // GET /api/recipes/recommendations
-  await page.route('**/api/recipes/recommendations', async (route) => {
-    await ctx.fulfill(route, {
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ data: { topPick: null, results: [] } }),
-    });
-  });
-
   // POST /api/recipes/search
   await page.route('**/api/recipes/search', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
@@ -98,9 +89,6 @@ export async function registerRecipeRoutes(
     const ordered = previous
       ? previous.ids.filter((id) => byId.has(id))
       : matches.map((recipe) => recipe.id!);
-    const topId =
-      previous || reviewOnly ? undefined : ordered.find((id) => !byId.get(id)?.importIssue);
-    if (topId) ordered.splice(ordered.indexOf(topId), 1);
     const limit = Math.max(1, Math.min(50, request.limit ?? 12));
     const pageIds = ordered.slice(0, limit);
     const remaining = ordered.slice(limit);
@@ -116,7 +104,6 @@ export async function registerRecipeRoutes(
     await ctx.fulfill(route, {
       json: {
         data: {
-          topPick: topId ? result(topId) : null,
           results: pageIds.map(result),
           appliedFilters: filters,
           searchMode,

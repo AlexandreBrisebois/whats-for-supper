@@ -165,11 +165,8 @@ export function useRecipesBrowseCollection({
 
   const handleSwipeLeft = useCallback(() => {
     if (searchActive) {
-      const known = new Set([
-        searchData?.topPick?.id,
-        ...(searchData?.results ?? []).map((item) => item.id),
-      ]);
-      const count = known.size - (known.has(undefined) ? 1 : 0);
+      const known = new Set((searchData?.results ?? []).map((item) => item.id));
+      const count = known.size;
       if (searchIndex < count - 1) setSearchIndex(searchIndex + 1);
       else if (searchData?.nextCursor) void loadMoreSearch();
       return;
@@ -286,7 +283,7 @@ export function useRecipesBrowseCollection({
   const visibleRecipes = useMemo(() => {
     if (searchActive) {
       const known = new Set<string>();
-      return [searchData?.topPick, ...(searchData?.results ?? [])]
+      return (searchData?.results ?? [])
         .filter((result): result is NonNullable<typeof result> => Boolean(result?.id))
         .filter((result) => !known.has(result.id) && Boolean(known.add(result.id)))
         .map(

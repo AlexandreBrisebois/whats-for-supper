@@ -227,7 +227,7 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
 
         using var response = await SearchAsync(new { query = "chicken soup", limit = 10 });
 
-        Assert.Equal(JsonValueKind.Null, response.RootElement.GetProperty("topPick").ValueKind);
+        Assert.False(response.RootElement.TryGetProperty("topPick", out _));
         Assert.Equal(
             new[] { reportedRankOne.Id, eligibleRankTwo.Id },
             response.RootElement.GetProperty("results").EnumerateArray().Select(result => result.GetProperty("id").GetGuid()));
@@ -253,7 +253,7 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var continuation = await ReadSearchAsync(response);
-        Assert.Equal(JsonValueKind.Null, continuation.RootElement.GetProperty("topPick").ValueKind);
+        Assert.False(continuation.RootElement.TryGetProperty("topPick", out _));
         Assert.DoesNotContain(OrderedIds(continuation.RootElement), firstPageIds.Contains);
     }
 
@@ -288,7 +288,7 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
         var fourth = Recipe(Guid.NewGuid(), "Chicken casserole", TestNow.AddMinutes(-3));
         await SeedRecipesAsync(first, second, third, fourth);
 
-        using var pageOne = await SearchAsync(new { query = "chicken casserole", weekOffset = 0, dayIndex = 1, limit = 1 });
+        using var pageOne = await SearchAsync(new { query = "chicken casserole", weekOffset = 0, dayIndex = 1, limit = 2 });
         Assert.Equal(new[] { first.Id, second.Id }, OrderedIds(pageOne.RootElement));
         var cursor = RequiredCursor(pageOne.RootElement);
 
@@ -306,7 +306,7 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
             continuationToken = cursor
         });
 
-        Assert.Equal(JsonValueKind.Null, pageTwo.RootElement.GetProperty("topPick").ValueKind);
+        Assert.False(pageTwo.RootElement.TryGetProperty("topPick", out _));
         Assert.Equal(new[] { third.Id }, OrderedIds(pageTwo.RootElement));
     }
 
@@ -319,7 +319,7 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
         await SeedRecipesAsync(recipes);
 
         using var pageOne = await SearchAsync(new { filters = new { newRecipes = true }, limit = 1 });
-        var topPickId = pageOne.RootElement.GetProperty("topPick").GetProperty("id").GetGuid();
+        var firstId = OrderedIds(pageOne.RootElement)[0];
         var seen = OrderedIds(pageOne.RootElement).ToHashSet();
         var cursor = RequiredCursor(pageOne.RootElement);
 
@@ -331,10 +331,10 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
                 limit = 1,
                 continuationToken = cursor
             });
-            Assert.Equal(JsonValueKind.Null, page.RootElement.GetProperty("topPick").ValueKind);
+            Assert.False(page.RootElement.TryGetProperty("topPick", out _));
             foreach (var id in OrderedIds(page.RootElement))
             {
-                Assert.NotEqual(topPickId, id);
+                Assert.NotEqual(firstId, id);
                 Assert.True(seen.Add(id), $"Recipe {id} was returned more than once.");
             }
             cursor = page.RootElement.GetProperty("nextCursor").GetString();
@@ -566,14 +566,8 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
     private static string RequiredCursor(JsonElement root) =>
         root.GetProperty("nextCursor").GetString() ?? throw new Xunit.Sdk.XunitException("Expected a continuation cursor.");
 
-    private static Guid[] OrderedIds(JsonElement root)
-    {
-        var ids = new List<Guid>();
-        if (root.GetProperty("topPick") is { ValueKind: not JsonValueKind.Null } topPick)
-            ids.Add(topPick.GetProperty("id").GetGuid());
-        ids.AddRange(root.GetProperty("results").EnumerateArray().Select(result => result.GetProperty("id").GetGuid()));
-        return [.. ids];
-    }
+    private static Guid[] OrderedIds(JsonElement root) =>
+        root.GetProperty("results").EnumerateArray().Select(result => result.GetProperty("id").GetGuid()).ToArray();
 
     private sealed class FixedClock(DateTimeOffset now) : IClock
     {

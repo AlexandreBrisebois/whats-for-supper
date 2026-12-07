@@ -415,9 +415,7 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             Limit = 10,
         }, CancellationToken.None);
 
-        var orderedIds = (browse.TopPick is not null ? new[] { browse.TopPick.Id } : Array.Empty<Guid>())
-            .Concat(browse.Results.Select(i => i.Id))
-            .ToList();
+        var orderedIds = browse.Results.Select(i => i.Id).ToList();
         var curryIdx = orderedIds.IndexOf(curry.Id);
         var caesarIdx = orderedIds.IndexOf(caesar.Id);
         Assert.True(curryIdx >= 0 && caesarIdx >= 0);

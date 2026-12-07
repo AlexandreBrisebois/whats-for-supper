@@ -45,7 +45,6 @@ export async function searchRecipes(
     .filter((recipe): recipe is RecipeSearchResult => recipe !== null);
 
   return {
-    topPick: mapSearchResult(readField<RecipeSearchResultDto>(data, 'topPick') ?? null),
     results,
     appliedFilters: readField<Record<string, boolean | null>>(data, 'appliedFilters') || {},
     searchMode: readField<string>(data, 'searchMode') || null,

@@ -65,7 +65,6 @@ const mocks = vi.hoisted(() => ({
     ],
   }),
   searchRecipes: vi.fn().mockResolvedValue({
-    topPick: null,
     results: [{ id: 'salmon-1', name: 'Garlic Butter Salmon', imageUrl: '/img/salmon' }],
   }),
   plan: { kind: 'empty' } as SupperPlan,

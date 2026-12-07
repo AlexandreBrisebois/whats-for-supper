@@ -76,8 +76,7 @@ async function setupPage(page: import('@playwright/test').Page) {
       contentType: 'application/json',
       body: JSON.stringify({
         data: {
-          topPick: MOCK_SEARCH_TOP_PICK,
-          results: [],
+          results: [MOCK_SEARCH_TOP_PICK],
           appliedFilters: {},
           searchMode: 'explicit',
           resultPath: 'lexical-only',
@@ -164,8 +163,7 @@ test.describe('Scenario 4 — soft-delete → restore → hard-delete lifecycle'
       await route.fulfill({
         json: {
           data: {
-            topPick: deleteCalled ? null : MOCK_SEARCH_TOP_PICK,
-            results: [],
+            results: deleteCalled ? [] : [MOCK_SEARCH_TOP_PICK],
             appliedFilters: {},
             searchMode: 'explicit',
             resultPath: 'lexical-only',
@@ -414,8 +412,7 @@ test.describe('Scenario 7 — over-constrained filters: deactivate restores resu
         contentType: 'application/json',
         body: JSON.stringify({
           data: {
-            topPick: hasActiveFilter ? null : MOCK_SEARCH_TOP_PICK,
-            results: [],
+            results: hasActiveFilter ? [] : [MOCK_SEARCH_TOP_PICK],
             appliedFilters: activeFilters,
             searchMode: 'explicit',
             resultPath: 'lexical-only',
@@ -470,8 +467,7 @@ test.describe('Scenario 8 — vector timeout fallback', () => {
     await page.route('**/api/recipes/search', async (route) => {
       // Simulate the server-side 400ms vector timeout by returning fallback-lexical
       const responseBody = {
-        topPick: MOCK_SEARCH_TOP_PICK,
-        results: [],
+        results: [MOCK_SEARCH_TOP_PICK],
         appliedFilters: {},
         searchMode: 'explicit',
         resultPath: 'fallback-lexical',
@@ -685,13 +681,10 @@ test('GOTO mock continuations retain context and recheck saved membership', asyn
           body: JSON.stringify(body),
         });
       await save(ids);
-      const first = (await (await search({ filters: { gotoOnly: true }, limit: 1 })).json()).data;
+      const first = (await (await search({ filters: { gotoOnly: true }, limit: 2 })).json()).data;
       const cursor = first.nextCursor;
       if (!cursor) throw new Error('Missing fixture cursor');
-      const served = [
-        first.topPick.id,
-        ...first.results.map((recipe: { id: string }) => recipe.id),
-      ];
+      const served = first.results.map((recipe: { id: string }) => recipe.id);
       const remaining = ids.filter((id) => !served.includes(id));
       await save(served);
       const next = (
@@ -710,7 +703,7 @@ test('GOTO mock continuations retain context and recheck saved membership', asyn
   );
   expect(observation.remaining).toHaveLength(1);
   expect(observation.next.results).toEqual([]);
-  expect(observation.next.topPick).toBeNull();
+  expect(observation.next.topPick).toBeUndefined();
   expect(observation.mismatch).toBe(409);
 });
 

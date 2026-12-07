@@ -233,7 +233,7 @@ public partial class RecipeLexicalSearchPostgresTests
     }
 
     private static Guid[] ResultIds(RecipeSearchResponseDto response) => response.Results
-        .Concat(response.TopPick is null ? [] : new[] { response.TopPick }).Select(result => result.Id).ToArray();
+        .Select(result => result.Id).ToArray();
 
     private sealed class ConceptEmbeddingProvider : IEmbeddingProvider
     {

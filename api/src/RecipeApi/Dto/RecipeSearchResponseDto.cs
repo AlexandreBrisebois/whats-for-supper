@@ -4,9 +4,6 @@ namespace RecipeApi.Dto;
 
 public class RecipeSearchResponseDto
 {
-    [JsonPropertyName("topPick")]
-    public RecipeSearchResultDto? TopPick { get; set; }
-
     [JsonPropertyName("results")]
     public List<RecipeSearchResultDto> Results { get; set; } = [];
 

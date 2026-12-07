@@ -2277,8 +2277,7 @@ for (const appLocale of ['en', 'fr'] as const) {
           route.fulfill({
             json: {
               data: {
-                topPick: { ...candidate, isPromotionEligible: false, reasons: [] },
-                results: [],
+                results: [{ ...candidate, isPromotionEligible: false, reasons: [] }],
                 appliedFilters: {},
                 searchMode: 'explicit',
                 resultPath: 'lexical-only',

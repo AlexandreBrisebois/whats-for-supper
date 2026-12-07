@@ -54,11 +54,6 @@ import {
 } from './librarySummary/index';
 // @ts-ignore
 import {
-  RecommendationsRequestBuilderRequestsMetadata,
-  type RecommendationsRequestBuilder,
-} from './recommendations/index';
-// @ts-ignore
-import {
   SearchRequestBuilderNavigationMetadata,
   SearchRequestBuilderRequestsMetadata,
   type SearchRequestBuilder,
@@ -255,10 +250,6 @@ export interface RecipesRequestBuilder extends BaseRequestBuilder<RecipesRequest
    * The librarySummary property
    */
   get librarySummary(): LibrarySummaryRequestBuilder;
-  /**
-   * The recommendations property
-   */
-  get recommendations(): RecommendationsRequestBuilder;
   /**
    * The search property
    */
@@ -468,9 +459,6 @@ export const RecipesRequestBuilderNavigationMetadata: Record<
   },
   librarySummary: {
     requestsMetadata: LibrarySummaryRequestBuilderRequestsMetadata,
-  },
-  recommendations: {
-    requestsMetadata: RecommendationsRequestBuilderRequestsMetadata,
   },
   search: {
     requestsMetadata: SearchRequestBuilderRequestsMetadata,

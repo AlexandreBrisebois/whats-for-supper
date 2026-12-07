@@ -218,7 +218,6 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
         var history = new HistoricalInterestService(db, clock, calendar, new(new ConfigurationBuilder().Build()));
         var search = RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(clock, history, db, calendar);
         var browse = await search.SearchAsync(new RecipeSearchRequestDto { Query = "", Limit = 1 });
-        Assert.Null(browse.TopPick);
         Assert.Equal(old.Id, Assert.Single(browse.Results).Id);
         Assert.NotNull(browse.NextCursor);
         await using var app = await TestWebApplicationFactory.CreateWithAuthAsync(clock, new() { ["Tests:PostgresConnectionString"] = connection });

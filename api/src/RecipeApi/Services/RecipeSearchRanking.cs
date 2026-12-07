@@ -95,18 +95,6 @@ public static class RecipeSearchRanking
             .ToList();
     }
 
-    internal static (RankedRecipe? TopPick, List<RankedRecipe> Alternatives) SelectStrictTopPick(
-        List<RankedRecipe> candidates,
-        IReadOnlyDictionary<Guid, RecipeImportReportStatus> reportStatuses,
-        bool reviewFilterActive)
-    {
-        var first = candidates.FirstOrDefault();
-        if (reviewFilterActive || first is null || reportStatuses.ContainsKey(first.Recipe.Id))
-            return (null, candidates);
-
-        return (first, candidates.Skip(1).ToList());
-    }
-
     internal static RecipeSearchResultDto MapResult(
         RankedRecipe candidate,
         IReadOnlyDictionary<Guid, RecipeImportReportStatus> reportStatuses,

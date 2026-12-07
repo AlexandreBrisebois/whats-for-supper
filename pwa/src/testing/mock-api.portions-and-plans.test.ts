@@ -435,7 +435,6 @@ it('reported-only search finds an incomplete flagged recipe without promoting it
   };
   expect((await call({})).data.results.some((item: any) => item.id === recipe.id)).toBe(false);
   const reported = (await call({ reportedOnly: true })).data;
-  expect(reported.topPick).toBeNull();
   expect(reported.results).toEqual([
     expect.objectContaining({ id: recipe.id, importIssueStatus: 'reported' }),
   ]);

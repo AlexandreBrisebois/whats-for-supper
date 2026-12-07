@@ -141,7 +141,6 @@ async function prepare(
     route.fulfill({
       json: {
         data: {
-          topPick: null,
           results: [recipe],
           appliedFilters: {},
           searchMode: 'explicit',

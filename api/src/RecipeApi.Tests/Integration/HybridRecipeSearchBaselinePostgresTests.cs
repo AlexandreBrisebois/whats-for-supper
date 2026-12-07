@@ -93,7 +93,7 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
             var response = await service.SearchAsync(new RecipeSearchRequestDto { Query = fixtureCase.Query, Limit = 20 });
             Assert.Equal("hybrid", response.ResultPath);
             started.Stop();
-            var ids = new[] { response.TopPick?.Id }.Concat(response.Results.Select(result => (Guid?)result.Id)).Where(id => id.HasValue).Select(id => id!.Value).ToArray();
+            var ids = response.Results.Select(result => result.Id).ToArray();
             reports.Add(new(
                 fixtureCase.Query,
                 ids.Take(5).ToArray(),
