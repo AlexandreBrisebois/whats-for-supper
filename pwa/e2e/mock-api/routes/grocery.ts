@@ -50,47 +50,44 @@ export async function registerGroceryRoutes(ctx: MockCommonContext): Promise<voi
 
   // Stateful everyday grocery extras. These handlers intentionally preserve distinct
   // same-name occurrences and expose writes through subsequent schedule reads.
-  await page.route(
-    (url) => url.pathname === '/api/grocery-extras/suggestions',
-    async (route) => {
-      if (route.request().method() !== 'GET') return route.fallback();
-      const query =
-        new URL(route.request().url()).searchParams.get('query')?.trim().toLowerCase() ?? '';
-      if (query.length < 2)
-        return ctx.fulfill(route, { status: 400, json: { message: 'Enter two characters.' } });
-      const outstanding = new Set(
-        [...ctx.groceryExtras.values()]
-          .filter((x) => !x.removed && !x.checked)
-          .map((x) => x.normalizedKey)
-      );
-      const latestByName = new Map<string, MockExtra>();
-      for (const occurrence of ctx.groceryExtras.values()) {
-        const latest = latestByName.get(occurrence.normalizedKey);
-        if (!latest || occurrence.version >= latest.version)
-          latestByName.set(occurrence.normalizedKey, occurrence);
-      }
-      const seen = new Set<string>();
-      const names = ctx.extraHistory
-        .filter((name) => {
-          const key = name.trim().toLowerCase().replace(/\s+/g, ' ');
-          if (
-            seen.has(key) ||
-            outstanding.has(key) ||
-            latestByName.get(key)?.removed ||
-            !key.includes(query)
-          )
-            return false;
-          seen.add(key);
-          return true;
-        })
-        .sort(
-          (a, b) =>
-            Number(!a.toLowerCase().startsWith(query)) - Number(!b.toLowerCase().startsWith(query))
-        )
-        .slice(0, 3);
-      await ctx.fulfill(route, { status: 200, json: { names } });
+  await page.route('**/api/grocery-extras/suggestions*', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const query =
+      new URL(route.request().url()).searchParams.get('query')?.trim().toLowerCase() ?? '';
+    if (query.length < 2)
+      return ctx.fulfill(route, { status: 400, json: { message: 'Enter two characters.' } });
+    const outstanding = new Set(
+      [...ctx.groceryExtras.values()]
+        .filter((x) => !x.removed && !x.checked)
+        .map((x) => x.normalizedKey)
+    );
+    const latestByName = new Map<string, MockExtra>();
+    for (const occurrence of ctx.groceryExtras.values()) {
+      const latest = latestByName.get(occurrence.normalizedKey);
+      if (!latest || occurrence.version >= latest.version)
+        latestByName.set(occurrence.normalizedKey, occurrence);
     }
-  );
+    const seen = new Set<string>();
+    const names = ctx.extraHistory
+      .filter((name) => {
+        const key = name.trim().toLowerCase().replace(/\s+/g, ' ');
+        if (
+          seen.has(key) ||
+          outstanding.has(key) ||
+          latestByName.get(key)?.removed ||
+          !key.includes(query)
+        )
+          return false;
+        seen.add(key);
+        return true;
+      })
+      .sort(
+        (a, b) =>
+          Number(!a.toLowerCase().startsWith(query)) - Number(!b.toLowerCase().startsWith(query))
+      )
+      .slice(0, 3);
+    await ctx.fulfill(route, { status: 200, json: { names } });
+  });
   await page.route('**/api/grocery-extras/*', async (route) => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.pathname.endsWith('/suggestions')) return route.fallback();
