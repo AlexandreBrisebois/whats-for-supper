@@ -72,6 +72,10 @@ def get_changed_files() -> list[str]:
 
 CONTROLLER_SPEC_PREFIXES: dict[str, tuple[str, ...]] = {
     "recipe": ("recipes", "recipe-", "home-recipe"),
+    "recipeimport": ("recipe-import-reporting", "recipes"),
+    "recipeingestion": ("capture", "url-capture", "pdf-capture", "structured-package"),
+    "recipemedia": ("recipe-original-viewer", "recipe-hero-actions", "recipe-detail-layout"),
+    "recipesearch": ("search-hardening", "search-invalidation-recovery", "recipes"),
     "hosting": ("hosting",),
     "schedule": ("planner", "supper-servings", "prepared-supper", "tomorrow-push"),
     "supperservings": ("supper-servings", "planner-portions"),
@@ -84,7 +88,14 @@ CONTROLLER_SPEC_PREFIXES: dict[str, tuple[str, ...]] = {
     "foods": ("settings", "grocery"),
     "ingredients": ("grocery", "settings"),
     "family": ("member-creation", "onboarding", "identity-persistence"),
+    "management": ("demo-management-access", "demo-reset"),
+    "bootstrap": ("onboarding", "auth-flow", "welcome-demo"),
+    "featureflags": ("demo-mode", "settings"),
+    "recovery": ("online-recovery", "recipe-recovery"),
+    "stream": ("grocery", "planner", "home-race"),
+    "workflow": ("capture-activity-recovery", "recipe-import-reporting"),
 }
+NON_E2E_CONTROLLERS = frozenset({"health"})
 CS_DECL_RE = re.compile(r"\b(?:class|interface|record|struct|enum)\s+(\w+)")
 DI_REGISTRATION_LINE_RE = re.compile(r"\bServices\.Add(?:Scoped|Singleton|Transient|HostedService|Options|HttpClient)\b")
 
@@ -160,6 +171,8 @@ def trace_backend_service_specs(rel_file: str, root: Path | None = None) -> tupl
             continue
         if cur.startswith("api/src/RecipeApi/Controllers/") and cur.endswith("Controller.cs"):
             stem = Path(cur).name.removesuffix("Controller.cs").lower()
+            if stem in NON_E2E_CONTROLLERS:
+                continue
             mapped = controller_mapped_specs(stem)
             if not mapped:
                 return None
@@ -223,6 +236,9 @@ def build_impact_plan(changed_files: list[str]) -> ImpactPlan:
             reasons.append(f"{file}: backend test file does not require Playwright E2E")
         elif "Controllers" in file:
             controller_name = Path(file).name.replace("Controller.cs", "").lower()
+            if controller_name in NON_E2E_CONTROLLERS:
+                reasons.append(f"{file}: non-UI controller does not require Playwright E2E")
+                continue
             mapped = controller_mapped_specs(controller_name)
             impacted.update(mapped)
             if mapped:

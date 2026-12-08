@@ -37,6 +37,7 @@ interface RecipeDetailSheetProps {
   initialReviewDuplicate?: boolean;
   ingredientContext?: IngredientContext;
   planning?: RecipeDetailPlanningProps;
+  planningDock?: React.ReactNode;
   onClose: () => void;
   onDeleted?: () => void;
   onUseForDay: (recipe: Recipe, specificDayIndex?: number) => Promise<void>;
@@ -47,29 +48,11 @@ export function RecipeDetailSheet({
   initialReviewDuplicate = false,
   ingredientContext,
   planning,
+  planningDock,
   onClose,
   onDeleted,
   onUseForDay,
 }: RecipeDetailSheetProps) {
-  const {
-    plannerDayLabel = null,
-    planningNeedsCheck = false,
-    planningEnabled = false,
-    planningLoading = false,
-    planningMessage,
-    planningMessageTone,
-    planningActionLabel,
-    onChangeDay,
-    changeDayDisabled = false,
-    onBeginPlanning,
-    onRetryTarget,
-    secondaryPlanningActionLabel,
-    onSecondaryPlanningAction,
-    secondaryPlanningTestId,
-    sourceDayLabel,
-    plannedDayLabel,
-    onOpenPlannedDay,
-  } = planning ?? {};
   const portionsHeadingRef = useRef<HTMLHeadingElement>(null);
   const servingsInputRef = useRef<HTMLInputElement>(null);
   const originalButtonRef = useRef<HTMLButtonElement>(null);
@@ -79,13 +62,7 @@ export function RecipeDetailSheet({
     recipeId,
     initialReviewDuplicate,
     ingredientContext,
-    planningNeedsCheck,
-    planningLoading,
-    planningMessage,
-    planningMessageTone,
-    onRetryTarget,
-    plannedDayLabel,
-    onOpenPlannedDay,
+    planning,
     onClose,
     onDeleted,
     onUseForDay,
@@ -199,9 +176,9 @@ export function RecipeDetailSheet({
             recipe={recipe}
             controller={controller}
             ingredientContext={ingredientContext}
-            planningMessage={planningMessage}
-            sourceDayLabel={sourceDayLabel}
-            hasBeginPlanning={Boolean(onBeginPlanning)}
+            planningMessage={planning?.planningMessage}
+            sourceDayLabel={planning?.sourceDayLabel}
+            hasBeginPlanning={Boolean(planning?.onBeginPlanning)}
             readingRef={readingRef}
             originalButtonRef={originalButtonRef}
             portionsHeadingRef={portionsHeadingRef}
@@ -228,31 +205,19 @@ export function RecipeDetailSheet({
           />
         )}
 
-        {recipe && !isLoading && !isEditing && (
-          <RecipePlanningActionsDock
-            plannerDayLabel={plannerDayLabel}
-            planningNeedsCheck={planningNeedsCheck}
-            planningEnabled={planningEnabled}
-            planningLoading={planningLoading}
-            planningMessage={planningMessage}
-            messageTone={messageTone}
-            planningActionLabel={planningActionLabel}
-            onChangeDay={onChangeDay}
-            changeDayDisabled={changeDayDisabled}
-            onBeginPlanning={onBeginPlanning}
-            onRetryTarget={onRetryTarget}
-            secondaryPlanningActionLabel={secondaryPlanningActionLabel}
-            onSecondaryPlanningAction={onSecondaryPlanningAction}
-            secondaryPlanningTestId={secondaryPlanningTestId}
-            sourceDayLabel={sourceDayLabel}
-            plannedDayLabel={plannedDayLabel}
-            onOpenPlannedDay={onOpenPlannedDay}
-            isSavingAction={actions.isSavingAction}
-            departureBlocked={departureBlocked}
-            actionError={actions.actionError}
-            onUseRecipe={() => void actions.handleUseRecipe()}
-          />
-        )}
+        {recipe &&
+          !isLoading &&
+          !isEditing &&
+          (planningDock ?? (
+            <RecipePlanningActionsDock
+              planning={planning}
+              messageTone={messageTone}
+              isSavingAction={actions.isSavingAction}
+              departureBlocked={departureBlocked}
+              actionError={actions.actionError}
+              onUseRecipe={() => void actions.handleUseRecipe()}
+            />
+          ))}
       </div>
 
       <RecipeDetailOverlays

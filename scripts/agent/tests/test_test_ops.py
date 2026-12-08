@@ -290,6 +290,29 @@ class ImpactPlanningTests(IsolatedGitTestCase):
                 )
             )
 
+    def test_split_recipe_and_operational_controllers_narrow_instead_of_all_e2e(self):
+        module = load_module()
+        for path in [
+            "api/src/RecipeApi/Controllers/RecipeImportController.cs",
+            "api/src/RecipeApi/Controllers/RecipeSearchController.cs",
+            "api/src/RecipeApi/Controllers/ManagementController.cs",
+            "api/src/RecipeApi/Controllers/BootstrapController.cs",
+            "api/src/RecipeApi/Services/BootstrapService.cs",
+            "api/src/RecipeApi/Services/FeatureFlagService.cs",
+        ]:
+            with self.subTest(path=path):
+                plan = module.build_impact_plan([path])
+                self.assertFalse(plan.run_all)
+                self.assertGreater(len(plan.tests), 0)
+
+        health_plan = module.build_impact_plan(["api/src/RecipeApi/Controllers/HealthController.cs"])
+        self.assertFalse(health_plan.run_all)
+        self.assertEqual(health_plan.tests, ())
+
+        unit_test_plan = module.build_impact_plan(["pwa/src/app/(app)/recipes/page.test.tsx"])
+        self.assertFalse(unit_test_plan.run_all)
+        self.assertEqual(unit_test_plan.tests, ())
+
     def test_isolated_pwa_port_wraps_playwright_with_owned_server_base_url(self):
         module = load_module()
         observed_base_url = []

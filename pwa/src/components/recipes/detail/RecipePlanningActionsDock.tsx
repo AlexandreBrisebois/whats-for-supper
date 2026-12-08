@@ -1,25 +1,11 @@
 import { ArrowRightLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
+import type { RecipeDetailPlanningProps } from '../RecipeDetailSheet';
 
 export interface RecipePlanningActionsDockProps {
-  plannerDayLabel: string | null;
-  planningNeedsCheck: boolean;
-  planningEnabled: boolean;
-  planningLoading: boolean;
-  planningMessage?: string;
+  planning?: RecipeDetailPlanningProps;
   messageTone: 'prepared' | 'status' | 'alert';
-  planningActionLabel?: string;
-  onChangeDay?: () => void;
-  changeDayDisabled: boolean;
-  onBeginPlanning?: () => void;
-  onRetryTarget?: () => void;
-  secondaryPlanningActionLabel?: string;
-  onSecondaryPlanningAction?: () => void;
-  secondaryPlanningTestId?: string;
-  sourceDayLabel?: string;
-  plannedDayLabel?: string;
-  onOpenPlannedDay?: () => void;
   isSavingAction: boolean;
   departureBlocked: boolean;
   actionError: string | null;
@@ -27,28 +13,31 @@ export interface RecipePlanningActionsDockProps {
 }
 
 export function RecipePlanningActionsDock({
-  plannerDayLabel,
-  planningNeedsCheck,
-  planningEnabled,
-  planningLoading,
-  planningMessage,
+  planning,
   messageTone,
-  planningActionLabel,
-  onChangeDay,
-  changeDayDisabled,
-  onBeginPlanning,
-  onRetryTarget,
-  secondaryPlanningActionLabel,
-  onSecondaryPlanningAction,
-  secondaryPlanningTestId,
-  sourceDayLabel,
-  plannedDayLabel,
-  onOpenPlannedDay,
   isSavingAction,
   departureBlocked,
   actionError,
   onUseRecipe,
 }: RecipePlanningActionsDockProps) {
+  const {
+    plannerDayLabel = null,
+    planningNeedsCheck = false,
+    planningEnabled = false,
+    planningLoading = false,
+    planningMessage,
+    planningActionLabel,
+    onChangeDay,
+    changeDayDisabled = false,
+    onBeginPlanning,
+    onRetryTarget,
+    secondaryPlanningActionLabel,
+    onSecondaryPlanningAction,
+    secondaryPlanningTestId,
+    sourceDayLabel,
+    plannedDayLabel,
+    onOpenPlannedDay,
+  } = planning ?? {};
   const primaryActionLabel = plannerDayLabel
     ? tWithVars('recipes.planForDay', 'Plan for {{day}}', { day: plannerDayLabel })
     : t('recipes.cookThis', 'Cook This');

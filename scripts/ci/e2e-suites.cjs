@@ -9,14 +9,14 @@ const suites = {
   ],
   planning: [
     'bilingual-grocery',
-    'deployment-calendar', 'grocery', 'grocery-recipe-sources', 'hosting-occasion-voting', 'plan-later', 'planner', 'planner-readability', 'planner-drag', 'planner-quick-replace', 'planner-cooked-disposition', 'planner-dishes', 'planner-dishes-moves', 'planner-full-cycle',
+    'deployment-calendar', 'grocery', 'grocery-patch-failure', 'grocery-reclassification', 'grocery-recipe-sources', 'grocery-sse-sync', 'hosting-occasion-voting', 'plan-later', 'planner', 'planner-readability', 'planner-drag', 'planner-quick-replace', 'planner-cooked-disposition', 'planner-dishes', 'planner-dishes-moves', 'planner-full-cycle',
     'planner-non-cooking-days', 'planner-reconciliation',
     'planner-smart-defaults-week-offset', 'planner-voting-identity', 'planner-portions-refinement',
     'prepared-supper', 'role-smart-add-or-replace', 'supper-servings', 'supper-servings-drafts', 'supper-servings-lifecycle', 'supper-servings-grocery', 'supper-servings-french', 'supper-servings-context', 'supper-servings-movement',
   ],
   recipes: [
     'structured-package',
-    'browse-all-stack', 'browse-stack', 'stack-gestures', 'discovery', 'goto-layout', 'recipe-hero-actions',
+    'browse-all-stack', 'browse-stack', 'stack-gestures', 'discovery', 'discovery-french-convergence', 'discovery-handoff', 'discovery-quick-votes', 'goto-layout', 'recipe-hero-actions',
     'recipe-notes-recovery', 'recipe-original-viewer', 'recipe-recovery',
     'recipe-share', 'recipes', 'recipes-detail-and-filters', 'recipes-stack-stability', 'search-hardening', 'search-invalidation-recovery',
     'sharing-fidelity', 'unified-recipes', 'unified-recipes-controls', 'unified-recipes-stack', 'unified-recipes-planning',

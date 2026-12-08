@@ -25,7 +25,7 @@ export default function RetirementFixture(){
  <Link data-testid="retirement-navigation" href="/retirement-b">Next screen</Link>
  <button data-testid="retirement-detail" onClick={()=>setDetail(true)}>Recipe detail</button>
  <button data-testid="retirement-error" onClick={()=>setFailure(true)}>Render failure</button>
- {detail&&<RecipeDetailSheet recipeId="${MOCK_IDS.RECIPE_LASAGNA}" plannerDayLabel={null}
+ {detail&&<RecipeDetailSheet recipeId="${MOCK_IDS.RECIPE_LASAGNA}" planning={{ plannerDayLabel: null }}
  onUseForDay={async()=>{}} onClose={()=>setDetail(false)}/>}
  </main>;
 }`;
@@ -89,7 +89,7 @@ test('legacy telemetry configuration cannot activate collection while navigation
         filter: (file) => {
           const rel = path.relative(pwa, file).replaceAll('\\', '/');
           return (
-            !/\.(test|spec)\.tsx?$/.test(rel) &&
+            !/\.(test|spec|test-helpers)\.tsx?$/.test(rel) &&
             rel !== 'src/testing' &&
             !rel.startsWith('src/testing/') &&
             rel !== 'src/test' &&

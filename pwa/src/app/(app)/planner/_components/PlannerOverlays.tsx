@@ -7,12 +7,7 @@ import { FamilyNudgeDialog } from '@/components/discovery/FamilyNudgeDialog';
 import { PlanningPivotSheet } from '@/components/planner/PlanningPivotSheet';
 import { QuickFindModal } from '@/components/planner/QuickFindModal';
 import { displayHostingTitle } from '@/lib/api/hosting';
-import type {
-  HostingOverlayState,
-  NonCookingTarget,
-  PlannerOverlay,
-  RecoverySlot,
-} from '@/lib/planner/plannerOverlay';
+import type { HostingOverlayState, usePlannerOverlay } from '@/lib/planner/plannerOverlay';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
 import { headlineDish, planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
 import type { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
@@ -20,66 +15,79 @@ import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { PlannerAssignmentOverlays } from './PlannerAssignmentOverlays';
 import { PlannerDetailSheetOverlay } from './PlannerDetailSheetOverlay';
 import { PlannerHostingOverlays } from './PlannerHostingOverlays';
-import type { QuickFindSelection } from './usePlannerSlotActions';
+import type { usePlannerSlotActions } from './usePlannerSlotActions';
 
-interface PlannerOverlaysProps {
-  overlay: PlannerOverlay;
+export type PlannerOverlayControllerProp = Pick<
+  ReturnType<typeof usePlannerOverlay>,
+  | 'overlay'
+  | 'openQuickFind'
+  | 'openNonCooking'
+  | 'backToPivot'
+  | 'setCookedDeferSubmitting'
+  | 'openChooseDay'
+  | 'openReplaceRecovery'
+  | 'setAddOrReplaceStatus'
+  | 'close'
+  | 'closeIfCurrent'
+>;
+
+export type PlannerOverlaySlotActionsProp = Pick<
+  ReturnType<typeof usePlannerSlotActions>,
+  | 'closeNudgeDialog'
+  | 'closeQuickFind'
+  | 'handleQuickFindSelect'
+  | 'handleSearchPath'
+  | 'handlePivotAddDish'
+  | 'handleRemoveRecipe'
+  | 'handlePlanLater'
+  | 'executePlanLater'
+>;
+
+export interface PlannerOverlaysProps {
+  overlayController: PlannerOverlayControllerProp;
+  slotActions: PlannerOverlaySlotActionsProp;
   currentWeekOffset: number;
   referenceWeekStartDate: string | undefined;
   schedule: UILocalScheduleDay[];
   calendarVersion: number;
   router: ReturnType<typeof useRouter>;
-  openQuickFind: (dayIndex: number) => void;
-  openNonCooking: (target: NonCookingTarget) => void;
-  backToPivot: () => void;
-  setCookedDeferSubmitting: (submitting: boolean) => void;
-  openChooseDay: (recipe: AssignmentRecipe, reference: string, weekOffset: number) => void;
-  openReplaceRecovery?: (slot: RecoverySlot, recipe: AssignmentRecipe) => void;
-  setAddOrReplaceStatus?: (status: { submitting?: boolean; error?: string | null }) => void;
-  closeOverlay: () => void;
-  closeIfCurrent: (isCurrent: (overlay: PlannerOverlay) => boolean) => void;
-  closeNudgeDialog: () => void;
-  closeQuickFind: () => void;
-  onQuickFindSelect: (recipe: QuickFindSelection) => Promise<void>;
-  onSearchLibrary: () => void;
-  onAddDish?: () => void;
-  onRemoveRecipe: () => Promise<void>;
-  onPlanLater: (dayIndex: number) => Promise<void>;
-  onExecutePlanLater: (
-    slot: PlannerSlot,
-    cookedDisposition?: 'reset' | 'preserve'
-  ) => Promise<void>;
   onChooseDaySelect: (slot: PlannerSlot, retainedRecipe: AssignmentRecipe) => Promise<void>;
   recovery: ReturnType<typeof useReplacementRecovery>;
 }
 
 export function PlannerOverlays({
-  overlay,
+  overlayController,
+  slotActions,
   currentWeekOffset,
   referenceWeekStartDate,
   schedule,
   calendarVersion,
   router,
-  openQuickFind,
-  openNonCooking,
-  backToPivot,
-  setCookedDeferSubmitting,
-  openChooseDay,
-  openReplaceRecovery,
-  setAddOrReplaceStatus,
-  closeOverlay,
-  closeIfCurrent,
-  closeNudgeDialog,
-  closeQuickFind,
-  onQuickFindSelect,
-  onSearchLibrary,
-  onAddDish,
-  onRemoveRecipe,
-  onPlanLater,
-  onExecutePlanLater,
   onChooseDaySelect,
   recovery,
 }: PlannerOverlaysProps) {
+  const {
+    overlay,
+    openQuickFind,
+    openNonCooking,
+    backToPivot,
+    setCookedDeferSubmitting,
+    openChooseDay,
+    openReplaceRecovery,
+    setAddOrReplaceStatus,
+    close: closeOverlay,
+    closeIfCurrent,
+  } = overlayController;
+  const {
+    closeNudgeDialog,
+    closeQuickFind,
+    handleQuickFindSelect: onQuickFindSelect,
+    handleSearchPath: onSearchLibrary,
+    handlePivotAddDish: onAddDish,
+    handleRemoveRecipe: onRemoveRecipe,
+    handlePlanLater: onPlanLater,
+    executePlanLater: onExecutePlanLater,
+  } = slotActions;
   const [hostingOverlay, setHostingOverlay] = useState<HostingOverlayState>({ kind: 'none' });
 
   const pivot = overlay.kind === 'pivot' ? overlay : null;

@@ -47,33 +47,56 @@ vi.mock('@/store/weekStore', () => ({
 
 import { renderHook } from '@testing-library/react';
 import { setLocale } from '@/locales';
-import { PlannerOverlays } from './PlannerOverlays';
+import type { PlannerOverlay } from '@/lib/planner/plannerOverlay';
+import {
+  PlannerOverlays,
+  type PlannerOverlayControllerProp,
+  type PlannerOverlaySlotActionsProp,
+} from './PlannerOverlays';
 import { usePlannerReplacementActions } from './usePlannerReplacementActions';
+
+function makeOverlayController(
+  overlay: PlannerOverlay,
+  closeOverlay = vi.fn()
+): PlannerOverlayControllerProp {
+  return {
+    overlay,
+    openQuickFind: vi.fn(),
+    openNonCooking: vi.fn(),
+    backToPivot: vi.fn(),
+    setCookedDeferSubmitting: vi.fn(),
+    openChooseDay: vi.fn(),
+    openReplaceRecovery: vi.fn(),
+    setAddOrReplaceStatus: vi.fn(),
+    close: closeOverlay,
+    closeIfCurrent: vi.fn(),
+  };
+}
+
+function makeSlotActions(): PlannerOverlaySlotActionsProp {
+  return {
+    closeNudgeDialog: vi.fn(),
+    closeQuickFind: vi.fn(),
+    handleQuickFindSelect: vi.fn(),
+    handleSearchPath: vi.fn(),
+    handlePivotAddDish: vi.fn(),
+    handleRemoveRecipe: vi.fn(),
+    handlePlanLater: vi.fn(),
+    executePlanLater: vi.fn(),
+  };
+}
 
 function renderOverlays(day: Record<string, unknown>, weekOffset = 0) {
   const closeOverlay = vi.fn();
   const rendered = render(
     <PlannerOverlays
-      overlay={{ kind: 'pivot', dayIndex: 0 }}
+      overlayController={makeOverlayController({ kind: 'pivot', dayIndex: 0 }, closeOverlay)}
+      slotActions={makeSlotActions()}
       currentWeekOffset={weekOffset}
       referenceWeekStartDate="2026-12-14"
       schedule={[day as never]}
       calendarVersion={1}
       router={{ push: mocks.push, replace: mocks.replace } as never}
-      openQuickFind={vi.fn()}
-      openNonCooking={vi.fn()}
-      backToPivot={vi.fn()}
-      setCookedDeferSubmitting={vi.fn()}
-      openChooseDay={vi.fn()}
-      closeOverlay={closeOverlay}
-      closeIfCurrent={vi.fn()}
-      closeNudgeDialog={vi.fn()}
-      closeQuickFind={vi.fn()}
-      onQuickFindSelect={vi.fn()}
-      onSearchLibrary={vi.fn()}
-      onRemoveRecipe={vi.fn()}
-      onPlanLater={vi.fn()}
-      onExecutePlanLater={vi.fn()}
       onChooseDaySelect={vi.fn()}
       recovery={{} as never}
     />
@@ -326,7 +349,7 @@ describe('PlannerOverlays hosting seam', () => {
   it('hides Replace in Planner AddOrReplaceSheet for Chosen hosting slots and routes Open/Chosen hosting slots in usePlannerReplacementActions', async () => {
     render(
       <PlannerOverlays
-        overlay={{
+        overlayController={makeOverlayController({
           kind: 'addOrReplace',
           slot: {
             weekOffset: 0,
@@ -353,26 +376,13 @@ describe('PlannerOverlays hosting seam', () => {
           recipe: { id: 'r-side', name: 'Tiramisu', image: '' },
           primary: 'add',
           alreadyInMeal: false,
-        }}
+        })}
+        slotActions={makeSlotActions()}
         currentWeekOffset={0}
         referenceWeekStartDate="2026-12-14"
         schedule={[]}
         calendarVersion={1}
         router={{ push: mocks.push, replace: mocks.replace } as never}
-        openQuickFind={vi.fn()}
-        openNonCooking={vi.fn()}
-        backToPivot={vi.fn()}
-        setCookedDeferSubmitting={vi.fn()}
-        openChooseDay={vi.fn()}
-        closeOverlay={vi.fn()}
-        closeIfCurrent={vi.fn()}
-        closeNudgeDialog={vi.fn()}
-        closeQuickFind={vi.fn()}
-        onQuickFindSelect={vi.fn()}
-        onSearchLibrary={vi.fn()}
-        onRemoveRecipe={vi.fn()}
-        onPlanLater={vi.fn()}
-        onExecutePlanLater={vi.fn()}
         onChooseDaySelect={vi.fn()}
         recovery={{} as never}
       />

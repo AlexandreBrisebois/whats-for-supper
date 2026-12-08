@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { getRecipe, type IngredientContext, type Recipe } from '@/lib/api/recipes';
 import { initializeRecipeNotes, useRecipeNotesStore } from '@/store/recipeNotesStore';
 import { formatRecipeTime } from '@/lib/duration';
+import type { RecipeDetailPlanningProps } from '../RecipeDetailSheet';
 import { useRecipePortionsPreview } from './useRecipePortionsPreview';
 import { useRecipeInlineEditor } from './useRecipeInlineEditor';
 import { useRecipeImportIssueController } from './useRecipeImportIssueController';
@@ -11,13 +12,7 @@ export interface UseRecipeDetailControllerOptions {
   recipeId: string;
   initialReviewDuplicate: boolean;
   ingredientContext?: IngredientContext;
-  planningNeedsCheck: boolean;
-  planningLoading: boolean;
-  planningMessage?: string;
-  planningMessageTone?: 'prepared' | 'status' | 'alert';
-  onRetryTarget?: () => void;
-  plannedDayLabel?: string;
-  onOpenPlannedDay?: () => void;
+  planning?: RecipeDetailPlanningProps;
   onClose: () => void;
   onDeleted?: () => void;
   onUseForDay: (recipe: Recipe, specificDayIndex?: number) => Promise<void>;
@@ -27,17 +22,20 @@ export function useRecipeDetailController({
   recipeId,
   initialReviewDuplicate,
   ingredientContext,
-  planningNeedsCheck,
-  planningLoading,
-  planningMessage,
-  planningMessageTone,
-  onRetryTarget,
-  plannedDayLabel,
-  onOpenPlannedDay,
+  planning,
   onClose,
   onDeleted,
   onUseForDay,
 }: UseRecipeDetailControllerOptions) {
+  const {
+    planningNeedsCheck = false,
+    planningLoading = false,
+    planningMessage,
+    planningMessageTone,
+    onRetryTarget,
+    plannedDayLabel,
+    onOpenPlannedDay,
+  } = planning ?? {};
   const [loadedRecipe, setRecipe] = useState<Recipe | null>(null);
   const recipe = loadedRecipe?.id === recipeId ? loadedRecipe : null;
   const [isLoading, setIsLoading] = useState(true);

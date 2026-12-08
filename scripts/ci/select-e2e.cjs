@@ -10,7 +10,7 @@ const defaultRoot = path.resolve(__dirname, '../..');
 const appRoutes = {
   home: all,
   planner: ['planning', 'tonight', 'household'],
-  recipes: all,
+  recipes: ['recipes', 'tonight', 'planning'],
   capture: ['household', 'recipes'],
   discovery: ['recipes', 'tonight'],
   'browse-all-stack': ['recipes'],
@@ -237,6 +237,7 @@ function selectSuites(files, full = false, rootDir = defaultRoot) {
       continue;
     }
     if (!file.startsWith('pwa/src/')) return all;
+    if (isTestSource(file)) continue;
     const traced = traceSuitesForPwaSource(file, rootDir, graphCache);
     for (const suite of traced) selected.add(suite);
   }

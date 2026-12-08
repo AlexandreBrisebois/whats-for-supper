@@ -45,9 +45,9 @@ test('reverse-import tracing narrows isolated components, stores, and unit tests
   write('pwa/src/components/common/AppNav.tsx', "export const AppNav = () => null;\n");
   write('pwa/src/components/orphan/Unreferenced.tsx', "export const Unreferenced = () => null;\n");
 
-  // Multi-hop leaf -> Profile route -> ['household']
+  // Multi-hop leaf -> Profile route -> ['household']; unit tests under pwa/src/ do not trigger Playwright E2E
   assert.deepEqual(selectSuites(['pwa/src/components/profile/helper.ts'], false, dir), ['household']);
-  assert.deepEqual(selectSuites(['pwa/src/components/profile/ProfileLeaf.test.tsx'], false, dir), ['household']);
+  assert.deepEqual(selectSuites(['pwa/src/components/profile/ProfileLeaf.test.tsx'], false, dir), []);
 
   // Component shared between discovery (['tonight', 'recipes']) and profile/settings (['household']) unions cleanly and handles cycles
   assert.deepEqual(selectSuites(['pwa/src/components/common/SharedBadge.tsx'], false, dir), ['tonight', 'recipes', 'household']);
@@ -80,6 +80,12 @@ test('shared and unknown PWA inputs retain complete coverage', () => {
   ]) {
     assert.deepEqual(selectSuites([file]), all, file);
   }
+});
+
+test('recipes route narrows away household and src unit tests select no E2E', () => {
+  assert.deepEqual(selectSuites(['pwa/src/app/(app)/recipes/page.tsx']), ['tonight', 'planning', 'recipes']);
+  assert.deepEqual(selectSuites(['pwa/src/app/(app)/recipes/page.test.tsx']), []);
+  assert.deepEqual(selectSuites(['pwa/src/components/home/HomeCommandCenter.test.tsx']), []);
 });
 
 test('unrelated paths select no E2E; explicit full validation selects everything', () => {

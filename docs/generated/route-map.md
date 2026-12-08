@@ -6,21 +6,21 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 1. PWA App Routes (`pwa/src/app/**/page.tsx`)
 
-| Route               | Page                                          | Direct Stores / Wrappers / Entry              |
-| ------------------- | --------------------------------------------- | --------------------------------------------- |
-| `/`                 | `pwa/src/app/page.tsx`                        | —                                             |
-| `/browse-all-stack` | `pwa/src/app/(app)/browse-all-stack/page.tsx` | —                                             |
-| `/capture`          | `pwa/src/app/(app)/capture/page.tsx`          | `CaptureWithPdf`                              |
-| `/discovery`        | `pwa/src/app/(app)/discovery/page.tsx`        | `DiscoveryCard`, `FamilyNudgeDialog`          |
-| `/home`             | `pwa/src/app/(app)/home/page.tsx`             | `HomeCommandCenter`                           |
-| `/hosting/[token]`  | `pwa/src/app/hosting/[token]/page.tsx`        | `HostingGuestShell`, `HostingMenuRevealCard`  |
-| `/invite`           | `pwa/src/app/(auth)/invite/page.tsx`          | `onboardingStore`                             |
-| `/onboarding`       | `pwa/src/app/(auth)/onboarding/page.tsx`      | `onboardingStore`, `FamilySelector`           |
-| `/planner`          | `pwa/src/app/(app)/planner/page.tsx`          | `plannerStore`, `weekStore`, `usePlannerDrag` |
-| `/profile`          | `pwa/src/app/(app)/profile/page.tsx`          | `onboardingStore`, `ContrastSelection`        |
-| `/profile/settings` | `pwa/src/app/(app)/profile/settings/page.tsx` | —                                             |
-| `/recipes`          | `pwa/src/app/(app)/recipes/page.tsx`          | —                                             |
-| `/welcome`          | `pwa/src/app/(auth)/welcome/page.tsx`         | —                                             |
+| Route               | Page                                          | Direct Stores / Wrappers / Entry             |
+| ------------------- | --------------------------------------------- | -------------------------------------------- |
+| `/`                 | `pwa/src/app/page.tsx`                        | —                                            |
+| `/browse-all-stack` | `pwa/src/app/(app)/browse-all-stack/page.tsx` | —                                            |
+| `/capture`          | `pwa/src/app/(app)/capture/page.tsx`          | `CaptureWithPdf`                             |
+| `/discovery`        | `pwa/src/app/(app)/discovery/page.tsx`        | `DiscoveryCard`, `FamilyNudgeDialog`         |
+| `/home`             | `pwa/src/app/(app)/home/page.tsx`             | `HomeCommandCenter`                          |
+| `/hosting/[token]`  | `pwa/src/app/hosting/[token]/page.tsx`        | `HostingGuestShell`, `HostingMenuRevealCard` |
+| `/invite`           | `pwa/src/app/(auth)/invite/page.tsx`          | `onboardingStore`                            |
+| `/onboarding`       | `pwa/src/app/(auth)/onboarding/page.tsx`      | `onboardingStore`, `FamilySelector`          |
+| `/planner`          | `pwa/src/app/(app)/planner/page.tsx`          | —                                            |
+| `/profile`          | `pwa/src/app/(app)/profile/page.tsx`          | `onboardingStore`, `ContrastSelection`       |
+| `/profile/settings` | `pwa/src/app/(app)/profile/settings/page.tsx` | —                                            |
+| `/recipes`          | `pwa/src/app/(app)/recipes/page.tsx`          | —                                            |
+| `/welcome`          | `pwa/src/app/(auth)/welcome/page.tsx`         | —                                            |
 
 ## 2. PWA Zustand Stores (`pwa/src/store/*.ts`)
 
