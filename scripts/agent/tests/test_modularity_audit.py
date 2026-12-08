@@ -114,6 +114,43 @@ class ModularityAuditTests(IsolatedGitTestCase):
         ])
         self.assertEqual(rc, 0)
 
+    def test_crap_branch_complexity_penalizes_untested_branching_over_tested_equivalent(self):
+        branches_block = "\n".join(
+            f"    if (x == {i} && y != {i}) {{ total += {i}; }}" for i in range(25)
+        )
+        untested_src = (
+            "namespace RecipeApi.Services;\n"
+            "public class UntestedBranchyService {\n"
+            "  public int Compute(int x, int y) {\n"
+            "    int total = 0;\n"
+            f"{branches_block}\n"
+            "    return total;\n"
+            "  }\n"
+        )
+        tested_src = untested_src.replace("UntestedBranchyService", "TestedBranchyService")
+        self.write_lines("api/src/RecipeApi/Services/UntestedBranchyService.cs", 260, untested_src)
+        self.write_lines("api/src/RecipeApi/Services/TestedBranchyService.cs", 260, tested_src)
+        self.write_lines(
+            "api/src/RecipeApi.Tests/Services/TestedBranchyServiceTests.cs",
+            30,
+            "public class TestedBranchyServiceTests { void T() { _ = new TestedBranchyService(); } }",
+        )
+        self.commit_all("seed branchy services")
+
+        report = modularity_audit.audit_repository(self.root, min_loc=250)
+        by_path = {c["path"]: c for c in report["candidates"]}
+        untested = by_path["api/src/RecipeApi/Services/UntestedBranchyService.cs"]
+        tested = by_path["api/src/RecipeApi/Services/TestedBranchyService.cs"]
+
+        self.assertFalse(untested["has_direct_test"])
+        self.assertTrue(tested["has_direct_test"])
+        self.assertGreaterEqual(untested["branches"], 35)
+        self.assertEqual(untested["branches"], tested["branches"])
+        self.assertTrue(any("CRAP risk:" in s for s in untested["smells"]))
+        self.assertFalse(any("CRAP risk:" in s for s in tested["smells"]))
+        self.assertGreater(untested["friction_score"], tested["friction_score"])
+        self.assertIn("high-branching untested module", untested["verdict_hint"])
+
 
 if __name__ == "__main__":
     import unittest

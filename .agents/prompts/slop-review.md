@@ -16,6 +16,9 @@ Establish the intended behavior and trace every affected workflow, route, state
 change and rule through the relevant boundaries. Read nearby established patterns
 and tests. Check whether tests prove behavior rather than mirror the implementation
 or new text, including relevant side effects, failure/recovery and real seams.
+**Empty-return litmus:** flag tests that would still pass if the target returned
+empty/stub data (or only assert mock wiring); if an honest unit test at an internal
+layer is impractical, delete the fake test and assert through the real public seam.
 Mocked browser coverage is not API/database qualification. Missing execution during
 this read-only review is not itself slop or proof that the author skipped checks.
 
@@ -32,9 +35,11 @@ design authority. Explain why a proposed simpler approach preserves required beh
 Check multi-agent boundary hygiene on touched files: flag "accretion slop" where
 a change worsens an overloaded shared file instead of using a clean seam—such as
 violating the ratcheted DI/controller boundaries in
-[execution-harness.md](../core/execution-harness.md), bolting unrelated journey modes
-onto an overloaded shared dialog/overlay, or appending new feature suites to
-multi-thousand-line catch-all test files instead of a focused slice test. Nearby
+[execution-harness.md](../core/execution-harness.md), bolting new boolean flags or
+unrelated journey modes onto an overloaded shared dialog/service instead of designing
+the native first-principles seam (and subtracting dead branches first), or appending
+new feature suites to multi-thousand-line catch-all test files instead of a focused
+slice test. Nearby
 god-classes or constructor workarounds are debt, not patterns to imitate. Do not
 require refactoring pre-existing unrelated code, but charge the diff when its new
 behavior compounds shared-file contention or unnecessarily widens `task verify:plan` /

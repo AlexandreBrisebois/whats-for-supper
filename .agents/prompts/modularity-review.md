@@ -33,11 +33,14 @@ Before writing code, run deterministic checks on your planned touch targets:
 
 Answer three concrete placement decisions:
 
-1. **Hotspot Diversion:** If a planned target already exceeds `~350–500 LOC`, has
-   `>= 6` constructor dependencies / `> 12` props or hooks, or carries high co-change
-   contention, divert new behavior into a focused vertical collaborator
-   (`api/src/RecipeApi/Services/<Domain>/`, `pwa/src/components/<domain>/`, route
-   `_components/` / `experience/` hook) rather than appending to the hotspot.
+1. **Hotspot Diversion & First-Principles Seams:** If a planned target already exceeds
+   `~350–500 LOC`, has `>= 6` constructor dependencies / `> 12` props or hooks, flags
+   `CRAP risk` (`>= 35` branches without a direct unit/integration test), or carries high
+   co-change contention, do **not** bolt new boolean flags or modes onto the old design.
+   Ask what seam you would have built if the requirement were native from day one,
+   subtract dead complexity first, and divert new behavior into a focused vertical
+   collaborator (`api/src/RecipeApi/Services/<Domain>/`, `pwa/src/components/<domain>/`,
+   route `_components/` / `experience/` hook).
 2. **Zero-Choke-Point Registration & Ratchets:**
    - .NET DI: register services in `api/src/RecipeApi/Infrastructure/DependencyInjection/*ServiceCollectionExtensions.cs`
      (shared by `Program.cs` and `TestHostServiceRegistration`); follow the ratcheted
@@ -71,7 +74,7 @@ Run `task agent:modularity` (or `-- --area <kw>`, `-- --paths <file...>`,
 `-- --include-tests`), `task agent:boundaries`, and `task verify:plan -- <path>`
 before loading full source files (excludes generated SDKs, coverage, lockfiles,
 migrations, fixtures, bundled `specs/openapi.yaml`, and archives). Rank candidates
-by `Swarm Friction = Context Cost (LOC + Partial Cluster) × Contention (Recent Churn + Co-Change Peers) × Structural Coupling × Blast Radius`,
+by `Swarm Friction = Context Cost (LOC + Partial Cluster) × Contention (Recent Churn + Co-Change Peers) × Structural Coupling × CRAP Change Risk (Branch Density × Missing Direct Unit/Integration Test) × Blast Radius`,
 never raw LOC alone:
 
 1. **Size & Partial-Class Aggregation:** Inspect file LOC and summed C#
@@ -79,7 +82,10 @@ never raw LOC alone:
    one coupling unit.
 2. **Contention & Co-Change Breadth:** Inspect recent Git commit frequency and
    distinct co-changed peer counts to separate hot bottlenecks from quiet leaf files.
-3. **Harness Blast Radius:** Check `task verify:plan -- <candidate-path>` to see
+3. **CRAP Change Risk (`branches` × `has_direct_test`):** Prioritize high-branching
+   modules (`>= 35` decision points and `>= 12` branches/100 LOC) that lack a direct
+   unit or integration test referencing the module (`CRAP risk` signal).
+4. **Harness Blast Radius:** Check `task verify:plan -- <candidate-path>` to see
    whether touching the file stays narrow or triggers full-suite E2E, contract, or
    database union gates.
 
@@ -96,9 +102,10 @@ never raw LOC alone:
 - **Test & Mock Mirroring:** Flag `> 1,500`-LOC append-only test suites where
   independent features collide at EOF.
 - **False-Positive Filter:** Do NOT recommend refactoring stable, low-churn leaf
-  files (`> 500 LOC` with `<= 3` recent commits and narrow fan-in) or subtle
-  transactional/concurrency state machines unless an active OpenSpec change already
-  targets their behavior.
+  files (`> 500 LOC` with `<= 3` recent commits, narrow fan-in, and no `CRAP risk`
+  untested-branching warning) or subtle transactional/concurrency state machines
+  unless an active OpenSpec change already targets their behavior (for `CRAP risk`
+  leaves touched by a change, pin behavior with a direct seam test before editing).
 
 ### 3. Signal & Report
 

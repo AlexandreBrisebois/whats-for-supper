@@ -20,6 +20,9 @@ Place each surviving item in the first layer that can enforce or prevent it:
 
 1. **Navigation / scripts (`scripts/agent/`, `docs/generated/`):** Add or tighten a
    discovery command, static drift check, or generated map before adding prose.
+   **Build the Lever:** whenever an audit or edit spans `5+` repetitive sites, verify
+   one canonical unit by hand first, then build/run a deterministic script or check
+   for the remaining `N-1` rather than repeating manual LLM passes.
 2. **Mechanical checks (`scripts/agent/boundary_guard.py`, `Taskfile.yml`, contract/lint
    tests):** Turn repeatable rules into deterministic checks.
 3. **Review standards (`.agents/prompts/`):** Add a targeted check to `code-review.md`,

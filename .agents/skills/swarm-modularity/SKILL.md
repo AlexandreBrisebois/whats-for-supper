@@ -27,7 +27,10 @@ Land shared partials in `specs/openapi/{paths,schemas}/<domain>.yaml`, run
 shared locale keys, SVG design/journey boards, and `scripts/ci/e2e-suites.cjs`
 registrations before fanning out implementation workers. For wide refactors across
 consumers, sequence `expand -> parallel migrate -> contract` (keep old & new seams
-compatible during Phase 1, then remove the old seam in Phase 2).
+compatible during Phase 1, then remove the old seam in Phase 2). **Build the Lever:**
+when a mechanical migration or check spans `5+` repetitive files, hand-verify one
+canonical unit in Phase 0 and script the remaining `N-1` deterministically rather
+than fanning out manual LLM edits.
 
 ## 3. Phase 1 — Choose Fast Disjoint vs. Isolated Fan-Out
 

@@ -34,6 +34,21 @@ CS_CTOR_RE = re.compile(r"\bpublic\s+(?:partial\s+)?class\s+\w+\s*\(([^)]*)\)", 
 CS_REGULAR_CTOR_RE = re.compile(r"\bpublic\s+\w+\s*\(([^)]*)\)\s*(?::\s*base\([^)]*\))?\s*\{", re.S)
 TS_IMPORT_RE = re.compile(r"^\s*import\s+", re.M)
 REACT_HOOK_RE = re.compile(r"\buse(?:State|Effect|Memo|Callback|Ref|Reducer)\b")
+COMMENT_OR_STRING_RE = re.compile(
+    r"//.*?$|/\*.*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", re.M | re.S
+)
+DECISION_POINT_RE = re.compile(r"\b(?:if|case|catch|for|foreach|while)\b|&&|\|\||\?\?|\s\?\s")
+EXEMPT_DIRECT_TEST_PREFIXES = (
+    "pwa/e2e/",
+    "pwa/src/testing/",
+    "pwa/src/test/",
+    "pwa/src/types/",
+    "api/src/RecipeApi/Dto/",
+    "api/src/RecipeApi/Models/",
+    "api/src/RecipeApi/Data/Configurations/",
+    "api/src/RecipeApi/Infrastructure/DependencyInjection/",
+)
+GENERIC_ROUTE_STEMS = frozenset({"page", "layout", "route", "index"})
 
 
 def is_excluded(rel_path: str) -> bool:
@@ -92,6 +107,32 @@ def extract_cs_ctor_stats(text: str) -> tuple[int, int]:
     return len(params), null_defaults
 
 
+def count_decision_points(rel_path: str, text: str) -> int:
+    if not rel_path.endswith((".cs", ".ts", ".tsx", ".js", ".cjs", ".mjs", ".py")):
+        return 0
+    cleaned = COMMENT_OR_STRING_RE.sub(" ", text)
+    return len(DECISION_POINT_RE.findall(cleaned))
+
+
+def has_direct_unit_test(
+    rel_path: str,
+    members: list[str],
+    unit_test_dirs: set[Path],
+    unit_test_tokens: set[str],
+) -> bool:
+    if is_test_file(rel_path) or rel_path.startswith(EXEMPT_DIRECT_TEST_PREFIXES):
+        return True
+    p = Path(rel_path)
+    stem = p.stem.split(".")[0]
+    if stem.lower() in GENERIC_ROUTE_STEMS:
+        return p.parent in unit_test_dirs
+    for member in members:
+        m_stem = Path(member).stem.split(".")[0]
+        if m_stem in unit_test_tokens:
+            return True
+    return False
+
+
 def analyze_content(rel_path: str, text: str) -> dict[str, object]:
     loc = len(text.splitlines())
     smells: list[str] = []
@@ -99,6 +140,7 @@ def analyze_content(rel_path: str, text: str) -> dict[str, object]:
     hooks = 0
     ctor_params = 0
     optional_nulls = 0
+    branches = count_decision_points(rel_path, text)
 
     if rel_path.endswith(".cs"):
         ctor_params, optional_nulls = extract_cs_ctor_stats(text)
@@ -130,6 +172,8 @@ def analyze_content(rel_path: str, text: str) -> dict[str, object]:
         "hooks": hooks,
         "ctor_params": ctor_params,
         "optional_null_params": optional_nulls,
+        "branches": branches,
+        "branch_density": round(branches / max(loc, 1) * 100.0, 1),
         "smells": smells,
     }
 
@@ -144,11 +188,20 @@ def partial_group_key(rel_path: str, text: str) -> str | None:
     return f"{parent}/{match.group(1)}.cs"
 
 
-def classify_verdict(churn: int, peer_count: int, smells: list[str], loc: int) -> str:
-    if churn <= 3 and peer_count <= 20:
-        return "NO / DEFER (low-churn leaf; refactor only when touched)"
+def classify_verdict(
+    churn: int,
+    peer_count: int,
+    smells: list[str],
+    loc: int,
+    *,
+    crap_untested: bool = False,
+) -> str:
     if (churn >= 12 and peer_count >= 35) or (churn >= 8 and smells) or loc >= 1500:
         return "YES (high-contention swarm bottleneck)"
+    if churn <= 3 and peer_count <= 20:
+        if crap_untested:
+            return "CONDITIONAL (high-branching untested module; pin behavior before editing)"
+        return "NO / DEFER (low-churn leaf; refactor only when touched)"
     return "CONDITIONAL (refactor within next authorized slice)"
 
 
@@ -171,8 +224,17 @@ def audit_repository(
 
     raw_texts: dict[str, str] = {}
     partial_members: dict[str, list[str]] = defaultdict(list)
+    unit_test_dirs: set[Path] = set()
+    unit_test_tokens: set[str] = set()
 
     for rel in all_files:
+        if is_test_file(rel) and not rel.startswith("pwa/e2e/"):
+            unit_test_dirs.add(Path(rel).parent)
+            try:
+                t_text = (root / rel).read_text(encoding="utf-8")
+                unit_test_tokens.update(re.findall(r"\b[A-Za-z_]\w{2,}\b", t_text))
+            except (OSError, UnicodeDecodeError):
+                pass
         if rel not in explicit_set:
             if is_excluded(rel) or rel.endswith(".md"):
                 continue
@@ -201,7 +263,9 @@ def audit_repository(
             primary = pkey if pkey in raw_texts else sorted(members)[0]
             combined_text = "\n".join(raw_texts[m] for m in sorted(members))
             metrics = analyze_content(primary, combined_text)
-            metrics["loc"] = sum(len(raw_texts[m].splitlines()) for m in members)
+            total_loc = sum(len(raw_texts[m].splitlines()) for m in members)
+            metrics["loc"] = total_loc
+            metrics["branch_density"] = round(int(metrics["branches"]) / max(total_loc, 1) * 100.0, 1)
             metrics["smells"] = [f"partial class across {len(members)} files", *metrics["smells"]]
             union_commits: set[str] = set()
             union_peers: set[str] = set()
@@ -226,20 +290,45 @@ def audit_repository(
         if loc < effective_min_loc:
             continue
 
+        branches = int(metrics["branches"])
+        branch_density = float(metrics["branch_density"])
+        direct_test = has_direct_unit_test(target_path, members, unit_test_dirs, unit_test_tokens)
         smells = list(metrics["smells"])
-        coupling_bonus = 1.0 + 0.12 * len(smells) + 0.01 * int(metrics["imports"]) + 0.01 * int(metrics["hooks"])
+        crap_multiplier = 1.0
+        crap_untested = False
+        if not is_test and branches >= 35 and branch_density >= 12.0 and not direct_test:
+            crap_untested = True
+            crap_multiplier = 1.25
+            smells.append(
+                f"CRAP risk: {branches} branches ({branch_density}/100 LOC) with no direct unit/integration test"
+            )
+        elif not is_test and branches >= 45 and branch_density >= 12.0:
+            crap_multiplier = 1.10
+            smells.append(f"high branch complexity ({branches} branches, {branch_density}/100 LOC)")
+
+        coupling_bonus = (
+            1.0
+            + 0.12 * len(smells)
+            + 0.01 * int(metrics["imports"])
+            + 0.01 * int(metrics["hooks"])
+        ) * crap_multiplier
         friction = int(loc * (1.0 + churn_count * 0.45 + peer_count * 0.04) * coupling_bonus)
 
         entry = {
             "path": target_path,
             "partial_files": sorted(members) if len(members) > 1 else [],
             "loc": loc,
+            "branches": branches,
+            "branch_density": branch_density,
+            "has_direct_test": direct_test,
             "recent_commits": churn_count,
             "cochanged_peers": peer_count,
             "is_test": is_test,
             "smells": smells,
             "friction_score": friction,
-            "verdict_hint": classify_verdict(churn_count, peer_count, smells, loc),
+            "verdict_hint": classify_verdict(
+                churn_count, peer_count, smells, loc, crap_untested=crap_untested
+            ),
         }
 
         if is_test and not include_tests and not explicit_set:
@@ -279,6 +368,7 @@ def render_markdown(report: dict[str, object]) -> str:
         smell_text = "; ".join(item["smells"]) if item["smells"] else "size/churn hotspot"
         lines.append(
             f"{idx}. `{item['path']}`{partial_note} — **{item['loc']} LOC** | "
+            f"branches: {item.get('branches', 0)} | "
             f"churn: {item['recent_commits']} | peers: {item['cochanged_peers']} | "
             f"friction: {item['friction_score']}"
         )
