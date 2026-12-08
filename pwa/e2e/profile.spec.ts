@@ -559,6 +559,9 @@ test.describe('Profile contrast integration', () => {
       await page.getByTestId(`contrast-btn-${mode}`).click();
       await save;
       await expect(page.locator('html')).toHaveAttribute('data-contrast', mode);
+      await page.evaluate(async () => {
+        await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
+      });
 
       if (mode === 'high') {
         const navStyles = await page.locator('nav.glass-nav').evaluate((el) => {
