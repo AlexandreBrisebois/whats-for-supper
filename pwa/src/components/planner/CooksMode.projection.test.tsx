@@ -283,6 +283,7 @@ describe('CooksMode projection', () => {
       'Ingredients are adjusted; step amounts remain original.'
     );
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    fireEvent.click(screen.getByTestId('cooking-view-all-steps'));
     const body = await screen.findByTestId('single-page-step-body-1');
     expect(body).toHaveTextContent('Simmer 200 g tomatoes for 20 minutes at 180 °C.');
     expect(body).not.toHaveTextContent('Sauce:');
