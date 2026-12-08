@@ -260,7 +260,7 @@ class CompletionTests(IsolatedGitTestCase):
             old, new = (('EXISTING=value\n', 'EXISTING=value\nWFS_FEATURE_EXAMPLE=off\n')
                         if path.endswith('.env') else (before, after))
             with self.subTest(path=path), self.feature_flag_change(old, new, path) as (f, _, __):
-                self.assertEqual(f.classes_for([path]), {'application', 'harness'})
+                self.assertEqual(f.classes_for([path]), {'pwa', 'api', 'harness'})
                 checks = f.checks_for([path])
                 for check in ['test:agent', 'test:api', 'agent:test:impact', 'review:contracts']:
                     self.assertIn(check, checks)
@@ -310,6 +310,8 @@ class CompletionTests(IsolatedGitTestCase):
     def test_github_workflows_are_harness_configuration_not_unknown(self):
         f = self.finish()
         self.assertEqual(f.classes_for(['.github/workflows/ci.yml']), {'harness'})
+        self.assertEqual(f.classes_for(['.kiro/steering.md', '.claude/launch.json']), {'harness'})
+        self.assertEqual(test_ops.build_impact_plan(['.claude/launch.json']).tests, ())
         with mock.patch.object(f, 'run_command') as run:
             self.assertEqual(f.prepare(['.github/workflows/ci.yml']), 0)
         run.assert_not_called()
@@ -320,9 +322,9 @@ class CompletionTests(IsolatedGitTestCase):
         after = before + '      DEMO_MODE: ${DEMO_MODE:-false}\n'
         for path in ['docker/compose/apps.yml', 'release-template/synology/compose.yaml']:
             with self.subTest(path=path), self.feature_flag_change(before, after, path) as (f, _, __):
-                self.assertEqual(f.classes_for([path]), {'application', 'harness'})
+                self.assertEqual(f.classes_for([path]), {'pwa', 'api', 'harness'})
                 checks = f.checks_for([path])
-                for check in ['test:agent', 'lint', 'typecheck', 'test:unit',
+                for check in ['test:agent', 'lint:pwa', 'lint:api', 'typecheck', 'test:unit',
                               'test:api', 'agent:test:impact', 'review:contracts']:
                     self.assertIn(check, checks)
                 self.assertNotIn('database-behavior', checks)
@@ -472,17 +474,6 @@ class CompletionTests(IsolatedGitTestCase):
                 self.assertIn('docs/routes.md: unresolved ../pwa/src/app/(app)/missing.tsx', detail)
                 self.assertIn('docs/routes.md: unresolved missing.md', detail)
 
-    def test_audit_preserves_discovery_and_semantic_assertions(self):
-        import test_audit
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            spec = root / 'pwa/e2e/example.spec.ts'
-            spec.parent.mkdir(parents=True)
-            spec.write_text("await page.getByTestId('save').click();\n"
-                            "await expect(page.getByRole('button', {name: 'Save'})).toBeVisible();")
-            self.assertEqual(test_audit.find_tests(tmp, 'Save')[1], [str(spec)])
-            self.assertNotIn('selector', test_audit.analyze_e2e(str(spec), tmp))
-
     def test_taskfile_final_validation_has_no_format_or_process_kill(self):
         from taskfile_loader import load_taskfile_tasks
         tasks = load_taskfile_tasks(SCRIPTS.parents[1])
@@ -495,6 +486,158 @@ class CompletionTests(IsolatedGitTestCase):
         self.assertIn('format:check:pwa', tasks['review:validate']['deps'])
         self.assertNotIn({'task': 'dev:kill'}, tasks['review']['cmds'])
         self.assertNotIn({'task': 'test:kill'}, tasks['review']['cmds'])
+
+    def test_checks_for_includes_agent_guards_for_application_and_contract(self):
+        f = self.finish()
+        self.assertIn('agent:guards', f.checks_for(['pwa/src/example.ts']))
+        self.assertIn('agent:guards', f.checks_for(['specs/openapi.yaml']))
+        self.assertIn('agent:guards', f.checks_for(['scripts/agent/boundary_guard.py']))
+        self.assertNotIn('agent:guards', f.checks_for(['docs/help.md']))
+        self.assertIn('design:check', f.checks_for(['docs/design/visual-language/designs/home-suite.svg']))
+        self.assertNotIn('design:check', f.checks_for(['docs/help.md']))
+
+    def test_prepare_refreshes_generated_maps_only_for_matching_inputs(self):
+        f = self.finish()
+        with mock.patch.object(f, 'run_command', return_value=('passed', 'ok')) as run, \
+             mock.patch.object(f.worktree, 'snapshot', side_effect=[
+                 {}, {'api/src/RecipeApi/Services/ExampleService.cs': {'sha256': 'after'}},
+                 {}, {'docs/generated/route-map.md': {'sha256': 'after'}},
+                 {}, {'docs/generated/feature-map.md': {'sha256': 'after'}},
+             ]):
+            self.assertEqual(f.prepare([
+                'api/src/RecipeApi/Services/ExampleService.cs',
+                'openspec/specs/recipes/spec.md',
+            ]), 0)
+        called_cmds = [c.args[0] for c in run.call_args_list]
+        self.assertIn([sys.executable, '-B', 'scripts/agent/route_map.py'], called_cmds)
+        self.assertIn([sys.executable, '-B', 'scripts/agent/feature_map.py'], called_cmds)
+
+    def test_pwa_and_api_changes_run_only_their_stack_checks_while_contract_runs_union(self):
+        f = self.finish()
+        self.assertEqual(f.classes_for(['pwa/src/components/Foo.tsx']), {'pwa'})
+        pwa_checks = f.checks_for(['pwa/src/components/Foo.tsx'])
+        for expected in ['lint:pwa', 'format:check:pwa', 'typecheck', 'test:unit', 'agent:test:impact', 'agent:guards']:
+            self.assertIn(expected, pwa_checks)
+        for skipped in ['lint:api', 'test:api', 'review:contracts', 'database-behavior']:
+            self.assertNotIn(skipped, pwa_checks)
+
+        e2e_checks = f.checks_for(['pwa/e2e/recipes.spec.ts'])
+        self.assertIn('review:contracts', e2e_checks)
+        self.assertNotIn('lint:api', e2e_checks)
+        self.assertNotIn('test:api', e2e_checks)
+        with mock.patch.object(f, 'run_command', return_value=('passed', 'ok')) as run:
+            self.assertEqual(f.run_check('review:contracts', ['pwa/e2e/recipes.spec.ts'])[0], 'passed')
+        e2e_cmds = [c.args[0] for c in run.call_args_list]
+        self.assertFalse(any('kiota_client.py' in cmd[2] for cmd in e2e_cmds))
+        self.assertFalse(any('bundle_openapi.py' in cmd[2] for cmd in e2e_cmds))
+
+        for contract_path in ['specs/openapi.yaml', 'pwa/src/lib/api/generated/models/index.ts']:
+            with self.subTest(contract_path=contract_path), \
+                 mock.patch.object(f, 'run_command', return_value=('passed', 'ok')) as run:
+                self.assertEqual(f.run_check('review:contracts', [contract_path])[0], 'passed')
+                cmds = [c.args[0] for c in run.call_args_list]
+                self.assertTrue(any('bundle_openapi.py' in cmd[2] for cmd in cmds))
+                self.assertTrue(any('kiota_client.py' in cmd[2] for cmd in cmds))
+
+        for api_path in ['api/src/RecipeApi/Services/FooService.cs', 'api/src/RecipeApi.Tests/Services/FooTests.cs']:
+            with self.subTest(api_path=api_path):
+                self.assertEqual(f.classes_for([api_path]), {'api'})
+                api_checks = f.checks_for([api_path])
+                for expected in ['lint:api', 'test:api', 'agent:test:impact', 'agent:guards']:
+                    self.assertIn(expected, api_checks)
+                for skipped in ['lint:pwa', 'format:check:pwa', 'typecheck', 'test:unit', 'review:contracts', 'database-behavior']:
+                    self.assertNotIn(skipped, api_checks)
+
+        for contract_path in ['api/src/RecipeApi/Controllers/RecipeController.cs', 'specs/openapi/paths/recipes.yaml']:
+            with self.subTest(contract_path=contract_path):
+                self.assertEqual(f.classes_for([contract_path]), {'contract'})
+                contract_checks = f.checks_for([contract_path])
+                for expected in ['lint:pwa', 'test:unit', 'lint:api', 'test:api', 'review:contracts', 'database-behavior']:
+                    self.assertIn(expected, contract_checks)
+
+    def test_verify_reuses_runtime_identity_across_intermediate_steps_and_ignores_excluded_paths(self):
+        f = self.finish()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for rel, body in [
+                ('pwa/src/a.ts', 'export const a = 1;\n'),
+                ('pwa/src/clean.ts', 'export const clean = 1;\n'),
+                ('openspec/changes/other/tasks.md', '- [ ] draft\n'),
+                ('Taskfile.yml', "version: '3'\n"),
+            ]:
+                p = root / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(body)
+
+            def repo_files(_root):
+                return ['Taskfile.yml', 'openspec/changes/other/tasks.md', 'pwa/src/a.ts', 'pwa/src/clean.ts']
+
+            with mock.patch.object(f, 'ROOT', root), \
+                 mock.patch.object(f.test_ops, 'ROOT', root), \
+                 mock.patch.object(f.test_ops, 'get_changed_files', return_value=['pwa/src/a.ts', 'openspec/changes/other/tasks.md']), \
+                 mock.patch.object(f.test_ops, 'content_paths', side_effect=repo_files), \
+                 mock.patch.object(f.test_ops, 'runtime_identity', return_value='rt-1') as rt, \
+                 mock.patch.object(f, 'run_check', side_effect=lambda check, *a: (
+                     (root / 'openspec/changes/other/tasks.md').write_text('- [x] concurrent\n') if check == 'lint:pwa' else None,
+                     ('passed', 'ok')
+                 )[1]):
+                res = f.verify(
+                    ['documentation', 'lint:pwa', 'typecheck'],
+                    ['pwa/src/a.ts'],
+                    excluded_paths=['openspec/changes/other/tasks.md'],
+                )
+            self.assertEqual(rt.call_count, 2)
+            self.assertEqual(res['content']['status'], 'passed')
+
+            with mock.patch.object(f, 'ROOT', root), \
+                 mock.patch.object(f.test_ops, 'ROOT', root), \
+                 mock.patch.object(f.test_ops, 'get_changed_files', return_value=['pwa/src/a.ts']), \
+                 mock.patch.object(f.test_ops, 'content_paths', side_effect=repo_files), \
+                 mock.patch.object(f.test_ops, 'runtime_identity', return_value='rt-1'), \
+                 mock.patch.object(f, 'run_check', side_effect=lambda check, *a: (
+                     (root / 'pwa/src/clean.ts').write_text('export const clean = 2;\n') if check == 'documentation' else None,
+                     ('passed', 'ok')
+                 )[1]):
+                res_mutated = f.verify(['documentation', 'lint:pwa', 'typecheck'], ['pwa/src/a.ts'])
+            self.assertEqual(res_mutated['content']['status'], 'failed')
+            self.assertEqual(res_mutated['lint:pwa']['status'], 'not-run')
+            self.assertEqual(res_mutated['typecheck']['status'], 'not-run')
+
+    def test_documentation_check_enforces_openspec_500_char_requirement_limit(self):
+        f = self.finish()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.email', 'tests@example.com'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.name', 'Tests'], cwd=root, check=True)
+            spec = root / 'openspec/changes/demo/specs/cap/spec.md'
+            spec.parent.mkdir(parents=True)
+            spec.write_text('# Baseline\n')
+            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-qm', 'baseline'], cwd=root, check=True)
+
+            long_body = 'x' * 501
+            spec.write_text(
+                '## ADDED Requirements\n\n'
+                '### Requirement: Keep requirement concise\n'
+                f'{long_body}\n\n'
+                '#### Scenario: Ok\n'
+                '- **WHEN** tested\n- **THEN** passes\n'
+            )
+            with mock.patch.object(f, 'ROOT', root):
+                status, detail = f.documentation_check(['openspec/changes/demo/specs/cap/spec.md'])
+                self.assertEqual(status, 'failed')
+                self.assertIn('501 chars (> 500 OpenSpec 2.3+ strict limit)', detail)
+
+                spec.write_text(
+                    '## ADDED Requirements\n\n'
+                    '### Requirement: Keep requirement concise\n'
+                    'Short normative body.\n\n'
+                    '#### Scenario: Ok\n'
+                    '- **WHEN** tested\n- **THEN** passes\n'
+                )
+                status, detail = f.documentation_check(['openspec/changes/demo/specs/cap/spec.md'])
+                self.assertEqual(status, 'passed', detail)
 
 
 if __name__ == '__main__':

@@ -445,6 +445,12 @@ def render_feature_map(
         "",
         "Top-down orientation from **household user journeys** to **OpenSpec capabilities**, **PWA & API entry seams**, and **Playwright E2E suite owners**. Pair with [ontology.md](../../.agents/core/ontology.md) for domain terminology and [route-map.md](route-map.md) for file-level import plumbing. Refresh with `task agent:features`; verify with `task agent:features -- --check`.",
         "",
+        "## User-POV Preconditions & Doctor",
+        "",
+        "- **Pre-flight check:** Run `task agent:doctor` before driving Playwright or browser checks to confirm active `WFS_PWA_PORT` / `WFS_API_PORT`, `/api/health`, and Kiota parity.",
+        "- **Auth & seed state:** Browser routes under `(app)/` require `HEARTH_SECRET` (`h_access` cookie via `task auth:cookie`) or seeded Demo Mode; `/hosting/[token]` uses an occasion guest token.",
+        "- **Suite targets:** Run mocked capability suites via `task test:e2e -- <spec>` (`tonight`, `planning`, `recipes`, `household`) and isolated full-stack checks via `task test:smoke -- --isolated`.",
+        "",
         "## Quick Journey Index",
         "",
     ]

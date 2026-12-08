@@ -17,7 +17,7 @@ class OpenSpecClassificationTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(finish.classes_for([path]), {'harness'})
                 self.assertEqual(finish.classes_for([path, 'pwa/src/components/recipes/RecipeDetailSheet.tsx']),
-                                 {'harness', 'application'})
+                                 {'harness', 'pwa'})
 
     def test_planning_metadata_and_empty_directory_markers_need_only_documentation(self):
         for path in ['openspec/changes/example/.openspec.yaml',

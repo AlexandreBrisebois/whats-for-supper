@@ -1,6 +1,6 @@
 # Family Cookbook Visual Identity & Token Contract
 
-Authoritative color-science, contrast, typography, and token rules for What's For Supper (WFS). Runtime tokens live in [globals.css](../../../pwa/src/app/globals.css), [tailwind.config.ts](../../../pwa/tailwind.config.ts), [layout.tsx](../../../pwa/src/app/layout.tsx), and [button.tsx](../../../pwa/src/components/ui/button.tsx), and are enforced continuously by [tokens.test.ts](../../../pwa/src/test/tokens.test.ts) and [visual-contract.test.ts](../../../pwa/src/test/visual-contract.test.ts).
+Authoritative color-science, contrast, typography, and token rules for What's For Supper (WFS). Runtime tokens live in [globals.css](../../../pwa/src/app/globals.css), [layout.tsx](../../../pwa/src/app/layout.tsx), and [button.tsx](../../../pwa/src/components/ui/button.tsx), and are enforced continuously by [tokens.test.ts](../../../pwa/src/test/tokens.test.ts) and [visual-contract.test.ts](../../../pwa/src/test/visual-contract.test.ts).
 
 ## 1. Perceptual Lightness & Warm Neutrals
 
@@ -21,7 +21,7 @@ Raw numbered stops `50` → `900` remain strictly monotonic and immutable across
 
 ## 2. Dual-Mode Semantic Role Matrix (Standard AA vs. High Contrast AAA)
 
-Semantic custom properties live in `:root` (Standard AA default) and `:root[data-contrast="high"]` (High Contrast AAA), bound via `@theme inline` in [globals.css](../../../pwa/src/app/globals.css) and mirrored in [tailwind.config.ts](../../../pwa/tailwind.config.ts). Components use semantic utilities (`text-ink-body`, `text-ink-muted`, `bg-hearth-fill`, `text-hearth-ink`, `border-hearth-line`, `bg-garden-fill`, `text-garden-ink`, `border-garden-line`, `text-sunlight-ink`, `border-sunlight-line`, `border-chrome-line`, `text-icon-affordance`) so both modes adapt without JS re-renders:
+Semantic custom properties live in `:root` (Standard AA default) and `:root[data-contrast="high"]` (High Contrast AAA), bound via `@theme inline` in [globals.css](../../../pwa/src/app/globals.css). Components use semantic utilities (`text-ink-body`, `text-ink-muted`, `bg-hearth-fill`, `text-hearth-ink`, `border-hearth-line`, `bg-garden-fill`, `text-garden-ink`, `border-garden-line`, `text-sunlight-ink`, `border-sunlight-line`, `border-chrome-line`, `text-icon-affordance`) so both modes adapt without JS re-renders:
 
 | Semantic role token                            | Standard (`:root`, AA)                        | High Contrast (`:root[data-contrast="high"]`, AAA) | Verified ratios & usage notes                                                                                                   |
 | ---------------------------------------------- | --------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |

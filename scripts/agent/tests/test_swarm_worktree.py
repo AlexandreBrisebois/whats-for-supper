@@ -37,7 +37,8 @@ class SwarmWorktreeTests(IsolatedGitTestCase):
         wt_a = Path(meta_a["path"])
         self.assertTrue(wt_a.is_dir())
         self.assertEqual(meta_a["branch"], "swarm/team-api")
-        self.assertTrue((wt_a / ".task/handover.md").is_file())
+        self.assertFalse((wt_a / ".task/handover.md").exists())
+        self.assertNotIn("handover_path", meta_a)
         self.assertGreaterEqual(meta_a["pwa_port"], 3100)
         self.assertLess(meta_a["pwa_port"], 3500)
         self.assertNotEqual(meta_a["pwa_port"], meta_b["pwa_port"])
@@ -54,6 +55,7 @@ class SwarmWorktreeTests(IsolatedGitTestCase):
         self.assertEqual(env_from_root, env_inside)
         self.assertEqual(env_inside["WFS_ISOLATED_RUNNER"], "1")
         self.assertEqual(env_inside["WFS_PWA_PORT"], str(meta_a["pwa_port"]))
+        self.assertNotIn("WFS_HANDOVER_PATH", env_inside)
 
         listed = swarm_worktree.list_worktrees(self.root)
         by_name = {item["name"]: item for item in listed}
@@ -68,6 +70,23 @@ class SwarmWorktreeTests(IsolatedGitTestCase):
         swarm_worktree.remove_worktree(self.root, "team-api", force=True)
         self.assertFalse(wt_a.exists())
         swarm_worktree.remove_worktree(self.root, "team-pwa", force=False)
+
+    def test_audit_worktrees_classifies_wip_scratch_and_merged(self):
+        meta_wip = swarm_worktree.create_worktree(self.root, "audit-wip")
+        swarm_worktree.create_worktree(self.root, "audit-clean")
+        wt_wip = Path(meta_wip["path"])
+        (wt_wip / "README.md").write_text("modified tracked\n", encoding="utf-8")
+        (wt_wip / "scratch.txt").write_text("untracked\n", encoding="utf-8")
+
+        rows = {row["name"]: row for row in swarm_worktree.audit_worktrees(self.root)}
+        self.assertEqual(rows["audit-wip"]["dirty"], "wip:1")
+        self.assertEqual(rows["audit-wip"]["bucket"], "hold-wip")
+        self.assertEqual(rows["audit-clean"]["dirty"], "clean")
+        self.assertTrue(rows["audit-clean"]["merged"])
+        self.assertEqual(rows["audit-clean"]["bucket"], "safe")
+
+        swarm_worktree.remove_worktree(self.root, "audit-wip", force=True)
+        swarm_worktree.remove_worktree(self.root, "audit-clean", force=False)
 
     def test_rejects_unsafe_worktree_slugs(self):
         for bad in ("", "../escape", "UpperCase", "with space", "a" * 45):

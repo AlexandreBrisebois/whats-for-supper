@@ -33,6 +33,9 @@ rules:
       cases before dependent design or tasks. Surface consequential decisions
       one at a time; keep review proportional and avoid a separate mandatory
       artifact.
+    - Keep every `### Requirement:` normative body under 500 characters
+      (`openspec validate --strict` 2.3+ limit); place enumerations or detailed
+      cases inside `#### Scenario:` blocks.
   design:
     - Ground affected ownership, interfaces and integration decisions in current
       source; reuse established patterns and identify material tradeoffs.

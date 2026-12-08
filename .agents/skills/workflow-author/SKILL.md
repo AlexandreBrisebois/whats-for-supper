@@ -68,10 +68,10 @@ public class YourProcessor(/* inject deps */) : IWorkflowProcessor
 }
 ```
 
-Register in `api/src/RecipeApi/Program.cs`:
+Register in `api/src/RecipeApi/Infrastructure/DependencyInjection/WorkflowServiceCollectionExtensions.cs`:
 
 ```csharp
-builder.Services.AddScoped<IWorkflowProcessor, YourProcessor>();
+services.AddScoped<IWorkflowProcessor, YourProcessor>();
 ```
 
 ### Step 3: Add a Trigger Endpoint
@@ -107,7 +107,7 @@ public async Task<IActionResult> BulkTrigger()
 }
 ```
 
-Register the service in `Program.cs`.
+Register the service in `api/src/RecipeApi/Infrastructure/DependencyInjection/WorkflowServiceCollectionExtensions.cs`.
 
 ### Step 5: Update affected REST examples
 

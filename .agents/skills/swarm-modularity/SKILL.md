@@ -1,101 +1,63 @@
 ---
 name: swarm-modularity
-description: Audit Single Responsibility (SRP) violations, enforce multi-agent architectural boundaries, isolate parallel worktrees/ports, and coordinate Two-Phase Swarm fan-out across WFS seams.
+description: Coordinate parallel multi-agent execution across WFS seams using Phase 0 contract anchors, isolated worktrees/ports (task agent:worktree), and deterministic Phase 2 artifact regeneration. Do not load for single-agent feature edits.
 ---
 
-# Swarm Modularity, Boundaries & Parallel Orchestration
+# Parallel Multi-Agent Coordinator Runbook
 
-Follow [AGENT.md](../../../AGENT.md), [context loading](../../core/context-loading.md),
-and [mission](../../core/mission.md). Load
-[Swarm Clean Code reference](references/swarm-clean-code.md) for multi-agent
-architecture patterns, candidate scoring formulas, and WFS seam decomposition rules.
+Follow [AGENT.md](../../../AGENT.md) and [context loading](../../core/context-loading.md).
+Only spawn parallel writers when authorized by the user or an accepted OpenSpec
+change, keeping unrelated dirty work untouched.
 
-Review and planning requests end in ranked findings and bounded remediation
-plans; they do not authorize edits. Only decompose code or spawn parallel
-writers when authorized by the user or an accepted OpenSpec task, keeping
-unrelated dirty work untouched.
+## 1. Go / No-Go Fan-Out Gate (Plan Mode Mode A)
 
-## 1. Two-Phase Swarm Topology ("Anchor → Parallel Fan-Out → Regen")
+- Stay single-agent for `<= 3–4`-file or tightly coupled slices (`dotnet-dev`,
+  `nextjs-dev`, and `openapi-expert` already own everyday modularity and ratchets).
+- In Plan Mode before fanning out 2+ writers, run
+  [modularity-review.md](../../prompts/modularity-review.md) **Mode A**
+  (`task agent:modularity -- --paths <planned-files>` and `task verify:plan -- <planned-files>`)
+  to build a disjoint **Placement & Ownership Table** and emit ready-to-dispatch Phase 1
+  worker briefs (exact owned files + slice test command).
 
-Never dispatch competing writers to shared contracts, DI registries, or bundled
-outputs simultaneously. Partition multi-agent feature work into three phases:
+## 2. Phase 0 — Single-Lead Anchor (Serialized)
 
-1. **Phase 0 — Contract & Seam Anchor (Single Lead):**
-   - Land shared domain partials under `specs/openapi/{paths,schemas}/<domain>.yaml`,
-     regenerate the Kiota SDK (`task gen:client`), and commit interface/DTO/schema
-     stubs before fanning out implementation workers.
-2. **Phase 1 — Disjoint Parallel Fan-Out (Isolated Worktrees):**
-   - Provision one isolated worktree and port pair per writer via
-     `task agent:worktree -- create <worker-slug>` (assigns deterministic
-     `WFS_PWA_PORT`, `WFS_API_PORT`, `WFS_ISOLATED_RUNNER=1`, and worktree-local
-     `.task/handover.md` so workers never trigger cross-agent `Mutation during
-verification` or collide on port `3000` / `HANDOVER.md`).
-   - Assign strictly disjoint write sets:
-     - _Backend Worker:_ `api/src/RecipeApi/Services/<Domain>/` + domain unit/DB tests.
-     - _Frontend Worker:_ `pwa/src/components/<domain>/`, route hooks, and slice Vitest files.
-     - _Mock & E2E Worker:_ `pwa/e2e/mock-api/routes/<domain>.ts`, domain test builders, and `<feature>.spec.ts`.
-3. **Phase 2 — Serialized Rebase & Deterministic Artifact Regeneration:**
-   - Integrate one worker branch at a time. Never ask an LLM to hand-merge
-     conflict markers in stitched/generated files (`specs/openapi.yaml`,
-     `pwa/src/lib/api/generated/**`, `docs/generated/route-map.md`,
-     `docs/generated/feature-map.md`): reset those generated paths to base and
-     rerun `task openapi:bundle`, `task gen:client`, `task agent:map`, and
-     `task agent:features`, followed by `task verify`.
+Land shared partials in `specs/openapi/{paths,schemas}/<domain>.yaml`, run
+`task gen:client`, and commit or checkpoint shared C# DTO/interface/schema stubs before
+fanning out implementation workers.
 
-## 2. Identify Candidates & Enforce Mechanical Boundaries
+## 3. Phase 1 — Choose Fast Disjoint vs. Isolated Fan-Out
 
-Run deterministic harness checks before reading large files:
+- **Fast Disjoint Mode (`Workspace: "inherit"` subagents / `run_workflow` — preferred
+  for API + PWA component/unit slices):** Workers edit strictly disjoint file lists,
+  run *only* slice-scoped tests (`task test:unit -- <file>`,
+  `task test:api -- --filter <Class>`), and **never** run `git`, `task prepare`, or
+  `task verify` (avoiding `Mutation during verification` and branch-merge overhead). The
+  Lead runs one combined `task prepare` + `task verify` in Phase 2.
+- **Isolated Mode (`task agent:worktree` or `Workspace: "share"` + `WFS_PWA_PORT` —
+  required for concurrent Playwright E2E/servers or `/schedule` sessions):** Provision
+  `task agent:worktree -- create <slug>` + `eval "$(task agent:worktree -- env)"`
+  (`WFS_PWA_PORT=31xx`, `WFS_API_PORT=91xx`, `WFS_ISOLATED_RUNNER=1`; inspect via
+  `list`), or pass explicit distinct `WFS_PWA_PORT=31xx WFS_ISOLATED_RUNNER=1` to
+  `Workspace: "share"` subagents and integrate edits before closing/killing them.
+- **Disjoint ownership template:** **API worker** (`api/src/RecipeApi/Services/<Domain>/`,
+  DI/EF domain modules, API/DB tests); **PWA worker** (`pwa/src/components/<domain>/`,
+  route hooks, Vitest); **Mock & E2E worker** (`pwa/e2e/mock-api/routes/<domain>.ts`,
+  `pwa/src/testing/builders/<domain>.ts`, `<feature>.spec.ts` + `scripts/ci/e2e-suites.cjs`).
+- **Phase 1 Worker Brief Template (mandatory fields):**
+  1. `Goal`: selected OpenSpec task / slice outcome.
+  2. `Owned Files`: exact writable file list (disjoint from all other active workers).
+  3. `Forbidden Commands`: never run `git`, `task prepare`, `task verify`, or `task gate` in Fast Disjoint Mode.
+  4. `Done Predicate + Slice Command`: exact command (`task test:unit -- <file>` / `task test:api -- --filter <Class>`) and expected observable output.
 
-- Rank SRP & contention hotspots: `task agent:modularity` (supports
-  `-- --area <kw>`, `-- --paths <file...>`, `-- --include-tests`, `-- --format json`)
-- Check ratcheted architectural guardrails: `task agent:boundaries`
-- Preview reverse-import E2E & check blast radius: `task verify:plan -- <path>`
-  and `task agent:slice -- <api-route>`
+## 4. Phase 2 — Single-Lane Integration, Regen & Review
 
-Apply the [modularity review prompt](../../prompts/modularity-review.md) to
-separate **High-Impact Swarm Choke Points (`YES`)**, **Scope-Gated Candidates
-(`CONDITIONAL`)**, and **Low-Churn Leaf Traps (`NO / DEFER`)**.
-
-## 3. Decompose Using Swarm-Ready Architecture Patterns
-
-When an authorized task extracts responsibilities or adds a capability:
-
-1. **Single-Source Feature Registration (No Dual-Root Drift):**
-   - Share `IServiceCollection` domain extension modules (`Add<Domain>Services()`)
-     between `Program.cs` and `TestWebApplicationFactory` so test overrides swap
-     only outer ports (`DbContext`, `IChatClient`, `IClock`, storage)—never
-     append `Service? dep = null` optional constructor hacks (see
-     [dotnet-dev](../dotnet-dev/SKILL.md)).
-   - Use `IEntityTypeConfiguration<T>` classes per domain rather than growing
-     `RecipeDbContext.OnModelCreating` (see [database](../database/SKILL.md)).
-2. **Domain Notifications Over Constructor Fan-Out:**
-   - Keep vertical services focused on one capability (`<= 5–6` required
-     dependencies) instead of disguising god-classes across `partial class` files.
-   - Decouple cross-domain side effects (Grocery recompute, Historical Interest,
-     Search Affinity, SSE projections) through explicit domain event/coordinator
-     interfaces rather than injecting every downstream consumer into one service.
-3. **Zero Controller `DbContext` & Zero Cross-Route Reach-Across:**
-   - Controllers orchestrate HTTP/auth/DTO mapping and call domain services;
-     never add new `RecipeDbContext` injections to `Controllers/` (`task agent:boundaries`
-     enforces the ratcheted allowlist).
-   - Frontend routes must not import another route's private `_components/`
-     directory (`pwa/src/app/(app)/<other>/_components/`); promote shared UI to
-     `pwa/src/components/<domain>/` with narrow props (see [nextjs-dev](../nextjs-dev/SKILL.md)).
-4. **Domain-Scoped Builders, Split Tests & Narrow Impact Maps:**
-   - Co-locate domain builders (`pwa/src/testing/builders/<domain>.ts`) and
-     per-domain mock/component tests instead of appending to multi-thousand-line
-     catch-all `*.test.*` files (see [openapi-expert](../openapi-expert/SKILL.md)).
-   - Keep `scripts/ci/select-e2e.cjs` and `scripts/agent/test_ops.py` aligned so
-     isolated feature edits run only impacted Playwright suites.
-
-## 4. Verify Within Scope
-
-Follow [execution harness](../../core/execution-harness.md):
-
-1. Inspect `git status --short` and review diffs for scope discipline.
-2. Run `task agent:boundaries` and `task prepare -- <complete-task-paths>` when
-   application/contract files need formatting or generation.
-3. Run `task verify -- <complete-task-paths>` (with `WFS_PWA_PORT` set when
-   running inside an isolated swarm worktree) and inspect `.task/agent-finish/runs/<id>.json`.
-4. Optionally self-check the diff with `.agents/prompts/code-review.md` and
-   `.agents/prompts/slop-review.md`.
+- Integrate one branch/patch at a time. Never let an LLM hand-merge conflict markers in
+  stitched or generated files (`specs/openapi.yaml`, `pwa/src/lib/api/generated/**`,
+  `docs/generated/route-map.md`, `docs/generated/feature-map.md`): reset those paths to
+  base and rerun `task openapi:bundle`, `task gen:client`, `task agent:map`, and
+  `task agent:features`.
+- Run `task agent:boundaries` and one combined `task prepare` + `task verify`
+  ([execution harness](../../core/execution-harness.md)), clean up finished worktrees
+  (`task agent:worktree -- remove <slug>`), and optionally run independent-context
+  reviews (`code-review.md` + `slop-review.md`, or `review-panelists.md`) in parallel
+  via `run_workflow`.

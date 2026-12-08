@@ -8,10 +8,9 @@ shopt: [globstar]
 
 tasks:
   design:check:
-    desc: "🎨 Check design SVGs (tokens, type floor, banned copy) + OpenSpec strict"
+    desc: "🎨 Check design SVGs (tokens, >=12px type floor, banned copy)"
     cmds:
-      - python3 scripts/design/check_svgs.py {{.CLI_ARGS}}
-      - openspec validate hosting-occasion-voting --strict
+      - .venv/bin/python -B scripts/design/check_svgs.py {{.CLI_ARGS}}
 
   design:render:
     desc: "Render design SVGs to PNG slices (-- --refs adds reference boards, -- --out DIR)"

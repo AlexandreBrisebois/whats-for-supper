@@ -5,51 +5,58 @@ description: Implement or fix WFS C# backend behavior, including controllers, se
 
 # WFS backend development
 
-Use the selected behavior and [contract/testing](../../core/contract-testing.md)
-for contract order, test-first slices and acceptance. Use the
-[execution harness](../../core/execution-harness.md) for completion. Runtime and
-language versions are owned by `global.json` and the affected project/build files.
-Resolve the SDK separately from the target/runtime; check `api/Dockerfile`,
-`api/Directory.Build.props` and both NuGet locks for provider compatibility.
-Use [SDK selection guidance](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json)
-and official documentation matching the discovered framework/package release;
-generic examples do not establish prerelease API availability.
+Follow [contract/testing](../../core/contract-testing.md) for contract order,
+test-first slices, and acceptance, and the
+[execution harness](../../core/execution-harness.md) for completion. WFS targets
+**.NET 11** (`global.json`, [Directory.Build.props](../../../api/Directory.Build.props),
+`api/RecipeApi.csproj`) with `RestorePackagesWithLockFile=true` across both NuGet lock
+files (`api/packages.lock.json` and `api/src/RecipeApi.Tests/packages.lock.json`).
+Check `api/Dockerfile` and official documentation matching the discovered release
+before using prerelease APIs.
 
-Start at the affected controller or service and its existing tests. Follow
-[shared investigation](../../core/context-loading.md#investigation) when the path
-or cause is uncertain. Preserve the Controllers, Services, Dto, Models and Data
-ownership boundaries; reuse existing registration and routing conventions.
+Start at the affected controller or service and its existing tests. Load specialist
+detail only for the selected decision:
 
-Load specialist detail only for the selected decision:
+| Work                                                                                 | Reference                                                          |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Designing an interface, async flow, coordinator, or dependency lifetime              | [Architecture](architecture-guidelines.md)                         |
+| Choosing a test seam, `TestWebApplicationFactory`, or PostgreSQL fixture             | [Testing and mocking](testing-and-mocking.md)                      |
+| Changing an API contract, generated client, or mocks                                 | [OpenAPI procedure](../openapi-expert/SKILL.md)                    |
+| Changing PostgreSQL SQL, EF mappings, indexes, migrations, or persistence concurrency| [Database procedure](../database/SKILL.md)                         |
+| Creating a new YAML workflow wired into `WorkflowOrchestrator`                       | [Workflow procedure](../workflow-author/SKILL.md)                  |
+| Checking file placement/hotspots before writing a multi-file slice                   | [Modularity placement check](../../prompts/modularity-review.md)   |
 
-| Work                                                                                 | Reference                                       |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| Designing an interface, async flow or dependency lifetime                            | [Architecture](architecture-guidelines.md)      |
-| Choosing a test seam or replacing a dependency                                       | [Testing and mocking](testing-and-mocking.md)   |
-| Changing an API contract, generated client or mocks                                  | [OpenAPI procedure](../openapi-expert/SKILL.md) |
-| Changing PostgreSQL SQL, EF mappings, indexes, migrations or persistence concurrency | [Database procedure](../database/SKILL.md)      |
+## Ratcheted boundaries & build-time modularity
 
-## Implementation and testing
+Mechanical rules (zero new controller `RecipeDbContext`, zero new `= null` service ctors) are enforced by `task agent:boundaries` (see [execution harness](../../core/execution-harness.md)). Judgment rules:
 
-Use existing xUnit tests under `api/src/RecipeApi.Tests/`. Run focused feedback with
-`task test:api -- --filter <expression>`. Choose a unit test for isolated behavior;
-use the existing `TestWebApplicationFactory` and database fixtures when acceptance
-crosses those seams. Inspect the selected fixture's provider and replacements:
-an in-memory provider cannot establish PostgreSQL constraints or relational behavior.
-Preserve persisted workflow side effects that subsequent reads depend on.
-For auth acceptance, select the auth-enabled factory; for worker execution or
-startup wiring, inspect whether the selected fixture runs those production paths.
+1. **Vertical services & DI:** Delegate business/persistence work to vertical services under `api/src/RecipeApi/Services/<Domain>/`; keep constructors `<= 5–6` required dependencies (run `task agent:modularity -- --paths <files>` before expanding a large service). Register services in `api/src/RecipeApi/Infrastructure/DependencyInjection/*ServiceCollectionExtensions.cs` (shared by [Program.cs](../../../api/src/RecipeApi/Program.cs) and [TestHostServiceRegistration.cs](../../../api/src/RecipeApi.Tests/Infrastructure/TestHostServiceRegistration.cs)) and EF mappings in `api/src/RecipeApi/Data/Configurations/*Configurations.cs` (`IEntityTypeConfiguration<T>`).
+2. **Roslyn & code-style hygiene:** [Directory.Build.props](../../../api/Directory.Build.props) enforces `EnableNETAnalyzers=true` and `EnforceCodeStyleInBuild=true` (`IDE0005`). Keep file-scoped namespaces, target-typed collection expressions, and clean formatting (`task lint:api` / `task prepare`).
 
-Keep file-scoped namespaces and existing implicit/explicit using conventions.
-Use collection expressions where compatible with the target type and behavior.
-Extend established controller routes and dependency injection; add an abstraction
-only when the selected behavior needs it. Keep persistence conversions explicit.
-Request validation, auth, JSON wrapping and error behavior follow the approved
-operation and existing controller/middleware pipeline in `Program.cs`. Inspect
-those seams and their tests before adopting a framework-default response or a
-minimal-API example. Preserve existing HttpClient registration and secret handling;
-keep credentials out of logs and test evidence.
+## WFS HTTP pipeline & domain invariants
 
-Use targeted discovery or drift commands when their output answers a current
-question. Static route/schema comparison does not establish live parity; the
-shared verifier selects applicable final checks.
+- **Response wrapping:** `SuccessWrappingFilter` wraps 2xx JSON controller responses
+  automatically (`[SkipWrapping]` opts out for raw streams, files, and SSE)—never
+  double-wrap DTOs manually.
+- **Identity, Demo Mode & recovery:** Global `HearthAuthenticationHandler`
+  (`HEARTH_SECRET`), `FamilyMemberIdModelBinder` (`X-Family-Member-Id`),
+  `[DemoAiAction]` / `[DemoManagementAction]` + `DemoGenerationProtocol` (`412` header),
+  and `RecoveryBoundaryMiddleware` govern request admission; keep secrets out of logs
+  and test evidence.
+- **Civil calendar & coordinators:** Inject `IClock` and `DeploymentCalendar` for all
+  household civil dates (`today`, week offsets, cooldowns, hosting expiry)—never
+  `DateTime.Now`/`Today` or raw UTC midnight. Route concurrent mutations on shared
+  aggregates through established coordinators (`GroceryCheckCoordinator`,
+  `HostingWriteCoordinator`, `VotingBoundary`, `RecoveryBoundary`, `ScheduleRevisionClock`).
+
+## Testing & focused verification
+
+- **Fast loop:** `task test:api -- --filter <FullyQualifiedName>` runs unit and
+  InMemory `TestWebApplicationFactory` suites. Environment-gated PostgreSQL tests skip
+  when `WFS_TEST_POSTGRES_CONNECTION` is unset—inspect executed/skipped counts rather
+  than assuming relational coverage.
+- **PostgreSQL parity:** Run `task test:database` whenever acceptance depends on
+  PostgreSQL constraints, SQL, JSONB, pgvector, or concurrent transactions.
+- **Slice-scoped test files:** Place new suites in focused `Services/<Domain>/*Tests.cs`
+  or `Integration/<Feature>PostgresTests.<Aspect>.cs` files instead of appending to
+  multi-thousand-LOC monoliths.

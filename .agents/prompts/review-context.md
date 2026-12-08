@@ -63,9 +63,10 @@ out of scope unless the change introduces or materially worsens their consequenc
 
 ## Read-only boundary and evidence
 
-Use read-only Git, source and repository-context inspection. Do not install
+Use read-only Git, source and repository-context inspection (including read-only
+`task agent:modularity`, `task agent:boundaries`, and `task verify:plan`). Do not install
 dependencies, generate outputs, edit files, run builds, typecheck, lint or tests,
-or invoke `task prepare`, `task verify`, `task review` or `entire review`.
+or invoke `task prepare`, `task verify`, or `task review`.
 Do not invoke other AI reviewers or delegate. Do not post findings externally.
 
 Read tests alongside their implementations and assertions. Distinguish source

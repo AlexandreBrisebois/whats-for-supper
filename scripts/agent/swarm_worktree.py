@@ -14,7 +14,6 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 METADATA_REL = Path(".task/swarm-worktree.json")
-HANDOVER_REL = Path(".task/handover.md")
 
 
 def validate_slug(name: str) -> str:
@@ -54,14 +53,12 @@ def build_metadata(slug: str, branch: str, wt_path: Path, base_ref: str) -> dict
         "base_ref": base_ref,
         "pwa_port": ports["pwa_port"],
         "api_port": ports["api_port"],
-        "handover_path": str(wt_path / HANDOVER_REL),
         "env": {
             "WFS_ISOLATED_RUNNER": "1",
             "WFS_PWA_PORT": str(ports["pwa_port"]),
             "WFS_API_PORT": str(ports["api_port"]),
             "PWA_PORT": str(ports["pwa_port"]),
             "API_PORT": str(ports["api_port"]),
-            "WFS_HANDOVER_PATH": str(wt_path / HANDOVER_REL),
         },
     }
 
@@ -71,20 +68,6 @@ def write_worktree_scaffold(meta: dict[str, object]) -> None:
     meta_file = wt_path / METADATA_REL
     meta_file.parent.mkdir(parents=True, exist_ok=True)
     meta_file.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-
-    handover = wt_path / HANDOVER_REL
-    if not handover.exists():
-        handover.write_text(
-            f"# Worktree Checkpoint: {meta['name']}\n\n"
-            f"- **Task/spec:** pending\n"
-            f"- **Worktree/branch:** `{meta['path']}` (`{meta['branch']}`)\n"
-            f"- **Assigned ports:** PWA `{meta['pwa_port']}` | API `{meta['api_port']}`\n"
-            f"- **Authorized scope and source:** pending\n"
-            f"- **Current checkpoint:** initialized from `{meta['base_ref']}`\n"
-            f"- **Verification evidence and content identity:** none yet\n"
-            f"- **Blocker or next action:** begin assigned slice\n",
-            encoding="utf-8",
-        )
 
 
 def create_worktree(
@@ -198,6 +181,50 @@ def remove_worktree(
     return wt_path
 
 
+def audit_worktrees(root: Path, *, base: str = "HEAD") -> list[dict[str, object]]:
+    """Classify non-main worktrees by merge state, dirty status (wip vs scratch), and prune safety."""
+    rows: list[dict[str, object]] = []
+    root_resolved = root.resolve()
+    for item in list_worktrees(root):
+        wt_path = Path(str(item["path"]))
+        if wt_path.resolve() == root_resolved:
+            continue
+        head = str(item.get("head") or "")
+        merged = bool(
+            head
+            and git_run(root, "merge-base", "--is-ancestor", head, base, check=False).returncode == 0
+        )
+        porcelain = (
+            git_run(wt_path, "status", "--porcelain", check=False).stdout.splitlines()
+            if wt_path.is_dir()
+            else []
+        )
+        tracked_dirty = [ln for ln in porcelain if ln.strip() and not ln.startswith("??")]
+        untracked = [ln for ln in porcelain if ln.startswith("??")]
+        if tracked_dirty:
+            dirty_kind = f"wip:{len(tracked_dirty)}"
+            bucket = "hold-wip"
+        elif untracked:
+            dirty_kind = f"scratch:{len(untracked)}"
+            bucket = "safe" if merged else "review"
+        else:
+            dirty_kind = "clean"
+            bucket = "safe" if merged else "review"
+        rows.append(
+            {
+                "name": item.get("name"),
+                "branch": item.get("branch"),
+                "merged": merged,
+                "dirty": dirty_kind,
+                "pwa_port": item.get("pwa_port"),
+                "api_port": item.get("api_port"),
+                "bucket": bucket,
+                "path": str(wt_path),
+            }
+        )
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root")
@@ -213,6 +240,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p_list = sub.add_parser("list", help="List active worktrees and assigned ports")
     p_list.add_argument("--json", action="store_true")
+
+    p_audit = sub.add_parser("audit", help="Read-only prune safety audit for non-main worktrees")
+    p_audit.add_argument("--base", default="HEAD", help="Base ref for merge-base check (default: HEAD)")
+    p_audit.add_argument("--json", action="store_true")
 
     p_env = sub.add_parser("env", help="Print isolated environment exports for a worktree")
     p_env.add_argument("name", nargs="?", help="Optional worker slug")
@@ -242,7 +273,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f"✓ Created isolated worktree '{meta['name']}' on branch '{meta['branch']}'")
             print(f"  Path:     {meta['path']}")
             print(f"  Ports:    WFS_PWA_PORT={meta['pwa_port']} | WFS_API_PORT={meta['api_port']}")
-            print(f"  Handover: {meta['handover_path']}")
             print(f"  Activate: cd {shlex.quote(str(meta['path']))} && eval \"$(task agent:worktree -- env)\"")
         return 0
 
@@ -256,6 +286,21 @@ def main(argv: list[str] | None = None) -> int:
                     f"- {item['name']}: branch={item.get('branch')} | "
                     f"PWA={item.get('pwa_port')} API={item.get('api_port')} | "
                     f"dirty={item.get('dirty_files')} | {item['path']}"
+                )
+        return 0
+
+    if args.action == "audit":
+        rows = audit_worktrees(repo_root, base=args.base)
+        if args.json:
+            print(json.dumps(rows, indent=2))
+        elif not rows:
+            print("No non-main worktrees found.")
+        else:
+            for item in rows:
+                print(
+                    f"- {item['name']}: bucket={item['bucket']} merged={item['merged']} "
+                    f"dirty={item['dirty']} PWA={item['pwa_port']} API={item['api_port']} "
+                    f"branch={item['branch']} | {item['path']}"
                 )
         return 0
 

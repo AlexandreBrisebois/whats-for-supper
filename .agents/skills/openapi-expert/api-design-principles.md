@@ -1,47 +1,52 @@
 # API design principles
 
 For an approved API surface change, minimize what callers must know while keeping
-operation semantics explicit. Preserve established compatibility and naming patterns.
-A smaller endpoint count is not itself a simpler contract.
+operation semantics explicit. Preserve established compatibility and naming patterns;
+a smaller endpoint count is not itself a simpler contract.
 
-Choose resource updates or explicit action endpoints according to the behavior:
-use an update shape when modifying resource state fits the contract, and an action
-when a distinct domain operation needs its own inputs, outcomes or failure rules.
-Neither PATCH nor an action endpoint is a universal default. Avoid opaque action
-payloads that force consumers to reconstruct business policy.
+- **Resource vs. action & discriminated shapes:** Choose resource updates when
+  modifying state fits the contract, and explicit action endpoints when a distinct
+  domain operation has its own inputs, outcomes, or failure rules. Prefer explicit
+  discriminated unions (such as `SupperPlanDto` `kind`: `'empty' | 'meal' | 'hosting' | 'notCooking' | 'mystery'`)
+  and server-owned revision/idempotency tokens (`revision`, `expectedRevision`) over
+  ambiguous nullable property bags or opaque payloads.
+- **Generated client ergonomics:** Inspect the generated Kiota request builders and
+  types for the affected operation. Keep parameters, optionality, response shapes, and
+  documented errors usable by wrappers under `pwa/src/lib/api/`, with schema-valid
+  examples for populated, empty, and failure cases.
 
-Inspect the generated Kiota request builders and types for the affected operation.
-Keep parameters, optionality, response shapes and documented errors usable by the
-existing client wrappers. Define schema-valid examples, including relevant empty
-and failure cases.
+## OpenAPI 3.1 presence, nullability & C# serialization
 
-## Schema presence and null values
+OpenAPI 3.1 follows JSON Schema 2020-12: `required` controls property presence, while
+`type: [..., 'null']` (or `anyOf`/`oneOf` with `{ type: 'null' }`) controls null
+values. Legacy OpenAPI 3.0 `nullable: true` alone does not widen a schema.
 
-Use the declared dialect. For OpenAPI 3.1's JSON Schema semantics, `required`
-controls property presence; an explicit null type or schema union controls null
-acceptance. Legacy `nullable: true` alone does not widen a string/object schema.
-Generated TypeScript optional/nullable members are client projections, not runtime
-validators or proof of contract requiredness. Check the operation's schema, DTO
-serialization and relevant wire assertions separately. Report existing dialect or
-intent disagreements; they do not authorize a contract-wide migration.
+Because `Program.cs` configures `PropertyNamingPolicy = CamelCase`,
+`DefaultIgnoreCondition = Never`, and `JsonStringEnumConverter`, nullable C# properties
+without `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]` still
+serialize `"field": null` on the wire. Align `required`, union `'null'` types, and C#
+nullability across `specs/openapi/`, `api/src/RecipeApi/Dto/`, and `task agent:drift:schemas`.
+Generated TypeScript optional/nullable fields are compile-time projections, not runtime
+validators.
 
-## WFS wire boundaries
+## WFS wire, Demo Mode, and security boundaries
 
-Inspect the affected controller, `Program.cs`, `SuccessWrappingFilter.cs` and
-`ErrorHandlingMiddleware.cs` before deciding the response shape. Successful object
-wrapping has exceptions; errors, empty responses, files/streams and multipart intake
-need their operation-specific status, content type, headers and body definitions.
-Do not replace approved errors with framework defaults or infer one universal
-`data` envelope. `PdfCaptureOpenApi.cs` is an existing bounded publication transformer,
-not a substitute for the hand-maintained contract.
-
-Preserve operation security requirements and anonymous exceptions. OpenAPI security
-array entries are alternatives; multiple schemes in one entry are jointly required.
-Follow existing auth/cookie and member-context handling without treating identity
-headers as credentials. For client error behavior, inspect generated mappings and
-the affected wrapper; [Kiota errors](https://learn.microsoft.com/en-us/openapi/kiota/errors)
-are operation-dependent. Generation does not prove auth enforcement or retry safety.
-
-Generation and compilation check client shape and usage; they do not prove runtime
-behavior. Exercise affected stateful mocks and real application seams according to
-shared acceptance policy, including observable effects on subsequent reads.
+- **Envelope vs. unwrapped endpoints:** [SuccessWrappingFilter.cs](../../../api/src/RecipeApi/Infrastructure/SuccessWrappingFilter.cs)
+  wraps 2xx object responses in `{ "data": ... }` unless the controller/action has
+  `[SkipWrapping]` ([SkipWrappingAttribute.cs](../../../api/src/RecipeApi/Infrastructure/SkipWrappingAttribute.cs),
+  used for `/api/stream` SSE, binary media/share downloads, or raw responses) or returns
+  `204` or errors ([ErrorHandlingMiddleware.cs](../../../api/src/RecipeApi/Middleware/ErrorHandlingMiddleware.cs)).
+  [PdfCaptureOpenApi.cs](../../../api/src/RecipeApi/Infrastructure/PdfCaptureOpenApi.cs)
+  is a bounded runtime transformer, not a substitute for `specs/openapi/`.
+- **Demo Mode headers & refusals:** Reference `#/components/parameters/DemoGeneration`
+  (`X-Demo-Generation` → `412` `DemoResetRequiredError` before mutation on stale/missing
+  generation) on allowed household writes, `#/components/headers/DemoGeneration` on
+  coordinated responses, and `#/components/responses/DemoAiUnavailable` (`403`
+  `[DemoAiAction]`) or `DemoManagementUnavailableError` (`[DemoManagementAction]`) in
+  [meta.yaml](../../../specs/openapi/components/meta.yaml) where applicable.
+- **Household vs. capability-token security:** Global security allows `HearthSecret`
+  (`X-Hearth-Secret`) or `HearthToken` (HMAC Bearer/cookie), paired with
+  `X-Family-Member-Id` member context (an identity header, not a credential). Anonymous
+  or capability-token routes (such as `/api/health` or `/api/hosting/guest/{token}...`)
+  must declare `security: []` explicitly and keep capability tokens scoped without
+  leaking household data. For client error handling, inspect [Kiota errors](https://learn.microsoft.com/en-us/openapi/kiota/errors).

@@ -40,11 +40,26 @@ class StatelessCompletionTests(unittest.TestCase):
         self.assertIn('local PostgreSQL', database['limitations'])
         self.assertIn('Docker', database['prerequisites'])
 
-    def test_plan_rejects_unchanged_paths(self):
-        with mock.patch.object(sys, 'argv', ['finish.py', '--plan', 'docs/unchanged.md']), \
-             mock.patch.object(test_ops, 'get_changed_files', return_value=[]), \
-             contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(finish.main(), 2)
+    def test_plan_accepts_unchanged_existing_paths_and_rejects_missing_or_escaping(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(finish, 'ROOT', Path(tmp)), \
+             mock.patch.object(test_ops, 'get_changed_files', return_value=[]):
+            existing = Path(tmp) / 'docs/unchanged.md'
+            existing.parent.mkdir(parents=True)
+            existing.write_text('# Unchanged\n')
+            output = io.StringIO()
+            with mock.patch.object(sys, 'argv', ['finish.py', '--plan', 'docs/unchanged.md']), \
+                 contextlib.redirect_stdout(output):
+                self.assertEqual(finish.main(), 0)
+            plan = json.loads(output.getvalue())
+            self.assertEqual(plan['unchanged_paths'], ['docs/unchanged.md'])
+            self.assertIn('e2e_impact', plan)
+
+            for bad in ['docs/missing.md', '../outside.md']:
+                with self.subTest(bad=bad), \
+                     mock.patch.object(sys, 'argv', ['finish.py', '--plan', bad]), \
+                     contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(finish.main(), 2)
 
     def test_prepare_requires_explicit_paths_before_any_write(self):
         with mock.patch.object(sys, 'argv', ['finish.py', '--prepare']), \

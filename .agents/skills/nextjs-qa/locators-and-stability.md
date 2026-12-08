@@ -1,23 +1,46 @@
 # Locators and E2E Test Stability
 
-Use stable interaction locators and inspect DOM, data and state evidence when diagnosing failures.
+Use WFS's shared Playwright fixtures, deterministic clock helpers, stable locators, and
+timer-free synchronization when writing or diagnosing E2E specs.
 
-## The Locator Hierarchy
+## Shared Fixtures & Deterministic Time
 
-1.  **MANDATORY:** `page.getByTestId('...')` - Use this for almost everything interactive.
-2.  **ACCEPTABLE:** `page.getByRole('...', { name: '...' })` - Use this for core accessibility assertions (e.g., confirming the Main Menu is labeled correctly).
-3.  **FORBIDDEN:** `page.locator('css=.some-class > div:nth-child(2)')` - Do not use generated CSS classes or complex DOM paths.
+- **Always import from fixtures:** Use `import { test, expect } from './fixtures'`
+  ([fixtures.ts](../../../pwa/e2e/fixtures.ts)), never `@playwright/test` directly in
+  mocked specs, so `runAsDefaultRoutes` and unhandled-route guards apply.
+- **Pin deployment dates:** Use `pinCivilDate`
+  ([date-only-clock.ts](../../../pwa/e2e/date-only-clock.ts)) for Deployment Calendar
+  determinism rather than relying on host local midnight.
+- **Isolated ports & CI parity:** Use `WFS_PWA_PORT` in isolated worktrees or
+  `task test:e2e:reuse-server` against a running local server, and verify production
+  build/origin behavior with `task test:e2e:ci -- <spec>`.
 
-## Anti-Pattern: Flaky Locators
+## Locator Hierarchy & Shared Helpers
 
-- **Wrong:** `await page.click('button.submit-btn')`
-- **Why it's bad:** If the design changes and the class is renamed to `primary-btn`, the test breaks even though the functionality works.
-- **Right:** `await page.getByTestId('submit-btn').click()`
+1. **Interactions:** `page.getByTestId('...')` (mandatory for clickable/input controls).
+2. **Accessibility assertions:** `page.getByRole('...', { name })` and
+   [landmarks.ts](../../../pwa/e2e/helpers/landmarks.ts) to verify semantic role, name,
+   and state.
+3. **Visual & contrast contract:** Use `assertCookbookVisualA11y` in
+   [visual-a11y-contract.ts](../../../pwa/e2e/visual-a11y-contract.ts) across Standard
+   (`aa`) and High Contrast (`aaa`), `>= 48px` targets, and `320px`/`200%` EN/FR reflow.
+4. **Forbidden:** Generated CSS classes or brittle DOM child paths (e.g., `div:nth-child(2)`).
 
-## Diagnosing "Element Not Found" Errors
+Reuse domain helpers under `pwa/e2e/helpers/` (`auth.ts`, `planner-helpers.ts`,
+`home-recipe-helpers.ts`, `unified-recipes-helpers.ts`, `supper-servings-helpers.ts`,
+`stack-swipe.ts`) instead of duplicating setup steps across specs.
 
-If Playwright reports that an element could not be found:
+## Diagnosing "Element Not Found"
 
-1.  **Check the Test ID:** Did the developer forget to add the `data-testid` to the React component?
-2.  **Check the Data:** Is the mock API returning the right data? If the mock returns an empty list, the element won't render.
-3.  **Check the State:** Did a previous action fail to complete? (e.g., the test clicked "Save", but the API returned a 400, so the next screen never loaded).
+1. **Test ID:** Confirm the component renders the expected `data-testid`.
+2. **Mock / Kiota Payload:** Verify the domain route mock returns valid OpenAPI-shaped
+   data (a subtle schema mismatch causes silent Kiota parsing failures).
+3. **Upstream State:** Check whether a prior click/API mutation failed (e.g., 400/409/412)
+   and blocked navigation or rendered an error banner instead.
+
+## Timer-Free Synchronization
+
+- Never add `page.waitForTimeout(...)` calls to Playwright specs.
+- Use `waitForAnimationsToSettle(target)` and `waitForStableBox(locator)` from
+  [animations.ts](../../../pwa/e2e/helpers/animations.ts) for CSS transitions, fonts,
+  and Framer Motion spring layouts.

@@ -191,6 +191,21 @@ class ImpactPlanningTests(IsolatedGitTestCase):
             self.assertEqual(run.call_count, 1)
             self.assertTrue(module.has_success_cache(cache, 'tested', [str(module.E2E_DIR)]))
 
+    def test_cache_reuses_in_primary_workspace_without_isolated_runner_flag(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp) / 'cache.json'
+            with mock.patch.object(module, 'get_changed_files', return_value=['unknown.ts']), \
+                 mock.patch.object(module, 'build_impact_digest', return_value='primary-tested'), \
+                 mock.patch.object(module, 'CACHE_PATH', cache), \
+                 mock.patch.dict(os.environ, {}, clear=True), \
+                 mock.patch('finish.run_command', return_value=('passed', 'exit 0')) as run, \
+                 contextlib.redirect_stdout(io.StringIO()):
+                module.run_impacted()
+                module.run_impacted()
+            self.assertEqual(run.call_count, 1)
+            self.assertTrue(module.has_success_cache(cache, 'primary-tested', [str(module.E2E_DIR)]))
+
     def test_impact_timeout_is_blocked_and_never_cached(self):
         module = load_module()
         with tempfile.TemporaryDirectory() as tmp:

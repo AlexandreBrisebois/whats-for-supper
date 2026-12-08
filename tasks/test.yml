@@ -86,12 +86,6 @@ tasks:
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/test_ops.py --smoke {{.CLI_ARGS}}'
 
-  test:audit:
-    desc: "🔍 Audit tests for a specific area (Usage: task test:audit AREA=<keyword>)"
-    internal: true
-    cmds:
-      - '"{{.PYTHON}}" -B scripts/agent/test_audit.py "{{.AREA}}"'
-
   test:smoke:
     desc: "Docker smoke: fresh disposable development DB, shared local/CI checks, teardown"
     summary: |

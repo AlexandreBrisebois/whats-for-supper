@@ -29,7 +29,6 @@
     "test:e2e:ui": "playwright test --ui",
     "agent:slice": "python3 ../scripts/agent/slice.py",
     "agent:drift": "python3 ../scripts/agent/drift.py",
-    "agent:audit": "cd .. && python3 -B scripts/agent/test_audit.py",
     "agent:test:impact": "python3 ../scripts/agent/test_ops.py --impact",
     "test:unit": "vitest run --passWithNoTests",
     "test:unit:coverage": "vitest run --coverage --passWithNoTests",

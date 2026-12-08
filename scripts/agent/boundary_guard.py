@@ -94,10 +94,12 @@ def check_optional_service_ctors(
     root: Path, caps: dict[str, int] = LEGACY_OPTIONAL_SERVICE_CTORS
 ) -> list[str]:
     violations: list[str] = []
-    svc_dir = root / "api/src/RecipeApi/Services"
-    if not svc_dir.is_dir():
-        return violations
-    for path in sorted(svc_dir.rglob("*.cs")):
+    scan_dirs = (
+        root / "api/src/RecipeApi/Services",
+        root / "api/src/RecipeApi/Workflows",
+    )
+    cs_files = sorted(p for d in scan_dirs if d.is_dir() for p in d.rglob("*.cs"))
+    for path in cs_files:
         text = path.read_text(encoding="utf-8")
         for match in CS_PRIMARY_CTOR_RE.finditer(text):
             class_name, raw_params = match.group(1), match.group(2)

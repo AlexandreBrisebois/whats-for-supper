@@ -34,7 +34,7 @@ and PWA unit tests. Do not alter the OpenAPI contract merely to remove drift.
 
 Run each required validation command independently and capture its own result; do
 not short-circuit later required checks with shell `&&`. Classify every required
-check as passed, failed, blocked, not-run, or not-applicable.
+check per [execution harness](execution-harness.md).
 
 Preserve baseline formatter failures separately from upgrade-caused failures.
 Generated outputs that intentionally differ from repository formatting rules

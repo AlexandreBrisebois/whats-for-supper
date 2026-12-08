@@ -7,106 +7,93 @@ description: Maintain approved API contracts, generated clients, examples and st
 
 Follow [contract/testing](../../core/contract-testing.md) and the selected scope:
 approved contract → tests → implementation. Use [API design principles](api-design-principles.md)
-for surface design. A divergent DTO, test or log does not authorize a contract
+for surface design. A divergent DTO, test, or log does not authorize a contract
 rewrite. Resolve against approved intent; ask only for consequential changes not
 covered by existing authorization. Review may end with findings only.
 
-## Resolve dialect and tooling
+## Modular OpenAPI 3.1 partials & bundling
 
-Author contract changes in the domain partials under `specs/openapi/` (listed in
-`specs/openapi/manifest.yaml`), which `task openapi:bundle`
-(`scripts/agent/bundle_openapi.py`) stitches deterministically into
-`specs/openapi.yaml`. Read `specs/openapi/manifest.yaml` and `specs/openapi/base.yaml`
-instead of loading the full bundled `specs/openapi.yaml` for the OpenAPI version,
-domain layout, and any schema-dialect overrides.
+Author contract changes exclusively in domain partials under `specs/openapi/` listed
+in [manifest.yaml](../../../specs/openapi/manifest.yaml). Read `manifest.yaml` and
+[base.yaml](../../../specs/openapi/base.yaml) rather than loading the full bundled
+`specs/openapi.yaml`:
 
-Partial structure and verbatim-stitching rules:
+- [base.yaml](../../../specs/openapi/base.yaml) and [components/meta.yaml](../../../specs/openapi/components/meta.yaml)
+  use `0`-space top-level keys.
+- `specs/openapi/schemas/<domain>.yaml` uses `4`-space indented schema keys (under `components.schemas`).
+- `specs/openapi/paths/<domain>.yaml` uses `2`-space indented path keys (under `paths`).
+- Register new partials in [manifest.yaml](../../../specs/openapi/manifest.yaml), and
+  preserve `# --- <Section> ---` headers, flow-style YAML, and section order (raw-text
+  Vitest contract tests inspect `specs/openapi.yaml`).
 
-- `specs/openapi/base.yaml` and `specs/openapi/components/meta.yaml` use `0`-space top-level keys.
-- `specs/openapi/schemas/*.yaml` use `4`-space indented schema keys (under `components.schemas`).
-- `specs/openapi/paths/*.yaml` use `2`-space indented path keys (under `paths`).
-- Register any new partial file in `specs/openapi/manifest.yaml`, and preserve existing
-  section order, flow-style YAML, and `# --- <Section> ---` comments (raw-text Vitest
-  contract tests match against the bundled `specs/openapi.yaml`).
-  Resolve Kiota from `.config/dotnet-tools.json`, generated settings from
-  `pwa/src/lib/api/generated/kiota-lock.json`, and runtime dependencies from
-  `pwa/package.json`/`package-lock.json`. For ASP.NET publication, inspect the affected
-  project/lock files and `Program.cs`; SDK selection and tool runtime are separate.
-  These files declare inputs, not successful generation or installed runtime identity.
-  Use version-matched [OpenAPI specification](https://spec.openapis.org/oas/v3.1.0.html),
-  [JSON Schema semantics](https://json-schema.org/draft/2020-12/json-schema-validation)
-  and [Kiota guidance](https://learn.microsoft.com/en-us/openapi/kiota/using).
-  Read [API design principles](api-design-principles.md) for a schema or wire-shape
-  decision; do not import a newer dialect or generator recipe by default.
+Never hand-edit `specs/openapi.yaml` or `pwa/src/lib/api/generated/**`. In multi-agent
+work ([swarm-modularity](../swarm-modularity/SKILL.md) Phase 0), land contract partials,
+`task gen:client`, and C# DTO stubs before parallel implementation; resolve merge
+conflicts on bundled/generated files by resetting them and rerunning
+`task openapi:bundle` + `task gen:client`. Resolve Kiota from `.config/dotnet-tools.json`,
+settings from `pwa/src/lib/api/generated/kiota-lock.json`, and runtime packages from
+`pwa/package.json` / `package-lock.json`; use version-matched
+[OpenAPI 3.1.0](https://spec.openapis.org/oas/v3.1.0.html),
+[JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-validation),
+and [Kiota guidance](https://learn.microsoft.com/en-us/openapi/kiota/using).
 
-## Establish and synchronize the seam
+## Seam synchronization & static drift analyzers
 
-1. Locate the owning partial(s) in `specs/openapi/manifest.yaml` (reading only the
-   affected `specs/openapi/paths/<domain>.yaml` and `specs/openapi/schemas/<domain>.yaml`
-   files) and the affected controller/DTO, client wrapper and mocks using
-   [shared investigation](../../core/context-loading.md#investigation).
-   Use `task agent:api` or `task agent:slice -- <route>` when helpful for discovery.
-2. For an authorized API change, define paths, parameters, response schemas and
-   schema-valid examples in the domain partials first. Preserve camelCase JSON; use deterministic valid
-   UUIDs in examples and test fixtures. Production identifier behavior follows the
-   approved contract. Include applicable empty collections and documented errors.
-3. Bundle `specs/openapi.yaml` and regenerate with `task gen:client`; its pipeline is
-   `scripts/agent/bundle_openapi.py`, `scripts/agent/kiota_client.py`, and
-   `pwa/scripts/fix-kiota-imports.js`.
-   The wrapper owns pinned clean-output generation, postprocessing and formatting;
-   `task openapi:check` validates YAML syntax, rejects duplicate keys within and across
-   partials, verifies all internal `#/...` `$ref` targets resolve, and enforces
-   byte-for-byte parity on `specs/openapi.yaml`. `task gen:client:check` compares
-   temporary generated output, excluding lock/log metadata.
-   Inspect the affected route/models under `pwa/src/lib/api/generated/`; validate
-   compilation with `task typecheck`. Do not hand-edit `specs/openapi.yaml` or generated SDK types.
-4. Write affected seam regression tests before implementation. Synchronize backend
-   DTOs, wrapper calls, builders and Playwright mocks with the approved contract.
-   Follow [database](../database/SKILL.md) for persistence changes: storage shapes
-   may differ from API DTOs and require explicit conversion/constraint checks.
-5. Follow the shared [execution harness](../../core/execution-harness.md) for final
-   verification (including the edited `specs/openapi/...` partial(s), re-bundled
-   `specs/openapi.yaml`, and any regenerated `pwa/src/lib/api/generated/` files in
-   explicit `task prepare -- <paths>` and `task verify -- <paths>` path sets).
-   Use individual reconciliation or drift commands when helpful during development.
+1. **Discover the seam:** Locate the owning partials in `specs/openapi/manifest.yaml`
+   and trace the controller/DTO, client wrapper, and mocks via `task agent:api` or
+   `task agent:slice -- <route>` ([shared investigation](../../core/context-loading.md#investigation)).
+2. **Author contract first:** Define paths, parameters, schemas, and schema-valid
+   examples (deterministic UUIDs, empty collections, documented errors) in the domain
+   partials. Keep [sse-stream-events.yaml](../../../specs/openapi/schemas/sse-stream-events.yaml)
+   aligned with `SseEventPublisher`, `useScheduleStream.ts`, and
+   [sse.ts](../../../pwa/e2e/mock-api/sse.ts).
+3. **Bundle, regenerate & typecheck:** Run `task gen:client` (`scripts/agent/bundle_openapi.py`
+   → `scripts/agent/kiota_client.py` → `pwa/scripts/fix-kiota-imports.js`) and validate
+   with `task typecheck`. Non-destructive checks: `task openapi:check` (unique YAML
+   keys, `#/...` `$ref` resolution, byte-for-byte bundle parity) and `task gen:client:check`.
+4. **Satisfy static drift & reconciliation (`review:contracts`):**
+   - `task agent:drift:schemas` (`scripts/agent/drift.py`): matches `components.schemas.<Name>`
+     to `api/src/RecipeApi/Dto/<Name>.cs` or `<Name>Dto.cs`. Non-nullable C# properties/record
+     params (`T Prop` or `required`) belong in `required: [...]`; nullable `T? Prop`
+     must be omitted from `required` or typed as an OpenAPI 3.1 union (`type: [..., 'null']`);
+     `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]` or matching JSON
+     literal defaults (`default: 0` ↔ `int weekOffset = 0`) mark fields optional;
+     `[JsonPropertyName("...")]` overrides camelCase matching.
+   - `task agent:drift:routes` & `task agent:reconcile` (`scripts/agent/api_tools.py`):
+     compare C# controller routes and Playwright `page.route(...)` calls against
+     `specs/openapi.yaml`. Register mock routes with literal globs (`'**/api/...'`),
+     regex literals (`page.route(/\/(?:backend\/)?api\/.../, ...)`), or the closed-form
+     pathname loop rather than opaque dynamic helpers that static scanning cannot inspect.
+   - `task agent:drift:mocks` (`scripts/agent/drift_mocks.py`): rejects non-UUID hardcoded
+     `id: '...'` literals in `pwa/e2e/`; always use [mock-ids.ts](../../../pwa/src/testing/mock-ids.ts)
+     (`MOCK_IDS`) and domain builders.
+   - `task agent:drift:endpoints`: diffs live Development `/openapi/v1.json` against
+     `specs/openapi.yaml` (reports `blocked` when the API is not running; production
+     `:9001` omits `/openapi/v1.json`).
+5. **Test & verify within scope:** Write seam regression tests before implementation,
+   keep storage conversions explicit via [database](../database/SKILL.md), and include
+   edited `specs/openapi/...` partials, `specs/openapi.yaml`, and regenerated
+   `pwa/src/lib/api/generated/` paths in `task prepare -- <paths>` and `task verify -- <paths>`.
 
-## Check coverage
+## Coverage, modular mocks & client wrappers
 
-Use the [execution harness](../../core/execution-harness.md#effects-blockers-and-supporting-commands)
-for command coverage and prerequisites. Static discovery, DTO comparison and mock
-pattern checks establish only the properties they inspect; live endpoint parity
-and behavior tests require their own evidence. Record unavailable checks as blocked.
-Choose evidence for the affected operation, not merely a test with "contract" in
-its name. Existing examples:
-
-| Evidence                                                               | What it establishes when run successfully                                                 |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `pwa/src/lib/api/recipe-import-report-contract.test.ts`                | Selected schema/generated-text assertions, not network serialization or schema validation |
-| `pwa/src/lib/api/grocery-extras.test.ts`                               | Wrapper arguments and version/week handling against replacement SDK methods               |
-| `api/src/RecipeApi.Tests/Infrastructure/SuccessWrappingFilterTests.cs` | Status-dependent wrapping behavior                                                        |
-| `api/src/RecipeApi.Tests/Integration/PdfCaptureIntegrationTests.cs`    | Selected multipart, response and published OpenAPI assertions through the test factory    |
-
-The factory has its own pipeline/replacements. These checks do not by themselves
-qualify production publication; endpoint drift compares routes/methods, not full
-response or security semantics. Inspect actual assertions and reported results.
-
-## Mock and client behavior
-
-Use `pwa/e2e/mock-api.ts`, `pwa/src/testing/builders.ts` and `pwa/src/testing/mock-ids.ts` and their schema-compliant builders.
-Preserve method dispatch, route precedence (Playwright last-registered matching
-route first), mutation state, retry transitions and observable side effects.
-A typed success response alone does not model an operation that changes subsequent
-reads. Backend factories likewise retain workflow persistence needed by tests.
-Use deterministic `MOCK_IDS` and valid media fixtures; cover populated/empty and
-applicable error states. There is no requirement to start a nonexistent mock-server
-script: the PWA uses Playwright route mocks.
-
-Existing centralized client setup is `pwa/src/lib/api/api-client.ts`; affected
-wrappers such as `recipes.ts` and `schedule.ts` isolate SDK calls. Prefer targeted
-route/model inspection over loading the entire generated SDK.
-When changing auth, headers or errors, follow the affected browser/server path
-through `api-client.ts` and `demo-session.ts` as applicable.
-`demo-session.test.ts` asserts that a demo-generation 412 requires refresh without
-replaying the old mutation; preserve the approved protocol rather than adding
-generic retries. Backend lifetime guidance remains with
-[dotnet-dev](../dotnet-dev/SKILL.md); shared verification commands stay in the harness.
+- **Modular builders & domain route mocks:** Place builders in `pwa/src/testing/builders/<domain>.ts`
+  (re-exported via [builders.ts](../../../pwa/src/testing/builders.ts)) and Playwright
+  handlers in `pwa/e2e/mock-api/routes/<domain>.ts` (`bootstrap`, `discovery`, `family`,
+  `grocery`, `hosting-guest`, `hosting-host`, `management`, `recipes`, `schedule`,
+  `system-capture`), composed by `setupCommonRoutes` in [mock-api.ts](../../../pwa/e2e/mock-api.ts)
+  inside `runAsDefaultRoutes` ([fixtures.ts](../../../pwa/e2e/fixtures.ts)). Editing the
+  owning domain route/builder keeps `test_ops.py` E2E impact narrowed to affected suites.
+- **Stateful side effects & local/CI origins:** Match both local relative `/api/...`
+  (`NEXT_PUBLIC_API_BASE_URL=''`) and CI `http://127.0.0.1:5001/api/...` paths, and
+  mutate mock state so subsequent reads reflect writes (`route.continue()` is forbidden).
+- **Client wrappers & Demo/Guest boundaries:** Household calls use
+  [api-client.ts](../../../pwa/src/lib/api/api-client.ts) (`HearthAuthProvider` injecting
+  `X-Family-Member-Id`, wrapped by `demoFetch` in [demo-session.ts](../../../pwa/src/lib/api/demo-session.ts)
+  enforcing `X-Demo-Generation` and `412` refresh-without-replay) plus domain wrappers
+  under `pwa/src/lib/api/`. Scoped guest calls use [hosting-guest.ts](../../../pwa/src/lib/api/hosting-guest.ts)
+  without household `HEARTH_SECRET`.
+- **Evidence limits:** `TestHostServiceRegistration` shares `Add*Services()` DI modules
+  with `Program.cs` while swapping outer ports (`EF InMemory`, stub AI, mocked orchestrator).
+  Static checks, mocked E2E, and InMemory TestServer checks never substitute for live API
+  or PostgreSQL verification ([dotnet-dev](../dotnet-dev/SKILL.md), [database](../database/SKILL.md)).

@@ -103,7 +103,7 @@ tasks:
       - '"{{.PYTHON}}" -B scripts/agent/api_tools.py'
 
   agent:summary:
-    desc: "Compact repository navigation; resume context is explicit"
+    desc: "Compact repository navigation"
     cmds:
       - |
         echo "Entrypoint: AGENT.md (shared policy and conditional loading)"
@@ -113,7 +113,6 @@ tasks:
         echo "Feature map: docs/generated/feature-map.md (refresh: task agent:features)"
         echo "Codebase map: docs/generated/route-map.md (refresh: task agent:map)"
         echo "Targeted discovery: task agent:slice -- <route>"
-        echo "Resume or state ambiguity: task agent:status"
 
   agent:map:
     desc: "🤖 Generate or verify codebase route map (docs/generated/route-map.md; pass -- --check to verify)"
@@ -130,25 +129,10 @@ tasks:
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/api_tools.py --discovery'
 
-  agent:status:
-    desc: "Read the explicit resume checkpoint"
-    cmds:
-      - cat HANDOVER.md
-
   agent:slice:
     desc: "🤖 Vertical Slice Viewer (Contract ↔ Backend ↔ Client). Usage: task agent:slice -- /api/route"
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/slice.py {{.CLI_ARGS}}'
-
-  agent:skills:claude:
-    desc: "🤖 Regenerate .claude/skills shims from .agents/skills (use --check via agent:skills:claude:check)"
-    cmds:
-      - '"{{.PYTHON}}" -B scripts/agent/claude_skills.py'
-
-  agent:skills:claude:check:
-    desc: "🤖 Fail when .claude/skills shims drift from .agents/skills"
-    cmds:
-      - '"{{.PYTHON}}" -B scripts/agent/claude_skills.py --check'
 
   agent:drift:
     desc: "🤖 Schema Drift — static route drift + Tier 0 endpoint diff + Tier 1 DTO schema comparison + Tier 2 Mock compliance"
@@ -177,12 +161,6 @@ tasks:
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/drift_mocks.py'
 
-  agent:audit:
-    desc: "🤖 High-Fidelity Test Audit — coverage identification + migration analysis + brittle selector detection"
-    cmds:
-      - task: test:audit
-        vars: { AREA: "{{.AREA}}" }
-
   agent:modularity:
     desc: "🤖 SRP & Multi-Agent Contention Audit (pass -- --area <kw>, --paths <files>, --include-tests, --format json)"
     cmds:
@@ -194,9 +172,14 @@ tasks:
       - '"{{.PYTHON}}" -B scripts/agent/boundary_guard.py {{.CLI_ARGS}}'
 
   agent:worktree:
-    desc: "🤖 Manage isolated multi-agent swarm worktrees and derived ports (create, list, env, remove)"
+    desc: "🤖 Manage isolated multi-agent swarm worktrees and derived ports (create, list, audit, env, remove)"
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/swarm_worktree.py {{.CLI_ARGS}}'
+
+  agent:doctor:
+    desc: "🩺 Pre-flight health check for active worktree ports, PWA/API HTTP health, and Kiota parity"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/doctor.py {{.CLI_ARGS}}'
 
   agent:test:impact:
     desc: "🤖 Impact-Aware Test Runner (tests affected by current Git changes)"

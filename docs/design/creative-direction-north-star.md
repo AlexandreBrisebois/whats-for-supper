@@ -52,7 +52,7 @@ Preserve progress that reduces household work: grocery extras, quick voting conv
 
 ## Place in the project
 
-This North Star owns emotional and creative direction. The [designer identity](agent-designer-identity.md) owns judgment, the [designer skill](../../.agents/skills/designer/SKILL.md) owns task procedure, and the [Everyday Household lens](../../.agents/prompts/mere-designer.md) remains optional context, not the designer’s expertise. Approved specifications own behavior; [AGENT.md](../../AGENT.md) and its shared authority, scope, loading, verification and OpenSpec rules remain unchanged. Examples guide discussion without creating features or a roadmap. Load the relevant detail when the task needs it.
+This North Star owns emotional and creative direction. The [designer skill](../../.agents/skills/designer/SKILL.md) owns UX judgment, visual-contract procedure, and the SVG-first design-to-OpenSpec workflow, and the [Everyday Household lens](../../.agents/prompts/mere-designer.md) remains optional context, not the designer’s expertise. Approved specifications own behavior; [AGENT.md](../../AGENT.md) and its shared authority, scope, loading, verification and OpenSpec rules remain unchanged. Examples guide discussion without creating features or a roadmap. Load the relevant detail when the task needs it.
 
 ## Grounding references
 

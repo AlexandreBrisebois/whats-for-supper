@@ -203,7 +203,7 @@ def read_results(path):
     return tests
 
 
-def run_database_tests(filter_expression=None):
+def run_database_tests(filter_expression=None, *, verify_identity=True):
     started = time.monotonic()
     run_id = uuid.uuid4().hex
     directory = ROOT / '.task/database-tests/runs' / run_id
@@ -215,8 +215,9 @@ def run_database_tests(filter_expression=None):
         linux = platform.system() == 'Darwin' and not os.environ.get('WFS_TEST_POSTGRES_CONNECTION', '').strip()
         if not linux and not shutil.which('dotnet'):
             raise Unavailable('Repository .NET SDK is required for database acceptance.')
-        before = test_ops.build_impact_digest(ROOT, test_ops.get_changed_files(), [])
-        record['tested_identity'] = before
+        if verify_identity:
+            before = test_ops.build_impact_digest(ROOT, test_ops.get_changed_files(), [])
+            record['tested_identity'] = before
         selection = POSTGRES_FILTER
         if filter_expression:
             selection = f'({selection})&({filter_expression})'

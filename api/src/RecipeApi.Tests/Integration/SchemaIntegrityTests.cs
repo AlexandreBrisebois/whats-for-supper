@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -5,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using RecipeApi.Data;
 using RecipeApi.Models;
+using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
@@ -275,6 +277,34 @@ public class SchemaIntegrityTests
         Assert.NotNull(check);
         Assert.Contains("standard", check!.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("high", check.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void FamilySettingsKeys_AreExplicitlyClassifiedForDemoCapture()
+    {
+        var keys = typeof(SettingsService)
+            .GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+            .Where(f => f.IsLiteral && !f.IsInitOnly && f.FieldType == typeof(string) && f.Name.EndsWith("Key", StringComparison.Ordinal))
+            .Select(f => (string)f.GetRawConstantValue()!)
+            .Append(SupperServingsService.DefaultKey)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.NotEmpty(keys);
+        foreach (var key in keys)
+        {
+            var payload = System.Text.Json.JsonSerializer.Serialize(new[] { new { key } });
+            var normalized = RecoveryDemoBaselineCoordinator.NormalizeDemoRows("family_settings", payload, currentFormat: true);
+            Assert.Contains(key, normalized, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void SchemaCheckConstraints_AvoidParenthesizedBooleanNullEquality()
+    {
+        Assert.DoesNotMatch(
+            @"IS\s+(?:NOT\s+)?NULL\s*\)\s*(?:=|<>|!=)\s*\([^)]*IS\s+(?:NOT\s+)?NULL",
+            _schemaContent);
     }
 
     private string GetTableDefinition(string tableName)

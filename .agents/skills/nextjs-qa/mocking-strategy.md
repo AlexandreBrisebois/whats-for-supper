@@ -1,35 +1,58 @@
 # Frontend Mocking Strategy
 
-Playwright route handlers in `pwa/e2e/mock-api.ts` and the global interceptor in `fixtures.ts` define the frontend E2E network boundary. They are not a standalone mock server.
+Playwright route handlers under `pwa/e2e/mock-api/routes/` and the global interceptor in
+[fixtures.ts](../../../pwa/e2e/fixtures.ts) define the frontend E2E network boundary.
+They are not a standalone mock server.
 
-## Mock at System Boundaries Only
+## Modular Domain Mocks & System Boundaries
 
-When testing Next.js components and workflows:
+- **DO MOCK:** Browser-originated API requests at the network boundary using Playwright
+  handlers aligned with `specs/openapi.yaml`.
+- **DO NOT MOCK:** Internal React components, custom hooks, Zustand stores, or React
+  Context providers in E2E specs.
 
-- **DO MOCK:** Browser-originated API requests at the network boundary, using Playwright `mock-api` responses matching `specs/openapi.yaml`.
-- **DO NOT MOCK:** Internal React components, custom hooks, or React Context providers. E2E tests should render the actual DOM tree as the user sees it.
+`setupCommonRoutes` in [mock-api.ts](../../../pwa/e2e/mock-api.ts) composes modular
+domain route modules under `pwa/e2e/mock-api/routes/` (`bootstrap`, `discovery`,
+`family`, `grocery`, `hosting-guest`, `hosting-host`, `management`, `recipes`,
+`schedule`, `system-capture`) and SSE helpers in
+[sse.ts](../../../pwa/e2e/mock-api/sse.ts) (`mockSseWith*`). Edit the owning domain
+route module rather than bloating `mock-api.ts` so `test_ops.py` keeps E2E impact
+narrowed to affected suites.
 
-## The SDK & Mock Alignment
+## Kiota Parity, Builders & Precedence
 
-Because the frontend uses Kiota-generated SDK clients, the mock data must be structurally perfect. If the mock data is slightly off from the OpenAPI spec, the generated SDK client will fail to parse it, causing a test failure.
-
-When diagnosing "Element Not Found" or "Timeout" errors in E2E tests, always verify that the mocked API response isn't causing a silent parsing failure in the frontend data layer.
-
-Use `MOCK_IDS` and schema-compliant builders. Preserve method-sensitive route dispatch, stateful writes and route precedence; never allow unhandled API calls through `route.continue()`. Mocked E2E success is not live API/database evidence.
+- **Schema & GUID compliance:** Construct payloads with
+  [builders.ts](../../../pwa/src/testing/builders.ts) (`pwa/src/testing/builders/<domain>.ts`)
+  and [mock-ids.ts](../../../pwa/src/testing/mock-ids.ts) (`MOCK_IDS`, checked by
+  `task agent:drift:mocks`). Because the frontend uses Kiota-generated SDK clients, minor
+  field/type mismatches fail parsing silently at runtime.
+- **Route precedence & fail-closed boundary:** `setupCommonRoutes` registers defaults inside
+  `runAsDefaultRoutes` ([fixtures.ts](../../../pwa/e2e/fixtures.ts)); test-specific
+  `page.route(...)` overrides supersede defaults, and unhandled `/api/` calls fail closed
+  (never `route.continue()`). Mocked E2E success is not live API/database evidence.
+- **Local vs. CI API origin:** In [playwright.config.ts](../../../pwa/playwright.config.ts),
+  local runs leave `NEXT_PUBLIC_API_BASE_URL=''` (relative `/api/...` or `/backend/api/...`),
+  while `isCI` (`task test:e2e:ci`) sets `http://127.0.0.1:5001`. Always match routes with
+  `\/(?:backend\/)?api\/...` or `url.pathname` predicates so handlers pass in both modes.
 
 ## Shell bootstrap & browser boundaries
 
 The authenticated app shell bootstraps client-side through `GET /api/bootstrap`
-([`AppShellBootstrap.tsx`](../../../pwa/src/components/AppShellBootstrap.tsx)), which
-`page.route()` intercepts cleanly in `pwa/e2e/mock-api.ts`. Member identity is
-cookie-backed (`x-family-member-id`, not `family-storage` `localStorage`). Keep in mind
-that any Next.js server-side fetch runs outside `page.route()`: avoid `goto('/')` in
-`beforeEach` just to reach a browser context, and verify `pwa/playwright.config.ts` and
-environment configuration before designing a fixture. Use the suite's isolated server
-fixture when live backend integration is under test; never require a production backend.
+([AppShellBootstrap.tsx](../../../pwa/src/components/AppShellBootstrap.tsx)), which
+`page.route()` intercepts cleanly. Member identity is cookie-backed (`x-family-member-id`
+via `setMemberCookie` in [auth.ts](../../../pwa/e2e/helpers/auth.ts), not
+`family-storage` `localStorage`). Any Next.js server-side fetch runs outside
+`page.route()`: avoid `goto('/')` in `beforeEach` just to reach a browser context, and
+use the suite's isolated server fixture when live backend integration is under test.
 
-For Home SSR/Playwright work only, load the [Home E2E reference](../../../.kiro/steering/home-e2e.md).
-Verify its historical backend/URL assumptions against current config: managed-server
-settings differ for CI, local and external `BASE_URL` runs. Reusing a server does
-not apply a newly declared environment to it; public variables may be build-time
-values. Treat mocked browser success and isolated server integration as separate evidence.
+### Home (`/home`) Playwright specifics
+
+- `/home` is a `'use client'` route: all API calls originate in the browser and are
+  intercepted by `page.route()`. Seed member identity with `setMemberCookie` in
+  [auth.ts](../../../pwa/e2e/helpers/auth.ts), never `family-storage` `localStorage` or
+  `/onboarding` hops.
+- Reach `TonightPivotCard` from a planned meal via `skip-tonight-btn` recovery actions,
+  and `CookedSuccessCard` via `cook-mode-btn` → `cooks-mode-step-next` → Done
+  (`cooked-btn` is retired).
+- `confirm-goto-btn` is always rendered (assert `toBeDisabled()` / `toBeEnabled()`, never
+  absence); active Go-To readiness transitions arrive via SSE `recipe_ready`.

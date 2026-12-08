@@ -10,57 +10,63 @@ slices and affected-seam acceptance, and the
 [execution harness](../../core/execution-harness.md) for final verification.
 Start with the affected component, store, API wrapper and existing tests.
 
-## Select the affected seam
+## Select the affected seam & framework architecture
 
-For API-connected behavior, inspect the approved operation in `specs/openapi.yaml`
-and its wrapper under `pwa/src/lib/api/`. The generated SDK lives under
-`pwa/src/lib/api/generated/`. Load the [OpenAPI procedure](../openapi-expert/SKILL.md)
-when changing the contract, client or mocks. UI-only work needs no invented API work.
+WFS runs **Next.js 16.5**, **React 19**, **TypeScript 6**, and **Tailwind v4**.
+App routes under `pwa/src/app/(app)/` and `pwa/src/app/hosting/[token]/` are
+`'use client'` trees bootstrapped via `GET /api/bootstrap`
+([AppShellBootstrap.tsx](../../../pwa/src/components/AppShellBootstrap.tsx)). They talk
+to the .NET API through `pwa/src/lib/api/` wrappers over the Kiota SDK
+(`pwa/src/lib/api/generated/`), Zustand stores, and SSE
+([useScheduleStream.ts](../../../pwa/src/hooks/useScheduleStream.ts)). WFS uses zero
+Server Actions (only `/api/health` and `/manifest.json` Route Handlers).
 
-Use Vitest for isolated logic and synchronous Server/Client Component behavior;
-async Server Components need E2E coverage (see the installed Next.js `testing/vitest`
-guide). Retain Playwright for navigation, browser/network integration and
-user-visible flows. Select the smallest meaningful failing test for the slice rather than requiring both suites for every
-edit. Focused commands are `task test:unit -- <test-file>` and
-`task test:e2e -- <spec-file>`; paths are relative to `pwa/`.
-Use test IDs for interactions and semantic assertions for accessibility.
+- **API seams:** Inspect the approved operation in `specs/openapi.yaml` and its wrapper
+  under `pwa/src/lib/api/`. Load [openapi-expert](../openapi-expert/SKILL.md) when
+  changing the contract, client or mocks; UI-only work needs no invented API work.
+- **Typed routes & Next.js 16.5 docs:** `typedRoutes: true` in
+  [next.config.js](../../../pwa/next.config.js) requires `<Link href>` and
+  `router.push(...)` to use [routes.ts](../../../pwa/src/lib/constants/routes.ts)
+  (`ROUTES`) or Next `Route`. When changing framework boundaries, follow
+  [the PWA's agent rule](../../../pwa/AGENTS.md) and read only the affected guide in
+  `pwa/node_modules/next/dist/docs/app/{getting-started,guides,api-reference}/`.
+  Keep the `next dev`-managed block in `pwa/AGENTS.md` intact.
 
-## Next.js decisions: consult only the affected topic
+## Ratcheted PWA boundaries & modularity
 
-Follow [the PWA's version-matched docs rule](../../../pwa/AGENTS.md) before
-version-specific changes; resolve docs from `pwa/node_modules/next/dist/docs/` and
-check installed packages plus `pwa/next.config.js`. Reuse already loaded guidance.
-In the App Router guides, look up only what the selected seam needs:
+Route `_components/` isolation, `'use client'` server-import bans, and `pwa/e2e/` import bans are enforced by `task agent:boundaries` (see [execution harness](../../core/execution-harness.md)). Keep client boundaries narrow, derive computable values during rendering, perform event-owned updates in event handlers, and run `task agent:modularity -- --paths <planned-files>` + Mode A of [modularity review](../../prompts/modularity-review.md) before touching a large shared file.
 
-- Request APIs/routing: `upgrading/version-16` and the affected API reference;
-  await async `cookies`, `headers`, `params` and `searchParams` where applicable.
-- Server/client or identity boundaries: `data-security`; keep server-only modules
-  and secrets out of client imports/props. Authorize each Route Handler/Server
-  Action against the current identity; a hidden UI control is not authorization.
-- Personalized reads/mutations: inspect cache keys, freshness and invalidation.
-  Choose caching docs from the actual `cacheComponents` setting; Next.js 16 alone
-  does not enable Cache Components. Preserve household/member isolation.
-- Streaming/deployment/environment changes: `self-hosting`; check proxy buffering,
-  disconnect handling and build-time `NEXT_PUBLIC_*` versus server runtime values.
+## UI, state, and domain invariants
 
-Reviewed 2026-10-28 against installed Next.js 16.4.2; recheck installed docs/config
-when versions change. This is routing guidance, not a requirement to read all topics.
+- **Visual & UX changes:** Load [designer](../designer/SKILL.md) and invoke
+  `modern-web-guidance` before writing HTML/CSS, client interactions, overlays, or
+  EN/FR copy. Honor the SVG design board (`docs/design/visual-language/designs/*.svg`),
+  dual-mode `--role-*` semantic tokens ([globals.css](../../../pwa/src/app/globals.css)),
+  `min-h-12` (`>= 48×48px`), [visual-contract.test.ts](../../../pwa/src/test/visual-contract.test.ts),
+  and loading/empty/error/recovery states.
+- **SSE & async state:** Load [SSE and async state](../nextjs-qa/sse-and-async-state.md)
+  to preserve arrival-order, incarnation/revision freshness, and real-store tests.
+- **Polymorphic supper plans:** Switch exhaustively over `SupperPlan['kind']` (`empty`,
+  `meal`, `hosting`, `notCooking`, `mystery`) and read dishes via `planDishes(plan)` in
+  `pwa/src/lib/planner/supperPlan.ts` rather than branching on `plan.kind === 'meal'`.
+- **Clean deletions & builders:** When removing or renaming a `data-testid`, action
+  label, or locale key, grep `pwa/e2e/` and `pwa/src/locales/`, run
+  `src/locales/locale-integrity.test.ts` plus `task lint:pwa` (`knip`), delete obsolete
+  tests rather than porting dead behavior, and use [builders.ts](../../../pwa/src/testing/builders.ts)
+  instead of hand-rolling partial `CalendarContext` or DTO literals.
 
-## Component and state decisions
+## Unit & E2E test selection
 
-Follow the existing App Router organization under `pwa/src/app/`. Keep client
-boundaries narrow, using client components where state, effects, context or browser
-APIs require them. Derive computable values during rendering and perform event-owned
-updates in their event handlers; use effects for external synchronization.
+Use Vitest (`task test:unit -- <test-file>`, relative to `pwa/`) for isolated logic and
+synchronous component behavior; retain Playwright (`task test:e2e -- <spec-file>`) for
+navigation, browser/network integration, and async Server Component flows.
 
-For SSE or asynchronous state, load the
-[SSE and async state reference](../nextjs-qa/sse-and-async-state.md). Cover relevant
-arrival orders, readiness and stale-response behavior. Use real stores when testing
-subscription/state-transition integration.
-
-For visual or interaction changes, load the [designer](../designer/SKILL.md) guidance
-and its relevant references. Include affected loading, empty, error, recovery and
-success states as part of the slice.
+When writing or updating Playwright specs or mocks, follow
+[mocking strategy](../nextjs-qa/mocking-strategy.md) and
+[locators and stability](../nextjs-qa/locators-and-stability.md). Whenever adding,
+renaming, or removing a `pwa/e2e/*.spec.ts` file, update
+[e2e-suites.cjs](../../../scripts/ci/e2e-suites.cjs) (`tonight`, `planning`, `recipes`,
+`household`, or `*-live.spec.ts`), or `task test:agent` and CI fail closed.
 
 ## Asynchronous component tests
 

@@ -35,6 +35,10 @@ Look particularly for:
 
 Before reporting, try to disprove the candidate. Read the triggering caller/input,
 dependencies and guards. Trace the concrete path; never infer behavior from a name.
+For `High`-severity findings or cross-seam contract/DB changes, identify the 1–2
+safety facts the change relies on and note the highest evidence rung reached
+(`1: claimed` → `2: file:line` → `3: walked failure` → `4: slice test/repro script` →
+`5: isolated live stack`); mark unexecuted claims as `unproven`.
 
 ## Findings threshold
 

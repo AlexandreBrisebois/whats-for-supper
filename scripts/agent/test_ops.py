@@ -288,7 +288,7 @@ def non_application_path(path: str) -> bool:
     if openspec_path_class(path) is not None or documentation_artifact(path):
         return True
     return (path.endswith(".md") and not path.startswith(("pwa/", "api/"))) or (
-        path.startswith((".agents/", "scripts/agent/"))
+        path.startswith((".agents/", ".kiro/", ".claude/", "scripts/agent/"))
         and path.endswith(('.md', '.py', '.json', '.yaml', '.yml', '.patch'))
     )
 
@@ -320,9 +320,14 @@ def content_paths(root: Path) -> list[str]:
 
 
 def runtime_identity() -> str:
-    # Hash actual installed inputs, not just lockfile intent. No raw environment
-    # values (which may contain credentials) are persisted or printed.
-    digest = hashlib.sha256(json.dumps(dict(os.environ), sort_keys=True).encode())
+    # Hash actual installed inputs and test-relevant env vars (ignoring transient
+    # shell state like SHLVL/PWD/TERM_SESSION_ID). No raw values are persisted.
+    relevant_env = {
+        k: v for k, v in os.environ.items()
+        if k in {"CI", "BASE_URL", "NODE_ENV", "PATH", "HOME"}
+        or k.startswith(("WFS_", "NEXT_PUBLIC_", "ASPNETCORE_", "DOTNET_", "PLAYWRIGHT_"))
+    }
+    digest = hashlib.sha256(json.dumps(relevant_env, sort_keys=True).encode())
     digest.update((sys.version + platform.platform()).encode())
     for tool in (sys.executable, shutil.which("node"), shutil.which("task"), shutil.which("dotnet")):
         if tool:
@@ -343,14 +348,21 @@ def runtime_identity() -> str:
     return digest.hexdigest()
 
 
-def build_impact_digest(root: Path, changed_files: list[str], tests: list[str], *, runtime_digest=None) -> str:
+def build_impact_digest(
+    root: Path,
+    changed_files: list[str],
+    tests: list[str],
+    *,
+    runtime_digest: str | None = None,
+    excluded_paths: set[str] | frozenset[str] = frozenset(),
+) -> str:
     digest = hashlib.sha256((runtime_identity() if runtime_digest is None else runtime_digest).encode())
     # Include unchanged sources and test helpers: a changed-file-only digest can
     # reuse evidence after switching branches or editing an unselected dependency.
     # Next rewrites this generated declaration when switching dev/build mode.
     # It is excluded from Git change discovery and from content identity.
     taskfiles = {str(p.relative_to(root)) for p in taskfile_paths(root)}
-    paths = (set(content_paths(root)) | set(changed_files) | set(CACHE_CONTEXT_FILES) | taskfiles) - VOLATILE_GENERATED_PATHS
+    paths = (set(content_paths(root)) | set(changed_files) | set(CACHE_CONTEXT_FILES) | taskfiles) - VOLATILE_GENERATED_PATHS - set(excluded_paths)
     for relative_path in sorted(paths):
         add_file_to_digest(digest, root, relative_path)
     for test in sorted(tests):
@@ -451,6 +463,7 @@ def run_impacted(
     run_all: bool = False,
     changed_files: list[str] | None = None,
     run_smoke: bool = False,
+    runtime_digest: str | None = None,
 ) -> None:
     if run_all and run_smoke:
         raise ValueError("--all and --smoke are mutually exclusive")
@@ -472,11 +485,16 @@ def run_impacted(
 
     tests = list(plan.tests)
     active_cache_path = SMOKE_CACHE_PATH if run_smoke else CACHE_PATH
-    digest = build_impact_digest(ROOT, changed_files, tests)
+    digest = build_impact_digest(ROOT, changed_files, tests, runtime_digest=runtime_digest)
     external_base_url = os.environ.get("BASE_URL")
-    isolated_port = int(os.environ.get("WFS_PWA_PORT", "3000"))
+    raw_port = os.environ.get("WFS_PWA_PORT")
+    if raw_port is None and (ROOT / ".task/swarm-worktree.json").is_file():
+        try:
+            raw_port = str(json.loads((ROOT / ".task/swarm-worktree.json").read_text(encoding="utf-8")).get("pwa_port", 3000))
+        except (OSError, json.JSONDecodeError, TypeError):
+            raw_port = None
+    isolated_port = int(raw_port or "3000")
     cache_enabled = (not os.environ.get("CI") and os.environ.get("WFS_DISABLE_TEST_CACHE") != "1"
-                     and os.environ.get("WFS_ISOLATED_RUNNER") == "1"
                      and not external_base_url)
     if cache_enabled and has_success_cache(active_cache_path, digest, tests):
         print(f"✅ Reusing successful impact result for unchanged digest {digest[:12]}.")
@@ -505,7 +523,7 @@ def run_impacted(
         print(f"{status}: impact tests: {detail}")
         raise SystemExit(2 if status == 'blocked' else 1)
 
-    post_test_digest = build_impact_digest(ROOT, changed_files, tests)
+    post_test_digest = build_impact_digest(ROOT, changed_files, tests, runtime_digest=runtime_digest)
     if post_test_digest != digest:
         active_cache_path.unlink(missing_ok=True)
         print("failed: content/config/runtime mutated during tests; success discarded.")
@@ -523,12 +541,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     mode.add_argument('--all', action='store_true')
     mode.add_argument('--smoke', action='store_true')
     parser.add_argument('--files', nargs='*', default=None)
+    parser.add_argument('--runtime-digest', default=None)
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
-    run_impacted(run_all=args.all, changed_files=args.files, run_smoke=args.smoke)
+    run_impacted(run_all=args.all, changed_files=args.files, run_smoke=args.smoke, runtime_digest=args.runtime_digest)
 
 
 if __name__ == "__main__":

@@ -1,52 +1,46 @@
 # Backend test seams and replacements
 
-Load this reference when choosing a test seam or replacing a dependency. Use
-isolated tests for pure behavior and real internal seams for integration acceptance.
-Assert observable results and required side effects, including persisted rows,
-constraints and ordering where the requirement includes them. Avoid private-method
-tests and incidental call-count assertions that only mirror implementation.
+Load this reference when choosing a test seam, fixture, or dependency replacement.
+Use isolated unit tests for pure behavior and real internal seams for integration
+acceptance. Assert observable results and persisted side effects (rows, constraints,
+ordering) without testing private methods or asserting incidental call counts.
 
 ## Select the fixture that exercises the requirement
 
-Inspect `api/src/RecipeApi.Tests/Infrastructure/TestWebApplicationFactory.cs` and
-the selected tests before attributing coverage to the factory's name:
+[TestHostServiceRegistration.cs](../../../api/src/RecipeApi.Tests/Infrastructure/TestHostServiceRegistration.cs)
+reuses the same `AddRecoveryAndStorageServices()`, `AddRecipeServices()`,
+`AddScheduleAndGroceryServices()`, and `AddSearchServices()` modules from
+`api/src/RecipeApi/Infrastructure/DependencyInjection/` as `Program.cs`, and swaps only
+outer ports for [TestWebApplicationFactory.cs](../../../api/src/RecipeApi.Tests/Infrastructure/TestWebApplicationFactory.cs):
 
-| Boundary            | Current fixture behavior and implication                                                                                                                                                                                                     |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authentication      | `CreateAsync` disables auth; use `CreateWithAuthAsync` for auth assertions. `AuthEnforcementTests.cs` covers missing/wrong credentials, valid access and anonymous health.                                                                   |
-| Persistence         | Defaults to EF InMemory and ignores its transaction warning. A PostgreSQL override and dedicated PostgreSQL fixtures exercise relational paths; InMemory cannot establish PostgreSQL constraints, transactions, raw SQL or LINQ translation. |
-| Orchestration       | Replacement triggers persist workflow/task state needed by subsequent reads. Their acceptance does not establish real worker execution, retries or background delivery.                                                                      |
-| Application startup | The factory constructs its own registrations/pipeline rather than running production `Program.cs` unchanged. TestServer acceptance does not establish production wiring, deployment or live browser behavior.                                |
+| Boundary        | Current fixture behavior and implication                                                                                                                                                                                                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication  | `CreateAsync` disables auth; use `CreateWithAuthAsync` + `CreateAuthenticatedClient()` (`X-Hearth-Secret`) for auth assertions (`AuthEnforcementTests.cs`).                                                                               |
+| Persistence     | Defaults to EF InMemory (ignoring transaction warnings) unless `Tests:PostgresConnectionString` is supplied. InMemory cannot prove PostgreSQL constraints, transactions, raw SQL, pgvector, or LINQ translation; use `task test:database`. |
+| Recipe storage  | Defaults to `InMemoryRecipeStore` unless `Tests:LocalRecipeStore=true`.                                                                                                                                                                   |
+| Orchestration   | Defaults to `TestWorkflowOrchestratorFactory` mock (persists workflow/task state needed by subsequent reads) unless `Tests:RealWorkflowOrchestrator=true`.                                                                                 |
+| AI / Embeddings | Defaults to `StubChatClient` (or custom `IChatClient`) and a 1536-dim mocked `IEmbeddingProvider`. Stubs cannot qualify prompt quality or vector recall.                                                                                  |
+| Civil time      | Pass an explicit `IClock` into `CreateAsync(clock)` / `CreateWithAuthAsync(clock: ...)` for deterministic `DeploymentCalendar` tests.                                                                                                     |
 
-For provider behavior, use the affected PostgreSQL regression fixture and the
-[shared database runner guidance](../../core/execution-harness.md#effects-blockers-and-supporting-commands).
-Raw `test:api` feedback can skip environment-gated PostgreSQL tests; inspect actual
-executed/skipped results. `SchemaIntegrityTests.cs` provides static/model evidence,
-not migration execution. SQL and migration evidence selection belongs to
-[database](../database/SKILL.md).
+Raw `task test:api -- --filter <expr>` skips environment-gated PostgreSQL suites when
+`WFS_TEST_POSTGRES_CONNECTION` is unset; inspect actual executed/skipped results and use
+`task test:database` via the
+[shared database runner guidance](../../core/execution-harness.md#effects-blockers-and-supporting-commands)
+for relational checks. `SchemaIntegrityTests.cs` gives static/model evidence, not
+migration execution (SQL/migration checks belong to [database](../database/SKILL.md)).
 
-Existing tests under `api/src/RecipeApi.Tests/Integration/` illustrate useful seams:
-`GroceryCheckConcurrencyPostgresTests.cs` reads the committed result in a fresh
-scope; `RecipeLexicalSearchPostgresTests.cs` separates provider fallback from caller
-cancellation; `OnlineRecoveryPostgresTests.cs` checks preflight and repeat restore.
-Choose the assertions relevant to the approved behavior, preserving each fixture's
-scope and qualifications. Source inspection alone does not qualify these scenarios.
+## Slice-scoped tests & deliberate doubles
 
-## Replace dependencies deliberately
-
-Use deterministic doubles at external API, clock/randomness and filesystem
-boundaries when needed. Preserve the state transitions callers observe: a workflow
-fake returning success without required WorkflowInstance/WorkflowTask persistence
-is insufficient. A stubbed embedding response cannot establish model quality or
-vector-index recall. Preserve real orchestration when that execution is the subject.
-
-Prefer typed operations at external boundaries where they clarify the contract;
-do not create a wrapper solely for a mock. Stateful mocks may need conditional
-dispatch, retries and failures when those behaviors are contractual. Generated
-client and HTTP mock synchronization remain with [OpenAPI](../openapi-expert/SKILL.md)
-and shared contract/testing rules.
+- Place new tests in focused `Services/<Domain>/*Tests.cs` or
+  `Integration/<Feature>PostgresTests.<Aspect>.cs` files (`GroceryCheckConcurrencyPostgresTests.cs`,
+  `RecipeLexicalSearchPostgresTests.cs`, `OnlineRecoveryPostgresTests.cs`) instead of
+  appending to multi-thousand-LOC catch-all suites.
+- Replace only outer boundaries (external AI, clock, randomness, filesystem) while
+  preserving persisted `WorkflowInstance` / `WorkflowTask` state transitions. Do not add
+  wrapper interfaces or `= null` constructor parameters solely to mock an internal
+  class. Generated client and HTTP mock parity belong to [OpenAPI](../openapi-expert/SKILL.md).
 
 Microsoft's [EF testing guidance](https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy)
-discourages EF InMemory as a database substitute. Retain existing tests for their
-actual narrower assertions; add provider evidence where required without turning
-the selected change into a wholesale fixture rewrite.
+discourages EF InMemory as a database substitute; retain existing InMemory tests for
+their narrower API-contract assertions and add PostgreSQL tests where relational behavior
+matters.

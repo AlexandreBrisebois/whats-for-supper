@@ -22,8 +22,12 @@ import harness_identity as harness_runtime
 from taskfile_loader import taskfile_paths
 
 ROOT = Path(__file__).resolve().parents[2]
-CHECKS = ('documentation', 'spec:check', 'test:agent', 'lint', 'format:check:pwa', 'typecheck', 'test:unit',
-          'agent:test:impact', 'test:api', 'review:contracts', 'database-behavior')
+CHECKS = ('documentation', 'design:check', 'spec:check', 'test:agent', 'lint:pwa', 'format:check:pwa', 'typecheck', 'test:unit',
+          'lint:api', 'agent:test:impact', 'test:api', 'review:contracts', 'agent:guards', 'database-behavior')
+KIOTA_INPUT_FILES = {'.config/dotnet-tools.json', 'pwa/package.json', 'pwa/package-lock.json'}
+_active_runtime_digest: str | None = None
+_active_excluded_paths: frozenset[str] = frozenset()
+_in_verify: bool = False
 
 
 # Narrow exceptions for preview switches and the PWA demo pass-through addition.
@@ -119,7 +123,7 @@ def classes_for(paths):
     for path in paths:
         if (deployment_configuration_only(path)
                 or deployment_configuration_only(path, pwa_demo=True)):
-            classes.update(('application', 'harness'))
+            classes.update(('pwa', 'api', 'harness'))
             continue
         # Runtime schemas beat documentation/spec-directory shortcuts.
         if (path == 'specs/openapi.yaml' or path.startswith('specs/openapi/')
@@ -129,27 +133,57 @@ def classes_for(paths):
             classes.add('contract')
         elif (openspec_class := test_ops.openspec_path_class(path)) is not None:
             classes.add(openspec_class)
-        elif path in {'Taskfile.yml', '.gitignore', '.pre-commit-config.yaml', '.nvmrc', 'scripts/requirements.txt'} or path.startswith(('tasks/', 'scripts/agent/', 'scripts/ci/', '.agents/', '.github/workflows/', '.github/actions/')):
+        elif path in {'Taskfile.yml', '.gitignore', '.pre-commit-config.yaml', '.nvmrc', 'scripts/requirements.txt'} or path.startswith(('tasks/', 'scripts/agent/', 'scripts/ci/', '.agents/', '.kiro/', '.claude/', '.github/workflows/', '.github/actions/')):
             classes.add('harness')
         elif path.endswith('.md') or test_ops.documentation_artifact(path):
             classes.add('documentation')
-        elif path.startswith(('pwa/', 'api/')):
-            classes.add('application')
+        elif path.startswith('pwa/'):
+            classes.add('pwa')
+        elif path.startswith('api/'):
+            classes.add('api')
         else:
             classes.add('unknown')
     return classes
 
 
+def needs_kiota_check(paths, classes):
+    if classes & {'contract', 'unknown'}:
+        return True
+    return any(
+        p == 'specs/openapi.yaml'
+        or p.startswith(('specs/openapi/', 'pwa/src/lib/api/generated/'))
+        or p in KIOTA_INPUT_FILES
+        for p in paths
+    )
+
+
+def needs_contract_review(paths, classes):
+    if needs_kiota_check(paths, classes) or ('pwa' in classes and 'api' in classes):
+        return True
+    return any(p.startswith('pwa/e2e/') for p in paths)
+
+
 def checks_for(paths):
     classes = classes_for(paths)
     selected = {'documentation'} if classes else set()
+    if 'unknown' in classes or any(
+        (p.startswith('docs/design/visual-language/designs/') and p.endswith('.svg'))
+        or p.startswith('scripts/design/')
+        for p in paths
+    ):
+        selected.add('design:check')
     if 'unknown' in classes or any(path.startswith('openspec/') for path in paths):
         selected.add('spec:check')
     if classes & {'harness', 'unknown'}:
         selected.add('test:agent')
-    if classes & {'application', 'contract', 'unknown'}:
-        selected.update(('lint', 'format:check:pwa', 'typecheck', 'test:unit', 'agent:test:impact',
-                         'test:api', 'review:contracts'))
+        if any(p in {'scripts/agent/boundary_guard.py', 'scripts/agent/route_map.py', 'scripts/agent/feature_map.py'} for p in paths):
+            selected.add('agent:guards')
+    if classes & {'pwa', 'contract', 'unknown'}:
+        selected.update(('lint:pwa', 'format:check:pwa', 'typecheck', 'test:unit', 'agent:test:impact', 'agent:guards'))
+    if classes & {'api', 'contract', 'unknown'}:
+        selected.update(('lint:api', 'test:api', 'agent:test:impact', 'agent:guards'))
+    if needs_contract_review(paths, classes):
+        selected.add('review:contracts')
     if classes & {'contract', 'unknown'}:
         selected.add('database-behavior')
     return [check for check in CHECKS if check in selected]
@@ -158,7 +192,11 @@ def checks_for(paths):
 def identity():
     # Verification identity covers the whole repository and runtime, even when
     # explicit paths select a bounded task's checks.
-    return test_ops.build_impact_digest(ROOT, test_ops.get_changed_files(), [])
+    return test_ops.build_impact_digest(
+        ROOT, test_ops.get_changed_files(), [],
+        runtime_digest=_active_runtime_digest,
+        excluded_paths=_active_excluded_paths,
+    )
 
 
 def can_scope_harness(paths, checks):
@@ -169,13 +207,17 @@ def can_scope_harness(paths, checks):
 
 
 def harness_identity(checks):
-    return test_ops.build_impact_digest(ROOT, test_ops.get_changed_files(), [],
-                                       runtime_digest=harness_runtime.runtime_identity(checks))
+    return test_ops.build_impact_digest(
+        ROOT, test_ops.get_changed_files(), [],
+        runtime_digest=harness_runtime.runtime_identity(checks),
+        excluded_paths=_active_excluded_paths,
+    )
 
 
 def verification_plan(paths, changed, *, explicit):
     """Explain existing selection without executing checks or hashing runtime inputs."""
     by_path = {path: checks_for([path]) for path in paths}
+    impact = test_ops.build_impact_plan(paths)
     checks = []
     for check in checks_for(paths):
         item = {'name': check, 'selected_by': [path for path in paths if check in by_path[path]]}
@@ -193,8 +235,10 @@ def verification_plan(paths, changed, *, explicit):
         'mode': 'plan',
         'selection': 'explicit' if explicit else 'all-git-changes',
         'changed_paths': paths,
+        'unchanged_paths': sorted(set(paths) - set(changed)),
         'excluded_paths': sorted(set(changed) - set(paths)),
         'path_classes': {path: sorted(classes_for([path])) for path in paths},
+        'e2e_impact': {'run_all': impact.run_all, 'tests': list(impact.tests)},
         'runtime_scope_candidate': 'harness' if can_scope_harness(paths, [c['name'] for c in checks]) else 'existing-policy',
         'checks': checks,
         'verification_scope': 'selected-documentation' if explicit and can_scope_documentation(paths) else 'repository',
@@ -348,6 +392,34 @@ def introduced_links(current, baseline):
     return [link for link in markdown_links(current) if link not in existing]
 
 
+def check_openspec_requirement_lengths(name, text):
+    """Enforce OpenSpec 2.3+ strict 500-char limit on ### Requirement: normative bodies."""
+    problems = []
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith('### Requirement:'):
+            title = line[len('### Requirement:'):].strip()
+            j = i + 1
+            body_lines = []
+            while j < len(lines):
+                nxt = lines[j]
+                if nxt.startswith('#### Scenario:') or nxt.startswith('### ') or nxt.startswith('## '):
+                    break
+                body_lines.append(nxt)
+                j += 1
+            body = '\n'.join(body_lines).strip()
+            if len(body) > 500:
+                problems.append(
+                    f"{name}: requirement '{title}' body is {len(body)} chars (> 500 OpenSpec 2.3+ strict limit)"
+                )
+            i = j
+            continue
+        i += 1
+    return problems
+
+
 def documentation_check(paths, *, baseline_ref="HEAD"):
     """Check changed Markdown links and Python syntax without writing bytecode."""
     problems = []
@@ -361,17 +433,20 @@ def documentation_check(paths, *, baseline_ref="HEAD"):
             except SyntaxError as error:
                 problems.append(str(error))
         if name.endswith('.md'):
+            text = path.read_text()
             try:
                 baseline = subprocess.check_output(['git', 'show', f'{baseline_ref}:{name}'],
                                                    cwd=ROOT, stderr=subprocess.DEVNULL).decode()
             except subprocess.CalledProcessError:
                 baseline = ''
-            for link in introduced_links(path.read_text(), baseline):
+            for link in introduced_links(text, baseline):
                 if '://' in link or link.startswith(('#', '/')):
                     continue
                 target = link.split('#')[0]
                 if target and not (path.parent / target).exists():
                     problems.append(f'{name}: unresolved {link}')
+            if name.startswith('openspec/') and not name.startswith('openspec/changes/archive/') and name.endswith('/spec.md'):
+                problems.extend(check_openspec_requirement_lengths(name, text))
     if paths:
         worktree = run_command(['git', 'diff', '--check', '--', *paths])
         staged = run_command(['git', 'diff', '--cached', '--check', '--', *paths])
@@ -388,27 +463,49 @@ def documentation_check(paths, *, baseline_ref="HEAD"):
 def run_check(check, paths=()):
     if check == 'documentation':
         return documentation_check(paths)
+    if check == 'design:check':
+        venv_py = ROOT / '.venv/bin/python'
+        py = str(venv_py) if venv_py.is_file() else sys.executable
+        svgs = [p for p in paths if p.startswith('docs/design/visual-language/designs/') and p.endswith('.svg')]
+        return run_command([py, '-B', 'scripts/design/check_svgs.py', *svgs])
     if check == 'agent:test:impact':
-        return run_command([sys.executable, '-B', 'scripts/agent/test_ops.py',
-                            '--impact', '--files', *paths])
+        cmd = [sys.executable, '-B', 'scripts/agent/test_ops.py', '--impact', '--files', *paths]
+        if _active_runtime_digest:
+            cmd.extend(['--runtime-digest', _active_runtime_digest])
+        return run_command(cmd)
     if check == 'database-behavior':
         import database_tests
+        if _in_verify:
+            return database_tests.run_database_tests(verify_identity=False)
         return database_tests.run_database_tests()
     # Invoke scripts directly where Task wraps distinct exits as 201, preserving
     # blocked Kiota evidence. Public commands remain Taskfile entrypoints.
     if check == 'review:contracts':
-        results = [run_command([sys.executable, '-B', 'scripts/agent/api_tools.py', '--route-drift']),
-                   run_command([sys.executable, '-B', 'scripts/agent/kiota_client.py', 'check']),
-                   run_command([sys.executable, '-B', 'scripts/agent/drift.py', '--schema-only']),
-                   run_command([sys.executable, '-B', 'scripts/agent/drift_mocks.py']),
-                   run_command([sys.executable, '-B', 'scripts/agent/api_tools.py'])]
+        cmds = [[sys.executable, '-B', 'scripts/agent/api_tools.py', '--route-drift']]
+        if needs_kiota_check(paths, classes_for(paths)):
+            cmds.append([sys.executable, '-B', 'scripts/agent/bundle_openapi.py', 'check'])
+            cmds.append([sys.executable, '-B', 'scripts/agent/kiota_client.py', 'check'])
+        cmds.extend([
+            [sys.executable, '-B', 'scripts/agent/drift.py', '--schema-only'],
+            [sys.executable, '-B', 'scripts/agent/drift_mocks.py'],
+            [sys.executable, '-B', 'scripts/agent/api_tools.py'],
+        ])
+        results = [run_command(cmd) for cmd in cmds]
         status = 'failed' if any(s == 'failed' for s, _ in results) else (
             'blocked' if any(s == 'blocked' for s, _ in results) else 'passed')
         return status, json.dumps(results) + '; static checks only; no live API/database claim'
+    if check == 'agent:guards':
+        results = [run_command([sys.executable, '-B', 'scripts/agent/route_map.py', '--check']),
+                   run_command([sys.executable, '-B', 'scripts/agent/feature_map.py', '--check']),
+                   run_command([sys.executable, '-B', 'scripts/agent/boundary_guard.py'])]
+        status = 'failed' if any(s == 'failed' for s, _ in results) else (
+            'blocked' if any(s == 'blocked' for s, _ in results) else 'passed')
+        return status, json.dumps(results) + '; generated maps and architectural boundaries'
     return run_command(['task', check])
 
 
-def verify(checks, paths=(), *, scoped_documentation=False):
+def verify(checks, paths=(), *, scoped_documentation=False, excluded_paths=()):
+    global _active_runtime_digest, _active_excluded_paths, _in_verify
     current_identity = (lambda: documentation_identity(paths)) if scoped_documentation else identity
     runtime_scope = 'selected-documentation' if scoped_documentation else 'full'
     runtime_scope_reason = ''
@@ -416,59 +513,72 @@ def verify(checks, paths=(), *, scoped_documentation=False):
         current_identity = lambda: harness_identity(checks)
         runtime_scope = 'harness'
     started = time.perf_counter()
-    identity_started = time.perf_counter()
+    _active_excluded_paths = frozenset(excluded_paths)
+    _active_runtime_digest = None
+    _in_verify = True
+    reuse_full_runtime = (runtime_scope == 'full' and current_identity is identity)
     try:
-        tested = current_identity()
-    except (OSError, ValueError) as error:
-        if runtime_scope != 'harness':
-            raise
-        current_identity = identity
-        runtime_scope = 'full'
-        runtime_scope_reason = str(error)
-        tested = current_identity()
-    initial_identity_seconds = time.perf_counter() - identity_started
-    timing = {'initial_identity_seconds': initial_identity_seconds,
-              'identity_seconds': initial_identity_seconds, 'identity_calls': 1,
-              'checks_seconds': 0.0}
-    results = {check: {'status': 'not-run' if check in checks else 'not-applicable'}
-               for check in CHECKS}
-    results['content'] = {'status': 'passed', 'tested_identity': tested}
-    results['content'].update(runtime_scope=runtime_scope, runtime_scope_reason=runtime_scope_reason)
-    if scoped_documentation:
-        results['content'].update(scope='selected-documentation', input_paths=documentation_inputs(paths)[0])
-    for check in checks:
-        check_started = time.perf_counter()
-        status, detail = (documentation_spec_check(paths) if scoped_documentation and check == 'spec:check'
-                          else run_check(check, paths))
-        duration = time.perf_counter() - check_started
-        timing['checks_seconds'] += duration
         identity_started = time.perf_counter()
         try:
-            after = current_identity()
+            if reuse_full_runtime:
+                _active_runtime_digest = test_ops.runtime_identity()
+            tested = current_identity()
         except (OSError, ValueError) as error:
             if runtime_scope != 'harness':
                 raise
-            # A previously discoverable runtime disappearing/changing layout
-            # is mutation, not an opportunity to switch identities mid-run.
+            current_identity = identity
+            runtime_scope = 'full'
+            runtime_scope_reason = str(error)
+            tested = current_identity()
+        initial_identity_seconds = time.perf_counter() - identity_started
+        timing = {'initial_identity_seconds': initial_identity_seconds,
+                  'identity_seconds': initial_identity_seconds, 'identity_calls': 1,
+                  'checks_seconds': 0.0}
+        results = {check: {'status': 'not-run' if check in checks else 'not-applicable'}
+                   for check in CHECKS}
+        results['content'] = {'status': 'passed', 'tested_identity': tested}
+        results['content'].update(runtime_scope=runtime_scope, runtime_scope_reason=runtime_scope_reason)
+        if scoped_documentation:
+            results['content'].update(scope='selected-documentation', input_paths=documentation_inputs(paths)[0])
+        for idx, check in enumerate(checks):
+            check_started = time.perf_counter()
+            status, detail = (documentation_spec_check(paths) if scoped_documentation and check == 'spec:check'
+                              else run_check(check, paths))
+            duration = time.perf_counter() - check_started
+            timing['checks_seconds'] += duration
+            identity_started = time.perf_counter()
+            if reuse_full_runtime and idx == len(checks) - 1:
+                _active_runtime_digest = None
+            try:
+                after = current_identity()
+            except (OSError, ValueError) as error:
+                if runtime_scope != 'harness':
+                    raise
+                # A previously discoverable runtime disappearing/changing layout
+                # is mutation, not an opportunity to switch identities mid-run.
+                identity_duration = time.perf_counter() - identity_started
+                results[check] = {'status': status, 'detail': detail, 'tested_identity': tested,
+                                  'duration_seconds': duration, 'identity_duration_seconds': identity_duration}
+                results['content'].update(status='failed', detail=f'Runtime identity unavailable after check: {error}')
+                timing['identity_seconds'] += identity_duration
+                timing['identity_calls'] += 1
+                break
             identity_duration = time.perf_counter() - identity_started
-            results[check] = {'status': status, 'detail': detail, 'tested_identity': tested,
-                              'duration_seconds': duration, 'identity_duration_seconds': identity_duration}
-            results['content'].update(status='failed', detail=f'Runtime identity unavailable after check: {error}')
             timing['identity_seconds'] += identity_duration
             timing['identity_calls'] += 1
-            break
-        identity_duration = time.perf_counter() - identity_started
-        timing['identity_seconds'] += identity_duration
-        timing['identity_calls'] += 1
-        results[check] = {'status': status, 'detail': detail, 'tested_identity': tested,
-                          'duration_seconds': duration, 'identity_duration_seconds': identity_duration}
-        if after != tested:
-            results['content']['status'] = 'failed'
-            results['content']['detail'] = 'Mutation during verification; no success for final content.'
-            break
-    timing['total_seconds'] = time.perf_counter() - started
-    results['content']['timing'] = timing
-    return results
+            results[check] = {'status': status, 'detail': detail, 'tested_identity': tested,
+                              'duration_seconds': duration, 'identity_duration_seconds': identity_duration}
+            if after != tested:
+                results['content']['status'] = 'failed'
+                results['content']['detail'] = 'Mutation during verification; no success for final content.'
+                break
+        timing['total_seconds'] = time.perf_counter() - started
+        results['content']['timing'] = timing
+        return results
+    finally:
+        _active_runtime_digest = None
+        _active_excluded_paths = frozenset()
+        _in_verify = False
 
 
 def prepare(paths):
@@ -491,6 +601,12 @@ def prepare(paths):
     if api_paths:
         commands.append(('format:api:task',
                          ['dotnet', 'format', '--include', *api_paths], ROOT / 'api'))
+    if any(p.startswith(('api/src/RecipeApi/Controllers/', 'api/src/RecipeApi/Services/',
+                         'api/src/RecipeApi/Workflows/', 'pwa/src/app/'))
+           or p == 'scripts/agent/route_map.py' for p in paths):
+        commands.append(('agent:map', [sys.executable, '-B', 'scripts/agent/route_map.py']))
+    if any((p.startswith('openspec/specs/') and p.endswith('/spec.md')) or p == 'scripts/agent/feature_map.py' for p in paths):
+        commands.append(('agent:features', [sys.executable, '-B', 'scripts/agent/feature_map.py']))
     for item in commands:
         name, command, *cwd = item
         before = worktree.snapshot(ROOT)
@@ -504,8 +620,12 @@ def prepare(paths):
                        if path == 'specs/openapi.yaml' or path.startswith('pwa/src/lib/api/generated/')}
         elif name == 'format:pwa:task':
             allowed = {'pwa/' + path for path in pwa_paths}
-        else:
+        elif name == 'format:api:task':
             allowed = {'api/' + path for path in api_paths}
+        elif name == 'agent:map':
+            allowed = {'docs/generated/route-map.md'}
+        else:
+            allowed = {'docs/generated/feature-map.md'}
         unexpected = sorted(writes - allowed)
         if unexpected:
             print('blocked: preparation changed unexpected paths: ' + ', '.join(unexpected))
@@ -523,11 +643,18 @@ def main():
     args = parser.parse_args()
     changed = test_ops.get_changed_files()
     paths = sorted(set(args.paths)) if args.paths else changed
-    invalid = [path for path in paths if Path(path).is_absolute()
-               or '..' in Path(path).parts or path not in changed]
-    if invalid:
-        print('blocked: paths must be changed repository-relative files: ' + ', '.join(invalid), file=sys.stderr)
-        return 2
+    if args.plan:
+        invalid = [path for path in paths if Path(path).is_absolute()
+                   or '..' in Path(path).parts or (path not in changed and not (ROOT / path).exists())]
+        if invalid:
+            print('blocked: paths must be existing or changed repository-relative files: ' + ', '.join(invalid), file=sys.stderr)
+            return 2
+    else:
+        invalid = [path for path in paths if Path(path).is_absolute()
+                   or '..' in Path(path).parts or path not in changed]
+        if invalid:
+            print('blocked: paths must be changed repository-relative files: ' + ', '.join(invalid), file=sys.stderr)
+            return 2
     if args.prepare and changed and not args.paths:
         print('blocked: preparation requires explicit paths; use task prepare -- <paths>', file=sys.stderr)
         return 2
@@ -542,9 +669,15 @@ def main():
     print('Change classes: ' + ', '.join(sorted(classes_for(paths))), flush=True)
     print('Checks: ' + ', '.join(selected), flush=True)
     scoped = bool(args.paths) and can_scope_documentation(paths)
-    results = verify(selected, paths, scoped_documentation=True) if scoped else verify(selected, paths)
+    excluded = sorted(set(changed) - set(paths))
+    if scoped:
+        results = verify(selected, paths, scoped_documentation=True)
+    elif args.paths:
+        results = verify(selected, paths, excluded_paths=excluded)
+    else:
+        results = verify(selected, paths)
     record = {'changed_paths': paths, 'selection': 'explicit' if args.paths else 'all-git-changes',
-              'excluded_paths': sorted(set(changed) - set(paths)),
+              'excluded_paths': excluded,
               'checks': results, 'automated_checks_passed': bool(selected) and all(
         value['status'] in ('passed', 'not-applicable') for value in results.values())}
     record['task_acceptance'] = 'not-evaluated: reconcile selected task/fixture/host evidence separately'

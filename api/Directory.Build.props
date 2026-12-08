@@ -2,8 +2,10 @@
   <PropertyGroup>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
-    <!-- Vulnerability auditing for direct and transitive NuGet dependencies -->
-    <NuGetAudit>true</NuGetAudit>
+    <RestorePackagesPath Condition="Exists('$(MSBuildThisFileDirectory).nuget/packages')">$(MSBuildThisFileDirectory).nuget/packages</RestorePackagesPath>
+    <!-- Vulnerability auditing for direct and transitive NuGet dependencies (CI or explicit WFS_NUGET_AUDIT=true) -->
+    <NuGetAudit Condition="'$(CI)' == 'true' or '$(WFS_NUGET_AUDIT)' == 'true'">true</NuGetAudit>
+    <NuGetAudit Condition="'$(NuGetAudit)' == ''">false</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>high</NuGetAuditLevel>
     <!-- Run native Roslyn dead-code analyzers during dotnet build -->
