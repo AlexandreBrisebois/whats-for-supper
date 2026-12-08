@@ -104,7 +104,7 @@ tasks:
   test:agent:
     desc: "🤖 Repository agent harness and shared CI selector tests"
     preconditions:
-      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+      - sh: test -f "{{.PYTHON}}"
         msg: "Python venv not found. Run: task init:python"
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/test_agent.py'

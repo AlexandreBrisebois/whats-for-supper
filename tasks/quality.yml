@@ -106,11 +106,11 @@ tasks:
   lint:python:
     desc: "Lint Python scripts for dead code and unused symbols"
     preconditions:
-      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+      - sh: test -f "{{.PYTHON}}"
         msg: "Python venv not found. Run: task init:python"
     cmds:
-      - .venv/bin/ruff check --select F401,F841 scripts
-      - .venv/bin/vulture scripts --min-confidence 80
+      - '"$(dirname "{{.PYTHON}}")/ruff" check --select F401,F841 scripts'
+      - '"$(dirname "{{.PYTHON}}")/vulture" scripts --min-confidence 80'
 
   typecheck:
     desc: "Type check TypeScript code"
