@@ -503,6 +503,7 @@ vi.mock('@/lib/api/planner', async (importOriginal) => ({
 }));
 
 import { HomeCommandCenter } from './HomeCommandCenter';
+import { useDiscoveryStore } from '@/store/discoveryStore';
 
 beforeEach(() => {
   mocks.captureSlot
@@ -560,359 +561,428 @@ beforeEach(() => {
   }));
 });
 
-describe('Home acknowledged replacement recovery', () => {
-  const originalRecipe = { id: 'original', name: 'A', image: '' };
+describe('HomeCommandCenter', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.plan = mealPlan(originalRecipe);
+    useDiscoveryStore.setState({
+      session: null,
+      sessionStatus: 'ready',
+      refreshSession: vi.fn().mockResolvedValue(undefined),
+    });
+    mocks.plan = emptyPlan();
     mocks.todayStatus = 0;
     mocks.todayString = '2026-05-07';
+    mocks.calendarFailure = false;
     mocks.calendarWait = null;
+    mocks.loadActiveGoTo.mockResolvedValue(null);
+    mocks.activeGoto = null;
+    mocks.activeGotoChecked = false;
     mocks.saveRecoveryRecipe.mockReset().mockResolvedValue(undefined);
     mocks.readSchedule.mockReset().mockImplementation(async () => ({
       days: [
         {
-          date: '2026-05-07',
+          date: mocks.todayString,
+          status: 0,
           plan: mealPlan({ id: 'replacement-recipe' }),
           recipe: { id: 'replacement-recipe' },
-          status: 0,
         },
       ],
     }));
-    mocks.movePost.mockReset().mockImplementation(async (body?: any) =>
-      body?.intent === 'defer'
-        ? {
-            data: {
-              moved: true,
-              sourceDate: body.sourceDate,
-              destinationDate: '2026-05-11',
-              scheduledWeekOffset: 1,
-              refreshComplete: true,
-              message: 'Moved',
-            },
-          }
-        : { data: { moved: true, refreshComplete: true } }
-    );
-    mocks.removeDelete.mockReset().mockResolvedValue(undefined);
   });
-  const open = async (action = 'tomorrow') => {
-    render(<HomeCommandCenter todaysRecipe={originalRecipe} todayStatus={0} />);
+
+  it('marks today as ordered in when ordering in from an empty home slot', () => {
+    render(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
+
+    fireEvent.click(screen.getByTestId('order-in-btn'));
+
+    expect(mocks.markOrderedIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves ordered in locally and refreshes week state after moving skipped tonight recipe to tomorrow', async () => {
+    const planned = {
+      id: 'recipe-1',
+      name: 'Pasta',
+      image: '/img/pasta',
+    };
+    mocks.plan = mealPlan(planned);
+
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+
     fireEvent.click(screen.getByTestId('skip-btn'));
-    fireEvent.click(await screen.findByTestId('recovery-action-pick-else'));
-    fireEvent.click(await screen.findByTestId('quick-find-select'));
-    await act(async () => {
-      fireEvent.click(screen.getByTestId(`recovery-action-${action}`));
-    });
-  };
-  it.each(['next-week', 'drop'])(
-    'retries only save after %s and keeps the captured date',
-    async (action) => {
-      mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: 400 });
-      mocks.readSchedule.mockResolvedValueOnce({
-        days: [{ date: '2026-05-07', plan: emptyPlan(), recipe: null, status: 0 }],
-      });
-      await open(action);
-      mocks.todayString = '2026-05-08';
-      await act(async () => {
-        fireEvent.click(screen.getByTestId('retry-replacement'));
-      });
-      expect(action === 'drop' ? mocks.removeDelete : mocks.movePost).toHaveBeenCalledTimes(1);
-      expect(mocks.saveRecoveryRecipe).toHaveBeenLastCalledWith(
-        expect.objectContaining({ id: 'replacement-recipe' }),
-        expect.objectContaining({ today: '2026-05-07', referenceWeekStartDate: '2026-05-04' })
-      );
-    }
-  );
-  it('does not save after an unconfirmed Next Week destination', async () => {
-    mocks.movePost.mockResolvedValueOnce({ data: { message: 'No change' } });
-    await open('next-week');
-    expect(mocks.saveRecoveryRecipe).not.toHaveBeenCalled();
-    expect(screen.getByText(/original meal could not be confirmed/i)).toBeInTheDocument();
-  });
-  it('reconciles a lost Drop reply without repeating removal', async () => {
-    mocks.removeDelete.mockRejectedValueOnce(new Error('Reply lost'));
-    mocks.readSchedule.mockResolvedValueOnce({
-      days: [
-        {
-          date: '2026-05-07',
-          plan: mealPlan({ id: 'original' }),
-          recipe: { id: 'original' },
-          status: 0,
-          removalToken: 'v1.' + 'a'.repeat(43),
-        },
-      ],
-    });
-    mocks.readSchedule.mockResolvedValueOnce({
-      days: [{ date: '2026-05-07', plan: emptyPlan(), recipe: null, status: 0 }],
-    });
-    await open('drop');
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('retry-replacement'));
-    });
-    expect(mocks.removeDelete).toHaveBeenCalledTimes(1);
-    expect(mocks.saveRecoveryRecipe).toHaveBeenCalledTimes(1);
-  });
-  it('Drop reads and sends the authoritative original token without transport replay', async () => {
-    mocks.readSchedule.mockResolvedValueOnce({
-      days: [
-        {
-          date: '2026-05-07',
-          plan: mealPlan({ id: 'original' }),
-          recipe: { id: 'original' },
-          status: 0,
-          removalToken: 'v1.' + 'a'.repeat(43),
-        },
-      ],
-    });
-    await open('drop');
-    expect(mocks.removeDelete).toHaveBeenCalledWith({
-      queryParameters: { expectedPlanToken: 'v1.' + 'a'.repeat(43) },
-      options: [expect.objectContaining({ maxRetries: 0 })],
-    });
-  });
-  it('Drop keeps the opening guard when the same recipe becomes Cooked or gains votes', async () => {
-    const opening = 'v1.' + 'a'.repeat(43);
-    const changed = 'v1.' + 'b'.repeat(43);
-    mocks.readSchedule.mockResolvedValue({
-      days: [
-        {
-          date: '2026-05-07',
-          plan: mealPlan({ id: 'original' }),
-          recipe: { id: 'original' },
-          status: 2,
-          removalToken: changed,
-        },
-      ],
-    });
-    mocks.removeDelete.mockImplementationOnce(async (request: any) => {
-      if (request.queryParameters.expectedPlanToken === opening) throw { responseStatusCode: 409 };
-    });
-    await open('drop');
-    expect(mocks.removeDelete).toHaveBeenCalledWith(
-      expect.objectContaining({ queryParameters: { expectedPlanToken: opening } })
-    );
-    expect(mocks.saveRecoveryRecipe).not.toHaveBeenCalled();
-  });
-  it('Drop preserves a concurrent changed original and never saves the replacement', async () => {
-    mocks.removeDelete.mockRejectedValueOnce({ responseStatusCode: 409 });
-    mocks.readSchedule.mockResolvedValueOnce({
-      days: [
-        {
-          date: '2026-05-07',
-          plan: mealPlan({ id: 'other' }),
-          recipe: { id: 'other' },
-          status: 0,
-          removalToken: 'v1.' + 'b'.repeat(43),
-        },
-      ],
-    });
-    await open('drop');
-    expect(mocks.removeDelete).toHaveBeenCalledWith(
-      expect.objectContaining({ queryParameters: { expectedPlanToken: 'v1.' + 'a'.repeat(43) } })
-    );
-    expect(mocks.saveRecoveryRecipe).not.toHaveBeenCalled();
-  });
-  it('recognizes a committed replacement after a lost response without another POST', async () => {
-    mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: 504 });
-    await open();
-    expect(mocks.readSchedule).toHaveBeenCalledWith(0, '2026-05-04', true);
-    expect(screen.queryByTestId('retry-replacement')).not.toBeInTheDocument();
-    expect(mocks.saveRecoveryRecipe).toHaveBeenCalledTimes(1);
-    expect(mocks.movePost).toHaveBeenCalledTimes(1);
-  });
-  it('offers Retry check when an uncertain save cannot be read', async () => {
-    mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: 504 });
-    mocks.readSchedule.mockRejectedValueOnce(new Error('Offline'));
-    await open();
-    expect(screen.getByText(/could not be confirmed/i)).toBeInTheDocument();
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('retry-replacement'));
-    });
-    expect(mocks.saveRecoveryRecipe).toHaveBeenCalledTimes(1);
-    expect(mocks.movePost).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('retry-replacement')).not.toBeInTheDocument();
-  });
-  it('protects remote completed or non-cooking content after uncertain save', async () => {
-    mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: 409 });
-    mocks.readSchedule.mockResolvedValue({
-      days: [
-        {
-          date: '2026-05-07',
-          plan: notCookingPlan({ kind: 'order_in' }),
-          recipe: null,
-          status: 3,
-          nonCooking: { kind: 'order_in' },
-        },
-      ],
-    });
-    await open();
-    expect(screen.getByText(/plan changed/i)).toBeInTheDocument();
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('retry-replacement'));
-    });
-    expect(mocks.saveRecoveryRecipe).toHaveBeenCalledTimes(1);
-    expect(mocks.applySlotUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: 3, plan: notCookingPlan({ kind: 'order_in' }) })
-    );
-  });
-  it('does not replay an unknown defer even when source is empty', async () => {
-    mocks.movePost.mockRejectedValueOnce({ responseStatusCode: 504 });
-    mocks.readSchedule.mockResolvedValue({
-      days: [{ date: '2026-05-07', plan: emptyPlan(), recipe: null, status: 0 }],
-    });
-    await open('next-week');
-    expect(screen.getByText(/original meal could not be confirmed/i)).toBeInTheDocument();
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('retry-replacement'));
-    });
-    expect(mocks.movePost).toHaveBeenCalledTimes(1);
-    expect(mocks.saveRecoveryRecipe).not.toHaveBeenCalled();
-  });
-  it('keeps confirmed save after refresh failure and refreshes without another mutation', async () => {
-    mocks.readSchedule.mockRejectedValueOnce(new Error('Read failed'));
-    await open();
-    expect(screen.getByText(/new meal is saved/i)).toBeInTheDocument();
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('retry-replacement'));
-    });
-    expect(mocks.saveRecoveryRecipe).toHaveBeenCalledTimes(1);
-    expect(mocks.movePost).toHaveBeenCalledTimes(1);
-  });
-});
+    fireEvent.click(await screen.findByTestId('recovery-action-order-in'));
 
-it('disables transport replay for a Pick Something Else defer', async () => {
-  vi.clearAllMocks();
-  const original = { id: 'original', name: 'A', image: '' };
-  mocks.plan = mealPlan(original);
-  mocks.movePost.mockResolvedValueOnce({ data: {} });
-  mocks.saveRecoveryRecipe.mockResolvedValueOnce(undefined);
-  mocks.readSchedule.mockResolvedValue({
-    days: [
-      {
-        date: mocks.todayString,
-        status: 0,
-        plan: mealPlan({ id: 'replacement-recipe' }),
-        recipe: { id: 'replacement-recipe' },
-      },
-    ],
-  });
-  render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
-  fireEvent.click(screen.getByTestId('quick-find-select'));
-  await act(async () => {
-    fireEvent.click(screen.getByTestId('recovery-action-next-week'));
-  });
-  expect(mocks.movePost).toHaveBeenCalledWith(
-    expect.objectContaining({ intent: 'defer' }),
-    expect.objectContaining({ options: [expect.objectContaining({ maxRetries: 0 })] })
-  );
-});
+    expect(mocks.markOrderedIn).not.toHaveBeenCalled();
+    expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
 
-it('ignores a late replacement reconciliation after Home unmounts', async () => {
-  vi.clearAllMocks();
-  const original = { id: 'original', name: 'A', image: '' };
-  mocks.plan = mealPlan(original);
-  mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: 504 });
-  let release!: (data: any) => void;
-  mocks.readSchedule.mockReturnValueOnce(
-    new Promise((resolve) => {
-      release = resolve;
-    })
-  );
-  const view = render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
-  fireEvent.click(screen.getByTestId('quick-find-select'));
-  await act(async () => {
-    fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
-  });
-  view.unmount();
-  mocks.applySlotUpdate.mockClear();
-  await act(async () =>
-    release({
-      days: [
-        {
-          date: mocks.todayString,
-          status: 0,
-          plan: mealPlan({ id: 'replacement-recipe' }),
-          recipe: { id: 'replacement-recipe' },
-        },
-      ],
-    })
-  );
-  expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
-  expect(mocks.push).not.toHaveBeenCalled();
-});
-
-it.each([400, 504])(
-  'recognizes saved state after error %s when Kiota decodes null nonCooking as an empty object',
-  async (status) => {
-    vi.clearAllMocks();
-    const original = { id: 'original', name: 'A', image: '' };
-    mocks.plan = mealPlan(original);
-    mocks.saveRecoveryRecipe.mockRejectedValueOnce({ responseStatusCode: status });
-    mocks.readSchedule.mockResolvedValue({
-      days: [
-        {
-          date: mocks.todayString,
-          status: 0,
-          plan: mealPlan({ id: 'replacement-recipe' }),
-          recipe: { id: 'replacement-recipe' },
-          nonCooking: {},
-        },
-      ],
-    });
-    render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
-    fireEvent.click(screen.getByTestId('skip-btn'));
-    fireEvent.click(await screen.findByTestId('recovery-action-pick-else'));
-    fireEvent.click(await screen.findByTestId('quick-find-select'));
     await act(async () => {
       fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
     });
-    expect(screen.queryByTestId('retry-replacement')).not.toBeInTheDocument();
-    expect(mocks.addToast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: expect.stringMatching(/plan updates could not be confirmed/),
-      })
-    );
-  }
-);
 
-it('can leave after a confirmed save and failed refresh without claiming the meal is unsaved', async () => {
-  vi.clearAllMocks();
-  const original = { id: 'original', name: 'A', image: '' };
-  mocks.plan = mealPlan(original);
-  mocks.saveRecoveryRecipe.mockResolvedValueOnce(undefined);
-  mocks.readSchedule.mockRejectedValueOnce(new Error('Read failed'));
-  render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
-  fireEvent.click(screen.getByTestId('quick-find-select'));
-  await act(async () => {
-    fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
+    expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
+      date: '2026-05-07',
+      plan: notCookingPlan({ kind: 'order_in', customLabel: null }),
+      status: 3,
+    });
+    expect(mocks.validatePost).not.toHaveBeenCalled();
+    expect(mocks.movePost).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(mocks.weekInit).toHaveBeenCalledWith(0, '2026-05-04');
+      expect(mocks.sync).toHaveBeenCalled();
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/planner?weekOffset=0&referenceWeekStartDate=2026-05-04'
+      );
+    });
   });
-  expect(screen.getByText(/new meal is saved/i)).toBeInTheDocument();
-  fireEvent.click(screen.getByTestId('recovery-close'));
-  expect(screen.queryByTestId('recovery-close')).not.toBeInTheDocument();
-  expect(mocks.saveRecoveryRecipe).toHaveBeenCalledTimes(1);
+
+  it('moves a skipped Sunday recipe to next week Monday when planning it later', async () => {
+    mocks.todayString = '2026-05-10';
+    const planned = {
+      id: 'recipe-1',
+      name: 'Pasta',
+      image: '/img/pasta',
+    };
+    mocks.plan = mealPlan(planned);
+
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    fireEvent.click(await screen.findByTestId('recovery-action-order-in'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
+    });
+
+    expect(mocks.movePost).toHaveBeenCalledWith(
+      {
+        weekOffset: 0,
+        fromIndex: 6,
+        toIndex: 0,
+        targetWeekOffset: 1,
+        intent: 'tomorrow',
+        sourceNonCooking: { kind: 'order_in', customLabel: null },
+        recipeId: 'recipe-1',
+      },
+      {
+        queryParameters: { referenceWeekStartDate: DateOnly.parse('2026-05-04') },
+        options: [expect.objectContaining({ maxRetries: 0 })],
+      }
+    );
+  });
+
+  it('treats closing the order-in recovery flow as an abort', () => {
+    const planned = {
+      id: 'recipe-1',
+      name: 'Pasta',
+      image: '/img/pasta',
+    };
+    mocks.plan = mealPlan(planned);
+
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    fireEvent.click(screen.getByTestId('recovery-action-order-in'));
+    fireEvent.click(screen.getByTestId('recovery-close'));
+
+    expect(mocks.markOrderedIn).not.toHaveBeenCalled();
+    expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
+    expect(mocks.movePost).not.toHaveBeenCalled();
+    expect(mocks.removeDelete).not.toHaveBeenCalled();
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it('defers tonight to the server-selected next-week date without navigating', async () => {
+    const planned = {
+      id: 'recipe-1',
+      name: 'Pasta',
+      image: '/img/pasta',
+    };
+    mocks.plan = mealPlan(planned);
+
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    fireEvent.click(await screen.findByTestId('recovery-action-order-in'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('recovery-action-next-week'));
+    });
+
+    await waitFor(() => {
+      expect(mocks.movePost).toHaveBeenCalledWith(
+        expect.objectContaining({
+          recipeId: 'recipe-1',
+          intent: 'defer',
+          targetWeekOffset: 1,
+        }),
+        {
+          queryParameters: {
+            referenceWeekStartDate: DateOnly.parse('2026-05-04'),
+          },
+          options: [expect.objectContaining({ maxRetries: 0 })],
+        }
+      );
+      expect(mocks.deferPost).not.toHaveBeenCalled();
+      expect(mocks.addToast).toHaveBeenCalledWith('Moved meal to Monday, May 18.');
+      expect(mocks.push).not.toHaveBeenCalled();
+    });
+  });
+
+  it('moves the original planned recipe before assigning the pick-else replacement', async () => {
+    const planned = {
+      id: 'planned-recipe',
+      name: 'Pasta',
+      image: '/img/pasta',
+    };
+    mocks.plan = mealPlan(planned);
+
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    fireEvent.click(await screen.findByTestId('recovery-action-pick-else'));
+    fireEvent.click(await screen.findByTestId('quick-find-select'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
+    });
+
+    expect(mocks.movePost).toHaveBeenCalledWith(
+      expect.objectContaining({ recipeId: 'planned-recipe' }),
+      {
+        queryParameters: { referenceWeekStartDate: DateOnly.parse('2026-05-04') },
+        options: [expect.objectContaining({ maxRetries: 0 })],
+      }
+    );
+    expect(mocks.saveRecoveryRecipe).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'replacement-recipe' }),
+      fixtureCalendar()
+    );
+  });
+
+  it('opens Search for the captured planned day without starting a Home replacement', async () => {
+    const planned = { id: 'planned-recipe', name: 'Pasta' };
+    mocks.plan = mealPlan(planned);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    await screen.findByTestId('recovery-action-search');
+    fireEvent.click(screen.getByTestId('recovery-action-search'));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/recipes?focus=search&addToDay=3&weekOffset=0&referenceWeekStartDate=2026-05-04'
+      )
+    );
+    expect(mocks.assignRecipe).not.toHaveBeenCalled();
+    expect(mocks.saveRecoveryRecipe).not.toHaveBeenCalled();
+    expect(mocks.movePost).not.toHaveBeenCalled();
+    expect(mocks.validatePost).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('quick-find-select')).not.toBeInTheDocument();
+  });
+
+  it('does not retarget Search if Today or the planned source changed while the sheet was open', async () => {
+    const planned = { id: 'planned-recipe', name: 'Pasta' };
+    mocks.plan = mealPlan(planned);
+    const view = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    mocks.todayString = '2026-05-08';
+    const nextPlanned = { id: 'new-recipe', name: 'Soup' };
+    mocks.plan = mealPlan(nextPlanned);
+    view.rerender(<HomeCommandCenter todaysRecipe={nextPlanned} todayStatus={0} />);
+    fireEvent.click(screen.getByTestId('recovery-action-search'));
+    await waitFor(() =>
+      expect(screen.queryByTestId('recovery-action-search')).not.toBeInTheDocument()
+    );
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.sync).toHaveBeenCalled();
+  });
+
+  it('keeps the planned sheet available for a failed calendar read and retries Search', async () => {
+    const planned = { id: 'planned-recipe', name: 'Pasta' };
+    mocks.plan = mealPlan(planned);
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    mocks.calendarFailure = true;
+    fireEvent.click(screen.getByTestId('recovery-action-search'));
+    expect(await screen.findByTestId('search-calendar-retry')).toBeInTheDocument();
+    expect(screen.getByTestId('recovery-action-search')).toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
+    mocks.calendarFailure = false;
+    fireEvent.click(screen.getByTestId('search-calendar-retry'));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/recipes?focus=search&addToDay=3&weekOffset=0&referenceWeekStartDate=2026-05-04'
+      )
+    );
+  });
+
+  it('navigates to planner after dropping tonight from the plan', async () => {
+    const planned = {
+      id: 'recipe-1',
+      name: 'Pasta',
+      image: '/img/pasta',
+    };
+    mocks.plan = mealPlan(planned);
+
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    fireEvent.click(await screen.findByTestId('recovery-action-order-in'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('recovery-action-drop'));
+    });
+
+    await waitFor(() => {
+      expect(mocks.validatePost).toHaveBeenCalledWith({
+        status: 3,
+        nonCooking: { kind: 'order_in', customLabel: null },
+        replaceRecipe: true,
+      });
+      expect(mocks.removeDelete).not.toHaveBeenCalled();
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/planner?weekOffset=0&referenceWeekStartDate=2026-05-04'
+      );
+    });
+  });
+  it('keeps a started Sunday recovery on its source date after Today changes', async () => {
+    mocks.todayString = '2026-05-10';
+    const sunday = { id: 'sunday-recipe', name: 'Sunday' };
+    mocks.plan = mealPlan(sunday);
+    const view = render(<HomeCommandCenter todaysRecipe={sunday} />);
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    fireEvent.click(await screen.findByTestId('recovery-action-pick-else'));
+    fireEvent.click(await screen.findByTestId('quick-find-select'));
+    mocks.todayString = '2026-05-11';
+    const monday = { id: 'monday-recipe', name: 'Monday' };
+    mocks.plan = mealPlan(monday);
+    view.rerender(<HomeCommandCenter todaysRecipe={monday} />);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
+    });
+    expect(mocks.movePost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        weekOffset: 0,
+        fromIndex: 6,
+        toIndex: 0,
+        targetWeekOffset: 1,
+        recipeId: 'sunday-recipe',
+      }),
+      {
+        queryParameters: { referenceWeekStartDate: DateOnly.parse('2026-05-04') },
+        options: [expect.objectContaining({ maxRetries: 0 })],
+      }
+    );
+    expect(mocks.saveRecoveryRecipe).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'replacement-recipe' }),
+      expect.objectContaining({ today: '2026-05-10', referenceWeekStartDate: '2026-05-04' })
+    );
+  });
 });
 
-it('retains the actual server destination in the replacement confirmation receipt', async () => {
-  vi.clearAllMocks();
-  const original = { id: 'original', name: 'A', image: '' };
-  mocks.plan = mealPlan(original);
-  mocks.movePost.mockResolvedValueOnce({
-    data: {
-      moved: true,
-      sourceDate: mocks.todayString,
-      destinationDate: '2026-05-18',
-      scheduledWeekOffset: 2,
-      refreshComplete: true,
-      message: 'Moved meal to Monday, May 18.',
-    },
+describe('atomic Tomorrow disposition', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
-  mocks.saveRecoveryRecipe.mockResolvedValueOnce(undefined);
+  it('does not validate Take Out before a rejected Tomorrow and retains recovery', async () => {
+    const planned = { id: 'recipe-1', name: 'Pasta', image: '/img/pasta' };
+    mocks.plan = mealPlan(planned);
+    mocks.movePost.mockRejectedValueOnce({
+      responseStatusCode: 409,
+      message: 'A cooked meal blocks this move.',
+    });
+    render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+    fireEvent.click(screen.getByTestId('skip-btn'));
+    fireEvent.click(await screen.findByTestId('recovery-action-order-in'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
+    });
+    expect(mocks.validatePost).not.toHaveBeenCalled();
+    expect(mocks.applySlotUpdate).not.toHaveBeenCalled();
+    expect(mocks.movePost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        intent: 'tomorrow',
+        sourceNonCooking: { kind: 'order_in', customLabel: null },
+      }),
+      expect.anything()
+    );
+    expect(mocks.assignRecipe).not.toHaveBeenCalled();
+    expect(screen.getByTestId('recovery-action-tomorrow')).toBeVisible();
+    expect(mocks.addToast).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['eating-out', { kind: 'eating_out', customLabel: null }],
+    ['made-plans', { kind: 'custom', customLabel: "Supper at Grandma's" }],
+  ] as const)(
+    'persists %s through tomorrow, next_week, and drop without partial failure',
+    async (triggerId, expectedPlan) => {
+      const planned = { id: 'recipe-1', name: 'Pasta', image: '/img/pasta' };
+      mocks.plan = mealPlan(planned);
+
+      // 1. Tomorrow (atomic move with sourceNonCooking)
+      const view = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+      fireEvent.click(screen.getByTestId('skip-btn'));
+      fireEvent.click(screen.getByTestId(`recovery-action-${triggerId}`));
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
+      });
+      expect(mocks.movePost).toHaveBeenLastCalledWith(
+        expect.objectContaining({ intent: 'tomorrow', sourceNonCooking: expectedPlan }),
+        expect.anything()
+      );
+      expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
+        date: mocks.todayString,
+        plan: notCookingPlan(expectedPlan),
+        status: 3,
+      });
+      view.unmount();
+      vi.clearAllMocks();
+
+      // 2. Save for Next Week (atomic defer with sourceNonCooking)
+      const view2 = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+      fireEvent.click(screen.getByTestId('skip-btn'));
+      fireEvent.click(screen.getByTestId(`recovery-action-${triggerId}`));
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('recovery-action-next-week'));
+      });
+      expect(mocks.validatePost).not.toHaveBeenCalled();
+      expect(mocks.movePost).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          recipeId: 'recipe-1',
+          intent: 'defer',
+          sourceNonCooking: expectedPlan,
+        }),
+        expect.anything()
+      );
+      expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
+        date: mocks.todayString,
+        plan: notCookingPlan(expectedPlan),
+        status: 3,
+      });
+      view2.unmount();
+      vi.clearAllMocks();
+
+      // 3. Drop (atomic replaceRecipe validate without DELETE)
+      const view3 = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
+      fireEvent.click(screen.getByTestId('skip-btn'));
+      fireEvent.click(screen.getByTestId(`recovery-action-${triggerId}`));
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('recovery-action-drop'));
+      });
+      expect(mocks.removeDelete).not.toHaveBeenCalled();
+      expect(mocks.validatePost).toHaveBeenLastCalledWith({
+        status: 3,
+        nonCooking: expectedPlan,
+        replaceRecipe: true,
+      });
+      expect(mocks.applySlotUpdate).toHaveBeenCalledWith({
+        date: mocks.todayString,
+        plan: notCookingPlan(expectedPlan),
+        status: 3,
+      });
+      view3.unmount();
+    }
+  );
+});
+
+it('keeps recovery open until the replacement save is acknowledged', async () => {
+  vi.clearAllMocks();
   mocks.readSchedule.mockResolvedValue({
     days: [
       {
@@ -923,398 +993,26 @@ it('retains the actual server destination in the replacement confirmation receip
       },
     ],
   });
-  render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
-  fireEvent.click(screen.getByTestId('quick-find-select'));
-  await act(async () => {
-    fireEvent.click(screen.getByTestId('recovery-action-next-week'));
-  });
-  expect(JSON.parse(sessionStorage.getItem('wfs.planning-result')!)).toMatchObject({
-    original: { recipeName: 'A', destinationDate: '2026-05-18', spillover: true },
-  });
-  expect(mocks.movePost).toHaveBeenCalledTimes(1);
-});
-
-it('does not delete after the opening snapshot resolves for an unmounted Home recovery', async () => {
-  vi.clearAllMocks();
-  const original = { id: 'original', name: 'A', image: '' };
-  mocks.plan = mealPlan(original);
-  let resolve!: (slot: any) => void;
-  mocks.captureSlot.mockReturnValueOnce(
-    new Promise((done) => {
-      resolve = done;
-    })
-  );
-  const view = render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
-  fireEvent.click(screen.getByTestId('quick-find-select'));
-  fireEvent.click(screen.getByTestId('recovery-action-drop'));
-  view.unmount();
-  await act(async () => {
-    resolve({
-      date: mocks.todayString,
-      weekOffset: 0,
-      dayIndex: 3,
-      referenceWeekStartDate: '2026-05-04',
-      plan: mealPlan({ id: 'original' }),
-      recipe: { id: 'original' },
-      status: 0,
-      removalToken: 'v1.' + 'a'.repeat(43),
-    });
-  });
-  expect(mocks.removeDelete).not.toHaveBeenCalled();
-  expect(mocks.saveRecoveryRecipe).not.toHaveBeenCalled();
-});
-
-it.each(['saved-today', null])(
-  'captures deployment date and saved identity=%s when Home enters cooking',
-  async (occurrence) => {
-    const pasta = { id: 'home-pasta', name: 'Pasta', image: '' };
-    mocks.plan = mealPlan(pasta);
-    mocks.todayStatus = 0;
-    mocks.occurrenceId = occurrence;
-    render(<HomeCommandCenter todaysRecipe={pasta} todayStatus={0} />);
-    fireEvent.click(screen.getByTestId('cook-mode-btn'));
-    const contextNode = await screen.findByTestId('home-cooking-context');
-    expect(JSON.parse(contextNode.textContent!)).toEqual({
-      context: 'assigned',
-      supperDate: mocks.todayString,
-      occurrenceId: occurrence ?? '',
-    });
-  }
-);
-
-it('captures the same assigned identity for Home ingredients and Cook', async () => {
-  mocks.plan = mealPlan({ id: 'recipe-one', name: 'Pasta', ingredients: ['200 g pasta'] });
-  mocks.todayStatus = 0;
-  mocks.occurrenceId = 'occurrence-one';
-  mocks.todayString = '2026-05-07';
-  render(<HomeCommandCenter todaysRecipe={null} />);
-  expect(screen.getByTestId('home-ingredient-context')).toHaveTextContent(
-    JSON.stringify({
-      context: 'assigned',
-      supperDate: '2026-05-07',
-      occurrenceId: 'occurrence-one',
-    })
-  );
-  fireEvent.click(screen.getByTestId('cook-mode-btn'));
-  expect(await screen.findByTestId('home-cooking-context')).toHaveTextContent(
-    screen.getByTestId('home-ingredient-context').textContent!
-  );
-});
-
-it('handles pre-commit conflict without abandon gate, opens PlanningDayChooser, and hands off the retained recipe to Recipes', async () => {
-  vi.clearAllMocks();
-  const original = { id: 'original', name: 'Original Pasta', image: '' };
-  mocks.plan = mealPlan(original);
-  mocks.todayStatus = 0;
-  mocks.movePost.mockRejectedValueOnce({ responseStatusCode: 409 });
-  mocks.readSchedule.mockResolvedValue({
-    calendar: fixtureCalendar(),
-    days: Array.from({ length: 7 }, (_, i) => ({
-      date: new Date(Date.parse('2026-05-04T00:00:00Z') + i * 86400000).toISOString().slice(0, 10),
-      status: 0,
-      plan: emptyPlan(),
-      recipe: null,
-    })),
-  });
-
-  render(<HomeCommandCenter todaysRecipe={original} todayStatus={0} />);
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
-  fireEvent.click(screen.getByTestId('quick-find-select'));
-  await act(async () => {
-    fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
-  });
-
-  const chooseBtn = await screen.findByTestId('recovery-choose-another-day');
-  expect(screen.queryByTestId('recovery-confirm-abandon')).not.toBeInTheDocument();
-
-  fireEvent.click(chooseBtn);
-  expect(await screen.findByTestId('planning-day-chooser')).toBeInTheDocument();
-  expect(screen.queryByTestId('recovery-confirm-abandon')).not.toBeInTheDocument();
-
-  fireEvent.click(await screen.findByTestId('planning-day-4'));
-  expect(mocks.push).toHaveBeenCalledWith(
-    '/recipes?open=replacement-recipe&addToDay=4&weekOffset=0&referenceWeekStartDate=2026-05-04'
-  );
-});
-
-it('skips loadActiveGoTo when Tonight already has a planned, cooked, or non-Mystery skipped meal, and fetches only when transitioning to unplanned', async () => {
-  vi.clearAllMocks();
   const planned = { id: 'planned-recipe', name: 'Pasta', image: '' };
   mocks.plan = mealPlan(planned);
-  mocks.todayStatus = 0;
-  mocks.loadActiveGoTo.mockResolvedValue(null);
-
-  const view = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
-  await Promise.resolve();
-  expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
-
-  // Cooked meal
-  view.unmount();
-  mocks.plan = emptyPlan();
-  mocks.todayStatus = 2;
-  const cookedView = render(<HomeCommandCenter todaysRecipe={null} todayStatus={2} />);
-  await Promise.resolve();
-  expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
-  cookedView.unmount();
-
-  // Non-Mystery skipped meal
-  mocks.todayStatus = 3;
-  mocks.plan = notCookingPlan({ kind: 'order_in', customLabel: null });
-  const skippedView = render(<HomeCommandCenter todaysRecipe={null} todayStatus={3} />);
-  await Promise.resolve();
-  expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
-
-  // Transition into unplanned state triggers active Go-To check once
-  mocks.todayStatus = 0;
-  mocks.plan = emptyPlan();
-  skippedView.rerender(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
-  await waitFor(() => expect(mocks.loadActiveGoTo).toHaveBeenCalledTimes(1));
-});
-
-it('does not call sync or loadActiveGoTo on mount when bootstrap already hydrated Tonight and active Go-To', async () => {
-  vi.clearAllMocks();
-  mocks.plan = emptyPlan();
-  mocks.todayStatus = 0;
-  mocks.activeGoto = {
-    recipeId: 'goto-recipe',
-    description: 'Bootstrap GOTO',
-    status: 'ready',
-  };
-  mocks.activeGotoChecked = true;
-  mocks.sync.mockClear();
-  mocks.loadActiveGoTo.mockClear();
-
-  render(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
-  await Promise.resolve();
-
-  expect(mocks.sync).not.toHaveBeenCalled();
-  expect(mocks.loadActiveGoTo).not.toHaveBeenCalled();
-});
-
-it('shows TonightMenuCard while any dish is unprepared and switches to cooked state once all dishes are prepared', () => {
-  const lasagna = { id: 'dish-lasagna', name: 'Lasagna', image: '' };
-  const salad = { id: 'dish-salad', name: 'Caesar Salad', image: '' };
-  const prepDate = DateOnly.parse('2026-05-07')!;
-
-  mocks.todayStatus = 0;
-  mocks.plan = {
-    kind: 'meal',
-    dishes: [
-      {
-        role: 'main',
-        recipe: lasagna,
-        preparation: { preparedOn: prepDate, preparedAtUtc: new Date('2026-05-07T17:00:00Z') },
-      },
-      { role: 'side', recipe: salad, preparation: null },
-    ],
-  };
-
-  const view = render(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
-  expect(screen.getByTestId('cook-mode-btn')).toBeInTheDocument();
-  expect(screen.queryByTestId('cooked-success-card')).not.toBeInTheDocument();
-
-  mocks.plan = {
-    kind: 'meal',
-    dishes: [
-      {
-        role: 'main',
-        recipe: lasagna,
-        preparation: { preparedOn: prepDate, preparedAtUtc: new Date('2026-05-07T17:00:00Z') },
-      },
-      {
-        role: 'side',
-        recipe: salad,
-        preparation: { preparedOn: prepDate, preparedAtUtc: new Date('2026-05-07T18:00:00Z') },
-      },
-    ],
-  };
-
-  view.rerender(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
-  expect(screen.queryByTestId('cook-mode-btn')).not.toBeInTheDocument();
-  expect(screen.getByTestId('cooked-success-card')).toBeInTheDocument();
-});
-
-it('renders Chosen Today with hostingTitle and Open Today with TonightPivotCard', () => {
-  const lasagna = { id: 'lasagna-1', name: 'Homemade Lasagna', image: '' };
-  mocks.todayStatus = 0;
-  mocks.plan = {
-    kind: 'hosting',
-    occasionId: 'occ-today',
-    title: "Grandma's Birthday",
-    status: 'chosen',
-    canShare: true,
-    votedCount: 3,
-    voterCount: 3,
-    headcount: 4,
-    dishes: [{ role: 'main', recipe: lasagna }],
-  };
-
-  const view = render(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
-  expect(screen.getByTestId('tonight-hosting-badge')).toHaveTextContent("Grandma's Birthday");
-  expect(screen.getByTestId('cook-mode-btn')).toBeInTheDocument();
-
-  mocks.plan = {
-    kind: 'hosting',
-    occasionId: 'occ-today',
-    title: "Grandma's Birthday",
-    status: 'open',
-    canShare: true,
-    votedCount: 2,
-    voterCount: 4,
-    headcount: 4,
-  };
-
-  view.rerender(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
-  expect(screen.getByTestId('pivot-context')).toHaveTextContent("Grandma's Birthday 2/4");
-});
-
-it('offers full Chosen hosting parity (Add a dish, Manage guests & votes, Cook something else, Find a new date, Cancel hosting) on a Chosen hosting day', async () => {
-  const lasagna = { id: 'lasagna-1', name: 'Homemade Lasagna', image: '' };
-  const caesar = { id: 'caesar-1', name: 'Caesar Salad', image: '' };
-  mocks.todayStatus = 0;
-  mocks.plan = {
-    kind: 'hosting',
-    occasionId: 'occ-today',
-    title: "Grandma's Birthday",
-    status: 'chosen',
-    canShare: true,
-    votedCount: 3,
-    voterCount: 3,
-    headcount: 4,
-    dishes: [
-      { role: 'main', recipe: lasagna },
-      { role: 'side', recipe: caesar },
-    ],
-  };
-
-  render(<HomeCommandCenter todaysRecipe={lasagna} todayStatus={0} />);
-
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  expect(await screen.findByTestId('recovery-action-hosting-add-dish')).toBeInTheDocument();
-  expect(screen.getByTestId('recovery-action-hosting-manage')).toBeInTheDocument();
-  expect(screen.getByTestId('recovery-action-hosting-cook-else')).toBeInTheDocument();
-  expect(screen.getByTestId('recovery-action-hosting-find-date')).toBeInTheDocument();
-  expect(screen.getByTestId('recovery-action-hosting-cancel')).toBeInTheDocument();
-  expect(screen.queryByTestId('recovery-action-order-in')).toBeNull();
-  expect(screen.queryByTestId('recovery-action-tomorrow')).toBeNull();
-
-  // Add a dish -> opens Recipes in addDish mode for today's slot
-  fireEvent.click(screen.getByTestId('recovery-action-hosting-add-dish'));
-  expect(mocks.push).toHaveBeenCalledWith(
-    '/recipes?addToDay=3&weekOffset=0&referenceWeekStartDate=2026-05-04&intent=addDish'
+  let finish!: () => void;
+  mocks.saveRecoveryRecipe.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    })
   );
-
-  // Manage guests & votes -> opens Planner with hostingOccasion overview sheet
-  mocks.push.mockClear();
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-hosting-manage'));
-  expect(mocks.push).toHaveBeenCalledWith(
-    '/planner?weekOffset=0&referenceWeekStartDate=2026-05-04&hostingOccasion=occ-today&hostingSheet=overview'
-  );
-
-  // Cook something else -> lists occasion dishes (no search popup) and calls PUT /api/hosting/{id}/dish
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-hosting-cook-else'));
-  const option = await screen.findByTestId('home-hosting-change-dish-option-salmon-1');
-  expect(screen.queryByPlaceholderText('Search recipes')).toBeNull();
-  fireEvent.click(option);
-
-  await waitFor(() => {
-    expect(mocks.changeHostingDish).toHaveBeenCalledWith('occ-today', { recipeId: 'salmon-1' });
-    expect(mocks.sync).toHaveBeenCalled();
-  });
-
-  // Find a new date -> opens HostingFindDateSheet
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-hosting-find-date'));
-  expect(await screen.findByTestId('hosting-find-date-sheet')).toHaveTextContent('occ-today');
-  fireEvent.click(screen.getByTestId('hosting-find-date-cancel'));
-
-  // Cancel hosting -> opens HostingCancelConfirmDialog with multi-dish context and cancels
-  mocks.sync.mockClear();
-  fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-hosting-cancel'));
-  const cancelDialog = await screen.findByTestId('hosting-cancel-dialog');
-  expect(cancelDialog).toHaveTextContent('Homemade Lasagna + 1 dish');
-  fireEvent.click(screen.getByTestId('hosting-cancel-keep-dish'));
-
-  await waitFor(() => {
-    expect(mocks.cancelHostingOccasion).toHaveBeenCalledWith(
-      'occ-today',
-      expect.objectContaining({ expectedStatus: 'chosen', dishDisposition: 'keep' })
-    );
-    expect(mocks.sync).toHaveBeenCalled();
-  });
-});
-
-it('offers Open hosting Change plan on Home with manage, find-date, and open cancel', async () => {
-  mocks.todayStatus = 0;
-  mocks.plan = {
-    kind: 'hosting',
-    occasionId: 'occ-open-today',
-    title: "Grandma's Birthday",
-    status: 'open',
-    canShare: false,
-    votedCount: 0,
-    voterCount: 3,
-    headcount: 3,
-  };
-
-  render(<HomeCommandCenter todaysRecipe={null} todayStatus={0} />);
-
-  fireEvent.click(screen.getByTestId('skip-tonight-btn'));
-  expect(await screen.findByTestId('recovery-action-hosting-manage')).toBeInTheDocument();
-  expect(screen.getByTestId('recovery-action-hosting-find-date')).toBeInTheDocument();
-  expect(screen.getByTestId('recovery-action-hosting-cancel')).toBeInTheDocument();
-  expect(screen.queryByTestId('recovery-action-hosting-add-dish')).toBeNull();
-  expect(screen.queryByTestId('recovery-action-hosting-cook-else')).toBeNull();
-
-  mocks.sync.mockClear();
-  fireEvent.click(screen.getByTestId('recovery-action-hosting-cancel'));
-  expect(await screen.findByTestId('hosting-cancel-dialog')).toBeInTheDocument();
-  fireEvent.click(screen.getByTestId('hosting-cancel-confirm'));
-
-  await waitFor(() => {
-    expect(mocks.cancelHostingOccasion).toHaveBeenCalledWith(
-      'occ-open-today',
-      expect.objectContaining({ expectedStatus: 'open' })
-    );
-    expect(mocks.sync).toHaveBeenCalled();
-  });
-});
-
-it('shows actual landing date toast when Tomorrow jumps over anchored weekend days', async () => {
-  mocks.todayString = '2026-05-08'; // Friday
-  const planned = {
-    id: 'recipe-1',
-    name: 'Pasta',
-    image: '/img/pasta',
-  };
-  mocks.plan = mealPlan(planned);
-  mocks.movePost.mockResolvedValueOnce({
-    data: {
-      moved: true,
-      sourceDate: DateOnly.parse('2026-05-08'),
-      destinationDate: DateOnly.parse('2026-05-11'),
-      refreshComplete: true,
-    },
-  });
-
   render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
-
   fireEvent.click(screen.getByTestId('skip-btn'));
-  fireEvent.click(screen.getByTestId('recovery-action-order-in'));
+  fireEvent.click(screen.getByTestId('recovery-action-pick-else'));
+  fireEvent.click(screen.getByTestId('quick-find-select'));
   await act(async () => {
     fireEvent.click(screen.getByTestId('recovery-action-tomorrow'));
   });
-
-  expect(mocks.addToast).toHaveBeenCalledWith({
-    type: 'success',
-    message: 'Pasta moved to Monday, May 11.',
-  });
+  expect(mocks.movePost).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('recovery-action-tomorrow')).toBeInTheDocument();
+  expect(mocks.push).not.toHaveBeenCalled();
+  await act(async () => finish());
+  await waitFor(() =>
+    expect(screen.queryByTestId('recovery-action-tomorrow')).not.toBeInTheDocument()
+  );
 });

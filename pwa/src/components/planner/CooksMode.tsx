@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SolarLoader } from '@/components/ui/SolarLoader';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { t } from '@/locales';
 import { usePlannerStore } from '@/store/plannerStore';
-import { useWeekStore } from '@/store/weekStore';
-import { planDishes, type SupperDish } from '@/lib/planner/supperPlan';
+import type { SupperDish } from '@/lib/planner/supperPlan';
+import { useAssignedSupperDishes } from './cooks-mode/useAssignedSupperDishes';
 import { CooksModeAllStepsView } from './cooks-mode/CooksModeAllStepsView';
 import {
   CooksModeContextBanners,
@@ -59,33 +59,7 @@ export function CooksMode({
   const [isEditing, setIsEditing] = useState(false);
   const [showDishesSheet, setShowDishesSheet] = useState(false);
 
-  const readLiveSupperDishes = (): SupperDish[] | null => {
-    if (ingredientContext?.context !== 'assigned') return null;
-    const state = useWeekStore.getState?.();
-    if (!state) return null;
-    const match =
-      state.schedule?.find(
-        (d) =>
-          d.date === ingredientContext.supperDate &&
-          d.occurrenceId === ingredientContext.occurrenceId
-      ) ??
-      state.pinnedCurrentWeek?.days?.find(
-        (d) =>
-          d.date === ingredientContext.supperDate &&
-          d.occurrenceId === ingredientContext.occurrenceId
-      );
-    return planDishes(match?.plan);
-  };
-  const [, setWeekStoreTick] = useState(0);
-  useEffect(() => {
-    if (typeof useWeekStore.subscribe !== 'function') return;
-    return useWeekStore.subscribe(() => {
-      setWeekStoreTick((tick) => tick + 1);
-    });
-  }, []);
-  const liveSupperDishes = readLiveSupperDishes();
-  const supperDishes: SupperDish[] =
-    ingredientContext?.context === 'assigned' ? (liveSupperDishes ?? propDishes ?? []) : [];
+  const supperDishes: SupperDish[] = useAssignedSupperDishes(ingredientContext, propDishes);
 
   const { cookProgress } = usePlannerStore();
   const progressKey = ingredientContext

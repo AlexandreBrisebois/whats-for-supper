@@ -74,7 +74,7 @@ public partial class OnlineRecoveryPostgresTests
         var restore = new RecoverySnapshotService(db, services.GetRequiredService<RecipesRootResolver>(),
             services.GetRequiredService<DataRootResolver>(), services.GetRequiredService<IConfiguration>(),
             services.GetRequiredService<IClock>(), services.GetRequiredService<RecoveryBoundary>(),
-            services.GetRequiredService<FoodVocabularyStore>(), services.GetRequiredService<HouseholdFoodOverrideStore>(), checkpoint);
+            services.GetRequiredService<FoodVocabularyStore>(), services.GetRequiredService<HouseholdFoodOverrideStore>(), checkpoint, services.GetRequiredService<DemoModeOptions>());
         var restoring = restore.RestoreExactAsync(snapshot.SnapshotId!.Value, default);
         Task<HttpResponseMessage>? waiting = null;
         try

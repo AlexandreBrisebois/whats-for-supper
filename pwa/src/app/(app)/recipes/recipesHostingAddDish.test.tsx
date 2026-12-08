@@ -44,42 +44,44 @@ vi.mock('framer-motion', () => ({
 vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
   RecipeDetailSheet: ({
     recipeId,
-    planningMessage,
-    planningActionLabel,
-    onRetryTarget,
+    planning = {},
     onUseForDay,
     onClose,
-    plannedDayLabel,
   }: {
     recipeId: string;
-    planningMessage?: string;
-    planningActionLabel?: string;
-    onRetryTarget?: () => void;
+    planning?: {
+      planningMessage?: string;
+      planningActionLabel?: string;
+      onRetryTarget?: () => void;
+      plannedDayLabel?: string;
+    };
     onUseForDay: (recipe: { id: string; name: string; imageUrl: string }) => Promise<void>;
     onClose: () => void;
-    plannedDayLabel?: string;
-  }) => (
-    <div data-testid="mock-recipe-detail">
-      {planningMessage && <p role="alert">{planningMessage}</p>}
-      {plannedDayLabel && <p data-testid="mock-planned-day">Planned for {plannedDayLabel}</p>}
-      <button
-        type="button"
-        data-testid="mock-select-recipe"
-        onClick={() => {
-          if (onRetryTarget) {
-            onRetryTarget();
-          } else {
-            void onUseForDay({ id: recipeId, name: 'Homemade Lasagna', imageUrl: '' });
-          }
-        }}
-      >
-        {planningActionLabel ?? 'Select'}
-      </button>
-      <button type="button" onClick={onClose}>
-        Close
-      </button>
-    </div>
-  ),
+  }) => {
+    const { planningMessage, planningActionLabel, onRetryTarget, plannedDayLabel } = planning;
+    return (
+      <div data-testid="mock-recipe-detail">
+        {planningMessage && <p role="alert">{planningMessage}</p>}
+        {plannedDayLabel && <p data-testid="mock-planned-day">Planned for {plannedDayLabel}</p>}
+        <button
+          type="button"
+          data-testid="mock-select-recipe"
+          onClick={() => {
+            if (onRetryTarget) {
+              onRetryTarget();
+            } else {
+              void onUseForDay({ id: recipeId, name: 'Homemade Lasagna', imageUrl: '' });
+            }
+          }}
+        >
+          {planningActionLabel ?? 'Select'}
+        </button>
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    );
+  },
 }));
 
 vi.mock('@/lib/api/api-client', () => ({

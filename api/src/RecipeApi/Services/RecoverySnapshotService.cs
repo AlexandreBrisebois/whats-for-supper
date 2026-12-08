@@ -16,9 +16,9 @@ public sealed record RecoveryManifest(int Version, Guid Id, DateTimeOffset Captu
 
 /// <summary>Versioned independent recovery artifacts. All paths are server-owned.</summary>
 public class RecoverySnapshotService(RecipeDbContext db, RecipesRootResolver recipes,
-    DataRootResolver data, IConfiguration configuration, IClock clock, RecoveryBoundary boundary, FoodVocabularyStore vocabulary, HouseholdFoodOverrideStore foodOverrides, IRecoveryCheckpoint? checkpoint = null, DemoModeOptions? demoMode = null)
+    DataRootResolver data, IConfiguration configuration, IClock clock, RecoveryBoundary boundary, FoodVocabularyStore vocabulary, HouseholdFoodOverrideStore foodOverrides, IRecoveryCheckpoint checkpoint, DemoModeOptions demoMode)
 {
-    private readonly DemoModeOptions _demoPolicy = demoMode ?? new DemoModeOptions(configuration);
+    private readonly DemoModeOptions _demoPolicy = demoMode;
     internal static readonly string[] HostingTables = ["hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
     internal static readonly string[] Tables = ["family_members", "recipes", "canonical_recipe_operations", "recipe_file_publications", "feature_flag_overrides", "recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "supper_dishes", "family_settings", "ingredient_categories", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
     internal static readonly JsonSerializerOptions Json = JsonDefaults.CamelCase;

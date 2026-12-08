@@ -14,10 +14,10 @@ public class CategorizeRecipeProcessor(
     RecipeDbContext db,
     IChatClient chatClient,
     ILogger<CategorizeRecipeProcessor> logger,
-    VegetarianClassificationPolicy? vegetarianPolicy = null,
-    DemoModeOptions? demoMode = null,
-    IRecipeStore? recipeStore = null,
-    IScheduleEventPublisher? publisher = null) : IWorkflowProcessor
+    VegetarianClassificationPolicy vegetarianPolicy,
+    DemoModeOptions demoMode,
+    IRecipeStore recipeStore,
+    IScheduleEventPublisher publisher) : IWorkflowProcessor
 {
     public string ProcessorName => "CategorizeRecipe";
 
@@ -46,7 +46,7 @@ public class CategorizeRecipeProcessor(
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
         // Demo refusal must not fall through to heuristic replacement facts.
-        demoMode?.EnsureAiAvailable();
+        demoMode.EnsureAiAvailable();
         var recipeId = ReadRecipeId(task.Payload);
 
         var recipe = await db.Recipes.FindAsync([recipeId], ct);

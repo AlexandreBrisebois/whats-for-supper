@@ -111,10 +111,10 @@ describe('dated ingredient projection', () => {
     render(
       <RecipeDetailSheet
         recipeId={id}
-        plannerDayLabel="Friday, October 16"
         ingredientContext={{ context: 'proposed', supperDate: '2026-10-16' }}
         onClose={vi.fn()}
         onUseForDay={onUseForDay}
+        planning={{ plannerDayLabel: 'Friday, October 16' }}
       />
     );
     expect(await screen.findByText('Could not confirm ingredients for this supper.')).toBeVisible();
@@ -201,11 +201,11 @@ describe('dated ingredient projection', () => {
     });
     render(
       <RecipeDetailSheet
-        plannerDayLabel="Wednesday, October 14"
         recipeId="550e8400-e29b-41d4-a716-446655440111"
         ingredientContext={{ context: 'proposed', supperDate: '2026-10-14' }}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{ plannerDayLabel: 'Wednesday, October 14' }}
       />
     );
     expect(await screen.findByRole('button', { name: 'Set recipe portions' })).toBeVisible();
@@ -244,7 +244,6 @@ describe('dated ingredient projection', () => {
     render(
       <RecipeDetailSheet
         recipeId={id}
-        plannerDayLabel="Wednesday, October 14"
         ingredientContext={{
           context: 'assigned',
           supperDate: '2026-10-14',
@@ -252,6 +251,7 @@ describe('dated ingredient projection', () => {
         }}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{ plannerDayLabel: 'Wednesday, October 14' }}
       />
     );
     expect(await screen.findByText('400 g pasta')).toBeVisible();
@@ -328,7 +328,6 @@ describe('dated ingredient projection', () => {
     render(
       <RecipeDetailSheet
         recipeId={id}
-        plannerDayLabel="Wednesday, October 14"
         ingredientContext={{
           context: 'assigned',
           supperDate: '2026-10-14',
@@ -336,6 +335,7 @@ describe('dated ingredient projection', () => {
         }}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{ plannerDayLabel: 'Wednesday, October 14' }}
       />
     );
     expect(await screen.findByText('Original recipe quantities are shown.')).toBeVisible();
@@ -505,10 +505,10 @@ describe('dated ingredient projection', () => {
     render(
       <RecipeDetailSheet
         recipeId={id}
-        plannerDayLabel="Wednesday, October 14"
         ingredientContext={{ context: 'proposed', supperDate: '2026-10-14' }}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{ plannerDayLabel: 'Wednesday, October 14' }}
       />
     );
 
@@ -622,14 +622,7 @@ describe('dated ingredient projection', () => {
       },
     });
 
-    render(
-      <RecipeDetailSheet
-        recipeId={id}
-        plannerDayLabel={null}
-        onClose={vi.fn()}
-        onUseForDay={vi.fn()}
-      />
-    );
+    render(<RecipeDetailSheet recipeId={id} onClose={vi.fn()} onUseForDay={vi.fn()} />);
 
     await screen.findByTestId('recipe-detail-name');
     fireEvent.click(screen.getByRole('button', { name: 'Preview 6 portions' }));
@@ -652,17 +645,18 @@ describe('dated ingredient projection', () => {
     const { rerender } = render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
-        planningEnabled
-        planningMessage="Prepared on Thu, Nov 26"
-        planningMessageTone="prepared"
-        planningActionLabel="Plan for another day"
-        onRetryTarget={onRetryTarget}
-        secondaryPlanningActionLabel="Open Thu, Nov 26 in Planner"
-        onSecondaryPlanningAction={onSecondaryPlanningAction}
-        secondaryPlanningTestId="action-open-day-in-planner"
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{
+          planningEnabled: true,
+          planningMessage: 'Prepared on Thu, Nov 26',
+          planningMessageTone: 'prepared',
+          planningActionLabel: 'Plan for another day',
+          onRetryTarget: onRetryTarget,
+          secondaryPlanningActionLabel: 'Open Thu, Nov 26 in Planner',
+          onSecondaryPlanningAction: onSecondaryPlanningAction,
+          secondaryPlanningTestId: 'action-open-day-in-planner',
+        }}
       />
     );
 
@@ -691,14 +685,15 @@ describe('dated ingredient projection', () => {
     rerender(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
-        planningEnabled
-        planningMessage="Your household is still voting on Thu, Nov 26."
-        planningMessageTone="status"
-        planningActionLabel="Open voting in Planner"
-        onRetryTarget={onRetryTarget}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{
+          planningEnabled: true,
+          planningMessage: 'Your household is still voting on Thu, Nov 26.',
+          planningMessageTone: 'status',
+          planningActionLabel: 'Open voting in Planner',
+          onRetryTarget: onRetryTarget,
+        }}
       />
     );
 
@@ -711,14 +706,15 @@ describe('dated ingredient projection', () => {
     rerender(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
-        planningEnabled
-        planningMessage="Your plan changed. Review the selected day in Planner."
-        planningMessageTone="alert"
-        planningActionLabel="Review plan"
-        onRetryTarget={onRetryTarget}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{
+          planningEnabled: true,
+          planningMessage: 'Your plan changed. Review the selected day in Planner.',
+          planningMessageTone: 'alert',
+          planningActionLabel: 'Review plan',
+          onRetryTarget: onRetryTarget,
+        }}
       />
     );
 
@@ -777,13 +773,14 @@ describe('dated ingredient projection', () => {
     render(
       <RecipeDetailSheet
         recipeId={recipe.id}
-        plannerDayLabel={null}
         ingredientContext={{ context: 'assigned', supperDate: '2026-05-07', occurrenceId: 'occ-1' }}
-        sourceDayLabel="Thursday, May 7"
-        plannedDayLabel="Thursday, May 7"
-        onOpenPlannedDay={vi.fn()}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{
+          sourceDayLabel: 'Thursday, May 7',
+          plannedDayLabel: 'Thursday, May 7',
+          onOpenPlannedDay: vi.fn(),
+        }}
       />
     );
 

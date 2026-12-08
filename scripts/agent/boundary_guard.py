@@ -23,9 +23,7 @@ LEGACY_DBCONTEXT_CONTROLLERS = frozenset({
 })
 
 LEGACY_OPTIONAL_SERVICE_CTORS: dict[str, int] = {
-    "CategorizeRecipeProcessor": 3,
     "DiscoveryService": 1,
-    "FamilyService": 2,
     "GroceryExtraRolloverService": 1,
     "GroceryExtraService": 1,
     "HostingSharedContext": 1,
@@ -38,7 +36,6 @@ LEGACY_OPTIONAL_SERVICE_CTORS: dict[str, int] = {
     "RecipeSemanticSearchRepository": 1,
     "RecipeService": 4,
     "RecipeShareBundleService": 2,
-    "RecoverySnapshotService": 1,
     "SearchIndexWorkflow": 4,
     "WebAcquisitionAgent": 2,
 }

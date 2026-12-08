@@ -320,7 +320,6 @@ export function CooksModeOverlays({
         <RecipeDetailSheet
           ingredientContext={ingredientContext}
           recipeId={showDetailId}
-          plannerDayLabel={null}
           onClose={onCloseDetail}
           onUseForDay={async () => {}}
         />

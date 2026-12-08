@@ -53,7 +53,11 @@ public sealed class CategorizeRecipeProcessorTests
             new SystemClock(),
             db,
             chatClient.Object,
-            NullLogger<CategorizeRecipeProcessor>.Instance);
+            NullLogger<CategorizeRecipeProcessor>.Instance,
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            Mock.Of<IRecipeStore>(),
+            Mock.Of<IScheduleEventPublisher>());
 
         await processor.ExecuteAsync(
             new WorkflowTask { TaskId = Guid.NewGuid(), Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id }) },
@@ -100,7 +104,11 @@ public sealed class CategorizeRecipeProcessorTests
             new SystemClock(),
             db,
             chatClient.Object,
-            NullLogger<CategorizeRecipeProcessor>.Instance);
+            NullLogger<CategorizeRecipeProcessor>.Instance,
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            Mock.Of<IRecipeStore>(),
+            Mock.Of<IScheduleEventPublisher>());
 
         await processor.ExecuteAsync(
             new WorkflowTask { TaskId = Guid.NewGuid(), Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id }) },
@@ -163,8 +171,10 @@ public sealed class CategorizeRecipeProcessorTests
             db,
             chatClient.Object,
             NullLogger<CategorizeRecipeProcessor>.Instance,
-            recipeStore: store,
-            publisher: publisher.Object);
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            store,
+            publisher.Object);
 
         await processor.ExecuteAsync(
             new WorkflowTask { TaskId = Guid.NewGuid(), Payload = JsonSerializer.Serialize(new { recipeId }) },
@@ -219,7 +229,11 @@ public sealed class CategorizeRecipeProcessorTests
             new SystemClock(),
             db,
             chatClient.Object,
-            NullLogger<CategorizeRecipeProcessor>.Instance);
+            NullLogger<CategorizeRecipeProcessor>.Instance,
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            Mock.Of<IRecipeStore>(),
+            Mock.Of<IScheduleEventPublisher>());
 
         await processor.ExecuteAsync(
             new WorkflowTask { TaskId = Guid.NewGuid(), Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id }) },

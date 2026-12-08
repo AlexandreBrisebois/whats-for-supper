@@ -24,23 +24,24 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 2. PWA Zustand Stores (`pwa/src/store/*.ts`)
 
-| Store File                | Exports                   | API Wrappers                                                      |
-| ------------------------- | ------------------------- | ----------------------------------------------------------------- |
-| `browseStackStore.ts`     | `useBrowseStackStore`     | client-local                                                      |
-| `captureStore.ts`         | `useCaptureStore`         | `captures.ts`                                                     |
-| `demoContextStore.ts`     | `useDemoContextVisit`     | client-local                                                      |
-| `discoveryStore.ts`       | `useDiscoveryStore`       | `discovery.ts`                                                    |
-| `familyStore.ts`          | `useFamilyStore`          | `aisle-order.ts`, `api-client.ts`, `demo-session.ts`, `family.ts` |
-| `featureFlagStore.ts`     | `useFeatureFlagStore`     | `featureFlags.ts`                                                 |
-| `gotoStore.ts`            | `useGotoStore`            | client-local                                                      |
-| `libraryStore.ts`         | `useLibraryStore`         | client-local                                                      |
-| `onboardingStore.ts`      | `useOnboardingStore`      | client-local                                                      |
-| `pdfCaptureStore.ts`      | `usePdfCaptureStore`      | client-local                                                      |
-| `plannerStore.ts`         | `usePlannerStore`         | client-local                                                      |
-| `recipeNotesStore.ts`     | `useRecipeNotesStore`     | `recipes.ts`                                                      |
-| `searchPromotionStore.ts` | `useSearchPromotionStore` | client-local                                                      |
-| `uiStore.ts`              | `useUiStore`              | client-local                                                      |
-| `weekStore.ts`            | `useWeekStore`            | `api-client.ts`, `planner.ts`, `supper-servings.ts`               |
+| Store File                  | Exports                   | API Wrappers                                                      |
+| --------------------------- | ------------------------- | ----------------------------------------------------------------- |
+| `browseStackStore.ts`       | `useBrowseStackStore`     | client-local                                                      |
+| `captureStore.ts`           | `useCaptureStore`         | `captures.ts`                                                     |
+| `demoContextStore.ts`       | `useDemoContextVisit`     | client-local                                                      |
+| `discoveryStore.ts`         | `useDiscoveryStore`       | `discovery.ts`                                                    |
+| `familyStore.ts`            | `useFamilyStore`          | `aisle-order.ts`, `api-client.ts`, `demo-session.ts`, `family.ts` |
+| `featureFlagStore.ts`       | `useFeatureFlagStore`     | `featureFlags.ts`                                                 |
+| `gotoStore.ts`              | `useGotoStore`            | client-local                                                      |
+| `libraryStore.ts`           | `useLibraryStore`         | client-local                                                      |
+| `onboardingStore.ts`        | `useOnboardingStore`      | client-local                                                      |
+| `pdfCaptureStore.ts`        | `usePdfCaptureStore`      | client-local                                                      |
+| `plannerStore.ts`           | `usePlannerStore`         | client-local                                                      |
+| `recipeNotesStore.ts`       | `useRecipeNotesStore`     | `recipes.ts`                                                      |
+| `searchPromotionStore.ts`   | `useSearchPromotionStore` | client-local                                                      |
+| `uiStore.ts`                | `useUiStore`              | client-local                                                      |
+| `weekStore.test-helpers.ts` | state helper              | `planner.ts`                                                      |
+| `weekStore.ts`              | `useWeekStore`            | `api-client.ts`, `planner.ts`, `supper-servings.ts`               |
 
 ## 3. PWA API Client Wrappers (`pwa/src/lib/api/*.ts`)
 

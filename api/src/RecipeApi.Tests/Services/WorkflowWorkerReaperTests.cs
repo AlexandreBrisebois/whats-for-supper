@@ -34,17 +34,17 @@ public class WorkflowWorkerReaperTests
 
         using var testWorker = new WorkflowWorker(
             _clock, scopeFactory,
-            new Mock<ILogger<WorkflowWorker>>().Object, 
+            new Mock<ILogger<WorkflowWorker>>().Object,
             new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object),
             Options.Create(new WorkflowRetryOptions()));
 
         var now = _clock.UtcNow;
         var staleTime = now.AddMinutes(-15).AddTicks(cutoffTicks);
-        
-        var instance = new WorkflowInstance 
-        { 
-            Id = Guid.NewGuid(), 
-            WorkflowId = "zombie", 
+
+        var instance = new WorkflowInstance
+        {
+            Id = Guid.NewGuid(),
+            WorkflowId = "zombie",
             Status = WorkflowStatus.Processing,
             CreatedAt = now,
             UpdatedAt = now
@@ -67,9 +67,9 @@ public class WorkflowWorkerReaperTests
         await db.SaveChangesAsync();
 
         // Act - Trigger the reaper via reflection since it's private
-        var reapMethod = typeof(WorkflowWorker).GetMethod("ReapStaleTasksAsync", 
+        var reapMethod = typeof(WorkflowWorker).GetMethod("ReapStaleTasksAsync",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        
+
         Assert.NotNull(reapMethod);
         await (Task)reapMethod.Invoke(testWorker, [CancellationToken.None])!;
 

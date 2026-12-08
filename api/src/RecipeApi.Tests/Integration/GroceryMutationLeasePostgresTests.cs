@@ -225,7 +225,7 @@ public sealed class GroceryMutationLeasePostgresTests(Xunit.Abstractions.ITestOu
                 var recovery = new RecoverySnapshotService(services.GetRequiredService<RecipeDbContext>(),
                     services.GetRequiredService<RecipesRootResolver>(), services.GetRequiredService<DataRootResolver>(),
                     services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IClock>(), boundary,
-                    services.GetRequiredService<FoodVocabularyStore>(), services.GetRequiredService<HouseholdFoodOverrideStore>(), checkpoint);
+                    services.GetRequiredService<FoodVocabularyStore>(), services.GetRequiredService<HouseholdFoodOverrideStore>(), checkpoint, services.GetRequiredService<DemoModeOptions>());
                 Assert.Equal("completed", (await recovery.CaptureAsync(default)).State);
                 Assert.True(reached);
             }

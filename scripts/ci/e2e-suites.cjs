@@ -3,23 +3,23 @@ const path = require('node:path');
 
 const suites = {
   tonight: [
-    'action-pivot', 'cooking-dishes', 'home-goto', 'home-race', 'home-recipe', 'cook-mode-steps',
+    'action-pivot', 'cooking-dishes', 'home-goto', 'home-race', 'home-recipe', 'home-recipe-pivots', 'home-recipe-voting', 'cook-mode-steps',
     'cooking-instruction-recovery', 'cooking-step-scaling', 'meal-outcome-close', 'tomorrow-push',
     'tonight-replacement-recovery',
   ],
   planning: [
     'bilingual-grocery',
-    'deployment-calendar', 'grocery', 'grocery-recipe-sources', 'hosting-occasion-voting', 'plan-later', 'planner', 'planner-dishes', 'planner-dishes-moves', 'planner-full-cycle',
+    'deployment-calendar', 'grocery', 'grocery-recipe-sources', 'hosting-occasion-voting', 'plan-later', 'planner', 'planner-readability', 'planner-drag', 'planner-quick-replace', 'planner-cooked-disposition', 'planner-dishes', 'planner-dishes-moves', 'planner-full-cycle',
     'planner-non-cooking-days', 'planner-reconciliation',
     'planner-smart-defaults-week-offset', 'planner-voting-identity', 'planner-portions-refinement',
-    'prepared-supper', 'role-smart-add-or-replace', 'supper-servings', 'supper-servings-context', 'supper-servings-movement',
+    'prepared-supper', 'role-smart-add-or-replace', 'supper-servings', 'supper-servings-drafts', 'supper-servings-lifecycle', 'supper-servings-grocery', 'supper-servings-french', 'supper-servings-context', 'supper-servings-movement',
   ],
   recipes: [
     'structured-package',
     'browse-all-stack', 'browse-stack', 'stack-gestures', 'discovery', 'goto-layout', 'recipe-hero-actions',
     'recipe-notes-recovery', 'recipe-original-viewer', 'recipe-recovery',
-    'recipe-share', 'recipes', 'search-hardening', 'search-invalidation-recovery',
-    'sharing-fidelity', 'unified-recipes',
+    'recipe-share', 'recipes', 'recipes-detail-and-filters', 'recipes-stack-stability', 'search-hardening', 'search-invalidation-recovery',
+    'sharing-fidelity', 'unified-recipes', 'unified-recipes-controls', 'unified-recipes-stack', 'unified-recipes-planning',
     'recipe-detail-layout', 'recipe-ingredient-preview', 'quiet-portions-layout',
   ],
   household: [

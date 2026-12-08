@@ -18,6 +18,26 @@ const appRoutes = {
   profile: ['household'],
 };
 
+const mockApiRouteSuites = {
+  discovery: ['recipes', 'tonight'],
+  family: ['household'],
+  grocery: ['planning'],
+  'hosting-guest': ['planning', 'household'],
+  'hosting-host': ['planning', 'household'],
+  management: ['household'],
+  recipes: ['tonight', 'planning', 'recipes'],
+  schedule: ['tonight', 'planning', 'household'],
+  'system-capture': ['household', 'recipes'],
+};
+
+const builderDomainSuites = {
+  family: ['household'],
+  grocery: ['planning'],
+  hosting: ['planning', 'household'],
+  recipes: ['tonight', 'planning', 'recipes'],
+  schedule: ['tonight', 'planning', 'household'],
+};
+
 const IMPORT_RE = /(?:from\s+|import\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm;
 const SOURCE_EXTS = ['.ts', '.tsx', '.js', '.jsx'];
 const ROUTE_LEAF_RE = /^(?:page|loading|error|layout|template)\.tsx$/;
@@ -200,6 +220,20 @@ function selectSuites(files, full = false, rootDir = defaultRoot) {
       // Live qualification is separate, but uncertain impact keeps the broad gate.
       if (!owner) return all;
       selected.add(owner);
+      continue;
+    }
+    const mockRoute = /^pwa\/e2e\/mock-api\/routes\/([^/]+?)(?:\.ts|\/.*)?$/.exec(file);
+    if (mockRoute) {
+      const mapped = mockApiRouteSuites[mockRoute[1]];
+      if (!mapped) return all;
+      for (const s of mapped) selected.add(s);
+      continue;
+    }
+    const builderDomain = /^pwa\/src\/testing\/builders\/([^/]+)\.ts$/.exec(file);
+    if (builderDomain) {
+      const mapped = builderDomainSuites[builderDomain[1]];
+      if (!mapped) return all;
+      for (const s of mapped) selected.add(s);
       continue;
     }
     if (!file.startsWith('pwa/src/')) return all;

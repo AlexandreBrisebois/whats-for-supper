@@ -219,7 +219,9 @@ def build_impact_plan(changed_files: list[str]) -> ImpactPlan:
             return ImpactPlan((str(E2E_DIR),), tuple(reasons), True)
 
         before = len(reasons)
-        if "Controllers" in file:
+        if file.startswith("api/src/RecipeApi.Tests/"):
+            reasons.append(f"{file}: backend test file does not require Playwright E2E")
+        elif "Controllers" in file:
             controller_name = Path(file).name.replace("Controller.cs", "").lower()
             mapped = controller_mapped_specs(controller_name)
             impacted.update(mapped)

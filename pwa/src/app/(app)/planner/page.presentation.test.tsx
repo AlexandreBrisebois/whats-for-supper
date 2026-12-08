@@ -347,71 +347,78 @@ vi.mock('@/components/planner/CooksMode', () => ({
 vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
   RecipeDetailSheet: ({
     recipeId,
-    sourceDayLabel,
     ingredientContext,
-    plannedDayLabel,
-    onOpenPlannedDay,
-    planningLoading,
-    planningNeedsCheck,
-    planningActionLabel,
-    planningMessage,
-    planningMessageTone,
-    onRetryTarget,
-    secondaryPlanningActionLabel,
-    onSecondaryPlanningAction,
-    secondaryPlanningTestId,
+    planning = {},
     onClose,
   }: {
     recipeId: string;
-    sourceDayLabel?: string;
     ingredientContext?: unknown;
-    plannedDayLabel?: string;
-    onOpenPlannedDay?: () => void;
-    planningLoading?: boolean;
-    planningNeedsCheck?: boolean;
-    planningActionLabel?: string;
-    planningMessage?: string;
-    planningMessageTone?: 'prepared' | 'status' | 'alert';
-    onRetryTarget?: () => void;
-    secondaryPlanningActionLabel?: string;
-    onSecondaryPlanningAction?: () => void;
-    secondaryPlanningTestId?: string;
+    planning?: {
+      sourceDayLabel?: string;
+      plannedDayLabel?: string;
+      onOpenPlannedDay?: () => void;
+      planningLoading?: boolean;
+      planningNeedsCheck?: boolean;
+      planningActionLabel?: string;
+      planningMessage?: string;
+      planningMessageTone?: 'prepared' | 'status' | 'alert';
+      onRetryTarget?: () => void;
+      secondaryPlanningActionLabel?: string;
+      onSecondaryPlanningAction?: () => void;
+      secondaryPlanningTestId?: string;
+    };
     onFindSimilar?: (recipeId: string) => void;
     onClose: () => void;
-  }) => (
-    <div
-      data-testid="mock-recipe-detail-sheet"
-      data-recipe-id={recipeId}
-      data-planning-loading={String(!!planningLoading)}
-      data-planning-needs-check={String(!!planningNeedsCheck)}
-      data-planning-message-tone={planningMessageTone ?? (onRetryTarget ? 'alert' : 'status')}
-    >
-      <span>{sourceDayLabel}</span>
-      <span data-testid="mock-ingredient-context">{JSON.stringify(ingredientContext)}</span>
-      {planningMessage && <span data-testid="mock-planning-message">{planningMessage}</span>}
-      {plannedDayLabel && (
-        <button data-testid="mock-planned" onClick={onOpenPlannedDay}>
-          Planned for {plannedDayLabel}
+  }) => {
+    const {
+      sourceDayLabel,
+      plannedDayLabel,
+      onOpenPlannedDay,
+      planningLoading,
+      planningNeedsCheck,
+      planningActionLabel,
+      planningMessage,
+      planningMessageTone,
+      onRetryTarget,
+      secondaryPlanningActionLabel,
+      onSecondaryPlanningAction,
+      secondaryPlanningTestId,
+    } = planning;
+    return (
+      <div
+        data-testid="mock-recipe-detail-sheet"
+        data-recipe-id={recipeId}
+        data-planning-loading={String(!!planningLoading)}
+        data-planning-needs-check={String(!!planningNeedsCheck)}
+        data-planning-message-tone={planningMessageTone ?? (onRetryTarget ? 'alert' : 'status')}
+      >
+        <span>{sourceDayLabel}</span>
+        <span data-testid="mock-ingredient-context">{JSON.stringify(ingredientContext)}</span>
+        {planningMessage && <span data-testid="mock-planning-message">{planningMessage}</span>}
+        {plannedDayLabel && (
+          <button data-testid="mock-planned" onClick={onOpenPlannedDay}>
+            Planned for {plannedDayLabel}
+          </button>
+        )}
+        {onRetryTarget && (
+          <button data-testid="mock-review-plan" onClick={onRetryTarget}>
+            {planningActionLabel}
+          </button>
+        )}
+        {secondaryPlanningActionLabel && onSecondaryPlanningAction && (
+          <button
+            data-testid={secondaryPlanningTestId ?? 'mock-secondary-planning-action'}
+            onClick={onSecondaryPlanningAction}
+          >
+            {secondaryPlanningActionLabel}
+          </button>
+        )}
+        <button data-testid="mock-recipe-detail-close" onClick={onClose}>
+          Close
         </button>
-      )}
-      {onRetryTarget && (
-        <button data-testid="mock-review-plan" onClick={onRetryTarget}>
-          {planningActionLabel}
-        </button>
-      )}
-      {secondaryPlanningActionLabel && onSecondaryPlanningAction && (
-        <button
-          data-testid={secondaryPlanningTestId ?? 'mock-secondary-planning-action'}
-          onClick={onSecondaryPlanningAction}
-        >
-          {secondaryPlanningActionLabel}
-        </button>
-      )}
-      <button data-testid="mock-recipe-detail-close" onClick={onClose}>
-        Close
-      </button>
-    </div>
-  ),
+      </div>
+    );
+  },
 }));
 
 vi.mock('@/components/planner/GroceryList', () => ({

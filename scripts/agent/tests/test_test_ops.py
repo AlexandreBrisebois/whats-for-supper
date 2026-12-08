@@ -60,6 +60,13 @@ class ImpactPlanningTests(IsolatedGitTestCase):
                 self.assertTrue(plan.run_all)
         self.assertEqual(module.build_impact_plan(['docs/development.md']).tests, ())
 
+    def test_backend_unit_and_integration_tests_do_not_trigger_all_e2e(self):
+        module = load_module()
+        plan = module.build_impact_plan(['api/src/RecipeApi.Tests/Services/ScheduleServiceTests.cs'])
+        self.assertFalse(plan.run_all)
+        self.assertEqual(plan.tests, ())
+        self.assertTrue(any('RecipeApi.Tests' in r for r in plan.reasons))
+
     def test_changed_files_include_untracked_paths(self):
         module = load_module()
 

@@ -12,11 +12,8 @@ import { RecipeEditorFooterDock } from './detail/RecipeEditorFooterDock';
 import { RecipePlanningActionsDock } from './detail/RecipePlanningActionsDock';
 import { RecipeDetailOverlays } from './detail/RecipeDetailOverlays';
 
-interface RecipeDetailSheetProps {
-  recipeId: string;
-  initialReviewDuplicate?: boolean;
-  plannerDayLabel: string | null;
-  ingredientContext?: IngredientContext;
+export interface RecipeDetailPlanningProps {
+  plannerDayLabel?: string | null;
   planningNeedsCheck?: boolean;
   planningEnabled?: boolean;
   planningLoading?: boolean;
@@ -33,6 +30,13 @@ interface RecipeDetailSheetProps {
   sourceDayLabel?: string;
   plannedDayLabel?: string;
   onOpenPlannedDay?: () => void;
+}
+
+interface RecipeDetailSheetProps {
+  recipeId: string;
+  initialReviewDuplicate?: boolean;
+  ingredientContext?: IngredientContext;
+  planning?: RecipeDetailPlanningProps;
   onClose: () => void;
   onDeleted?: () => void;
   onUseForDay: (recipe: Recipe, specificDayIndex?: number) => Promise<void>;
@@ -41,28 +45,31 @@ interface RecipeDetailSheetProps {
 export function RecipeDetailSheet({
   recipeId,
   initialReviewDuplicate = false,
-  plannerDayLabel,
   ingredientContext,
-  planningNeedsCheck = false,
-  planningEnabled = false,
-  planningLoading = false,
-  planningMessage,
-  planningMessageTone,
-  planningActionLabel,
-  onChangeDay,
-  changeDayDisabled = false,
-  onBeginPlanning,
-  onRetryTarget,
-  secondaryPlanningActionLabel,
-  onSecondaryPlanningAction,
-  secondaryPlanningTestId,
-  sourceDayLabel,
-  plannedDayLabel,
-  onOpenPlannedDay,
+  planning,
   onClose,
   onDeleted,
   onUseForDay,
 }: RecipeDetailSheetProps) {
+  const {
+    plannerDayLabel = null,
+    planningNeedsCheck = false,
+    planningEnabled = false,
+    planningLoading = false,
+    planningMessage,
+    planningMessageTone,
+    planningActionLabel,
+    onChangeDay,
+    changeDayDisabled = false,
+    onBeginPlanning,
+    onRetryTarget,
+    secondaryPlanningActionLabel,
+    onSecondaryPlanningAction,
+    secondaryPlanningTestId,
+    sourceDayLabel,
+    plannedDayLabel,
+    onOpenPlannedDay,
+  } = planning ?? {};
   const portionsHeadingRef = useRef<HTMLHeadingElement>(null);
   const servingsInputRef = useRef<HTMLInputElement>(null);
   const originalButtonRef = useRef<HTMLButtonElement>(null);

@@ -16,6 +16,7 @@ public static class RecoveryServiceCollectionExtensions
         services.AddSingleton<IPromptRepository, EmbeddedPromptRepository>();
         services.AddScoped<RecoverySnapshotService>();
         services.AddScoped<RecoveryBoundary>();
+        services.AddSingleton<IRecoveryCheckpoint, NoOpRecoveryCheckpoint>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<DeploymentCalendar>();
         services.AddSingleton<CronScheduleCalculator>();

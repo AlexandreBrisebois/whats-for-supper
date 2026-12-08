@@ -138,8 +138,8 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         {...editProps}
-        plannerDayLabel="Wednesday, May 13"
         onUseForDay={onUseForDay}
+        planning={{ plannerDayLabel: 'Wednesday, May 13' }}
       />
     );
     const action = await screen.findByTestId('action-add-to-day');
@@ -354,14 +354,7 @@ describe('RecipeDetailSheet', () => {
         servings,
         ingredients: ['510 g beef', '340 g pasta'],
       });
-      render(
-        <RecipeDetailSheet
-          recipeId={recipe.id}
-          plannerDayLabel={null}
-          onClose={vi.fn()}
-          onUseForDay={vi.fn()}
-        />
-      );
+      render(<RecipeDetailSheet recipeId={recipe.id} onClose={vi.fn()} onUseForDay={vi.fn()} />);
       const heading = await screen.findByRole('heading', {
         name: new RegExp(`Ingredients.*${servings} ${servings === 1 ? 'serving' : 'servings'}`),
       });
@@ -409,7 +402,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -482,7 +474,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -499,12 +490,13 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
-        sourceDayLabel="Wednesday, May 6"
-        plannedDayLabel="Wednesday, May 6"
-        onOpenPlannedDay={onOpenPlannedDay}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{
+          sourceDayLabel: 'Wednesday, May 6',
+          plannedDayLabel: 'Wednesday, May 6',
+          onOpenPlannedDay: onOpenPlannedDay,
+        }}
       />
     );
     expect(await screen.findByTestId('recipe-planning-actions')).toHaveTextContent(
@@ -561,7 +553,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={onClose}
         onDeleted={onDeleted}
         onUseForDay={vi.fn()}
@@ -590,7 +581,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={onClose}
         onDeleted={onDeleted}
         onUseForDay={vi.fn()}
@@ -630,7 +620,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />

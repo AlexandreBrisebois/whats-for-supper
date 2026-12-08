@@ -210,8 +210,10 @@ public sealed class BackfillRecipeCategorizationProcessorTests
             db,
             chatClient.Object,
             NullLogger<CategorizeRecipeProcessor>.Instance,
-            recipeStore: store,
-            publisher: publisher.Object);
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            store,
+            publisher.Object);
 
         await categorize.ExecuteAsync(
             new WorkflowTask { TaskId = Guid.NewGuid(), Payload = JsonSerializer.Serialize(queued.Parameters) },

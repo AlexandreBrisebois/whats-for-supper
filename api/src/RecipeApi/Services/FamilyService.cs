@@ -7,7 +7,7 @@ namespace RecipeApi.Services;
 
 public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar calendar,
     SupperProjectionInvalidation projectionInvalidation, ISupperProjectionPublisher projectionPublisher, VotingSession votingSession,
-    IScheduleEventPublisher? publisher = null, ScheduleReadService? scheduleRead = null, ILogger<FamilyService>? logger = null)
+    IScheduleEventPublisher publisher, ScheduleReadService scheduleRead, ILogger<FamilyService> logger)
 {
     public const string BrowseViewModeStack = "stack";
     public const string BrowseViewModeList = "list";

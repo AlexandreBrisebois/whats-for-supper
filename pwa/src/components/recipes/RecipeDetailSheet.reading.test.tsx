@@ -107,7 +107,6 @@ describe('recipe notes acknowledgement', () => {
   });
   const props = {
     recipeId: '550e8400-e29b-41d4-a716-446655440111',
-    plannerDayLabel: null,
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
   };
@@ -168,7 +167,6 @@ describe('recipe notes acknowledgement', () => {
 describe('loaded detail presentation', () => {
   const props = {
     recipeId: '550e8400-e29b-41d4-a716-446655440111',
-    plannerDayLabel: null,
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
   };
@@ -257,7 +255,6 @@ describe('issue Save response handling', () => {
   const id = '550e8400-e29b-41d4-a716-446655440111';
   const props = {
     recipeId: id,
-    plannerDayLabel: null,
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
   };
@@ -364,7 +361,7 @@ describe('issue Save response handling', () => {
 describe('complete recipe reading', () => {
   const props = {
     recipeId: '550e8400-e29b-41d4-a716-446655440111',
-    plannerDayLabel: 'Wednesday, May 13',
+    planning: { plannerDayLabel: 'Wednesday, May 13', planningEnabled: true },
     onClose: vi.fn(),
     onUseForDay: vi.fn(),
   };
@@ -617,7 +614,12 @@ describe('complete recipe reading', () => {
       supperDate: '2026-10-14',
       context: 'proposed',
     });
-    const { rerender } = render(<RecipeDetailSheet {...props} planningLoading />);
+    const { rerender } = render(
+      <RecipeDetailSheet
+        {...props}
+        planning={{ plannerDayLabel: 'Wednesday, May 13', planningLoading: true }}
+      />
+    );
     await screen.findByTestId('recipe-detail-name');
     fireEvent.click(screen.getByRole('button', { name: 'Preview 2 portions' }));
     await waitFor(() =>

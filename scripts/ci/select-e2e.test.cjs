@@ -86,3 +86,12 @@ test('unrelated paths select no E2E; explicit full validation selects everything
   assert.deepEqual(selectSuites(['docs/user-guide.md', 'api/database/schema.sql']), []);
   assert.deepEqual(selectSuites([], true), all);
 });
+
+test('domain mock-api routes and domain builders narrow E2E suites', () => {
+  assert.deepEqual(selectSuites(['pwa/e2e/mock-api/routes/grocery.ts']), ['planning']);
+  assert.deepEqual(selectSuites(['pwa/e2e/mock-api/routes/hosting-host/mutate.ts']), ['planning', 'household']);
+  assert.deepEqual(selectSuites(['pwa/e2e/mock-api/routes/bootstrap.ts']), all);
+  assert.deepEqual(selectSuites(['pwa/src/testing/builders/hosting.ts']), ['planning', 'household']);
+  assert.deepEqual(selectSuites(['pwa/src/testing/builders/grocery.ts']), ['planning']);
+  assert.deepEqual(selectSuites(['pwa/src/testing/builders/common.ts']), all);
+});

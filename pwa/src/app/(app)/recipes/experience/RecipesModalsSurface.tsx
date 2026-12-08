@@ -192,15 +192,22 @@ export function RecipesModalsSurface({
         />
       )}
 
-      {detailRecipeId && (
-        <RecipeDetailSheet
-          recipeId={detailRecipeId}
-          {...detailSheetPlanningProps}
-          onClose={onCloseDetailSheet}
-          onDeleted={onRecipeDeleted}
-          onUseForDay={onUseForDay}
-        />
-      )}
+      {detailRecipeId &&
+        (() => {
+          const { initialReviewDuplicate, ingredientContext, ...planning } =
+            detailSheetPlanningProps;
+          return (
+            <RecipeDetailSheet
+              recipeId={detailRecipeId}
+              initialReviewDuplicate={initialReviewDuplicate}
+              ingredientContext={ingredientContext}
+              planning={planning}
+              onClose={onCloseDetailSheet}
+              onDeleted={onRecipeDeleted}
+              onUseForDay={onUseForDay}
+            />
+          );
+        })()}
 
       {pendingRecovery && (
         <SkipRecoveryDialog

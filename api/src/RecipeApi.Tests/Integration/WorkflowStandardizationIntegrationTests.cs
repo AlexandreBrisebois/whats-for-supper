@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using RecipeApi.Data;
+using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services;
 using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
@@ -72,7 +74,11 @@ public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
         var processor = new CategorizeRecipeProcessor(
             new RecipeApi.Services.SystemClock(), _db,
             chatClientMock.Object,
-            NullLogger<CategorizeRecipeProcessor>.Instance
+            NullLogger<CategorizeRecipeProcessor>.Instance,
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            Mock.Of<IRecipeStore>(),
+            Mock.Of<IScheduleEventPublisher>()
         );
 
         var task = new WorkflowTask
@@ -129,7 +135,11 @@ public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
         var processor = new CategorizeRecipeProcessor(
             new RecipeApi.Services.SystemClock(), _db,
             chatClientMock.Object,
-            NullLogger<CategorizeRecipeProcessor>.Instance
+            NullLogger<CategorizeRecipeProcessor>.Instance,
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            Mock.Of<IRecipeStore>(),
+            Mock.Of<IScheduleEventPublisher>()
         );
 
         var task = new WorkflowTask

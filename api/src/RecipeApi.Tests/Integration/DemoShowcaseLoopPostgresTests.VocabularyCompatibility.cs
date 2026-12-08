@@ -83,7 +83,7 @@ public partial class DemoShowcaseLoopPostgresTests
         var recovery = new RecoverySnapshotService(db, services.GetRequiredService<RecipesRootResolver>(),
             services.GetRequiredService<DataRootResolver>(), services.GetRequiredService<IConfiguration>(),
             services.GetRequiredService<IClock>(), services.GetRequiredService<RecoveryBoundary>(),
-            services.GetRequiredService<FoodVocabularyStore>(), services.GetRequiredService<HouseholdFoodOverrideStore>(), checkpoint);
+            services.GetRequiredService<FoodVocabularyStore>(), services.GetRequiredService<HouseholdFoodOverrideStore>(), checkpoint, services.GetRequiredService<DemoModeOptions>());
         await Assert.ThrowsAsync<RecoveryDestinationConflictException>(() => recovery.RestoreDemoAsync(null, default));
         Assert.True(checkpoint.Applied);
         Assert.Equal("Later human recipe name", (await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == recipe.Id)).Name);

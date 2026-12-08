@@ -43,7 +43,6 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
         {ctrl.duplicateRecipeId && (
           <RecipeDetailSheet
             recipeId={ctrl.duplicateRecipeId}
-            plannerDayLabel={null}
             onClose={() => ctrl.setDuplicateRecipeId(null)}
             onUseForDay={async () => {}}
           />
@@ -220,7 +219,6 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
       {ctrl.duplicateRecipeId && (
         <RecipeDetailSheet
           recipeId={ctrl.duplicateRecipeId}
-          plannerDayLabel={null}
           onClose={() => ctrl.setDuplicateRecipeId(null)}
           onUseForDay={async () => {}}
         />

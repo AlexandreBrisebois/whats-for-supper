@@ -140,7 +140,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -173,7 +172,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -210,12 +208,7 @@ describe('RecipeDetailSheet', () => {
       importId: null,
     });
     render(
-      <RecipeDetailSheet
-        recipeId={initialRecipe.id}
-        plannerDayLabel={null}
-        onClose={vi.fn()}
-        onUseForDay={vi.fn()}
-      />
+      <RecipeDetailSheet recipeId={initialRecipe.id} onClose={vi.fn()} onUseForDay={vi.fn()} />
     );
 
     await screen.findByTestId('recipe-detail-sheet');
@@ -263,7 +256,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -317,7 +309,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -343,7 +334,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -394,7 +384,6 @@ describe('RecipeDetailSheet', () => {
     const view = render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -470,7 +459,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -494,7 +482,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -518,7 +505,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -532,7 +518,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -551,9 +536,9 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel="Wednesday, May 13"
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
+        planning={{ plannerDayLabel: 'Wednesday, May 13' }}
       />
     );
 
@@ -583,7 +568,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -608,7 +592,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -641,7 +624,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -668,7 +650,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -685,7 +666,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -701,7 +681,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -715,7 +694,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -730,7 +708,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -766,7 +743,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -788,7 +764,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />
@@ -840,7 +815,6 @@ describe('RecipeDetailSheet', () => {
     render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
-        plannerDayLabel={null}
         onClose={vi.fn()}
         onUseForDay={vi.fn()}
       />

@@ -36,8 +36,10 @@ public class FamilyServiceTests
             var session = new VotingSession(scopes, Microsoft.Extensions.Logging.Abstractions.NullLogger<VotingSession>.Instance);
             try
             {
+                var publisher = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<RecipeApi.Infrastructure.IScheduleEventPublisher>(provider);
+                var readService = new ScheduleReadService(db, clock, calendar, null, null, null);
                 var service = new FamilyService(clock, db, calendar, new SupperProjectionInvalidation(db, clock, calendar),
-                    Moq.Mock.Of<ISupperProjectionPublisher>(), session);
+                    Moq.Mock.Of<ISupperProjectionPublisher>(), session, publisher, readService, Microsoft.Extensions.Logging.Abstractions.NullLogger<FamilyService>.Instance);
                 return new ServiceHarness(service, session, provider);
             }
             catch

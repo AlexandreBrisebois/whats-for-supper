@@ -4,7 +4,9 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Microsoft.Extensions.Configuration;
 using RecipeApi.Data;
+using RecipeApi.Services;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services.Processors;
@@ -283,7 +285,11 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         var processor = new CategorizeRecipeProcessor(
             new RecipeApi.Services.SystemClock(), _db,
             chatClientMock.Object,
-            NullLogger<CategorizeRecipeProcessor>.Instance
+            NullLogger<CategorizeRecipeProcessor>.Instance,
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new ConfigurationBuilder().Build()),
+            Mock.Of<IRecipeStore>(),
+            Mock.Of<IScheduleEventPublisher>()
         );
 
         var task = new WorkflowTask

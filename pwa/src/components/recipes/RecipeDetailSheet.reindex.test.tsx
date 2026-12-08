@@ -91,12 +91,7 @@ describe('RecipeDetailSheet Reindex (R3)', () => {
 
   it('queues single-recipe reindex from ••• overflow menu with quiet status and zero checkmarks', async () => {
     const { container } = render(
-      <RecipeDetailSheet
-        recipeId={recipeId}
-        plannerDayLabel={null}
-        onClose={vi.fn()}
-        onUseForDay={vi.fn()}
-      />
+      <RecipeDetailSheet recipeId={recipeId} onClose={vi.fn()} onUseForDay={vi.fn()} />
     );
 
     await screen.findByRole('heading', { name: 'Lemon Garlic Pasta' });
@@ -116,14 +111,7 @@ describe('RecipeDetailSheet Reindex (R3)', () => {
 
   it('surfaces inline role="alert" when single-recipe reindex rejects', async () => {
     mockReindexRecipe.mockRejectedValueOnce(new Error('Reindex unavailable'));
-    render(
-      <RecipeDetailSheet
-        recipeId={recipeId}
-        plannerDayLabel={null}
-        onClose={vi.fn()}
-        onUseForDay={vi.fn()}
-      />
-    );
+    render(<RecipeDetailSheet recipeId={recipeId} onClose={vi.fn()} onUseForDay={vi.fn()} />);
 
     await screen.findByRole('heading', { name: 'Lemon Garlic Pasta' });
     fireEvent.click(screen.getByTestId('action-gear-menu'));
