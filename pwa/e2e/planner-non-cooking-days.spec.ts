@@ -122,7 +122,7 @@ test('Supper at Grandma’s stays filled through voting, lock and reload', async
   );
   expect(dayAt(state, 0).status).toBe(3);
   await page.getByTestId('day-card-0').getByTestId('ordered-in-indicator').click();
-  await page.getByTestId('pivot-no-cooking').click();
+  await expect(page.getByTestId('non-cooking-sheet')).toBeVisible();
   await page.getByTestId('non-cooking-clear').click();
   await expect(page.getByTestId('day-card-0').getByTestId('plan-meal-button')).toBeVisible();
 });
@@ -154,13 +154,11 @@ test('Take Out note saves, reloads, edits and clears', async ({ page }) => {
   await page.reload();
   await expect(page.getByTestId('today-non-cooking-note')).toHaveText('Luigi’s');
   await page.getByTestId('today-non-cooking-plan').getByRole('button').click();
-  await page.getByTestId('pivot-no-cooking').click();
   await expect(page.getByTestId('non-cooking-custom-label')).toHaveValue('Luigi’s');
   await page.getByTestId('non-cooking-custom-label').fill('Try the new café');
   await page.getByTestId('non-cooking-save').click();
   await expect(day.getByTestId('non-cooking-note')).toHaveText('Try the new café');
   await day.getByTestId('ordered-in-indicator').click();
-  await page.getByTestId('pivot-no-cooking').click();
   await page.getByTestId('non-cooking-custom-label').fill('');
   await page.getByTestId('non-cooking-save').click();
   await expect(day.getByTestId('non-cooking-note')).toHaveCount(0);
@@ -260,11 +258,11 @@ test(`removing today's plan from the menu updates Home without reload`, async ({
   await mockNonCookingSchedule(page, state);
   await page.goto('/home');
   await page.getByTestId('today-non-cooking-plan').getByRole('button').click();
-  await expect(page.getByTestId('pivot-sheet')).toBeVisible();
+  await expect(page.getByTestId('non-cooking-sheet')).toBeVisible();
   const removed = page.waitForResponse(
     (response) => response.request().method() === 'DELETE' && response.url().endsWith('/remove')
   );
-  await page.getByTestId('pivot-remove-recipe').click();
+  await page.getByTestId('non-cooking-clear').click();
   expect((await removed).status()).toBe(204);
   await expect(page.getByTestId('day-card-0').getByTestId('plan-meal-button')).toBeVisible();
   await page.getByTestId('nav-item-home').click();

@@ -210,7 +210,10 @@ test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared de
     await page.reload();
     const saturday = page.getByTestId('day-card-5');
     await expect(saturday.getByTestId('recipe-name')).toHaveText('Lasagna');
-    await expect(saturday.getByTestId('dish-line-toggle')).toHaveText('with Tiramisu');
+    await expect(saturday.getByTestId('dish-line-toggle')).toContainText('with Tiramisu');
+    await expect(saturday.getByTestId('partial-preparation-status')).toHaveText(
+      '1 of 2 dishes prepared'
+    );
 
     // Open Pivot Sheet -> Save for Next Week -> CookedDeferConfirmSheet opens
     await saturday.getByTestId('change-recipe-button').click();

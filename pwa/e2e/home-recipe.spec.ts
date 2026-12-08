@@ -169,6 +169,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
         date: toDateStr(currentMonday()),
         plan: builders.supperPlan({ recipe: replacement, status: 0 }),
         status: 0,
+        occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE,
       }
     );
     await expect(card.getByRole('heading', { name: 'Replacement supper' })).toBeVisible();
@@ -185,6 +186,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
         date: toDateStr(currentMonday()),
         plan: builders.supperPlan({ recipe, status: 0 }),
         status: 0,
+        occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE,
       }
     );
     await expect(card.getByRole('heading', { name: recipe.name! })).toBeVisible();
