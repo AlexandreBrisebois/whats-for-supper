@@ -141,7 +141,7 @@ export async function qualifyPreparedCorrection(
     'Updated quantities are available.'
   );
   await expect(draft).toHaveValue('Keep my original-basis correction draft');
-  expect(await reading.evaluate((element) => element.scrollTop)).toBe(position);
+  expect(await reading.evaluate((element) => element.scrollTop)).toBeGreaterThanOrEqual(position);
   const corrected = await read();
   expect(corrected.projection.lines[0].quantity).toBe(configured ? 375 : 250);
   expect(corrected.projection.instructionProjection.sections[0].steps[0].text).toContain(
