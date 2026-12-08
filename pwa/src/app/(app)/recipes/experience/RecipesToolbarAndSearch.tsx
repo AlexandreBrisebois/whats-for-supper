@@ -8,9 +8,9 @@ import {
   ListFilter,
   Plus,
   Recycle,
-  RotateCcw,
   Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { t, tWithVars } from '@/locales';
@@ -327,7 +327,7 @@ export function RecipesToolbarAndSearch({
       </div>
 
       {searchControlsExpanded && (
-        <div id="recipes-search-controls" className="relative z-10 px-4 pb-2">
+        <div id="recipes-search-controls" className="relative z-10 px-4 pt-1 pb-2">
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Search
@@ -358,7 +358,7 @@ export function RecipesToolbarAndSearch({
                 onClick={onClearSearch}
                 className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body shadow-sm transition hover:bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
               >
-                <RotateCcw size={18} aria-hidden="true" />
+                <X size={18} aria-hidden="true" />
               </button>
             )}
           </div>
