@@ -1214,6 +1214,10 @@ export interface CreateHostingMemberDietaryInputDto extends AdditionalDataHolder
 }
 export interface CreateHostingOccasionDto extends AdditionalDataHolder, Parsable {
   /**
+   * The displaced property
+   */
+  displaced?: MoveHostingDisplacedDto | null;
+  /**
    * The excludedFamilyMemberIds property
    */
   excludedFamilyMemberIds?: Guid[] | null;
@@ -3419,6 +3423,11 @@ export function deserializeIntoCreateHostingOccasionDto(
   createHostingOccasionDto: Partial<CreateHostingOccasionDto> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    displaced: (n) => {
+      createHostingOccasionDto.displaced = n.getObjectValue<MoveHostingDisplacedDto>(
+        createMoveHostingDisplacedDtoFromDiscriminatorValue
+      );
+    },
     excludedFamilyMemberIds: (n) => {
       createHostingOccasionDto.excludedFamilyMemberIds =
         n.getCollectionOfPrimitiveValues<Guid>('string');
@@ -11981,6 +11990,11 @@ export function serializeCreateHostingOccasionDto(
   if (!createHostingOccasionDto || isSerializingDerivedType) {
     return;
   }
+  writer.writeObjectValue<MoveHostingDisplacedDto>(
+    'displaced',
+    createHostingOccasionDto.displaced,
+    serializeMoveHostingDisplacedDto
+  );
   writer.writeCollectionOfPrimitiveValues<Guid>(
     'excludedFamilyMemberIds',
     createHostingOccasionDto.excludedFamilyMemberIds

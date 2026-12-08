@@ -344,19 +344,23 @@ Every existing positive saved usual count SHALL be preserved as explicit. Missin
 - **WHEN** today's supper is Cooked without a preparation receipt and the household default or member count changes
 - **THEN** its saved portion snapshot remains unchanged unless a person deliberately saves a dated correction
 
-### Requirement: Recover Settings portions saves explicitly
+### Requirement: Auto-save Settings usual portions in a compact row
 
-Settings SHALL expose `Usual portions` as a compact single row without a `Save` button or routine saved banner: checked `Use family size` (right) shows `<count> portions` (left) and auto-saves immediately; unchecked renders a `72 × 48 CSS px` whole-number input plus `portions` unit label (left) and auto-saves valid integers silently on change/blur. On conflict or uncertain acknowledgement, Settings SHALL auto-read current saved portions, keep any draft, and recover without a manual Review gate.
+Settings SHALL expose `Usual portions` as a compact single row without a `Save` button or routine saved banner: checked `Use family size` (right) shows `<count> portions` (left) and auto-saves immediately; unchecked renders a `72 × 48 CSS px` whole-number input plus `portions` unit label (left) and auto-saves valid integers silently on change/blur.
 
 #### Scenario: Save explicit five then reopen
 
 - **WHEN** a person unchecks `Use family size`, enters five in the left-side numeric box, and receives confirmed silent persistence (with no `Save` button or routine `"Saved"` notice)
 - **THEN** Settings and inherited editable Planner dates use five, a fresh read agrees, and member changes do not alter it
 
+### Requirement: Recover Settings portions saves explicitly
+
+On conflict or unconfirmed acknowledgement, Settings SHALL auto-read current saved portions, keep any draft, and recover without a manual Review gate using two honest states: if the server version changed (`changed`), surface the current saved baseline; if the server version is unchanged (`save-failed`), show honest save-failure feedback without claiming another member updated portions and offer an inline `Retry` button to re-submit the draft.
+
 #### Scenario: Save fails or competes with another update
 
 - **WHEN** usual validation fails, another member changes the baseline, or persistence cannot be confirmed
-- **THEN** invalid input stays local with an inline `role="alert"` message without sending a PUT, while a conflict or persistence failure automatically reads current saved portions (offering a single Era 3 `Retry portions` `<Button>` only if that read fails) and recovers inline without a manual `Review current portions` gate
+- **THEN** invalid input stays local with an inline `role="alert"` message without sending a PUT, while a conflict or persistence failure automatically reads current saved portions and recovers inline without a manual `Review current portions` gate: an unchanged server version shows save-failure feedback with an inline `Retry` `<Button>`, a changed server version surfaces the current saved baseline, and a failed read offers a single Era 3 `Retry portions` `<Button>`
 
 ### Requirement: Correct portions of the current cooked supper explicitly
 

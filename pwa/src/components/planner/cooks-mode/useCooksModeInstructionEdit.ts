@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { getIngredientProjection, getRecipe, updateRecipe } from '@/lib/api/recipes';
 import type { IngredientContext, Recipe } from '@/lib/api/recipes';
@@ -64,6 +64,30 @@ export function useCooksModeInstructionEdit({
   const [editError, setEditError] = useState(false);
   const [editAnnouncement, setEditAnnouncement] = useState('');
 
+  const [prevRecipeId, setPrevRecipeId] = useState(recipeId);
+  if (recipeId !== prevRecipeId) {
+    setPrevRecipeId(recipeId);
+    setEditingStepIndex(null);
+    setEditSnapshot(null);
+    setEditError(false);
+    setEditPending(false);
+  }
+
+  const activeRef = useRef(true);
+  const recipeIdRef = useRef(recipeId);
+  const saveGenRef = useRef(0);
+
+  useEffect(() => {
+    activeRef.current = true;
+    recipeIdRef.current = recipeId;
+    uncertainInstructionSave.current = false;
+    const saveGen = saveGenRef;
+    return () => {
+      activeRef.current = false;
+      saveGen.current++;
+    };
+  }, [recipeId]);
+
   const editingStep = editingStepIndex === null ? null : editSnapshot?.step;
 
   const startEdit = (index: number) => {
@@ -82,11 +106,22 @@ export function useCooksModeInstructionEdit({
     const snapshot = editSnapshot;
     const details = snapshot?.details;
     const capturedProjection = snapshot?.projection;
-    if (!details || !editingStep || editingValue === editingStep.editableInstruction) {
+    if (
+      !details ||
+      !editingStep ||
+      editingValue === (editingStep.editableInstruction ?? editingStep.instruction)
+    ) {
       setIsEditing(false);
       setEditingStepIndex(null);
       return;
     }
+
+    const targetRecipeId = recipeId;
+    const saveGen = ++saveGenRef.current;
+    const isStale = () =>
+      !activeRef.current ||
+      recipeIdRef.current !== targetRecipeId ||
+      saveGen !== saveGenRef.current;
 
     setEditPending(true);
     setEditError(false);
@@ -120,7 +155,8 @@ export function useCooksModeInstructionEdit({
         const generation = generationControls.nextGeneration();
         let saved: Recipe | void = undefined;
         if (uncertainInstructionSave.current) {
-          const current = await getRecipe(recipeId);
+          const current = await getRecipe(targetRecipeId);
+          if (isStale()) return;
           if (
             generation !== generationControls.currentGeneration() ||
             editingValue !== activeInstructionDraft.current
@@ -144,16 +180,18 @@ export function useCooksModeInstructionEdit({
         }
         if (!saved) {
           uncertainInstructionSave.current = true;
-          saved = await updateRecipe(recipeId, {
+          saved = await updateRecipe(targetRecipeId, {
             expectedContentRevision: revision,
             instructionSections,
           });
+          if (isStale()) return;
         }
         if (!saved) throw new Error('Missing authoritative recipe after instruction save');
         // A failed post-save read is also uncertain from the editor's perspective:
         // recovery reads current detail instead of resubmitting the instruction.
         if (ingredientContext && contextKey) {
-          const current = await getIngredientProjection(recipeId, ingredientContext);
+          const current = await getIngredientProjection(targetRecipeId, ingredientContext);
+          if (isStale()) return;
           if (
             generation !== generationControls.currentGeneration() ||
             editingValue !== activeInstructionDraft.current
@@ -194,9 +232,10 @@ export function useCooksModeInstructionEdit({
         return updateInstructionValue(entry, editingValue);
       });
 
-      await updateRecipe(recipeId, {
+      await updateRecipe(targetRecipeId, {
         recipeInstructions: updatedInstructions,
       });
+      if (isStale()) return;
 
       const updatedDetails = {
         ...details,
@@ -211,10 +250,13 @@ export function useCooksModeInstructionEdit({
       setEditingStepIndex(null);
       setEditAnnouncement('Step saved');
     } catch (error) {
+      if (isStale()) return;
       console.error('[CooksMode] Failed to save instruction edit:', error);
       setEditError(true);
     } finally {
-      setEditPending(false);
+      if (!isStale()) {
+        setEditPending(false);
+      }
     }
   };
 

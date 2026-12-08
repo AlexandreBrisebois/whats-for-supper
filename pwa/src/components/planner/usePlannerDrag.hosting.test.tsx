@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   reorderLocally: vi.fn(),
   releaseDeferredSnapshotIfSettled: vi.fn(),
   setIsDragActive: vi.fn(),
-  requestHostingFindDate: vi.fn(),
+  onOpenHostingFindDate: vi.fn(),
   schedule: [] as any[],
 }));
 
@@ -33,14 +33,6 @@ vi.mock('@/store/plannerStore', () => ({
     }),
   },
 }));
-
-vi.mock('@/lib/planner/plannerOverlay', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/planner/plannerOverlay')>();
-  return {
-    ...actual,
-    requestHostingFindDate: mocks.requestHostingFindDate,
-  };
-});
 
 import { usePlannerDrag } from './usePlannerDrag';
 
@@ -125,7 +117,7 @@ describe('usePlannerDrag hosting rules', () => {
   });
 
   it('refuses hosting days as drop targets when dragging an ordinary meal', () => {
-    const { result } = renderHook(() => usePlannerDrag(0, 'planner'));
+    const { result } = renderHook(() => usePlannerDrag(0, 'planner', mocks.onOpenHostingFindDate));
 
     act(() => {
       result.current.start(
@@ -151,7 +143,7 @@ describe('usePlannerDrag hosting rules', () => {
   });
 
   it('dragging an Open or Chosen hosting day onto an empty/meal date opens Find a new date targeting that date', () => {
-    const { result } = renderHook(() => usePlannerDrag(0, 'planner'));
+    const { result } = renderHook(() => usePlannerDrag(0, 'planner', mocks.onOpenHostingFindDate));
 
     // Drag Open hosting day (index 5) onto empty Thursday (index 3, 2026-12-17)
     act(() => {
@@ -173,14 +165,14 @@ describe('usePlannerDrag hosting rules', () => {
       );
     });
     expect(mocks.commitMove).not.toHaveBeenCalled();
-    expect(mocks.requestHostingFindDate).toHaveBeenCalledWith({
+    expect(mocks.onOpenHostingFindDate).toHaveBeenCalledWith({
       occasionId: 'occ-1',
       occasionTitle: "Grandma's Birthday",
       currentDate: '2026-12-19',
       targetDate: '2026-12-17',
     });
 
-    mocks.requestHostingFindDate.mockClear();
+    mocks.onOpenHostingFindDate.mockClear();
 
     // Drag Chosen hosting day (index 6) onto meal Wednesday (index 2, 2026-12-16)
     act(() => {
@@ -199,7 +191,7 @@ describe('usePlannerDrag hosting rules', () => {
         new PointerEvent('pointerup', { pointerId: 2, clientX: 50, clientY: 250 })
       );
     });
-    expect(mocks.requestHostingFindDate).toHaveBeenCalledWith({
+    expect(mocks.onOpenHostingFindDate).toHaveBeenCalledWith({
       occasionId: 'occ-3',
       occasionTitle: 'Sunday Feast',
       currentDate: '2026-12-20',
@@ -208,7 +200,7 @@ describe('usePlannerDrag hosting rules', () => {
   });
 
   it('refuses another occasion date as drop target when dragging a hosting day', () => {
-    const { result } = renderHook(() => usePlannerDrag(0, 'planner'));
+    const { result } = renderHook(() => usePlannerDrag(0, 'planner', mocks.onOpenHostingFindDate));
 
     act(() => {
       result.current.start(
@@ -228,6 +220,6 @@ describe('usePlannerDrag hosting rules', () => {
         new PointerEvent('pointerup', { pointerId: 1, clientX: 50, clientY: 450 })
       );
     });
-    expect(mocks.requestHostingFindDate).not.toHaveBeenCalled();
+    expect(mocks.onOpenHostingFindDate).not.toHaveBeenCalled();
   });
 });

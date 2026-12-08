@@ -106,25 +106,25 @@ export function parseDisplacedInput(
 
 export function planDisplacedSupperMove(
   ctx: MockCommonContext,
-  oldDate: string,
+  oldDate: string | null,
   newDate: string,
   targetOccupied: boolean,
   targetEntry: MockScheduleEntry | undefined,
   displacedInput: MoveHostingDisplacedDto | null
 ): { ok: true; plan: DisplacedPlanResult } | { ok: false; error: MoveDateValidationError } {
   const isAnchoredForDisplaced = (d: string): boolean => {
-    if (d === oldDate) return false;
+    if (oldDate !== null && d === oldDate) return false;
     if (d === newDate) return true;
     return ctx.isAnchoredScheduleDate(d);
   };
   const isOccupiedForDisplaced = (d: string): boolean => {
-    if (d === oldDate) return false;
+    if (oldDate !== null && d === oldDate) return false;
     if (d === newDate) return true;
     return ctx.scheduleEntries.has(d) || ctx.isActiveHostingDate(d);
   };
 
   let displacedDestinationDate: string | null = null;
-  const changedDates = new Set<string>([oldDate, newDate]);
+  const changedDates = new Set<string>(oldDate !== null ? [oldDate, newDate] : [newDate]);
   let pendingTomorrow: PendingTomorrowMove | null = null;
   let pendingNextWeek: PendingNextWeekMove | null = null;
 
@@ -142,7 +142,7 @@ export function planDisplacedSupperMove(
       }> = [];
       let scan = landingDate;
       while (
-        scan !== oldDate &&
+        (oldDate === null || scan !== oldDate) &&
         ctx.scheduleEntries.has(scan) &&
         ctx.scheduleEntries.get(scan)?.plan?.kind !== 'empty' &&
         !isAnchoredForDisplaced(scan)

@@ -33,7 +33,7 @@ describe('QuickVotesSettingsSection', () => {
     vi.useRealTimers();
   });
 
-  it('defaults switch to OFF and keeps How it works collapsed', async () => {
+  it('defaults switch to OFF and shows family scope inline without an accordion', async () => {
     render(<QuickVotesSettingsSection />);
 
     const toggle = await screen.findByTestId('quick-votes-switch');
@@ -41,9 +41,9 @@ describe('QuickVotesSettingsSection', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByTestId('quick-votes-target-input')).not.toBeInTheDocument();
 
-    const disclosure = screen.getByTestId('quick-votes-how-it-works-toggle');
-    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('quick-votes-how-it-works-toggle')).not.toBeInTheDocument();
     expect(screen.queryByTestId('quick-votes-how-it-works-body')).not.toBeInTheDocument();
+    expect(screen.getByText(/Applies to everyone in the family\./i)).toBeVisible();
   });
 
   it('toggles ON, reveals numeric target (default 16) + min-h-12 steppers, and saves immediately', async () => {
@@ -132,23 +132,6 @@ describe('QuickVotesSettingsSection', () => {
     expect(mocks.saveQuickVotesSettings).not.toHaveBeenCalled();
   });
 
-  it('expands How it works with family-wide scope note and non-blocking guidance', async () => {
-    render(<QuickVotesSettingsSection />);
-
-    const disclosure = await screen.findByTestId('quick-votes-how-it-works-toggle');
-    fireEvent.click(disclosure);
-
-    expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-    const body = screen.getByTestId('quick-votes-how-it-works-body');
-    expect(body).toHaveTextContent(/Applies to everyone in the family\./i);
-    expect(body).toHaveTextContent(/never blocks voting/i);
-    expect(disclosure).toHaveAttribute('aria-controls', body.id);
-
-    fireEvent.click(disclosure);
-    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByTestId('quick-votes-how-it-works-body')).not.toBeInTheDocument();
-  });
-
   it('shows inline Hearth recovery with Retry when loading fails', async () => {
     mocks.readQuickVotesSettings
       .mockRejectedValueOnce(new Error('Network down'))
@@ -227,6 +210,92 @@ describe('QuickVotesSettingsSection', () => {
       expect(mocks.saveQuickVotesSettings).toHaveBeenLastCalledWith({
         enabled: true,
         targetLikes: 24,
+      });
+    });
+  });
+
+  it('does not skip reverting targetLikes back to saved value while a different save is in-flight', async () => {
+    mocks.readQuickVotesSettings.mockResolvedValue({ enabled: true, targetLikes: 16 });
+    let resolveFirst!: (val: { enabled: boolean; targetLikes: number }) => void;
+    let resolveSecond!: (val: { enabled: boolean; targetLikes: number }) => void;
+    mocks.saveQuickVotesSettings
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirst = resolve;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSecond = resolve;
+          })
+      );
+
+    render(<QuickVotesSettingsSection />);
+    const input = await screen.findByTestId('quick-votes-target-input');
+
+    fireEvent.change(input, { target: { value: '24' } });
+    fireEvent.blur(input);
+    await waitFor(() => {
+      expect(mocks.saveQuickVotesSettings).toHaveBeenCalledWith({
+        enabled: true,
+        targetLikes: 24,
+      });
+    });
+
+    // Revert back to 16 while 24 is still in-flight
+    fireEvent.change(input, { target: { value: '16' } });
+    fireEvent.blur(input);
+    await waitFor(() => {
+      expect(mocks.saveQuickVotesSettings).toHaveBeenCalledTimes(2);
+      expect(mocks.saveQuickVotesSettings).toHaveBeenLastCalledWith({
+        enabled: true,
+        targetLikes: 16,
+      });
+    });
+
+    // Stale first response resolves before second; last-write-wins keeps 16
+    await act(async () => {
+      resolveFirst({ enabled: true, targetLikes: 24 });
+    });
+    expect(input).toHaveValue(16);
+
+    await act(async () => {
+      resolveSecond({ enabled: true, targetLikes: 16 });
+    });
+    expect(input).toHaveValue(16);
+  });
+
+  it('does not let input blur block stepper or switch clicks', async () => {
+    mocks.readQuickVotesSettings.mockResolvedValue({ enabled: true, targetLikes: 16 });
+    render(<QuickVotesSettingsSection />);
+
+    const input = await screen.findByTestId('quick-votes-target-input');
+    const increase = screen.getByTestId('quick-votes-increase');
+    const toggle = screen.getByTestId('quick-votes-switch');
+
+    fireEvent.change(input, { target: { value: '20' } });
+    fireEvent.blur(input, { relatedTarget: increase });
+    fireEvent.click(increase);
+
+    await waitFor(() => {
+      expect(mocks.saveQuickVotesSettings).toHaveBeenCalledTimes(1);
+      expect(mocks.saveQuickVotesSettings).toHaveBeenCalledWith({
+        enabled: true,
+        targetLikes: 21,
+      });
+    });
+
+    fireEvent.change(input, { target: { value: '22' } });
+    fireEvent.blur(input, { relatedTarget: toggle });
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      expect(mocks.saveQuickVotesSettings).toHaveBeenCalledTimes(2);
+      expect(mocks.saveQuickVotesSettings).toHaveBeenLastCalledWith({
+        enabled: false,
+        targetLikes: 22,
       });
     });
   });

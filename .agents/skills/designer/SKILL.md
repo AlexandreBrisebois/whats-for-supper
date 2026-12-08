@@ -48,8 +48,8 @@ semantic tokens) without claiming blanket compliance from partial checks.
 - **Layout & role invariants:** Keep interactive targets `min-h-12 min-w-12` (`>= 48×48px`, never `min-h-11`), add `min-w-0` on flex text triggers for `320px`/`200%` EN+FR reflow, reserve `garden-*` green for status (never non-mutating buttons), and use top-right `X` (no competing `Back`) on full-viewport overlays.
 - **Perceived speed & motion:** Keep page/sheet entrance transitions `<= 150ms` with `motion-reduce:animate-none` (never `duration-1000`) and preserve `<Link>` prefetching on primary navigation.
 
-The [Everyday Household lens](../../prompts/mere-designer.md) is optional when
-explicitly requested. Its legacy invocation remains `mere-designer`; it is not an
+The [Everyday Household lens](../../prompts/busy-review.md) is optional when
+explicitly requested. Its invocation name is `busy-review`; it is not an
 approval gate, required persona or persistent voice. Use shared scope and verification
 owners; this skill adds no second completion workflow.
 

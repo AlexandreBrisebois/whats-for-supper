@@ -3,7 +3,6 @@ import type { GroceryExtraDto } from '@/lib/api/generated/models';
 import {
   createGroceryExtra,
   deleteGroceryExtra,
-  suggestGroceryExtraNames,
   updateGroceryExtra,
 } from '@/lib/api/grocery-extras';
 import { absoluteMonday } from '@/lib/deployment-calendar';
@@ -16,6 +15,7 @@ import {
   type ExtraMutationChange,
   type PreserveCheckFocusFn,
 } from './helpers';
+import { useExtraSuggestions } from './useExtraSuggestions';
 
 interface UseGroceryExtrasOptions {
   weekStartDate: string | null;
@@ -44,20 +44,13 @@ export function useGroceryExtras({
   const addToast = useUiStore((state) => state.addToast);
 
   const [extraName, setExtraName] = useState('');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-  const [composerFocused, setComposerFocused] = useState(false);
-  const [suggestionError, setSuggestionError] = useState(false);
   const [addState, setAddState] = useState<'idle' | 'pending' | 'error'>('idle');
   const [editingExtra, setEditingExtra] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [pendingExtras, setPendingExtras] = useState<Set<string>>(new Set());
   const [extraErrors, setExtraErrors] = useState<Set<string>>(new Set());
-  const [activeSuggestion, setActiveSuggestion] = useState(-1);
 
-  const suggestionGeneration = useRef(0);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const composerRef = useRef<HTMLDivElement | null>(null);
+  const pendingIdsRef = useRef<Set<string>>(new Set());
   const createAttempt = useRef<{ name: string; week: string; clientId: string } | null>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
 
@@ -65,61 +58,40 @@ export function useGroceryExtras({
     absoluteMonday(weekStartDate) !== null &&
     absoluteMonday(weekStartDate) === absoluteMonday(currentWeekStartDate);
 
-  const setComposerContainerNode = useCallback((node: HTMLDivElement | null) => {
-    composerRef.current = node;
-  }, []);
+  const {
+    suggestions,
+    suggestionsOpen,
+    setSuggestionsOpen,
+    setComposerFocused,
+    suggestionError,
+    activeSuggestion,
+    setComposerContainerNode,
+    setComposerInputNode,
+    focusInput,
+    resetSuggestions,
+    handleComposerBlurCapture,
+    handleSelectSuggestion,
+    handleComposerKeyDown,
+  } = useExtraSuggestions({
+    extraName,
+    setExtraName,
+    composerIsEligible,
+  });
 
-  const setComposerInputNode = useCallback((node: HTMLInputElement | null) => {
-    inputRef.current = node;
-  }, []);
+  useEffect(() => {
+    // Reset error/pending add state when the draft name or active week changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAddState('idle');
+  }, [extraName, weekStartDate]);
 
   const registerEditButton = useCallback((id: string, node: HTMLButtonElement | null) => {
     if (node) editButtons.current.set(id, node);
     else editButtons.current.delete(id);
   }, []);
 
-  useEffect(() => {
-    const dismiss = (event: PointerEvent) => {
-      if (!composerRef.current?.contains(event.target as Node)) {
-        setSuggestionsOpen(false);
-        setActiveSuggestion(-1);
-      }
-    };
-    document.addEventListener('pointerdown', dismiss);
-    return () => document.removeEventListener('pointerdown', dismiss);
-  }, []);
-
-  useEffect(() => {
-    const query = extraName.trim();
-    const generation = ++suggestionGeneration.current;
-    if (!composerIsEligible || !composerFocused || query.length < 2) {
-      // Reset transient lookup state when the field no longer qualifies.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSuggestions([]);
-      setSuggestionsOpen(false);
-      setSuggestionError(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void suggestGroceryExtraNames(query)
-        .then((names) => {
-          if (generation !== suggestionGeneration.current) return;
-          setSuggestions(names.slice(0, 3));
-          setSuggestionsOpen(names.length > 0);
-          setActiveSuggestion(-1);
-          setSuggestionError(false);
-        })
-        .catch(() => {
-          if (generation !== suggestionGeneration.current) return;
-          setSuggestions([]);
-          setSuggestionsOpen(false);
-          setSuggestionError(true);
-        });
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [composerFocused, composerIsEligible, extraName]);
-
   const markExtraPending = (id: string, pending: boolean) => {
+    if (pending) pendingIdsRef.current.add(id);
+    else pendingIdsRef.current.delete(id);
     setGroceryExtraPending(id, pending);
     setPendingExtras((current) => {
       const next = new Set(current);
@@ -137,7 +109,7 @@ export function useGroceryExtras({
     checkControl?: CheckControlInfo
   ) => {
     const id = extra.id;
-    if (!id || pendingExtras.has(id)) return;
+    if (!id || pendingIdsRef.current.has(id)) return;
     dismissPortionsSummary();
     const selectedWeekAtStart = useWeekStore.getState().weekStartDate;
     markExtraPending(id, true);
@@ -151,26 +123,26 @@ export function useGroceryExtras({
       absoluteMonday(String(extra.occurrenceWeekStartDate ?? ''));
     if ('checked' in change && change.checked && isProjectedAtStart) removeExtra(id);
     else if ('checked' in change) upsertExtra({ ...extra, ...change } as GroceryExtraDto);
+    let needsSync = false;
     try {
       const authoritative = await updateGroceryExtra(extra, change);
       if (checkControl) preserveCheckFocus(checkControl.element, checkControl.keyboard);
       if (!matchesOccurrenceIdentity(authoritative, extra)) {
         markExtraError(id);
-        markExtraPending(id, false);
-        await useWeekStore.getState().sync();
-        return;
+        needsSync = true;
+      } else {
+        const selectedWeek = useWeekStore.getState().weekStartDate;
+        const isProjected =
+          absoluteMonday(selectedWeek) !==
+          absoluteMonday(String(authoritative.occurrenceWeekStartDate ?? ''));
+        if (isProjected && authoritative.checked) removeExtra(id);
+        else upsertExtra(authoritative);
+        if ('name' in change) {
+          setEditingExtra((curr) => (curr === id ? null : curr));
+          requestAnimationFrame(() => editButtons.current.get(id)?.focus({ preventScroll: true }));
+        }
+        if ('grocerySection' in change) setReclassifyOpen(null);
       }
-      const selectedWeek = useWeekStore.getState().weekStartDate;
-      const isProjected =
-        absoluteMonday(selectedWeek) !==
-        absoluteMonday(String(authoritative.occurrenceWeekStartDate ?? ''));
-      if (isProjected && authoritative.checked) removeExtra(id);
-      else upsertExtra(authoritative);
-      if ('name' in change) {
-        setEditingExtra(null);
-        requestAnimationFrame(() => editButtons.current.get(id)?.focus({ preventScroll: true }));
-      }
-      if ('grocerySection' in change) setReclassifyOpen(null);
     } catch (error) {
       if (checkControl) preserveCheckFocus(checkControl.element, checkControl.keyboard);
       const conflict = error as ExtraConflictError;
@@ -179,33 +151,34 @@ export function useGroceryExtras({
       else if (conflict.absent) removeExtra(id);
       else upsertExtra(extra);
       markExtraError(id);
-      markExtraPending(id, false);
-      await useWeekStore.getState().sync();
+      needsSync = true;
     } finally {
       markExtraPending(id, false);
     }
+    if (needsSync) await useWeekStore.getState().sync();
   };
 
   const handleDeleteExtra = async (extra: GroceryExtraDto) => {
     dismissPortionsSummary();
-    if (!extra.id || pendingExtras.has(extra.id)) return;
+    if (!extra.id || pendingIdsRef.current.has(extra.id)) return;
     const id = extra.id;
     removeExtra(id);
     markExtraPending(id, true);
+    let needsSync = false;
     try {
       await deleteGroceryExtra(extra);
-      setEditingExtra(null);
+      setEditingExtra((curr) => (curr === id ? null : curr));
     } catch (error) {
       const conflict = error as ExtraConflictError;
       if (conflict.current && matchesOccurrenceIdentity(conflict.current, extra))
         upsertExtra(conflict.current);
       else if (!conflict.absent) upsertExtra(extra);
       markExtraError(id);
-      markExtraPending(id, false);
-      await useWeekStore.getState().sync();
+      needsSync = true;
     } finally {
       markExtraPending(id, false);
     }
+    if (needsSync) await useWeekStore.getState().sync();
   };
 
   const handleAddExtra = async () => {
@@ -227,7 +200,7 @@ export function useGroceryExtras({
       ) {
         await useWeekStore.getState().sync();
         setAddState('error');
-        inputRef.current?.focus();
+        focusInput();
         return;
       }
       upsertExtra(extra);
@@ -240,51 +213,14 @@ export function useGroceryExtras({
       });
       createAttempt.current = null;
       setExtraName('');
-      setSuggestions([]);
+      resetSuggestions();
       setAddState('idle');
-      inputRef.current?.focus();
+      focusInput();
     } catch (error) {
       await useWeekStore.getState().sync();
       if ((error as ExtraConflictError).absent) createAttempt.current = null;
       setAddState('error');
-      inputRef.current?.focus();
-    }
-  };
-
-  const handleComposerBlurCapture = (event: React.FocusEvent<HTMLDivElement>) => {
-    if (composerRef.current?.contains(event.relatedTarget as Node | null)) return;
-    suggestionGeneration.current++;
-    setComposerFocused(false);
-    setSuggestionsOpen(false);
-    setActiveSuggestion(-1);
-  };
-
-  const handleSelectSuggestion = (suggestion: string) => {
-    setExtraName(suggestion);
-    setSuggestionsOpen(false);
-    setActiveSuggestion(-1);
-    inputRef.current?.focus();
-  };
-
-  const handleComposerKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      setSuggestionsOpen(false);
-      setActiveSuggestion(-1);
-    } else if (suggestions.length > 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-      event.preventDefault();
-      setSuggestionsOpen(true);
-      setActiveSuggestion((current) => {
-        if (event.key === 'ArrowDown') return (current + 1) % suggestions.length;
-        return current <= 0 ? suggestions.length - 1 : current - 1;
-      });
-    } else if (event.key === 'Enter' && suggestionsOpen && activeSuggestion >= 0) {
-      event.preventDefault();
-      const selected = suggestions[activeSuggestion];
-      if (selected !== undefined) {
-        setExtraName(selected);
-      }
-      setSuggestionsOpen(false);
-      setActiveSuggestion(-1);
+      focusInput();
     }
   };
 

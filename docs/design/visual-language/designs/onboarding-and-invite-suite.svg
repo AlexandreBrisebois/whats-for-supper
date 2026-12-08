@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1480" viewBox="0 0 920 1480" role="img" aria-labelledby="title desc">
+<title id="title">Onboarding and Invite Design Suite (Era 3)</title><desc id="desc">Shipped /welcome passphrase gate, /onboarding family member picker, and /invite automatic link resolver states.</desc>
+<defs>
+  <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="124%">
+    <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#28231F" flood-opacity="0.10"/>
+  </filter>
+</defs>
+<style>text { font-family: Inter, "DejaVu Sans", sans-serif; } .heading { font-family: Outfit, Inter, "DejaVu Sans", sans-serif; }</style>
+<rect x="0" y="0" width="920" height="1480" fill="#FDFCF0"/>
+<rect x="0" y="0" width="920" height="136" fill="#FDFCF0"/>
+<text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Onboarding &amp; Access (Shipped Baseline)</text>
+<rect x="650" y="26" width="238" height="24" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="769" y="42.2" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Standard AA · High Contrast AAA</text>
+<text x="32" y="82" font-size="30" fill="#28231F" font-weight="700" class="heading">Welcome, Onboarding &amp; Invite Links</text>
+<text x="32" y="110" font-size="15" fill="#6E645B" font-weight="400">Cold-start household entry across /welcome passphrase gate, /onboarding member picker, and /invite resolver.</text>
+<line x1="32" y1="128" x2="888" y2="128" stroke="#E5DFD7" stroke-width="1"/>
+
+<!-- Panel 1: /welcome Passphrase Gate -->
+<text x="32" y="162" font-size="18" fill="#28231F" font-weight="700" class="heading">1 · /welcome Passphrase Gate</text>
+<rect x="32" y="178" width="416" height="454" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<!-- Optional Demo/Beta top band -->
+<rect x="33" y="179" width="414" height="36" rx="12" fill="#E3E7D7"/>
+<text x="240" y="201" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">Demo · What to know (opens DemoDialog)</text>
+
+<text x="240" y="268" font-size="28" fill="#28231F" font-weight="700" class="heading" text-anchor="middle">What’s for Supper?</text>
+<text x="240" y="294" font-size="13" fill="#6E645B" font-weight="500" text-anchor="middle">Enter your family’s passphrase to continue</text>
+
+<!-- Input -->
+<rect x="64" y="318" width="352" height="48" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="80" y="347" font-size="14" fill="#6E645B" font-weight="400">Family passphrase (Demo: Swipe-Match-Cook)</text>
+
+<!-- Error alert -->
+<rect x="64" y="378" width="352" height="52" rx="16" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="240" y="401" font-size="12.5" fill="#A44A37" font-weight="600" text-anchor="middle">Incorrect passphrase. Ask a family member</text>
+<text x="240" y="419" font-size="12.5" fill="#A44A37" font-weight="600" text-anchor="middle">for the right one.</text>
+
+<!-- Enter CTA -->
+<rect x="64" y="444" width="352" height="56" rx="16" fill="#B85542"/>
+<text x="240" y="478" font-size="16" fill="#FDFCF0" font-weight="700" text-anchor="middle">Enter (Checking...)</text>
+
+<!-- DemoDialog note -->
+<rect x="64" y="516" width="352" height="96" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="80" y="540" font-size="12.5" fill="#28231F" font-weight="700">DemoDialog (native &lt;dialog&gt; on band tap):</text>
+<text x="80" y="560" font-size="12" fill="#6E645B" font-weight="400">• Link: Set up your own household / GitHub feedback</text>
+<text x="80" y="580" font-size="12" fill="#4E6E52" font-weight="600">• Garden CTA: Start exploring (min-h-11)</text>
+<text x="80" y="600" font-size="12" fill="#6E645B" font-weight="400">• Success sets hearth cookie → /onboarding</text>
+
+<!-- Panel 2: /onboarding Family Member Picker -->
+<text x="472" y="162" font-size="18" fill="#28231F" font-weight="700" class="heading">2 · /onboarding Family Member Picker</text>
+<rect x="472" y="178" width="416" height="454" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<text x="680" y="220" font-size="28" fill="#28231F" font-weight="700" class="heading" text-anchor="middle">Who are you?</text>
+<text x="680" y="244" font-size="13" fill="#6E645B" font-weight="500" text-anchor="middle">Select your profile to start planning (or Switch Member)</text>
+
+<!-- Unselected member row -->
+<rect x="504" y="264" width="352" height="58" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="524" y="298" font-size="15" fill="#28231F" font-weight="600">Alex</text>
+<text x="822" y="298" font-size="12" fill="#A44A37" font-weight="600" text-anchor="middle">Edit</text>
+
+<!-- Selected member row -->
+<rect x="504" y="332" width="352" height="58" rx="16" fill="#B85542"/>
+<text x="524" y="366" font-size="15" fill="#FFFFFF" font-weight="700">Mia</text>
+<text x="772" y="366" font-size="12" fill="#FDFCF0" font-weight="600">you</text>
+<text x="822" y="366" font-size="12" fill="#FFFFFF" font-weight="600" text-anchor="middle">Edit</text>
+
+<!-- Add member trigger -->
+<rect x="504" y="402" width="352" height="48" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="680" y="431" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle">Don’t see your name? Add it</text>
+
+<!-- Expanded Add member form -->
+<rect x="504" y="462" width="352" height="150" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="522" y="486" font-size="13" fill="#28231F" font-weight="700">Add a family member</text>
+<text x="802" y="486" font-size="12" fill="#6E645B" font-weight="500">Cancel</text>
+<rect x="522" y="498" width="316" height="44" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="536" y="525" font-size="13" fill="#6E645B" font-weight="400">Name · e.g. Alex (Error: Please enter a name.)</text>
+<rect x="522" y="552" width="316" height="48" rx="14" fill="#B85542"/>
+<text x="680" y="581" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle">Add Member</text>
+
+<!-- Panel 3: /invite Automatic Link Resolver -->
+<text x="32" y="672" font-size="18" fill="#28231F" font-weight="700" class="heading">3 · /invite Automatic Link Resolver (?secret=...&amp;memberId=...)</text>
+<rect x="32" y="688" width="416" height="246" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="52" y="720" font-size="15" fill="#28231F" font-weight="700">State A · Validating &amp; Joining</text>
+<rect x="52" y="736" width="376" height="72" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="240" y="777" font-size="14" fill="#6E645B" font-weight="500" text-anchor="middle">Joining your family...</text>
+<text x="52" y="838" font-size="12.5" fill="#6E645B" font-weight="400">• Validates secret automatically on mount (no manual input).</text>
+<text x="52" y="860" font-size="12.5" fill="#6E645B" font-weight="400">• Sets hearth cookie + optional memberId cookie.</text>
+<text x="52" y="882" font-size="12.5" fill="#4E6E52" font-weight="600">• Redirects to /home (or /onboarding if memberId omitted).</text>
+
+<rect x="472" y="688" width="416" height="246" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="492" y="720" font-size="15" fill="#A44A37" font-weight="700">State B · Invalid / Expired Link Recovery</text>
+<rect x="492" y="736" width="376" height="178" rx="16" fill="#FDFCF0" stroke="#E6B3A9" stroke-width="1"/>
+<text x="680" y="782" font-size="22" fill="#28231F" font-weight="700" class="heading" text-anchor="middle">Invalid invite link</text>
+<text x="680" y="808" font-size="13" fill="#6E645B" font-weight="400" text-anchor="middle">This link may have expired or been tampered with.</text>
+<rect x="580" y="834" width="200" height="48" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="680" y="863" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle" text-decoration="underline">Go to welcome</text>
+
+<!-- Panel 4: High Contrast & 320px FR Reflow -->
+<text x="32" y="976" font-size="18" fill="#28231F" font-weight="700" class="heading">4 · High Contrast AAA &amp; 320px FR Reflow Invariants</text>
+<rect x="32" y="992" width="856" height="156" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="52" y="1024" font-size="13" fill="#28231F" font-weight="700">Cold-Start Accessibility &amp; Trust</text>
+<text x="52" y="1050" font-size="12.5" fill="#6E645B" font-weight="400">• Single-column max-w-sm form/list stacks naturally at 320px and 200% text scaling in EN and FR.</text>
+<text x="52" y="1074" font-size="12.5" fill="#6E645B" font-weight="400">• Every input, member row (min-h-16), inline Edit button (48×48), and CTA keeps &gt;= 48px touch targets.</text>
+<text x="52" y="1098" font-size="12.5" fill="#6E645B" font-weight="400">• High Contrast mode deepens Hearth (#7B3829), ink (#191512), and chrome borders (#6E645B) via CSS tokens.</text>
+<text x="52" y="1122" font-size="12.5" fill="#6E645B" font-weight="400">• Inline rename on /onboarding keeps Check/X recovery; no Invite pill is shown until Profile/Settings.</text>
+
+<text x="32" y="1192" font-size="13" fill="#6E645B" font-weight="400">Companion journey board: onboarding-and-invite-journeys.svg · Owners: pwa/src/app/(auth)/{welcome,onboarding,invite}/page.tsx</text>
+</svg>

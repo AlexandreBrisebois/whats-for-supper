@@ -1,8 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using RecipeApi.Services;
-using Microsoft.EntityFrameworkCore;
-using RecipeApi.Data;
+using RecipeApi.Services.Management;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 
@@ -14,7 +13,7 @@ namespace RecipeApi.Controllers;
 public class ManagementController(
     IClock clock,
     IWorkflowOrchestrator orchestrator,
-    RecipeDbContext db,
+    ManagementQueryService queries,
     DemoModeOptions demoModeOptions,
     RecoverySnapshotService recovery,
     CronScheduleCalculator scheduleCalculator) : ControllerBase
@@ -165,30 +164,14 @@ public class ManagementController(
     [HttpGet("search-status")]
     public async Task<IActionResult> GetSearchStatus(CancellationToken ct)
     {
-        var readyRecipes = db.Recipes
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(r => r.IsReady && r.DeletedAt == null);
-
-        var totalReadyRecipes = await readyRecipes.CountAsync(ct);
-
-        var sidecars =
-            from recipe in readyRecipes
-            join doc in db.RecipeSearchDocuments.AsNoTracking() on recipe.Id equals doc.RecipeId
-            select new { doc.IndexStatus, doc.EmbeddingStatus };
-
-        var searchableRecipes = await sidecars.CountAsync(d => d.IndexStatus == "ready", ct);
-        var enrichedRecipes = await sidecars.CountAsync(d => d.EmbeddingStatus == "ready", ct);
-        var activeIndexingJobs = await db.WorkflowInstances.AsNoTracking()
-            .CountAsync(i => i.WorkflowId == "index-recipe-search"
-                && (i.Status == WorkflowStatus.Pending || i.Status == WorkflowStatus.Processing), ct);
+        var result = await queries.GetSearchStatusAsync(ct);
 
         return Ok(new
         {
-            totalReadyRecipes,
-            searchableRecipes,
-            enrichedRecipes,
-            activeIndexingJobs,
+            totalReadyRecipes = result.TotalReadyRecipes,
+            searchableRecipes = result.SearchableRecipes,
+            enrichedRecipes = result.EnrichedRecipes,
+            activeIndexingJobs = result.ActiveIndexingJobs,
             demoMode = demoModeOptions.Enabled,
         });
     }
@@ -199,18 +182,12 @@ public class ManagementController(
     [HttpGet("discovery-status")]
     public async Task<IActionResult> GetDiscoveryStatus(CancellationToken ct)
     {
-        var readyRecipes = db.Recipes
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(r => r.IsReady && r.DeletedAt == null);
-
-        var inDiscoveryCount = await readyRecipes.CountAsync(r => r.IsDiscoverable, ct);
-        var inCooldownCount = await readyRecipes.CountAsync(r => r.CookedSuppressed, ct);
+        var result = await queries.GetDiscoveryStatusAsync(ct);
 
         return Ok(new
         {
-            inDiscoveryCount,
-            inCooldownCount,
+            inDiscoveryCount = result.InDiscoveryCount,
+            inCooldownCount = result.InCooldownCount,
         });
     }
 
@@ -263,55 +240,36 @@ public class ManagementController(
     [HttpGet("status")]
     public async Task<IActionResult> GetStatus()
     {
-        var managementWorkflows = new[] { "sync-to-disk", "sync-from-disk", "recipes-export", "recipes-import", "demo-capture", "demo-restore" };
-        var lastInstance = await db.WorkflowInstances
-            .Where(i => managementWorkflows.Contains(i.WorkflowId))
-            .Include(i => i.Tasks)
-            .OrderByDescending(i => i.CreatedAt)
-            .FirstOrDefaultAsync();
-
-        if (lastInstance == null)
+        var ct = HttpContext.RequestAborted;
+        var now = clock.UtcNow;
+        var latest = await queries.GetLatestManagementStatusAsync(now, ct);
+        if (latest is null)
         {
             return NotFound(new { message = "No management tasks have been run yet." });
         }
 
-        var lastTaskResult = lastInstance.Tasks
-            .Where(t => t.Status == Models.TaskStatus.Completed && t.Result != null)
-            .OrderByDescending(t => t.UpdatedAt)
-            .Select(t => JsonSerializer.Deserialize<object>(t.Result!, JsonDefaults.CamelCase))
-            .FirstOrDefault();
-        var baseline = await recovery.InspectDemoAsync(HttpContext.RequestAborted);
+        var baseline = await recovery.InspectDemoAsync(ct);
         var cronIsValid = IsCronValid();
-        var now = clock.UtcNow;
-        var nextRestore = await db.WorkflowTasks.AsNoTracking()
-            .Where(t => t.ProcessorName == "RestoreDemoState" && t.Status == Models.TaskStatus.Pending
-                && t.ScheduledAt > now && t.Instance.WorkflowId == "demo-restore"
-                && (t.Instance.Status == WorkflowStatus.Pending || t.Instance.Status == WorkflowStatus.Processing))
-            .OrderBy(t => t.ScheduledAt).Select(t => t.ScheduledAt).FirstOrDefaultAsync();
-        var lastReset = await db.WorkflowTasks.AsNoTracking().Where(t => t.ProcessorName == "RestoreDemoState"
-                && (t.Status == Models.TaskStatus.Completed || t.Status == Models.TaskStatus.Processing
-                    || t.Status == Models.TaskStatus.Failed || t.RetryCount > 0))
-            .OrderByDescending(t => t.UpdatedAt).FirstOrDefaultAsync();
 
         var status = new ManagementStatus
         {
-            WorkflowId = lastInstance.Id,
-            WorkflowType = lastInstance.WorkflowId,
-            Status = lastInstance.Status,
-            CreatedAt = lastInstance.CreatedAt,
-            UpdatedAt = lastInstance.UpdatedAt,
-            Result = lastTaskResult,
+            WorkflowId = latest.WorkflowId,
+            WorkflowType = latest.WorkflowType,
+            Status = latest.Status,
+            CreatedAt = latest.CreatedAt,
+            UpdatedAt = latest.UpdatedAt,
+            Result = latest.Result,
             DemoSnapshotReady = baseline.Ready,
             DemoSnapshotMissing = baseline.Missing.ToList(),
             DemoBaselineId = baseline.BaselineId,
             DemoSnapshotErrorCode = baseline.ErrorCode,
             DemoRecoveryState = baseline.RecoveryState,
             DemoRestoreCronValid = cronIsValid,
-            DemoNextRestoreAt = nextRestore,
-            DemoLastResetTaskId = lastReset?.TaskId,
-            DemoLastResetStatus = lastReset?.Status.ToString(),
-            DemoRestoreSeederHealthy = demoModeOptions.Enabled && cronIsValid && nextRestore.HasValue,
-            DemoRestoreSeederErrorCode = !cronIsValid ? "INVALID_CRON" : !demoModeOptions.Enabled ? "DEMO_DISABLED" : !nextRestore.HasValue ? "NO_CONFIRMED_SUCCESSOR" : null
+            DemoNextRestoreAt = latest.NextRestoreAt,
+            DemoLastResetTaskId = latest.LastResetTaskId,
+            DemoLastResetStatus = latest.LastResetStatus,
+            DemoRestoreSeederHealthy = demoModeOptions.Enabled && cronIsValid && latest.NextRestoreAt.HasValue,
+            DemoRestoreSeederErrorCode = !cronIsValid ? "INVALID_CRON" : !demoModeOptions.Enabled ? "DEMO_DISABLED" : !latest.NextRestoreAt.HasValue ? "NO_CONFIRMED_SUCCESSOR" : null
         };
 
         return Ok(status);

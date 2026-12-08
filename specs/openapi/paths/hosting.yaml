@@ -22,10 +22,15 @@
 
   /api/hosting:
     post:
-      summary: Create a hosting occasion on an unplanned non-past date
+      summary: Create a hosting occasion on a non-past date, optionally resolving a displaced supper atomically
       security: [{ HearthSecret: [] }, { HearthToken: [] }]
       parameters:
         - $ref: '#/components/parameters/DemoGeneration'
+        - name: referenceWeekStartDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Optional yyyy-MM-dd Monday anchoring relative displaced moves (`tomorrow`, `next_week`).
       requestBody:
         required: true
         content:
@@ -42,14 +47,14 @@
                 properties:
                   data: { $ref: '#/components/schemas/HostingOverviewDto' }
         '400':
-          description: Invalid supperDate, title, or guest name.
+          description: Invalid supperDate, title, guest name, referenceWeekStartDate, or displaced payload.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HostingErrorDto' }
         '401':
           description: Household authorization required.
         '409':
-          description: Date already has a recipe, non-cooking plan, or hosting occasion.
+          description: Date already has a hosting occasion, holds an incompatible supper without resolved displaced instruction (`DATE_OCCUPIED`), or displaced resolution failed (`DISPLACED_*`).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HostingErrorDto' }

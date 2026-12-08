@@ -628,9 +628,8 @@ describe('HomeCommandCenter', () => {
     await waitFor(() => {
       expect(mocks.weekInit).toHaveBeenCalledWith(0, '2026-05-04');
       expect(mocks.sync).toHaveBeenCalled();
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/planner?weekOffset=0&referenceWeekStartDate=2026-05-04'
-      );
+      expect(mocks.push).not.toHaveBeenCalled();
+      expect(mocks.addToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
     });
   });
 
@@ -812,7 +811,7 @@ describe('HomeCommandCenter', () => {
     );
   });
 
-  it('navigates to planner after dropping tonight from the plan', async () => {
+  it('stays on home with a confirmation toast after dropping tonight from the plan', async () => {
     const planned = {
       id: 'recipe-1',
       name: 'Pasta',
@@ -835,9 +834,11 @@ describe('HomeCommandCenter', () => {
         replaceRecipe: true,
       });
       expect(mocks.removeDelete).not.toHaveBeenCalled();
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/planner?weekOffset=0&referenceWeekStartDate=2026-05-04'
-      );
+      expect(mocks.push).not.toHaveBeenCalled();
+      expect(mocks.addToast).toHaveBeenCalledWith({
+        type: 'success',
+        message: 'Tonight’s plan is updated.',
+      });
     });
   });
   it('keeps a started Sunday recovery on its source date after Today changes', async () => {

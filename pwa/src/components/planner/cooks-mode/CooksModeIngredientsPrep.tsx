@@ -99,6 +99,7 @@ export function CooksModeIngredientsPrep({
               return (
                 <motion.button
                   key={idx}
+                  role="checkbox"
                   data-testid="ingredient-toggle"
                   aria-checked={isChecked}
                   initial={{ opacity: 0, y: 10 }}

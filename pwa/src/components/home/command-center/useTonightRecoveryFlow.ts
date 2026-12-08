@@ -45,6 +45,8 @@ export function useTonightRecoveryFlow({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [recoveryFlow, setRecoveryFlow] = useState<RecoveryFlowState>({ kind: 'closed' });
   const recoverySubmissionRef = useRef(false);
+  const openingInFlightRef = useRef(false);
+  const openingTokenRef = useRef(0);
   const tomorrowSourceRef = useRef<PlannerSlot | null>(null);
   const [recoveryPending, setRecoveryPending] = useState(false);
 
@@ -70,9 +72,13 @@ export function useTonightRecoveryFlow({
 
   const startAction = useCallback(
     async (kind: 'step1' | 'quick_find') => {
+      if (openingInFlightRef.current) return;
+      openingInFlightRef.current = true;
+      const token = ++openingTokenRef.current;
       try {
         const state = useWeekStore.getState();
         const context = state.calendarIsFresh() ? state.calendar! : await state.ensureCalendar();
+        if (token !== openingTokenRef.current) return;
         tomorrowSourceRef.current = null;
         const today = selectTodayState(useWeekStore.getState());
         const capturedRecipe = headlineDish(today.plan)?.recipe ?? null;
@@ -88,9 +94,14 @@ export function useTonightRecoveryFlow({
           setRecoveryFlow(kind === 'step1' ? { kind } : { kind, intent: null });
         }
       } catch {
+        if (token !== openingTokenRef.current) return;
         setRetryStart(() => () => {
           void startAction(kind);
         });
+      } finally {
+        if (token === openingTokenRef.current) {
+          openingInFlightRef.current = false;
+        }
       }
     },
     [replacement, setRetryStart]
@@ -183,6 +194,7 @@ export function useTonightRecoveryFlow({
               useWeekStore
                 .getState()
                 .applySlotUpdate({ date: todayStr, plan: selectedPlan, status: 3 });
+              setRecoveryFlow({ kind: 'closed' });
             }
             return;
           }
@@ -203,13 +215,14 @@ export function useTonightRecoveryFlow({
             recoveryFlow,
             tomorrowSourceRef,
             sync,
-            router,
             setRecoveryFlow,
           });
         }
       } catch (error) {
         console.warn('Recovery action stopped:', error instanceof Error ? error.message : error);
-        if (action === 'tomorrow') await sync();
+        if (action === 'tomorrow' || action === 'next_week' || action === 'drop') {
+          await sync();
+        }
         useUiStore.getState().addToast({
           type: 'error',
           message:

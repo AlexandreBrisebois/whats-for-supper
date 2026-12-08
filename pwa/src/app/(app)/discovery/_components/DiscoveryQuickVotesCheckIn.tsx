@@ -3,36 +3,16 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
-import { PassThePhone } from '@/components/discovery/PassThePhone';
 import { t } from '@/locales';
-
-interface MemberSummary {
-  id: string;
-  name: string;
-}
 
 interface DiscoveryQuickVotesCheckInProps {
   onKeepVoting: () => void;
-  showPassThePhone: boolean;
-  currentMember: MemberSummary | null;
-  otherMembers: MemberSummary[];
-  pendingCurtainTarget: MemberSummary | null;
-  onSelectHandoffTarget: (target: MemberSummary) => void;
-  onCancelHandoffTarget: () => void;
-  onConfirmHandoff: (target: MemberSummary) => Promise<void>;
   ownsRound: boolean;
   onNudgeFamily: () => void;
 }
 
 export function DiscoveryQuickVotesCheckIn({
   onKeepVoting,
-  showPassThePhone,
-  currentMember,
-  otherMembers,
-  pendingCurtainTarget,
-  onSelectHandoffTarget,
-  onCancelHandoffTarget,
-  onConfirmHandoff,
   ownsRound,
   onNudgeFamily,
 }: DiscoveryQuickVotesCheckInProps) {
@@ -76,17 +56,6 @@ export function DiscoveryQuickVotesCheckIn({
         >
           {t('discovery.quickVotes.keepVoting', 'Keep voting')}
         </button>
-
-        {showPassThePhone && currentMember && (
-          <PassThePhone
-            currentMember={currentMember}
-            otherMembers={otherMembers}
-            pendingTarget={pendingCurtainTarget}
-            onSelectTarget={onSelectHandoffTarget}
-            onCancelTarget={onCancelHandoffTarget}
-            onConfirmHandoff={onConfirmHandoff}
-          />
-        )}
 
         {ownsRound && (
           <button

@@ -35,7 +35,7 @@ export function CooksModeAllStepsView({
     <div data-testid="all-steps-recipe-list">
       <ol role="list" aria-label="Cooking steps" className="list-none space-y-4">
         {steps.map((step, index) => {
-          const rowEditing = editingStepIndex === index;
+          const rowEditing = isEditing && editingStepIndex === index;
           const instruction = projectedSteps
             ? step.instruction
             : (step.editableInstruction ?? step.instruction);

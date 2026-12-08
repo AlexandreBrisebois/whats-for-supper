@@ -444,7 +444,7 @@ In Pick Something Else recovery, Home SHALL await confirmed Tomorrow movement, s
 
 ### Requirement: Finish Home recovery with its caller-specific follow-ups
 
-Pick Something Else recovery SHALL close and perform success navigation only after replacement persistence is confirmed. Home SHALL refresh the captured week and Tonight; refresh failure after confirmed save SHALL show refresh feedback without repeating either mutation. Tomorrow and Drop SHALL navigate to the captured Planner target; defer SHALL remain on Home. Take Out SHALL retain its existing disposition and recipe-free Skipped follow-ups.
+Pick Something Else recovery SHALL close and perform success navigation only after replacement persistence is confirmed. Home SHALL refresh the captured week and Tonight; refresh failure after confirmed save SHALL show refresh feedback without repeating either mutation. For Pick Something Else replacement recovery, Tomorrow and Drop SHALL navigate to the captured Planner target and defer SHALL remain on Home.
 
 #### Scenario: Tomorrow or Drop completes
 
@@ -465,6 +465,15 @@ Pick Something Else recovery SHALL close and perform success navigation only aft
 
 - **WHEN** replacement is confirmed saved but a subsequent view refresh fails
 - **THEN** Home identifies a refresh failure and offers refresh without replaying disposition or assignment
+
+### Requirement: Finish Home direct and non-cooking recovery on Home
+
+For non-cooking or direct disposition recovery (`tomorrow`, `next_week`, and `drop`), Home SHALL close recovery, refresh Tonight and the captured week, and remain on `/home` with a Garden confirmation toast rather than navigating to `/planner`.
+
+#### Scenario: Non-cooking or direct disposition stays on Home
+
+- **WHEN** non-cooking or direct disposition recovery (`tomorrow`, `next_week`, or `drop`) completes
+- **THEN** recovery closes, Tonight and the captured week refresh, and the member remains on `/home` with a Garden confirmation toast
 
 ### Requirement: Stop a rejected Home recovery invocation at its failing await
 

@@ -62,60 +62,11 @@ public static partial class SchemaOrgRecipeMapper
             var ids = new HashSet<Guid>();
             void Identity(Guid id) { if (id == Guid.Empty || !ids.Add(id)) throw Invalid(); }
 
-            foreach (var line in content.IngredientLines)
-            {
-                if (line is null) throw Invalid();
-                Identity(line.Id);
-                RecipeContentInput.Facts(line);
-                if (line.Provenance is not { Origin: "human" or "source" or "legacy_unknown" or "unknown", ProtectedFields: { } fields }
-                    || line.Provenance.SourceRef is { } source && string.IsNullOrWhiteSpace(source)
-                    || fields.Any(x => x is not ("description" or "amount" or "amountText" or "unit" or "scaling" or "package" or "shopping"))
-                    || fields.Distinct(StringComparer.Ordinal).Count() != fields.Count) throw Invalid();
-            }
-
-            foreach (var section in content.InstructionSections)
-            {
-                if (section is null || section.Steps is null) throw Invalid();
-                Identity(section.Id);
-                foreach (var step in section.Steps)
-                {
-                    if (step is null || step.Text is null || string.IsNullOrWhiteSpace(step.TextRevision)
-                        || step.Bindings is null) throw Invalid();
-                    Identity(step.Id);
-                }
-            }
+            ValidateIngredientLines(content.IngredientLines, Identity, Invalid);
+            ValidateInstructionSections(content.InstructionSections, Identity, Invalid);
 
             var ingredients = content.IngredientLines.Select(x => x.Id).ToHashSet();
-            foreach (var step in content.InstructionSections.SelectMany(x => x.Steps))
-            {
-                var spans = new List<(int Start, int End, string TextRevision)>();
-                foreach (var binding in step.Bindings)
-                {
-                    if (binding.ValueKind != JsonValueKind.Object) throw Invalid();
-                    Identity(binding.GetProperty("id").GetGuid());
-                    var ingredientId = binding.GetProperty("ingredientLineId").GetGuid();
-                    var contentRevision = binding.GetProperty("validatedContentRevision").GetString();
-                    var textRevision = binding.GetProperty("validatedTextRevision").GetString();
-                    var current = contentRevision == content.ContentRevision && textRevision == step.TextRevision;
-                    var inert = retainedHistory && !current;
-                    if (ingredientId == Guid.Empty || !inert && !ingredients.Contains(ingredientId)
-                        || binding.GetProperty("stepId").GetGuid() != step.Id
-                        || string.IsNullOrWhiteSpace(contentRevision) || string.IsNullOrWhiteSpace(textRevision)
-                        || !retainedHistory && !current) throw Invalid();
-                    var span = binding.GetProperty("span");
-                    var start = span.GetProperty("start").GetInt32();
-                    var end = span.GetProperty("end").GetInt32();
-                    var expectedText = span.GetProperty("expectedText").GetString();
-                    if (start < 0 || end <= start || expectedText is null || expectedText.Length != end - start
-                        || !inert && (end > step.Text.Length || !Utf16Boundary(step.Text, start) || !Utf16Boundary(step.Text, end)
-                            || expectedText != step.Text[start..end])
-                        || spans.Any(x => x.TextRevision == textRevision && start < x.End && end > x.Start)) throw Invalid();
-                    spans.Add((start, end, textRevision!));
-                    if (binding.GetProperty("role").GetString() is not ("mention" or "whole" or "absolute" or "fraction" or "remainder" or "fixed" or "perItem")
-                        || binding.GetProperty("payload").ValueKind != JsonValueKind.Object
-                        || string.IsNullOrWhiteSpace(binding.GetProperty("status").GetString())) throw Invalid();
-                }
-            }
+            ValidateStepBindings(content, ingredients, retainedHistory, Identity, Invalid);
 
             if (rawMetadata is not null) using (JsonDocument.Parse(rawMetadata)) { }
         }
@@ -127,6 +78,97 @@ public static partial class SchemaOrgRecipeMapper
 
     private static bool Utf16Boundary(string text, int offset) => offset == 0 || offset == text.Length
         || !char.IsHighSurrogate(text[offset - 1]) || !char.IsLowSurrogate(text[offset]);
+
+    private static void ValidateIngredientLines(
+        IReadOnlyList<RecipeIngredientLineDto> lines,
+        Action<Guid> trackId,
+        Func<InvalidDataException> invalid)
+    {
+        foreach (var line in lines)
+        {
+            if (line is null) throw invalid();
+            trackId(line.Id);
+            RecipeContentInput.Facts(line);
+            if (line.Provenance is not { Origin: "human" or "source" or "legacy_unknown" or "unknown", ProtectedFields: { } fields }
+                || line.Provenance.SourceRef is { } source && string.IsNullOrWhiteSpace(source)
+                || fields.Any(x => x is not ("description" or "amount" or "amountText" or "unit" or "scaling" or "package" or "shopping"))
+                || fields.Distinct(StringComparer.Ordinal).Count() != fields.Count)
+                throw invalid();
+        }
+    }
+
+    private static void ValidateInstructionSections(
+        IReadOnlyList<RecipeInstructionSectionDto> sections,
+        Action<Guid> trackId,
+        Func<InvalidDataException> invalid)
+    {
+        foreach (var section in sections)
+        {
+            if (section is null || section.Steps is null) throw invalid();
+            trackId(section.Id);
+            foreach (var step in section.Steps)
+            {
+                if (step is null || step.Text is null || string.IsNullOrWhiteSpace(step.TextRevision)
+                    || step.Bindings is null)
+                    throw invalid();
+                trackId(step.Id);
+            }
+        }
+    }
+
+    private static void ValidateStepBindings(
+        StructuredRecipeContent content,
+        HashSet<Guid> ingredients,
+        bool retainedHistory,
+        Action<Guid> trackId,
+        Func<InvalidDataException> invalid)
+    {
+        foreach (var step in content.InstructionSections.SelectMany(x => x.Steps))
+        {
+            var spans = new List<(int Start, int End, string TextRevision)>();
+            foreach (var binding in step.Bindings)
+            {
+                if (binding.ValueKind != JsonValueKind.Object) throw invalid();
+                trackId(binding.GetProperty("id").GetGuid());
+                var ingredientId = binding.GetProperty("ingredientLineId").GetGuid();
+                var contentRevision = binding.GetProperty("validatedContentRevision").GetString();
+                var textRevision = binding.GetProperty("validatedTextRevision").GetString();
+                var current = contentRevision == content.ContentRevision && textRevision == step.TextRevision;
+                var inert = retainedHistory && !current;
+                if (ingredientId == Guid.Empty || !inert && !ingredients.Contains(ingredientId)
+                    || binding.GetProperty("stepId").GetGuid() != step.Id
+                    || string.IsNullOrWhiteSpace(contentRevision) || string.IsNullOrWhiteSpace(textRevision)
+                    || !retainedHistory && !current)
+                    throw invalid();
+
+                ValidateBindingSpan(binding.GetProperty("span"), step.Text, textRevision!, inert, spans, invalid);
+
+                if (binding.GetProperty("role").GetString() is not ("mention" or "whole" or "absolute" or "fraction" or "remainder" or "fixed" or "perItem")
+                    || binding.GetProperty("payload").ValueKind != JsonValueKind.Object
+                    || string.IsNullOrWhiteSpace(binding.GetProperty("status").GetString()))
+                    throw invalid();
+            }
+        }
+    }
+
+    private static void ValidateBindingSpan(
+        JsonElement span,
+        string stepText,
+        string textRevision,
+        bool inert,
+        List<(int Start, int End, string TextRevision)> spans,
+        Func<InvalidDataException> invalid)
+    {
+        var start = span.GetProperty("start").GetInt32();
+        var end = span.GetProperty("end").GetInt32();
+        var expectedText = span.GetProperty("expectedText").GetString();
+        if (start < 0 || end <= start || expectedText is null || expectedText.Length != end - start
+            || !inert && (end > stepText.Length || !Utf16Boundary(stepText, start) || !Utf16Boundary(stepText, end)
+                || expectedText != stepText[start..end])
+            || spans.Any(x => x.TextRevision == textRevision && start < x.End && end > x.Start))
+            throw invalid();
+        spans.Add((start, end, textRevision));
+    }
 
     public static (StructuredRecipeContent Content, string? Evidence) FromSchemaOrg(
         Guid recipeId,
@@ -221,20 +263,26 @@ public static partial class SchemaOrgRecipeMapper
             recipe.AdditionalProperties["sourceName"] = JsonSerializer.SerializeToElement(sourceName);
         }
 
-        if (content.Servings is null)
-        {
-            recipe.RecipeYield = null;
-        }
-        else
-        {
-            var existingCount = RecipeServings.FromMetadata(
-                recipe.RecipeYield is null ? null : JsonSerializer.Serialize(new { recipeYield = recipe.RecipeYield }));
-            if (existingCount != content.Servings)
-                recipe.RecipeYield = $"{content.Servings} portions";
-        }
-
+        recipe.RecipeYield = ResolveRecipeYield(content.Servings, recipe.RecipeYield);
         recipe.RecipeIngredient = content.IngredientLines.Select(StructuredRecipeContentStore.Render).ToList();
-        recipe.Supply = content.IngredientLines.Select(line =>
+        recipe.Supply = BuildSupplyList(content.IngredientLines);
+        recipe.RecipeInstructions = BuildInstructionSections(content.InstructionSections);
+
+        return JsonSerializer.Serialize(recipe, IndentedCamelJson);
+    }
+
+    private static string? ResolveRecipeYield(int? servings, string? existingYield)
+    {
+        if (servings is null)
+            return null;
+
+        var existingCount = RecipeServings.FromMetadata(
+            existingYield is null ? null : JsonSerializer.Serialize(new { recipeYield = existingYield }));
+        return existingCount == servings ? existingYield : $"{servings} portions";
+    }
+
+    private static List<HowToSupply> BuildSupplyList(IReadOnlyList<RecipeIngredientLineDto> lines) =>
+        lines.Select(line =>
         {
             QuantitativeValue? quantity = null;
             if (line.Amount is { Kind: "scalar", Value: { } rational }
@@ -258,14 +306,12 @@ public static partial class SchemaOrgRecipeMapper
             };
         }).ToList();
 
-        recipe.RecipeInstructions = content.InstructionSections.Select(section => new HowToSection
+    private static List<HowToSection> BuildInstructionSections(IReadOnlyList<RecipeInstructionSectionDto> sections) =>
+        sections.Select(section => new HowToSection
         {
             Name = section.Name,
             ItemListElement = section.Steps.Select(step => new HowToStep { Text = step.Text }).ToList()
         }).ToList();
-
-        return JsonSerializer.Serialize(recipe, IndentedCamelJson);
-    }
 
     internal static RecipeIngredientLineDto ParseTolerantIngredientLine(
         string rawText,
@@ -290,35 +336,36 @@ public static partial class SchemaOrgRecipeMapper
                     || QuantityMath.Parse(rawAmount) == amount;
                 var amountText = rawMatches ? rawAmount : null;
                 var shoppingName = !string.IsNullOrWhiteSpace(supplyNameHint) ? supplyNameHint.Trim() : description;
-                return new RecipeIngredientLineDto
-                {
-                    Id = newId(),
-                    Description = description,
-                    Amount = amount,
-                    AmountText = amountText,
-                    Unit = unit,
-                    Scaling = "proportional",
-                    Package = null,
-                    Shopping = new RecipeShoppingAssociationDto(shoppingName, null, null),
-                    Provenance = new RecipeIngredientProvenanceDto(origin, sourceRef, protectedFields)
-                };
+                return CreateIngredientLine(newId(), description, amount, amountText, unit, shoppingName, origin, sourceRef, protectedFields);
             }
         }
 
         var fallbackShopping = !string.IsNullOrWhiteSpace(supplyNameHint) ? supplyNameHint.Trim() : trimmed;
-        return new RecipeIngredientLineDto
+        return CreateIngredientLine(newId(), trimmed, null, null, null, fallbackShopping, origin, sourceRef, protectedFields);
+    }
+
+    private static RecipeIngredientLineDto CreateIngredientLine(
+        Guid id,
+        string description,
+        GroceryQuantity? amount,
+        string? amountText,
+        RecipeUnitDto? unit,
+        string shoppingName,
+        string origin,
+        string? sourceRef,
+        string[] protectedFields) =>
+        new()
         {
-            Id = newId(),
-            Description = trimmed,
-            Amount = null,
-            AmountText = null,
-            Unit = null,
+            Id = id,
+            Description = description,
+            Amount = amount,
+            AmountText = amountText,
+            Unit = unit,
             Scaling = "proportional",
             Package = null,
-            Shopping = new RecipeShoppingAssociationDto(fallbackShopping, null, null),
+            Shopping = new RecipeShoppingAssociationDto(shoppingName, null, null),
             Provenance = new RecipeIngredientProvenanceDto(origin, sourceRef, protectedFields)
         };
-    }
 
     private static RecipeUnitDto? NormalizeTolerantUnit(string? rawUnit)
     {
@@ -354,17 +401,7 @@ public static partial class SchemaOrgRecipeMapper
         }
 
         if (overrideIngredientTexts is null)
-        {
-            if ((root.TryGetProperty("recipeIngredient", out var raw) || root.TryGetProperty("ingredients", out raw))
-                && raw.ValueKind == JsonValueKind.Array)
-            {
-                ingredients = raw.EnumerateArray()
-                    .Where(x => x.ValueKind == JsonValueKind.String)
-                    .Select(x => x.GetString() ?? string.Empty)
-                    .Where(x => !string.IsNullOrWhiteSpace(x))
-                    .ToList();
-            }
-        }
+            ingredients = ReadIngredientTextsFromMetadata(root);
 
         var supply = root.TryGetProperty("supply", out var supplies) && supplies.ValueKind == JsonValueKind.Array
             ? supplies
@@ -379,22 +416,44 @@ public static partial class SchemaOrgRecipeMapper
                 .ToList();
         }
 
-        if (supply.ValueKind == JsonValueKind.Array && supply.GetArrayLength() == ingredients.Count)
+        supplyNames.AddRange(ResolveSupplyNames(supply, ingredients));
+        return (ingredients, supplyNames);
+    }
+
+    private static List<string> ReadIngredientTextsFromMetadata(JsonElement root)
+    {
+        if ((root.TryGetProperty("recipeIngredient", out var raw) || root.TryGetProperty("ingredients", out raw))
+            && raw.ValueKind == JsonValueKind.Array)
+        {
+            return raw.EnumerateArray()
+                .Where(x => x.ValueKind == JsonValueKind.String)
+                .Select(x => x.GetString() ?? string.Empty)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .ToList();
+        }
+
+        return [];
+    }
+
+    private static List<string?> ResolveSupplyNames(JsonElement supply, List<string> ingredients)
+    {
+        var supplyNames = new List<string?>(ingredients.Count);
+        if (supply.ValueKind != JsonValueKind.Array)
+        {
+            for (var i = 0; i < ingredients.Count; i++) supplyNames.Add(null);
+            return supplyNames;
+        }
+
+        if (supply.GetArrayLength() == ingredients.Count)
         {
             foreach (var entry in supply.EnumerateArray())
                 supplyNames.Add(StructuredRecipeContentStore.Text(entry, "name"));
-        }
-        else if (supply.ValueKind == JsonValueKind.Array)
-        {
-            var bindings = StructuredRecipeContentStore.BindSupplies(ingredients, supply);
-            for (var i = 0; i < ingredients.Count; i++)
-                supplyNames.Add(bindings.TryGetValue(i, out var item) ? StructuredRecipeContentStore.Text(item, "name") : null);
-        }
-        else
-        {
-            for (var i = 0; i < ingredients.Count; i++) supplyNames.Add(null);
+            return supplyNames;
         }
 
-        return (ingredients, supplyNames);
+        var bindings = StructuredRecipeContentStore.BindSupplies(ingredients, supply);
+        for (var i = 0; i < ingredients.Count; i++)
+            supplyNames.Add(bindings.TryGetValue(i, out var item) ? StructuredRecipeContentStore.Text(item, "name") : null);
+        return supplyNames;
     }
 }

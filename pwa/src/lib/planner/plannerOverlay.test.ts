@@ -38,6 +38,11 @@ const recoverySlot: RecoverySlot = {
   recipe: { id: 'original' },
 };
 const replacement: AssignmentRecipe = { id: 'replacement', name: 'Replacement', image: '' };
+const inviteParticipant = {
+  id: 'part-1',
+  displayName: 'Alex',
+  role: 'guest' as const,
+};
 
 const states = {
   none: closedOverlay,
@@ -49,6 +54,33 @@ const states = {
   nudge: { kind: 'nudge' },
   detail: { kind: 'detail', recipeId: 'recipe-1', source: detailSource },
   replaceRecovery: { kind: 'replaceRecovery', slot: recoverySlot, recipe: replacement },
+  hostingSetup: { kind: 'hostingSetup', supperDate: '2026-05-16', occasionId: null },
+  hostingOverview: {
+    kind: 'hostingOverview',
+    occasionId: 'occ-1',
+    inviteParticipant: null,
+  },
+  hostingChangeDish: {
+    kind: 'hostingChangeDish',
+    occasionId: 'occ-1',
+    occasionTitle: "We're hosting",
+    currentRecipeId: 'recipe-1',
+    returnToOverview: true,
+  },
+  hostingFindDate: {
+    kind: 'hostingFindDate',
+    occasionId: 'occ-1',
+    occasionTitle: "We're hosting",
+    currentDate: '2026-05-16',
+    initialTargetDate: '2026-05-17',
+    returnToOverview: false,
+  },
+  hostingCancel: {
+    kind: 'hostingCancel',
+    occasionId: 'occ-1',
+    title: "We're hosting",
+    status: 'open',
+  },
 } satisfies Record<string, PlannerOverlay>;
 
 // Invariants 1 and 4: any open* replaces whatever is open with exactly that variant.
@@ -77,6 +109,72 @@ const opens: Array<[PlannerOverlayAction, PlannerOverlay]> = [
   [
     { type: 'openReplaceRecovery', slot: recoverySlot, recipe: replacement },
     { kind: 'replaceRecovery', slot: recoverySlot, recipe: replacement },
+  ],
+  [
+    { type: 'openHostingSetup', supperDate: '2026-05-18', occasionId: 'occ-2' },
+    {
+      kind: 'hostingSetup',
+      supperDate: '2026-05-18',
+      occasionId: 'occ-2',
+      displacedSlot: undefined,
+    },
+  ],
+  [
+    { type: 'openHostingOverview', occasionId: 'occ-2' },
+    {
+      kind: 'hostingOverview',
+      occasionId: 'occ-2',
+      initialOverview: undefined,
+      inviteParticipant: undefined,
+    },
+  ],
+  [
+    {
+      type: 'openHostingChangeDish',
+      occasionId: 'occ-2',
+      occasionTitle: 'Sunday Supper',
+      currentRecipeId: 'r-1',
+      returnToOverview: false,
+    },
+    {
+      kind: 'hostingChangeDish',
+      occasionId: 'occ-2',
+      occasionTitle: 'Sunday Supper',
+      currentRecipeId: 'r-1',
+      returnToOverview: false,
+    },
+  ],
+  [
+    {
+      type: 'openHostingFindDate',
+      occasionId: 'occ-2',
+      occasionTitle: 'Sunday Supper',
+      currentDate: '2026-05-18',
+      initialTargetDate: '2026-05-19',
+      returnToOverview: true,
+    },
+    {
+      kind: 'hostingFindDate',
+      occasionId: 'occ-2',
+      occasionTitle: 'Sunday Supper',
+      currentDate: '2026-05-18',
+      initialTargetDate: '2026-05-19',
+      returnToOverview: true,
+    },
+  ],
+  [
+    { type: 'openHostingCancel', occasionId: 'occ-2', title: 'Sunday Supper', status: 'chosen' },
+    {
+      kind: 'hostingCancel',
+      occasionId: 'occ-2',
+      overview: undefined,
+      title: 'Sunday Supper',
+      status: 'chosen',
+      supperDate: undefined,
+      headcount: undefined,
+      dishes: undefined,
+      chosenRecipe: undefined,
+    },
   ],
 ];
 
@@ -164,5 +262,32 @@ describe('plannerOverlayReducer', () => {
     });
     expect(done).toEqual({ kind: 'cookedDefer', slot: cookedSlot, submitting: false });
     expect(plannerOverlayReducer(done, { type: 'close' })).toEqual(closedOverlay);
+  });
+
+  it('toggles inviteParticipant only when hostingOverview is open', () => {
+    const opened = plannerOverlayReducer(states.hostingOverview, {
+      type: 'setHostingInviteParticipant',
+      inviteParticipant,
+    });
+    expect(opened).toEqual({
+      ...states.hostingOverview,
+      inviteParticipant,
+    });
+
+    const cleared = plannerOverlayReducer(opened, {
+      type: 'setHostingInviteParticipant',
+      inviteParticipant: null,
+    });
+    expect(cleared).toEqual({
+      ...states.hostingOverview,
+      inviteParticipant: null,
+    });
+
+    expect(
+      plannerOverlayReducer(states.hostingSetup, {
+        type: 'setHostingInviteParticipant',
+        inviteParticipant,
+      })
+    ).toBe(states.hostingSetup);
   });
 });

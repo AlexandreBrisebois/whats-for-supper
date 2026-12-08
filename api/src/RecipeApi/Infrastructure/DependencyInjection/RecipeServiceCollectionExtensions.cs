@@ -1,4 +1,9 @@
+using RecipeApi.Data;
 using RecipeApi.Services;
+using RecipeApi.Services.Captures;
+using RecipeApi.Services.Categorization;
+using RecipeApi.Services.ImportReports;
+using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
 
@@ -11,12 +16,26 @@ public static class RecipeServiceCollectionExtensions
     {
         services.AddScoped<RecipeRepository>();
         services.AddScoped<RecipeService>();
+        services.AddScoped<RecipeCategorizer>();
+        services.AddScoped<RecipeInfoSyncService>();
         services.AddScoped<StructuredRecipeContentStore>();
         services.AddScoped<PdfCaptureService>();
         services.AddScoped<RecipePurgeService>();
-        services.AddScoped<CaptureFailureService>();
+        services.AddScoped<CaptureActivityReader>();
+        services.AddScoped<CaptureFailureCommandService>();
+        services.AddScoped<CaptureFailureService>(sp => new CaptureFailureService(
+            sp.GetRequiredService<CaptureActivityReader>(),
+            sp.GetRequiredService<CaptureFailureCommandService>()));
         services.AddScoped<RecipeImportService>();
-        services.AddScoped<RecipeImportReportService>();
+        services.AddScoped<SuspectedDuplicateReportService>();
+        services.AddScoped<RecipeImportReportLifecycleService>();
+        services.AddScoped<RecipeImportReportService>(sp => new RecipeImportReportService(
+            sp.GetRequiredService<IClock>(),
+            sp.GetRequiredService<RecipeDbContext>(),
+            sp.GetService<IWorkflowOrchestrator>(),
+            sp.GetService<ILogger<RecipeImportReportService>>(),
+            sp.GetRequiredService<SuspectedDuplicateReportService>(),
+            sp.GetRequiredService<RecipeImportReportLifecycleService>()));
         services.AddScoped<RecipeImportBulkService>();
         services.AddScoped<FoodVocabularyStore>();
         services.AddScoped<FoodVocabularySeeder>();

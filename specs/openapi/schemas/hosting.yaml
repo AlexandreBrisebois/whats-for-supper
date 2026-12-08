@@ -109,6 +109,9 @@
         memberDietaryRestrictions:
           type: [array, 'null']
           items: { $ref: '#/components/schemas/CreateHostingMemberDietaryInputDto' }
+        displaced:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/MoveHostingDisplacedDto' }]
         mutationId: { type: string, format: uuid }
 
     AddHostingCandidateDto:

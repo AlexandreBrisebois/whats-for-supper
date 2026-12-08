@@ -244,6 +244,70 @@ public sealed class CategorizeRecipeProcessorTests
         Assert.Equal(["Supper", expectedMealType], updated!.MealTypes!);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LlmFailureOrMalformedJson_DoesNotClobberExistingCategorizationOrRotation(bool throwException)
+    {
+        await using var db = TestDbContextFactory.Create();
+        var recipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Classic Lasagna",
+            Description = "Layered pasta bake.",
+            Ingredients = """["pasta","tomato sauce","ricotta"]""",
+            CuisineType = "Italian",
+            MealTypes = ["Supper"],
+            IsVegetarian = true,
+            IsReady = true,
+            IsDiscoverable = false,
+            RotationSource = "Unknown",
+            RotationHumanOff = false,
+        };
+        db.Recipes.Add(recipe);
+        await db.SaveChangesAsync();
+
+        var chatClient = new Mock<IChatClient>();
+        if (throwException)
+        {
+            chatClient.Setup(c => c.GetResponseAsync(
+                    It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.IsAny<ChatOptions?>(),
+                    It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new HttpRequestException("Transient LLM failure"));
+        }
+        else
+        {
+            chatClient.Setup(c => c.GetResponseAsync(
+                    It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.IsAny<ChatOptions?>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "not valid json {")));
+        }
+
+        var processor = new CategorizeRecipeProcessor(
+            new SystemClock(),
+            db,
+            chatClient.Object,
+            NullLogger<CategorizeRecipeProcessor>.Instance,
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            Mock.Of<IRecipeStore>(),
+            Mock.Of<IScheduleEventPublisher>());
+
+        await processor.ExecuteAsync(
+            new WorkflowTask { TaskId = Guid.NewGuid(), Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id }) },
+            CancellationToken.None);
+
+        var updated = await db.Recipes.FindAsync(recipe.Id);
+        Assert.NotNull(updated);
+        Assert.Equal("Italian", updated!.CuisineType);
+        Assert.Equal(["Supper"], updated.MealTypes);
+        Assert.True(updated.IsVegetarian);
+        Assert.False(updated.IsDiscoverable);
+        Assert.Equal("Unknown", updated.RotationSource);
+    }
+
     private static Mock<IChatClient> StubChatClient(string jsonResponse)
     {
         var mock = new Mock<IChatClient>();

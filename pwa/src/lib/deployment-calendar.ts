@@ -1,4 +1,9 @@
-import type { DeploymentCalendarContext } from './api/generated/models';
+import type {
+  DeploymentCalendarContext,
+  ScheduleDayDto,
+  ScheduleDays,
+} from './api/generated/models';
+import { t } from '@/locales';
 
 export interface CalendarContext {
   timeZone: string;
@@ -68,6 +73,49 @@ export function civilDate(value: unknown): string | null {
   return Number.isFinite(instant) && new Date(instant).toISOString().slice(0, 10) === text
     ? text
     : null;
+}
+
+export function addCivilDays(dateStr: string, days: number): string | null {
+  const parsed = civilDate(dateStr);
+  if (!parsed) return null;
+  return new Date(Date.parse(`${parsed}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+export function assertValidScheduleWeek(
+  schedule: ScheduleDays | null | undefined,
+  weekOffset: number,
+  referenceWeekStartDate?: string
+): { calendar: CalendarContext; days: ScheduleDayDto[]; referenceWeekStartDate: string } {
+  if (!schedule?.days?.length) {
+    throw new Error(
+      t('recipes.weekReadFailed', 'Could not read this week. Retry before choosing a day.')
+    );
+  }
+  const calendar = readCalendar(schedule.calendar);
+  if (!calendar) {
+    throw new Error(CALENDAR_ERROR);
+  }
+  if (referenceWeekStartDate && referenceWeekStartDate !== calendar.referenceWeekStartDate) {
+    throw new Error(
+      t('recipes.selectedWeekInvalid', 'Could not confirm the selected week. Refresh your plan.')
+    );
+  }
+  const resolvedReference = referenceWeekStartDate ?? calendar.referenceWeekStartDate;
+  if (
+    schedule.days.length !== 7 ||
+    schedule.days.some(
+      (day, index) => day.date !== addCivilDays(resolvedReference, weekOffset * 7 + index)
+    )
+  ) {
+    throw new Error(
+      t('recipes.weekReadFailed', 'Could not read this week. Retry before choosing a day.')
+    );
+  }
+  return {
+    calendar,
+    days: schedule.days,
+    referenceWeekStartDate: resolvedReference,
+  };
 }
 
 export function absoluteMonday(value: unknown): string | null {

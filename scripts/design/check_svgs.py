@@ -9,7 +9,8 @@ Colour tokens are read from pwa/src/app/globals.css so the allowlist follows
 the shipped palette. Banned copy lives in scripts/design/copy-rules.json; add a
 rule whenever a design decision removes a phrase so it cannot creep back.
 
-Usage: check_svgs.py [svg ...]   (defaults to the hosting-occasion-voting suites)
+Usage: check_svgs.py [--strict-caps] [svg ...]
+  Defaults to docs/design/visual-language/0[1-4]-*.svg + designs/*.svg.
 """
 from __future__ import annotations
 
@@ -175,8 +176,15 @@ def check_reference_index(files: list[Path]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    using_default = not argv
-    files = [Path(a).resolve() for a in argv] if argv else (sorted(DESIGNS.glob("*.svg")) or DEFAULT_FILES)
+    strict_caps = "--strict-caps" in argv
+    raw_args = [a for a in argv if a != "--strict-caps"]
+    using_default = not raw_args
+    if raw_args:
+        files = [Path(a).resolve() for a in raw_args]
+    else:
+        foundational = sorted(DESIGNS.parent.glob("0[1-4]-*.svg"))
+        suites = sorted(DESIGNS.glob("*.svg"))
+        files = foundational + suites or DEFAULT_FILES
     palette, rules = token_palette(), load_rules()
     all_errors: list[str] = []
     all_warnings: list[str] = []
@@ -186,6 +194,7 @@ def main(argv: list[str]) -> int:
         all_errors.extend(check_reference_index(files))
 
     for f in files:
+        rel = f.relative_to(ROOT) if f.is_relative_to(ROOT) else f
         e, w = check(f, palette, rules)
         all_warnings += w
         pill_errs = [msg for msg in e if "interactive targets need >= 48px" in msg]
@@ -198,12 +207,24 @@ def main(argv: list[str]) -> int:
             legacy_errors += other_cap
         else:
             legacy_errors += len(other_errs)
+            if f.name in LEGACY_SVG_ERROR_CAPS and len(other_errs) < other_cap:
+                msg = (
+                    f"{rel}: legacy error cap ({other_cap}) exceeds actual count ({len(other_errs)}); "
+                    "ratchet down in scripts/design/check_svgs.py"
+                )
+                (all_errors if strict_caps else all_warnings).append(msg)
 
         if len(pill_errs) > pill_cap:
             all_errors.extend(pill_errs[pill_cap:])
             legacy_errors += pill_cap
         else:
             legacy_errors += len(pill_errs)
+            if f.name in LEGACY_SVG_PILL_CAPS and len(pill_errs) < pill_cap:
+                msg = (
+                    f"{rel}: legacy pill cap ({pill_cap}) exceeds actual count ({len(pill_errs)}); "
+                    "ratchet down in scripts/design/check_svgs.py"
+                )
+                (all_errors if strict_caps else all_warnings).append(msg)
 
     for w in all_warnings:
         print(f"warning: {w}")

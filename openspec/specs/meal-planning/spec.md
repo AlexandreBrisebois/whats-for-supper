@@ -777,16 +777,22 @@ Design: host §1A.
 - **WHEN** a household member opens a past date's pivot
 - **THEN** `We're hosting` is not shown
 
-### Requirement: Show hosting occasions on Planner day cards
+### Requirement: Show Open hosting occasions on Planner day cards
 
-An Open hosting card SHALL keep ordinary Planner layout with the `Users` icon tile, occasion title, and `<voted>/<voters> voted` pill (or `Needs 2+ dishes`); a Chosen card SHALL show the headline recipe and `Users` icon + title as plain text (no pill, no guest count); past unwon cards SHALL show muted title and `no menu set`. Multi-dish Chosen cards SHALL add `with …` (`avec …`) and expand inline with protected Slot 1 headline and `+ Add a dish`.
+An Open hosting card SHALL keep ordinary Planner layout with the `Users` icon tile, occasion title, and `<voted>/<voters> voted` pill (or `Needs 2+ dishes`), and SHALL omit the trailing `change-recipe-button` (`⇄`) on the right rail (keeping only the day-level drag handle), because tapping the card opens `HostingOverviewSheet` directly and no recipe is chosen yet.
 
 Design: host §1B.
 
 #### Scenario: Open occasion card
 
 - **WHEN** Saturday has Open occasion `Grandma's Birthday` with 5 of 7 voters done
-- **THEN** Saturday's card shows `Grandma's Birthday` and `5/7 voted` in the pill
+- **THEN** Saturday's card shows `Grandma's Birthday` and `5/7 voted` in the pill, keeps the day-level drag handle, and omits the change-recipe button
+
+### Requirement: Show Chosen hosting occasions on Planner day cards
+
+A Chosen card SHALL show the headline recipe, `Users` icon + title as plain text (no pill, no guest count), and retain both the pivot button and the drag handle when upcoming; past unwon cards SHALL show muted title and `no menu set`. Multi-dish Chosen cards SHALL add `with …` (`avec …`) and expand inline with protected Slot 1 headline and `+ Add a dish`.
+
+Design: host §1B.
 
 #### Scenario: Chosen occasion card
 

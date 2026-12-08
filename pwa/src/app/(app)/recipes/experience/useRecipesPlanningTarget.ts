@@ -5,20 +5,19 @@ import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import { subscribeIngredientProjectionInvalidation } from '@/lib/ingredient-projection-invalidation';
 import {
   calendarAnchorIsFresh,
-  CalendarUnavailableError,
   calendarTime,
   loadCalendarSnapshot,
   type CalendarAnchor,
 } from '@/lib/deployment-calendar';
-import {
-  findFirstOpenPlannerSlot,
-  getPlannerSlot,
-  type AssignmentRecipe,
-  type PlannerSlot,
-} from '@/lib/planner/slotAssignment';
+import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
 import { isMealFullyPrepared, mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
+import {
+  readAutomaticCalendarSnapshot,
+  resolveTargetSlot,
+  type AutomaticCalendarCache,
+} from './recipesPlanningTargetResolver';
 import { useRecipesUrlPlanningContext } from './useRecipesUrlPlanningContext';
 
 export interface TargetReadState {
@@ -82,30 +81,12 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     slot: PlannerSlot;
   } | null>(null);
   const [targetRead, setTargetRead] = useState<TargetReadState | null>(null);
-  const automaticCalendarRead = useRef<Pick<
-    Awaited<ReturnType<typeof loadCalendarSnapshot>>,
-    'calendar' | 'anchor'
-  > | null>(null);
+  const automaticCalendarRead = useRef<AutomaticCalendarCache>(null);
 
-  const readAutomaticCalendar = useCallback(async () => {
-    const snapshot = await loadCalendarSnapshot();
-    const previous = automaticCalendarRead.current;
-    if (previous?.calendar.timeZone === snapshot.calendar.timeZone) {
-      if (
-        snapshot.calendar.today < previous.calendar.today ||
-        (!calendarAnchorIsFresh(previous.anchor) &&
-          snapshot.calendar.today === previous.calendar.today)
-      )
-        throw new CalendarUnavailableError();
-      if (
-        Date.parse(snapshot.calendar.capturedAtUtc) <= Date.parse(previous.calendar.capturedAtUtc)
-      )
-        snapshot.anchor = previous.anchor;
-    }
-    if (!calendarAnchorIsFresh(snapshot.anchor)) throw new CalendarUnavailableError();
-    automaticCalendarRead.current = { calendar: snapshot.calendar, anchor: snapshot.anchor };
-    return snapshot;
-  }, []);
+  const readAutomaticCalendar = useCallback(
+    () => readAutomaticCalendarSnapshot(automaticCalendarRead),
+    []
+  );
 
   const [targetReadAttempt, setTargetReadAttempt] = useState(0);
   const targetReadGeneration = useRef(0);
@@ -213,48 +194,16 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
         if (!current()) return;
         const { calendar, anchor } = snapshot;
         setPlanningCalendar(calendar);
-        if (hasPlanningTarget && !validTarget && !chosenTarget)
-          throw new Error(
-            t(
-              'recipes.invalidPlanningDay',
-              'Invalid planning day. Choose a day in Planner and try again.'
-            )
-          );
-        let slot: PlannerSlot | null;
-        if (chosenTarget)
-          slot = await getPlannerSlot(
-            chosenTarget.weekOffset,
-            chosenTarget.dayIndex,
-            chosenTarget.referenceWeekStartDate
-          );
-        else if (hasPlanningTarget)
-          slot = await getPlannerSlot(
-            targetWeek,
-            targetDay,
-            suppliedReference ?? calendar.referenceWeekStartDate
-          );
-        else {
-          const candidate = await findFirstOpenPlannerSlot(
-            0,
-            0,
-            520,
-            calendar.referenceWeekStartDate
-          );
-          if (!candidate)
-            throw new Error(
-              t('recipes.noOpenDay', 'No open supper found. Choose a day to review your plan.')
-            );
-          slot = await getPlannerSlot(
-            candidate.weekOffset,
-            candidate.dayIndex,
-            candidate.referenceWeekStartDate
-          );
-        }
+        const slot = await resolveTargetSlot({
+          chosenTarget,
+          hasPlanningTarget,
+          validTarget,
+          targetWeek,
+          targetDay,
+          suppliedReference,
+          referenceWeekStartDate: calendar.referenceWeekStartDate,
+        });
         if (!current()) return;
-        if (!slot)
-          throw new Error(
-            t('recipes.checkPlanFailed', 'Could not confirm this meal. Retry check before saving.')
-          );
         if (automaticTarget && (!calendarAnchorIsFresh(anchor) || slot.date < calendar.today))
           continue;
         setTargetRead({ key, slot, ...(automaticTarget ? { anchor } : {}) });

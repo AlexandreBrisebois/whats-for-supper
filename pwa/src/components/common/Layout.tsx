@@ -26,6 +26,8 @@ interface LayoutProps {
   className?: string;
   /** Whether to show animated background blobs */
   showBackgroundBlobs?: boolean;
+  /** Whether to lock the root container to 100dvh with overflow-hidden for inner-scroll views */
+  lockViewportHeight?: boolean;
 }
 
 export function Layout({
@@ -39,9 +41,12 @@ export function Layout({
   mainClassName = '',
   className = '',
   showBackgroundBlobs = false,
+  lockViewportHeight = false,
 }: LayoutProps) {
   return (
-    <div className={`relative flex min-h-dvh flex-col bg-cream overflow-x-hidden ${className}`}>
+    <div
+      className={`relative flex ${lockViewportHeight ? 'h-dvh overflow-hidden' : 'min-h-dvh'} flex-col bg-cream overflow-x-hidden ${className}`}
+    >
       <Suspense fallback={null}>
         <DemoContext />
       </Suspense>
@@ -53,10 +58,14 @@ export function Layout({
       {!hideHeader && <Header title={title} leftAction={leftAction} rightAction={rightAction} />}
 
       <main
-        className={`relative flex flex-col flex-1 ${hideHeader ? 'safe-top' : ''} ${isFluid ? '' : 'px-4 py-8 md:px-6'} ${hideNavigation ? 'safe-bottom' : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'} ${mainClassName}`}
+        className={`relative flex flex-col flex-1 ${lockViewportHeight ? 'min-h-0' : ''} ${hideHeader ? 'safe-top' : ''} ${isFluid ? '' : 'px-4 py-8 md:px-6'} ${hideNavigation ? 'safe-bottom' : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'} ${mainClassName}`}
       >
         <div
-          className={isFluid ? 'flex-1 flex flex-col' : 'mx-auto min-w-0 max-w-[min(100%,80rem)]'}
+          className={
+            isFluid
+              ? `flex-1 flex flex-col ${lockViewportHeight ? 'min-h-0' : ''}`
+              : 'mx-auto min-w-0 max-w-[min(100%,80rem)]'
+          }
         >
           {children}
         </div>

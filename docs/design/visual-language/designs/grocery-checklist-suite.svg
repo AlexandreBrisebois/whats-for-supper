@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1620" viewBox="0 0 920 1620" role="img" aria-labelledby="title desc">
+<title id="title">Grocery Checklist Design Suite (Era 3)</title><desc id="desc">Shipped Grocery Checklist states across Header, Collapsible Aisles, Recipe Rows, Extras, Composer, Empty State, and Error Recovery.</desc>
+<defs>
+  <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="124%">
+    <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#28231F" flood-opacity="0.10"/>
+  </filter>
+  <filter id="smShadow" x="-8%" y="-8%" width="116%" height="124%">
+    <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#28231F" flood-opacity="0.08"/>
+  </filter>
+</defs>
+<style>text { font-family: Inter, "DejaVu Sans", sans-serif; } .heading { font-family: Outfit, Inter, "DejaVu Sans", sans-serif; }</style>
+<rect x="0" y="0" width="920" height="1620" fill="#FDFCF0"/>
+<rect x="0" y="0" width="920" height="136" fill="#FDFCF0"/>
+<text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Grocery Checklist (Shipped Baseline)</text>
+<rect x="650" y="26" width="238" height="24" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="769" y="42.2" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Standard AA · High Contrast AAA</text>
+<text x="32" y="82" font-size="30" fill="#28231F" font-weight="700" class="heading">Grocery Checklist: Aisles, Sources &amp; Extras</text>
+<text x="32" y="110" font-size="15" fill="#6E645B" font-weight="400">Mobile overlay and desktop side-panel grammar across GroceryListHeader, GroceryAisleSection, Rows &amp; Composer.</text>
+<line x1="32" y1="128" x2="888" y2="128" stroke="#E5DFD7" stroke-width="1"/>
+
+<!-- Panel 1: Header & Portions-Refresh Banners -->
+<text x="32" y="162" font-size="18" fill="#28231F" font-weight="700" class="heading">1 · Header &amp; Portions Banners</text>
+<rect x="32" y="178" width="416" height="262" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<text x="52" y="206" font-size="12" fill="#4E6E52" font-weight="600">Smart Shopping</text>
+<text x="52" y="232" font-size="20" fill="#28231F" font-weight="700" class="heading">Grocery Checklist</text>
+<!-- 48x48 ArrowUpDown trigger -->
+<rect x="316" y="192" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#smShadow)"/>
+<path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16" transform="translate(330 206) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="376" y="192" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="400" y="222" font-size="18" fill="#A44A37" font-weight="600" text-anchor="middle">×</text>
+
+<!-- Garden updating banner -->
+<rect x="52" y="262" width="376" height="46" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="68" y="290" font-size="13" fill="#28231F" font-weight="600">Updating your shopping list…</text>
+
+<!-- Hearth failed + Retry banner -->
+<rect x="52" y="320" width="376" height="96" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="68" y="346" font-size="13" fill="#28231F" font-weight="600">Portions saved. Shopping list needs updating.</text>
+<rect x="68" y="358" width="112" height="48" rx="14" fill="#B85542"/>
+<text x="124" y="387" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle">Retry</text>
+<text x="194" y="387" font-size="12" fill="#A44A37" font-weight="400">Inline retryPortions()</text>
+
+<!-- Panel 2: Collapsible Aisle Section & Recipe Rows -->
+<text x="472" y="162" font-size="18" fill="#28231F" font-weight="700" class="heading">2 · Aisles, Recipe Rows &amp; Sources</text>
+<rect x="472" y="178" width="416" height="516" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<!-- Aisle header -->
+<rect x="473" y="179" width="414" height="62" rx="20" fill="#FAF8F5"/>
+<text x="492" y="206" font-size="16" fill="#28231F" font-weight="700">Produce</text>
+<text x="492" y="226" font-size="12" fill="#6E645B" font-weight="500">2/5 items (auto-collapses at 100%)</text>
+<rect x="798" y="194" width="42" height="28" rx="14" fill="#F1F3EB"/>
+<text x="819" y="212.5" font-size="12" fill="#4E6E52" font-weight="700" text-anchor="middle">40%</text>
+<path d="m6 9 6 6 6-6" transform="translate(850 200) scale(0.7500)" fill="none" stroke="#9B9085" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="472" y1="242" x2="888" y2="242" stroke="#E5DFD7" stroke-width="1"/>
+
+<!-- Recipe row with source disclosure -->
+<rect x="488" y="256" width="384" height="148" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<circle cx="512" cy="284" r="10" fill="none" stroke="#9B9085" stroke-width="2"/>
+<text x="534" y="284" font-size="14" fill="#28231F" font-weight="600">Olive oil</text>
+<text x="534" y="304" font-size="12.5" fill="#28231F" font-weight="400">2 tbsp known (line 2 when incomplete)</text>
+<path d="M12 5v16M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" transform="translate(804 270) scale(0.7500)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" transform="translate(838 270) scale(0.7500)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+<rect x="502" y="320" width="356" height="68" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="518" y="344" font-size="13" fill="#28231F" font-weight="700">Used in</text>
+<text x="518" y="368" font-size="13" fill="#4E6E52" font-weight="600" text-decoration="underline">Roasted Garlic Chicken (opens originals)</text>
+
+<!-- Checked recipe row + row error note -->
+<rect x="488" y="416" width="384" height="58" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<circle cx="512" cy="445" r="10" fill="#4E6E52"/>
+<path d="M20 6 9 17l-5-5" transform="translate(504 437) scale(0.6667)" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="534" y="450" font-size="14" fill="#6E645B" font-weight="500" text-decoration="line-through">Garlic cloves (1 head)</text>
+
+<!-- Reclassify section picker + conflict banner -->
+<rect x="488" y="486" width="384" height="148" rx="16" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="504" y="512" font-size="12.5" fill="#28231F" font-weight="600">Section picker (Tag) + categoryStatus conflict:</text>
+<text x="504" y="532" font-size="12" fill="#6E645B" font-weight="400">Different saved sections apply. Choose one for this food.</text>
+<rect x="504" y="546" width="96" height="48" rx="24" fill="#4E6E52"/>
+<text x="552" y="575" font-size="12.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">Produce</text>
+<rect x="610" y="546" width="96" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="658" y="575" font-size="12.5" fill="#6E645B" font-weight="600" text-anchor="middle">Pantry</text>
+<text x="504" y="618" font-size="12" fill="#A44A37" font-weight="600">Row toggle fail: AlertCircle + “Couldn’t save · Tap to retry”</text>
+
+<text x="492" y="668" font-size="12" fill="#6E645B" font-weight="400">Sorted: unchecked extras → recipe items → checked.</text>
+
+<!-- Panel 3: Extra Rows & Bottom Composer -->
+<text x="32" y="480" font-size="18" fill="#28231F" font-weight="700" class="heading">3 · Extra Rows &amp; Bottom Composer</text>
+<rect x="32" y="496" width="416" height="414" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<!-- Editable extra row -->
+<rect x="52" y="516" width="376" height="62" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<circle cx="76" cy="547" r="10" fill="none" stroke="#9B9085" stroke-width="2"/>
+<text x="98" y="542" font-size="14" fill="#28231F" font-weight="600">Paper towels</text>
+<text x="98" y="562" font-size="12" fill="#856400" font-weight="700">Extra</text>
+<text x="344" y="551" font-size="12" fill="#6E645B" font-weight="600">Tag · Edit</text>
+
+<!-- Inline edit extra -->
+<rect x="52" y="590" width="376" height="64" rx="16" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.5"/>
+<text x="68" y="627" font-size="14" fill="#28231F" font-weight="500">Sparkling water</text>
+<rect x="316" y="600" width="44" height="44" rx="22" fill="#4E6E52"/>
+<text x="338" y="627" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">✓</text>
+<text x="386" y="627" font-size="13" fill="#A44A37" font-weight="600" text-anchor="middle">Del</text>
+
+<!-- Past week read-only extra -->
+<rect x="52" y="666" width="376" height="54" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="68" y="698" font-size="13" fill="#6E645B" font-weight="500">Past week extra: Extra · Bought / Not bought (read-only)</text>
+
+<!-- Bottom Composer (current week only) -->
+<rect x="52" y="734" width="376" height="156" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="68" y="758" font-size="12.5" fill="#28231F" font-weight="700">Bottom Composer (current week only)</text>
+<rect x="68" y="772" width="284" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="84" y="801" font-size="13" fill="#6E645B" font-weight="400">Add milk, coffee, foil…</text>
+<rect x="364" y="772" width="48" height="48" rx="14" fill="#B85542"/>
+<text x="388" y="803" font-size="20" fill="#FFFFFF" font-weight="600" text-anchor="middle">+</text>
+<text x="68" y="844" font-size="12" fill="#6E645B" font-weight="400">Autocomplete popover (&gt;= 2 chars, up to 3 suggestions)</text>
+<text x="68" y="866" font-size="12" fill="#A44A37" font-weight="600">Error keeps draft + clientId for idempotent retry</text>
+
+<!-- Panel 4: Empty State, Error Recovery & Reflow -->
+<text x="32" y="954" font-size="18" fill="#28231F" font-weight="700" class="heading">4 · Empty State &amp; Recovery</text>
+<rect x="32" y="970" width="416" height="270" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<circle cx="240" cy="1026" r="34" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="240" y="1088" font-size="18" fill="#28231F" font-weight="700" class="heading" text-anchor="middle">Your list is empty</text>
+<text x="240" y="1112" font-size="12.5" fill="#6E645B" font-weight="400" text-anchor="middle">Add meals to your planner and your grocery list builds itself.</text>
+<rect x="130" y="1136" width="220" height="48" rx="20" fill="#B85542"/>
+<text x="240" y="1165" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Start Planning</text>
+<text x="240" y="1214" font-size="12" fill="#6E645B" font-weight="400" text-anchor="middle">Overlay CTA only · Composer stays mounted in current week</text>
+
+<rect x="472" y="726" width="416" height="514" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="492" y="758" font-size="15" fill="#28231F" font-weight="700">Error &amp; Recovery Guarantees</text>
+<text x="492" y="786" font-size="12.5" fill="#6E645B" font-weight="400">• Portions refresh fail → Hearth banner + Retry button.</text>
+<text x="492" y="810" font-size="12.5" fill="#6E645B" font-weight="400">• Recipe row toggle fail → reconciles snapshot + AlertCircle.</text>
+<text x="492" y="834" font-size="12.5" fill="#6E645B" font-weight="400">• Extra save fail → inline Could not save. Refreshing; try again.</text>
+<text x="492" y="858" font-size="12.5" fill="#6E645B" font-weight="400">• Composer fail → keeps text + idempotency clientId.</text>
+<text x="492" y="882" font-size="12.5" fill="#6E645B" font-weight="400">• Suggestions fail → non-blocking; manual entry still works.</text>
+
+<line x1="492" y1="906" x2="868" y2="906" stroke="#E5DFD7" stroke-width="1"/>
+<text x="492" y="936" font-size="15" fill="#28231F" font-weight="700">320px FR Reflow &amp; High Contrast AAA</text>
+<text x="492" y="964" font-size="12.5" fill="#6E645B" font-weight="400">• Checkbox, BookOpen, Tag, ArrowUpDown, Composer &gt;= 48px.</text>
+<text x="492" y="988" font-size="12.5" fill="#6E645B" font-weight="400">• High Contrast sharpens border-chrome-line to #6E645B.</text>
+<text x="492" y="1012" font-size="12.5" fill="#6E645B" font-weight="400">• Row toggle error persists until retry, success, or week change.</text>
+
+<text x="32" y="1288" font-size="13" fill="#6E645B" font-weight="400">Companion boards: grocery-checklist-journeys.svg · grocery-aisle-order-suite.svg</text>
+</svg>

@@ -1,21 +1,20 @@
 'use client';
 
 import { useCallback, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import { Ban, Check, Share2, Users } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { GroceryList } from '@/components/planner/GroceryList';
 import type { usePlannerDrag } from '@/components/planner/usePlannerDrag';
 import { SolarLoader } from '@/components/ui/SolarLoader';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import { civilDate } from '@/lib/deployment-calendar';
-import type { DetailSource } from '@/lib/planner/plannerOverlay';
-import { displayHostingTitle } from '@/lib/api/hosting';
-import { headlineDish, planDishes, resolveDayPlan } from '@/lib/planner/supperPlan';
+import type { DetailSource, HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
 import { cn } from '@/lib/utils';
-import { t, tWithVars } from '@/locales';
+import { t } from '@/locales';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
+import { PlannerActionRow } from './PlannerActionRow';
 import { PlannerDayCard } from './PlannerDayCard';
+import { PlannerDragPreviewPortal } from './PlannerDragPreviewPortal';
 
 interface PlannerWeekPanelProps {
   isWide: boolean;
@@ -43,6 +42,8 @@ interface PlannerWeekPanelProps {
   reviewDay: number | null;
   reviewFading: boolean;
   onOpenPivot: (index: number) => void;
+  onOpenHostingOverview?: (occasionId: string) => void;
+  onOpenHostingFindDate?: (request: HostingFindDateRequest) => void;
   onAddDish?: (index: number) => void;
   onOpenDetail: (recipeId: string, source: DetailSource | null) => void;
   dragPreview: ReturnType<typeof usePlannerDrag>['preview'];
@@ -77,6 +78,8 @@ export function PlannerWeekPanel({
   reviewDay,
   reviewFading,
   onOpenPivot,
+  onOpenHostingOverview,
+  onOpenHostingFindDate,
   onAddDish,
   onOpenDetail,
   dragPreview,
@@ -84,13 +87,17 @@ export function PlannerWeekPanel({
   authoritativeToday,
   showSuccess,
 }: PlannerWeekPanelProps) {
-  const [expandedDate, setExpandedDate] = useState<string | null>(null);
-  const [expandedWeekOffset, setExpandedWeekOffset] = useState(currentWeekOffset);
-  if (expandedWeekOffset !== currentWeekOffset) {
-    setExpandedWeekOffset(currentWeekOffset);
-    setExpandedDate(null);
-  }
-  const collapseExpandedDay = useCallback(() => setExpandedDate(null), []);
+  const [expandedState, setExpandedState] = useState<{ weekOffset: number; date: string | null }>({
+    weekOffset: currentWeekOffset,
+    date: null,
+  });
+  const expandedDate = expandedState.weekOffset === currentWeekOffset ? expandedState.date : null;
+  const collapseExpandedDay = useCallback(
+    () => setExpandedState({ weekOffset: currentWeekOffset, date: null }),
+    [currentWeekOffset]
+  );
+
+  const slideX = currentWeekOffset === prevOffset ? 0 : currentWeekOffset > prevOffset ? 50 : -50;
 
   return (
     <>
@@ -127,63 +134,21 @@ export function PlannerWeekPanel({
         ) : (
           <motion.div
             key="planner"
-            initial={{ opacity: 0, x: currentWeekOffset > prevOffset ? 50 : -50 }}
+            initial={{ opacity: 0, x: slideX }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
           >
             <div className="flex flex-wrap items-start gap-x-1">
               {portionsStrip}
-              {(isVotingOpen || canOpenVoting) && (
-                <div
-                  data-testid="planner-action-row"
-                  className="mb-4 flex grow basis-auto flex-wrap items-center justify-end gap-1.5"
-                >
-                  {/* Left Slot: Secondary Actions */}
-                  <div className="flex max-w-full justify-start" />
-
-                  {/* Right Slot: Primary Actions */}
-                  <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5">
-                    {canOpenVoting && (
-                      <button
-                        onClick={onAskFamily}
-                        data-testid="ask-family-cta"
-                        className="flex min-h-12 min-w-12 max-w-full items-center gap-2 rounded-full bg-garden-fill hover:bg-garden-fill-deep px-4 text-xs font-semibold text-white shadow-sm transition-all active:scale-95"
-                      >
-                        <Users size={14} />
-                        {t('planner.askFamily', 'Ask the Family')}
-                      </button>
-                    )}
-                    {isVotingOpen && !isConvergedWeek && (
-                      <button
-                        onClick={onNudgeFamily}
-                        data-testid="nudge-family-cta"
-                        className="flex min-h-12 min-w-12 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-garden-fill hover:bg-garden-fill-deep px-3 text-xs font-semibold text-white shadow-sm transition-all active:scale-95"
-                      >
-                        <Share2 size={14} />
-                        {t('planner.nudge', 'Nudge')}
-                      </button>
-                    )}
-                    {isVotingOpen && (
-                      <button
-                        onClick={onCloseVoting}
-                        data-testid="close-voting-btn"
-                        className={cn(
-                          'flex min-h-12 min-w-12 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all active:scale-95',
-                          !isConvergedWeek && 'whitespace-nowrap',
-                          isConvergedWeek
-                            ? 'bg-garden-fill hover:bg-garden-fill-deep text-white py-2 text-center leading-tight'
-                            : 'border border-hearth-line bg-white text-hearth-ink hover:bg-hearth-fill-hover active:bg-hearth-fill-active hover:text-white active:text-white'
-                        )}
-                      >
-                        {isConvergedWeek ? <Check size={14} /> : <Ban size={14} />}
-                        {isConvergedWeek && hasPendingSuggestions
-                          ? t('planner.saveMenuAndCloseVoting', 'Save menu & close voting')
-                          : t('planner.closeVoting', 'Close Voting')}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
+              <PlannerActionRow
+                isVotingOpen={isVotingOpen}
+                canOpenVoting={canOpenVoting}
+                isConvergedWeek={isConvergedWeek}
+                hasPendingSuggestions={hasPendingSuggestions}
+                onAskFamily={onAskFamily}
+                onNudgeFamily={onNudgeFamily}
+                onCloseVoting={onCloseVoting}
+              />
             </div>
 
             {portionsEditing ? (
@@ -200,6 +165,8 @@ export function PlannerWeekPanel({
                     reviewDay={hasPendingResult ? null : reviewDay}
                     reviewFading={reviewFading}
                     onPivot={() => onOpenPivot(index)}
+                    onOpenHostingOverview={onOpenHostingOverview}
+                    onOpenHostingFindDate={onOpenHostingFindDate}
                     onAddDish={onAddDish ? () => onAddDish(index) : undefined}
                     onViewRecipe={(recipeId) => {
                       const reference = useWeekStore.getState().calendar?.referenceWeekStartDate;
@@ -232,7 +199,14 @@ export function PlannerWeekPanel({
                     isExpanded={Boolean(day.date && expandedDate === day.date)}
                     onToggleExpand={
                       day.date
-                        ? () => setExpandedDate((prev) => (prev === day.date ? null : day.date!))
+                        ? () =>
+                            setExpandedState((prev) => ({
+                              weekOffset: currentWeekOffset,
+                              date:
+                                prev.weekOffset === currentWeekOffset && prev.date === day.date
+                                  ? null
+                                  : day.date!,
+                            }))
                         : undefined
                     }
                     onCollapse={collapseExpandedDay}
@@ -240,61 +214,7 @@ export function PlannerWeekPanel({
                 ))}
               </div>
             )}
-            {dragPreview &&
-              createPortal(
-                <div
-                  data-testid="planner-drag-preview"
-                  aria-hidden="true"
-                  className="fixed z-[999] pointer-events-none rounded-2xl border-2 border-sage-700 bg-white p-4 shadow-xl text-ink-body font-bold"
-                  style={{ left: dragPreview.x, top: dragPreview.y, width: dragPreview.width }}
-                >
-                  {(() => {
-                    const fromDay = dragPreview.snapshot[dragPreview.from];
-                    const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
-                    const dishes = planDishes(fromPlan);
-                    const headlineName = headlineDish(fromPlan)?.recipe?.name ?? null;
-                    if (!headlineName) {
-                      return fromPlan?.kind === 'hosting'
-                        ? displayHostingTitle(fromPlan.title)
-                        : null;
-                    }
-                    if (dishes && dishes.length > 1) {
-                      const extraCount = dishes.length - 1;
-                      return tWithVars(
-                        extraCount === 1
-                          ? 'planner.mealWithOneDish'
-                          : 'planner.mealWithOtherDishes',
-                        extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
-                        { name: headlineName, count: extraCount }
-                      );
-                    }
-                    return headlineName;
-                  })()}
-                  {dragPreview.target !== null && dragPreview.target !== dragPreview.from && (
-                    <span
-                      data-testid="planner-drop-feedback"
-                      className="block mt-2 text-xs font-bold text-garden-ink"
-                    >
-                      {(() => {
-                        const fromDay = dragPreview.snapshot[dragPreview.from];
-                        const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
-                        const targetDay = dragPreview.snapshot[dragPreview.target];
-                        const targetPlan = targetDay
-                          ? (targetDay.plan ?? resolveDayPlan(targetDay))
-                          : null;
-                        return fromPlan?.kind !== 'hosting' &&
-                          ((targetPlan?.kind === 'meal' &&
-                            Boolean(headlineDish(targetPlan)?.recipe?.id)) ||
-                            targetPlan?.kind === 'notCooking' ||
-                            targetPlan?.kind === 'mystery')
-                          ? t('planner.swapMeals', 'Swap meals')
-                          : t('planner.moveHere', 'Move here');
-                      })()}
-                    </span>
-                  )}
-                </div>,
-                document.body
-              )}
+            <PlannerDragPreviewPortal dragPreview={dragPreview} />
           </motion.div>
         )}
 

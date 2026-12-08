@@ -12,6 +12,8 @@ public static class ManagementServiceCollectionExtensions
 {
     public static IServiceCollection AddManagementServices(this IServiceCollection services)
     {
+        services.AddScoped<ManagementQueryService>();
+
         services.AddScoped(sp => new ManagementSearchService(
             sp.GetRequiredService<RecipeDbContext>(),
             sp.GetRequiredService<RecipesRootResolver>(),

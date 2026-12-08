@@ -1,12 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Models;
-using RecipeApi.Services;
-using RecipeApi.Services.Ai;
+using RecipeApi.Services.Workflow;
 using Xunit;
 using TaskStatus = RecipeApi.Models.TaskStatus;
 
@@ -32,11 +30,10 @@ public class WorkflowWorkerReaperTests
         var db = serviceProvider.GetRequiredService<RecipeDbContext>();
         var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
 
-        using var testWorker = new WorkflowWorker(
-            _clock, scopeFactory,
-            new Mock<ILogger<WorkflowWorker>>().Object,
-            new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object),
-            Options.Create(new WorkflowRetryOptions()));
+        var reaper = new WorkflowZombieReaper(
+            _clock,
+            scopeFactory,
+            new Mock<ILogger<WorkflowZombieReaper>>().Object);
 
         var now = _clock.UtcNow;
         var staleTime = now.AddMinutes(-15).AddTicks(cutoffTicks);
@@ -66,12 +63,8 @@ public class WorkflowWorkerReaperTests
         db.WorkflowTasks.Add(task);
         await db.SaveChangesAsync();
 
-        // Act - Trigger the reaper via reflection since it's private
-        var reapMethod = typeof(WorkflowWorker).GetMethod("ReapStaleTasksAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-
-        Assert.NotNull(reapMethod);
-        await (Task)reapMethod.Invoke(testWorker, [CancellationToken.None])!;
+        // Act - Trigger the reaper directly
+        await reaper.ReapStaleTasksAsync(CancellationToken.None);
 
         // Assert
         using var queryScope = serviceProvider.CreateScope();

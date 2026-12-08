@@ -11,20 +11,17 @@ import {
   RetryHandler,
 } from '@microsoft/kiota-http-fetchlibrary';
 import { createApiClient, type ApiClient } from './generated/apiClient';
+import { HostingGuestVoteDto_voteObject, type HostingErrorDto } from './generated/models/index';
 import {
-  HostingGuestVoteDto_voteObject,
-  type HostingErrorDto,
-  type HostingGuestDietaryResultDto,
-  type HostingGuestDishDto,
-  type HostingGuestMenuDishDto,
-  type HostingGuestMenuDto,
-  type HostingGuestViewDto,
-  type HostingGuestVoteResultDto,
-  type HostingHandoffGrantDto,
-} from './generated/models/index';
+  mapDietaryResult,
+  mapGuestView,
+  mapHandoffGrant,
+  mapVoteResult,
+} from './hosting-guest-mappers';
 
 const GENERATION_HEADER = 'X-Demo-Generation';
 const GRANT_HEADER = 'X-Hosting-Grant';
+const INTERNAL_REQUEST_ID_HEADER = 'X-Guest-Request-Id';
 
 export function resolveGuestHeroUrl(path: string | null | undefined): string {
   if (!path) return '';
@@ -177,122 +174,13 @@ export interface HostingGuestClient {
   getDemoGeneration: () => string | null;
 }
 
-function mapDish(dto: HostingGuestDishDto): HostingGuestDish {
-  return {
-    recipeId: dto.recipeId ? String(dto.recipeId) : '',
-    title: dto.title ?? '',
-    description: dto.description ?? null,
-    heroUrl: dto.heroUrl ?? '',
-    ingredientLines: dto.ingredientLines ?? [],
-    myVote: dto.myVote === 'like' || dto.myVote === 'pass' ? dto.myVote : null,
-  };
-}
-
-function mapMenuDish(dto: HostingGuestMenuDishDto): HostingGuestMenuDish {
-  return {
-    recipeId: dto.recipeId ? String(dto.recipeId) : '',
-    role: dto.role ? String(dto.role) : 'main',
-    title: dto.title ?? '',
-    description: dto.description ?? null,
-    heroUrl: dto.heroUrl ?? '',
-    ingredientLines: dto.ingredientLines ?? [],
-  };
-}
-
-function mapMenu(dto: HostingGuestMenuDto): HostingGuestMenu {
-  const recipeId = dto.recipeId ? String(dto.recipeId) : '';
-  const title = dto.title ?? '';
-  const description = dto.description ?? null;
-  const heroUrl = dto.heroUrl ?? '';
-  const ingredientLines = dto.ingredientLines ?? [];
-  const mappedDishes = (dto.dishes ?? []).map(mapMenuDish);
-  const dishes =
-    mappedDishes.length > 0
-      ? mappedDishes
-      : recipeId
-        ? [{ recipeId, role: 'main', title, description, heroUrl, ingredientLines }]
-        : [];
-  return {
-    recipeId,
-    title,
-    description,
-    heroUrl,
-    ingredientLines,
-    dishes,
-  };
-}
-
-function mapGuestView(dto: HostingGuestViewDto): HostingGuestView {
-  const state: HostingGuestState =
-    dto.state === 'menuReveal' || dto.state === 'expired' ? dto.state : 'voting';
-  const expiredReason: HostingGuestExpiredReason | null =
-    dto.expiredReason === 'supperPassed' ||
-    dto.expiredReason === 'cancelled' ||
-    dto.expiredReason === 'notActive'
-      ? dto.expiredReason
-      : null;
-
-  return {
-    state,
-    expiredReason,
-    occasion: {
-      title: dto.occasion?.title ?? '',
-      supperDate: dto.occasion?.supperDate ? String(dto.occasion.supperDate) : '',
-      dateChanged: Boolean(dto.occasion?.dateChanged),
-    },
-    me: {
-      name: dto.me?.name ?? '',
-      dietaryRestrictions: dto.me?.dietaryRestrictions ?? null,
-      hasVoted: Boolean(dto.me?.hasVoted),
-      hasCompletedOnce: Boolean(dto.me?.hasCompletedOnce),
-    },
-    dishes: (dto.dishes ?? []).map(mapDish),
-    newDishIds: (dto.newDishIds ?? []).map((id) => String(id)),
-    otherGuests: (dto.otherGuests ?? []).map((g) => ({
-      participantId: g.participantId ? String(g.participantId) : '',
-      name: g.name ?? '',
-      voted: Boolean(g.voted),
-    })),
-    menu: dto.menu ? mapMenu(dto.menu) : null,
-  };
-}
-
-function mapVoteResult(dto: HostingGuestVoteResultDto): HostingGuestVoteResult {
-  return {
-    recipeId: dto.recipeId ? String(dto.recipeId) : '',
-    vote: dto.vote === 'pass' ? 'pass' : 'like',
-    hasCompletedOnce: Boolean(dto.hasCompletedOnce),
-  };
-}
-
-function mapDietaryResult(dto: HostingGuestDietaryResultDto): HostingGuestDietaryResult {
-  return {
-    dietaryRestrictions: dto.dietaryRestrictions ?? null,
-  };
-}
-
-function mapHandoffGrant(dto: HostingHandoffGrantDto): HostingHandoffGrant {
-  return {
-    grant: dto.grant ?? '',
-    expiresAtUtc: dto.expiresAtUtc
-      ? dto.expiresAtUtc instanceof Date
-        ? dto.expiresAtUtc.toISOString()
-        : String(dto.expiresAtUtc)
-      : '',
-    targetParticipantId: dto.targetParticipantId ? String(dto.targetParticipantId) : '',
-    targetName: dto.targetName ?? '',
-    hasDietaryRestrictions: Boolean(dto.hasDietaryRestrictions),
-    unvotedRecipeIds: (dto.unvotedRecipeIds ?? []).map((id) => String(id)),
-  };
-}
-
 function parseRetryAfter(headerValue: string | null): number | null {
   if (!headerValue) return null;
   const parsed = Number.parseInt(headerValue, 10);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-function toGuestApiError(err: unknown, lastRetryAfterSeconds: number | null): HostingGuestApiError {
+function toGuestApiError(err: unknown, retryAfterSeconds: number | null): HostingGuestApiError {
   if (err instanceof HostingGuestApiError) {
     return err;
   }
@@ -305,7 +193,7 @@ function toGuestApiError(err: unknown, lastRetryAfterSeconds: number | null): Ho
     return new GuestDemoResetError();
   }
   if (status === 429) {
-    return new GuestPlusOneThrottledError(message, code, lastRetryAfterSeconds);
+    return new GuestPlusOneThrottledError(message, code, retryAfterSeconds);
   }
   return new HostingGuestApiError(message, status, code);
 }
@@ -315,12 +203,14 @@ export function createHostingGuestClient(
 ): HostingGuestClient {
   const send = options.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
   let demoGeneration: string | null = null;
-  let lastRetryAfterSeconds: number | null = null;
+  let nextRequestSeq = 0;
+  const retryAfterByRequestId = new Map<string, number | null>();
 
   const guestFetch = async (url: string, init: RequestInit): Promise<Response> => {
-    lastRetryAfterSeconds = null;
     const method = (init.method ?? 'GET').toUpperCase();
     const headers = new Headers(init.headers);
+    const requestId = headers.get(INTERNAL_REQUEST_ID_HEADER);
+    headers.delete(INTERNAL_REQUEST_ID_HEADER);
 
     if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && demoGeneration) {
       headers.set(GENERATION_HEADER, demoGeneration);
@@ -332,8 +222,11 @@ export function createHostingGuestClient(
       credentials: 'omit',
     });
 
-    if (response.status === 429) {
-      lastRetryAfterSeconds = parseRetryAfter(response.headers?.get('Retry-After') ?? null);
+    if (response.status === 429 && requestId) {
+      retryAfterByRequestId.set(
+        requestId,
+        parseRetryAfter(response.headers?.get('Retry-After') ?? null)
+      );
     }
 
     const responseGeneration = response.headers?.get(GENERATION_HEADER) ?? null;
@@ -363,32 +256,47 @@ export function createHostingGuestClient(
   requestAdapter.baseUrl = options.baseUrl ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
   const client: ApiClient = createApiClient(requestAdapter);
 
-  const grantConfig = (grant?: string) =>
-    grant ? { headers: { [GRANT_HEADER]: grant } } : undefined;
+  const requestConfig = (requestHeaders: Record<string, string>, grant?: string) => ({
+    headers: grant ? { ...requestHeaders, [GRANT_HEADER]: grant } : requestHeaders,
+  });
+
+  const withRequestContext = async <T>(
+    run: (requestHeaders: Record<string, string>) => Promise<T>
+  ): Promise<T> => {
+    const requestId = String(++nextRequestSeq);
+    try {
+      return await run({ [INTERNAL_REQUEST_ID_HEADER]: requestId });
+    } catch (err) {
+      const retryAfter = retryAfterByRequestId.get(requestId) ?? null;
+      throw toGuestApiError(err, retryAfter);
+    } finally {
+      retryAfterByRequestId.delete(requestId);
+    }
+  };
 
   return {
     getDemoGeneration: () => demoGeneration,
 
-    async getInvitation(token: string): Promise<HostingGuestView> {
-      try {
-        const response = await client.api.hosting.guest.byToken(token).get();
+    getInvitation(token: string): Promise<HostingGuestView> {
+      return withRequestContext(async (requestHeaders) => {
+        const response = await client.api.hosting.guest
+          .byToken(token)
+          .get(requestConfig(requestHeaders));
         if (!response?.data) {
           throw new HostingGuestApiError('Guest invitation was empty.', null);
         }
         return mapGuestView(response.data);
-      } catch (err) {
-        throw toGuestApiError(err, lastRetryAfterSeconds);
-      }
+      });
     },
 
-    async castVote(
+    castVote(
       token: string,
       recipeId: string,
       vote: HostingGuestVoteChoice,
       mutationId: string,
       grant?: string
     ): Promise<HostingGuestVoteResult> {
-      try {
+      return withRequestContext(async (requestHeaders) => {
         const response = await client.api.hosting.guest
           .byToken(token)
           .votes.byRecipeId(recipeId as unknown as Parsable & string)
@@ -400,74 +308,72 @@ export function createHostingGuestClient(
                   : HostingGuestVoteDto_voteObject.Like,
               mutationId: mutationId as Guid,
             },
-            grantConfig(grant)
+            requestConfig(requestHeaders, grant)
           );
         if (!response?.data) {
           throw new HostingGuestApiError('Vote confirmation was empty.', null);
         }
         return mapVoteResult(response.data);
-      } catch (err) {
-        throw toGuestApiError(err, lastRetryAfterSeconds);
-      }
+      });
     },
 
-    async saveGuestDietaryRestrictions(
+    saveGuestDietaryRestrictions(
       token: string,
       body: { dietaryRestrictions: string | null; mutationId: string },
       grant?: string
     ): Promise<HostingGuestDietaryResult> {
-      try {
+      return withRequestContext(async (requestHeaders) => {
         const response = await client.api.hosting.guest.byToken(token).dietaryRestrictions.put(
           {
             dietaryRestrictions: body.dietaryRestrictions,
             mutationId: body.mutationId as Guid,
           },
-          grantConfig(grant)
+          requestConfig(requestHeaders, grant)
         );
         if (!response?.data) {
           throw new HostingGuestApiError('Dietary restrictions response was empty.', null);
         }
         return mapDietaryResult(response.data);
-      } catch (err) {
-        throw toGuestApiError(err, lastRetryAfterSeconds);
-      }
+      });
     },
 
-    async startGuestHandoff(
+    startGuestHandoff(
       token: string,
       body: { participantId: string; mutationId: string }
     ): Promise<HostingHandoffGrant> {
-      try {
-        const response = await client.api.hosting.guest.byToken(token).handoff.post({
-          participantId: body.participantId as Guid,
-          mutationId: body.mutationId as Guid,
-        });
+      return withRequestContext(async (requestHeaders) => {
+        const response = await client.api.hosting.guest.byToken(token).handoff.post(
+          {
+            participantId: body.participantId as Guid,
+            mutationId: body.mutationId as Guid,
+          },
+          requestConfig(requestHeaders)
+        );
         if (!response?.data) {
           throw new HostingGuestApiError('Handoff grant response was empty.', null);
         }
         return mapHandoffGrant(response.data);
-      } catch (err) {
-        throw toGuestApiError(err, lastRetryAfterSeconds);
-      }
+      });
     },
 
-    async createGuestPlusOne(
+    createGuestPlusOne(
       token: string,
       body: { name: string; dietaryRestrictions?: string | null; mutationId: string }
     ): Promise<HostingHandoffGrant> {
-      try {
-        const response = await client.api.hosting.guest.byToken(token).plusOnes.post({
-          name: body.name,
-          dietaryRestrictions: body.dietaryRestrictions ?? null,
-          mutationId: body.mutationId as Guid,
-        });
+      return withRequestContext(async (requestHeaders) => {
+        const response = await client.api.hosting.guest.byToken(token).plusOnes.post(
+          {
+            name: body.name,
+            dietaryRestrictions: body.dietaryRestrictions ?? null,
+            mutationId: body.mutationId as Guid,
+          },
+          requestConfig(requestHeaders)
+        );
         if (!response?.data) {
           throw new HostingGuestApiError('Plus-one handoff response was empty.', null);
         }
         return mapHandoffGrant(response.data);
-      } catch (err) {
-        throw toGuestApiError(err, lastRetryAfterSeconds);
-      }
+      });
     },
   };
 }

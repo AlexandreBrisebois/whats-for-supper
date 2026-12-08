@@ -1,0 +1,110 @@
+{
+  "docs/design/visual-language/01-foundations-roles-and-type.svg": [
+    "pwa/src/app/globals.css",
+    "pwa/src/components/ui/button.tsx",
+    "pwa/src/components/common/Navigation.tsx",
+    "pwa/src/components/common/NavigationHandoffDock.tsx"
+  ],
+  "docs/design/visual-language/02-surfaces-controls-and-recovery.svg": [
+    "pwa/src/app/(app)/profile/**",
+    "pwa/src/components/profile/**",
+    "pwa/src/components/ui/SuccessCard.tsx",
+    "pwa/src/components/captures/FailedCaptureRow.tsx"
+  ],
+  "docs/design/visual-language/03-domain-supper-plan-and-week.svg": [
+    "pwa/src/components/home/**",
+    "pwa/src/app/(app)/planner/**",
+    "pwa/src/components/planner/GroceryList.tsx",
+    "pwa/src/components/planner/grocery-list/**",
+    "pwa/src/components/planner/supper-servings/**"
+  ],
+  "docs/design/visual-language/04-domain-recipe-cards-and-detail.svg": [
+    "pwa/src/app/(app)/recipes/**",
+    "pwa/src/components/recipes/**",
+    "pwa/src/components/discovery/DiscoveryCard.tsx"
+  ],
+  "docs/design/visual-language/designs/cookbook-bookmark-no-cook-suite.svg": [
+    "pwa/src/components/home/command-center/SavedNonCookingPlanCard.tsx",
+    "pwa/src/components/home/NonCookingVignette.tsx"
+  ],
+  "docs/design/visual-language/designs/pivot-recovery-sheet-suite.svg": [
+    "pwa/src/components/home/SkipRecoveryDialog.tsx",
+    "pwa/src/components/home/skip-recovery/**",
+    "pwa/src/components/planner/PlanningPivotSheet.tsx"
+  ],
+  "docs/design/visual-language/designs/capture-visual-design-suite.svg": [
+    "pwa/src/app/(app)/capture/**",
+    "pwa/src/components/capture/**"
+  ],
+  "docs/design/visual-language/designs/capture-activity-recovery-suite.svg": [
+    "pwa/src/components/home/CaptureActivityBar.tsx",
+    "pwa/src/components/home/CaptureActivitySheet.tsx",
+    "pwa/src/components/captures/**"
+  ],
+  "docs/design/visual-language/designs/pass-the-phone-handoff-suite.svg": [
+    "pwa/src/components/discovery/PassThePhone.tsx",
+    "pwa/src/components/common/NavigationHandoffDock.tsx",
+    "pwa/src/components/profile/PassThePhoneSettingsSection.tsx"
+  ],
+  "docs/design/visual-language/designs/planner-multi-dish-card-suite.svg": [
+    "pwa/src/app/(app)/planner/_components/PlannerDayCard.tsx",
+    "pwa/src/app/(app)/planner/_components/PlannerDayMealBody.tsx",
+    "pwa/src/app/(app)/planner/_components/PlannerDayDishDrawer.tsx"
+  ],
+  "docs/design/visual-language/designs/grocery-aisle-order-suite.svg": [
+    "pwa/src/components/planner/grocery-list/AisleOrderSheet.tsx",
+    "pwa/src/components/planner/grocery-list/GroceryListHeader.tsx"
+  ],
+  "docs/design/visual-language/designs/hosting-occasion-voting-suite.svg": [
+    "pwa/src/components/hosting/**"
+  ],
+  "docs/design/visual-language/designs/hosting-occasion-voting-guest-suite.svg": [
+    "pwa/src/app/hosting/[token]/**"
+  ],
+  "docs/design/visual-language/designs/recipes-ux-suite.svg": [
+    "pwa/src/app/(app)/recipes/**",
+    "pwa/src/components/recipes/RecipeFiltersSheet.tsx"
+  ],
+  "docs/design/visual-language/designs/recipe-detail-sheet-suite.svg": [
+    "pwa/src/components/recipes/RecipeDetailSheet.tsx",
+    "pwa/src/components/recipes/detail/**",
+    "pwa/src/components/recipes/ActionGearMenu.tsx"
+  ],
+  "docs/design/visual-language/designs/recipe-detail-day-picker-flow-suite.svg": [
+    "pwa/src/components/recipes/PlanningDayChooser.tsx",
+    "pwa/src/components/recipes/AddOrReplaceSheet.tsx"
+  ],
+  "docs/design/visual-language/designs/settings-portions-and-reindex-suite.svg": [
+    "pwa/src/components/profile/UsualPortionsSection.tsx",
+    "pwa/src/components/profile/SearchIndexSection.tsx",
+    "pwa/src/components/profile/DiscoverySettingsSection.tsx"
+  ],
+  "docs/design/visual-language/designs/cooks-mode-suite.svg": [
+    "pwa/src/components/planner/CooksMode.tsx",
+    "pwa/src/components/planner/cooks-mode/**"
+  ],
+  "docs/design/visual-language/designs/cooks-mode-journeys.svg": [
+    "pwa/src/components/planner/CooksMode.tsx",
+    "pwa/src/components/planner/cooks-mode/**"
+  ],
+  "docs/design/visual-language/designs/grocery-checklist-suite.svg": [
+    "pwa/src/components/planner/GroceryList.tsx",
+    "pwa/src/components/planner/grocery-list/**"
+  ],
+  "docs/design/visual-language/designs/grocery-checklist-journeys.svg": [
+    "pwa/src/components/planner/GroceryList.tsx",
+    "pwa/src/components/planner/grocery-list/**"
+  ],
+  "docs/design/visual-language/designs/onboarding-and-invite-suite.svg": [
+    "pwa/src/app/(auth)/**",
+    "pwa/src/components/identity/**"
+  ],
+  "docs/design/visual-language/designs/onboarding-and-invite-journeys.svg": [
+    "pwa/src/app/(auth)/**",
+    "pwa/src/components/identity/**"
+  ],
+  "docs/design/visual-language/designs/discovery-voting-suite.svg": [
+    "pwa/src/app/(app)/discovery/**",
+    "pwa/src/components/discovery/**"
+  ]
+}

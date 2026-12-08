@@ -65,7 +65,8 @@ public sealed record CreateHostingOccasionDto(
     [property: JsonPropertyName("title")] string? Title = null,
     [property: JsonPropertyName("excludedFamilyMemberIds")] IReadOnlyList<Guid>? ExcludedFamilyMemberIds = null,
     [property: JsonPropertyName("guests")] IReadOnlyList<CreateHostingGuestInputDto>? Guests = null,
-    [property: JsonPropertyName("memberDietaryRestrictions")] IReadOnlyList<CreateHostingMemberDietaryInputDto>? MemberDietaryRestrictions = null);
+    [property: JsonPropertyName("memberDietaryRestrictions")] IReadOnlyList<CreateHostingMemberDietaryInputDto>? MemberDietaryRestrictions = null,
+    [property: JsonPropertyName("displaced")] MoveHostingDisplacedDto? Displaced = null);
 
 public sealed record AddHostingCandidateDto(
     [property: JsonPropertyName("recipeId")] Guid RecipeId,

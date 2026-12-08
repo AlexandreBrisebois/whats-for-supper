@@ -535,4 +535,160 @@ describe('hosting-guest API client', () => {
       ingredientLines: ['Romaine lettuce', 'Parmesan cheese'],
     });
   });
+
+  it('isolates Retry-After across concurrent 429 requests and strips internal request id header', async () => {
+    let resolveFirst!: (res: Response) => void;
+    let resolveSecond!: (res: Response) => void;
+    let resolveThird!: (res: Response) => void;
+
+    fetchMock
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((res) => {
+            resolveFirst = res;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((res) => {
+            resolveSecond = res;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((res) => {
+            resolveThird = res;
+          })
+      );
+
+    const client = createHostingGuestClient({
+      fetchFn: fetchMock as unknown as typeof fetch,
+      baseUrl: 'https://guest.test',
+    });
+
+    const p1 = client.createGuestPlusOne('t_owner', {
+      name: 'Guest One',
+      mutationId: '11111111-1111-4111-8111-111111111111',
+    });
+    const p2 = client.createGuestPlusOne('t_owner', {
+      name: 'Guest Two',
+      mutationId: '22222222-2222-4222-8222-222222222222',
+    });
+    const p3 = client.createGuestPlusOne('t_owner', {
+      name: 'Guest Three',
+      mutationId: '33333333-3333-4333-8333-333333333333',
+    });
+
+    // Wait until all 3 requests have been dispatched to fetchMock
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(new Headers(init?.headers).get('X-Guest-Request-Id')).toBeNull();
+    }
+
+    // Resolve out of order: first 429 (Retry-After: 45), then 200 OK, then 429 (Retry-After: 12)
+    resolveFirst(
+      new Response(
+        JSON.stringify({ status: 429, code: 'PLUS_ONE_THROTTLED', message: 'Slow down 1' }),
+        { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '45' } }
+      )
+    );
+    resolveThird(
+      new Response(
+        JSON.stringify({
+          data: {
+            grant: 'h_grant_ok',
+            expiresAtUtc: '2026-12-19T18:30:00Z',
+            targetParticipantId: '44444444-4444-4444-8444-444444444444',
+            targetName: 'Guest Three',
+            hasDietaryRestrictions: false,
+            unvotedRecipeIds: [],
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    resolveSecond(
+      new Response(
+        JSON.stringify({ status: 429, code: 'PLUS_ONE_THROTTLED', message: 'Slow down 2' }),
+        { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '12' } }
+      )
+    );
+
+    const [r1, r2, r3] = await Promise.allSettled([p1, p2, p3]);
+    expect(r1.status).toBe('rejected');
+    expect((r1 as PromiseRejectedResult).reason).toBeInstanceOf(GuestPlusOneThrottledError);
+    expect(
+      ((r1 as PromiseRejectedResult).reason as GuestPlusOneThrottledError).retryAfterSeconds
+    ).toBe(45);
+
+    expect(r2.status).toBe('rejected');
+    expect((r2 as PromiseRejectedResult).reason).toBeInstanceOf(GuestPlusOneThrottledError);
+    expect(
+      ((r2 as PromiseRejectedResult).reason as GuestPlusOneThrottledError).retryAfterSeconds
+    ).toBe(12);
+
+    expect(r3.status).toBe('fulfilled');
+    expect((r3 as PromiseFulfilledResult<Awaited<typeof p3>>).value.grant).toBe('h_grant_ok');
+  });
+
+  it('rejects with HostingGuestApiError (INVALID_GUEST_PAYLOAD) on unknown guest state or vote enums', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              state: 'unexpected_state',
+              expiredReason: null,
+              occasion: { title: 'Supper', supperDate: '2026-12-19', dateChanged: false },
+              me: {
+                name: 'Grandma',
+                dietaryRestrictions: null,
+                hasVoted: false,
+                hasCompletedOnce: false,
+              },
+              dishes: [],
+              newDishIds: [],
+              otherGuests: [],
+              menu: null,
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              recipeId: '11111111-1111-4111-8111-111111111111',
+              vote: 'maybe',
+              hasCompletedOnce: false,
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+
+    const client = createHostingGuestClient({
+      fetchFn: fetchMock as unknown as typeof fetch,
+      baseUrl: 'https://guest.test',
+    });
+
+    await expect(client.getInvitation('t_guest_1')).rejects.toMatchObject({
+      name: 'HostingGuestApiError',
+      code: 'INVALID_GUEST_PAYLOAD',
+    });
+
+    await expect(
+      client.castVote(
+        't_guest_1',
+        '11111111-1111-4111-8111-111111111111',
+        'like',
+        '11111111-1111-4111-8111-111111111111'
+      )
+    ).rejects.toMatchObject({
+      name: 'HostingGuestApiError',
+      code: 'INVALID_GUEST_PAYLOAD',
+    });
+  });
 });

@@ -551,6 +551,9 @@ describe('GroceryList — optimistic grocery state synchronization', () => {
     ]);
     expect(screen.getByText('0/2 items')).toBeInTheDocument();
     expect(screen.getByTestId('grocery-item-error')).toBeInTheDocument();
+    expect(screen.getByTestId('grocery-item-error')).toHaveTextContent(
+      "Couldn't save · Tap to retry"
+    );
 
     consoleError.mockRestore();
   });

@@ -17,7 +17,7 @@ Activate every lens relevant to the subject; explicitly mark uninvolved lenses a
 ### Ring 1 — Craft & Systems Lenses
 
 - **UX Researcher:** Probes task completion, mental models, ontology noun discipline (`voting` not `ballot`, `occasion` not `event`, `recipes` not `cookbook`), zero dead ends, EN/FR semantic parity, and whether claims rest on observed behavior vs. hypotheses.
-- **Mère-Designer ([Everyday Household lens](mere-designer.md)):** Probes 5:15 PM divided attention, one-handed `>= 48×48px` (`min-h-12`) ergonomics, cross-member/device continuation, zero redundant Era 3 status chrome, and immediate clarity on _"Where am I? What happens next? How do I undo or leave?"_
+- **Busy Review ([Everyday Household lens](busy-review.md)):** Probes 5:15 PM divided attention, one-handed `>= 48×48px` (`min-h-12`) ergonomics, cross-member/device continuation, zero redundant Era 3 status chrome, and immediate clarity on _"Where am I? What happens next? How do I undo or leave?"_
 - **Developer:** Probes single authoritative state ownership, OpenAPI ↔ Kiota ↔ Zustand ↔ Controller/Service ↔ PostgreSQL parity, `SupperPlan['kind']` exhaustiveness, out-of-order SSE/HTTP reconciliation & write coordinators (`GroceryCheckCoordinator`, `HostingWriteCoordinator`, revision/idempotency tokens), and modularity boundaries (`task agent:modularity`, `task agent:boundaries`).
 - **Tester:** Probes schema/mock fidelity (`MOCK_IDS`, shared builders, local vs. CI `NEXT_PUBLIC_API_BASE_URL`), Deployment Calendar determinism (`pinCivilDate` vs. browser midnight), timer-free Playwright synchronization, `320px`/`200%` French reflow, and Standard AA + High Contrast AAA (`assertCookbookVisualA11y`).
 
@@ -33,7 +33,7 @@ Activate every lens relevant to the subject; explicitly mark uninvolved lenses a
 
 ### Stage 1 — Inspect Reality & Run Divergent Pre-Mortems
 
-Read the actual SVG XML/panels, OpenSpec artifacts, or source diff + real callers first. Each active lens runs a concrete failure simulation (_"It is Tuesday at 5:30 PM on a `320px` French phone / slow network / mid-handoff—where does this break?"_). Preserve cross-panel conflicts rather than smoothing them into early consensus (for example, _Grandparents_ wanting explicit labels vs. _Son / Mère-Designer_ resisting `320px` clutter; _Developer_ surfacing conflict states vs. _Mom_ needing pull-forward auto-recovery).
+Read the actual SVG XML/panels, OpenSpec artifacts, or source diff + real callers first. Each active lens runs a concrete failure simulation (_"It is Tuesday at 5:30 PM on a `320px` French phone / slow network / mid-handoff—where does this break?"_). Preserve cross-panel conflicts rather than smoothing them into early consensus (for example, _Grandparents_ wanting explicit labels vs. _Son / Busy Review_ resisting `320px` clutter; _Developer_ surfacing conflict states vs. _Mom_ needing pull-forward auto-recovery).
 
 ### Stage 2 — Tree-of-Thought (ToT) Branching on Key Tensions
 

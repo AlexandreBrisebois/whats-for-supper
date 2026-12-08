@@ -1170,4 +1170,136 @@ describe('hosting occasion Slice 1 mock routes', () => {
       dietaryRestrictionsFrom: 'Spring Dinner',
     });
   });
+
+  it('supports atomic displaced-slot resolution on POST /api/hosting (tomorrow, next_week, drop, stale token, empty slot)', async () => {
+    const { page, call } = createHarness();
+    await setupCommonRoutes(page as unknown as Page);
+
+    // Assign Lasagna on Tue (2026-05-05) and Roast Chicken on Wed (2026-05-06)
+    await call('POST', 'http://localhost/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
+      weekOffset: 0,
+      dayIndex: 1,
+      recipeId: MOCK_IDS.RECIPE_LASAGNA,
+    });
+    await call('POST', 'http://localhost/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
+      weekOffset: 0,
+      dayIndex: 2,
+      recipeId: MOCK_IDS.RECIPE_CHICKEN,
+    });
+
+    const sched0 = await call(
+      'GET',
+      'http://localhost/api/schedule?weekOffset=0&referenceWeekStartDate=2026-05-04'
+    );
+    const tueToken = sched0.json.data.days.find((d: any) => d.date === '2026-05-05').removalToken;
+
+    // 1. Stale token -> 409 DATE_OCCUPIED without mutating
+    const stale = await call(
+      'POST',
+      'http://localhost/api/hosting?referenceWeekStartDate=2026-05-04',
+      {
+        supperDate: '2026-05-05',
+        title: 'Stale',
+        displaced: { action: 'tomorrow', expectedPlanToken: `v1.${'A'.repeat(43)}` },
+        mutationId: '11111111-1111-4111-8111-111111111101',
+      }
+    );
+    expect(stale.status).toBe(409);
+    expect(stale.json.code).toBe('DATE_OCCUPIED');
+
+    // 2. Empty slot with expectedPlanToken -> 409 DATE_OCCUPIED
+    const emptyWithToken = await call(
+      'POST',
+      'http://localhost/api/hosting?referenceWeekStartDate=2026-05-04',
+      {
+        supperDate: '2026-05-08',
+        title: 'Empty Token',
+        displaced: { action: 'drop', expectedPlanToken: `v1.${'A'.repeat(43)}` },
+        mutationId: '11111111-1111-4111-8111-111111111102',
+      }
+    );
+    expect(emptyWithToken.status).toBe(409);
+    expect(emptyWithToken.json.code).toBe('DATE_OCCUPIED');
+
+    // 3. tomorrow chain shift: Tue -> Wed, Wed -> Thu
+    const tomorrowResp = await call(
+      'POST',
+      'http://localhost/api/hosting?referenceWeekStartDate=2026-05-04',
+      {
+        supperDate: '2026-05-05',
+        title: 'Tue Hosting',
+        displaced: { action: 'tomorrow', expectedPlanToken: tueToken },
+        mutationId: '11111111-1111-4111-8111-111111111103',
+      }
+    );
+    expect(tomorrowResp.status).toBe(201);
+
+    const afterTomorrow = await call(
+      'GET',
+      'http://localhost/api/schedule?weekOffset=0&referenceWeekStartDate=2026-05-04'
+    );
+    const tueAfter = afterTomorrow.json.data.days.find((d: any) => d.date === '2026-05-05');
+    const wedAfter = afterTomorrow.json.data.days.find((d: any) => d.date === '2026-05-06');
+    const thuAfter = afterTomorrow.json.data.days.find((d: any) => d.date === '2026-05-07');
+    expect(tueAfter.plan.kind).toBe('hosting');
+    expect(wedAfter.plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+    expect(thuAfter.plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_CHICKEN);
+
+    // 4. next_week on Wed (2026-05-06) -> moves Lasagna to 2026-05-11 (next Mon)
+    const nextWeekResp = await call(
+      'POST',
+      'http://localhost/api/hosting?referenceWeekStartDate=2026-05-04',
+      {
+        supperDate: '2026-05-06',
+        title: 'Wed Hosting',
+        displaced: { action: 'next_week', expectedPlanToken: wedAfter.removalToken },
+        mutationId: '11111111-1111-4111-8111-111111111104',
+      }
+    );
+    expect(nextWeekResp.status).toBe(201);
+
+    const week1 = await call(
+      'GET',
+      'http://localhost/api/schedule?weekOffset=1&referenceWeekStartDate=2026-05-04'
+    );
+    const nextMon = week1.json.data.days.find((d: any) => d.date === '2026-05-11');
+    expect(nextMon.plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
+
+    // 5. drop on non-cooking plan (Fri 2026-05-08)
+    await call('POST', 'http://localhost/api/schedule/day/2026-05-08/validate', {
+      status: 3,
+      nonCooking: { kind: 'order_in' },
+    });
+    const sched0BeforeDrop = await call(
+      'GET',
+      'http://localhost/api/schedule?weekOffset=0&referenceWeekStartDate=2026-05-04'
+    );
+    const friToken = sched0BeforeDrop.json.data.days.find(
+      (d: any) => d.date === '2026-05-08'
+    ).removalToken;
+
+    const dropResp = await call(
+      'POST',
+      'http://localhost/api/hosting?referenceWeekStartDate=2026-05-04',
+      {
+        supperDate: '2026-05-08',
+        title: 'Fri Hosting',
+        displaced: { action: 'drop', expectedPlanToken: friToken },
+        mutationId: '11111111-1111-4111-8111-111111111105',
+      }
+    );
+    expect(dropResp.status).toBe(201);
+
+    // 6. empty slot without displaced -> 201
+    const emptyResp = await call(
+      'POST',
+      'http://localhost/api/hosting?referenceWeekStartDate=2026-05-04',
+      {
+        supperDate: '2026-05-09',
+        title: 'Sat Hosting',
+        mutationId: '11111111-1111-4111-8111-111111111106',
+      }
+    );
+    expect(emptyResp.status).toBe(201);
+  });
 });

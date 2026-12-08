@@ -244,8 +244,8 @@
       <text x="16" y="72" font-size="12" fill="#28231F">• Partner changes family size or portions first</text>
       <text x="16" y="90" font-size="12" fill="#28231F">• Auto-save detects stale ExpectedVersion →</text>
       <text x="24" y="107" font-size="12" fill="#28231F">reads fresh baseline automatically</text>
-      <text x="16" y="129" font-size="12" fill="#6E645B">• Shows quiet inline “Updated from family</text>
-      <text x="24" y="146" font-size="12" fill="#6E645B">plan” or “Couldn’t save — retrying…”</text>
+      <text x="16" y="129" font-size="12" fill="#6E645B">• Honest 2-state banner: “Updated elsewhere”</text>
+      <text x="24" y="146" font-size="12" fill="#6E645B">or “Couldn’t save” + inline Retry button</text>
     </g>
 
     <!-- Guardrail 2 -->

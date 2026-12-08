@@ -207,7 +207,8 @@ describe('HostingSetupSheet', () => {
         expect.objectContaining({
           supperDate: '2026-12-19',
           title: null,
-        })
+        }),
+        '2026-12-14'
       );
     });
     expect(mocks.weekSync).toHaveBeenCalled();
@@ -253,7 +254,8 @@ describe('HostingSetupSheet', () => {
           supperDate: '2026-12-19',
           title: null,
           guests: [{ name: 'Grandma', dietaryRestrictions: null }],
-        })
+        }),
+        '2026-12-14'
       );
     });
     expect(mocks.push).toHaveBeenCalledWith(
@@ -382,7 +384,8 @@ describe('HostingSetupSheet', () => {
             { familyMemberId: 'fam-1', dietaryRestrictions: 'vegetarian' },
             { familyMemberId: 'fam-2', dietaryRestrictions: 'no dairy' },
           ]),
-        })
+        }),
+        '2026-12-14'
       );
     });
   });
@@ -906,7 +909,7 @@ describe('HostingSetupSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it('requires a displaced-meal disposition on an occupied meal day and resolves it before creating the hosting occasion', async () => {
+  it('requires a displaced-meal disposition on an occupied meal day and sends displaced atomically in createHostingOccasion', async () => {
     const onSaved = vi.fn();
     mocks.createHostingOccasion.mockResolvedValue({
       id: 'occ-displaced',
@@ -961,12 +964,58 @@ describe('HostingSetupSheet', () => {
     fireEvent.click(screen.getByTestId('hosting-setup-save'));
 
     await waitFor(() => {
-      expect(mocks.resolveOccupiedSlot).toHaveBeenCalledWith(displacedSlot, 'next_week');
-      expect(mocks.createHostingOccasion).toHaveBeenCalled();
+      expect(mocks.createHostingOccasion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          supperDate: '2026-12-19',
+          displaced: { action: 'next_week', expectedPlanToken: 'tok-meal' },
+        }),
+        '2026-12-14'
+      );
     });
-    expect(mocks.resolveOccupiedSlot.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.createHostingOccasion.mock.invocationCallOrder[0]!
-    );
+    expect(mocks.resolveOccupiedSlot).not.toHaveBeenCalled();
+    expect(mocks.removeRecipeFromDay).not.toHaveBeenCalled();
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'occ-displaced' }));
+  });
+
+  it('surfaces error without partial slot mutation when atomic createHostingOccasion fails', async () => {
+    const onSaved = vi.fn();
+    mocks.createHostingOccasion.mockRejectedValue(new Error('Plan changed'));
+
+    const displacedSlot = {
+      weekOffset: 0,
+      dayIndex: 5,
+      date: '2026-12-19',
+      referenceWeekStartDate: '2026-12-14',
+      removalToken: 'tok-meal',
+      recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' },
+      plan: {
+        kind: 'meal' as const,
+        dishes: [
+          { role: 'main' as const, recipe: { id: 'r-1', name: 'Homemade Lasagna', image: '' } },
+        ],
+      },
+    };
+
+    render(
+      <HostingSetupSheet
+        isOpen
+        supperDate="2026-12-19"
+        weekOffset={0}
+        referenceWeekStartDate="2026-12-14"
+        displacedSlot={displacedSlot}
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />
+    );
+
+    await waitFor(() => expect(mocks.getHostingSetupDefaults).toHaveBeenCalled());
+    fireEvent.click(screen.getByTestId('hosting-setup-displaced-tomorrow'));
+    fireEvent.click(screen.getByTestId('hosting-setup-save'));
+
+    await waitFor(() => expect(mocks.createHostingOccasion).toHaveBeenCalled());
+    expect(mocks.resolveOccupiedSlot).not.toHaveBeenCalled();
+    expect(mocks.removeRecipeFromDay).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Plan changed');
   });
 });

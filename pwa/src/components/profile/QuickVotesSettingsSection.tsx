@@ -1,206 +1,35 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, Minus, Plus } from 'lucide-react';
+import { useId } from 'react';
+import { Minus, Plus } from 'lucide-react';
 import { t } from '@/locales';
 import { Button } from '@/components/ui/button';
-import {
-  DEFAULT_QUICK_VOTES_SETTINGS,
-  DEFAULT_QUICK_VOTES_TARGET_LIKES,
-  type QuickVotesSettings,
-  readQuickVotesSettings,
-  saveQuickVotesSettings,
-} from '@/lib/api/quick-votes';
-import { readSettingsStatusCache, writeSettingsStatusCache } from '@/lib/settingsStatusCache';
-
-const QUICK_VOTES_CACHE_KEY = 'quick-votes-settings';
-
-const AUTO_SAVE_DEBOUNCE_MS = 450;
-
-function parseTargetText(text: string): number | null {
-  const trimmed = text.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  const parsed = Number(trimmed);
-  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : null;
-}
+import { useQuickVotesSettings } from './quick-votes/useQuickVotesSettings';
 
 export function QuickVotesSettingsSection() {
-  const [initialCache] = useState(() =>
-    readSettingsStatusCache<QuickVotesSettings>(QUICK_VOTES_CACHE_KEY)
-  );
-  const [saved, setSaved] = useState<QuickVotesSettings>(
-    initialCache ?? DEFAULT_QUICK_VOTES_SETTINGS
-  );
-  const [enabled, setEnabled] = useState(initialCache?.enabled ?? false);
-  const [targetText, setTargetText] = useState(
-    String(initialCache?.targetLikes ?? DEFAULT_QUICK_VOTES_TARGET_LIKES)
-  );
-  const [reading, setReading] = useState(!initialCache);
-  const [saving, setSaving] = useState(false);
-  const [errorMode, setErrorMode] = useState<'load' | 'save' | null>(null);
-  const [failedSettings, setFailedSettings] = useState<QuickVotesSettings | null>(null);
-  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
-
   const headingId = useId();
   const subtitleId = useId();
   const targetInputId = useId();
   const validationErrorId = useId();
-  const howItWorksId = useId();
 
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mountedRef = useRef(true);
-  const requestSeqRef = useRef(0);
-  const latestTargetTextRef = useRef(targetText);
-
-  useEffect(() => {
-    latestTargetTextRef.current = targetText;
-  }, [targetText]);
-
-  const clearDebounce = useCallback(() => {
-    if (debounceTimer.current !== null) {
-      clearTimeout(debounceTimer.current);
-      debounceTimer.current = null;
-    }
-  }, []);
-
-  const applyReadResult = useCallback((seq: number, result: QuickVotesSettings) => {
-    writeSettingsStatusCache(QUICK_VOTES_CACHE_KEY, result);
-    if (!mountedRef.current || seq !== requestSeqRef.current) return;
-    setSaved(result);
-    setEnabled(result.enabled);
-    const nextText = String(result.targetLikes);
-    latestTargetTextRef.current = nextText;
-    setTargetText(nextText);
-    setErrorMode(null);
-    setFailedSettings(null);
-  }, []);
-
-  const reloadSettings = useCallback(() => {
-    const seq = ++requestSeqRef.current;
-    setReading(true);
-    setErrorMode(null);
-    setFailedSettings(null);
-    readQuickVotesSettings()
-      .then((result) => applyReadResult(seq, result))
-      .catch(() => {
-        if (!mountedRef.current || seq !== requestSeqRef.current) return;
-        setErrorMode('load');
-      })
-      .finally(() => {
-        if (mountedRef.current && seq === requestSeqRef.current) {
-          setReading(false);
-        }
-      });
-  }, [applyReadResult]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    const seq = ++requestSeqRef.current;
-    readQuickVotesSettings()
-      .then((result) => applyReadResult(seq, result))
-      .catch(() => {
-        if (!mountedRef.current || seq !== requestSeqRef.current) return;
-        setErrorMode('load');
-      })
-      .finally(() => {
-        if (mountedRef.current && seq === requestSeqRef.current) {
-          setReading(false);
-        }
-      });
-    return () => {
-      mountedRef.current = false;
-      clearDebounce();
-    };
-  }, [applyReadResult, clearDebounce]);
-
-  const parsedTarget = parseTargetText(targetText);
-  const isTargetInvalid = enabled && parsedTarget === null;
-
-  const commitSave = useCallback(
-    async (next: QuickVotesSettings) => {
-      const seq = ++requestSeqRef.current;
-      setSaving(true);
-      setErrorMode(null);
-      setFailedSettings(null);
-      try {
-        const persisted = await saveQuickVotesSettings(next);
-        writeSettingsStatusCache(QUICK_VOTES_CACHE_KEY, persisted);
-        if (!mountedRef.current || seq !== requestSeqRef.current) return;
-        setSaved(persisted);
-        setEnabled(persisted.enabled);
-        if (latestTargetTextRef.current === String(next.targetLikes)) {
-          setTargetText(String(persisted.targetLikes));
-        }
-      } catch {
-        if (!mountedRef.current || seq !== requestSeqRef.current) return;
-        setErrorMode('save');
-        setFailedSettings(next);
-        setEnabled(saved.enabled);
-      } finally {
-        if (mountedRef.current && seq === requestSeqRef.current) {
-          setSaving(false);
-        }
-      }
-    },
-    [saved.enabled]
-  );
-
-  const handleToggleSwitch = () => {
-    if (reading || saving) return;
-    clearDebounce();
-    const nextEnabled = !enabled;
-    const resolvedTarget = parsedTarget ?? saved.targetLikes ?? DEFAULT_QUICK_VOTES_TARGET_LIKES;
-    setEnabled(nextEnabled);
-    const nextText = String(resolvedTarget);
-    latestTargetTextRef.current = nextText;
-    setTargetText(nextText);
-    void commitSave({ enabled: nextEnabled, targetLikes: resolvedTarget });
-  };
-
-  const handleStep = (delta: number) => {
-    if (reading || saving) return;
-    clearDebounce();
-    const currentValue = parsedTarget ?? saved.targetLikes ?? DEFAULT_QUICK_VOTES_TARGET_LIKES;
-    const nextValue = Math.max(1, currentValue + delta);
-    if (nextValue === currentValue && delta < 0) return;
-    const nextText = String(nextValue);
-    latestTargetTextRef.current = nextText;
-    setTargetText(nextText);
-    void commitSave({ enabled: true, targetLikes: nextValue });
-  };
-
-  const scheduleTargetSave = (nextText: string) => {
-    clearDebounce();
-    const valid = parseTargetText(nextText);
-    if (valid === null) return;
-    debounceTimer.current = setTimeout(() => {
-      debounceTimer.current = null;
-      if (valid !== saved.targetLikes || !saved.enabled) {
-        void commitSave({ enabled: true, targetLikes: valid });
-      }
-    }, AUTO_SAVE_DEBOUNCE_MS);
-  };
-
-  const flushTargetSave = () => {
-    clearDebounce();
-    const valid = parseTargetText(targetText);
-    if (valid === null) return;
-    if (valid !== saved.targetLikes || !saved.enabled) {
-      void commitSave({ enabled: true, targetLikes: valid });
-    }
-  };
-
-  const handleRetry = () => {
-    if (errorMode === 'save' && failedSettings) {
-      setEnabled(failedSettings.enabled);
-      const nextText = String(failedSettings.targetLikes);
-      latestTargetTextRef.current = nextText;
-      setTargetText(nextText);
-      void commitSave(failedSettings);
-      return;
-    }
-    reloadSettings();
-  };
+  const {
+    enabled,
+    targetText,
+    reading,
+    saving,
+    errorMode,
+    parsedTarget,
+    isTargetInvalid,
+    switchRef,
+    decreaseRef,
+    increaseRef,
+    handleToggleSwitch,
+    handleStep,
+    handleTargetChange,
+    handleTargetBlur,
+    flushTargetSave,
+    handleRetry,
+  } = useQuickVotesSettings();
 
   return (
     <section
@@ -214,11 +43,15 @@ export function QuickVotesSettingsSection() {
             {t('settings.quickVotes.title', 'Quick Votes')}
           </h2>
           <p id={subtitleId} className="mt-0.5 break-words text-sm font-medium text-ink-muted">
-            {t('settings.quickVotes.subtitle', 'Pause gently after a short batch of likes')}
+            {t(
+              'settings.quickVotes.subtitle',
+              'Pause gently after a short batch of likes. Applies to everyone in the family.'
+            )}
           </p>
         </div>
 
         <button
+          ref={switchRef}
           type="button"
           role="switch"
           aria-checked={enabled}
@@ -257,6 +90,7 @@ export function QuickVotesSettingsSection() {
 
             <div className="flex max-w-full flex-wrap items-center gap-[8px]">
               <button
+                ref={decreaseRef}
                 type="button"
                 data-testid="quick-votes-decrease"
                 disabled={saving || (parsedTarget !== null && parsedTarget <= 1)}
@@ -277,13 +111,8 @@ export function QuickVotesSettingsSection() {
                 value={targetText}
                 aria-invalid={isTargetInvalid}
                 aria-describedby={isTargetInvalid ? validationErrorId : undefined}
-                onChange={(event) => {
-                  const nextText = event.currentTarget.value;
-                  latestTargetTextRef.current = nextText;
-                  setTargetText(nextText);
-                  scheduleTargetSave(nextText);
-                }}
-                onBlur={flushTargetSave}
+                onChange={(event) => handleTargetChange(event.currentTarget.value)}
+                onBlur={(event) => handleTargetBlur(event.relatedTarget)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                     event.preventDefault();
@@ -294,6 +123,7 @@ export function QuickVotesSettingsSection() {
               />
 
               <button
+                ref={increaseRef}
                 type="button"
                 data-testid="quick-votes-increase"
                 disabled={saving}
@@ -345,53 +175,6 @@ export function QuickVotesSettingsSection() {
           </Button>
         </div>
       )}
-
-      <div className="mt-4 border-t border-chrome-line pt-2">
-        <button
-          type="button"
-          data-testid="quick-votes-how-it-works-toggle"
-          aria-expanded={howItWorksOpen}
-          aria-controls={howItWorksId}
-          onClick={() => setHowItWorksOpen((open) => !open)}
-          className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-1 py-2 text-left text-sm font-bold text-garden-ink transition-colors hover:bg-sage-50/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-        >
-          <span>
-            {howItWorksOpen
-              ? t('settings.quickVotes.hideDetails', 'Hide details')
-              : t('settings.quickVotes.howItWorks', 'How it works')}
-          </span>
-          <ChevronDown
-            aria-hidden="true"
-            className={`h-5 w-5 shrink-0 text-garden-ink transition-transform motion-reduce:transition-none ${
-              howItWorksOpen ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
-
-        {howItWorksOpen && (
-          <div
-            id={howItWorksId}
-            data-testid="quick-votes-how-it-works-body"
-            className="mt-2 space-y-2.5 rounded-2xl border border-chrome-line bg-cream p-4"
-          >
-            <p className="text-sm font-bold text-ink-body">
-              {t(
-                'settings.quickVotes.howItWorksLead',
-                'Take a calm pause after a handful of likes.'
-              )}
-            </p>
-            <p className="text-sm leading-relaxed text-ink-muted">
-              {t(
-                'settings.quickVotes.howItWorksBody',
-                'Swiping stays counter-free, then gently checks in once you reach your target likes. It never blocks voting or loses saved votes. Keep going or come back anytime.'
-              )}
-            </p>
-            <p className="text-xs font-semibold text-garden-ink">
-              {t('settings.quickVotes.familyScopeNote', 'Applies to everyone in the family.')}
-            </p>
-          </div>
-        )}
-      </div>
     </section>
   );
 }

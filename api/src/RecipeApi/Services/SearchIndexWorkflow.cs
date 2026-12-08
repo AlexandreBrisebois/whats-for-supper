@@ -109,28 +109,16 @@ public class SearchIndexWorkflow(
         // publication conditional on the content this workflow was asked to index.
         var doc = await db.RecipeSearchDocuments.FindAsync([recipeId], ct);
         if (doc is null) return;
-        if (!string.IsNullOrEmpty(jobFingerprint) && jobFingerprint != currentFingerprint) return;
-        doc.DocumentText = content.DocumentText;
-        doc.SearchMetadata = content.SearchMetadata;
-        doc.SchemaVersion = content.SchemaVersion;
-        doc.SourceFingerprint = currentFingerprint;
-        doc.IndexStatus = "ready";
-        doc.LastIndexedAt = clock.UtcNow;
+        PopulateLexicalDocument(doc, content, currentFingerprint);
+
         if (demoMode?.Enabled == true)
         {
-            // Existing vectors remain useful only for the exact prepared facts.
-            // Similar independently checks model/version/dimension compatibility.
-            var currentVector = doc.EmbeddingJson is not null && doc.EmbeddingFingerprint == currentFingerprint;
-            if (!currentVector)
-            {
-                doc.Embedding = null;
-                doc.EmbeddingFingerprint = null;
-            }
-            doc.EmbeddingStatus = currentVector ? "ready" : "pending";
+            HandleDemoEmbedding(doc, currentFingerprint);
             await db.SaveChangesAsync(ct);
             await PublishSearchableSafeAsync(recipe, ct);
             return;
         }
+
         doc.EmbeddingStatus = "indexing";
         await db.SaveChangesAsync(ct);
         await PublishSearchableSafeAsync(recipe, ct);
@@ -144,27 +132,7 @@ public class SearchIndexWorkflow(
 
         try
         {
-            if (embeddingProvider is not null)
-            {
-                var vector = await embeddingProvider.GenerateAsync(content.DocumentText, ct);
-                if (vector.Length == 0)
-                    throw new InvalidOperationException("The embedding provider returned an empty embedding for non-empty recipe text.");
-                await db.Entry(doc).ReloadAsync(ct);
-                if (doc.SourceFingerprint != currentFingerprint)
-                {
-                    telemetry?.Emit(SearchTelemetryEvents.IndexJobStale, new() { ["recipeId"] = recipeId.ToString(), ["reason"] = "superseded_before_embedding_publish" });
-                    return;
-                }
-                doc.Embedding = vector;
-                doc.EmbeddingFingerprint = currentFingerprint;
-                doc.EmbeddingModel = _geminiOptions.EmbeddingModelId;
-                doc.EmbeddingStatus = "ready";
-            }
-            else
-                doc.EmbeddingStatus = "pending";
-            await db.SaveChangesAsync(ct);
-            if (doc.EmbeddingStatus == "ready")
-                await TryPublishSafeAsync(p => p.PublishRecipeEnrichedAsync(recipeId));
+            await GenerateAndSaveEmbeddingAsync(doc, content, recipeId, currentFingerprint, ct);
 
             sw.Stop();
             logger?.LogInformation("Indexed recipe {RecipeId} successfully", recipeId);
@@ -176,25 +144,7 @@ public class SearchIndexWorkflow(
         }
         catch (Exception ex)
         {
-            // We set failed here, but the WorkflowWorker will handle retries 
-            // if we throw the exception up. We'll mark as failed for immediate 
-            // visibility in the search UI, but allow the worker to retry.
-            // Re-fetch or revert the doc entity to ensure we can save the failure status
-            // even if the original error was caused by invalid entity state (e.g. vector size cast)
-            var entry = db.Entry(doc);
-            if (entry.State == EntityState.Modified || entry.State == EntityState.Added)
-            {
-                entry.CurrentValues.SetValues(entry.OriginalValues);
-                entry.State = EntityState.Unchanged;
-            }
-
-            await db.Entry(doc).ReloadAsync(ct);
-            if (doc.SourceFingerprint == currentFingerprint)
-            {
-                doc.EmbeddingStatus = "failed";
-                await db.SaveChangesAsync(ct);
-                await TryPublishSafeAsync(p => p.PublishRecipeEnrichmentFailedAsync(recipeId));
-            }
+            await MarkEmbeddingFailedAsync(doc, recipeId, currentFingerprint, ct);
             sw.Stop();
             logger?.LogError(ex, "Failed to index recipe {RecipeId}", recipeId);
             telemetry?.Emit(SearchTelemetryEvents.IndexJobFailed, new()
@@ -205,6 +155,92 @@ public class SearchIndexWorkflow(
 
             // Re-throw to trigger WorkflowWorker retry mechanism
             throw;
+        }
+    }
+
+    private void PopulateLexicalDocument(
+        RecipeSearchDocument doc,
+        RecipeSearchContent content,
+        string currentFingerprint)
+    {
+        doc.DocumentText = content.DocumentText;
+        doc.SearchMetadata = content.SearchMetadata;
+        doc.SchemaVersion = content.SchemaVersion;
+        doc.SourceFingerprint = currentFingerprint;
+        doc.IndexStatus = "ready";
+        doc.LastIndexedAt = clock.UtcNow;
+    }
+
+    private static void HandleDemoEmbedding(RecipeSearchDocument doc, string currentFingerprint)
+    {
+        // Existing vectors remain useful only for the exact prepared facts.
+        // Similar independently checks model/version/dimension compatibility.
+        var currentVector = doc.EmbeddingJson is not null && doc.EmbeddingFingerprint == currentFingerprint;
+        if (!currentVector)
+        {
+            doc.Embedding = null;
+            doc.EmbeddingFingerprint = null;
+        }
+        doc.EmbeddingStatus = currentVector ? "ready" : "pending";
+    }
+
+    private async Task GenerateAndSaveEmbeddingAsync(
+        RecipeSearchDocument doc,
+        RecipeSearchContent content,
+        Guid recipeId,
+        string currentFingerprint,
+        CancellationToken ct)
+    {
+        if (embeddingProvider is not null)
+        {
+            var vector = await embeddingProvider.GenerateAsync(content.DocumentText, ct);
+            if (vector.Length == 0)
+                throw new InvalidOperationException("The embedding provider returned an empty embedding for non-empty recipe text.");
+            await db.Entry(doc).ReloadAsync(ct);
+            if (doc.SourceFingerprint != currentFingerprint)
+            {
+                telemetry?.Emit(SearchTelemetryEvents.IndexJobStale, new() { ["recipeId"] = recipeId.ToString(), ["reason"] = "superseded_before_embedding_publish" });
+                return;
+            }
+            doc.Embedding = vector;
+            doc.EmbeddingFingerprint = currentFingerprint;
+            doc.EmbeddingModel = _geminiOptions.EmbeddingModelId;
+            doc.EmbeddingStatus = "ready";
+        }
+        else
+        {
+            doc.EmbeddingStatus = "pending";
+        }
+
+        await db.SaveChangesAsync(ct);
+        if (doc.EmbeddingStatus == "ready")
+            await TryPublishSafeAsync(p => p.PublishRecipeEnrichedAsync(recipeId));
+    }
+
+    private async Task MarkEmbeddingFailedAsync(
+        RecipeSearchDocument doc,
+        Guid recipeId,
+        string currentFingerprint,
+        CancellationToken ct)
+    {
+        // We set failed here, but the WorkflowWorker will handle retries
+        // if we throw the exception up. We'll mark as failed for immediate
+        // visibility in the search UI, but allow the worker to retry.
+        // Re-fetch or revert the doc entity to ensure we can save the failure status
+        // even if the original error was caused by invalid entity state (e.g. vector size cast)
+        var entry = db.Entry(doc);
+        if (entry.State == EntityState.Modified || entry.State == EntityState.Added)
+        {
+            entry.CurrentValues.SetValues(entry.OriginalValues);
+            entry.State = EntityState.Unchanged;
+        }
+
+        await db.Entry(doc).ReloadAsync(ct);
+        if (doc.SourceFingerprint == currentFingerprint)
+        {
+            doc.EmbeddingStatus = "failed";
+            await db.SaveChangesAsync(ct);
+            await TryPublishSafeAsync(p => p.PublishRecipeEnrichmentFailedAsync(recipeId));
         }
     }
 

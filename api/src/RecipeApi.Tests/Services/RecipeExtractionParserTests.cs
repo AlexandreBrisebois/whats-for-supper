@@ -196,4 +196,32 @@ public class RecipeExtractionParserTests
         Assert.True(result.IsSemanticallyComplete);
         Assert.Equal(expectedNotes, result.Recipe!.Notes);
     }
+
+    [Fact]
+    public void ParseAndNormalize_CaseInsensitiveInstructionProperties_PreservesSectionsAndSteps()
+    {
+        var result = RecipeExtractionParser.ParseAndNormalize("""
+            {
+              "Name": "Case Test Recipe",
+              "RecipeIngredient": ["1 cup flour"],
+              "RecipeInstructions": [
+                {
+                  "@TYPE": "HowToSection",
+                  "NAME": "Dough",
+                  "ItemListElement": [
+                    { "@Type": "HowToStep", "TEXT": "Mix flour and water." }
+                  ]
+                },
+                { "@Type": "HowToStep", "Text": "Bake until golden." }
+              ]
+            }
+            """);
+
+        Assert.True(result.IsSemanticallyComplete);
+        Assert.Equal(2, result.Recipe!.RecipeInstructions!.Count);
+        Assert.Equal("Dough", result.Recipe.RecipeInstructions[0].Name);
+        Assert.Equal(["Mix flour and water."], result.Recipe.RecipeInstructions[0].ItemListElement!.Select(s => s.Text));
+        Assert.Null(result.Recipe.RecipeInstructions[1].Name);
+        Assert.Equal(["Bake until golden."], result.Recipe.RecipeInstructions[1].ItemListElement!.Select(s => s.Text));
+    }
 }

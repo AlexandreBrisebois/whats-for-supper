@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => ({
         recipe: { id: 'lasagna', name: 'Lasagna', image: '' },
       },
     ],
-    calendarIsFresh: () => true,
+    calendarIsFresh: (): boolean => true,
     ensureCalendar: vi.fn(),
     applySlotUpdate: vi.fn(),
   },
@@ -151,5 +151,72 @@ describe('useTonightRecoveryFlow role-smart QuickFind', () => {
       recipe: { id: 'caesar', name: 'Caesar Salad' },
     });
     expect(result.current.showRecovery).toBe(false);
+  });
+
+  it('closes recovery flow after order_in when no actionRecipe is present', async () => {
+    mocks.todayState.plan = { kind: 'empty' } as unknown as typeof mocks.todayState.plan;
+    const markOrderedIn = vi.fn();
+    const { result } = renderHook(() =>
+      useTonightRecoveryFlow({
+        router: { push: vi.fn() } as unknown as ReturnType<
+          typeof import('next/navigation').useRouter
+        >,
+        currentRecipe: null,
+        assignRecipe: vi.fn(),
+        saveRecoveryRecipe: vi.fn(),
+        markOrderedIn,
+        sync: vi.fn().mockResolvedValue(undefined),
+        setRetryStart: vi.fn(),
+      })
+    );
+
+    await act(async () => {
+      await result.current.startAction('step1');
+    });
+    expect(result.current.showRecovery).toBe(true);
+
+    await act(async () => {
+      await result.current.onAction('order_in');
+    });
+
+    expect(markOrderedIn).toHaveBeenCalledTimes(1);
+    expect(result.current.showRecovery).toBe(false);
+
+    mocks.todayState.plan = {
+      kind: 'meal',
+      dishes: [{ role: 'main', recipe: { id: 'lasagna', name: 'Lasagna', image: '' } }],
+    };
+  });
+
+  it('guards startAction against concurrent calls so state is not clobbered', async () => {
+    let resolveCalendar!: (ctx: typeof mocks.weekState.calendar) => void;
+    const origFresh = mocks.weekState.calendarIsFresh;
+    mocks.weekState.calendarIsFresh = () => false;
+    mocks.weekState.ensureCalendar.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveCalendar = resolve;
+        })
+    );
+
+    const { result } = setup();
+
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = result.current.startAction('step1');
+      second = result.current.startAction('quick_find');
+    });
+
+    expect(mocks.weekState.ensureCalendar).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveCalendar(mocks.weekState.calendar);
+      await Promise.all([first, second]);
+    });
+
+    expect(result.current.showRecovery).toBe(true);
+    expect(result.current.showQuickFind).toBe(false);
+    mocks.weekState.calendarIsFresh = origFresh;
   });
 });

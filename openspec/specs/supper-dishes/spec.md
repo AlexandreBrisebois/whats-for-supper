@@ -217,14 +217,23 @@ Planning a recipe from Recipe Detail or `PlanningDayChooser` onto an editable cu
 - **WHEN** a member opens Roast Chicken (`main`), chooses `Change day`, and picks Saturday (holding Lasagna)
 - **THEN** `Replace Saturday's supper` is the primary action (opening existing recovery for Lasagna) and `Add to Saturday's supper` is the secondary action
 
-### Requirement: Guard day-chooser eligibility and duplicate dishes
+### Requirement: Guard day-chooser eligibility and layout
 
-`PlanningDayChooser` SHALL display extra dishes on each meal row and SHALL NOT offer `Add` on past or fully prepared dates. Planning a recipe onto a meal that already includes it SHALL state that it is already in `<Day>`'s supper, offer to open `<Day>` in Planner, and save nothing.
+`PlanningDayChooser` SHALL display extra dishes on each meal row, SHALL render past empty days (past dates with no persisted plan or review badge) as disabled/non-interactive while keeping past planned days interactive for review, SHALL present each day row in 2 zones (date + single inline status/action cue in the header line, day summary/thumbnail below) rather than stacking a third bottom cue zone, and SHALL NOT offer `Add` on past or fully prepared dates.
+
+#### Scenario: Past empty day is disabled in the chooser
+
+- **WHEN** `PlanningDayChooser` renders a past date with no planned supper (`empty`, no removal token or non-zero status)
+- **THEN** that row is rendered disabled with `Past` and `No supper planned`, cannot be activated, and past dates that hold a planned meal remain interactive for review
 
 #### Scenario: Past or fully prepared date in the chooser
 
 - **WHEN** `PlanningDayChooser` renders a past meal date or an upcoming fully prepared meal date
 - **THEN** that row does not offer `Add`
+
+### Requirement: Guard duplicate dishes in the day-chooser
+
+Planning a recipe onto a meal that already includes it SHALL state that it is already in `<Day>`'s supper, offer to open `<Day>` in Planner, and save nothing.
 
 #### Scenario: Already in the meal
 

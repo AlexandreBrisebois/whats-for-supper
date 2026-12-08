@@ -1,0 +1,150 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RecipeApi.Models;
+
+namespace RecipeApi.Services.Extraction;
+
+internal sealed class TolerantSupplyListJsonConverter : JsonConverter<List<HowToSupply>>
+{
+    public override List<HowToSupply> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        using var document = JsonDocument.ParseValue(ref reader);
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        var supplies = new List<HowToSupply>();
+        foreach (var item in document.RootElement.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.String)
+            {
+                var name = item.GetString();
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    supplies.Add(new HowToSupply { Name = name });
+                }
+                continue;
+            }
+
+            if (item.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var supplyName = item.TryGetPropertyIgnoreCase("name", out var nameEl) && nameEl.ValueKind == JsonValueKind.String
+                ? nameEl.GetString()
+                : null;
+
+            QuantitativeValue? requiredQuantity = null;
+            if (item.TryGetPropertyIgnoreCase("requiredQuantity", out var reqEl))
+            {
+                if (reqEl.ValueKind == JsonValueKind.Object)
+                {
+                    double? value = reqEl.TryGetPropertyIgnoreCase("value", out var valEl)
+                        ? TryParseQuantityValue(valEl)
+                        : null;
+                    string? unitText = reqEl.TryGetPropertyIgnoreCase("unitText", out var unitTextEl) && unitTextEl.ValueKind == JsonValueKind.String
+                        ? unitTextEl.GetString()
+                        : null;
+                    string? unitCode = reqEl.TryGetPropertyIgnoreCase("unitCode", out var unitCodeEl) && unitCodeEl.ValueKind == JsonValueKind.String
+                        ? unitCodeEl.GetString()
+                        : null;
+
+                    requiredQuantity = new QuantitativeValue
+                    {
+                        Value = value,
+                        UnitText = unitText,
+                        UnitCode = unitCode
+                    };
+                }
+                else if (reqEl.ValueKind == JsonValueKind.Number && reqEl.TryGetDouble(out var directValue) && double.IsFinite(directValue))
+                {
+                    requiredQuantity = new QuantitativeValue { Value = directValue };
+                }
+            }
+
+            supplies.Add(new HowToSupply
+            {
+                Name = supplyName,
+                RequiredQuantity = requiredQuantity
+            });
+        }
+
+        return supplies;
+    }
+
+    public override void Write(Utf8JsonWriter writer, List<HowToSupply> value, JsonSerializerOptions options) =>
+        throw new NotSupportedException("Recipe extraction supply is read-only at this boundary.");
+
+    private static double? TryParseQuantityValue(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Number)
+        {
+            return element.TryGetDouble(out var number) && double.IsFinite(number) ? number : null;
+        }
+
+        if (element.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var raw = element.GetString()?.Trim();
+        if (string.IsNullOrEmpty(raw))
+        {
+            return null;
+        }
+
+        if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var invariantValue) && double.IsFinite(invariantValue))
+        {
+            return invariantValue;
+        }
+
+        // Handle mixed fractions like "1 1/2"
+        var spaceParts = raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (spaceParts.Length == 2 &&
+            double.TryParse(spaceParts[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var whole) &&
+            TryParseSimpleFraction(spaceParts[1], out var fractional))
+        {
+            var combined = whole >= 0 ? whole + fractional : whole - fractional;
+            return double.IsFinite(combined) ? combined : null;
+        }
+
+        // Handle simple fractions like "1/4" or "1/2"
+        if (TryParseSimpleFraction(raw, out var fractionValue) && double.IsFinite(fractionValue))
+        {
+            return fractionValue;
+        }
+
+        // Handle comma-decimal strings like "2,5"
+        if (raw.Contains(',', StringComparison.Ordinal) &&
+            double.TryParse(raw.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var commaDecimal) &&
+            double.IsFinite(commaDecimal))
+        {
+            return commaDecimal;
+        }
+
+        return null;
+    }
+
+    private static bool TryParseSimpleFraction(string text, out double value)
+    {
+        value = 0;
+        var parts = text.Split('/');
+        if (parts.Length != 2)
+        {
+            return false;
+        }
+
+        if (!double.TryParse(parts[0].Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var numerator) ||
+            !double.TryParse(parts[1].Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var denominator) ||
+            denominator == 0)
+        {
+            return false;
+        }
+
+        value = numerator / denominator;
+        return true;
+    }
+}

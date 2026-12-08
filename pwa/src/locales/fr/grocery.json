@@ -37,6 +37,7 @@
     "chooseSection": "Choisir le rayon",
     "savingExtra": "Enregistrement…",
     "extraSaveError": "Impossible d’enregistrer. Actualisation en cours; réessayez.",
+    "toggleSaveError": "Échec de l’enregistrement · Touchez pour réessayer",
     "aisles": {
       "Produce": "Fruits et légumes",
       "Deli": "Charcuterie",

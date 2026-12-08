@@ -126,6 +126,7 @@ export default function AppRouteLayout({ children }: { children: React.ReactNode
             }
             className={usesStackBackground ? 'cookbook-bg' : ''}
             showBackgroundBlobs={isHome || isDiscovery}
+            lockViewportHeight={pathname === '/recipes'}
           >
             {children}
           </Layout>

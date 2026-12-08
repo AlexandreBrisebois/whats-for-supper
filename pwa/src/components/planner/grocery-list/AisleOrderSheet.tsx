@@ -162,7 +162,7 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
   };
 
   const handleReset = () => {
-    if (ordersMatch(aisleOrder, DEFAULT_AISLE_ORDER)) return;
+    if (saveStatus === 'saving' || ordersMatch(aisleOrder, DEFAULT_AISLE_ORDER)) return;
     void persistOrder([...DEFAULT_AISLE_ORDER]);
   };
 
@@ -334,7 +334,12 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
             variant="secondary"
             size="md"
             data-testid="aisle-order-reset"
-            disabled={!isCustomOrder || showInitialLoading || showInitialLoadError}
+            disabled={
+              !isCustomOrder ||
+              showInitialLoading ||
+              showInitialLoadError ||
+              saveStatus === 'saving'
+            }
             onClick={handleReset}
           >
             {t('grocery.aisleOrder.reset', 'Reset to default')}

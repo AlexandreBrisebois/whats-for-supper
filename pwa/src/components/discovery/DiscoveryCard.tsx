@@ -128,6 +128,7 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
       {...dragProps}
       onPointerDown={startDrag}
       animate={controls}
+      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
       onDragEnd={handleDragEnd}
       className="absolute inset-x-0 top-0 bottom-12 cursor-grab active:cursor-grabbing"
       data-testid="discovery-card"

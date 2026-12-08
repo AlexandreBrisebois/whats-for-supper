@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -9,9 +6,6 @@ namespace RecipeApi.Services;
 public sealed partial class RecoveryBoundary
 {
     private static readonly AsyncLocal<MaintenanceCapability?> Operator = new();
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
-    private sealed record MaintenanceHold(int Version, Guid OperationId, string Candidate,
-        DateTimeOffset CreatedAt, string ApiImage, string DatabaseContainer);
     private sealed class MaintenanceCapability(string root, string database, string markerSha256, Guid operationId, string candidate, NpgsqlConnection connection)
     {
         public Guid OperationId { get; } = operationId;
@@ -31,7 +25,7 @@ public sealed partial class RecoveryBoundary
         Func<CancellationToken, Task<T>> action, CancellationToken ct = default)
     {
         if (!db.Database.IsNpgsql() || Operator.Value is not null || operationId == Guid.Empty
-            || !Hex(candidate, 40) || !Hex(expectedMarkerSha256, 64))
+            || !MaintenanceMarkerValidator.IsHex(candidate, 40) || !MaintenanceMarkerValidator.IsHex(expectedMarkerSha256, 64))
             throw new RecoveryBusyException("Maintenance invocation identity is invalid.");
         ArgumentNullException.ThrowIfNull(action);
         await using var connection = new NpgsqlConnection(db.Database.GetConnectionString());
@@ -47,7 +41,7 @@ public sealed partial class RecoveryBoundary
         { throw new RecoveryBusyException("Another maintenance invocation is coordinating this database."); }
         var capability = new MaintenanceCapability(Path.GetFullPath(recipes.BaseRoot),
             db.Database.GetConnectionString()!, expectedMarkerSha256, operationId, candidate, connection);
-        RequireMaintenanceMarker(capability, operationId, candidate);
+        MaintenanceMarkerValidator.RequireMarker(capability.Root, capability.MarkerSha256, operationId, candidate);
         Operator.Value = capability;
         try { return await action(ct); }
         finally
@@ -63,8 +57,8 @@ public sealed partial class RecoveryBoundary
     {
         if (!OperatorMayWrite() || Operator.Value is not { } capability
             || capability.OperationId != operationId || capability.Candidate != candidate
-            || !Hex(expectedAssemblySha256, 64)
-            || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(typeof(RecoveryBoundary).Assembly.Location))) != expectedAssemblySha256)
+            || !MaintenanceMarkerValidator.IsHex(expectedAssemblySha256, 64)
+            || MaintenanceMarkerValidator.GetAssemblySha256(typeof(RecoveryBoundary).Assembly) != expectedAssemblySha256)
             throw new RecoveryBusyException("Maintenance invocation does not match this operation and executing candidate assembly.");
     }
 
@@ -74,7 +68,7 @@ public sealed partial class RecoveryBoundary
         if (!capability.Active || capability.Root != Path.GetFullPath(recipes.BaseRoot)
             || capability.Database != db.Database.GetConnectionString())
             throw new RecoveryBusyException("Maintenance invocation no longer owns this household.");
-        RequireMaintenanceMarker(capability);
+        MaintenanceMarkerValidator.RequireMarker(capability.Root, capability.MarkerSha256);
         lock (capability.SessionGate)
         {
             try
@@ -89,30 +83,5 @@ public sealed partial class RecoveryBoundary
             }
         }
         return true;
-    }
-
-    private static bool Hex(string? value, int length) => value is not null
-        && Regex.IsMatch(value, "^[a-f0-9]{" + length + "}$", RegexOptions.CultureInvariant);
-
-    private static void RequireMaintenanceMarker(MaintenanceCapability capability, Guid? operationId = null, string? candidate = null)
-    {
-        try
-        {
-            var marker = Path.Combine(capability.Root, ".maintenance-hold.json");
-            if ((File.GetAttributes(capability.Root) & FileAttributes.ReparsePoint) != 0
-                || (File.GetAttributes(marker) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
-                throw new InvalidDataException();
-            var bytes = File.ReadAllBytes(marker);
-            if (bytes.Length is 0 or > 65536 || Convert.ToHexStringLower(SHA256.HashData(bytes)) != capability.MarkerSha256)
-                throw new InvalidDataException();
-            var hold = FoodVocabularyDefinitions.ReadStrict<MaintenanceHold>(new UTF8Encoding(false, true).GetString(bytes));
-            if (hold.Version != 1 || hold.OperationId == Guid.Empty || !Hex(hold.Candidate, 40)
-                || hold.CreatedAt == default || hold.ApiImage is null || !hold.ApiImage.StartsWith("sha256:", StringComparison.Ordinal)
-                || !Hex(hold.ApiImage[7..], 64) || !Hex(hold.DatabaseContainer, 64)
-                || operationId is not null && hold.OperationId != operationId || candidate is not null && hold.Candidate != candidate)
-                throw new InvalidDataException();
-        }
-        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
-        { throw new RecoveryBusyException("Maintenance requires the exact unchanged durable operator hold."); }
     }
 }

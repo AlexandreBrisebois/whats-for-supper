@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Render design SVGs to PNG slices (1440 px wide, <= 900 px tall) for visual review.
 //
-// Usage: node scripts/design/render_svgs.cjs [--out DIR] [--refs] [svg ...]
+// Usage: node scripts/design/render_svgs.cjs [--out DIR] [--refs] [--changed] [--all] [svg ...]
 //   --out DIR  output folder (default: $DESIGN_RENDER_DIR or $TMPDIR/wfs-design-renders)
 //   --refs     also render the visual-language reference boards and the
 //              Discovery Pass the phone suite (the kids' turn reference)
+//   --changed  render only modified/untracked SVGs under docs/design/visual-language
+//   --all      render all foundational boards (01..04) and all designs/*.svg suites
 // Defaults to the hosting-occasion-voting suites. Uses the PWA's Playwright install.
 'use strict';
 
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -29,19 +32,57 @@ const REFERENCES = [
 ];
 const SLICE = 900;
 
+function changedSvgs() {
+  const out = execFileSync(
+    'git',
+    ['status', '--porcelain', '--', 'docs/design/visual-language'],
+    { cwd: ROOT, encoding: 'utf8' },
+  );
+  const files = [];
+  for (const line of out.split('\n')) {
+    if (!line.trim()) continue;
+    let rel = line.slice(3).trim();
+    if (rel.includes(' -> ')) rel = rel.split(' -> ').pop().trim();
+    rel = rel.replace(/^"|"$/g, '');
+    if (!rel.endsWith('.svg')) continue;
+    const abs = path.resolve(ROOT, rel);
+    if (fs.existsSync(abs)) files.push(abs);
+  }
+  return files;
+}
+
+function allSvgs() {
+  const foundational = fs
+    .readdirSync(VL)
+    .filter((f) => /^0[1-4]-.*\.svg$/.test(f))
+    .sort()
+    .map((f) => path.join(VL, f));
+  const suites = fs
+    .readdirSync(DESIGNS)
+    .filter((f) => f.endsWith('.svg'))
+    .sort()
+    .map((f) => path.join(DESIGNS, f));
+  return [...foundational, ...suites];
+}
+
 function parseArgs(argv) {
-  const args = { out: null, refs: false, files: [] };
+  const args = { out: null, refs: false, changed: false, all: false, files: [] };
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--out') args.out = argv[(i += 1)];
     else if (argv[i] === '--refs') args.refs = true;
+    else if (argv[i] === '--changed') args.changed = true;
+    else if (argv[i] === '--all') args.all = true;
     else args.files.push(path.resolve(argv[i]));
   }
   args.out =
     args.out ||
     process.env.DESIGN_RENDER_DIR ||
     path.join(process.env.TMPDIR || os.tmpdir(), 'wfs-design-renders');
-  if (args.files.length === 0) args.files = DEFAULTS.slice();
+  if (args.all) args.files.push(...allSvgs());
+  if (args.changed) args.files.push(...changedSvgs());
+  if (!args.all && !args.changed && args.files.length === 0) args.files = DEFAULTS.slice();
   if (args.refs) args.files.push(...REFERENCES);
+  args.files = [...new Set(args.files)];
   return args;
 }
 
@@ -53,6 +94,10 @@ function viewBox(svg) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.changed && args.files.length === 0) {
+    console.log('design:render --changed — no modified design SVGs found');
+    return;
+  }
   const { chromium } = require(path.join(ROOT, 'pwa/node_modules/playwright'));
   fs.mkdirSync(args.out, { recursive: true });
   const browser = await chromium.launch();

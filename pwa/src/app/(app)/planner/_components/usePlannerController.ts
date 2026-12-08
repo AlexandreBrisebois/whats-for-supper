@@ -1,12 +1,12 @@
 'use client';
 
-import type { ComponentProps } from 'react';
+import { useCallback, type ComponentProps } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePlannerDrag } from '@/components/planner/usePlannerDrag';
 import { useSupperServingsEditor } from '@/components/planner/useSupperServingsEditor';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { calendarAnchorIsFresh, readCalendar } from '@/lib/deployment-calendar';
-import { usePlannerOverlay } from '@/lib/planner/plannerOverlay';
+import { usePlannerOverlay, type HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
 import { portionsReturnPath } from '@/lib/planner/portionsNavigation';
 import { usePlanningConfirmation } from '@/lib/planner/usePlanningConfirmation';
 import { usePlannerStore } from '@/store/plannerStore';
@@ -54,9 +54,31 @@ export function usePlannerController() {
     openNonCookingReplacement,
     openAddOrReplace,
     openCookedDefer,
+    openHostingOverview,
+    openHostingFindDate,
     close: closeOverlay,
     closeIfCurrent,
   } = overlayController;
+
+  const handleOpenHostingOverview = useCallback(
+    (occasionId: string) => {
+      openHostingOverview({ occasionId });
+    },
+    [openHostingOverview]
+  );
+
+  const handleOpenHostingFindDate = useCallback(
+    (request: HostingFindDateRequest) => {
+      openHostingFindDate({
+        occasionId: request.occasionId,
+        occasionTitle: request.occasionTitle,
+        currentDate: request.currentDate,
+        initialTargetDate: request.targetDate ?? null,
+        returnToOverview: false,
+      });
+    },
+    [openHostingFindDate]
+  );
 
   const {
     editing: portionsEditing,
@@ -106,7 +128,11 @@ export function usePlannerController() {
     requestPortionsDeparture,
   });
 
-  const { preview: dragPreview, start: startDrag } = usePlannerDrag(currentWeekOffset, activeTab);
+  const { preview: dragPreview, start: startDrag } = usePlannerDrag(
+    currentWeekOffset,
+    activeTab,
+    handleOpenHostingFindDate
+  );
 
   const {
     visibleConfirmation,
@@ -202,6 +228,8 @@ export function usePlannerController() {
     reviewDay,
     reviewFading,
     onOpenPivot: openPivot,
+    onOpenHostingOverview: handleOpenHostingOverview,
+    onOpenHostingFindDate: handleOpenHostingFindDate,
     onAddDish: slotActions.handleAddDishForDay,
     onOpenDetail: openDetail,
     dragPreview,

@@ -31,12 +31,20 @@ public sealed class HostingController(HostingService hostingService) : Controlle
     [HttpPost]
     public async Task<IActionResult> CreateOccasion(
         [FromBody] CreateHostingOccasionDto dto,
+        [FromQuery] string? referenceWeekStartDate,
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
+        if (!DeploymentCalendar.TryParseReference(
+            referenceWeekStartDate ?? (Request.Query.ContainsKey("referenceWeekStartDate") ? "" : null),
+            out var reference))
+        {
+            return ErrorResponse(StatusCodes.Status400BadRequest, "INVALID_REFERENCE_DATE", "referenceWeekStartDate must be a yyyy-MM-dd Monday.");
+        }
+
         try
         {
-            var (overview, _) = await hostingService.CreateOccasionAsync(dto, familyMemberId, GetConnectionId(), ct);
+            var (overview, _) = await hostingService.CreateOccasionAsync(dto, familyMemberId, GetConnectionId(), reference, ct);
             return CreatedAtAction(nameof(GetOverview), new { id = overview.Id }, overview);
         }
         catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }

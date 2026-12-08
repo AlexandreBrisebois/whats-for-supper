@@ -54,8 +54,9 @@ public sealed class HostingService
         CreateHostingOccasionDto dto,
         Guid? activeFamilyMemberId,
         string? excludeConnectionId = null,
+        DateOnly? referenceWeekStartDate = null,
         CancellationToken ct = default) =>
-        _occasions.CreateOccasionAsync(dto, activeFamilyMemberId, excludeConnectionId, ct);
+        _occasions.CreateOccasionAsync(dto, activeFamilyMemberId, excludeConnectionId, referenceWeekStartDate, ct);
 
     public Task<HostingOverviewDto> PatchOccasionAsync(
         Guid id,

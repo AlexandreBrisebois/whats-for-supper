@@ -4,6 +4,21 @@ const apiMocks = vi.hoisted(() => ({
   updateMemberPreferences: vi.fn(),
   gotoGet: vi.fn(),
   gotoPut: vi.fn(),
+  setFamilyMemberCookie: vi.fn(),
+  clearFamilyMemberCookie: vi.fn(),
+  setFamilyMemberIdCookie: vi.fn(),
+  removeFamilyMemberIdCookie: vi.fn(),
+}));
+
+vi.mock('@/lib/auth', () => ({
+  setFamilyMemberCookie: (...args: unknown[]) => apiMocks.setFamilyMemberCookie(...args),
+  clearFamilyMemberCookie: (...args: unknown[]) => apiMocks.clearFamilyMemberCookie(...args),
+}));
+
+vi.mock('@/lib/identity/cookie', () => ({
+  getFamilyMemberIdCookie: vi.fn(() => null),
+  setFamilyMemberIdCookie: (...args: unknown[]) => apiMocks.setFamilyMemberIdCookie(...args),
+  removeFamilyMemberIdCookie: (...args: unknown[]) => apiMocks.removeFamilyMemberIdCookie(...args),
 }));
 
 vi.mock('@/lib/api/family', () => ({
@@ -27,7 +42,7 @@ vi.mock('@/lib/api/api-client', () => ({
 }));
 
 import { useFamilyStore } from './familyStore';
-import { getFamilyMembers } from '@/lib/api/family';
+import { createFamilyMember, getFamilyMembers } from '@/lib/api/family';
 import { demoSession } from '@/lib/api/demo-session';
 
 const alex = {
@@ -288,5 +303,99 @@ describe('familyStore loadGoTo session cache', () => {
     demoSession.observe('gen-1');
     demoSession.observe('gen-2');
     expect(useFamilyStore.getState().gotoLoaded).toBe(false);
+  });
+});
+
+describe('familyStore browseSortMode, selectFamilyMember race guard, and roster loading', () => {
+  beforeEach(() => {
+    apiMocks.updateMemberPreferences.mockReset();
+    apiMocks.setFamilyMemberCookie.mockReset().mockResolvedValue(undefined);
+    apiMocks.clearFamilyMemberCookie.mockReset().mockResolvedValue(undefined);
+    apiMocks.setFamilyMemberIdCookie.mockReset();
+    apiMocks.removeFamilyMemberIdCookie.mockReset();
+    vi.mocked(getFamilyMembers).mockReset();
+    vi.mocked(createFamilyMember).mockReset();
+    useFamilyStore.setState({
+      familyMembers: [{ ...alex, browseSortMode: 'alphabetical' as const }],
+      selectedFamilyMemberId: alex.id,
+      isLoading: false,
+      error: null,
+    });
+  });
+
+  it('reconciles browseSortMode from the server response', async () => {
+    apiMocks.updateMemberPreferences.mockResolvedValueOnce({
+      ...alex,
+      browseSortMode: 'smart',
+    });
+
+    await useFamilyStore.getState().updateMemberPreferences(alex.id, { browseSortMode: 'smart' });
+
+    expect(apiMocks.updateMemberPreferences).toHaveBeenCalledWith(alex.id, {
+      browseSortMode: 'smart',
+    });
+    expect(useFamilyStore.getState().familyMembers[0]?.browseSortMode).toBe('smart');
+  });
+
+  it('ignores stale selectFamilyMember resolutions when switching members rapidly', async () => {
+    let resolveFirst!: () => void;
+    let resolveSecond!: () => void;
+    apiMocks.setFamilyMemberCookie
+      .mockReturnValueOnce(new Promise<void>((resolve) => (resolveFirst = resolve)))
+      .mockReturnValueOnce(new Promise<void>((resolve) => (resolveSecond = resolve)));
+
+    const first = useFamilyStore.getState().selectFamilyMember('member-first');
+    const second = useFamilyStore.getState().selectFamilyMember('member-second');
+
+    resolveSecond();
+    await second;
+    expect(useFamilyStore.getState().selectedFamilyMemberId).toBe('member-second');
+    expect(apiMocks.setFamilyMemberIdCookie).toHaveBeenCalledTimes(1);
+    expect(apiMocks.setFamilyMemberIdCookie).toHaveBeenCalledWith('member-second');
+
+    resolveFirst();
+    await first;
+    expect(useFamilyStore.getState().selectedFamilyMemberId).toBe('member-second');
+    expect(apiMocks.setFamilyMemberIdCookie).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not bail loadFamilyMembers while an unrelated addMember mutation is in flight', async () => {
+    let resolveCreate!: (
+      member: typeof alex & { browseSortMode: 'alphabetical'; contrastMode: null }
+    ) => void;
+    vi.mocked(createFamilyMember).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveCreate = resolve;
+      })
+    );
+    const updatedRoster = [
+      { ...alex, browseSortMode: 'alphabetical' as const, contrastMode: null },
+      {
+        ...alex,
+        id: 'member-2',
+        name: 'Sam',
+        browseSortMode: 'smart' as const,
+        contrastMode: null,
+      },
+    ];
+    vi.mocked(getFamilyMembers).mockResolvedValueOnce(updatedRoster);
+
+    const addPromise = useFamilyStore.getState().addMember('Sam');
+    expect(useFamilyStore.getState().isLoading).toBe(true);
+
+    await useFamilyStore.getState().loadFamilyMembers();
+    expect(getFamilyMembers).toHaveBeenCalledOnce();
+    expect(useFamilyStore.getState().familyMembers).toEqual(updatedRoster);
+    expect(useFamilyStore.getState().isLoading).toBe(true);
+
+    resolveCreate({
+      ...alex,
+      id: 'member-2',
+      name: 'Sam',
+      browseSortMode: 'alphabetical',
+      contrastMode: null,
+    });
+    await addPromise;
+    expect(useFamilyStore.getState().isLoading).toBe(false);
   });
 });

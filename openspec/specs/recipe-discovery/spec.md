@@ -155,7 +155,7 @@ Outside a locked handoff turn, an exhausted queue without confirmed convergence 
 
 ### Requirement: Use translated discovery copy where connected
 
-Discovery SHALL resolve its connected card and empty-state copy through the selected browser locale translation lookup with fallback copy. This SHALL NOT establish translation of recipe facts, fixed English control labels or the Just planned badge.
+Discovery SHALL resolve its connected card and empty-state copy through the selected browser locale translation lookup with fallback copy. This SHALL NOT establish translation of recipe facts or fixed English control labels.
 
 #### Scenario: Translation exists
 
@@ -674,12 +674,12 @@ The primary bottom-navigation control SHALL show quiet Sunlight ochre (`Compass`
 
 ### Requirement: Configure Quick Votes family-wide in Settings
 
-Settings SHALL provide a family-wide **Quick Votes** preference stored in `family_settings`, defaulting to off with a default target of 16 likes and accepting any positive integer target (`>= 1`). A collapsed **How it works** disclosure SHALL explain family-wide scope and non-blocking behavior. Read or save failures SHALL preserve state and offer inline retry without blocking Discovery.
+Settings SHALL provide a family-wide **Quick Votes** preference stored in `family_settings`, defaulting to off with a default target of 16 likes and accepting any positive integer target (`>= 1`). An inline subtitle caption SHALL explain that Quick Votes pauses gently after a short batch of likes and applies to everyone in the family, without a separate accordion disclosure. Read or save failures SHALL preserve state and offer inline retry without blocking Discovery.
 
 #### Scenario: Default Quick Votes state when unconfigured
 
 - **WHEN** a household opens Settings and no `quick_votes` setting is stored
-- **THEN** the Quick Votes switch is off and the **How it works** details are collapsed
+- **THEN** the Quick Votes switch is off and the inline family-scope subtitle caption is visible without an accordion disclosure
 - **AND** Discovery behaves with Quick Votes disabled
 
 #### Scenario: Enable Quick Votes and set a custom positive target
@@ -687,11 +687,6 @@ Settings SHALL provide a family-wide **Quick Votes** preference stored in `famil
 - **WHEN** a member enables Quick Votes in Settings and sets the target to a positive integer such as `12` or `24`
 - **THEN** the target is persisted family-wide in `family_settings` and applies across household devices
 - **AND** invalid values below `1` or non-integer inputs are rejected inline without saving
-
-#### Scenario: Expand How it works in Settings
-
-- **WHEN** a member expands the **How it works** disclosure in Quick Votes settings
-- **THEN** plain-language guidance explains that Quick Votes applies to everyone in the family, pauses gently after the chosen number of likes, and never blocks voting or loses saved votes
 
 #### Scenario: Settings read or save fails
 

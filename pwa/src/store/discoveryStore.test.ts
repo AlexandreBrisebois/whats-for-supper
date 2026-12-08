@@ -242,6 +242,55 @@ describe('discoveryStore — refreshSession coalescing', () => {
     expect(useDiscoveryStore.getState().session).toEqual(snapshot);
     expect(useDiscoveryStore.getState().sessionStatus).toBe('ready');
   });
+
+  it('starts a fresh getVotingSession request when SSE incarnation mismatch advances sessionGeneration during an in-flight read', async () => {
+    let resolveFirst!: (value: any) => void;
+    let resolveSecond!: (value: any) => void;
+    mocks.getVotingSession
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        })
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSecond = resolve;
+        })
+      );
+
+    const first = useDiscoveryStore.getState().refreshSession();
+    expect(mocks.getVotingSession).toHaveBeenCalledTimes(1);
+    expect(useDiscoveryStore.getState().sessionStatus).toBe('loading');
+
+    // Unsolicited SSE frame with a different incarnationId bumps sessionGeneration and calls refreshSession()
+    useDiscoveryStore.getState().applySession(
+      {
+        ...makeSession('collecting', 1),
+        incarnationId: 'inc-new',
+      },
+      false
+    );
+
+    expect(mocks.getVotingSession).toHaveBeenCalledTimes(2);
+
+    // Resolving the stale first request must not apply stale data or leave status stuck in loading
+    resolveFirst(makeSession('collecting', 1));
+    await first;
+    expect(useDiscoveryStore.getState().session).toBeNull();
+    expect(useDiscoveryStore.getState().sessionStatus).toBe('loading');
+
+    // Resolving the fresh second request transitions sessionStatus to ready
+    const freshSnapshot = {
+      ...makeSession('collecting', 3),
+      incarnationId: 'inc-new',
+    };
+    resolveSecond(freshSnapshot);
+    await vi.waitFor(() => {
+      expect(useDiscoveryStore.getState().sessionStatus).toBe('ready');
+    });
+
+    expect(useDiscoveryStore.getState().session).toEqual(freshSnapshot);
+  });
 });
 
 describe('discoveryStore — local recipe_ready pendingDiscoveryMemberIds update', () => {

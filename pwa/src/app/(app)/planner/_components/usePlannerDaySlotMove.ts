@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { displayHostingTitle } from '@/lib/api/hosting';
-import { requestHostingFindDate } from '@/lib/planner/plannerOverlay';
+import type { HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
 import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useWeekStore } from '@/store/weekStore';
 
-export function usePlannerDaySlotMove(dayUiId: string | undefined) {
+export function usePlannerDaySlotMove(
+  dayUiId: string | undefined,
+  onOpenHostingFindDate?: (request: HostingFindDateRequest) => void
+) {
   const focusFrame = useRef<number | null>(null);
 
   useEffect(
@@ -40,7 +43,7 @@ export function usePlannerDaySlotMove(dayUiId: string | undefined) {
         ) {
           return;
         }
-        requestHostingFindDate({
+        onOpenHostingFindDate?.({
           occasionId: fromPlan.occasionId,
           occasionTitle: displayHostingTitle(fromPlan.title),
           currentDate: fromDay.date,
@@ -69,6 +72,6 @@ export function usePlannerDaySlotMove(dayUiId: string | undefined) {
           ?.focus();
       });
     },
-    [dayUiId]
+    [dayUiId, onOpenHostingFindDate]
   );
 }

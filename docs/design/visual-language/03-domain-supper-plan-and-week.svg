@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1786" viewBox="0 0 920 1786" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="2140" viewBox="0 0 920 2140" role="img" aria-labelledby="title desc">
 <title id="title">Supper plan domain: Tonight states, Weekly Planner, Portions and Groceries (Era 3)</title><desc id="desc">Layer 3A shipped Supper Plan domain board for WFS Family Cookbook Era 3.</desc>
 <!-- Icon outlines reused from Lucide 1.60.0. ISC License
 
@@ -55,187 +55,199 @@ SOFTWARE.
   </linearGradient>
 </defs>
 <style>text { font-family: Inter, "DejaVu Sans", sans-serif; } .heading { font-family: Outfit, Inter, "DejaVu Sans", sans-serif; }</style>
-<rect x="0" y="0" width="920" height="1786" rx="0" fill="#FDFCF0"/>
+<rect x="0" y="0" width="920" height="2140" rx="0" fill="#FDFCF0"/>
 <rect x="0" y="0" width="920" height="140" rx="0" fill="#FDFCF0"/>
 <text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Family Cookbook Era 3</text>
 <rect x="673" y="26" width="215" height="24" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
 <text x="780.5" y="42.2" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Layer 3A · Domain: Supper Plan</text>
 <text x="32" y="82" font-size="30" fill="#28231F" font-weight="700" class="heading">03  Supper plan: Tonight, Week &amp; Groceries</text>
-<text x="32" y="112" font-size="15" fill="#6E645B" font-weight="400">Shipped meal-plan continuity from Home (Tonight) through Weekly Planner, inline Portions &amp; Groceries.</text>
+<text x="32" y="112" font-size="15" fill="#6E645B" font-weight="400">Shipped meal-plan continuity from Home (Tonight) through Weekly Planner, Multi-Dish, Portions &amp; Groceries.</text>
 <line x1="32" y1="132" x2="888" y2="132" stroke="#E5DFD7" stroke-width="1"/>
 
-<!-- Part 1: Tonight on Home (4 shipped states) -->
+<!-- Part 1: Tonight on Home -->
 <text x="32" y="166" font-size="18" fill="#28231F" font-weight="700" class="heading">Part 1 · Tonight on Home (state first, action second, consequence alongside)</text>
 
-<text x="32" y="198" font-size="15" fill="#28231F" font-weight="700">1 · Unplanned / Mystery (TonightPivotCard)</text>
-<rect x="32" y="212" width="412" height="232" rx="28" fill="#FFFFFF" filter="url(#cardShadow)"/>
-<rect x="52" y="230" width="372" height="54" rx="16" fill="#FDFCF0"/>
-<g transform="translate(224 243) scale(1.0833)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<!-- 1 · Unplanned / Mystery / Open Hosting -->
+<text x="32" y="198" font-size="15" fill="#28231F" font-weight="700">1 · Unplanned / Mystery / Open Hosting (TonightPivotCard)</text>
+<rect x="32" y="212" width="412" height="282" rx="28" fill="#FFFFFF" filter="url(#cardShadow)"/>
+<text x="52" y="242" font-size="15" fill="#6E645B" font-weight="600">Nothing planned for tonight</text>
+<rect x="52" y="256" width="372" height="92" rx="18" fill="#FDFCF0"/>
+<g transform="translate(224 288) scale(1.1667)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
   <path d="M7 2v20"/>
   <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
 </g>
-<text x="52" y="312" font-size="18" fill="#28231F" font-weight="700" class="heading">Nothing planned for tonight</text>
-<text x="52" y="336" font-size="13" fill="#6E645B" font-weight="400">Ready GOTO leads with Make this tonight.</text>
-<rect x="52" y="354" width="180" height="48" rx="16" fill="#B85542"/>
-<g transform="translate(106.2 370) scale(0.6667)" fill="none" stroke="#FDFCF0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<rect x="52" y="362" width="372" height="48" rx="16" fill="#B85542"/>
+<g transform="translate(198 378) scale(0.6667)" fill="none" stroke="#FDFCF0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="m21 21-4.34-4.34"/>
   <circle cx="11" cy="11" r="8"/>
 </g>
-<text x="129.2" y="383.25" font-size="15" fill="#FDFCF0" font-weight="600">Search</text>
-<rect x="244" y="354" width="180" height="48" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<g transform="translate(290.1 370) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<text x="221" y="391.25" font-size="15" fill="#FDFCF0" font-weight="600">Search</text>
+<rect x="52" y="420" width="372" height="48" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<g transform="translate(188 436) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M16 10a4 4 0 0 1-8 0"/>
   <path d="M3.103 6.034h17.794"/>
   <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>
 </g>
-<text x="313.1" y="383.25" font-size="15" fill="#A44A37" font-weight="600">Take Out</text>
+<text x="211" y="449.25" font-size="15" fill="#A44A37" font-weight="600">Take Out</text>
 
-<text x="472" y="238" font-size="13.5" fill="#6E645B" font-weight="400">• QuickCaptureTrigger sits above Tonight (Capture a Recipe).</text>
-<text x="472" y="266" font-size="13.5" fill="#6E645B" font-weight="400">• Search opens recipe selection (Suggestions on Mystery).</text>
-<text x="472" y="294" font-size="13.5" fill="#6E645B" font-weight="400">• Take Out records a plan (incl. delivery), not an order.</text>
-<text x="472" y="322" font-size="13.5" fill="#6E645B" font-weight="400">• Ready GOTO adds Make this tonight above Search + Take Out.</text>
-<text x="472" y="350" font-size="13.5" fill="#6E645B" font-weight="400">• Family voting status lives in the bottom-nav Discovery</text>
-<text x="472" y="370" font-size="13.5" fill="#6E645B" font-weight="400">  medallion (idle → voting pulse → Menu’s in), not on Home.</text>
+<text x="472" y="236" font-size="13" fill="#6E645B" font-weight="400">• Above Tonight: QuickCaptureTrigger + CaptureActivityBar</text>
+<text x="472" y="256" font-size="13" fill="#6E645B" font-weight="400">  (Preparing / Searchable · Still enriching → ActivitySheet).</text>
+<text x="472" y="284" font-size="13" fill="#6E645B" font-weight="400">• Search + Take Out stack vertically when no GOTO is ready;</text>
+<text x="472" y="304" font-size="13" fill="#6E645B" font-weight="400">  ready GOTO adds Make this tonight above side-by-side row.</text>
+<text x="472" y="332" font-size="13" fill="#6E645B" font-weight="400">• Mystery night shows Sunlight Deciding tonight + Suggestions.</text>
+<text x="472" y="360" font-size="13" fill="#6E645B" font-weight="400">• Open Hosting (HostingOpenPivotCard): ochre Users icon,</text>
+<text x="472" y="380" font-size="13" fill="#6E645B" font-weight="400">  Voting open · 3/5 voted, Pick tonight’s menu + Change plan.</text>
+<text x="472" y="408" font-size="13" fill="#6E645B" font-weight="400">• Family voting status lives in the bottom-nav Discovery</text>
+<text x="472" y="428" font-size="13" fill="#6E645B" font-weight="400">  medallion (idle → voting → Menu’s in), not on Home.</text>
 
-<text x="32" y="476" font-size="15" fill="#28231F" font-weight="700">2 · Planned / saved (TonightMenuCard)</text>
-<rect x="32" y="490" width="412" height="304" rx="28" fill="#FFFFFF" filter="url(#cardShadow)"/>
-<text x="52" y="522" font-size="15" fill="#6E645B" font-weight="600">Tonight’s menu</text>
-<rect x="286" y="502" width="126" height="28" rx="14" fill="#F9ECE9"/>
-<g transform="translate(297 509) scale(0.5833)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<!-- 2 · Planned / saved (TonightMenuCard + multi-dish & hosting) -->
+<text x="32" y="528" font-size="15" fill="#28231F" font-weight="700">2 · Planned / saved (TonightMenuCard + multi-dish &amp; hosting)</text>
+<rect x="32" y="542" width="412" height="376" rx="28" fill="#FFFFFF" filter="url(#cardShadow)"/>
+<text x="52" y="574" font-size="15" fill="#6E645B" font-weight="600">Tonight’s menu</text>
+<rect x="284" y="554" width="140" height="28" rx="14" fill="#F9ECE9"/>
+<g transform="translate(295 561) scale(0.5833)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <circle cx="12" cy="12" r="10"/>
   <path d="M12 6v6l4 2"/>
 </g>
-<text x="316" y="520.375" font-size="12.5" fill="#A44A37" font-weight="600">Ready in 45m</text>
-<rect x="52" y="542" width="372" height="108" rx="18" fill="#FDFCF0"/>
-<g transform="translate(224 582) scale(1.1667)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<text x="314" y="572" font-size="12" fill="#A44A37" font-weight="700">READY IN 45M</text>
+<rect x="52" y="592" width="372" height="82" rx="18" fill="#FDFCF0"/>
+<g transform="translate(224 619) scale(1.1667)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
   <path d="M7 2v20"/>
   <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
 </g>
-<text x="52" y="680" font-size="21" fill="#28231F" font-weight="700" class="heading">Roasted Garlic Chicken</text>
-<rect x="52" y="698" width="162" height="48" rx="16" fill="#B85542"/>
-<g transform="translate(105.3 714) scale(0.6667)" fill="none" stroke="#FDFCF0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<rect x="52" y="684" width="166" height="24" rx="12" fill="#FFFBE6" stroke="#FFE666" stroke-width="1"/>
+<text x="135" y="700" font-size="12" fill="#856400" font-weight="600" text-anchor="middle">Hosting · Sunday Dinner</text>
+<text x="52" y="732" font-size="20" fill="#28231F" font-weight="700" class="heading">Roasted Garlic Chicken</text>
+<rect x="52" y="746" width="162" height="48" rx="16" fill="#B85542"/>
+<g transform="translate(105.3 762) scale(0.6667)" fill="none" stroke="#FDFCF0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/>
   <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/>
   <path d="m2.1 21.8 6.4-6.3"/>
   <path d="m19 5-7 7"/>
 </g>
-<text x="128.3" y="727.25" font-size="15" fill="#FDFCF0" font-weight="600">Cook</text>
-<rect x="224" y="698" width="200" height="48" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<g transform="translate(267.95 714) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<text x="128.3" y="775.25" font-size="15" fill="#FDFCF0" font-weight="600">Cook</text>
+<rect x="224" y="746" width="200" height="48" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<g transform="translate(267.95 762) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="m16 3 4 4-4 4"/>
   <path d="M20 7H4"/>
   <path d="m8 21-4-4 4-4"/>
   <path d="M4 17h16"/>
 </g>
-<text x="290.95" y="727.25" font-size="15" fill="#A44A37" font-weight="600">Change plan</text>
-<text x="56" y="772" font-size="14.5" fill="#A44A37" font-weight="600">View ingredients</text>
-<g transform="translate(180 758) scale(0.7500)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<text x="290.95" y="775.25" font-size="15" fill="#A44A37" font-weight="600">Change plan</text>
+<text x="56" y="818" font-size="14" fill="#A44A37" font-weight="600">View ingredients</text>
+<g transform="translate(178 804) scale(0.7500)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="m6 9 6 6 6-6"/>
 </g>
+<line x1="52" y1="834" x2="424" y2="834" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="52" y="848" width="40" height="40" rx="12" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="104" y="866" font-size="14" fill="#28231F" font-weight="600">Garlic Bread</text>
+<text x="104" y="886" font-size="12" fill="#A44A37" font-weight="600">View ingredients ▾</text>
 
-<text x="472" y="522" font-size="13.5" fill="#6E645B" font-weight="400">• Top row: context label + blush Ready in pill (white card).</text>
-<text x="472" y="550" font-size="13.5" fill="#6E645B" font-weight="400">• Food-led 5:4 photo + confident Outfit recipe title.</text>
-<text x="472" y="578" font-size="13.5" fill="#6E645B" font-weight="400">• Side-by-side Cook + Change plan row (wraps at 200% zoom).</text>
-<text x="472" y="606" font-size="13.5" fill="#6E645B" font-weight="400">• Cook opens Cook’s Mode; does not mark the meal cooked.</text>
-<text x="472" y="634" font-size="13.5" fill="#6E645B" font-weight="400">• Change plan: backup → original disposition → replacement.</text>
-<text x="472" y="662" font-size="13.5" fill="#6E645B" font-weight="400">• Quiet View ingredients disclosure loads dated projection.</text>
+<text x="472" y="574" font-size="13" fill="#6E645B" font-weight="400">• Top row: context label + blush READY IN pill (white card).</text>
+<text x="472" y="602" font-size="13" fill="#6E645B" font-weight="400">• Optional Sunlight Hosting · {{title}} badge &amp; Prepared date.</text>
+<text x="472" y="630" font-size="13" fill="#6E645B" font-weight="400">• Side-by-side Cook + Change plan row (wraps at 200% zoom).</text>
+<text x="472" y="658" font-size="13" fill="#6E645B" font-weight="400">• Cook opens Cook’s Mode; does not mark the meal cooked.</text>
+<text x="472" y="686" font-size="13" fill="#6E645B" font-weight="400">• Change plan runs 2-step Plan B (SkipRecoveryDialog):</text>
+<text x="472" y="706" font-size="13" fill="#6E645B" font-weight="400">  backup plan → original disposition → replacement save.</text>
+<text x="472" y="734" font-size="13" fill="#6E645B" font-weight="400">• Multi-dish (TonightSecondaryDishes): secondary dishes stack</text>
+<text x="472" y="754" font-size="13" fill="#6E645B" font-weight="400">  below headline ingredients with per-dish Cook &amp; View.</text>
 
-<text x="32" y="826" font-size="15" fill="#28231F" font-weight="700">3 · Non-cooking plan (TonightCardBase)</text>
-<rect x="32" y="840" width="412" height="198" rx="28" fill="#FFFFFF" filter="url(#cardShadow)"/>
-<rect x="52" y="858" width="372" height="48" rx="16" fill="#FDFCF0"/>
-<g transform="translate(226 870) scale(1.0000)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<!-- 3 · Non-cooking plan (Cookbook Bookmark) -->
+<text x="32" y="952" font-size="15" fill="#28231F" font-weight="700">3 · Non-cooking plan (Cookbook Bookmark)</text>
+<rect x="32" y="966" width="412" height="260" rx="28" fill="#FFFFFF" filter="url(#cardShadow)"/>
+<text x="52" y="996" font-size="15" fill="#6E645B" font-weight="600">Tonight</text>
+<rect x="332" y="976" width="92" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="378" y="993.5" font-size="12" fill="#4E6E52" font-weight="600" text-anchor="middle">✓ Plan set</text>
+<rect x="52" y="1010" width="372" height="54" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<g transform="translate(226 1025) scale(1.0000)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M16 10a4 4 0 0 1-8 0"/>
   <path d="M3.103 6.034h17.794"/>
   <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>
 </g>
-<text x="52" y="934" font-size="18" fill="#28231F" font-weight="700" class="heading">Tonight · Take Out</text>
-<text x="52" y="957" font-size="13" fill="#6E645B" font-weight="400">An intentional supper plan (not an external order)</text>
-<rect x="52" y="974" width="372" height="48" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="238" y="1003.25" font-size="15" fill="#A44A37" font-weight="600" text-anchor="middle">Edit supper plan</text>
+<text x="52" y="1094" font-size="22" fill="#28231F" font-weight="700" class="heading">Take Out</text>
+<line x1="54" y1="1108" x2="54" y2="1136" stroke="#C7CFB0" stroke-width="4"/>
+<text x="68" y="1127" font-size="13" fill="#6E645B" font-weight="400">Takeout or delivery · no cooking (not an order)</text>
+<rect x="52" y="1156" width="372" height="48" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="238" y="1185.25" font-size="15" fill="#A44A37" font-weight="600" text-anchor="middle">Edit supper plan</text>
 
-<text x="472" y="826" font-size="15" fill="#28231F" font-weight="700">4 · Cooked (CookedSuccessCard / SuccessCard)</text>
-<rect x="472" y="840" width="416" height="198" rx="28" fill="url(#herbGrad)"/>
-<rect x="654" y="854" width="52" height="52" rx="26" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-opacity="0.45"/>
-<g transform="translate(667 867) scale(1.0833)" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+<!-- 4 · Cooked (CookedSuccessCard / SuccessCard) -->
+<text x="472" y="952" font-size="15" fill="#28231F" font-weight="700">4 · Cooked (HomeCookedStatusSection)</text>
+<rect x="472" y="966" width="416" height="260" rx="28" fill="url(#herbGrad)"/>
+<rect x="654" y="982" width="52" height="52" rx="26" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-opacity="0.45"/>
+<g transform="translate(667 995) scale(1.0833)" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M20 6 9 17l-5-5"/>
 </g>
-<text x="680" y="934" font-size="21" fill="#FFFFFF" font-weight="700" class="heading" text-anchor="middle">Enjoy your meal!</text>
-<text x="680" y="957" font-size="12.5" fill="#FDFCF0" font-weight="400" text-anchor="middle">Recipe marked as cooked (Dismiss compacts to badge)</text>
-<rect x="560" y="974" width="240" height="48" rx="16" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
-<text x="680" y="1003.25" font-size="15" fill="#4E6E52" font-weight="600" text-anchor="middle">Dismiss</text>
+<text x="680" y="1062" font-size="21" fill="#FFFFFF" font-weight="700" class="heading" text-anchor="middle">Enjoy your meal!</text>
+<text x="680" y="1086" font-size="13" fill="#FDFCF0" font-weight="400" text-anchor="middle">Recipe marked as cooked (Dismiss → Cooked tonight!)</text>
+<rect x="560" y="1106" width="240" height="48" rx="16" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+<text x="680" y="1135.25" font-size="15" fill="#4E6E52" font-weight="600" text-anchor="middle">Dismiss</text>
+<text x="680" y="1194" font-size="12" fill="#FDFCF0" font-weight="400" text-anchor="middle">Ahead-of-time prep shows Prepared {{date}} card instead.</text>
 
-<!-- Part 2: Weekly Planner, inline Portions & Groceries -->
-<text x="32" y="1082" font-size="18" fill="#28231F" font-weight="700" class="heading">Part 2 · Weekly Planner, inline Portions &amp; Groceries</text>
+<!-- Part 2: Weekly Planner, Multi-Dish, Hosting, Inline Portions & Groceries -->
+<text x="32" y="1274" font-size="18" fill="#28231F" font-weight="700" class="heading">Part 2 · Weekly Planner (Multi-Dish &amp; Hosting), Inline Portions &amp; Groceries</text>
 
 <!-- Weekly Planner Timeline -->
-<rect x="32" y="1100" width="472" height="620" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="52" y="1130" font-size="16" fill="#28231F" font-weight="700" class="heading">Weekly Planner Timeline</text>
+<rect x="32" y="1292" width="472" height="788" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="52" y="1322" font-size="16" fill="#28231F" font-weight="700" class="heading">Weekly Planner Timeline</text>
 
-<rect x="52" y="1146" width="124" height="44" rx="22" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<g transform="translate(72 1160) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<rect x="52" y="1340" width="124" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<g transform="translate(72 1356) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
   <path d="M7 2v20"/>
   <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
 </g>
-<text x="95" y="1172.72" font-size="13.5" fill="#A44A37" font-weight="600">Portions</text>
+<text x="95" y="1369" font-size="13.5" fill="#A44A37" font-weight="600">Portions</text>
 
-<rect x="196" y="1146" width="154" height="44" rx="22" fill="#4E6E52"/>
-<g transform="translate(216 1160) scale(0.6667)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<rect x="188" y="1340" width="156" height="48" rx="24" fill="#4E6E52"/>
+<g transform="translate(208 1356) scale(0.6667)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
   <path d="M16 3.128a4 4 0 0 1 0 7.744"/>
   <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
   <circle cx="9" cy="7" r="4"/>
 </g>
-<text x="239" y="1172.72" font-size="13" fill="#FFFFFF" font-weight="600">Ask the Family</text>
+<text x="231" y="1369" font-size="13" fill="#FFFFFF" font-weight="600">Ask the Family</text>
 
-<rect x="360" y="1146" width="124" height="44" rx="22" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="422" y="1172.72" font-size="13" fill="#A44A37" font-weight="600" text-anchor="middle">Close Voting</text>
+<text x="356" y="1360" font-size="12" fill="#6E645B" font-weight="400">Open voting: Nudge +</text>
+<text x="356" y="1378" font-size="12" fill="#6E645B" font-weight="400">Close / Save menu</text>
 
-<!-- Past day row -->
-<rect x="52" y="1206" width="432" height="86" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="68" y="1238" font-size="12" fill="#6E645B" font-weight="600">Mon</text>
-<text x="68" y="1259" font-size="16" fill="#28231F" font-weight="700" class="heading">16</text>
-<text x="68" y="1276" font-size="12" fill="#6E645B" font-weight="400">Nov</text>
-<rect x="112" y="1225" width="48" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<g transform="translate(126 1239) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<!-- Past day row (date column outside card, NO preparation badge) -->
+<text x="52" y="1442" font-size="12" fill="#6E645B" font-weight="600">Mon</text>
+<text x="52" y="1463" font-size="16" fill="#28231F" font-weight="700" class="heading">16</text>
+<text x="52" y="1480" font-size="12" fill="#6E645B" font-weight="400">Nov</text>
+<rect x="96" y="1416" width="388" height="76" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="112" y="1430" width="48" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(126 1444) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
   <path d="M7 2v20"/>
   <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
 </g>
-<text x="172" y="1242" font-size="14" fill="#28231F" font-weight="700">Pasta Pomodoro (Past day = flat cream)</text>
-<text x="172" y="1264" font-size="12.5" fill="#4E6E52" font-weight="600">Already prepared · Mon Nov 16</text>
+<text x="172" y="1446" font-size="14" fill="#28231F" font-weight="700">Pasta Pomodoro (Past = bg-cream)</text>
+<rect x="172" y="1456" width="70" height="24" rx="12" fill="#F1F3EB"/>
+<text x="207" y="1472" font-size="12" fill="#4E6E52" font-weight="600" text-anchor="middle">3 voted</text>
+<text x="252" y="1472" font-size="12" fill="#6E645B" font-weight="400">No prep badge on past rows</text>
 
 <!-- Today divider -->
-<text x="52" y="1316" font-size="13" fill="#A44A37" font-weight="700">Today</text>
-<line x1="98" y1="1311" x2="484" y2="1311" stroke="#E6B3A9" stroke-width="1"/>
+<text x="52" y="1516" font-size="13" fill="#A44A37" font-weight="700">Today</text>
+<line x1="98" y1="1511" x2="484" y2="1511" stroke="#E6B3A9" stroke-width="1"/>
 
-<!-- Active upcoming row -->
-<rect x="52" y="1328" width="432" height="102" rx="16" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1" filter="url(#smShadow)"/>
-<text x="68" y="1360" font-size="12" fill="#6E645B" font-weight="600">Tue</text>
-<text x="68" y="1382" font-size="16" fill="#28231F" font-weight="700" class="heading">17</text>
-<text x="68" y="1400" font-size="12" fill="#6E645B" font-weight="400">Nov</text>
-<rect x="112" y="1354" width="48" height="48" rx="12" fill="#FDFCF0"/>
-<g transform="translate(126 1368) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
-  <path d="M7 2v20"/>
-  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
-</g>
-<text x="172" y="1366" font-size="14.5" fill="#28231F" font-weight="700">Roasted Garlic Chicken</text>
-<rect x="172" y="1378" width="66" height="22" rx="11" fill="#FFFBE6"/>
-<text x="205" y="1393.2" font-size="12" fill="#856400" font-weight="600" text-anchor="middle">3 voted</text>
-<rect x="246" y="1378" width="76" height="22" rx="11" fill="#F1F3EB"/>
-<text x="284" y="1393.2" font-size="12" fill="#4E6E52" font-weight="600" text-anchor="middle">Unanimous</text>
-<line x1="402" y1="1342" x2="402" y2="1416" stroke="#E5DFD7" stroke-width="1"/>
-<rect x="410" y="1360" width="32" height="32" rx="10" fill="#FFFBE6"/>
-<g transform="translate(417 1367) scale(0.7500)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<!-- Active upcoming multi-dish row (expanded PlannerDayDishDrawer) -->
+<text x="52" y="1562" font-size="12" fill="#6E645B" font-weight="600">Tue</text>
+<text x="52" y="1584" font-size="16" fill="#28231F" font-weight="700" class="heading">17</text>
+<text x="52" y="1602" font-size="12" fill="#6E645B" font-weight="400">Nov</text>
+<rect x="96" y="1532" width="388" height="244" rx="16" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1" filter="url(#smShadow)"/>
+<!-- Expanded header bar -->
+<rect x="97" y="1533" width="386" height="44" rx="15" fill="#FAF8F5"/>
+<text x="112" y="1560" font-size="13" fill="#28231F" font-weight="700">2 dishes · Hide ▴</text>
+<rect x="404" y="1539" width="32" height="32" rx="10" fill="#FFFBE6"/>
+<g transform="translate(411 1546) scale(0.7500)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="m16 3 4 4-4 4"/>
   <path d="M20 7H4"/>
   <path d="m8 21-4-4 4-4"/>
   <path d="M4 17h16"/>
 </g>
-<g transform="translate(452 1367) scale(0.7500)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(446 1546) scale(0.7500)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <circle cx="9" cy="12" r="1"/>
   <circle cx="9" cy="5" r="1"/>
   <circle cx="9" cy="19" r="1"/>
@@ -243,112 +255,182 @@ SOFTWARE.
   <circle cx="15" cy="5" r="1"/>
   <circle cx="15" cy="19" r="1"/>
 </g>
+<!-- Slot 1 with 3px Garden left accent -->
+<rect x="97" y="1581" width="386" height="72" fill="#F1F3EB"/>
+<rect x="97" y="1581" width="3" height="72" fill="#4E6E52"/>
+<rect x="112" y="1597" width="40" height="40" rx="10" fill="#FDFCF0"/>
+<text x="162" y="1612" font-size="14" fill="#28231F" font-weight="700">Roasted Garlic Chicken</text>
+<rect x="162" y="1622" width="66" height="24" rx="12" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+<text x="195" y="1638" font-size="12" fill="#4E6E52" font-weight="600" text-anchor="middle">3 voted</text>
+<rect x="234" y="1622" width="84" height="24" rx="12" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+<text x="276" y="1638" font-size="12" fill="#4E6E52" font-weight="600" text-anchor="middle">✓ Prepared</text>
+<text x="412" y="1622" font-size="12" fill="#6E645B" font-weight="400">48px</text>
+<!-- Slot 2 -->
+<line x1="97" y1="1653" x2="483" y2="1653" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="112" y="1663" width="40" height="40" rx="10" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="162" y="1688" font-size="14" fill="#28231F" font-weight="600">Garlic Bread</text>
+<text x="376" y="1688" font-size="12" fill="#6E645B" font-weight="400">Trash + drag</text>
+<!-- + Add a dish -->
+<line x1="97" y1="1713" x2="483" y2="1713" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="112" y="1724" width="40" height="40" rx="10" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1" stroke-dasharray="4 3"/>
+<g transform="translate(122 1734) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 12h14"/>
+  <path d="M12 5v14"/>
+</g>
+<text x="162" y="1744" font-size="13.5" fill="#A44A37" font-weight="700">+ Add a dish</text>
+<text x="162" y="1762" font-size="12" fill="#6E645B" font-weight="400">Collapsed bar: with Garlic Bread ▾</text>
+
+<!-- Open Hosting row -->
+<text x="52" y="1820" font-size="12" fill="#6E645B" font-weight="600">Wed</text>
+<text x="52" y="1842" font-size="16" fill="#28231F" font-weight="700" class="heading">18</text>
+<rect x="96" y="1790" width="388" height="80" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="112" y="1808" width="44" height="44" rx="12" fill="#FFF7CC"/>
+<g transform="translate(124 1820) scale(0.8333)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+  <path d="M16 3.128a4 4 0 0 1 0 7.744"/>
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+  <circle cx="9" cy="7" r="4"/>
+</g>
+<text x="168" y="1824" font-size="14.5" fill="#28231F" font-weight="700">Sunday Dinner (Hosting)</text>
+<rect x="168" y="1834" width="82" height="24" rx="12" fill="#FFFBE6" stroke="#FFE666" stroke-width="1"/>
+<text x="209" y="1850" font-size="12" fill="#856400" font-weight="600" text-anchor="middle">3/5 voted</text>
+<text x="258" y="1850" font-size="12" fill="#6E645B" font-weight="400">We’re hosting in pivot</text>
 
 <!-- Non-cooking row -->
-<rect x="52" y="1444" width="432" height="92" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="68" y="1478" font-size="12" fill="#6E645B" font-weight="600">Wed · 18</text>
-<rect x="128" y="1466" width="44" height="44" rx="12" fill="#F1F3EB"/>
-<g transform="translate(140 1478) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<text x="52" y="1914" font-size="12" fill="#6E645B" font-weight="600">Thu</text>
+<text x="52" y="1936" font-size="16" fill="#28231F" font-weight="700" class="heading">19</text>
+<rect x="96" y="1884" width="388" height="72" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="112" y="1898" width="44" height="44" rx="12" fill="#F1F3EB"/>
+<g transform="translate(124 1910) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M16 10a4 4 0 0 1-8 0"/>
   <path d="M3.103 6.034h17.794"/>
   <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>
 </g>
-<text x="184" y="1484" font-size="14.5" fill="#28231F" font-weight="700">Take Out</text>
-<text x="184" y="1506" font-size="12" fill="#6E645B" font-weight="400">Family note shown · tap to edit NonCookingDaySheet</text>
+<text x="168" y="1916" font-size="14.5" fill="#28231F" font-weight="700">Take Out</text>
+<text x="168" y="1936" font-size="12" fill="#6E645B" font-weight="400">Tap opens PlanningPivotSheet → NonCookingDaySheet</text>
 
 <!-- Empty / drop target row -->
-<rect x="52" y="1550" width="432" height="96" rx="16" fill="#FFFFFF" stroke="#4E6E52" stroke-width="1.5"/>
-<text x="68" y="1582" font-size="12" fill="#6E645B" font-weight="600">Thu · 19</text>
-<rect x="128" y="1570" width="44" height="44" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1" stroke-dasharray="4 3"/>
-<g transform="translate(140 1582) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<text x="52" y="2000" font-size="12" fill="#6E645B" font-weight="600">Fri</text>
+<text x="52" y="2022" font-size="16" fill="#28231F" font-weight="700" class="heading">20</text>
+<rect x="96" y="1970" width="388" height="74" rx="16" fill="#FFFFFF" stroke="#4E6E52" stroke-width="1.5"/>
+<rect x="112" y="1985" width="44" height="44" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1" stroke-dasharray="4 3"/>
+<g transform="translate(124 1997) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M5 12h14"/>
   <path d="M12 5v14"/>
 </g>
-<text x="184" y="1592" font-size="14.5" fill="#A44A37" font-weight="700">Plan supper</text>
-<text x="184" y="1614" font-size="12" fill="#4E6E52" font-weight="600">Drop target: garden-ink · Move / Swap</text>
+<text x="168" y="2004" font-size="14.5" fill="#A44A37" font-weight="700">Plan supper</text>
+<text x="168" y="2024" font-size="12" fill="#4E6E52" font-weight="600">Drop target: garden-ink · Move / Swap</text>
 
-<text x="52" y="1676" font-size="12" fill="#6E645B" font-weight="400">Routine replacement confirmations auto-dismiss (~5s); spillover</text>
-<text x="52" y="1696" font-size="12" fill="#6E645B" font-weight="400">and refresh failures persist with explicit primary/secondary actions.</text>
+<text x="52" y="2066" font-size="12" fill="#6E645B" font-weight="400">Confirmations auto-dismiss (~5s); spillover errors persist.</text>
 
-<!-- Inline Portions Editor (shipped pull-forward behavior) -->
-<rect x="522" y="1100" width="366" height="298" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="540" y="1130" font-size="15" fill="#28231F" font-weight="700" class="heading">Inline Portions Editor (auto-save on exit)</text>
-<text x="540" y="1150" font-size="12" fill="#6E645B" font-weight="400">Strip toggles to Recipes · no Review gate, no [4] reset:</text>
+<!-- Inline Portions Editor -->
+<rect x="522" y="1292" width="366" height="348" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="540" y="1322" font-size="15" fill="#28231F" font-weight="700" class="heading">How many portions?</text>
+<text x="540" y="1342" font-size="12" fill="#6E645B" font-weight="400">Include extra for leftovers · auto-saves on exit</text>
 
 <!-- Editable upcoming row -->
-<rect x="540" y="1162" width="330" height="68" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="554" y="1192" font-size="12" fill="#28231F" font-weight="700">Tue</text>
-<text x="554" y="1208" font-size="12" fill="#6E645B" font-weight="400">17</text>
-<rect x="590" y="1174" width="44" height="44" rx="10" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<g transform="translate(603 1187) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<text x="540" y="1386" font-size="12" fill="#28231F" font-weight="700">Tue</text>
+<text x="540" y="1404" font-size="12" fill="#6E645B" font-weight="400">17</text>
+<rect x="576" y="1360" width="294" height="68" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="590" y="1372" width="44" height="44" rx="10" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(603 1385) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
   <path d="M7 2v20"/>
   <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
 </g>
-<rect x="702" y="1172" width="156" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<line x1="750" y1="1172" x2="750" y2="1220" stroke="#E5DFD7" stroke-width="1"/>
-<line x1="810" y1="1172" x2="810" y2="1220" stroke="#E5DFD7" stroke-width="1"/>
-<g transform="translate(717 1187) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<rect x="698" y="1370" width="160" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<line x1="746" y1="1370" x2="746" y2="1418" stroke="#E5DFD7" stroke-width="1"/>
+<line x1="810" y1="1370" x2="810" y2="1418" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(713 1385) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M5 12h14"/>
 </g>
-<text x="780" y="1201" font-size="15" fill="#28231F" font-weight="700" text-anchor="middle">6</text>
-<g transform="translate(825 1187) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<text x="778" y="1399" font-size="15" fill="#28231F" font-weight="700" text-anchor="middle">6</text>
+<g transform="translate(825 1385) scale(0.7500)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M5 12h14"/>
   <path d="M12 5v14"/>
 </g>
 
-<!-- Read-only upcoming prepared row -->
-<rect x="540" y="1238" width="330" height="58" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="554" y="1264" font-size="12" fill="#28231F" font-weight="700">Wed</text>
-<text x="554" y="1280" font-size="12" fill="#6E645B" font-weight="400">18</text>
-<rect x="590" y="1247" width="40" height="40" rx="10" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<g transform="translate(602 1259) scale(0.6667)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<!-- Read-only upcoming prepared row (no banned copy) -->
+<text x="540" y="1462" font-size="12" fill="#28231F" font-weight="700">Wed</text>
+<text x="540" y="1480" font-size="12" fill="#6E645B" font-weight="400">18</text>
+<rect x="576" y="1438" width="294" height="58" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="590" y="1447" width="40" height="40" rx="10" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(602 1459) scale(0.6667)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
   <path d="M7 2v20"/>
   <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
 </g>
-<text x="642" y="1263" font-size="13" fill="#4E6E52" font-weight="700">Already prepared</text>
-<text x="642" y="1281" font-size="12" fill="#6E645B" font-weight="400">4 portions (read-only)</text>
+<text x="642" y="1463" font-size="13.5" fill="#4E6E52" font-weight="700">Prepared</text>
+<text x="642" y="1481" font-size="12" fill="#6E645B" font-weight="400">4 portions (or Cooked on same day)</text>
 
 <!-- Read-only past row -->
-<rect x="540" y="1304" width="330" height="44" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="554" y="1330" font-size="12" fill="#6E645B" font-weight="600">Mon 16</text>
-<rect x="608" y="1311" width="30" height="30" rx="8" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="648" y="1330" font-size="12" fill="#6E645B" font-weight="400">Past day: photo-only (read-only)</text>
+<text x="540" y="1532" font-size="12" fill="#6E645B" font-weight="600">Mon 16</text>
+<rect x="598" y="1508" width="272" height="44" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="610" y="1515" width="30" height="30" rx="8" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="650" y="1534" font-size="12" fill="#6E645B" font-weight="400">Past day: photo-only (read-only)</text>
 
-<text x="540" y="1370" font-size="11.5" fill="#A44A37" font-weight="600">Invalid exit or uncertain save → inline Hearth card</text>
-<text x="540" y="1386" font-size="11.5" fill="#6E645B" font-weight="400">(auto-reads saved portions; Save / Retry / Discard).</text>
+<text x="540" y="1580" font-size="12" fill="#6E645B" font-weight="400">Hosting rows show From {{title}} + headcount.</text>
+<text x="540" y="1600" font-size="12" fill="#A44A37" font-weight="600">Invalid exit or uncertain save → inline Hearth card</text>
+<text x="540" y="1620" font-size="12" fill="#6E645B" font-weight="400">(Saved vs. Your edits; Save / Discard changes).</text>
 
-<!-- Grocery Checklist & Split-Pane -->
-<rect x="522" y="1414" width="366" height="306" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="540" y="1444" font-size="15" fill="#28231F" font-weight="700" class="heading">Grocery · Checklist &amp; Split-Pane</text>
-<rect x="782" y="1424" width="84" height="24" rx="12" fill="#F1F3EB"/>
-<text x="824" y="1440.2" font-size="12" fill="#4E6E52" font-weight="600" text-anchor="middle">3/5 · 60%</text>
+<!-- Grocery Checklist & Aisle Order -->
+<rect x="522" y="1656" width="366" height="424" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="540" y="1692" font-size="15.5" fill="#28231F" font-weight="700" class="heading">Grocery Checklist</text>
+<!-- 48x48 ArrowUpDown aisle reorder trigger -->
+<rect x="822" y="1668" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#smShadow)"/>
+<g transform="translate(836 1682) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m21 16-4 4-4-4"/>
+  <path d="M17 20V4"/>
+  <path d="m3 8 4-4 4 4"/>
+  <path d="M7 4v16"/>
+</g>
 
-<rect x="540" y="1462" width="330" height="134" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<g transform="translate(554 1478) scale(0.7500)" fill="none" stroke="#9B9085" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<!-- Per-aisle section header -->
+<text x="540" y="1736" font-size="13.5" fill="#28231F" font-weight="700">Produce · 3/5 items</text>
+<rect x="810" y="1718" width="36" height="26" rx="13" fill="#F1F3EB"/>
+<text x="828" y="1735.5" font-size="12" fill="#4E6E52" font-weight="700" text-anchor="middle">60%</text>
+<g transform="translate(852 1724) scale(0.6667)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m6 9 6 6 6-6"/>
+</g>
+
+<!-- Recipe item row -->
+<rect x="540" y="1752" width="330" height="134" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(554 1768) scale(0.7500)" fill="none" stroke="#9B9085" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <circle cx="12" cy="12" r="10"/>
 </g>
-<text x="582" y="1490" font-size="13.5" fill="#28231F" font-weight="600">Olive oil · 2 tbsp known</text>
-<g transform="translate(836 1476) scale(0.7500)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<text x="582" y="1780" font-size="13.5" fill="#28231F" font-weight="600">Olive oil</text>
+<text x="582" y="1800" font-size="12" fill="#6E645B" font-weight="400">2 tbsp known (line 2 outside disclosure)</text>
+<g transform="translate(812 1766) scale(0.7500)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M12 5v16"/>
   <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/>
 </g>
-<text x="582" y="1514" font-size="11.5" fill="#6E645B" font-weight="400">Incomplete subtotal stays outside disclosure</text>
-<rect x="554" y="1528" width="302" height="54" rx="10" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="568" y="1549" font-size="12" fill="#28231F" font-weight="700">Used in:</text>
-<text x="568" y="1570" font-size="12" fill="#4E6E52" font-weight="600" text-decoration="underline">Roasted Garlic Chicken  (opens originals)</text>
+<g transform="translate(840 1766) scale(0.7500)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/>
+</g>
+<rect x="554" y="1816" width="302" height="56" rx="10" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="568" y="1838" font-size="12" fill="#28231F" font-weight="700">Used in</text>
+<text x="568" y="1860" font-size="12" fill="#4E6E52" font-weight="600" text-decoration="underline">Roasted Garlic Chicken</text>
 
-<rect x="540" y="1608" width="330" height="56" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<g transform="translate(554 1626) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<!-- Extra item row -->
+<rect x="540" y="1898" width="330" height="58" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<g transform="translate(554 1918) scale(0.7500)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <circle cx="12" cy="12" r="10"/>
   <path d="m16 9-5.5 5.5L8 12"/>
 </g>
-<text x="582" y="1633" font-size="13.5" fill="#6E645B" font-weight="400">Paper towels</text>
-<text x="582" y="1652" font-size="12" fill="#856400" font-weight="700">Extra · Pantry</text>
+<text x="582" y="1924" font-size="13.5" fill="#6E645B" font-weight="400">Paper towels</text>
+<text x="582" y="1944" font-size="12" fill="#856400" font-weight="700">Extra</text>
 
-<text x="540" y="1686" font-size="11.5" fill="#6E645B" font-weight="400">Portions refresh uses Garden status / Hearth Retry;</text>
-<text x="540" y="1703" font-size="11.5" fill="#6E645B" font-weight="400">current week shows Add an extra composer at bottom.</text>
+<!-- Add an extra composer -->
+<rect x="540" y="1970" width="272" height="48" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="556" y="1999" font-size="12.5" fill="#6E645B" font-weight="400">Add milk, coffee, foil…</text>
+<rect x="822" y="1970" width="48" height="48" rx="14" fill="#B85542"/>
+<g transform="translate(836 1984) scale(0.8333)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 12h14"/>
+  <path d="M12 5v14"/>
+</g>
 
-<text x="32" y="1756" font-size="13" fill="#6E645B" font-weight="400">Home, Weekly Planner &amp; Groceries stay bound to one authoritative deployment calendar.</text>
+<text x="540" y="2044" font-size="12" fill="#6E645B" font-weight="400">ArrowUpDown opens AisleOrderSheet; Portions refresh</text>
+<text x="540" y="2062" font-size="12" fill="#6E645B" font-weight="400">uses Garden status / Hearth Retry.</text>
+
+<text x="32" y="2116" font-size="13" fill="#6E645B" font-weight="400">Home, Weekly Planner &amp; Groceries stay bound to one authoritative deployment calendar.</text>
 </svg>

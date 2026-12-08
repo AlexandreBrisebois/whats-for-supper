@@ -1,17 +1,16 @@
 'use client';
 
-import { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import type { useRouter } from 'next/navigation';
 import { FamilyNudgeDialog } from '@/components/discovery/FamilyNudgeDialog';
 import { PlanningPivotSheet } from '@/components/planner/PlanningPivotSheet';
 import { QuickFindModal } from '@/components/planner/QuickFindModal';
-import { displayHostingTitle } from '@/lib/api/hosting';
-import type { HostingOverlayState, usePlannerOverlay } from '@/lib/planner/plannerOverlay';
+import type { usePlannerOverlay } from '@/lib/planner/plannerOverlay';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
 import { headlineDish, planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
 import type { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
+import { buildPivotHostingOptions } from './buildPivotHostingOptions';
 import { PlannerAssignmentOverlays } from './PlannerAssignmentOverlays';
 import { PlannerDetailSheetOverlay } from './PlannerDetailSheetOverlay';
 import { PlannerHostingOverlays } from './PlannerHostingOverlays';
@@ -27,6 +26,12 @@ export type PlannerOverlayControllerProp = Pick<
   | 'openChooseDay'
   | 'openReplaceRecovery'
   | 'setAddOrReplaceStatus'
+  | 'openHostingSetup'
+  | 'openHostingOverview'
+  | 'setHostingInviteParticipant'
+  | 'openHostingChangeDish'
+  | 'openHostingFindDate'
+  | 'openHostingCancel'
   | 'close'
   | 'closeIfCurrent'
 >;
@@ -42,6 +47,21 @@ export type PlannerOverlaySlotActionsProp = Pick<
   | 'handlePlanLater'
   | 'executePlanLater'
 >;
+
+const DAY_STATUS_PREPARED = 2;
+const DAY_STATUS_VOTING_OPEN = 4;
+
+function useCalendarToday(): string | null {
+  // Some unit tests mock useWeekStore as `{ getState }` rather than a hook function.
+  if (typeof useWeekStore === 'function') {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    return useWeekStore((s) => s.calendar?.today ?? null);
+  }
+  return (
+    (useWeekStore as { getState?: () => { calendar?: { today?: string | null } } }).getState?.()
+      ?.calendar?.today ?? null
+  );
+}
 
 export interface PlannerOverlaysProps {
   overlayController: PlannerOverlayControllerProp;
@@ -75,6 +95,11 @@ export function PlannerOverlays({
     openChooseDay,
     openReplaceRecovery,
     setAddOrReplaceStatus,
+    openHostingSetup,
+    openHostingOverview,
+    openHostingChangeDish,
+    openHostingFindDate,
+    openHostingCancel,
     close: closeOverlay,
     closeIfCurrent,
   } = overlayController;
@@ -88,7 +113,6 @@ export function PlannerOverlays({
     handlePlanLater: onPlanLater,
     executePlanLater: onExecutePlanLater,
   } = slotActions;
-  const [hostingOverlay, setHostingOverlay] = useState<HostingOverlayState>({ kind: 'none' });
 
   const pivot = overlay.kind === 'pivot' ? overlay : null;
   const quickFindDayIndex = overlay.kind === 'quickFind' ? overlay.dayIndex : null;
@@ -100,94 +124,22 @@ export function PlannerOverlays({
   const pivotRecipe = pivotPlan?.kind === 'meal' ? (headlineDish(pivotPlan)?.recipe ?? null) : null;
   const pivotIsNonCooking = pivotPlan?.kind === 'notCooking' || pivotPlan?.kind === 'mystery';
   const pivotIsHosting = pivotPlan?.kind === 'hosting';
-  const calendarToday = useWeekStore.getState().calendar?.today ?? null;
+  const calendarToday = useCalendarToday();
   const pivotIsPast =
     currentWeekOffset < 0 ||
     Boolean(calendarToday && pivotDay?.date && pivotDay.date < calendarToday);
   const pivotHosting =
     pivot !== null && !pivotIsPast && pivotPlan?.kind === 'hosting'
-      ? {
-          title: displayHostingTitle(pivotPlan.title),
-          status: pivotPlan.status,
-          headlineDishName: headlineDish(pivotPlan)?.recipe?.name ?? null,
-          dishCount: pivotPlan.dishes?.length,
-          onManage: () => {
-            const occasionId = pivotPlan.occasionId;
-            closeOverlay();
-            setHostingOverlay({ kind: 'overview', occasionId });
-          },
-          onAddDish:
-            pivotPlan.status === 'chosen'
-              ? () => {
-                  const targetDayIndex = pivot.dayIndex;
-                  closeOverlay();
-                  if (onAddDish) {
-                    onAddDish();
-                  } else {
-                    const ref =
-                      referenceWeekStartDate ??
-                      useWeekStore.getState().calendar?.referenceWeekStartDate ??
-                      '';
-                    router.push(
-                      `/recipes?addToDay=${targetDayIndex}&weekOffset=${currentWeekOffset}&referenceWeekStartDate=${ref}&intent=addDish`
-                    );
-                  }
-                }
-              : undefined,
-          onChangeDish:
-            pivotPlan.status === 'chosen'
-              ? () => {
-                  const occasionId = pivotPlan.occasionId;
-                  const occasionTitle = displayHostingTitle(pivotPlan.title);
-                  const currentRecipeId = headlineDish(pivotPlan)?.recipe?.id ?? null;
-                  closeOverlay();
-                  setHostingOverlay({
-                    kind: 'changeDish',
-                    occasionId,
-                    occasionTitle,
-                    currentRecipeId,
-                    returnToOverview: false,
-                  });
-                }
-              : undefined,
-          onFindNewDate: pivotDay?.date
-            ? () => {
-                const occasionId = pivotPlan.occasionId;
-                const occasionTitle = displayHostingTitle(pivotPlan.title);
-                const currentDate = pivotDay.date!;
-                closeOverlay();
-                setHostingOverlay({
-                  kind: 'findDate',
-                  occasionId,
-                  occasionTitle,
-                  currentDate,
-                  returnToOverview: false,
-                });
-              }
-            : undefined,
-          onCancelHosting: () => {
-            const occasionId = pivotPlan.occasionId;
-            const title = displayHostingTitle(pivotPlan.title);
-            const status = pivotPlan.status;
-            const head = headlineDish(pivotPlan)?.recipe;
-            const supperDate = pivotDay?.date ? String(pivotDay.date) : null;
-            const headcount = pivotPlan.headcount;
-            const dishes = pivotPlan.dishes;
-            closeOverlay();
-            setHostingOverlay({
-              kind: 'cancel',
-              occasionId,
-              title,
-              status,
-              supperDate,
-              headcount,
-              dishes,
-              chosenRecipe: head
-                ? { id: String(head.id), name: head.name ?? '', image: head.image ?? null }
-                : null,
-            });
-          },
-        }
+      ? buildPivotHostingOptions({
+          pivotPlan,
+          pivotDayDate: pivotDay?.date,
+          closeOverlay,
+          openHostingOverview,
+          openHostingChangeDish,
+          openHostingFindDate,
+          openHostingCancel,
+          onAddDish,
+        })
       : null;
   const pivotHasPreparedDish =
     pivotPlan?.kind === 'meal' && pivotPlan.dishes.some((dish) => dish.preparation != null);
@@ -197,8 +149,8 @@ export function PlannerOverlays({
     !pivotIsHosting &&
     !pivotDay?._isPending &&
     Boolean(pivotDay?.date) &&
-    pivotDay?.status !== 2 &&
-    pivotDay?.status !== 4 &&
+    pivotDay?.status !== DAY_STATUS_PREPARED &&
+    pivotDay?.status !== DAY_STATUS_VOTING_OPEN &&
     !pivotHasPreparedDish;
 
   return (
@@ -229,9 +181,7 @@ export function PlannerOverlays({
                         removalToken: pivotDay.removalToken ?? null,
                       }
                     : null;
-                closeOverlay();
-                setHostingOverlay({
-                  kind: 'setup',
+                openHostingSetup({
                   supperDate: targetDate,
                   occasionId: null,
                   displacedSlot,
@@ -284,8 +234,7 @@ export function PlannerOverlays({
       />
 
       <PlannerHostingOverlays
-        hostingOverlay={hostingOverlay}
-        setHostingOverlay={setHostingOverlay}
+        overlayController={overlayController}
         currentWeekOffset={currentWeekOffset}
         referenceWeekStartDate={referenceWeekStartDate}
         router={router}
