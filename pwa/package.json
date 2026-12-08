@@ -39,7 +39,7 @@
     "@microsoft/kiota-serialization-json": "^1.0.0-preview.115",
     "@microsoft/kiota-serialization-multipart": "^1.0.0-preview.115",
     "@microsoft/kiota-serialization-text": "^1.0.0-preview.115",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.1",
     "lucide-react": "^1.88.0",
     "next": "^16.5.0",
     "react": "^19.3.1",
