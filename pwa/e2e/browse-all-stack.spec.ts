@@ -853,12 +853,12 @@ test.describe('Browse All Stack — Recycle Bin', () => {
       throw new Error('Could not get bounding boxes for header buttons');
     }
 
-    const sortBox = await page.getByTestId('recipes-sort-toggle').boundingBox();
     const filtersBox = await page.getByTestId('mobile-filters-button').boundingBox();
+    const sortBox = await page.getByTestId('recipes-sort-toggle').boundingBox();
     const addBox = await page.getByTestId('recipes-add-capture').boundingBox();
-    expect(searchBox.x).toBeLessThan(sortBox!.x);
-    expect(sortBox!.x).toBeLessThan(filtersBox!.x);
-    expect(filtersBox!.x).toBeLessThan(addBox!.x);
+    expect(searchBox.x).toBeLessThan(filtersBox!.x);
+    expect(filtersBox!.x).toBeLessThan(sortBox!.x);
+    expect(sortBox!.x).toBeLessThan(addBox!.x);
     expect(addBox!.x).toBeLessThan(viewBox.x);
     expect(viewBox.x).toBeLessThan(recycleBox.x);
   });
