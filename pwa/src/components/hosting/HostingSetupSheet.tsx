@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { HostingFullScreenShell } from '@/components/hosting/HostingFullScreenShell';
 import { HostingPastGuestsSheet } from '@/components/hosting/HostingPastGuestsSheet';
 import { displayHostingTitle } from '@/lib/api/hosting';
@@ -16,6 +17,7 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
   const { isOpen, occasionId, onClose } = props;
   const c = useHostingSetupController(props);
   if (!c) return null;
+  const isEditMode = Boolean(occasionId);
 
   return (
     <>
@@ -43,17 +45,47 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
                   {c.saveError}
                 </p>
               )}
-              <button
-                type="button"
-                onClick={() => void c.handleSave()}
-                disabled={c.pending || c.missingDisplacedChoice}
-                data-testid="hosting-setup-save"
-                className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-hearth-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
-              >
-                {c.savingAction === 'save'
-                  ? t('hostingHost.saving', 'Saving…')
-                  : t('hostingHost.save', 'Save')}
-              </button>
+              {isEditMode ? (
+                <>
+                  <div
+                    data-testid="hosting-setup-status"
+                    aria-live="polite"
+                    className="flex min-h-5 items-center justify-center gap-1.5 text-xs font-semibold"
+                  >
+                    {c.editSaveStatus === 'saving' ? (
+                      <span className="text-ink-muted">{t('hostingHost.saving', 'Saving…')}</span>
+                    ) : c.editSaveStatus === 'saved' ? (
+                      <span className="inline-flex items-center gap-1.5 text-garden-ink">
+                        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{t('hostingHost.saved', 'Changes saved')}</span>
+                      </span>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void c.handleSave()}
+                    disabled={c.pending}
+                    data-testid="hosting-setup-done"
+                    className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-hearth-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
+                  >
+                    {c.savingAction === 'save'
+                      ? t('hostingHost.saving', 'Saving…')
+                      : t('hostingHost.done', 'Done')}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void c.handleSave()}
+                  disabled={c.pending || c.missingDisplacedChoice}
+                  data-testid="hosting-setup-save"
+                  className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-hearth-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
+                >
+                  {c.savingAction === 'save'
+                    ? t('hostingHost.saving', 'Saving…')
+                    : t('hostingHost.save', 'Save')}
+                </button>
+              )}
             </div>
           ) : undefined
         }
@@ -108,6 +140,12 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
                     void c.commitTitleIfDirty().catch(() => {});
                   }
                 }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && occasionId) {
+                    event.preventDefault();
+                    void c.commitTitleIfDirty().catch(() => {});
+                  }
+                }}
                 placeholder={displayHostingTitle(null)}
                 aria-invalid={Boolean(c.titleError)}
                 aria-describedby={c.titleError ? c.nameErrorId : undefined}
@@ -154,6 +192,8 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
               expandDietaryField={c.expandDietaryField}
               mutating={c.mutating}
               savingAction={c.savingAction}
+              pendingRemoveGuestId={c.pendingRemoveGuestId}
+              setPendingRemoveGuestId={c.setPendingRemoveGuestId}
               onToggleMember={c.handleToggleMember}
               onAddGuest={c.handleAddGuest}
               onRemoveGuest={c.handleRemoveGuest}

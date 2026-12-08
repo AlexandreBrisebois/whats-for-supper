@@ -90,7 +90,7 @@ Where a proposition involves a genuine product/UX trade-off, use these options t
 - [x] **Slice 1B · P0 Cooks Mode Design-First (`W1.1`, `W1.2`, `W1.3`)** — Updated [cooks-mode-suite.svg](../visual-language/designs/cooks-mode-suite.svg) + [cooks-mode-journeys.svg](../visual-language/designs/cooks-mode-journeys.svg) → synced `openspec/specs/cooking/spec.md` → compact `>= 12px` status chip, visual-only hero with pinned `View Original` + right-aligned `Dishes · N` + no `VEGGIE`, and unblocked Step 1 / `"Loading scaled amounts…"` Check & Prep entry.
 - [x] **Slice 1C · P0 Planner & Day-Picker Dead-End Elimination (`W2.1`, `W2.5`, `W2.6`)** — Remove misleading `change-recipe-button` on open hosting cards; disable past empty days and simplify 3-zone row cues in `PlanningDayChooser` + bound `findFirstOpenPlannerSlot`.
 - [x] **Slice 2A · P1 Everyday Home & Planner Friction (`W2.2`, `W2.3 [x]`, `W2.4`, `W1.7`)** — Direct `NonCookingDaySheet` tap, `HostingOverlayState` unification _(done)_, `CollapsedPreparationBadge` vs vote pill clarity, and `Take Out` pending/undo feedback.
-- [ ] **Slice 2B · P1 Hosting & Grocery Stability (`W5.1`, `W5.2 [x]`, `W6.2`)** — `HostingSetupSheet` Edit-mode immediate-save + `Done`, atomic `POST /api/hosting` _(OpenSpec + OpenAPI, done)_, and `AisleOrderSheet` layout-shift removal.
+- [x] **Slice 2B · P1 Hosting & Grocery Stability (`W5.1`, `W5.2 [x]`, `W6.2`)** — `HostingSetupSheet` Edit-mode immediate-save + `Done`, atomic `POST /api/hosting` _(OpenSpec + OpenAPI, done)_, and `AisleOrderSheet` layout-shift removal.
 - [x] **Slice 3 · P2 Engineering Hygiene & Polish (`W1.6`, `W3.1`, `W3.2`, `W3.3`, `W4.2`, `W7.1`, `W7.2`)** — Dead branch cleanup, `RecipeFeedCursor`, `MinimalCapture` mode split, CSS flex viewport height, `QuickVotes` subtitle fold, `DiscoveryPage` handoff consolidation, and `just-planned-badge` removal.
 - [x] **Design SVG Baseline Coverage (7 new boards)** — Created [cooks-mode-*](../visual-language/designs/cooks-mode-suite.svg), [grocery-checklist-*](../visual-language/designs/grocery-checklist-suite.svg), [onboarding-and-invite-*](../visual-language/designs/onboarding-and-invite-suite.svg), and [discovery-voting-suite.svg](../visual-language/designs/discovery-voting-suite.svg); remaining legacy cap ratchets tracked below.
 - [ ] **Deferred / Rethink & Already Executed** — `W1.4` _(keep `Search` distinct from `Suggestions`)_, `W3.4`, `W4.3`, and the 2 executed API proposals.
@@ -214,16 +214,22 @@ task design:render -- --changed --out /Users/alex/.gemini/antigravity/brain/f328
 - **Design SVGs:** Updated `grocery-checklist-suite.svg`, `grocery-checklist-journeys.svg`, and `settings-portions-and-reindex-journeys.svg` (0 legacy caps on these boards); `task design:check` — **30 files, 0 errors**; `check_svgs.py --strict-caps` on edited boards — **0 errors, 0 legacy errors**; `task design:render -- --changed` — **Passed**.
 - **Specs:** `specs/` untouched; `openspec/specs/{tonight-meal-decisions,supper-servings,grocery-shopping}/spec.md` synced to Slice 1A behavior.
 
-### Verification Summary (Slice 1B · 2026-12-08)
+### Verification Summary (Slice 2B · 2026-12-08)
 
-- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
-- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Implemented (`W5.1`, `W5.2 [x]`, `W6.2`):**
+  - **`W5.1` (Decision 6 Option A):** Kept Create mode explicit (`hosting-setup-save` `Save` button + `displaced` payload), while scoping Edit mode (`Boolean(occasionId)`) to immediate-save for reversible fields (member toggles, guest add, dietary restrictions, title `onBlur`/`Enter`) with a reserved-height `aria-live="polite"` status (`hosting-setup-status`: `Saving…` / `Changes saved`), honest inline `titleError` recovery when title `PATCH` fails, a single `Done` footer button (`hosting-setup-done`), and an inline Hearth confirmation card (`hosting-setup-remove-guest-confirm-<id>`) when removing a guest with `status === 'voted'` (`HostingSetupSheet.tsx`, `useHostingSetupController.ts`, `useHostingSetupLoader.ts`, `useSetupParticipants.ts`, `HostingParticipantsSection.tsx`, `types.ts`, `pwa/src/locales/{en,fr}/hosting-host.json`).
+  - **`W5.2` (Already completed & re-verified):** Atomic displaced-slot resolution in `POST /api/hosting` + `specs/openapi/` + Kiota client + `openspec/specs/hosting-occasion-voting/spec.md` remained clean with zero drift.
+  - **`W6.2`:** Moved `aisle-order-status` (`aria-live="polite"`) out of the scrollable aisle list into `<header>` with a reserved `min-h-5` slot and opacity transition (`opacity-0` / `opacity-100`) so `Saving order…` / `Saved` never shifts aisle rows under a finger, while keeping `aisle-order-error` as an error-only Hearth recovery banner (`AisleOrderSheet.tsx`).
+- **Synced Boards:** Updated `docs/design/visual-language/designs/hosting-occasion-voting-suite.svg` (`host §2A` Edit-mode immediate-save + `Done` + voted-guest inline confirm) and `docs/design/visual-language/designs/grocery-aisle-order-suite.svg` (header status slot with 0px layout shift).
 - **Checks Passed:**
-  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task test:unit -- src/components/hosting/ src/components/planner/grocery-list/ src/test/visual-contract.test.ts` — **21 files, 156 tests passed**.
+  - `task test:unit -- ... src/locales/locale-integrity.test.ts` — `hosting-host` and `grocery` EN/FR parity tests passed; 1 pre-existing failure in `locale-integrity.test.ts` (`has no orphaned catalog entries unused by application source`: 4 untouched `cook.*` keys from Slice 1B).
   - `task typecheck` (`tsc --noEmit`) — **Passed**.
-  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
-  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
-  - `openspec validate --specs` — **41 passed, 0 failed**.
+  - `npm --prefix pwa run lint` (`eslint .`) — **Passed** (0 errors, 0 warnings).
+  - `task test:api -- --filter Hosting` — **84 passed, 0 failed, 12 Postgres-only skipped** (96 total).
+  - `task check:contracts` (`agent:drift:routes`, `agent:reconcile`, `agent:drift:schemas`, `agent:drift:mocks`) — **Passed** (0 drift).
+  - `task design:check` — **30 files, 0 errors, 98 ratcheted legacy errors**; `python3 scripts/design/check_svgs.py --strict-caps hosting-occasion-voting-suite.svg grocery-aisle-order-suite.svg` — **2 files, 0 errors, 7 ratcheted legacy errors**.
+  - `task design:render -- --changed` — **Passed** (rendered PNGs visually inspected).
 
 ### Kickoff Prompt
 
@@ -261,16 +267,22 @@ task design:check -- docs/design/visual-language/designs/cooks-mode-suite.svg do
 task design:render -- --changed --out /tmp/wfs-cooks-renders
 ```
 
-### Verification Summary (Slice 1B · 2026-12-08)
+### Verification Summary (Slice 2B · 2026-12-08)
 
-- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
-- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Implemented (`W5.1`, `W5.2 [x]`, `W6.2`):**
+  - **`W5.1` (Decision 6 Option A):** Kept Create mode explicit (`hosting-setup-save` `Save` button + `displaced` payload), while scoping Edit mode (`Boolean(occasionId)`) to immediate-save for reversible fields (member toggles, guest add, dietary restrictions, title `onBlur`/`Enter`) with a reserved-height `aria-live="polite"` status (`hosting-setup-status`: `Saving…` / `Changes saved`), honest inline `titleError` recovery when title `PATCH` fails, a single `Done` footer button (`hosting-setup-done`), and an inline Hearth confirmation card (`hosting-setup-remove-guest-confirm-<id>`) when removing a guest with `status === 'voted'` (`HostingSetupSheet.tsx`, `useHostingSetupController.ts`, `useHostingSetupLoader.ts`, `useSetupParticipants.ts`, `HostingParticipantsSection.tsx`, `types.ts`, `pwa/src/locales/{en,fr}/hosting-host.json`).
+  - **`W5.2` (Already completed & re-verified):** Atomic displaced-slot resolution in `POST /api/hosting` + `specs/openapi/` + Kiota client + `openspec/specs/hosting-occasion-voting/spec.md` remained clean with zero drift.
+  - **`W6.2`:** Moved `aisle-order-status` (`aria-live="polite"`) out of the scrollable aisle list into `<header>` with a reserved `min-h-5` slot and opacity transition (`opacity-0` / `opacity-100`) so `Saving order…` / `Saved` never shifts aisle rows under a finger, while keeping `aisle-order-error` as an error-only Hearth recovery banner (`AisleOrderSheet.tsx`).
+- **Synced Boards:** Updated `docs/design/visual-language/designs/hosting-occasion-voting-suite.svg` (`host §2A` Edit-mode immediate-save + `Done` + voted-guest inline confirm) and `docs/design/visual-language/designs/grocery-aisle-order-suite.svg` (header status slot with 0px layout shift).
 - **Checks Passed:**
-  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task test:unit -- src/components/hosting/ src/components/planner/grocery-list/ src/test/visual-contract.test.ts` — **21 files, 156 tests passed**.
+  - `task test:unit -- ... src/locales/locale-integrity.test.ts` — `hosting-host` and `grocery` EN/FR parity tests passed; 1 pre-existing failure in `locale-integrity.test.ts` (`has no orphaned catalog entries unused by application source`: 4 untouched `cook.*` keys from Slice 1B).
   - `task typecheck` (`tsc --noEmit`) — **Passed**.
-  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
-  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
-  - `openspec validate --specs` — **41 passed, 0 failed**.
+  - `npm --prefix pwa run lint` (`eslint .`) — **Passed** (0 errors, 0 warnings).
+  - `task test:api -- --filter Hosting` — **84 passed, 0 failed, 12 Postgres-only skipped** (96 total).
+  - `task check:contracts` (`agent:drift:routes`, `agent:reconcile`, `agent:drift:schemas`, `agent:drift:mocks`) — **Passed** (0 drift).
+  - `task design:check` — **30 files, 0 errors, 98 ratcheted legacy errors**; `python3 scripts/design/check_svgs.py --strict-caps hosting-occasion-voting-suite.svg grocery-aisle-order-suite.svg` — **2 files, 0 errors, 7 ratcheted legacy errors**.
+  - `task design:render -- --changed` — **Passed** (rendered PNGs visually inspected).
 
 ### Kickoff Prompt
 
@@ -309,16 +321,22 @@ task design:check
 task design:render -- --changed --out /tmp/wfs-slice1c-renders
 ```
 
-### Verification Summary (Slice 1B · 2026-12-08)
+### Verification Summary (Slice 2B · 2026-12-08)
 
-- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
-- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Implemented (`W5.1`, `W5.2 [x]`, `W6.2`):**
+  - **`W5.1` (Decision 6 Option A):** Kept Create mode explicit (`hosting-setup-save` `Save` button + `displaced` payload), while scoping Edit mode (`Boolean(occasionId)`) to immediate-save for reversible fields (member toggles, guest add, dietary restrictions, title `onBlur`/`Enter`) with a reserved-height `aria-live="polite"` status (`hosting-setup-status`: `Saving…` / `Changes saved`), honest inline `titleError` recovery when title `PATCH` fails, a single `Done` footer button (`hosting-setup-done`), and an inline Hearth confirmation card (`hosting-setup-remove-guest-confirm-<id>`) when removing a guest with `status === 'voted'` (`HostingSetupSheet.tsx`, `useHostingSetupController.ts`, `useHostingSetupLoader.ts`, `useSetupParticipants.ts`, `HostingParticipantsSection.tsx`, `types.ts`, `pwa/src/locales/{en,fr}/hosting-host.json`).
+  - **`W5.2` (Already completed & re-verified):** Atomic displaced-slot resolution in `POST /api/hosting` + `specs/openapi/` + Kiota client + `openspec/specs/hosting-occasion-voting/spec.md` remained clean with zero drift.
+  - **`W6.2`:** Moved `aisle-order-status` (`aria-live="polite"`) out of the scrollable aisle list into `<header>` with a reserved `min-h-5` slot and opacity transition (`opacity-0` / `opacity-100`) so `Saving order…` / `Saved` never shifts aisle rows under a finger, while keeping `aisle-order-error` as an error-only Hearth recovery banner (`AisleOrderSheet.tsx`).
+- **Synced Boards:** Updated `docs/design/visual-language/designs/hosting-occasion-voting-suite.svg` (`host §2A` Edit-mode immediate-save + `Done` + voted-guest inline confirm) and `docs/design/visual-language/designs/grocery-aisle-order-suite.svg` (header status slot with 0px layout shift).
 - **Checks Passed:**
-  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task test:unit -- src/components/hosting/ src/components/planner/grocery-list/ src/test/visual-contract.test.ts` — **21 files, 156 tests passed**.
+  - `task test:unit -- ... src/locales/locale-integrity.test.ts` — `hosting-host` and `grocery` EN/FR parity tests passed; 1 pre-existing failure in `locale-integrity.test.ts` (`has no orphaned catalog entries unused by application source`: 4 untouched `cook.*` keys from Slice 1B).
   - `task typecheck` (`tsc --noEmit`) — **Passed**.
-  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
-  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
-  - `openspec validate --specs` — **41 passed, 0 failed**.
+  - `npm --prefix pwa run lint` (`eslint .`) — **Passed** (0 errors, 0 warnings).
+  - `task test:api -- --filter Hosting` — **84 passed, 0 failed, 12 Postgres-only skipped** (96 total).
+  - `task check:contracts` (`agent:drift:routes`, `agent:reconcile`, `agent:drift:schemas`, `agent:drift:mocks`) — **Passed** (0 drift).
+  - `task design:check` — **30 files, 0 errors, 98 ratcheted legacy errors**; `python3 scripts/design/check_svgs.py --strict-caps hosting-occasion-voting-suite.svg grocery-aisle-order-suite.svg` — **2 files, 0 errors, 7 ratcheted legacy errors**.
+  - `task design:render -- --changed` — **Passed** (rendered PNGs visually inspected).
 
 ### Kickoff Prompt
 
@@ -381,7 +399,7 @@ task design:check
 
 ---
 
-## Ready-to-Execute Brief: Slice 2B — P1 Hosting & Grocery Stability (`W5.1`, `W5.2`, `W6.2`)
+## [x] Ready-to-Execute Brief: Slice 2B — P1 Hosting & Grocery Stability (`W5.1`, `W5.2`, `W6.2`)
 
 > **Why this matters (Human context):** Protects _"What is saved right now?"_ and touch stability: `HostingSetupSheet` shouldn't mix instant-save toggles with a manual `Save` loop (`W5.1` — _see Open Decision 6 above_), creating a hosting night shouldn't leave the displaced family supper in a half-updated state (`W5.2`), and reordering grocery aisles shouldn't jump under your thumb when saving (`W6.2`).
 
@@ -406,16 +424,22 @@ task check:contracts
 task design:check
 ```
 
-### Verification Summary (Slice 1B · 2026-12-08)
+### Verification Summary (Slice 2B · 2026-12-08)
 
-- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
-- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Implemented (`W5.1`, `W5.2 [x]`, `W6.2`):**
+  - **`W5.1` (Decision 6 Option A):** Kept Create mode explicit (`hosting-setup-save` `Save` button + `displaced` payload), while scoping Edit mode (`Boolean(occasionId)`) to immediate-save for reversible fields (member toggles, guest add, dietary restrictions, title `onBlur`/`Enter`) with a reserved-height `aria-live="polite"` status (`hosting-setup-status`: `Saving…` / `Changes saved`), honest inline `titleError` recovery when title `PATCH` fails, a single `Done` footer button (`hosting-setup-done`), and an inline Hearth confirmation card (`hosting-setup-remove-guest-confirm-<id>`) when removing a guest with `status === 'voted'` (`HostingSetupSheet.tsx`, `useHostingSetupController.ts`, `useHostingSetupLoader.ts`, `useSetupParticipants.ts`, `HostingParticipantsSection.tsx`, `types.ts`, `pwa/src/locales/{en,fr}/hosting-host.json`).
+  - **`W5.2` (Already completed & re-verified):** Atomic displaced-slot resolution in `POST /api/hosting` + `specs/openapi/` + Kiota client + `openspec/specs/hosting-occasion-voting/spec.md` remained clean with zero drift.
+  - **`W6.2`:** Moved `aisle-order-status` (`aria-live="polite"`) out of the scrollable aisle list into `<header>` with a reserved `min-h-5` slot and opacity transition (`opacity-0` / `opacity-100`) so `Saving order…` / `Saved` never shifts aisle rows under a finger, while keeping `aisle-order-error` as an error-only Hearth recovery banner (`AisleOrderSheet.tsx`).
+- **Synced Boards:** Updated `docs/design/visual-language/designs/hosting-occasion-voting-suite.svg` (`host §2A` Edit-mode immediate-save + `Done` + voted-guest inline confirm) and `docs/design/visual-language/designs/grocery-aisle-order-suite.svg` (header status slot with 0px layout shift).
 - **Checks Passed:**
-  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task test:unit -- src/components/hosting/ src/components/planner/grocery-list/ src/test/visual-contract.test.ts` — **21 files, 156 tests passed**.
+  - `task test:unit -- ... src/locales/locale-integrity.test.ts` — `hosting-host` and `grocery` EN/FR parity tests passed; 1 pre-existing failure in `locale-integrity.test.ts` (`has no orphaned catalog entries unused by application source`: 4 untouched `cook.*` keys from Slice 1B).
   - `task typecheck` (`tsc --noEmit`) — **Passed**.
-  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
-  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
-  - `openspec validate --specs` — **41 passed, 0 failed**.
+  - `npm --prefix pwa run lint` (`eslint .`) — **Passed** (0 errors, 0 warnings).
+  - `task test:api -- --filter Hosting` — **84 passed, 0 failed, 12 Postgres-only skipped** (96 total).
+  - `task check:contracts` (`agent:drift:routes`, `agent:reconcile`, `agent:drift:schemas`, `agent:drift:mocks`) — **Passed** (0 drift).
+  - `task design:check` — **30 files, 0 errors, 98 ratcheted legacy errors**; `python3 scripts/design/check_svgs.py --strict-caps hosting-occasion-voting-suite.svg grocery-aisle-order-suite.svg` — **2 files, 0 errors, 7 ratcheted legacy errors**.
+  - `task design:render -- --changed` — **Passed** (rendered PNGs visually inspected).
 
 ### Kickoff Prompt
 
@@ -445,16 +469,22 @@ task typecheck
 task lint:pwa
 ```
 
-### Verification Summary (Slice 1B · 2026-12-08)
+### Verification Summary (Slice 2B · 2026-12-08)
 
-- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
-- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Implemented (`W5.1`, `W5.2 [x]`, `W6.2`):**
+  - **`W5.1` (Decision 6 Option A):** Kept Create mode explicit (`hosting-setup-save` `Save` button + `displaced` payload), while scoping Edit mode (`Boolean(occasionId)`) to immediate-save for reversible fields (member toggles, guest add, dietary restrictions, title `onBlur`/`Enter`) with a reserved-height `aria-live="polite"` status (`hosting-setup-status`: `Saving…` / `Changes saved`), honest inline `titleError` recovery when title `PATCH` fails, a single `Done` footer button (`hosting-setup-done`), and an inline Hearth confirmation card (`hosting-setup-remove-guest-confirm-<id>`) when removing a guest with `status === 'voted'` (`HostingSetupSheet.tsx`, `useHostingSetupController.ts`, `useHostingSetupLoader.ts`, `useSetupParticipants.ts`, `HostingParticipantsSection.tsx`, `types.ts`, `pwa/src/locales/{en,fr}/hosting-host.json`).
+  - **`W5.2` (Already completed & re-verified):** Atomic displaced-slot resolution in `POST /api/hosting` + `specs/openapi/` + Kiota client + `openspec/specs/hosting-occasion-voting/spec.md` remained clean with zero drift.
+  - **`W6.2`:** Moved `aisle-order-status` (`aria-live="polite"`) out of the scrollable aisle list into `<header>` with a reserved `min-h-5` slot and opacity transition (`opacity-0` / `opacity-100`) so `Saving order…` / `Saved` never shifts aisle rows under a finger, while keeping `aisle-order-error` as an error-only Hearth recovery banner (`AisleOrderSheet.tsx`).
+- **Synced Boards:** Updated `docs/design/visual-language/designs/hosting-occasion-voting-suite.svg` (`host §2A` Edit-mode immediate-save + `Done` + voted-guest inline confirm) and `docs/design/visual-language/designs/grocery-aisle-order-suite.svg` (header status slot with 0px layout shift).
 - **Checks Passed:**
-  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task test:unit -- src/components/hosting/ src/components/planner/grocery-list/ src/test/visual-contract.test.ts` — **21 files, 156 tests passed**.
+  - `task test:unit -- ... src/locales/locale-integrity.test.ts` — `hosting-host` and `grocery` EN/FR parity tests passed; 1 pre-existing failure in `locale-integrity.test.ts` (`has no orphaned catalog entries unused by application source`: 4 untouched `cook.*` keys from Slice 1B).
   - `task typecheck` (`tsc --noEmit`) — **Passed**.
-  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
-  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
-  - `openspec validate --specs` — **41 passed, 0 failed**.
+  - `npm --prefix pwa run lint` (`eslint .`) — **Passed** (0 errors, 0 warnings).
+  - `task test:api -- --filter Hosting` — **84 passed, 0 failed, 12 Postgres-only skipped** (96 total).
+  - `task check:contracts` (`agent:drift:routes`, `agent:reconcile`, `agent:drift:schemas`, `agent:drift:mocks`) — **Passed** (0 drift).
+  - `task design:check` — **30 files, 0 errors, 98 ratcheted legacy errors**; `python3 scripts/design/check_svgs.py --strict-caps hosting-occasion-voting-suite.svg grocery-aisle-order-suite.svg` — **2 files, 0 errors, 7 ratcheted legacy errors**.
+  - `task design:render -- --changed` — **Passed** (rendered PNGs visually inspected).
 
 ### Kickoff Prompt
 

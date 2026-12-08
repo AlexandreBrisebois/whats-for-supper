@@ -51,6 +51,10 @@ export function useHostingSetupController({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [dishError, setDishError] = useState<string | null>(null);
   const [pendingRemoveDishId, setPendingRemoveDishId] = useState<string | null>(null);
+  const [pendingRemoveGuestId, setPendingRemoveGuestId] = useState<string | null>(null);
+  const [editSaveStatus, setEditSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>(
+    'idle'
+  );
   const [expandedDietaryKeys, setExpandedDietaryKeys] = useState<Record<string, boolean>>({});
   const [displacedAction, setDisplacedAction] = useState<'tomorrow' | 'next_week' | 'drop' | null>(
     null
@@ -63,6 +67,8 @@ export function useHostingSetupController({
     setSaveError(null);
     setDishError(null);
     setPendingRemoveDishId(null);
+    setPendingRemoveGuestId(null);
+    setEditSaveStatus('idle');
     setExpandedDietaryKeys({});
   };
 
@@ -118,6 +124,8 @@ export function useHostingSetupController({
     setMutating,
     savingAction,
     setSaveError,
+    setPendingRemoveGuestId,
+    onEditSaveStatus: occasionId ? setEditSaveStatus : undefined,
   });
 
   const effectiveDate = existingOverview?.supperDate ?? supperDate ?? '';
@@ -138,25 +146,39 @@ export function useHostingSetupController({
     const trimmedSaved = savedTitleRef.current.trim();
     if (trimmedCurrent === trimmedSaved) return null;
 
-    const updated = await patchHostingOccasion(occasionId, {
-      title: titleCheck.title ?? '',
-    });
-    savedTitleRef.current = updated.title ?? '';
-    setExistingOverview(updated);
-    await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
-    return updated;
+    setEditSaveStatus('saving');
+    try {
+      const updated = await patchHostingOccasion(occasionId, {
+        title: titleCheck.title ?? '',
+      });
+      savedTitleRef.current = updated.title ?? '';
+      setExistingOverview(updated);
+      await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
+      setEditSaveStatus('saved');
+      return updated;
+    } catch (error) {
+      setTitleError(
+        getHostingErrorMessage(error) ??
+          t('hostingHost.titleSaveError', 'Could not save name. Try again.')
+      );
+      setEditSaveStatus('error');
+      throw error;
+    }
   };
 
   const executeRemoveDish = async (recipeId: string) => {
     if (!occasionId || mutating || savingAction) return;
     setMutating(true);
     setDishError(null);
+    setEditSaveStatus('saving');
     try {
       const updated = await removeHostingCandidate(occasionId, recipeId);
       setPendingRemoveDishId(null);
       applyOverview(updated);
       await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
+      setEditSaveStatus('saved');
     } catch (error) {
+      setEditSaveStatus('error');
       setDishError(
         getHostingErrorMessage(error) ??
           t('hostingHost.removeDishError', 'Could not remove this dish. Try again.')
@@ -337,6 +359,9 @@ export function useHostingSetupController({
     dishError,
     pendingRemoveDishId,
     setPendingRemoveDishId,
+    pendingRemoveGuestId,
+    setPendingRemoveGuestId,
+    editSaveStatus,
     pastGuestsOpen,
     setPastGuestsOpen,
     expandedDietaryKeys,

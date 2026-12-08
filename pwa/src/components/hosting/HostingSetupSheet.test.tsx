@@ -527,9 +527,9 @@ describe('HostingSetupSheet', () => {
       expect(mocks.removeHostingParticipant).toHaveBeenCalledWith('occ-edit', 'p-guest-1');
     });
 
-    // Update title & Save
+    // Update title & Done
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Sunday Feast' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+    fireEvent.click(screen.getByTestId('hosting-setup-done'));
     await waitFor(() => {
       expect(mocks.patchHostingOccasion).toHaveBeenCalledWith('occ-edit', {
         title: 'Sunday Feast',
@@ -853,7 +853,7 @@ describe('HostingSetupSheet', () => {
     );
 
     fireEvent.change(titleInput, { target: { value: "Grandma's 80th" } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByTestId('hosting-setup-done'));
 
     await waitFor(() =>
       expect(mocks.patchHostingOccasion).toHaveBeenCalledWith(
@@ -1017,5 +1017,136 @@ describe('HostingSetupSheet', () => {
     expect(mocks.removeRecipeFromDay).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Plan changed');
+  });
+
+  it('uses Edit-mode immediate-save status + Done, surfaces title blur failure, and confirms removing a guest who voted', async () => {
+    const votedOverview = {
+      id: 'occ-voted-edit',
+      status: 'open' as const,
+      version: 3,
+      title: "Grandma's Birthday",
+      supperDate: '2026-12-19',
+      canShare: true,
+      shortlist: [],
+      tally: [],
+      myVotes: {},
+      participants: [
+        {
+          id: 'p-fam-1',
+          kind: 'household' as const,
+          familyMemberId: 'fam-1',
+          displayName: 'Alex',
+          status: 'notYet' as const,
+          included: true,
+          dietaryRestrictions: null,
+          dietaryRestrictionsFrom: null,
+        },
+        {
+          id: 'p-guest-voted',
+          kind: 'guest' as const,
+          familyMemberId: null,
+          displayName: 'Uncle Sam',
+          status: 'voted' as const,
+          included: true,
+          dietaryRestrictions: null,
+          dietaryRestrictionsFrom: null,
+        },
+      ],
+      headcount: 2,
+      portions: 2,
+    };
+
+    mocks.getHostingOverview.mockResolvedValue(votedOverview);
+    mocks.patchHostingOccasion
+      .mockResolvedValueOnce({
+        ...votedOverview,
+        version: 4,
+        participants: [
+          { ...votedOverview.participants[0]!, included: false },
+          votedOverview.participants[1]!,
+        ],
+      })
+      .mockRejectedValueOnce(new Error('Network down'))
+      .mockResolvedValueOnce({
+        ...votedOverview,
+        version: 5,
+        title: 'Sunday Feast',
+      });
+    mocks.removeHostingParticipant.mockResolvedValue({
+      ...votedOverview,
+      version: 6,
+      participants: [votedOverview.participants[0]!],
+      headcount: 1,
+      portions: 1,
+    });
+
+    const onSaved = vi.fn();
+    render(
+      <HostingSetupSheet
+        isOpen
+        occasionId="occ-voted-edit"
+        supperDate="2026-12-19"
+        weekOffset={0}
+        referenceWeekStartDate="2026-12-14"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />
+    );
+
+    await waitFor(() => expect(screen.getByDisplayValue("Grandma's Birthday")).toBeInTheDocument());
+
+    // Edit mode renders Done (never Save) + status region
+    expect(screen.queryByTestId('hosting-setup-save')).toBeNull();
+    expect(screen.getByTestId('hosting-setup-done')).toHaveTextContent('Done');
+    expect(screen.getByTestId('hosting-setup-status')).toHaveAttribute('aria-live', 'polite');
+
+    // Immediate reversible edit updates status to "Changes saved"
+    fireEvent.click(screen.getByTestId('hosting-setup-member-fam-1'));
+    await waitFor(() => {
+      expect(screen.getByTestId('hosting-setup-status')).toHaveTextContent('Changes saved');
+    });
+
+    // Title blur failure surfaces inline titleError honestly instead of swallowing
+    const nameInput = screen.getByTestId('hosting-setup-name');
+    fireEvent.change(nameInput, { target: { value: 'Sunday Feast' } });
+    fireEvent.blur(nameInput);
+    await waitFor(() => {
+      expect(screen.getByText('Network down')).toBeInTheDocument();
+    });
+
+    // Pressing Enter retries and saves title immediately
+    fireEvent.keyDown(nameInput, { key: 'Enter' });
+    await waitFor(() => {
+      expect(mocks.patchHostingOccasion).toHaveBeenLastCalledWith('occ-voted-edit', {
+        title: 'Sunday Feast',
+      });
+    });
+    expect(screen.getByTestId('hosting-setup-status')).toHaveTextContent('Changes saved');
+
+    // Removing a guest who has voted requires inline confirmation
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Uncle Sam' }));
+    const confirmBox = screen.getByTestId('hosting-setup-remove-guest-confirm-p-guest-voted');
+    expect(confirmBox).toHaveTextContent('Remove Uncle Sam?');
+    expect(confirmBox).toHaveTextContent(
+      'Their invite link will stop working and their votes will be cleared.'
+    );
+    expect(mocks.removeHostingParticipant).not.toHaveBeenCalled();
+
+    // Cancel keeps the guest
+    fireEvent.click(screen.getByRole('button', { name: 'Keep guest' }));
+    expect(screen.queryByTestId('hosting-setup-remove-guest-confirm-p-guest-voted')).toBeNull();
+
+    // Confirm removes the guest
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Uncle Sam' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove guest' }));
+    await waitFor(() => {
+      expect(mocks.removeHostingParticipant).toHaveBeenCalledWith(
+        'occ-voted-edit',
+        'p-guest-voted'
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('hosting-setup-done'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
   });
 });

@@ -209,6 +209,29 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
             <p id={subtitleId} className="mt-1 break-words text-sm font-medium text-ink-muted">
               {t('grocery.aisleOrder.subtitle', 'Applies for the whole household')}
             </p>
+            <div
+              data-testid="aisle-order-status"
+              aria-live="polite"
+              className={cn(
+                'mt-1 flex min-h-5 items-center gap-1.5 text-xs font-semibold transition-opacity duration-150 motion-reduce:transition-none',
+                saveStatus === 'idle'
+                  ? 'opacity-0'
+                  : saveStatus === 'saved'
+                    ? 'text-garden-ink opacity-100'
+                    : 'text-ink-muted opacity-100'
+              )}
+            >
+              {saveStatus === 'saved' && (
+                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {saveStatus === 'saving'
+                  ? t('grocery.aisleOrder.saving', 'Saving order…')
+                  : saveStatus === 'saved'
+                    ? t('grocery.aisleOrder.saved', 'Saved')
+                    : ''}
+              </span>
+            </div>
           </div>
           <button
             type="button"
@@ -226,27 +249,6 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
           ref={scrollContainerRef}
           className="flex-1 overflow-y-auto overscroll-contain px-4 py-4"
         >
-          <div
-            data-testid="aisle-order-status"
-            aria-live="polite"
-            className={
-              saveStatus === 'saved'
-                ? 'mb-3 flex min-h-9 items-center gap-2 rounded-xl border border-garden-line bg-sage-50 px-3.5 py-2 text-sm font-semibold text-garden-ink'
-                : saveStatus === 'saving'
-                  ? 'mb-3 flex min-h-9 items-center rounded-xl border border-chrome-line bg-white px-3.5 py-2 text-sm font-medium text-ink-muted'
-                  : 'sr-only'
-            }
-          >
-            {saveStatus === 'saved' && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
-            <span>
-              {saveStatus === 'saving'
-                ? t('grocery.aisleOrder.saving', 'Saving order…')
-                : saveStatus === 'saved'
-                  ? t('grocery.aisleOrder.saved', 'Saved')
-                  : ''}
-            </span>
-          </div>
-
           {errorMode && (
             <div
               data-testid="aisle-order-error"

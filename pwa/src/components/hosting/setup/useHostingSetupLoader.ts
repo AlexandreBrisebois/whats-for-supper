@@ -102,6 +102,7 @@ export function useHostingSetupLoader({
             localId,
             participantId: pid,
             name: p.displayName ?? '',
+            hasVoted: p.status === 'voted',
             dietaryRestrictions: keepLocalDraft ? prev.dietaryRestrictions : serverDietary,
             savedDietaryRestrictions: serverDietary,
             dietaryRestrictionsFrom: keepLocalDraft

@@ -390,4 +390,34 @@ describe('useHostingSetupController', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(result.current?.saveError).toBe('DATE_OCCUPIED');
   });
+
+  it('tracks editSaveStatus across immediate edits and surfaces titleError when commitTitleIfDirty fails', async () => {
+    mocks.getHostingOverview.mockResolvedValueOnce(makeOverview({ title: 'Initial Title' }));
+    mocks.patchHostingOccasion.mockRejectedValueOnce(new Error('Save failed'));
+
+    const { result } = renderHook(() =>
+      useHostingSetupController({
+        isOpen: true,
+        occasionId: 'occ-1',
+        supperDate: '2026-12-20',
+        weekOffset: 0,
+        onClose: vi.fn(),
+        onSaved: vi.fn(),
+      })
+    );
+
+    await waitFor(() => expect(result.current?.loading).toBe(false));
+    expect(result.current?.editSaveStatus).toBe('idle');
+
+    act(() => {
+      result.current?.setTitleInput('Updated Title');
+    });
+
+    await act(async () => {
+      await expect(result.current?.commitTitleIfDirty()).rejects.toThrow('Save failed');
+    });
+
+    expect(result.current?.editSaveStatus).toBe('error');
+    expect(result.current?.titleError).toBe('Save failed');
+  });
 });

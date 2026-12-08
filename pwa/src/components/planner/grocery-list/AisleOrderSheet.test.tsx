@@ -410,4 +410,40 @@ describe('AisleOrderSheet', () => {
     expect(closeButton.className).not.toContain('rounded-xl');
     expect(closeButton.className).not.toContain('rounded-2xl');
   });
+
+  it('renders save status in a fixed-height header slot so aisle rows never shift during save', async () => {
+    useFamilyStore.setState({ aisleOrderLoaded: true });
+    let resolveSave!: (sections: GrocerySection[]) => void;
+    mocks.saveAisleOrderSetting.mockImplementationOnce(
+      () =>
+        new Promise<GrocerySection[]>((resolve) => {
+          resolveSave = resolve;
+        })
+    );
+
+    render(<AisleOrderSheet isOpen onClose={onClose} />);
+
+    const sheet = screen.getByTestId('aisle-order-sheet');
+    const header = sheet.querySelector('header');
+    const status = screen.getByTestId('aisle-order-status');
+
+    expect(header).toContainElement(status);
+    expect(status.className).toContain('min-h-5');
+    expect(status.className).not.toContain('sr-only');
+    expect(status.className).toContain('opacity-0');
+
+    fireEvent.keyDown(screen.getByTestId('aisle-order-drag-handle-Deli'), { key: 'ArrowUp' });
+
+    expect(status.className).toContain('opacity-100');
+    expect(status).toHaveTextContent('Saving order…');
+    expect(header).toContainElement(status);
+
+    await act(async () => {
+      resolveSave(DEFAULT_AISLE_ORDER);
+    });
+
+    expect(status.className).toContain('opacity-100');
+    expect(status).toHaveTextContent('Saved');
+    expect(header).toContainElement(status);
+  });
 });

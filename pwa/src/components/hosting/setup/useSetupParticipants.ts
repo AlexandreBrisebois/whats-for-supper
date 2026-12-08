@@ -58,6 +58,8 @@ interface UseSetupParticipantsOptions {
   setMutating: Dispatch<SetStateAction<boolean>>;
   savingAction: 'save' | 'addDish' | null;
   setSaveError: Dispatch<SetStateAction<string | null>>;
+  setPendingRemoveGuestId: Dispatch<SetStateAction<string | null>>;
+  onEditSaveStatus?: (status: 'saving' | 'saved' | 'error') => void;
 }
 
 export function useSetupParticipants({
@@ -78,6 +80,8 @@ export function useSetupParticipants({
   setMutating,
   savingAction,
   setSaveError,
+  setPendingRemoveGuestId,
+  onEditSaveStatus,
 }: UseSetupParticipantsOptions) {
   const [guestDraft, setGuestDraft] = useState('');
   const [pastGuestsOpen, setPastGuestsOpen] = useState(false);
@@ -154,6 +158,7 @@ export function useSetupParticipants({
     setMutating(true);
     setGuestError(null);
     setSaveError(null);
+    onEditSaveStatus?.('saving');
     try {
       const updated = await addHostingParticipant(occasionId, {
         name: check.name,
@@ -162,7 +167,9 @@ export function useSetupParticipants({
       setGuestDraft('');
       applyOverview(updated);
       await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
+      onEditSaveStatus?.('saved');
     } catch (error) {
+      onEditSaveStatus?.('error');
       if (getApiErrorStatus(error) === 409) {
         setGuestError(
           getHostingErrorMessage(error) ??
@@ -195,6 +202,7 @@ export function useSetupParticipants({
 
     setMutating(true);
     setSaveError(null);
+    onEditSaveStatus?.('saving');
     try {
       const updated = await patchHostingOccasion(occasionId, {
         toggleFamilyMemberId: familyMemberId,
@@ -202,7 +210,9 @@ export function useSetupParticipants({
       });
       applyOverview(updated);
       await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
+      onEditSaveStatus?.('saved');
     } catch (error) {
+      onEditSaveStatus?.('error');
       setSaveError(
         getHostingErrorMessage(error) ??
           t('hostingHost.guestModifyError', 'Could not update guest list. Try again.')
@@ -221,11 +231,15 @@ export function useSetupParticipants({
 
     setMutating(true);
     setSaveError(null);
+    onEditSaveStatus?.('saving');
     try {
       const updated = await removeHostingParticipant(occasionId, guest.participantId);
+      setPendingRemoveGuestId(null);
       applyOverview(updated);
       await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
+      onEditSaveStatus?.('saved');
     } catch (error) {
+      onEditSaveStatus?.('error');
       setSaveError(
         getHostingErrorMessage(error) ??
           t('hostingHost.guestModifyError', 'Could not update guest list. Try again.')
@@ -260,6 +274,7 @@ export function useSetupParticipants({
     const normalizedSaved = normalizeDietaryRestrictions(savedValue);
     if (normalizedNext === normalizedSaved) return null;
 
+    onEditSaveStatus?.('saving');
     try {
       const updated = await updateParticipantDietaryRestrictions(
         occasionId,
@@ -273,8 +288,10 @@ export function useSetupParticipants({
         dietaryError: null,
       }));
       setExistingOverview(updated);
+      onEditSaveStatus?.('saved');
       return updated;
     } catch (error) {
+      onEditSaveStatus?.('error');
       const message =
         getHostingErrorMessage(error) ??
         t('hostingHost.dietarySaveError', 'Could not save dietary restrictions. Try again.');
@@ -317,6 +334,7 @@ export function useSetupParticipants({
     setMutating(true);
     setSaveError(null);
     setGuestError(null);
+    onEditSaveStatus?.('saving');
     let latestOverview: HostingOverviewDto | null = null;
     try {
       for (const item of selected) {
@@ -330,7 +348,9 @@ export function useSetupParticipants({
         await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
       }
       setPastGuestsOpen(false);
+      onEditSaveStatus?.('saved');
     } catch (error) {
+      onEditSaveStatus?.('error');
       if (latestOverview) {
         applyOverview(latestOverview);
         try {
