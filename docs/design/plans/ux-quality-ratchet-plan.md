@@ -87,7 +87,7 @@ Where a proposition involves a genuine product/UX trade-off, use these options t
 ## Prioritized Roadmap Summary
 
 - [x] **Slice 1A · P0 Honest Error & Navigation Fixes (`W6.1`, `W4.1`, `W5.3`, `W1.5`)** — Grocery error persistence, honest Usual Portions recovery, fail-fast guest enum parsing, and staying on `/home` after recovery.
-- [ ] **Slice 1B · P0 Cooks Mode Design-First (`W1.1`, `W1.2`, `W1.3`)** — Update [cooks-mode-suite.svg](../visual-language/designs/cooks-mode-suite.svg) + [cooks-mode-journeys.svg](../visual-language/designs/cooks-mode-journeys.svg) → `/openspec-propose` → compact banner chip, explicit `Recipe details`, and unblocked Step 1 / guarded Check & Prep entry.
+- [x] **Slice 1B · P0 Cooks Mode Design-First (`W1.1`, `W1.2`, `W1.3`)** — Updated [cooks-mode-suite.svg](../visual-language/designs/cooks-mode-suite.svg) + [cooks-mode-journeys.svg](../visual-language/designs/cooks-mode-journeys.svg) → synced `openspec/specs/cooking/spec.md` → compact `>= 12px` status chip, visual-only hero with pinned `View Original` + right-aligned `Dishes · N` + no `VEGGIE`, and unblocked Step 1 / `"Loading scaled amounts…"` Check & Prep entry.
 - [x] **Slice 1C · P0 Planner & Day-Picker Dead-End Elimination (`W2.1`, `W2.5`, `W2.6`)** — Remove misleading `change-recipe-button` on open hosting cards; disable past empty days and simplify 3-zone row cues in `PlanningDayChooser` + bound `findFirstOpenPlannerSlot`.
 - [ ] **Slice 2A · P1 Everyday Home & Planner Friction (`W2.2`, `W2.3 [x]`, `W2.4`, `W1.7`)** — Direct `NonCookingDaySheet` tap, `HostingOverlayState` unification _(done)_, `CollapsedPreparationBadge` vs vote pill clarity, and `Take Out` pending/undo feedback.
 - [ ] **Slice 2B · P1 Hosting & Grocery Stability (`W5.1`, `W5.2 [x]`, `W6.2`)** — `HostingSetupSheet` Edit-mode immediate-save + `Done`, atomic `POST /api/hosting` _(OpenSpec + OpenAPI, done)_, and `AisleOrderSheet` layout-shift removal.
@@ -214,6 +214,17 @@ task design:render -- --changed --out /Users/alex/.gemini/antigravity/brain/f328
 - **Design SVGs:** Updated `grocery-checklist-suite.svg`, `grocery-checklist-journeys.svg`, and `settings-portions-and-reindex-journeys.svg` (0 legacy caps on these boards); `task design:check` — **30 files, 0 errors**; `check_svgs.py --strict-caps` on edited boards — **0 errors, 0 legacy errors**; `task design:render -- --changed` — **Passed**.
 - **Specs:** `specs/` untouched; `openspec/specs/{tonight-meal-decisions,supper-servings,grocery-shopping}/spec.md` synced to Slice 1A behavior.
 
+### Verification Summary (Slice 1B · 2026-12-08)
+
+- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
+- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Checks Passed:**
+  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task typecheck` (`tsc --noEmit`) — **Passed**.
+  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
+  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
+  - `openspec validate --specs` — **41 passed, 0 failed**.
+
 ### Kickoff Prompt
 
 ```text
@@ -222,7 +233,7 @@ Execute Slice 1A (W6.1, W4.1, W5.3, W1.5) from docs/design/plans/ux-quality-ratc
 
 ---
 
-## Ready-to-Execute Brief: Slice 1B — Cooks Mode Design-First (`W1.1–W1.3`)
+## [x] Ready-to-Execute Brief: Slice 1B — Cooks Mode Design-First (`W1.1–W1.3`)
 
 > **Why this matters (Human context):** Cook's Mode is used at the stove with one hand occupied. Right now, up to 6 stacked banners can push the recipe step off-screen (`W1.1`), opening recipe details requires guessing an unlabeled photo tap (`W1.2` — _see Open Decision 1 above_), and slow networks block entering Check & Prep or Step 1 (`W1.3`). Because `CooksMode.tsx` is our #1 modularity hotspot, we update the SVG boards first and promote through OpenSpec so nothing regresses.
 
@@ -249,6 +260,17 @@ Execute Slice 1A (W6.1, W4.1, W5.3, W1.5) from docs/design/plans/ux-quality-ratc
 task design:check -- docs/design/visual-language/designs/cooks-mode-suite.svg docs/design/visual-language/designs/cooks-mode-journeys.svg
 task design:render -- --changed --out /tmp/wfs-cooks-renders
 ```
+
+### Verification Summary (Slice 1B · 2026-12-08)
+
+- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
+- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Checks Passed:**
+  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task typecheck` (`tsc --noEmit`) — **Passed**.
+  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
+  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
+  - `openspec validate --specs` — **41 passed, 0 failed**.
 
 ### Kickoff Prompt
 
@@ -286,6 +308,17 @@ task test:unit -- src/app/(app)/planner/ src/components/recipes/PlanningDayChoos
 task design:check
 task design:render -- --changed --out /tmp/wfs-slice1c-renders
 ```
+
+### Verification Summary (Slice 1B · 2026-12-08)
+
+- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
+- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Checks Passed:**
+  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task typecheck` (`tsc --noEmit`) — **Passed**.
+  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
+  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
+  - `openspec validate --specs` — **41 passed, 0 failed**.
 
 ### Kickoff Prompt
 
@@ -327,6 +360,17 @@ task test:unit -- src/app/(app)/planner/ src/components/home/
 task design:check
 ```
 
+### Verification Summary (Slice 1B · 2026-12-08)
+
+- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
+- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Checks Passed:**
+  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task typecheck` (`tsc --noEmit`) — **Passed**.
+  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
+  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
+  - `openspec validate --specs` — **41 passed, 0 failed**.
+
 ### Kickoff Prompt
 
 ```text
@@ -360,6 +404,17 @@ task check:contracts
 task design:check
 ```
 
+### Verification Summary (Slice 1B · 2026-12-08)
+
+- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
+- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Checks Passed:**
+  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task typecheck` (`tsc --noEmit`) — **Passed**.
+  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
+  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
+  - `openspec validate --specs` — **41 passed, 0 failed**.
+
 ### Kickoff Prompt
 
 ```text
@@ -387,6 +442,17 @@ task test:unit
 task typecheck
 task lint:pwa
 ```
+
+### Verification Summary (Slice 1B · 2026-12-08)
+
+- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
+- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Checks Passed:**
+  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task typecheck` (`tsc --noEmit`) — **Passed**.
+  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
+  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
+  - `openspec validate --specs` — **41 passed, 0 failed**.
 
 ### Kickoff Prompt
 

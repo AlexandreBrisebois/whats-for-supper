@@ -117,6 +117,7 @@ public sealed class CaptureFailureCommandService(
         catch
         {
             try { await transaction.RollbackAsync(CancellationToken.None); } catch { /* Preserve an uncertain committed outcome. */ }
+            await transaction.DisposeAsync();
             await WorkflowLifecycle.ReloadAttemptAsync(db, workflowInstanceId, commandId, recipeId);
             throw;
         }

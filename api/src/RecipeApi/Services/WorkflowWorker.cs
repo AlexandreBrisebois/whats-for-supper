@@ -46,7 +46,7 @@ public class WorkflowWorker : BackgroundService
         _taskExecutor = taskExecutor;
     }
 
-    public WorkflowWorker(
+    internal WorkflowWorker(
         IClock clock,
         IServiceScopeFactory scopeFactory,
         ILogger<WorkflowWorker> logger,

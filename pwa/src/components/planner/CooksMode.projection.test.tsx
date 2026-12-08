@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('next/image', () => ({
   default: ({ fill: _fill, priority: _priority, unoptimized: _unoptimized, ...props }: any) => (
@@ -276,6 +276,9 @@ describe('CooksMode projection', () => {
       />
     );
     expect(await screen.findByText('400 g tomatoes')).toBeVisible();
+    const chip = screen.getByTestId('cooking-context-chip');
+    expect(chip).toHaveTextContent('Steps unscaled');
+    fireEvent.click(chip);
     expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
       'Ingredients are adjusted; step amounts remain original.'
     );
@@ -300,5 +303,134 @@ describe('CooksMode projection', () => {
     expect(checkboxes[0]).toHaveAttribute('aria-checked', 'true');
     expect(checkboxes[1]).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByText('1 of 2 ready')).toBeVisible();
+  });
+
+  it('pins View Original inside hero, hides VEGGIE, and omits chip toggle when no extra notices exist', async () => {
+    setCookingView('all-steps');
+    getRecipeMock.mockResolvedValue({
+      id: 'hero-w12',
+      name: 'Veggie Pasta',
+      isVegetarian: true,
+      sourceType: 'url',
+      sourceUrl: 'https://example.com/pasta',
+      ingredients: ['200 g pasta'],
+      recipeInstructions: ['Boil pasta.'],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'hero-w12',
+      factor: 1,
+      targetServings: 4,
+      version: 'v1',
+      status: 'exact',
+      lines: [
+        {
+          originalText: '200 g pasta',
+          name: 'pasta',
+          quantity: 200,
+          unitText: 'g',
+          status: 'exact',
+        },
+      ],
+    });
+    render(
+      <CooksMode
+        recipe={{ id: 'hero-w12', name: 'Veggie Pasta', image: '/pasta.jpg', isVegetarian: true }}
+        dishes={[
+          {
+            role: 'main',
+            recipe: { id: 'hero-w12', name: 'Veggie Pasta', image: '/pasta.jpg' },
+          },
+          {
+            role: 'side',
+            recipe: { id: 'salad-1', name: 'Salad', image: '' },
+          },
+        ]}
+        ingredientContext={{
+          supperDate: '2026-10-16',
+          context: 'assigned',
+          occurrenceId: 'occ-w12',
+        }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const originalBtn = await screen.findByTestId('cooks-mode-original');
+    expect(screen.getByTestId('cooks-mode-hero')).toContainElement(originalBtn);
+    expect(screen.getByTestId('cooks-mode-header-controls')).not.toContainElement(originalBtn);
+    expect(screen.getByTestId('cooks-mode-header-controls')).toContainElement(
+      screen.getByTestId('cooks-mode-dishes-btn')
+    );
+    expect(screen.queryByRole('button', { name: 'Open recipe details' })).toBeNull();
+    expect(screen.queryByText('VEGGIE')).toBeNull();
+
+    const chip = screen.getByTestId('cooking-context-chip');
+    expect(chip.tagName).toBe('DIV');
+    expect(chip).not.toHaveAttribute('aria-expanded');
+  });
+
+  it('unblocks Check & Prep and Step 1 while assigned projection loads, never flashes unscaled amounts, and gates only Cooked', async () => {
+    setCookingView('step-by-step');
+    getRecipeMock.mockResolvedValue({
+      id: 'pending-proj',
+      ingredients: ['100 g unscaled flour'],
+      recipeInstructions: ['Step 1: Boil water.', 'Step 2: Stir flour.'],
+    });
+    let resolveProjection!: (value: unknown) => void;
+    getIngredientProjectionMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveProjection = resolve;
+      })
+    );
+
+    render(
+      <CooksMode
+        recipe={{ id: 'pending-proj', name: 'Soup', image: '' }}
+        ingredientContext={{
+          supperDate: '2026-10-16',
+          context: 'assigned',
+          occurrenceId: 'occ-1',
+        }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const loadingNotice = await screen.findByTestId('cooks-mode-projection-loading');
+    expect(loadingNotice).toHaveTextContent('Loading scaled amounts…');
+    expect(screen.queryByText('100 g unscaled flour')).toBeNull();
+
+    const nextBtn = screen.getByTestId('cooks-mode-step-next');
+    expect(nextBtn).toBeEnabled();
+    fireEvent.click(nextBtn);
+    expect(await screen.findByText('Step 1: Boil water.')).toBeVisible();
+
+    const stepNext = screen.getByTestId('cooks-mode-step-next');
+    expect(stepNext).toBeEnabled();
+    fireEvent.click(stepNext);
+    expect(await screen.findByText('Step 2: Stir flour.')).toBeVisible();
+
+    const gatedCooked = screen.getByTestId('cooks-mode-step-next');
+    expect(gatedCooked).toBeDisabled();
+    expect(gatedCooked).toHaveAttribute('aria-busy', 'true');
+    expect(gatedCooked).toHaveTextContent('Cooked');
+
+    resolveProjection({
+      recipeId: 'pending-proj',
+      factor: 2,
+      targetServings: 4,
+      version: 'v2',
+      status: 'scaled',
+      lines: [
+        {
+          originalText: '100 g unscaled flour',
+          name: 'flour',
+          quantity: 200,
+          unitText: 'g',
+          status: 'scaled',
+        },
+      ],
+    });
+
+    await waitFor(() => expect(screen.getByTestId('cooks-mode-step-next')).toBeEnabled());
+    expect(screen.getByTestId('cooks-mode-step-next')).not.toHaveAttribute('aria-busy');
   });
 });

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="1720" viewBox="0 0 920 1720" role="img" aria-labelledby="title desc">
-<title id="title">Cook's Mode Design Suite (Era 3)</title><desc id="desc">Shipped Cook's Mode states across Hero Header, Check and Prep, Step-by-Step/All Steps, Post-Dish Dialog, and Celebration.</desc>
+<title id="title">Cook's Mode Design Suite (Era 3 · Slice 1B)</title><desc id="desc">Locked Slice 1B (W1.1-W1.3) Cook's Mode states across Hero Header, Compact Status Chip, Check and Prep, Step-by-Step/All Steps, Post-Dish Dialog, and Celebration.</desc>
 <defs>
   <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="124%">
     <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#28231F" flood-opacity="0.10"/>
@@ -11,21 +11,22 @@
 <style>text { font-family: Inter, "DejaVu Sans", sans-serif; } .heading { font-family: Outfit, Inter, "DejaVu Sans", sans-serif; }</style>
 <rect x="0" y="0" width="920" height="1720" fill="#FDFCF0"/>
 <rect x="0" y="0" width="920" height="136" fill="#FDFCF0"/>
-<text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Cook’s Mode (Shipped Baseline)</text>
+<text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Cook’s Mode (Slice 1B · W1.1–W1.3)</text>
 <rect x="650" y="26" width="238" height="24" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
 <text x="769" y="42.2" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Standard AA · High Contrast AAA</text>
 <text x="32" y="82" font-size="30" fill="#28231F" font-weight="700" class="heading">Cook’s Mode: Prep, Steps &amp; Completion</text>
-<text x="32" y="110" font-size="15" fill="#6E645B" font-weight="400">Mobile vertical stack and desktop 40/60 split across CooksModeHeroHeader, Check &amp; Prep, All Steps, and Post-Dish.</text>
+<text x="32" y="110" font-size="15" fill="#6E645B" font-weight="400">Compact status chip (W1.1), clean hero + direct View Original (W1.2), and unblocked entry (W1.3).</text>
 <line x1="32" y1="128" x2="888" y2="128" stroke="#E5DFD7" stroke-width="1"/>
 
 <!-- Panel 1: Hero Header, Progress & Context Banners -->
-<text x="32" y="162" font-size="18" fill="#28231F" font-weight="700" class="heading">1 · Hero Header, Progress &amp; Context Banners</text>
-<rect x="32" y="178" width="416" height="444" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
-<!-- Hero photo backdrop -->
+<text x="32" y="162" font-size="18" fill="#28231F" font-weight="700" class="heading">1 · Hero, Chip (W1.1) &amp; Actions (W1.2)</text>
+<rect x="32" y="178" width="416" height="476" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<!-- Hero photo backdrop (visual only, no hidden tap) -->
 <rect x="48" y="194" width="384" height="142" rx="18" fill="#3D3630"/>
-<text x="64" y="220" font-size="12" fill="#FDFCF0" font-weight="600">Cook’s mode</text>
+<!-- Top-left View Original (48px) + Top-right Flag + Close (48x48) -->
+<rect x="60" y="206" width="136" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="128" y="235" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">View Original</text>
 <text x="64" y="316" font-size="22" fill="#FFFFFF" font-weight="700" class="heading">Roasted Garlic Chicken</text>
-<!-- Top-right Flag + Close (48x48) -->
 <rect x="320" y="206" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
 <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" transform="translate(334 220) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="374" y="206" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
@@ -37,33 +38,33 @@
 <text x="75" y="376" font-size="12" fill="#4E6E52" font-weight="700" text-anchor="middle">Steps</text>
 <text x="125" y="376" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">All</text>
 
-<rect x="160" y="348" width="106" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="213" y="376" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">Dishes · 2</text>
-
-<rect x="274" y="348" width="128" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="338" y="376" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">View Original</text>
+<rect x="326" y="348" width="106" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="379" y="376" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">Dishes · 2</text>
 
 <!-- Reading context + progress bar -->
 <text x="48" y="422" font-size="12.5" fill="#6E645B" font-weight="600">Check &amp; Prep</text>
-<text x="380" y="422" font-size="12" fill="#4E6E52" font-weight="700">VEGGIE</text>
 <rect x="48" y="432" width="124" height="6" rx="3" fill="#B85542"/>
 <rect x="178" y="432" width="124" height="6" rx="3" fill="#F3EFEA"/>
 <rect x="308" y="432" width="124" height="6" rx="3" fill="#F3EFEA"/>
 
-<!-- Context banner stack -->
-<rect x="48" y="450" width="384" height="58" rx="12" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="62" y="472" font-size="13" fill="#28231F" font-weight="600">Tue, Nov 17 · 4 portions</text>
-<text x="62" y="494" font-size="12" fill="#6E645B" font-weight="400">Ingredients are adjusted; step amounts remain original.</text>
+<!-- W1.1 Compact status chip + expanded inline tray -->
+<rect x="48" y="448" width="384" height="48" rx="12" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="62" y="476" font-size="12.5" fill="#28231F" font-weight="600">Tue, Nov 17 · 4 portions · Steps unscaled</text>
+<text x="414" y="476" font-size="12.5" fill="#6E645B" font-weight="700" text-anchor="end">▾</text>
 
-<rect x="48" y="518" width="384" height="88" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
-<text x="62" y="542" font-size="13" fill="#A44A37" font-weight="700">Updated quantities are available.</text>
-<rect x="62" y="552" width="168" height="44" rx="12" fill="#B85542"/>
-<text x="146" y="579" font-size="13" fill="#FFFFFF" font-weight="600" text-anchor="middle">Refresh quantities</text>
-<text x="242" y="579" font-size="12" fill="#A44A37" font-weight="400">Sticky review / refresh bar</text>
+<rect x="48" y="502" width="384" height="36" rx="10" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="62" y="524" font-size="12" fill="#6E645B" font-weight="400">Expanded tray: Ingredients adjusted; step amounts original.</text>
+
+<!-- Full Hearth banner reserved strictly for actionable errors/conflicts -->
+<rect x="48" y="546" width="384" height="92" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="62" y="570" font-size="13" fill="#A44A37" font-weight="700">Updated quantities are available.</text>
+<rect x="62" y="580" width="168" height="48" rx="12" fill="#B85542"/>
+<text x="146" y="609" font-size="13" fill="#FFFFFF" font-weight="600" text-anchor="middle">Refresh quantities</text>
+<text x="242" y="609" font-size="12" fill="#A44A37" font-weight="400">Hearth error / refresh bar</text>
 
 <!-- Panel 2: Check & Prep -->
-<text x="472" y="162" font-size="18" fill="#28231F" font-weight="700" class="heading">2 · Check &amp; Prep (CooksModeIngredientsPrep)</text>
-<rect x="472" y="178" width="416" height="444" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<text x="472" y="162" font-size="18" fill="#28231F" font-weight="700" class="heading">2 · Check &amp; Prep · Unblocked Entry (W1.3)</text>
+<rect x="472" y="178" width="416" height="476" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
 <text x="492" y="216" font-size="24" fill="#28231F" font-weight="700" class="heading">Check &amp; Prep</text>
 <text x="492" y="238" font-size="13" fill="#6E645B" font-weight="400">Check off your ingredients before you start cooking.</text>
 <text x="492" y="264" font-size="13" fill="#4E6E52" font-weight="700">✓ 1 of 3 ready</text>
@@ -79,98 +80,99 @@
 <circle cx="520" cy="377" r="12" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
 <text x="544" y="382" font-size="15" fill="#28231F" font-weight="700">4 cloves garlic, minced</text>
 
-<!-- Empty extraction fallback note -->
-<rect x="492" y="420" width="376" height="62" rx="16" fill="#F3EFEA" stroke="#E5DFD7" stroke-width="1" stroke-dasharray="4 3"/>
-<text x="510" y="446" font-size="12.5" fill="#6E645B" font-weight="600">Empty ingredients fallback (extraction in progress):</text>
-<text x="510" y="466" font-size="12" fill="#6E645B" font-weight="400">We’re still identifying the exact quantities.</text>
+<!-- W1.3 Loading scaled amounts state -->
+<rect x="492" y="420" width="376" height="96" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="510" y="446" font-size="13" fill="#28231F" font-weight="700">Pending projection: Loading scaled amounts…</text>
+<text x="510" y="468" font-size="12" fill="#6E645B" font-weight="400">Never flashes unscaled base quantities mid-load.</text>
+<text x="510" y="490" font-size="12" fill="#4E6E52" font-weight="600">Let’s Cook › &amp; Step 1 stay unblocked while loading.</text>
 
 <!-- Footer bar -->
-<line x1="472" y1="542" x2="888" y2="542" stroke="#E5DFD7" stroke-width="1"/>
-<rect x="492" y="556" width="376" height="48" rx="14" fill="#B85542"/>
-<text x="680" y="585" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">Let’s Cook ›</text>
+<line x1="472" y1="572" x2="888" y2="572" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="492" y="586" width="376" height="48" rx="14" fill="#B85542"/>
+<text x="680" y="615" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">Let’s Cook › (Enabled)</text>
 
 <!-- Panel 3: Step-by-Step, All Steps & Inline Edit -->
-<text x="32" y="662" font-size="18" fill="#28231F" font-weight="700" class="heading">3 · Step-by-Step Focus, All Steps &amp; Inline Step Editing</text>
-<rect x="32" y="678" width="416" height="436" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
-<text x="52" y="710" font-size="13" fill="#6E645B" font-weight="600">Step 1 / 4 · Focus View + Inline Edit</text>
-<text x="52" y="744" font-size="22" fill="#28231F" font-weight="700" class="heading">Sear chicken</text>
-<text x="52" y="776" font-size="16" fill="#6E645B" font-weight="600">Pat thighs dry and sear skin-side down</text>
-<text x="52" y="798" font-size="16" fill="#6E645B" font-weight="600">for 6 minutes until golden.</text>
+<text x="32" y="694" font-size="18" fill="#28231F" font-weight="700" class="heading">3 · Step-by-Step Focus, All Steps &amp; Gated Completion (W1.3)</text>
+<rect x="32" y="710" width="416" height="436" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<text x="52" y="742" font-size="13" fill="#6E645B" font-weight="600">Step 1 / 4 · Immediately Readable While Projection Loads</text>
+<text x="52" y="776" font-size="22" fill="#28231F" font-weight="700" class="heading">Sear chicken</text>
+<text x="52" y="808" font-size="16" fill="#6E645B" font-weight="600">Pat thighs dry and sear skin-side down</text>
+<text x="52" y="830" font-size="16" fill="#6E645B" font-weight="600">for 6 minutes until golden.</text>
 
 <!-- Inline edit card -->
-<rect x="52" y="820" width="376" height="128" rx="16" fill="#FDFCF0" stroke="#E6B3A9" stroke-width="1.5"/>
-<text x="68" y="846" font-size="13" fill="#28231F" font-weight="600">Editing step 1 (textarea)</text>
-<rect x="68" y="886" width="108" height="48" rx="14" fill="#B85542"/>
-<text x="122" y="915" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle">Save</text>
-<rect x="188" y="886" width="108" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="242" y="915" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle">Cancel</text>
+<rect x="52" y="852" width="376" height="128" rx="16" fill="#FDFCF0" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="68" y="878" font-size="13" fill="#28231F" font-weight="600">Editing step 1 (textarea)</text>
+<rect x="68" y="918" width="108" height="48" rx="14" fill="#B85542"/>
+<text x="122" y="947" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle">Save</text>
+<rect x="188" y="918" width="108" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="242" y="947" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle">Cancel</text>
 
 <!-- Step edit error alert -->
-<rect x="52" y="960" width="376" height="62" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
-<text x="68" y="986" font-size="13" fill="#A44A37" font-weight="700">Couldn’t save this step.</text>
-<text x="68" y="1008" font-size="12.5" fill="#A44A37" font-weight="600">Primary CTA: Try again</text>
+<rect x="52" y="992" width="376" height="62" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="68" y="1018" font-size="13" fill="#A44A37" font-weight="700">Couldn’t save this step.</text>
+<text x="68" y="1040" font-size="12.5" fill="#A44A37" font-weight="600">Primary CTA: Try again</text>
 
 <!-- Footer -->
-<line x1="32" y1="1038" x2="448" y2="1038" stroke="#E5DFD7" stroke-width="1"/>
-<rect x="52" y="1052" width="144" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="124" y="1081" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">‹ Back</text>
-<rect x="208" y="1052" width="220" height="48" rx="14" fill="#B85542"/>
-<text x="318" y="1081" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">Cooked</text>
+<line x1="32" y1="1070" x2="448" y2="1070" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="52" y="1084" width="144" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="124" y="1113" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">‹ Back</text>
+<rect x="208" y="1084" width="220" height="48" rx="14" fill="#B85542"/>
+<text x="318" y="1113" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">Cooked</text>
 
 <!-- All Steps View -->
-<rect x="472" y="678" width="416" height="436" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
-<text x="492" y="710" font-size="13" fill="#6E645B" font-weight="600">All Steps View (Default) · Scroll Syncs Progress</text>
-<text x="492" y="742" font-size="13" fill="#A44A37" font-weight="700">Prepare &amp; sear</text>
-<text x="492" y="766" font-size="15" fill="#28231F" font-weight="600">1. Sear chicken</text>
-<text x="492" y="788" font-size="14" fill="#6E645B" font-weight="400">Pat thighs dry and sear skin-side down 6 min.</text>
-<rect x="820" y="746" width="48" height="48" rx="24" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-<text x="844" y="775" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Edit</text>
-<line x1="492" y1="808" x2="868" y2="808" stroke="#E5DFD7" stroke-width="1"/>
-<text x="492" y="834" font-size="15" fill="#28231F" font-weight="600">2. Roast with garlic</text>
-<text x="492" y="856" font-size="14" fill="#6E645B" font-weight="400">Add whole garlic cloves and roast at 400°F.</text>
+<rect x="472" y="710" width="416" height="436" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<text x="492" y="742" font-size="13" fill="#6E645B" font-weight="600">All Steps View · Gated Final Cooked While Loading</text>
+<text x="492" y="774" font-size="13" fill="#A44A37" font-weight="700">Prepare &amp; sear</text>
+<text x="492" y="798" font-size="15" fill="#28231F" font-weight="600">1. Sear chicken</text>
+<text x="492" y="820" font-size="14" fill="#6E645B" font-weight="400">Pat thighs dry and sear skin-side down 6 min.</text>
+<rect x="820" y="778" width="48" height="48" rx="24" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="844" y="807" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Edit</text>
+<line x1="492" y1="840" x2="868" y2="840" stroke="#E5DFD7" stroke-width="1"/>
+<text x="492" y="866" font-size="15" fill="#28231F" font-weight="600">2. Roast with garlic</text>
+<text x="492" y="888" font-size="14" fill="#6E645B" font-weight="400">Add whole garlic cloves and roast at 400°F.</text>
 
 <!-- No steps / error fallback -->
-<rect x="492" y="882" width="376" height="92" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="510" y="908" font-size="13.5" fill="#28231F" font-weight="700">Cooking instructions are not available</text>
-<text x="510" y="928" font-size="12" fill="#6E645B" font-weight="400">Retry · Report steps · Recipe details</text>
-<text x="510" y="954" font-size="12" fill="#4E6E52" font-weight="600">Footer: View preference error + Retry · Reimporting notice</text>
+<rect x="492" y="914" width="376" height="92" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="510" y="940" font-size="13.5" fill="#28231F" font-weight="700">No-steps fallback (retains Recipe details)</text>
+<text x="510" y="960" font-size="12" fill="#6E645B" font-weight="400">Retry · Report steps · Recipe details</text>
+<text x="510" y="986" font-size="12" fill="#4E6E52" font-weight="600">Cooked stays same 48px size (disabled + aria-busy)</text>
 
 <!-- Footer in All Steps -->
-<line x1="472" y1="1038" x2="888" y2="1038" stroke="#E5DFD7" stroke-width="1"/>
-<rect x="492" y="1052" width="144" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="564" y="1081" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">Ingredients</text>
-<rect x="648" y="1052" width="220" height="48" rx="14" fill="#B85542"/>
-<text x="758" y="1081" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Check preparation</text>
+<line x1="472" y1="1070" x2="888" y2="1070" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="492" y="1084" width="144" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="564" y="1113" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">Ingredients</text>
+<rect x="648" y="1084" width="220" height="48" rx="14" fill="#B85542" opacity="0.55"/>
+<text x="758" y="1113" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">Cooked</text>
 
 <!-- Panel 4: Multi-Dish Post-Dish Sheet, Celebration & Accessibility -->
-<text x="32" y="1154" font-size="18" fill="#28231F" font-weight="700" class="heading">4 · Multi-Dish Post-Dish Dialog, Celebration &amp; Reflow Invariants</text>
-<rect x="32" y="1170" width="416" height="334" rx="24" fill="#FDFCF0" stroke="#CFC6BC" stroke-width="1" filter="url(#cardShadow)"/>
-<text x="52" y="1206" font-size="18" fill="#28231F" font-weight="700" class="heading">Roasted Garlic Chicken is done</text>
-<text x="52" y="1230" font-size="13" fill="#6E645B" font-weight="400">Also handles already cooked &amp; removed from supper.</text>
-<text x="52" y="1264" font-size="13.5" fill="#28231F" font-weight="700">What’s left for this supper</text>
-<rect x="52" y="1280" width="376" height="62" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<rect x="66" y="1291" width="40" height="40" rx="10" fill="#F1F3EB"/>
-<text x="118" y="1316" font-size="14.5" fill="#28231F" font-weight="700">Garlic Bread</text>
-<text x="372" y="1316" font-size="12.5" fill="#A44A37" font-weight="600">Cook ›</text>
+<text x="32" y="1186" font-size="18" fill="#28231F" font-weight="700" class="heading">4 · Multi-Dish Post-Dish Dialog, Celebration &amp; Reflow Invariants</text>
+<rect x="32" y="1202" width="416" height="334" rx="24" fill="#FDFCF0" stroke="#CFC6BC" stroke-width="1" filter="url(#cardShadow)"/>
+<text x="52" y="1238" font-size="18" fill="#28231F" font-weight="700" class="heading">Roasted Garlic Chicken is done</text>
+<text x="52" y="1262" font-size="13" fill="#6E645B" font-weight="400">Also handles already cooked &amp; removed from supper.</text>
+<text x="52" y="1296" font-size="13.5" fill="#28231F" font-weight="700">What’s left for this supper</text>
+<rect x="52" y="1312" width="376" height="62" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="66" y="1323" width="40" height="40" rx="10" fill="#F1F3EB"/>
+<text x="118" y="1348" font-size="14.5" fill="#28231F" font-weight="700">Garlic Bread</text>
+<text x="372" y="1348" font-size="12.5" fill="#A44A37" font-weight="600">Cook ›</text>
 
-<rect x="52" y="1360" width="376" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="240" y="1389" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle">Leave for now</text>
-<text x="52" y="1436" font-size="12" fill="#6E645B" font-weight="400">Dishes switcher (Dishes · 2) highlights Cooking now +</text>
-<text x="52" y="1456" font-size="12" fill="#6E645B" font-weight="400">Prepared {{date}} rows.</text>
+<rect x="52" y="1392" width="376" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="240" y="1421" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle">Leave for now</text>
+<text x="52" y="1468" font-size="12" fill="#6E645B" font-weight="400">Dishes switcher (Dishes · 2) highlights Cooking now +</text>
+<text x="52" y="1488" font-size="12" fill="#6E645B" font-weight="400">Prepared {{date}} rows.</text>
 
 <!-- Celebration + Invariants -->
-<rect x="472" y="1170" width="416" height="334" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<rect x="492" y="1190" width="376" height="148" rx="20" fill="#FDFCF0" stroke="#FFE666" stroke-width="1"/>
-<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" transform="translate(668 1206) scale(1.0000)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="680" y="1264" font-size="24" fill="#28231F" font-weight="700" class="heading" text-anchor="middle">Supper’s done!</text>
-<text x="680" y="1290" font-size="14" fill="#6E645B" font-weight="500" text-anchor="middle">Nice work. (600ms auto-close → Home)</text>
+<rect x="472" y="1202" width="416" height="334" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="492" y="1222" width="376" height="148" rx="20" fill="#FDFCF0" stroke="#FFE666" stroke-width="1"/>
+<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" transform="translate(668 1238) scale(1.0000)" fill="none" stroke="#856400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="680" y="1296" font-size="24" fill="#28231F" font-weight="700" class="heading" text-anchor="middle">Supper’s done!</text>
+<text x="680" y="1322" font-size="14" fill="#6E645B" font-weight="500" text-anchor="middle">Nice work. (600ms auto-close → Home)</text>
 
-<text x="492" y="1370" font-size="14" fill="#28231F" font-weight="700">Accessibility &amp; 320px FR Reflow Invariants</text>
-<text x="492" y="1396" font-size="12.5" fill="#6E645B" font-weight="400">• All header, edit, and footer controls &gt;= 48×48 CSS px.</text>
-<text x="492" y="1420" font-size="12.5" fill="#6E645B" font-weight="400">• Early exit via X preserves cookProgress in plannerStore.</text>
-<text x="492" y="1444" font-size="12.5" fill="#6E645B" font-weight="400">• OriginalPhotosViewer sets inert on Cook’s Mode overlay.</text>
-<text x="492" y="1468" font-size="12.5" fill="#6E645B" font-weight="400">• Upcoming Slice 1B refinements: compact banner chip,</text>
-<text x="492" y="1488" font-size="12.5" fill="#6E645B" font-weight="400">  explicit Recipe details button, unblocked step entry.</text>
+<text x="492" y="1398" font-size="14" fill="#28231F" font-weight="700">Locked Slice 1B &amp; 320px FR Reflow Invariants</text>
+<text x="492" y="1424" font-size="12.5" fill="#6E645B" font-weight="400">• W1.1: Passive context in &gt;= 12px chip; errors in Hearth.</text>
+<text x="492" y="1446" font-size="12.5" fill="#6E645B" font-weight="400">• W1.2: Photo visual only; pinned View Original + Flag + X.</text>
+<text x="492" y="1468" font-size="12.5" fill="#6E645B" font-weight="400">• W1.3: Step 1 unblocked; stable Cooked button gated.</text>
+<text x="492" y="1490" font-size="12.5" fill="#6E645B" font-weight="400">• All header, chip, edit &amp; footer targets &gt;= 48×48 CSS px.</text>
+<text x="492" y="1512" font-size="12.5" fill="#6E645B" font-weight="400">• Early X preserves cookProgress; Originals sets inert.</text>
 
-<text x="32" y="1552" font-size="13" fill="#6E645B" font-weight="400">Companion journey board: cooks-mode-journeys.svg · Code owner: pwa/src/components/planner/CooksMode.tsx</text>
+<text x="32" y="1584" font-size="13" fill="#6E645B" font-weight="400">Companion journey board: cooks-mode-journeys.svg · Code owner: pwa/src/components/planner/CooksMode.tsx</text>
 </svg>

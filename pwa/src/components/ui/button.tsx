@@ -44,7 +44,7 @@ export function Button({
     <button
       {...props}
       disabled={disabled || isLoading}
-      aria-busy={isLoading || undefined}
+      aria-busy={props['aria-busy'] ?? (isLoading || undefined)}
       className={[
         'inline-flex items-center justify-center font-semibold transition-opacity',
         'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body',

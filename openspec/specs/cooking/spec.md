@@ -30,7 +30,7 @@ From a loaded recipe detail outside Edit, View steps SHALL open cooking for that
 
 ### Requirement: Load recipe content for the cooking view
 
-On cooking entry the view SHALL show loading feedback until detail loads, then use canonical current ingredient lines and supported instructions. Dated entry SHALL project those canonical lines through matching supper-servings; undated entry SHALL keep canonical original-basis text and quantities without a preview calculator. Missing or conflicting projection SHALL remain visible rather than presenting base amounts as scaled.
+On cooking entry the view SHALL show loading feedback until detail loads, then use canonical current ingredient lines and supported instructions. Undated entry SHALL keep canonical original-basis text and quantities without a preview calculator.
 
 #### Scenario: Detail request pending
 
@@ -39,7 +39,7 @@ On cooking entry the view SHALL show loading feedback until detail loads, then u
 
 #### Scenario: Recipe detail available
 
-- **WHEN** the detail request succeeds with ingredients and parseable instructions
+- **WHEN** the detail request and any dated projection succeed with ingredients and parseable instructions
 - **THEN** the preparation checklist uses the canonical original or matching dated ingredient context and subsequent steps use that same revision’s original or validated projected instructions
 
 #### Scenario: Same recipe has retained legacy supply
@@ -52,6 +52,16 @@ On cooking entry the view SHALL show loading feedback until detail loads, then u
 - **WHEN** a canonical line is intentionally unquantified or has an honestly unknown amount
 - **THEN** preparation retains its original wording without inventing a number or requiring numeric completion before cooking
 - **AND** missing numeric data alone creates no ingredient-repair flag or new reading warning cue
+
+### Requirement: Keep cooking usable while dated projection loads
+
+Once recipe detail loads, Check & Prep (`Let's Cook`) and instruction reading (`Next`, `Resume steps`, Step 1, and All steps) SHALL be immediately usable while dated supper-servings projection loads asynchronously. While pending, Check & Prep SHALL show `"Loading scaled amounts…"` (`role="status"`) without flashing unscaled quantities; only `Cooked` completion SHALL be gated (`disabled`, `aria-busy`). Missing or conflicting projection SHALL show a full Hearth error banner.
+
+#### Scenario: Recipe detail available while dated projection is pending
+
+- **WHEN** the detail request succeeds for a dated supper while `getIngredientProjection` is still pending
+- **THEN** Check & Prep displays `"Loading scaled amounts…"` (`role="status"`) without flashing unscaled base quantities
+- **AND** `Let's Cook`, `Next`, `Resume steps`, and Step 1 / All steps instructions are immediately usable while only final `Cooked` completion stays gated with stable button dimensions
 
 ### Requirement: Prepare ingredients before starting an unbookmarked recipe
 
@@ -81,13 +91,18 @@ Ingredient checks SHALL remain local to the mounted cooking view. Returning to p
 - **WHEN** cooking is unmounted and a new cooking view is mounted
 - **THEN** its preparation checklist starts unchecked
 
-### Requirement: Open recipe detail from the cooking hero
+### Requirement: Keep the cooking hero visual-only with no-steps detail recovery
 
-Activating the cooking hero SHALL open detail for the cooking entry recipe without a target planning day. Dismissing that detail SHALL return to the mounted cooking view. Choosing similar recipes from that detail SHALL close cooking and request recipe search for that identity.
+The cooking hero dish image SHALL remain visual-only without an invisible full-photo `Open recipe details` button. When a loaded recipe has no usable cooking instructions, `Recipe details` SHALL remain available inside the no-steps recovery card without a target planning day. Dismissing that detail SHALL return to the mounted cooking view. Choosing similar recipes from that detail SHALL close cooking and request recipe search for that identity.
 
-#### Scenario: Inspect the viewed recipe
+#### Scenario: Hero photo is non-interactive
 
-- **WHEN** a person activates the cooking hero
+- **WHEN** cooking opens for a recipe with a dish photo
+- **THEN** no invisible full-photo `Open recipe details` button covers the hero image
+
+#### Scenario: Inspect the viewed recipe from no-steps recovery
+
+- **WHEN** a person activates `Recipe details` from the no-steps recovery card
 - **THEN** detail opens for the cooking recipe identity without a planner-day action
 
 #### Scenario: Dismiss detail
@@ -553,19 +568,14 @@ When the viewed recipe has a dish image, cooking SHALL retain it in the fixed ph
 - **WHEN** available width changes to the stacked phone layout during cooking
 - **THEN** the recipe image remains in the fixed hero/header rather than scrolling away or becoming a compact image-free replacement
 
-### Requirement: Arrange cooking in the approved phone and tablet compositions
+### Requirement: Arrange cooking in the approved phone composition
 
-Phone cooking SHALL fix the photo/title header and compact Original/direct view tools above one scrolling surface without a padded card or status row, with the progressbar above instructions and focused Edit below the image. The view toggle SHALL stay left and Edit/Original right in the wrapping toolbar, preserving labels, target sizes, keyboard order, focus and disabled states. Tablet cooking SHALL keep its 40% image sidebar and reading column across reflow.
+Phone cooking SHALL pin `View Original` (top-left) and `Flag` / `Close` (top-right) over the visual-only photo/title header above a compact toolbar (`View` toggle left, right-aligned `Dishes · N` and phone Step-by-step `Edit` right) and one scrolling surface without a padded card, status row, or `VEGGIE` badge, with the progressbar above instructions.
 
 #### Scenario: Read the approved phone composition
 
 - **WHEN** the cook opens a loaded recipe on a phone
 - **THEN** the dish-photo/title header and compact controls underneath remain fixed above a single scrolling instruction surface, without a separate padded recipe card or reading-status row
-
-#### Scenario: Use the approved iPad composition
-
-- **WHEN** cooking uses its tablet sidebar layout
-- **THEN** the full-image 40% sidebar retains its lower-left controls and cookbook character while the separate reading column stays clear
 
 #### Scenario: Accommodate text and safe-area growth
 
@@ -593,9 +603,18 @@ Phone cooking SHALL fix the photo/title header and compact Original/direct view 
 - **THEN** the view toggle stays left and the Edit/Original action group aligns to the inner right edge of the toolbar, wrapping to right-aligned rows as necessary without clipping labels, targets or focus outlines
 - **AND** English/French labels and enlarged text at narrow widths remain reachable without horizontal page overflow, while tablet retains its lower-left controls
 
+### Requirement: Arrange cooking in the approved tablet composition
+
+Tablet cooking SHALL keep its 40% image sidebar (with `View Original`, `Flag`, and `Close` pinned at top, and `View` toggle left / `Dishes · N` right below the title) and reading column across reflow without a `VEGGIE` badge.
+
+#### Scenario: Use the approved iPad composition
+
+- **WHEN** cooking uses its tablet sidebar layout
+- **THEN** the full-image 40% sidebar retains its lower-left controls and cookbook character while the separate reading column stays clear
+
 ### Requirement: Offer direct Original access from loaded cooking
 
-After successful current-recipe detail loading, cooking SHALL offer a visibly labelled Original action when its URL source has a nonempty source URL or original images exist. It SHALL be available from preparation and both reading presentations without requiring recipe detail to be opened first. A failed or pending detail read SHALL NOT infer source availability.
+After successful current-recipe detail loading, cooking SHALL pin a visibly labelled `View Original` (`Voir l'original`, `>= 48 × 48 CSS px`) action over the top-left of the hero image when its URL source has a nonempty source URL or original images exist, reachable without scrolling on phone and tablet. It SHALL be available from preparation and both reading presentations without opening recipe detail first. A failed or pending detail read SHALL NOT infer source availability.
 
 #### Scenario: Consult source from preparation
 
@@ -818,9 +837,18 @@ Cooking SHALL show projected validated step quantities and original wording for 
 - **WHEN** cooking encounters a real loading, projection, conflict or refresh failure, or detects changed quantities/content
 - **THEN** its existing pending, error, retry and explicit Refresh feedback remains available despite removal of the routine step-uncertainty notice
 
+### Requirement: Collapse passive cooking notices and style inline errors
+
+Passive dated cooking notices (supper date/portions, already-prepared status, pending loading, and scaling/review notices) SHALL collapse into a single compact `>= 12px` status chip (`>= 48px` tap-to-expand inline details tray when extra details exist, surfacing visible text qualifiers such as `Steps unscaled` or `Review amounts`). Inline projection, completion, step, and view errors SHALL render as full Hearth banners with Family Cookbook tokens.
+
+#### Scenario: Inline cooking errors use Family Cookbook tokens and 48px Retry buttons
+
+- **WHEN** dated projection loading, step editing, cooking completion, or saving cooking view preference fails
+- **THEN** each inline alert uses Hearth styling and `>= 48 CSS px` shared `<Button>` retry actions with `outline-ink-body` focus rings
+
 ### Requirement: Preserve cooking work when serving context changes remotely
 
-Before the cook checks ingredients, advances instructions, or edits steps, remote serving or recipe revisions SHALL apply automatically without interrupting cooking. Once cooking work is underway, Cook's Mode SHALL preserve checks, position, and drafts, unify updated-quantities and preparation review into a single Era 3 bar with one pull-forward `<Button>`, and style inline projection/completion/step/view errors with Family Cookbook tokens.
+Before the cook checks ingredients, advances instructions, or edits steps, remote serving or recipe revisions SHALL apply automatically without interrupting cooking. Once cooking work is underway, Cook's Mode SHALL preserve checks, position, and drafts, and unify updated-quantities and preparation review into a single Era 3 bar with one pull-forward `<Button>`.
 
 #### Scenario: Remote update before cooking progress applies automatically
 
@@ -836,11 +864,6 @@ Before the cook checks ingredients, advances instructions, or edits steps, remot
 
 - **WHEN** preparation submission detects changed quantities or a plan conflict while cooking work is underway
 - **THEN** Cook's Mode surfaces one unified Era 3 Hearth bar with one primary pull-forward `<Button>` (`Refresh quantities` or `Review current supper`) rather than stacking two separate recovery bars
-
-#### Scenario: Inline cooking errors use Family Cookbook tokens and 48px Retry buttons
-
-- **WHEN** dated projection loading, step editing, cooking completion, or saving cooking view preference fails
-- **THEN** each inline alert uses Hearth styling and `>= 48 CSS px` shared `<Button>` retry actions with `outline-ink-body` focus rings
 
 ### Requirement: Finish cooking the captured planned occurrence
 

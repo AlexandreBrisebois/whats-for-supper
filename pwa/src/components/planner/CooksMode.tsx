@@ -202,7 +202,6 @@ export function CooksMode({
         showDetailId={completion.showDetailId}
         supperDishCount={supperDishes.length}
         onOpenDishes={() => setShowDishesSheet(true)}
-        onOpenDetails={() => completion.setShowDetailId(activeRecipe.id)}
         onChooseCookingView={navigation.chooseCookingView}
         onOpenOriginals={() => completion.setShowOriginals(true)}
         onOpenReport={(reason) => completion.setReportContext(reason)}
@@ -216,7 +215,6 @@ export function CooksMode({
           currentStep={projectionState.currentStep}
           stepsCount={projectionState.steps.length}
           singlePageCooking={navigation.singlePageCooking}
-          isVegetarian={activeRecipe.isVegetarian}
           stackedLayout={stackedLayout}
           focusedEdit={focusedEdit}
         />
@@ -266,6 +264,12 @@ export function CooksMode({
                 <CooksModeIngredientsPrep
                   ingredients={projectionState.ingredients}
                   gathered={gathered}
+                  projectionLoading={Boolean(
+                    ingredientContext &&
+                    !projectionState.projection &&
+                    !projectionState.projectionError
+                  )}
+                  projectionError={projectionState.projectionError}
                   onToggleIngredient={(ing) =>
                     setGatheredByRecipe((prev) => ({
                       ...prev,
@@ -323,6 +327,7 @@ export function CooksMode({
           preparationReview={completion.preparationReview}
           ingredientContext={ingredientContext}
           projection={projectionState.projection}
+          projectionError={projectionState.projectionError}
           onRetryViewSave={navigation.retrySaveCookingView}
           onPrevOrIngredients={
             navigation.singlePageCooking ? navigation.openIngredients : navigation.prevStep

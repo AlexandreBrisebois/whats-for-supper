@@ -63,12 +63,16 @@ export function CooksModeNoStepsCard({
 export interface CooksModeIngredientsPrepProps {
   ingredients: CookingIngredientItem[];
   gathered: Record<string, boolean>;
+  projectionLoading?: boolean;
+  projectionError?: boolean;
   onToggleIngredient: (key: string) => void;
 }
 
 export function CooksModeIngredientsPrep({
   ingredients,
   gathered,
+  projectionLoading = false,
+  projectionError = false,
   onToggleIngredient,
 }: CooksModeIngredientsPrepProps) {
   return (
@@ -132,6 +136,27 @@ export function CooksModeIngredientsPrep({
               );
             })}
           </div>
+        </div>
+      ) : projectionLoading ? (
+        <div
+          role="status"
+          data-testid="cooks-mode-projection-loading"
+          className="py-16 px-8 rounded-[2.5rem] bg-cream border border-chrome-line flex flex-col items-center text-center"
+        >
+          <UtensilsCrossed size={32} className="text-icon-affordance mb-4" aria-hidden="true" />
+          <p className="text-ink-body font-semibold max-w-xs">
+            {t('cook.loadingScaledAmounts', 'Loading scaled amounts…')}
+          </p>
+        </div>
+      ) : projectionError ? (
+        <div
+          data-testid="cooks-mode-projection-unavailable"
+          className="py-16 px-8 rounded-[2.5rem] bg-terracotta-50 border border-hearth-line flex flex-col items-center text-center"
+        >
+          <UtensilsCrossed size={32} className="text-hearth-ink mb-4" aria-hidden="true" />
+          <p className="text-hearth-ink font-semibold max-w-xs">
+            {t('cook.scaledAmountsUnavailable', 'Scaled amounts could not be confirmed yet.')}
+          </p>
         </div>
       ) : (
         <div className="py-16 px-8 rounded-[2.5rem] bg-charcoal-100 border border-dashed border-chrome-line flex flex-col items-center text-center">
