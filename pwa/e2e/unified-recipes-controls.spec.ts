@@ -351,8 +351,8 @@ test('short-screen Recipes toolbar and content stay above app navigation', async
       navTop: nav.top,
       targets: [
         'recipes-search-disclosure',
-        'recipes-sort-toggle',
         'mobile-filters-button',
+        'recipes-sort-toggle',
         'recipes-add-capture',
         'browse-view-stack',
         'browse-view-list',
@@ -434,8 +434,8 @@ for (const locale of ['en', 'fr'] as const) {
             viewportWidth: innerWidth,
             targets: [
               'recipes-search-disclosure',
-              'recipes-sort-toggle',
               'mobile-filters-button',
+              'recipes-sort-toggle',
               'recipes-add-capture',
               'browse-view-stack',
               'browse-view-list',
@@ -487,9 +487,9 @@ test('keyboard disclosure and sheets return focus to their connected Recipes tri
   const search = page.getByTestId('recipes-search-disclosure');
   await search.focus();
   await search.press('Tab');
-  await expect(page.getByTestId('recipes-sort-toggle')).toBeFocused();
-  await page.keyboard.press('Tab');
   await expect(page.getByTestId('mobile-filters-button')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('recipes-sort-toggle')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(search).toBeFocused();

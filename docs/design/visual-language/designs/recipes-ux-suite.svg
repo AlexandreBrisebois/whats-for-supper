@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2460" viewBox="0 0 1440 2460" role="img" aria-labelledby="suite-title suite-desc">
   <title id="suite-title">Recipes UX: + Add Capture, Sort Toggle &amp; Filter Flyout Suite (Family Cookbook Era 3)</title>
-  <desc id="suite-desc">Era 3 visual design specification for the Recipes header, profile-saved A-Z / Smart Sort toggle, GOTO retained in RecipeFiltersSheet, and + Add Capture return journey. Replaces the header GOTO toggle with + Add (tapping goes to /capture?returnTo=/recipes and returns to /recipes when captured), adds an A-Z default / Smart Sort toggle left of Filters persisted in user profile settings, and verifies Standard AA, 320px French 2-row reflow, and High Contrast AAA tokens.</desc>
+  <desc id="suite-desc">Era 3 visual design specification for the Recipes header, profile-saved A-Z / Smart Sort toggle, GOTO retained in RecipeFiltersSheet, and + Add Capture return journey. Replaces the header GOTO toggle with + Add (tapping goes to /capture?returnTo=/recipes and returns to /recipes when captured), adds an A-Z default / Smart Sort toggle right of Filters persisted in user profile settings, and verifies Standard AA, 320px French 2-row reflow, and High Contrast AAA tokens.</desc>
   <!-- Icon outlines reused from Lucide 1.60.0. ISC License
   Copyright (c) 2026 Lucide Icons and Contributors
   Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
@@ -51,13 +51,13 @@
   <text x="1216" y="42.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Standard AA &amp; High Contrast AAA · EN / FR · 320px+</text>
 
   <text x="40" y="88" font-size="32" font-weight="800" fill="#28231F" class="heading">Recipes UX: + Add Capture, Sort Toggle &amp; Filter Flyout Suite</text>
-  <text x="40" y="116" font-size="15" font-weight="400" fill="#6E645B">Replaces header GOTO with + Add (Capture → return to Recipes), keeps GOTO in RecipeFiltersSheet, and adds a profile-saved A–Z / Smart Sort toggle left of Filters.</text>
+  <text x="40" y="116" font-size="15" font-weight="400" fill="#6E645B">Replaces header GOTO with + Add (Capture → return to Recipes), keeps GOTO in RecipeFiltersSheet, and adds a profile-saved A–Z / Smart Sort toggle right of Filters.</text>
   <line x1="40" y1="136" x2="1400" y2="136" stroke="#E5DFD7" stroke-width="1"/>
 
   <!-- ====================================================================== -->
   <!-- SECTION 1 · RECIPES HEADER & SORT STATES (390PX MOBILE · AA)           -->
   <!-- ====================================================================== -->
-  <text x="40" y="170" font-size="18" font-weight="700" fill="#28231F" class="heading">1. Recipes Header &amp; Sort States — Sort Left of Filters, + Add Replaces Header GOTO (390px · Standard AA)</text>
+  <text x="40" y="170" font-size="18" font-weight="700" fill="#28231F" class="heading">1. Recipes Header &amp; Sort States — Search → Filters → Sort, + Add Replaces Header GOTO (390px · Standard AA)</text>
 
   <!-- COL 1: STATE A · BROWSE DEFAULT (A-Z SORT, LIST VIEW) -->
   <g transform="translate(40, 190)">
@@ -76,16 +76,16 @@
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
     </g>
 
-    <!-- Sort (48x48, Default A-Z, left of Filters) at cx=109 -->
+    <!-- Filters (48x48, idle) at cx=109 -->
     <circle cx="109" cy="96" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <g transform="translate(99, 86) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>
+      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
     </g>
 
-    <!-- Filters (48x48, idle) at cx=161 -->
+    <!-- Sort (48x48, Default A-Z, right of Filters) at cx=161 -->
     <circle cx="161" cy="96" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <g transform="translate(151, 86) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
+      <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>
     </g>
 
     <!-- Right cluster: + Add (48) + Stack/List (98) + Recycle (48) -->
@@ -151,7 +151,7 @@
 
     <!-- Card Footer Notes -->
     <text x="23" y="644" font-size="12.5" font-weight="700" fill="#28231F">Default sort: Alphabetical (A–Z)</text>
-    <text x="23" y="664" font-size="12" fill="#6E645B">Sort (ArrowDownAZ) sits left of Filters (48×48px).</text>
+    <text x="23" y="664" font-size="12" fill="#6E645B">Sort (ArrowDownAZ) sits right of Filters (48×48px).</text>
     <text x="23" y="684" font-size="12" fill="#6E645B">+ Add (Hearth #B85542) replaces header GOTO and</text>
     <text x="23" y="702" font-size="12" fill="#6E645B">routes to Capture, returning to /recipes on save.</text>
   </g>
@@ -173,20 +173,20 @@
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
     </g>
 
+    <!-- Filters (48x48, ACTIVE badge "1" for GOTO) -->
+    <circle cx="109" cy="96" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <g transform="translate(99, 86) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
+    </g>
+    <circle cx="127" cy="78" r="10" fill="#B85542"/>
+    <text x="127" y="82.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">1</text>
+
     <!-- Sort (48x48, ACTIVE Smart Sort: Garden tonal #F1F3EB + #C7CFB0 + Sparkles #4E6E52) -->
-    <circle cx="109" cy="96" r="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.2"/>
-    <g transform="translate(99, 86) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="161" cy="96" r="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.2"/>
+    <g transform="translate(151, 86) scale(0.8333)" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
       <path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>
     </g>
-
-    <!-- Filters (48x48, ACTIVE badge "1" for GOTO) -->
-    <circle cx="161" cy="96" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
-    <g transform="translate(151, 86) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
-    </g>
-    <circle cx="179" cy="78" r="10" fill="#B85542"/>
-    <text x="179" y="82.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">1</text>
 
     <!-- + Add (Hearth solid) -->
     <circle cx="225" cy="96" r="24" fill="#B85542"/>
@@ -266,19 +266,19 @@
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
     </g>
 
-    <!-- Sort (Default A-Z) -->
-    <circle cx="109" cy="148" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-    <g transform="translate(99, 138) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>
-    </g>
-
     <!-- Filters (2 active) -->
-    <circle cx="161" cy="148" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
-    <g transform="translate(151, 138) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="109" cy="148" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <g transform="translate(99, 138) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
     </g>
-    <circle cx="179" cy="130" r="10" fill="#B85542"/>
-    <text x="179" y="134.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">2</text>
+    <circle cx="127" cy="130" r="10" fill="#B85542"/>
+    <text x="127" y="134.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">2</text>
+
+    <!-- Sort (Default A-Z) -->
+    <circle cx="161" cy="148" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(151, 138) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>
+    </g>
 
     <!-- + Add -->
     <circle cx="225" cy="148" r="24" fill="#B85542"/>
@@ -457,7 +457,7 @@
     <text x="44" y="386" font-size="13" font-weight="700" fill="#28231F">• Whole Recipes List Query (useRecipesBrowsePagination.ts / GET /api/recipes)</text>
     <text x="58" y="405" font-size="12.5" fill="#6E645B">Extend order parameter with 'alphabetical' (default) alongside existing 'explore' (Smart sort); resets pagination cleanly.</text>
     <text x="44" y="432" font-size="13" font-weight="700" fill="#28231F">• Toolbar &amp; Capture Seams (RecipesToolbarAndSearch.tsx / useMinimalCaptureController.ts)</text>
-    <text x="58" y="451" font-size="12.5" fill="#6E645B">Replace browse-filter-goto with recipes-add-capture; insert recipes-sort-toggle left of mobile-filters-button; honor safe returnTo.</text>
+    <text x="58" y="451" font-size="12.5" fill="#6E645B">Replace browse-filter-goto with recipes-add-capture; place recipes-sort-toggle right of mobile-filters-button; honor safe returnTo.</text>
 
     <!-- 3. Everyday Household (mere-designer) Audit -->
     <text x="24" y="512" font-size="16" font-weight="700" fill="#28231F" class="heading">3. Everyday Household (mere-designer) Verification</text>
@@ -499,23 +499,23 @@
     <text x="322" y="92.5" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="end">Annuler</text>
 
     <!-- 2-Row Flex-Wrap Header at 320px (308px inner width) -->
-    <!-- Row 1: Left cluster (Search 48 + Sort 48 + Filters 48 = 152px) -->
+    <!-- Row 1: Left cluster (Search 48 + Filters 48 + Sort 48 = 152px) -->
     <circle cx="54" cy="140" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
     <g transform="translate(44, 130) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
     </g>
 
-    <circle cx="106" cy="140" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-    <g transform="translate(96, 130) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>
-    </g>
-
-    <circle cx="158" cy="140" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
-    <g transform="translate(148, 130) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="106" cy="140" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <g transform="translate(96, 130) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
     </g>
-    <circle cx="176" cy="122" r="10" fill="#B85542"/>
-    <text x="176" y="126.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">2</text>
+    <circle cx="124" cy="122" r="10" fill="#B85542"/>
+    <text x="124" y="126.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">2</text>
+
+    <circle cx="158" cy="140" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <g transform="translate(148, 130) scale(0.8333)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>
+    </g>
 
     <!-- Row 2: Right cluster (+ Add 48 + Stack/List 98 + Recycle 48 = 202px, right-aligned) -->
     <circle cx="160" cy="196" r="24" fill="#B85542"/>
@@ -566,7 +566,7 @@
     <text x="382" y="128" font-size="12.5" font-weight="700" fill="#28231F">≥ 376px (Single Row):</text>
     <text x="382" y="148" font-size="12" fill="#6E645B">Left (152) + gap + Right (202) = 358px</text>
     <text x="382" y="180" font-size="12.5" font-weight="700" fill="#28231F">320px (308px inner, 2-Row Wrap):</text>
-    <text x="382" y="200" font-size="12" fill="#6E645B">Row 1: Search + Sort + Filters = 152px</text>
+    <text x="382" y="200" font-size="12" fill="#6E645B">Row 1: Search + Filters + Sort = 152px</text>
     <text x="382" y="218" font-size="12" fill="#6E645B">Row 2: + Add + Stack/List + Bin = 202px</text>
     <text x="382" y="248" font-size="12.5" font-weight="700" fill="#4E6E52">✓ Grouped cluster wrap (0 orphans)</text>
     <text x="382" y="270" font-size="12.5" font-weight="700" fill="#4E6E52">✓ Zero horizontal overflow at 320px</text>
@@ -601,21 +601,21 @@
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.34-4.34"/>
     </g>
 
+    <!-- Filters AAA Active -->
+    <circle cx="110" cy="96" r="24" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.5"/>
+    <g transform="translate(100, 86) scale(0.8333)" fill="none" stroke="#7B3829" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
+    </g>
+    <circle cx="128" cy="78" r="10" fill="#7B3829"/>
+    <text x="128" y="82.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">1</text>
+
     <!-- Sort AAA Active (Smart Sort) + Focus Ring Demo (2px #191512, offset 4px) -->
-    <circle cx="110" cy="96" r="29" fill="none" stroke="#191512" stroke-width="2"/>
-    <circle cx="110" cy="96" r="24" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
-    <g transform="translate(100, 86) scale(0.8333)" fill="none" stroke="#324D36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="162" cy="96" r="29" fill="none" stroke="#191512" stroke-width="2"/>
+    <circle cx="162" cy="96" r="24" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
+    <g transform="translate(152, 86) scale(0.8333)" fill="none" stroke="#324D36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
       <path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>
     </g>
-
-    <!-- Filters AAA Active -->
-    <circle cx="162" cy="96" r="24" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.5"/>
-    <g transform="translate(152, 86) scale(0.8333)" fill="none" stroke="#7B3829" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
-    </g>
-    <circle cx="180" cy="78" r="10" fill="#7B3829"/>
-    <text x="180" y="82.2" font-size="12" font-weight="800" fill="#FDFCF0" text-anchor="middle">1</text>
 
     <!-- + Add AAA (Hearth fill #7B3829) -->
     <circle cx="226" cy="96" r="24" fill="#7B3829"/>

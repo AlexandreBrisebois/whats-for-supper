@@ -52,8 +52,8 @@ describe('RecipesPage', () => {
     expect(screen.queryByTestId('browse-filter-goto')).not.toBeInTheDocument();
     const toolbar = [
       'recipes-search-disclosure',
-      'recipes-sort-toggle',
       'mobile-filters-button',
+      'recipes-sort-toggle',
       'recipes-add-capture',
       'browse-view-stack',
       'browse-view-list',

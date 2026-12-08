@@ -622,8 +622,8 @@ for (const locale of ['en', 'fr'] as const) {
       const headerFit = await page.evaluate(() => {
         const row1Ids = [
           'recipes-search-disclosure',
-          'recipes-sort-toggle',
           'mobile-filters-button',
+          'recipes-sort-toggle',
         ];
         const row2Ids = [
           'recipes-add-capture',

@@ -216,34 +216,6 @@ export function RecipesToolbarAndSearch({
           </button>
 
           <button
-            type="button"
-            data-testid="recipes-sort-toggle"
-            aria-pressed={browseSortMode === 'smart'}
-            aria-label={
-              browseSortMode === 'smart'
-                ? t('recipes.sortSmart', 'Smart Sort')
-                : t('recipes.sortAlphabetical', 'Sort: A–Z')
-            }
-            title={
-              browseSortMode === 'smart'
-                ? t('recipes.sortSmart', 'Smart Sort')
-                : t('recipes.sortAlphabetical', 'Sort: A–Z')
-            }
-            onClick={onToggleSortMode}
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${
-              browseSortMode === 'smart'
-                ? 'bg-sage-50 border-garden-line text-garden-ink'
-                : 'bg-white border-chrome-line text-ink-muted'
-            }`}
-          >
-            {browseSortMode === 'smart' ? (
-              <Sparkles size={20} aria-hidden="true" />
-            ) : (
-              <ArrowDownAZ size={20} aria-hidden="true" />
-            )}
-          </button>
-
-          <button
             ref={filtersTriggerRef}
             type="button"
             data-testid="mobile-filters-button"
@@ -270,6 +242,34 @@ export function RecipesToolbarAndSearch({
               >
                 {appliedCount}
               </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            data-testid="recipes-sort-toggle"
+            aria-pressed={browseSortMode === 'smart'}
+            aria-label={
+              browseSortMode === 'smart'
+                ? t('recipes.sortSmart', 'Smart Sort')
+                : t('recipes.sortAlphabetical', 'Sort: A–Z')
+            }
+            title={
+              browseSortMode === 'smart'
+                ? t('recipes.sortSmart', 'Smart Sort')
+                : t('recipes.sortAlphabetical', 'Sort: A–Z')
+            }
+            onClick={onToggleSortMode}
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${
+              browseSortMode === 'smart'
+                ? 'bg-sage-50 border-garden-line text-garden-ink'
+                : 'bg-white border-chrome-line text-ink-muted'
+            }`}
+          >
+            {browseSortMode === 'smart' ? (
+              <Sparkles size={20} aria-hidden="true" />
+            ) : (
+              <ArrowDownAZ size={20} aria-hidden="true" />
             )}
           </button>
         </div>
