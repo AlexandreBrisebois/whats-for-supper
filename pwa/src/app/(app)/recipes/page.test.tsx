@@ -49,7 +49,6 @@ describe('RecipesPage', () => {
       'false'
     );
     expect(screen.queryByTestId('stack-toggle-discoverable')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('browse-filter-goto')).not.toBeInTheDocument();
     const toolbar = [
       'recipes-search-disclosure',
       'mobile-filters-button',

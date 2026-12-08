@@ -4,19 +4,19 @@
 
 Start with the current request, [AGENT.md](../../AGENT.md), this document, and only the active host's adapter. Reuse content already in context; links are navigation, not recursive reads.
 
-| Load                                                    | When                                                                              |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Selected specification, task, and immediate dependencies | Work on an OpenSpec change is selected                                            |
-| [Mission](mission.md)                                   | Product behavior, UX, or engineering posture is relevant                          |
+| Load                                                                                                             | When                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Selected specification, task, and immediate dependencies                                                         | Work on an OpenSpec change is selected                                                                                                                                             |
+| [Mission](mission.md)                                                                                            | Product behavior, UX, or engineering posture is relevant                                                                                                                           |
 | [Designer skill](../skills/designer/SKILL.md) & [North Star](../../docs/design/creative-direction-north-star.md) | Designing new app surfaces/journeys (SVG-first), translating SVG designs & journeys into OpenSpec against current code, or changing UI, interactions, EN/FR copy, or accessibility |
-| [Contract/testing](contract-testing.md)                 | Planning, implementing, or verifying contract, code, or test changes              |
-| [Execution harness](execution-harness.md)               | Running commands or validating/completing implementation                          |
-| [Ontology](ontology.md)                                 | Product ubiquitous language or seam disambiguation is needed                      |
-| [Feature map](../../docs/generated/feature-map.md)      | Mapping user journeys to OpenSpec capabilities, entry seams, and E2E suites       |
-| Relevant contract and directly affected source/tests    | Needed to establish the selected change's behavior                                |
-| [Network topology](network-topology.md)                 | Network, deployment, cookies, or SSE origin work; verify against current config   |
-| `openspec/changes/archive/` or Git history              | A current question requires historical rationale                                  |
-| A specific skill or prompt                              | Explicitly invoked or specialized procedure needed for the selected task          |
+| [Contract/testing](contract-testing.md)                                                                          | Planning, implementing, or verifying contract, code, or test changes                                                                                                               |
+| [Execution harness](execution-harness.md)                                                                        | Running commands or validating/completing implementation                                                                                                                           |
+| [Ontology](ontology.md)                                                                                          | Product ubiquitous language or seam disambiguation is needed                                                                                                                       |
+| [Feature map](../../docs/generated/feature-map.md)                                                               | Mapping user journeys to OpenSpec capabilities, entry seams, and E2E suites                                                                                                        |
+| Relevant contract and directly affected source/tests                                                             | Needed to establish the selected change's behavior                                                                                                                                 |
+| [Network topology](network-topology.md)                                                                          | Network, deployment, cookies, or SSE origin work; verify against current config                                                                                                    |
+| `openspec/changes/archive/` or Git history                                                                       | A current question requires historical rationale                                                                                                                                   |
+| A specific skill or prompt                                                                                       | Explicitly invoked or specialized procedure needed for the selected task                                                                                                           |
 
 ## Bound the work
 

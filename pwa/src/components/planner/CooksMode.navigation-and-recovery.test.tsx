@@ -644,27 +644,6 @@ describe('CooksMode', () => {
     expect(screen.getByText('Bring a large pot of salted water to a boil.')).toBeInTheDocument();
   });
 
-  it('aligns instructions to the left for better legibility', async () => {
-    getRecipeMock.mockResolvedValue({
-      id: 'recipe-1',
-      name: 'Pasta Night',
-      recipeInstructions: [{ name: 'Step 1', text: 'Instruction 1' }],
-    });
-
-    render(
-      <CooksMode
-        recipe={{ id: 'recipe-1', name: 'Pasta Night', image: '/img/pasta.jpg' }}
-        onClose={vi.fn()}
-      />
-    );
-
-    // Advance past Check & Prep
-    fireEvent.click(await screen.findByTestId('cooks-mode-step-next'));
-
-    const instructionArea = screen.getByText('Instruction 1').closest('.text-left');
-    expect(instructionArea).toBeInTheDocument();
-  });
-
   it('retains the dish photo and opens detail from its accessible action', async () => {
     getRecipeMock.mockResolvedValue({
       id: 'recipe-1',

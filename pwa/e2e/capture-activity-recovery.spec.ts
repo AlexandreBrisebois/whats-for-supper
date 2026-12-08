@@ -252,7 +252,7 @@ test.describe('Home Capture Activity & Unified Recovery', () => {
     await expect(page.getByTestId(`activity-enrichment-paused-${pausedRecipeId}`)).toBeVisible();
     await expect(page.getByTestId(`action-clear-${pausedRecipeId}`)).toHaveCount(0);
     await page.getByTestId(`action-retry-enrichment-${pausedRecipeId}`).click();
-    expect(reindexCount).toBe(1);
+    await expect.poll(() => reindexCount).toBe(1);
 
     // Delete final failure when no other failures or active items? Clear enriched then delete final failure -> auto-closes
     activityItems = [activityItems.find((i) => i.id === failId)].filter(Boolean);
@@ -261,7 +261,7 @@ test.describe('Home Capture Activity & Unified Recovery', () => {
     await page.getByTestId(`action-clear-${failId}`).click();
     await expect(page.getByTestId(`action-clear-confirm-${failId}`)).toContainText('Delete');
     await page.getByTestId(`action-clear-confirm-${failId}`).click();
-    expect(deleteCount).toBe(1);
+    await expect.poll(() => deleteCount).toBe(1);
     await expect(page.getByTestId('capture-activity-sheet')).toHaveCount(0);
     await expect(page.getByTestId('capture-activity-bar')).toHaveCount(0);
   });
@@ -371,4 +371,63 @@ test.describe('Home Capture Activity & Unified Recovery', () => {
       });
     });
   }
+
+  test('saved URL initialization failure retries its existing workflow and reconciles on reload', async ({
+    page,
+  }) => {
+    const workflowId = MOCK_IDS.CAPTURE_FAILURE_URL;
+    const recipeId = MOCK_IDS.RECIPE_LASAGNA;
+    const reason =
+      'Your recipe was saved, but its import has not started. Retry to start importing it.';
+    await setupCommonRoutes(page);
+    let failed = true;
+    let retryCount = 0;
+    let intakeCount = 0;
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().includes('/api/recipes/capture-url'))
+        intakeCount++;
+    });
+    await page.route('**/api/captures/failures', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      await route.fulfill({
+        json: {
+          data: {
+            items: failed
+              ? [
+                  {
+                    id: workflowId,
+                    workflowInstanceId: workflowId,
+                    recipeId,
+                    familyMemberId: MOCK_IDS.MEMBER_ALEX,
+                    sourceWorkflowId: 'url-import',
+                    sourceType: 'url',
+                    friendlyReason: reason,
+                    previewText: 'https://example.com/supper',
+                    status: 'failed',
+                    retryCount: 0,
+                    createdAt: '2026-05-04T12:00:00Z',
+                    lastFailedAt: '2026-05-04T12:00:00Z',
+                  },
+                ]
+              : [],
+          },
+        },
+      });
+    });
+    await page.route(`**/api/captures/failures/${workflowId}/retry`, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      retryCount++;
+      failed = false;
+      await route.fulfill({ status: 202, json: { data: { queued: true } } });
+    });
+    await page.goto('/profile/settings');
+    await expect(page.getByTestId(`failed-capture-reason-${workflowId}`)).toHaveText(reason);
+    await page.getByTestId(`action-retry-${workflowId}`).click();
+    await expect(page.getByTestId(`action-retry-${workflowId}-retrying`)).toBeVisible();
+    await expect.poll(() => retryCount).toBe(1);
+    expect(intakeCount).toBe(0);
+    await page.reload();
+    await expect(page.getByTestId('failed-captures-section')).toHaveCount(0);
+    expect(intakeCount).toBe(0);
+  });
 });

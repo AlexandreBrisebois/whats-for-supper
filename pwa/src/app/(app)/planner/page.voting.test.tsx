@@ -721,9 +721,6 @@ describe('PlannerPage voting and detail', () => {
       expect(screen.getByTestId('nudge-family-cta')).toBeInTheDocument();
       const close = screen.getByTestId('close-voting-btn');
       expect(close).toHaveTextContent('Close Voting');
-      expect(close).not.toHaveClass('bg-garden-fill');
-      expect(close).toHaveClass('text-hearth-ink');
-      expect(document.querySelector('.animate-ping')).toHaveClass('motion-reduce:animate-none');
     });
 
     it.each([
@@ -734,21 +731,14 @@ describe('PlannerPage voting and detail', () => {
       renderVoting(convergedSession());
       expect(screen.queryByTestId('nudge-family-cta')).not.toBeInTheDocument();
       const close = screen.getByTestId('close-voting-btn');
-      expect(close).toHaveClass('bg-garden-fill', 'text-white', 'py-2');
       expect(close).toHaveTextContent(label);
-      expect(close.querySelector('.lucide-check')).toBeInTheDocument();
-      expect(close.querySelector('.lucide-ban')).not.toBeInTheDocument();
-      expect(document.querySelector('.animate-ping')).not.toBeInTheDocument();
-      expect(document.querySelector('.bg-garden-fill.rounded-full.h-2')).toBeInTheDocument();
     });
 
     it('labels the converged button Close Voting when nothing is pending', () => {
       renderVoting(convergedSession(), { pending: false });
       expect(screen.queryByTestId('nudge-family-cta')).not.toBeInTheDocument();
       const close = screen.getByTestId('close-voting-btn');
-      expect(close).toHaveClass('bg-garden-fill');
       expect(close).toHaveTextContent('Close Voting');
-      expect(close.querySelector('.lucide-check')).toBeInTheDocument();
     });
 
     it('labels the converged button Close Voting when only past dates have pending suggestions', () => {

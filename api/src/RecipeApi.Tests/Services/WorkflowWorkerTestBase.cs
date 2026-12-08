@@ -129,7 +129,6 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
     // This helper seeds only disposable fixture recipes; no capture is made by Worker.
     protected async Task AcceptLaunchAsync(RecipeDbContext db)
     {
-        var storage = new InMemoryStorageProvider();
         var instances = db.ChangeTracker.Entries<WorkflowInstance>()
             .Where(x => x.State == EntityState.Added).Select(x => x.Entity).ToArray();
         foreach (var instance in instances)
@@ -141,8 +140,6 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
                 { id = Guid.NewGuid(); parameters["recipeId"] = id.ToString(); }
                 if (await db.Recipes.FindAsync(id) is null)
                     db.Recipes.Add(new Recipe { Id = id, Name = "Worker fixture" });
-                await storage.SaveAsync("recipes", $"{id}/recipe.info",
-                    System.Text.Json.JsonSerializer.Serialize(new RecipeInfo { Id = id }, JsonDefaults.CamelCase));
             }
             instance.Parameters = System.Text.Json.JsonSerializer.Serialize(parameters);
         }

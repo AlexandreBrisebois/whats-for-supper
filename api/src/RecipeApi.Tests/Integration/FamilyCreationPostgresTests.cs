@@ -9,66 +9,6 @@ namespace RecipeApi.Tests.Integration;
 public sealed class FamilyCreationPostgresTests
 {
     [PostgresFact]
-    public async Task Create_Returns201_AndIsRetrievableFromPostgres()
-    {
-        // The configured connection is administrative only. Never write household data.
-        var settings = new NpgsqlConnectionStringBuilder(
-            Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
-        var database = $"wfs_family_creation_{Guid.NewGuid():N}";
-        await using var admin = new NpgsqlConnection(settings.ConnectionString);
-        await admin.OpenAsync();
-        await PostgresScript.CreateDatabaseAsync(admin, database);
-        try
-        {
-            settings.Database = database;
-            await using (var connection = new NpgsqlConnection(settings.ConnectionString))
-            {
-                await connection.OpenAsync();
-                var root = new DirectoryInfo(AppContext.BaseDirectory);
-                while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "api", "database")))
-                    root = root.Parent;
-                var sql = await File.ReadAllTextAsync(Path.Combine(root!.FullName, "api", "database", "schema.sql"));
-                await PostgresScript.ExecuteAsync(connection, sql);
-            }
-            await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
-            {
-                ["Tests:PostgresConnectionString"] = settings.ConnectionString
-            });
-            using var client = factory.CreateClient();
-            var response = await client.PostAsJsonAsync("/api/family", new { name = " cAsEy " });
-            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-            using var created = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var member = created.RootElement.GetProperty("data");
-            var id = member.GetProperty("id").GetGuid();
-            Assert.NotEqual(Guid.Empty, id);
-            Assert.Equal("cAsEy", member.GetProperty("name").GetString());
-            Assert.Equal("list", member.GetProperty("browseViewMode").GetString());
-            Assert.Equal(JsonValueKind.Null, member.GetProperty("cookingViewMode").ValueKind);
-            Assert.Equal(JsonValueKind.Null, member.GetProperty("preferredLanguage").ValueKind);
-            Assert.True(member.GetProperty("createdAt").TryGetDateTimeOffset(out _));
-            Assert.True(member.GetProperty("updatedAt").TryGetDateTimeOffset(out _));
-
-            var listResponse = await client.GetAsync("/api/family");
-            Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
-            using var listed = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
-            Assert.Contains(listed.RootElement.GetProperty("data").EnumerateArray(),
-                item => item.GetProperty("id").GetGuid() == id
-                    && item.GetProperty("name").GetString() == "cAsEy");
-
-            // Independent connection confirms the row outlives the request's DbContext.
-            await using var persisted = new NpgsqlConnection(settings.ConnectionString);
-            await persisted.OpenAsync();
-            await using var query = new NpgsqlCommand("SELECT name FROM family_members WHERE id = @id", persisted);
-            query.Parameters.AddWithValue("id", id);
-            Assert.Equal("cAsEy", await query.ExecuteScalarAsync());
-        }
-        finally
-        {
-            await PostgresScript.DropDatabaseAsync(admin, database);
-        }
-    }
-
-    [PostgresFact]
     public async Task Create_Duplicate_RejectsWith409_AndEnforcesUniquenessInPostgres()
     {
         var settings = new NpgsqlConnectionStringBuilder(

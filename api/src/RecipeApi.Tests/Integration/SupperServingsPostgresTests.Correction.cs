@@ -43,19 +43,6 @@ public partial class SupperServingsPostgresTests
     }
 
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
-    public async Task SupperServings_OrdinaryToday_RemainsEditable()
-    {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
-            var clock = new DeploymentCalendarIntegrationTests.CalendarClock { UtcNow = DateTimeOffset.Parse("2026-10-14T16:00:00Z") };
-            await using var factory = await RecipeApi.Tests.Infrastructure.TestWebApplicationFactory.CreateWithAuthAsync(clock, new() {
-                ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = settings.ConnectionString,
-            });
-            using var client = factory.CreateAuthenticatedClient();
-            Assert.True((await Read(client)).GetProperty("days")[2].GetProperty("editable").GetBoolean());
-        });
-    }
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task SupperServings_Correction_EffectiveIdentityIgnoresOtherDatesAndInstructionMetadata()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

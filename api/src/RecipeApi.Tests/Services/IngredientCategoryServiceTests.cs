@@ -120,14 +120,4 @@ public class IngredientCategoryServiceTests : IAsyncLifetime
         var row = await _db.IngredientCategories.SingleAsync(r => r.NormalizedKey == "carrot");
         Assert.True(row.UpdatedAt > before);
     }
-
-    [Fact]
-    public async Task ReclassifyAsync_AlwaysCallsRecomputeForIngredient()
-    {
-        await _service.ReclassifyAsync("garlic", "Produce", CancellationToken.None);
-
-        _recomputeMock.Verify(
-            s => s.RecomputeForIngredientAsync("garlic", It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
 }

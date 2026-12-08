@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -19,7 +18,7 @@ using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests
 
 namespace RecipeApi.Tests.Integration;
 
-public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime, IDisposable
+public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = $"wfs_interest_test_{Guid.NewGuid():N}";
     private NpgsqlConnection admin = null!;
@@ -77,80 +76,6 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
     private ScheduleVotingService VotingSchedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
         new(context, publisher ?? Mock.Of<IScheduleEventPublisher>(), clock, calendar, new ScheduleReadService(context, clock, calendar, null, null, null));
     private DiscoveryService Voting(RecipeDbContext context) => new(context, Mock.Of<IScheduleEventPublisher>(), clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar));
-
-    [DeploymentCalendarPostgresTests.CalendarLiveFact]
-    public async Task LiveBrowser_WeeklyInterestOrderingAndClose()
-    {
-        {
-            var settings = new NpgsqlConnectionStringBuilder(connection);
-            var pwaUrl = $"http://127.0.0.1:{DeploymentCalendarPostgresTests.FreePort()}";
-            await using var factory = await DeploymentCalendarPostgresTests.CreateFactory(settings, pwaUrl, new DeploymentCalendarIntegrationTests.CalendarClock { UtcNow = clock.UtcNow });
-            var live = await db.Recipes.SingleAsync();
-            live.Name = "Live family supper";
-            live.IsDiscoverable = true;
-            live.MealTypes = ["Supper"];
-            var historical = new Recipe { Name = "Historical family supper", IsReady = true, IsDiscoverable = true, MealTypes = ["Supper"] };
-            db.Recipes.Add(historical);
-            db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe, FamilyMemberId = factory.DefaultFamilyMemberId, Vote = VoteType.Like });
-            db.WeeklyHouseholdInterests.Add(new WeeklyHouseholdInterest { RecipeId = historical.Id, WeekStartDate = new(2026, 10, 5), PositiveCount = 2, CapturedAt = clock.UtcNow, CloseId = Guid.NewGuid() });
-            await db.SaveChangesAsync();
-            var root = DeploymentCalendarPostgresTests.RepositoryRoot();
-            var pwa = new ProcessStartInfo("node") { WorkingDirectory = Path.Combine(root, "pwa"), RedirectStandardOutput = true, RedirectStandardError = true };
-            foreach (var arg in new[] { "node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", new Uri(pwaUrl).Port.ToString() }) pwa.ArgumentList.Add(arg);
-            DeploymentCalendarPostgresTests.ConfigureEnvironment(pwa, factory.HttpAddress);
-            using var server = Process.Start(pwa)!;
-            server.OutputDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
-            server.ErrorDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
-            server.BeginOutputReadLine(); server.BeginErrorReadLine();
-            try
-            {
-                using var probe = new HttpClient();
-                var ready = false;
-                for (var attempt = 0; attempt < 60; attempt++)
-                {
-                    try
-                    {
-                        using var probeResponse = await probe.GetAsync(pwaUrl + "/welcome");
-                        ready = probeResponse.IsSuccessStatusCode;
-                    }
-                    catch (HttpRequestException) { }
-                    if (ready || server.HasExited) break;
-                    await Task.Delay(500);
-                }
-                Assert.True(ready, "Task-owned PWA failed to start.");
-                output.WriteLine($"API {factory.HttpAddress}; PWA {pwaUrl}; DB {settings.Database}; clock 2026-10-12T12:00Z; zone America/Toronto");
-                var acceptance = new ProcessStartInfo("task") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in new[] { "test:e2e", "--", "weekly-interest-live.spec.ts" }) acceptance.ArgumentList.Add(arg);
-                DeploymentCalendarPostgresTests.ConfigureEnvironment(acceptance, factory.HttpAddress);
-                using var browser = Process.Start(acceptance)!;
-                var stdout = browser.StandardOutput.ReadToEndAsync();
-                var stderr = browser.StandardError.ReadToEndAsync();
-                try
-                {
-                    await browser.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(3));
-                    output.WriteLine(await stdout); output.WriteLine(await stderr);
-                    Assert.Equal(0, browser.ExitCode);
-                    db.ChangeTracker.Clear();
-                    var captured = await db.WeeklyHouseholdInterests.SingleAsync(x => x.WeekStartDate == new DateOnly(2026, 10, 12));
-                    Assert.Equal(recipe, captured.RecipeId);
-                    Assert.True(captured.Selected);
-                    Assert.Equal(1, captured.PositiveCount);
-                    Assert.Empty(await db.RecipeVotes.ToListAsync());
-                    Assert.Equal(CalendarEventStatus.Locked, (await db.CalendarEvents.SingleAsync()).Status);
-                }
-                finally
-                {
-                    if (!browser.HasExited) browser.Kill(entireProcessTree: true);
-                    await browser.WaitForExitAsync();
-                }
-            }
-            finally
-            {
-                if (!server.HasExited) server.Kill(entireProcessTree: true);
-                await server.WaitForExitAsync();
-            }
-        }
-    }
 
     [PostgresFact]
     public async Task LegacyMultipleOpenWeeks_ExplicitOpenAdoptsOneWithoutDiscardingVotesOrInventingHistory()
@@ -387,6 +312,7 @@ public class WeeklyInterestPostgresTests(Xunit.Abstractions.ITestOutputHelper ou
         var patchTask = client.PatchAsJsonAsync($"/api/recipes/{recipe}", new { isDiscoverable = false });
         await Task.WhenAll(processor.ExecuteAsync(new WorkflowTask(), default), patchTask);
         using var patchResponse = await patchTask;
+        patchResponse.EnsureSuccessStatusCode();
         db.ChangeTracker.Clear();
         var persisted = await db.Recipes.SingleAsync();
         Assert.True(persisted.RotationHumanOff);

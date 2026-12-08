@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { setMemberCookie } from './helpers/auth';
 import {
   setupCommonRoutes,
   MOCK_IDS,
@@ -10,13 +11,7 @@ import {
 const id = MOCK_IDS.RECIPE_LASAGNA;
 test.beforeEach(async ({ page }) => {
   await setupCommonRoutes(page);
-  await page.context().addCookies([
-    {
-      name: 'x-family-member-id',
-      value: MOCK_IDS.MEMBER_ALEX,
-      url: process.env.BASE_URL || 'http://127.0.0.1:3000',
-    },
-  ]);
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
   await page.route('**/api/recipes?**', async (route) => {
     if (route.request().method() !== 'GET') {
       await route.fallback();
@@ -91,7 +86,7 @@ test('failed cooking read is honest and Retry loads actual instructions', async 
 
 test('missing steps reuse the report form to launch reimport and Retry reads recovered content', async ({
   page,
-}, testInfo) => {
+}) => {
   let recovered = false;
   const recipe = () => ({
     ...builders.recipe({
@@ -113,15 +108,13 @@ test('missing steps reuse the report form to launch reimport and Retry reads rec
       json: { recipe: recipe(), updatedAt: new Date().toISOString() },
     });
   });
+  let importReportBody: unknown = null;
   await page.route(`**/api/recipes/${id}/import-report`, async (route) => {
     if (route.request().method() !== 'POST') {
       await route.fallback();
       return;
     }
-    expect(route.request().postDataJSON()).toEqual({
-      reasons: ['steps'],
-      note: 'Missing cooking steps',
-    });
+    importReportBody = route.request().postDataJSON();
     await route.fulfill({
       status: 200,
       json: {
@@ -147,7 +140,6 @@ test('missing steps reuse the report form to launch reimport and Retry reads rec
     'Cooking instructions are not available'
   );
   await expect(page.getByTestId('cooks-mode-overlay')).toHaveCSS('opacity', '1');
-  await page.screenshot({ path: testInfo.outputPath('missing-instructions.png') });
   await page.getByRole('button', { name: 'Recipe details', exact: true }).click();
   await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(2);
   await expect(page.getByTestId('action-view-original').last()).toBeVisible();
@@ -156,6 +148,12 @@ test('missing steps reuse the report form to launch reimport and Retry reads rec
   await page.getByTestId('import-issue-note-disclosure').click();
   await page.getByTestId('import-issue-note').fill('Missing cooking steps');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect
+    .poll(() => importReportBody)
+    .toEqual({
+      reasons: ['steps'],
+      note: 'Missing cooking steps',
+    });
   await expect(
     page.getByRole('status').filter({ hasText: 'Reimporting in background' })
   ).toBeVisible();

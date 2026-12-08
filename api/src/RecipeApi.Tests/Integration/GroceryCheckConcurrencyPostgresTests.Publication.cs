@@ -46,16 +46,23 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
             Task earlier = recomputeFirst
                 ? a.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(Monday, CancellationToken.None)
                 : Item(a.ServiceProvider.GetRequiredService<GroceryMutationService>(), TomatoRow);
-            await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
-            // This third context proves commit preceded the blocked publication attempt.
-            var committed = await ReadChecks(factory);
-            Assert.Equal(attempts[0].OrderBy(p => p.Key), committed.OrderBy(p => p.Key));
-            Task later = recomputeFirst
-                ? Item(b.ServiceProvider.GetRequiredService<GroceryMutationService>(), LettuceRow)
-                : b.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(Monday, CancellationToken.None);
-            Assert.False(later.IsCompleted);
-            Assert.Single(attempts);
-            release.TrySetResult();
+            Task later;
+            try
+            {
+                await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                // This third context proves commit preceded the blocked publication attempt.
+                var committed = await ReadChecks(factory);
+                Assert.Equal(attempts[0].OrderBy(p => p.Key), committed.OrderBy(p => p.Key));
+                later = recomputeFirst
+                    ? Item(b.ServiceProvider.GetRequiredService<GroceryMutationService>(), LettuceRow)
+                    : b.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(Monday, CancellationToken.None);
+                Assert.False(later.IsCompleted);
+                Assert.Single(attempts);
+            }
+            finally
+            {
+                release.TrySetResult();
+            }
             if (failFirst) await Assert.ThrowsAsync<IOException>(() => earlier);
             else await earlier;
             await later.WaitAsync(TimeSpan.FromSeconds(15));

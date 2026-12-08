@@ -33,6 +33,21 @@ export function respondInvalidMutationId(
   return respondError(ctx, route, 400, 'INVALID_MUTATION_ID', message);
 }
 
+export function respondOccasionConflict(
+  ctx: MockCommonContext,
+  route: Route,
+  hosting: HostingHelpers,
+  occasion: MockHostingOccasion,
+  code: string,
+  message: string
+): Promise<void> {
+  return respondError(ctx, route, 409, code, message, {
+    currentStatus: occasion.status,
+    occasionId: occasion.id,
+    occasionTitle: hosting.hostingDisplayTitle(occasion.title),
+  });
+}
+
 export function respondOccasionCancelled(
   ctx: MockCommonContext,
   route: Route,
@@ -40,11 +55,17 @@ export function respondOccasionCancelled(
   occasion: MockHostingOccasion,
   message = 'Occasion is cancelled.'
 ): Promise<void> {
-  return respondError(ctx, route, 409, 'OCCASION_CANCELLED', message, {
-    currentStatus: 'cancelled',
-    occasionId: occasion.id,
-    occasionTitle: hosting.hostingDisplayTitle(occasion.title),
-  });
+  return respondOccasionConflict(ctx, route, hosting, occasion, 'OCCASION_CANCELLED', message);
+}
+
+export function respondOccasionChosen(
+  ctx: MockCommonContext,
+  route: Route,
+  hosting: HostingHelpers,
+  occasion: MockHostingOccasion,
+  message = 'The menu is already set.'
+): Promise<void> {
+  return respondOccasionConflict(ctx, route, hosting, occasion, 'OCCASION_CHOSEN', message);
 }
 
 export function respondOverview(

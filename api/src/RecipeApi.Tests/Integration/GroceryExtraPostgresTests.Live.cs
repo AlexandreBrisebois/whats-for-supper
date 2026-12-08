@@ -54,17 +54,23 @@ public sealed partial class GroceryExtraPostgresTests
             // The deployment gateway serves PWA navigation and terminates API/SSE here.
             application.MapFallback("{**path}", async context =>
             {
-                using var gateway = new HttpClient();
-                using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method), pwaUrl + context.Request.Path + context.Request.QueryString);
-                if (context.Request.ContentLength > 0) request.Content = new StreamContent(context.Request.Body);
-                foreach (var header in context.Request.Headers)
-                    if (!string.Equals(header.Key, "Host", StringComparison.OrdinalIgnoreCase))
-                        request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
-                using var response = await gateway.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
-                context.Response.StatusCode = (int)response.StatusCode;
-                foreach (var header in response.Headers.Concat(response.Content.Headers)) context.Response.Headers[header.Key] = header.Value.ToArray();
-                context.Response.Headers.Remove("transfer-encoding");
-                await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
+                try
+                {
+                    using var gateway = new HttpClient();
+                    using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method), pwaUrl + context.Request.Path + context.Request.QueryString);
+                    if (context.Request.ContentLength > 0) request.Content = new StreamContent(context.Request.Body);
+                    foreach (var header in context.Request.Headers)
+                        if (!string.Equals(header.Key, "Host", StringComparison.OrdinalIgnoreCase))
+                            request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
+                    using var response = await gateway.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
+                    context.Response.StatusCode = (int)response.StatusCode;
+                    foreach (var header in response.Headers.Concat(response.Content.Headers)) context.Response.Headers[header.Key] = header.Value.ToArray();
+                    context.Response.Headers.Remove("transfer-encoding");
+                    await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
+                }
+                catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+                {
+                }
             });
         });
         await using var db = Context();
@@ -101,7 +107,7 @@ public sealed partial class GroceryExtraPostgresTests
             DeploymentCalendarPostgresTests.ConfigureEnvironment(acceptance, app.HttpAddress);
             acceptance.Environment["GROCERY_EXTRAS_LIVE_MEMBERS"] = $"{app.DefaultFamilyMemberId},{secondMember.Id}";
             using var browser = Process.Start(acceptance)!;
-            var progress = Path.Combine(Path.GetTempPath(), "wfs-grocery-extras-browser-progress.log");
+            var progress = Path.Combine(Path.GetTempPath(), $"wfs-grocery-extras-browser-progress-{Guid.NewGuid():N}.log");
             await File.WriteAllTextAsync(progress, "");
             var stdout = Task.Run(async () =>
             {
@@ -128,18 +134,11 @@ public sealed partial class GroceryExtraPostgresTests
                 Assert.Equal("Ground coffee", saved.Name);
                 Assert.Equal("Pantry", saved.GrocerySection);
                 Assert.NotNull(saved.RemovedAt);
-                var holdFile = Environment.GetEnvironmentVariable("WFS_GROCERY_EXTRAS_VERIFY_HOLD_FILE");
-                if (!string.IsNullOrWhiteSpace(holdFile))
-                {
-                    if (!server.HasExited) { server.Kill(entireProcessTree: true); await server.WaitForExitAsync(); }
-                    await File.WriteAllTextAsync(holdFile, app.HttpAddress);
-                    var deadline = DateTimeOffset.UtcNow.AddMinutes(20);
-                    while (File.Exists(holdFile) && DateTimeOffset.UtcNow < deadline) await Task.Delay(500);
-                }
             }
             finally
             {
                 if (!browser.HasExited) { browser.Kill(entireProcessTree: true); await browser.WaitForExitAsync(); }
+                if (File.Exists(progress)) File.Delete(progress);
             }
         }
         finally

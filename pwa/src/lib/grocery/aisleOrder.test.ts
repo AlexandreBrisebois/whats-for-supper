@@ -61,10 +61,4 @@ describe('aisleOrder', () => {
       'Grocery',
     ]);
   });
-
-  it('does not expose static AISLE_ORDER or read NEXT_PUBLIC_AISLE_ORDER', async () => {
-    const mod = (await import('./aisleOrder')) as Record<string, unknown>;
-    expect(mod.AISLE_ORDER).toBeUndefined();
-    expect(mod.parseAisleOrder).toBeUndefined();
-  });
 });

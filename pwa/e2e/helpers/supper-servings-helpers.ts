@@ -37,20 +37,6 @@ export async function settingsFixture(page: Page) {
   return { control, section, read };
 }
 
-export async function configureUsualInSettings(page: Page, count: number) {
-  await page.goto('/profile/settings');
-  await page.getByTestId('usual-portions-automatic').uncheck();
-  await page.getByTestId('usual-portions-input').fill(String(count));
-  const savedPortions = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'PUT' &&
-      new URL(response.url()).pathname === '/api/schedule/servings' &&
-      response.ok()
-  );
-  await page.getByTestId('usual-portions-input').blur();
-  await savedPortions;
-}
-
 export async function fixture(
   page: Page,
   fail = false,

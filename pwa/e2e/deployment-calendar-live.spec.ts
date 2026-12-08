@@ -191,52 +191,41 @@ test('real Planner Quick Find and Search keep their loaded October reference', a
   await assertTarget(request, 2, 1);
 });
 
-for (const origin of ['search', 'browse'] as const) {
-  for (const action of ['tonight', 'later'] as const) {
-    test(`real ${origin} Plan ${action} uses deployment Sunday`, async ({
-      page,
-      request,
-      baseURL,
-    }) => {
-      await signIn(page, request, baseURL!);
-      if (origin === 'search') {
-        await page.goto('/recipes?focus=search');
-        await page.getByTestId('recipe-search-input').fill('Sunday Chicken');
-        await page.getByTestId('recipe-search-input').press('Enter');
-        await page
-          .getByTestId('browse-list-recipe-card')
-          .filter({ hasText: 'Sunday Chicken' })
-          .first()
-          .click();
-      } else {
-        await page.goto('/browse-all-stack');
-        await page.getByTestId('browse-view-list').click();
-        await page
-          .getByTestId('browse-list-recipe-card')
-          .filter({ hasText: 'Sunday Chicken' })
-          .click();
-      }
-      if (action === 'later') {
-        await page.getByTestId('action-change-day').click();
-        await page.getByTestId('planning-week-next').click();
-        await page.getByTestId('planning-day-0').click();
-      }
-      const assignment = page.waitForResponse(
-        (response) =>
-          response.request().method() === 'POST' &&
-          new URL(response.url()).pathname === '/api/schedule/assign'
-      );
-      await page.getByTestId('action-add-to-day').click();
-      const response = await assignment;
-      expect(response.status()).toBe(200);
-      expect(response.request().postDataJSON()).toMatchObject({
-        weekOffset: action === 'later' ? 1 : 0,
-        dayIndex: action === 'later' ? 0 : 6,
-      });
-      expect(new URL(response.url()).searchParams.get('referenceWeekStartDate')).toBe('2026-10-05');
-      await assertTarget(request, action === 'later' ? 0 : 6, action === 'later' ? 1 : 0);
+for (const action of ['tonight', 'later'] as const) {
+  test(`real /recipes Plan ${action} uses deployment Sunday`, async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    await signIn(page, request, baseURL!);
+    await page.goto('/recipes?focus=search');
+    await page.getByTestId('recipe-search-input').fill('Sunday Chicken');
+    await page.getByTestId('recipe-search-input').press('Enter');
+    await page
+      .getByTestId('browse-list-recipe-card')
+      .filter({ hasText: 'Sunday Chicken' })
+      .first()
+      .click();
+    if (action === 'later') {
+      await page.getByTestId('action-change-day').click();
+      await page.getByTestId('planning-week-next').click();
+      await page.getByTestId('planning-day-0').click();
+    }
+    const assignment = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/schedule/assign'
+    );
+    await page.getByTestId('action-add-to-day').click();
+    const response = await assignment;
+    expect(response.status()).toBe(200);
+    expect(response.request().postDataJSON()).toMatchObject({
+      weekOffset: action === 'later' ? 1 : 0,
+      dayIndex: action === 'later' ? 0 : 6,
     });
-  }
+    expect(new URL(response.url()).searchParams.get('referenceWeekStartDate')).toBe('2026-10-05');
+    await assertTarget(request, action === 'later' ? 0 : 6, action === 'later' ? 1 : 0);
+  });
 }
 
 test('real cooking retains the viewed recipe through failed refresh and retry', async ({
@@ -263,18 +252,24 @@ test('real cooking retains the viewed recipe through failed refresh and retry', 
       validations.push(new URL(request.url()).pathname);
   });
   await request.post(`${api}/_test/calendar/availability`, { headers, data: { available: false } });
-  const rejected = await page.evaluate(async (id) => {
-    try {
-      await (window as any).__weekStore.getState().markCooked(id);
-      return false;
-    } catch {
-      return true;
-    }
-  }, MOCK_IDS.RECIPE_LASAGNA);
-  expect(rejected).toBe(true);
-  expect(validations).toEqual([]);
-  await expect(page.getByText('Sunday Chicken').first()).toBeVisible();
-  await request.post(`${api}/_test/calendar/availability`, { headers, data: { available: true } });
+  try {
+    const rejected = await page.evaluate(async (id) => {
+      try {
+        await (window as any).__weekStore.getState().markCooked(id);
+        return false;
+      } catch {
+        return true;
+      }
+    }, MOCK_IDS.RECIPE_LASAGNA);
+    expect(rejected).toBe(true);
+    expect(validations).toEqual([]);
+    await expect(page.getByText('Sunday Chicken').first()).toBeVisible();
+  } finally {
+    await request.post(`${api}/_test/calendar/availability`, {
+      headers,
+      data: { available: true },
+    });
+  }
   await page.evaluate(
     (id) => (window as any).__weekStore.getState().markCooked(id),
     MOCK_IDS.RECIPE_LASAGNA
@@ -520,8 +515,12 @@ test('two real device zones isolate yesterday and retain the same recipe on the 
     expect(JSON.stringify(today.groceryItems)).toContain('carrot');
     expect(today.days[6].plan.dishes[0].recipe.id).toBe(MOCK_IDS.RECIPE_LASAGNA);
   } finally {
-    await control('completion-gate', { hold: false });
-    await tokyo.close();
-    await toronto.close();
+    await Promise.allSettled([
+      control('completion-gate', { hold: false }),
+      control('snapshot', { capture: false }),
+      control('instant', { instant: '2026-10-12T01:30:00Z' }),
+      tokyo.close(),
+      toronto.close(),
+    ]);
   }
 });

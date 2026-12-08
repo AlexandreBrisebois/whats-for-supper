@@ -219,14 +219,6 @@ describe('discoveryStore — removeFromStack', () => {
   });
 });
 
-describe('discoveryStore — removes category cycling state', () => {
-  it('does not expose activeCategory or setActiveCategory', () => {
-    const state = useDiscoveryStore.getState() as unknown as Record<string, unknown>;
-    expect('activeCategory' in state).toBe(false);
-    expect('setActiveCategory' in state).toBe(false);
-  });
-});
-
 describe('discoveryStore — refreshSession coalescing', () => {
   it('coalesces concurrent refreshSession calls into a single request without a double-read loop', async () => {
     let resolveSession!: (value: any) => void;

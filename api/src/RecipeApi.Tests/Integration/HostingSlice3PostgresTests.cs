@@ -167,9 +167,9 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
             {
                 var lockIdx = trace.FindIndex(e => e.Contains("LOCK TABLE weekly_plans", StringComparison.OrdinalIgnoreCase));
                 var forUpdateIdx = trace.FindIndex(e => e.Contains("FOR UPDATE", StringComparison.OrdinalIgnoreCase));
-                var commitIdx = trace.FindIndex(forUpdateIdx, e => e == "COMMIT");
                 Assert.True(lockIdx >= 0, "Expected LOCK TABLE.");
                 Assert.True(forUpdateIdx > lockIdx, "Expected FOR UPDATE after LOCK TABLE.");
+                var commitIdx = trace.FindIndex(forUpdateIdx, e => e == "COMMIT");
                 Assert.True(commitIdx > forUpdateIdx, "Expected COMMIT after FOR UPDATE.");
             }
 
@@ -192,8 +192,9 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
             var voteTrace = interceptor.Events.ToList();
             Assert.DoesNotContain(voteTrace, e => e.Contains("LOCK TABLE", StringComparison.OrdinalIgnoreCase));
             var voteForUpdate = voteTrace.FindIndex(e => e.Contains("FOR UPDATE", StringComparison.OrdinalIgnoreCase));
+            Assert.True(voteForUpdate >= 0, "Expected FOR UPDATE.");
             var voteCommit = voteTrace.FindIndex(voteForUpdate, e => e == "COMMIT");
-            Assert.True(voteForUpdate >= 0 && voteCommit > voteForUpdate);
+            Assert.True(voteCommit > voteForUpdate);
             Assert.Equal(revBeforeVote + 1, await ReadRevisionAsync());
 
             // 2. Choose -> LOCK TABLE -> FOR UPDATE -> BumpAsync -> COMMIT

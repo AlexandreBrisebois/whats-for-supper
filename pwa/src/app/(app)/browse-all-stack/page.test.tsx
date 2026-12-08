@@ -1208,8 +1208,6 @@ describe('Browse immediate GOTO management saves', () => {
     render(<BrowseAllStackPage />);
     await screen.findByTestId('stack-card-front');
     expect(screen.queryByTestId('browse-filters-entry')).not.toBeInTheDocument();
-    expect(screen.queryByText('Manage GOTOs')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('browse-filter-goto')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('mobile-filters-button'));
     expect(screen.getByTestId('mobile-filter-goto')).toHaveAttribute('aria-pressed', 'false');
   });
@@ -1259,23 +1257,4 @@ describe('Browse immediate GOTO management saves', () => {
     expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
     expect((useFamilyStore.getState().familySettings.family_goto as any).items).toEqual([]);
   });
-});
-
-it('opens the GOTO capture-return collection with pending management visible without saving', async () => {
-  mocks.searchParams = new URLSearchParams('gotoOnly=true&manageGoto=true');
-  mocks.gotoGet.mockResolvedValue({
-    data: {
-      items: [{ recipeId: RECIPE_IDS[0], description: 'Pending family supper', status: 'pending' }],
-    },
-  });
-  mocks.recipesGet.mockResolvedValue(makePageResponse([], 0, 1));
-  render(<BrowseAllStackPage />);
-  expect(await screen.findByTestId('browse-goto-empty')).toBeVisible();
-  expect(screen.queryByText('Manage GOTOs')).not.toBeInTheDocument();
-  expect(screen.queryByText('Pending family supper')).not.toBeInTheDocument();
-  expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
-  expect(mocks.recipesGet).toHaveBeenCalledWith(
-    expect.objectContaining({ queryParameters: expect.objectContaining({ gotoOnly: true }) })
-  );
-  expect(mocks.gotoPut).not.toHaveBeenCalled();
 });

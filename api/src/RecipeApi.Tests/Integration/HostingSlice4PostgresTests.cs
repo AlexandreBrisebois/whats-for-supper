@@ -168,7 +168,7 @@ public sealed class HostingSlice4PostgresTests(ITestOutputHelper output)
 
             var sseManager = factory.Services.GetRequiredService<SseConnectionManager>();
             var sseCtx = new DefaultHttpContext();
-            var sseBody = new MemoryStream();
+            using var sseBody = new MemoryStream();
             sseCtx.Response.Body = sseBody;
             var connId = sseManager.AddConnection(sseCtx.Response);
 

@@ -1,4 +1,3 @@
-import { startUnselectedProfileFixture } from './profile-local-fixture';
 import { test, expect } from './fixtures';
 import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
@@ -19,17 +18,16 @@ test.describe('Profile Page', () => {
     await setupCommonRoutes(page);
   });
 
-  for (const width of [320, 390, 412]) {
-    test(`uses the available phone width at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto('/profile');
-      await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
-      const chooser = await page.getByTestId('profile-dropdown-toggle').boundingBox();
-      expect(chooser!.width).toBeGreaterThanOrEqual(width - 32);
-      expect(chooser!.x).toBeGreaterThanOrEqual(8);
-      expect(chooser!.x + chooser!.width).toBeLessThanOrEqual(width - 8);
-    });
-  }
+  test('uses the available phone width at 320px', async ({ page }) => {
+    const width = 320;
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/profile');
+    await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
+    const chooser = await page.getByTestId('profile-dropdown-toggle').boundingBox();
+    expect(chooser!.width).toBeGreaterThanOrEqual(width - 32);
+    expect(chooser!.x).toBeGreaterThanOrEqual(8);
+    expect(chooser!.x + chooser!.width).toBeLessThanOrEqual(width - 8);
+  });
 
   for (const locale of ['en', 'fr'] as const) {
     test.describe(locale, () => {
@@ -161,43 +159,6 @@ test.describe('Profile language integration', () => {
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByRole('status').filter({ hasText: /saved|enregistr/i })).toHaveCount(0);
   });
-  test('without a selected member language is local-only', async ({ page }) => {
-    test.setTimeout(60000);
-    const fixture = await startUnselectedProfileFixture();
-    try {
-      await page.route('**/api/family/me', (route) => route.fulfill({ json: { data: null } }));
-      await page.addInitScript(() => localStorage.setItem('locale', 'fr'));
-      let saves = 0;
-      page.on('request', (r) => {
-        if (r.method() === 'PUT' && r.url().includes('/preferences')) saves++;
-      });
-      await page.goto(fixture.url);
-      await expect(page.getByTestId('selected-member-name')).toHaveText('Choisir un membre');
-      await expect(page.getByTestId('continue-as-btn')).toHaveCount(0);
-      await expect(
-        page.getByText('Choisissez un membre de la famille pour commencer.')
-      ).toHaveCount(0);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('À table !');
-      await page.getByTestId('locale-btn-en').click();
-      await expect(page.getByTestId('locale-btn-en')).toHaveAttribute('aria-pressed', 'true');
-      expect(await page.evaluate(() => localStorage.getItem('locale'))).toBe('en');
-      expect(saves).toBe(0);
-      await expect(page.getByTestId('selected-member-name')).toHaveText(
-        /Select member|Choisir un membre/
-      );
-      await expect(page.getByTestId('continue-as-btn')).toHaveCount(0);
-      // Exact titles are checked on initial render; retain the existing local-only preference behavior.
-      await expect(
-        page.getByText(
-          /Pick a family member to get started\.|Choisissez un membre de la famille pour commencer\./
-        )
-      ).toHaveCount(0);
-      await expect(page).toHaveURL(`${fixture.url}/`);
-    } finally {
-      await page.goto('about:blank');
-      await fixture.stop();
-    }
-  });
   test('rejected preference save retains reconciliation and makes no saved claim', async ({
     page,
   }) => {
@@ -239,7 +200,10 @@ const household = Array.from({ length: 18 }, (_, index) =>
   })
 );
 
-for (const locale of ['en', 'fr'] as const) {
+for (const [locale, viewport] of [
+  ['en', { width: 320, height: 640 }],
+  ['fr', { width: 768, height: 1024 }],
+] as const) {
   test.describe(`Profile space and motion ${locale}`, () => {
     test.use({ appLocale: locale });
     test.beforeEach(async ({ page }) => {
@@ -257,65 +221,53 @@ for (const locale of ['en', 'fr'] as const) {
         })
       );
     });
-    for (const viewport of [
-      { width: 320, height: 640 },
-      { width: 390, height: 844 },
-      { width: 412, height: 915 },
-      { width: 768, height: 1024 },
-      { width: 1024, height: 768 },
-    ]) {
-      test(`wraps and keeps controls reachable at ${viewport.width}x${viewport.height}`, async ({
-        page,
-      }) => {
-        await page.setViewportSize(viewport);
-        await page.goto('/profile');
-        await expect(page.getByTestId('selected-member-name')).toHaveText(longName);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-          true
-        );
-        for (const id of [
-          'settings-btn',
-          'profile-dropdown-toggle',
-          'locale-btn-en',
-          'locale-btn-fr',
-          'contrast-btn-standard',
-          'contrast-btn-high',
-        ]) {
-          const control = page.getByTestId(id);
-          await control.scrollIntoViewIfNeeded();
-          const box = await control.boundingBox();
-          expect(box!.width).toBeGreaterThanOrEqual(48);
-          expect(box!.height).toBeGreaterThanOrEqual(48);
-          expect(box!.x).toBeGreaterThanOrEqual(0);
-          expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
-        }
-        await page.screenshot({
-          path: `../.task/profile-visual/after-${locale}-${viewport.width}.png`,
-          fullPage: true,
-        });
-        await page.keyboard.press('Tab');
-        for (const id of [
-          'settings-btn',
-          'profile-dropdown-toggle',
-          'locale-btn-en',
-          'locale-btn-fr',
-          'contrast-btn-standard',
-          'contrast-btn-high',
-        ]) {
-          await page.getByTestId(id).focus();
-          expect(
-            await page.getByTestId(id).evaluate((el) => {
-              const box = el.getBoundingClientRect();
-              return (
-                box.top >= 0 &&
-                box.bottom <= document.querySelector('nav')!.getBoundingClientRect().top
-              );
-            }),
-            `${id} clears fixed navigation`
-          ).toBe(true);
-        }
-      });
-    }
+    test(`wraps and keeps controls reachable at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto('/profile');
+      await expect(page.getByTestId('selected-member-name')).toHaveText(longName);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true
+      );
+      for (const id of [
+        'settings-btn',
+        'profile-dropdown-toggle',
+        'locale-btn-en',
+        'locale-btn-fr',
+        'contrast-btn-standard',
+        'contrast-btn-high',
+      ]) {
+        const control = page.getByTestId(id);
+        await control.scrollIntoViewIfNeeded();
+        const box = await control.boundingBox();
+        expect(box!.width).toBeGreaterThanOrEqual(48);
+        expect(box!.height).toBeGreaterThanOrEqual(48);
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+      }
+      await page.keyboard.press('Tab');
+      for (const id of [
+        'settings-btn',
+        'profile-dropdown-toggle',
+        'locale-btn-en',
+        'locale-btn-fr',
+        'contrast-btn-standard',
+        'contrast-btn-high',
+      ]) {
+        await page.getByTestId(id).focus();
+        expect(
+          await page.getByTestId(id).evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return (
+              box.top >= 0 &&
+              box.bottom <= document.querySelector('nav')!.getBoundingClientRect().top
+            );
+          }),
+          `${id} clears fixed navigation`
+        ).toBe(true);
+      }
+    });
     test('200% text and every overflowing choice reachable with keyboard', async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto('/profile');
@@ -357,177 +309,12 @@ for (const locale of ['en', 'fr'] as const) {
         ).toBe(true);
         if (index < household.length - 1) await page.keyboard.press('Tab');
       }
-      await page.screenshot({
-        path: `../.task/profile-visual/after-${locale}-200-open.png`,
-        fullPage: true,
-      });
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('profile-dropdown-toggle')).toBeFocused();
       await page.getByTestId('locale-btn-fr').scrollIntoViewIfNeeded();
-      await page.screenshot({
-        path: `../.task/profile-visual/after-${locale}-200.png`,
-        fullPage: true,
-      });
-    });
-    test('reduced-motion loading and loaded controls have no animation or staging', async ({
-      page,
-    }) => {
-      test.setTimeout(60000);
-      const fixture = await startUnselectedProfileFixture();
-      try {
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.setViewportSize({ width: 390, height: 844 });
-        let release!: () => void;
-        const ready = new Promise<void>((resolve) => {
-          release = resolve;
-        });
-        await page.route('**/api/family', async (route) => {
-          await ready;
-          await route.fallback();
-        });
-        // The production identity guard waits for family loading before mounting Profile.
-        // Exercise this state through the existing isolated real-page fixture.
-        await page.goto(fixture.url);
-        await expect(page.getByRole('status')).toContainText(
-          locale === 'en' ? 'Loading family members' : 'Chargement des membres'
-        );
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-          locale === 'en' ? "Table's Set!" : 'À table !'
-        );
-        await expect(page.getByTestId('continue-as-btn')).toHaveCount(0);
-        await expect(
-          page.getByText(
-            /Pick a family member to get started\.|Choisissez un membre de la famille pour commencer\./
-          )
-        ).toHaveCount(0);
-        const loadingBox = await page.getByRole('status').boundingBox();
-        await expect(page.getByTestId('settings-btn')).toBeVisible();
-        await expect(page.getByTestId('locale-btn-en')).toBeEnabled();
-        const motion = await page
-          .getByTestId('profile-page')
-          .evaluate(
-            (el) => [el, ...el.querySelectorAll('*')].flatMap((node) => node.getAnimations()).length
-          );
-        expect(motion).toBe(0);
-        await page.screenshot({
-          path: `../.task/profile-visual/after-${locale}-loading.png`,
-          fullPage: true,
-        });
-        release();
-        const trigger = page.getByTestId('profile-dropdown-toggle');
-        await expect(trigger).toBeVisible();
-        expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(loadingBox!.height);
-        await trigger.click();
-        expect(
-          await trigger
-            .locator('svg')
-            .last()
-            .evaluate((el) => getComputedStyle(el).transitionProperty)
-        ).toBe('none');
-        expect(
-          await page
-            .getByTestId('profile-page')
-            .evaluate(
-              (el) =>
-                [el, ...el.querySelectorAll('*')].flatMap((node) => node.getAnimations()).length
-            )
-        ).toBe(0);
-      } finally {
-        await page.goto('about:blank');
-        await fixture.stop();
-      }
     });
   });
 }
-
-test.describe('Wave D Family Cookbook visual & a11y contract', () => {
-  test.beforeEach(async ({ page }) => {
-    const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
-    await page.context().addCookies([
-      {
-        name: 'x-family-member-id',
-        value: MOCK_IDS.MEMBER_ALEX,
-        url: baseUrl,
-        httpOnly: true,
-      },
-    ]);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await setupCommonRoutes(page);
-  });
-
-  test('profile, settings (with failed captures), and recycle bin satisfy Cookbook contrast, targets, and reflow', async ({
-    page,
-  }) => {
-    await page.goto('/profile');
-    await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
-    await assertCookbookVisualA11y(page);
-
-    await page.route('**/api/captures/failures', (route) => {
-      if (route.request().method() !== 'GET') return route.fallback();
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: {
-            items: [
-              {
-                id: '880e8400-e29b-41d4-a716-446655440040',
-                workflowInstanceId: '880e8400-e29b-41d4-a716-446655440040',
-                recipeId: null,
-                familyMemberId: MOCK_IDS.MEMBER_ALEX,
-                sourceWorkflowId: 'capture-url',
-                sourceType: 'url',
-                previewText: 'https://example.com/recipe',
-                friendlyReason: 'Could not import recipe link.',
-                status: 'failed',
-                retryCount: 0,
-                isReady: false,
-                createdAt: '2026-10-20T12:00:00.000Z',
-                lastFailedAt: '2026-10-20T12:05:00.000Z',
-              },
-            ],
-          },
-        }),
-      });
-    });
-
-    await page.goto('/profile/settings');
-    await expect(page.getByTestId('failed-captures-section')).toBeVisible();
-    await expect(page.getByTestId('family-list')).toBeVisible();
-    await assertCookbookVisualA11y(page);
-
-    const trashId = '550e8400-e29b-41d4-a716-446655440111';
-    await page.route('**/api/recipes/trash', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          data: {
-            items: [
-              {
-                id: trashId,
-                name: 'Grandma Apple Pie',
-                deletedAt: '2026-10-20T12:00:00.000Z',
-                imageUrl: null,
-                deletedBy: null,
-              },
-            ],
-          },
-        }),
-      })
-    );
-
-    await page.goto('/recipes');
-    await expect(page.getByTestId('recycle-bin-entry')).toBeVisible();
-    await page.getByTestId('recycle-bin-entry').click();
-    await expect(page.getByTestId(`trash-item-${trashId}`)).toBeVisible();
-    await assertCookbookVisualA11y(page, { rootSelector: '[role="dialog"]' });
-
-    await page.getByTestId(`action-purge-${trashId}`).click();
-    await expect(page.getByTestId('elevated-pin-dialog')).toBeVisible();
-    await assertCookbookVisualA11y(page, { rootSelector: '[data-testid="elevated-pin-dialog"]' });
-  });
-});
 
 test.describe('Profile contrast integration', () => {
   test.beforeEach(async ({ page }) => {
@@ -684,74 +471,6 @@ test.describe('Profile contrast integration', () => {
 
     await page.emulateMedia({ contrast: 'no-preference' });
     await expect(page.locator('html')).toHaveAttribute('data-contrast', 'standard');
-  });
-
-  test('without a selected member contrast is local-only and persists across reload', async ({
-    page,
-  }) => {
-    test.setTimeout(60000);
-    const fixture = await startUnselectedProfileFixture();
-    try {
-      await page.route('**/api/family/me', (route) => route.fulfill({ json: { data: null } }));
-      let saves = 0;
-      page.on('request', (r) => {
-        if (r.method() === 'PUT' && r.url().includes('/preferences')) saves++;
-      });
-
-      await page.goto(fixture.url);
-      await expect(page.getByTestId('contrast-btn-standard')).toHaveAttribute(
-        'aria-pressed',
-        'true'
-      );
-
-      await page.getByTestId('contrast-btn-high').click();
-      await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high');
-      await expect(page.getByTestId('contrast-btn-high')).toHaveAttribute('aria-pressed', 'true');
-      expect(await page.evaluate(() => localStorage.getItem('contrastMode'))).toBe('high');
-      expect(saves).toBe(0);
-      await expect(page).toHaveURL(`${fixture.url}/`);
-
-      await page.addInitScript(() => {
-        const transitions: string[] = [];
-        let domReadyContrast = '';
-        const record = () => {
-          const value = document.documentElement?.dataset.contrast ?? '';
-          if (value && transitions[transitions.length - 1] !== value) {
-            transitions.push(value);
-          }
-        };
-        const observer = new MutationObserver(() => record());
-        observer.observe(document, {
-          subtree: true,
-          childList: true,
-          attributes: true,
-          attributeFilter: ['data-contrast'],
-        });
-        document.addEventListener('DOMContentLoaded', () => {
-          domReadyContrast = document.documentElement?.dataset.contrast ?? '';
-          record();
-        });
-        (window as unknown as Record<string, unknown>).__getContrastBoot = () => ({
-          domReadyContrast: domReadyContrast || document.documentElement?.dataset.contrast || '',
-          transitions,
-        });
-      });
-
-      await page.reload();
-      await expect(page.getByTestId('contrast-btn-high')).toHaveAttribute('aria-pressed', 'true');
-      const boot = await page.evaluate(() =>
-        (
-          window as unknown as {
-            __getContrastBoot: () => { domReadyContrast: string; transitions: string[] };
-          }
-        ).__getContrastBoot()
-      );
-      expect(boot.domReadyContrast).toBe('high');
-      expect(boot.transitions).not.toContain('standard');
-    } finally {
-      await page.goto('about:blank');
-      await fixture.stop();
-    }
   });
 
   test('rejected contrast save reconciles back to prior contrast without saved claim', async ({

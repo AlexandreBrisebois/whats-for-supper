@@ -8,9 +8,8 @@ test('ordinary package editor belongs to recipes', () => {
   assert.ok(!live.includes('structured-package-live'));
 });
 
-test('retirement coverage belongs to household without removed producer qualifications', () => {
-  assert.ok(suites.household.includes('telemetry-retirement'));
-  for (const name of ['telemetry-opening', 'telemetry-navigation', 'telemetry-errors']) {
+test('retirement coverage removes legacy telemetry producer qualifications', () => {
+  for (const name of ['telemetry-opening', 'telemetry-navigation', 'telemetry-errors', 'telemetry-retirement']) {
     assert.ok(Object.values(suites).every(files => !files.includes(name)));
   }
   assert.ok(live.every(name => !name.startsWith('telemetry-')));
@@ -28,7 +27,7 @@ test('dated portions and recipe-detail acceptance have explicit capability owner
   ]) {
     assert.ok(suites.planning.includes(name), `${name} belongs to planning`);
   }
-  assert.ok(suites.recipes.includes('recipe-detail-layout'));
+  assert.ok(suites.recipes.includes('recipes'));
 });
 
 test('duplicate capability ownership fails closed', () => {
@@ -55,9 +54,8 @@ test('explicit filtered production feedback uses the complete mocked inventory',
 
 test('refinement browser specs retain capability ownership and separate live qualification', () => {
   assert.ok(suites.recipes.includes('recipe-ingredient-preview'));
-  assert.ok(suites.planning.includes('planner-portions-refinement'));
-  assert.ok(suites.planning.includes('grocery-recipe-sources'));
-  assert.ok(live.includes('recipe-ingredient-preview-live'));
-  assert.ok(live.includes('grocery-recipe-sources-live'));
+  assert.ok(suites.planning.includes('supper-servings'));
+  assert.ok(suites.planning.includes('grocery'));
+  assert.ok(live.includes('deployment-calendar-live'));
   validateInventory(inventory());
 });

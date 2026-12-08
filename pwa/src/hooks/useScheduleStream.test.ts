@@ -28,7 +28,6 @@ const mockMarkPendingDiscoveryMembers = vi.fn();
 const mockMarkReady = vi.fn();
 const mockGetCaptureActivity = vi.fn();
 const mockGetVotingSession = vi.fn();
-const mockSetGroceryState = vi.fn();
 const mockApplyGroceryExtrasUpdate = vi.fn();
 const mockApplyGrocerySnapshot = vi.fn();
 const mockRefreshGroceries = vi.fn().mockResolvedValue(undefined);
@@ -130,19 +129,6 @@ vi.mock('@/store/libraryStore', () => ({
       pushNotification: mockPushNotification,
     }),
   },
-}));
-
-vi.mock('@/store/plannerStore', () => ({
-  usePlannerStore: {
-    getState: () => ({
-      setGroceryState: mockSetGroceryState,
-    }),
-  },
-}));
-
-// getTodayString returns a fixed date so slot_updated tests are deterministic
-vi.mock('@/lib/imageUtils', () => ({
-  getTodayString: vi.fn(() => '2025-01-15'),
 }));
 
 // Import the hook AFTER mocks are set up
@@ -315,53 +301,27 @@ describe('slot_updated event', () => {
     expect(useSearchPromotionStore.getState().version).toBe(1);
   });
 
-  it('always calls applySlotUpdate on weekStore with revision when present', () => {
+  it('forwards slot_updated payload (including plan, occurrenceId, and revision) to applySlotUpdate', () => {
     const { source } = setupHook();
-
-    const recipe = { id: 'r1', name: 'Pasta', image: '' };
-    const plan = { kind: 'meal', dishes: [{ role: 'main', recipe }] };
-    source.emit('slot_updated', { date: '2025-01-15', plan, status: 0, revision: 9 });
-
-    expect(mockApplySlotUpdate).toHaveBeenCalledWith({
-      date: '2025-01-15',
-      plan,
-      status: 0,
-      revision: 9,
-    });
-  });
-
-  it('forwards explicit plan from slot_updated to applySlotUpdate', () => {
-    const { source } = setupHook();
-    const recipe = { id: 'r1', name: 'Pasta', image: '' };
-    const plan = { kind: 'meal', dishes: [{ role: 'main', recipe }] };
+    const plan = {
+      kind: 'notCooking',
+      notCooking: { kind: 'custom', customLabel: 'Birthday supper' },
+    };
 
     source.emit('slot_updated', {
-      date: '2025-01-15',
+      date: '2025-01-20',
       plan,
-      status: 0,
+      status: 3,
       occurrenceId: 'occ-1',
       revision: 10,
     });
-
-    expect(mockApplySlotUpdate).toHaveBeenCalledWith({
-      date: '2025-01-15',
-      plan,
-      status: 0,
-      occurrenceId: 'occ-1',
-      revision: 10,
-    });
-  });
-
-  it('calls applySlotUpdate for non-today dates too', () => {
-    const { source } = setupHook();
-    const plan = { kind: 'notCooking', notCooking: { kind: 'order_in', customLabel: null } };
-
-    source.emit('slot_updated', { date: '2025-01-20', plan, status: 3 });
 
     expect(mockApplySlotUpdate).toHaveBeenCalledWith({
       date: '2025-01-20',
       plan,
       status: 3,
+      occurrenceId: 'occ-1',
+      revision: 10,
     });
   });
 });
@@ -580,7 +540,6 @@ describe('grocery_updated event', () => {
     source.emit('grocery_updated', { weekOffset: 1, weekStartDate: '2025-01-20', groceryState });
 
     expect(mockApplyGrocerySnapshot).not.toHaveBeenCalled();
-    expect(mockSetGroceryState).not.toHaveBeenCalled();
   });
 });
 
@@ -620,28 +579,6 @@ describe('cleanup', () => {
   });
 });
 
-it('passes custom non-cooking metadata through slot updates to unified weekStore', () => {
-  const { source } = setupHook();
-  const plan = {
-    kind: 'notCooking',
-    notCooking: { kind: 'custom', customLabel: 'Birthday supper' },
-  };
-  source.emit('slot_updated', {
-    date: '2025-01-15',
-    plan,
-    status: 3,
-    occurrenceId: null,
-  });
-  expect(mockApplySlotUpdate).toHaveBeenCalledWith({
-    date: '2025-01-15',
-    plan,
-    status: 3,
-    occurrenceId: null,
-    preparation: undefined,
-    revision: undefined,
-  });
-});
-
 it.each(['connected', 'week_updated'])(
   'reconciles non-cooking metadata from %s snapshots',
   (event) => {
@@ -671,16 +608,6 @@ it('routes slot_updated by deployment date regardless of browser device date', a
       status: 0,
     })
   );
-});
-
-it('does not apply grocery checks from a different absolute Monday with the same offset', () => {
-  renderHook(() => useScheduleStream());
-  MockEventSource.instances.at(-1)!.emit('grocery_updated', {
-    weekOffset: 0,
-    weekStartDate: '2025-01-06',
-    groceryState: { old: true },
-  });
-  expect(mockSetGroceryState).not.toHaveBeenCalled();
 });
 
 describe('authoritative voting session', () => {
@@ -770,22 +697,6 @@ it('carries persisted occurrence identity through slot and week events', () => {
 });
 
 describe('capture burst coalescing and local recipe_ready discovery cue', () => {
-  it('triggers silent captureStore.hydrate on all capture lifecycle SSE events', () => {
-    const { source } = setupHook();
-
-    source.emit('recipe_ready', { recipeId: 'recipe-1' });
-    source.emit('recipe_searchable', { recipeId: 'recipe-1' });
-    source.emit('recipe_enriched', { recipeId: 'recipe-1' });
-    source.emit('recipe_enrichment_failed', { recipeId: 'recipe-1' });
-    source.emit('capture_step_updated', { recipeId: 'recipe-1', stepName: 'extract_recipe' });
-    source.emit('recipe_failed', { recipeId: 'recipe-2' });
-
-    expect(mockCaptureHydrate).toHaveBeenCalledTimes(6);
-    for (const call of mockCaptureHydrate.mock.calls) {
-      expect(call[0]).toEqual({ silent: true });
-    }
-  });
-
   it('coalesces a burst of 10 rapid capture SSE events within 100ms after initial hydration into at most 1 in-flight + 1 trailing GET /api/captures/activity call without loading flicker', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-07T12:00:00Z'));

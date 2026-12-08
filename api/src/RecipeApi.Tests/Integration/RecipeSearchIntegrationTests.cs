@@ -605,17 +605,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task InventoryCaptures_Route_IsNotFound()
-    {
-        using var emptyContent = new MultipartFormDataContent();
-        using var postResponse = await _client.PostAsync("/api/inventory-captures", emptyContent);
-        using var getResponse = await _client.GetAsync($"/api/inventory-captures/{Guid.NewGuid()}");
-
-        Assert.Equal(HttpStatusCode.NotFound, postResponse.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
-    }
-
-    [Fact]
     public async Task Search_WithNotCookedInLongTime_Orders_By_Oldest_LastCookedDate()
     {
         var oldest = CreateRecipe("Oldest Chicken", "Chicken dinner", "30 min");

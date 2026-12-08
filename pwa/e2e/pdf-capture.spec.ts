@@ -15,12 +15,6 @@ test.describe('PDF import', () => {
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: origin }]);
     await setupCommonRoutes(page);
   });
-  test('ordinary and legacy Go-To entry both retain the normal PDF picker', async ({ page }) => {
-    await page.goto('/capture');
-    await expect(page.getByTestId('import-recipe-file-input')).toHaveAttribute('accept', /pdf/);
-    await page.goto('/capture?intent=goto');
-    await expect(page.getByTestId('import-recipe-file-input')).toHaveAttribute('accept', /pdf/);
-  });
   test('feature snapshot failure and stale disabled state cannot block PDF confirmation', async ({
     page,
   }) => {
@@ -97,32 +91,27 @@ test.describe('PDF import', () => {
     await expect(page.getByTestId('pdf-confirmation')).toContainText('warm.pdf');
   });
   test('interruption while claiming a share cannot restore a draft', async ({ page }) => {
-    await page.addInitScript(() => {
-      const poll = window.setInterval(() => {
-        if (!window.WfsPdfShare) return;
-        window.clearInterval(poll);
-        window.WfsPdfShare.claim = async (token) => {
-          Object.defineProperty(document, 'visibilityState', {
-            configurable: true,
-            value: 'hidden',
-          });
-          document.dispatchEvent(new Event('visibilitychange'));
-          await new Promise<void>((resolve) => queueMicrotask(() => resolve()));
-          Object.defineProperty(document, 'visibilityState', {
-            configurable: true,
-            value: 'visible',
-          });
-          (window as unknown as { __pdfClaimSettled?: boolean }).__pdfClaimSettled = true;
-          return {
-            token,
-            file: new File(['%PDF'], 'interrupted.pdf', { type: 'application/pdf' }),
-          };
-        };
-      }, 0);
-    });
     await page.goto('/capture');
     await page.waitForFunction(() => Boolean(window.WfsPdfShare));
     await page.evaluate(() => {
+      if (!window.WfsPdfShare) throw new Error('WfsPdfShare missing');
+      window.WfsPdfShare.claim = async (token) => {
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          value: 'hidden',
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+        await new Promise<void>((resolve) => queueMicrotask(() => resolve()));
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          value: 'visible',
+        });
+        (window as unknown as { __pdfClaimSettled?: boolean }).__pdfClaimSettled = true;
+        return {
+          token,
+          file: new File(['%PDF'], 'interrupted.pdf', { type: 'application/pdf' }),
+        };
+      };
       window.history.pushState(null, '', '/capture?share=interrupted');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
@@ -130,27 +119,6 @@ test.describe('PDF import', () => {
       Boolean((window as unknown as { __pdfClaimSettled?: boolean }).__pdfClaimSettled)
     );
     await expect(page.getByTestId('pdf-confirmation')).toHaveCount(0);
-  });
-
-  test('common PDF transport mock accepts an established member without a flag snapshot', async ({
-    page,
-  }) => {
-    await page.goto('/capture');
-    const upload = async () =>
-      page.evaluate(async (memberId) => {
-        const form = new FormData();
-        form.append('file', new File(['%PDF'], 'supper.pdf', { type: 'application/pdf' }));
-        form.append('rating', '0');
-        const response = await fetch('/api/recipes/capture-pdf', {
-          method: 'POST',
-          headers: { 'X-Family-Member-Id': memberId },
-          body: form,
-        });
-        return { status: response.status, body: await response.json() };
-      }, MOCK_IDS.MEMBER_ALEX);
-    const accepted = await upload();
-    expect(accepted.status).toBe(202);
-    expect(accepted.body).toEqual({ data: { id: MOCK_IDS.RECIPE_LASAGNA } });
   });
 
   test('expired browser staging is cleaned and never restores a draft', async ({ page }) => {

@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
 using RecipeApi.Dto;
+using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
@@ -16,6 +17,30 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed partial class GroceryCheckConcurrencyPostgresTests(ITestOutputHelper output)
 {
+    private static readonly DateOnly Monday = new(2026, 10, 5);
+
+    private static Task<TestWebApplicationFactory> Factory(string connection, Action<IServiceCollection>? configure = null) =>
+        TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock(), new()
+        {
+            ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = connection,
+        }, configureServices: configure);
+
+    private static async Task SeedPlan(TestWebApplicationFactory factory, string state = "{\"unrelated\":true}")
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        db.WeeklyPlans.AddRange(new WeeklyPlan { WeekStartDate = Monday, GroceryState = state },
+            new WeeklyPlan { WeekStartDate = Monday.AddDays(7), GroceryState = "{\"other-week\":true}" });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task<Dictionary<string, bool>> ReadChecks(TestWebApplicationFactory factory)
+    {
+        using var fresh = factory.Services.CreateScope();
+        var db = fresh.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        Assert.Equal("{\"other-week\": true}", (await db.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == Monday.AddDays(7))).GroceryState);
+        return JsonSerializer.Deserialize<Dictionary<string, bool>>((await db.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == Monday)).GroceryState)!;
+    }
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task DistinctItemPatchRequestsRetainBothChecksInFreshScope()
     {
@@ -42,14 +67,21 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests(ITestOutputHelp
             barrier.Enabled = true;
             const string url = "/api/schedule/0/grocery/item";
             var firstRequest = first.PatchAsJsonAsync(url, new { rowId = TomatoRow, weekStartDate = "2026-10-05", expectedRowVersion = "1", @checked = true, clientMutationId = Guid.NewGuid() });
-            await barrier.FirstRead.Task.WaitAsync(TimeSpan.FromSeconds(15));
-            var secondRequest = second.PatchAsJsonAsync(url, new { rowId = LettuceRow, weekStartDate = "2026-10-05", expectedRowVersion = "1", @checked = true, clientMutationId = Guid.NewGuid() });
-            await secondEntered.Task.WaitAsync(TimeSpan.FromSeconds(15));
-            barrier.Release.TrySetResult();
-            var responses = await Task.WhenAll(firstRequest, secondRequest);
-            Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
-            Assert.Equal(2, barrier.Arrivals);
-            barrier.Enabled = false;
+            try
+            {
+                await barrier.FirstRead.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                var secondRequest = second.PatchAsJsonAsync(url, new { rowId = LettuceRow, weekStartDate = "2026-10-05", expectedRowVersion = "1", @checked = true, clientMutationId = Guid.NewGuid() });
+                await secondEntered.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                barrier.Release.TrySetResult();
+                var responses = await Task.WhenAll(firstRequest, secondRequest);
+                Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+                Assert.Equal(2, barrier.Arrivals);
+            }
+            finally
+            {
+                barrier.Enabled = false;
+                barrier.Release.TrySetResult();
+            }
 
             using var fresh = factory.Services.CreateScope();
             var persisted = await fresh.ServiceProvider.GetRequiredService<RecipeDbContext>().WeeklyPlans.AsNoTracking().SingleAsync(plan => plan.WeekStartDate == Monday);

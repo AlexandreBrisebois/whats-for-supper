@@ -15,14 +15,14 @@ dispatches processors. These are runtime entities, not agent tasks or Taskfile c
 
 ## 1. YAML Schema & Chained Schedules
 
-| Field | Required | Notes |
-| --- | --- | --- |
-| `name` | ✅ | Definition name; matches bundled filename convention |
-| `parameters` | ✅ | Required names, optional `?`-suffixed names (e.g. `repairReasons?` in `recipe-import.yaml`), or `parameters: []` (`dreaming.yaml`) |
-| `tasks[].name` | ✅ | Unique within the workflow |
-| `tasks[].processor` | ✅ | Registered `IWorkflowProcessor.ProcessorName` (including `StartWorkflow` for chained workflows) |
-| `tasks[].depends_on` | ❌ | Task names that must complete before this task runs |
-| `tasks[].payload` | ❌ | Key/value pairs interpolated with `{{ paramName }}` |
+| Field                | Required | Notes                                                                                                                              |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `name`               | ✅       | Definition name; matches bundled filename convention                                                                               |
+| `parameters`         | ✅       | Required names, optional `?`-suffixed names (e.g. `repairReasons?` in `recipe-import.yaml`), or `parameters: []` (`dreaming.yaml`) |
+| `tasks[].name`       | ✅       | Unique within the workflow                                                                                                         |
+| `tasks[].processor`  | ✅       | Registered `IWorkflowProcessor.ProcessorName` (including `StartWorkflow` for chained workflows)                                    |
+| `tasks[].depends_on` | ❌       | Task names that must complete before this task runs                                                                                |
+| `tasks[].payload`    | ❌       | Key/value pairs interpolated with `{{ paramName }}`                                                                                |
 
 Cron-scheduled workflows (`DreamingWorkflowSeeder` / `dreaming.yaml`) and `StartWorkflow`
 chains follow the same schema. Preserve `WorkflowProcessorHistory` replay records when

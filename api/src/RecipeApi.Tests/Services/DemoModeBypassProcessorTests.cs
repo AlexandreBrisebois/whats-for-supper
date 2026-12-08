@@ -2,7 +2,6 @@ using Microsoft.Extensions.Configuration;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Processors;
-using RecipeApi.Workflow;
 using Xunit;
 
 namespace RecipeApi.Tests.Services;
@@ -10,30 +9,32 @@ namespace RecipeApi.Tests.Services;
 public class DemoModeBypassProcessorTests
 {
     [Fact]
-    public async Task ExecuteAsync_Refuses_Without_Claiming_Produced_Content()
+    public async Task ExecuteAsync_WhenDemoModeEnabled_ThrowsDemoAiUnavailableException()
     {
-        var inner = new ThrowingProcessor("ExtractRecipe");
         var processor = new DemoModeBypassProcessor(
-            inner.ProcessorName,
+            "ExtractRecipe",
             new DemoModeOptions(new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["DEMO_MODE"] = "true" })
                 .Build()));
 
-        await Assert.ThrowsAsync<DemoAiUnavailableException>(() => processor.ExecuteAsync(new WorkflowTask { ProcessorName = "ExtractRecipe" }, CancellationToken.None));
+        await Assert.ThrowsAsync<DemoAiUnavailableException>(() =>
+            processor.ExecuteAsync(new WorkflowTask { ProcessorName = "ExtractRecipe" }, CancellationToken.None));
 
         Assert.Equal("ExtractRecipe", processor.ProcessorName);
-        Assert.False(inner.WasInvoked);
     }
 
-    private sealed class ThrowingProcessor(string processorName) : IWorkflowProcessor
+    [Fact]
+    public async Task ExecuteAsync_WhenDemoModeDisabled_ThrowsInvalidOperationException()
     {
-        public bool WasInvoked { get; private set; }
-        public string ProcessorName => processorName;
+        var processor = new DemoModeBypassProcessor(
+            "ExtractRecipe",
+            new DemoModeOptions(new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["DEMO_MODE"] = "false" })
+                .Build()));
 
-        public Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
-        {
-            WasInvoked = true;
-            throw new InvalidOperationException("AI processor should not run in demo mode.");
-        }
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            processor.ExecuteAsync(new WorkflowTask { ProcessorName = "ExtractRecipe" }, CancellationToken.None));
+
+        Assert.Contains("ExtractRecipe", ex.Message, StringComparison.Ordinal);
     }
 }

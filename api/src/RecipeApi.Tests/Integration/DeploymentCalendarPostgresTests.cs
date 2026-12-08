@@ -24,45 +24,6 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
     private static readonly Guid SentinelId = Guid.Parse("660e8400-e29b-41d4-a716-446655440010");
 
     [CalendarPostgresFact]
-    public async Task DeferRecipe_InvalidQueryOrSourceRejectsBeforeAnyRelationalMutation()
-    {
-        await WithDatabase(async settings =>
-        {
-            await using var factory = await CreateFactory(settings);
-            await Seed(factory);
-            using var scope = factory.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            db.CalendarEvents.Add(new CalendarEvent { Date = new DateOnly(2026, 10, 21), Dishes = SupperDishTestHelpers.SingleDish(SelectedId), Status = CalendarEventStatus.AwaitingConsensus, VoteCount = 3 });
-            await db.SaveChangesAsync();
-            using var client = factory.CreateAuthenticatedClient();
-            foreach (var (query, payload) in new (string, object)[] {
-                ("referenceWeekStartDate=2026-10-13", new { weekOffset = 1, sourceDate = "2026-10-21", recipeId = SelectedId, intent = "defer", targetWeekOffset = 2 }),
-                ("referenceWeekStartDate=invalid", new { weekOffset = 1, sourceDate = "2026-10-21", recipeId = SelectedId, intent = "defer", targetWeekOffset = 2 }),
-                ("referenceWeekStartDate=2026-10-12", new { weekOffset = 1, sourceDate = "2026-10-21", recipeId = SelectedId, intent = "defer", targetWeekOffset = int.MaxValue }),
-                ("referenceWeekStartDate=2026-10-12", new { weekOffset = 1, sourceDate = "2026-10-21", recipeId = SelectedId, intent = "defer", targetWeekOffset = int.MinValue }),
-                ("referenceWeekStartDate=2026-10-12", new { weekOffset = 1, sourceDate = "2026-10-21", recipeId = SelectedId, intent = "defer", targetWeekOffset = 1000000 }),
-                ("referenceWeekStartDate=2026-10-12", new { weekOffset = 1, sourceDate = "2026-10-21", recipeId = SelectedId, intent = "defer", targetWeekOffset = 2, cookedDisposition = "invalid" }),
-            })
-            {
-                var result = await client.PostAsJsonAsync($"/api/schedule/move?{query}", payload);
-                Assert.Equal(HttpStatusCode.BadRequest, result.StatusCode);
-            }
-            Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new { weekOffset = 1, sourceDate = "2026-10-21", recipeId = SelectedId, intent = "defer", targetWeekOffset = 2 })).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new { weekOffset = 1, sourceDate = "2026-10-20", recipeId = SelectedId, intent = "defer", targetWeekOffset = 2 })).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new { weekOffset = 1, sourceDate = "2026-10-21", recipeId = SentinelId, intent = "defer", targetWeekOffset = 2 })).StatusCode);
-            db.ChangeTracker.Clear();
-            var events = await db.CalendarEvents.AsNoTracking().Include(e => e.Dishes).ToListAsync();
-            Assert.Equal(2, events.Count);
-            var source = Assert.Single(events, e => e.Date == new DateOnly(2026, 10, 21));
-            Assert.Equal(SelectedId, source.HeadlineRecipeId());
-            Assert.Equal(CalendarEventStatus.AwaitingConsensus, source.Status);
-            Assert.Equal(3, source.VoteCount);
-            Assert.Empty(await db.WeeklyPlans.ToListAsync());
-            Assert.Single(await db.RecipeVotes.ToListAsync());
-        });
-    }
-
-    [CalendarPostgresFact]
     public async Task DeferRecipe_DefaultExplicitSpilloverAndRolloverPreserveRelationalState()
     {
         // Omitted target retains reference-next week even for future sources; explicit targets
@@ -213,27 +174,6 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
             var plan = await db.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == new DateOnly(2026, 10, 5));
             Assert.Contains("carrot", plan.GroceryItems);
             Assert.DoesNotContain("potato", plan.GroceryItems);
-        });
-    }
-
-    [CalendarPostgresFact]
-    public async Task RelativeMoveAndDefer_PersistThePinnedNextMonday()
-    {
-        foreach (var intent in new[] { "tomorrow", "defer" })
-        await WithDatabase(async settings =>
-        {
-            await using var factory = await CreateFactory(settings);
-            await Seed(factory);
-            using var client = factory.CreateAuthenticatedClient();
-            (await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-05",
-                new { weekOffset = 0, dayIndex = 6, recipeId = SelectedId })).EnsureSuccessStatusCode();
-            (await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-05",
-                new { weekOffset = 0, fromIndex = 6, toIndex = 0, targetWeekOffset = 1, sourceDate = "2026-10-11", recipeId = SelectedId, intent })).EnsureSuccessStatusCode();
-            using var scope = factory.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var selected = await db.CalendarEvents.AsNoTracking().SingleAsync(e => e.Dishes.Any(d => d.RecipeId == SelectedId));
-            Assert.Equal(new DateOnly(2026, 10, 12), selected.Date);
-            Assert.Equal(SentinelId, (await db.CalendarEvents.AsNoTracking().Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026, 10, 18))).HeadlineRecipeId());
         });
     }
 

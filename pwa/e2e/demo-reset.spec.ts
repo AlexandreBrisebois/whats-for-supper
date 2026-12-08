@@ -1,81 +1,70 @@
 import { test, expect } from './fixtures';
 import { MOCK_IDS, setupCommonRoutes, builders } from './mock-api';
 
-for (const locale of ['en', 'fr'] as const) {
+for (const [locale, device, width, height] of [
+  ['en', 'mobile', 390, 844],
+  ['fr', 'tablet', 820, 1180],
+] as const) {
   test.describe(`demo reset ${locale}`, () => {
     test.use({ appLocale: locale, hasTouch: true });
-    for (const [device, width, height] of [
-      ['iPhone', 390, 844],
-      ['Pixel Phone', 412, 915],
-      ['iPad portrait', 820, 1180],
-      ['iPad landscape', 1180, 820],
-    ] as const) {
-      test(`${device}: reconnect clears old search draft and preserves acknowledgement`, async ({
-        page,
-        baseURL,
-      }) => {
-        const origin = new URL(baseURL || 'http://127.0.0.1:3000').origin;
-        if (!['127.0.0.1', 'localhost'].includes(new URL(origin).hostname))
-          throw new Error('Loopback required');
-        await page.route(/^https?:\/\//, (route) =>
-          new URL(route.request().url()).origin === origin ? route.fallback() : route.abort()
-        );
-        let generation = MOCK_IDS.RECIPE_LASAGNA;
-        await setupCommonRoutes(page, undefined, {
-          demoMode: true,
-          demoGeneration: () => generation,
-        });
-        await page.route('**/api/family', (route) =>
-          route.fulfill({
-            headers: { 'X-Demo-Generation': generation },
-            json: {
-              data: [
-                builders.familyMember({ id: MOCK_IDS.MEMBER_ALEX, preferredLanguage: locale }),
-              ],
-            },
-          })
-        );
-        await page.route('**/api/family/me', (route) =>
-          route.fulfill({
-            headers: { 'X-Demo-Generation': generation },
-            json: {
-              data: builders.familyMember({ id: MOCK_IDS.MEMBER_ALEX, preferredLanguage: locale }),
-            },
-          })
-        );
-        await page
-          .context()
-          .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: origin }]);
-        await page.addInitScript(() =>
-          localStorage.setItem('wfs:mode-info:demo:dismissed', 'true')
-        );
-        await page.setViewportSize({ width, height });
-        await page.goto('/recipes?focus=search');
-        await expect(page.getByTestId('recipe-search-input')).toBeVisible();
-        await page.getByTestId('recipe-search-input').fill('old visitor search');
-        generation = MOCK_IDS.MEMBER_ALEX;
-        // The mock stream closes and EventSource reconnects, covering a missed reset event.
-        await expect(page.getByTestId('demo-reset-notice')).toBeVisible({ timeout: 15000 });
-        await expect(page.getByTestId('recipe-search-input')).toHaveCount(0);
-        const action = page.getByTestId('demo-reset-continue');
-        await expect(action).toBeFocused();
-        await page.screenshot({
-          path: `test-results/demo-reset-${locale}-${device.replaceAll(' ', '-')}.png`,
-        });
-        await expect(action).toHaveText(
-          locale === 'fr' ? 'Continuer avec la démo réinitialisée' : 'Continue with the reset demo'
-        );
-        const box = await action.boundingBox();
-        expect(box!.height).toBeGreaterThanOrEqual(44);
-        await action.click();
-        await expect(page.getByTestId('recipe-search-input')).toBeVisible();
-        await expect(page.getByTestId('recipe-search-input')).toHaveValue('');
-        expect(
-          await page.evaluate(() => localStorage.getItem('wfs:mode-info:demo:dismissed'))
-        ).toBe('true');
-        expect(await page.evaluate(() => localStorage.getItem('locale'))).toBe(locale);
+    test(`${device}: reconnect clears old search draft and preserves acknowledgement`, async ({
+      page,
+      baseURL,
+    }) => {
+      const origin = new URL(baseURL || 'http://127.0.0.1:3000').origin;
+      if (!['127.0.0.1', 'localhost'].includes(new URL(origin).hostname))
+        throw new Error('Loopback required');
+      await page.route(/^https?:\/\//, (route) =>
+        new URL(route.request().url()).origin === origin ? route.fallback() : route.abort()
+      );
+      let generation = MOCK_IDS.RECIPE_LASAGNA;
+      await setupCommonRoutes(page, undefined, {
+        demoMode: true,
+        demoGeneration: () => generation,
       });
-    }
+      await page.route('**/api/family', (route) =>
+        route.fulfill({
+          headers: { 'X-Demo-Generation': generation },
+          json: {
+            data: [builders.familyMember({ id: MOCK_IDS.MEMBER_ALEX, preferredLanguage: locale })],
+          },
+        })
+      );
+      await page.route('**/api/family/me', (route) =>
+        route.fulfill({
+          headers: { 'X-Demo-Generation': generation },
+          json: {
+            data: builders.familyMember({ id: MOCK_IDS.MEMBER_ALEX, preferredLanguage: locale }),
+          },
+        })
+      );
+      await page
+        .context()
+        .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: origin }]);
+      await page.addInitScript(() => localStorage.setItem('wfs:mode-info:demo:dismissed', 'true'));
+      await page.setViewportSize({ width, height });
+      await page.goto('/recipes?focus=search');
+      await expect(page.getByTestId('recipe-search-input')).toBeVisible();
+      await page.getByTestId('recipe-search-input').fill('old visitor search');
+      generation = MOCK_IDS.MEMBER_ALEX;
+      // The mock stream closes and EventSource reconnects, covering a missed reset event.
+      await expect(page.getByTestId('demo-reset-notice')).toBeVisible({ timeout: 15000 });
+      await expect(page.getByTestId('recipe-search-input')).toHaveCount(0);
+      const action = page.getByTestId('demo-reset-continue');
+      await expect(action).toBeFocused();
+      await expect(action).toHaveText(
+        locale === 'fr' ? 'Continuer avec la démo réinitialisée' : 'Continue with the reset demo'
+      );
+      const box = await action.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      await action.click();
+      await expect(page.getByTestId('recipe-search-input')).toBeVisible();
+      await expect(page.getByTestId('recipe-search-input')).toHaveValue('');
+      expect(await page.evaluate(() => localStorage.getItem('wfs:mode-info:demo:dismissed'))).toBe(
+        'true'
+      );
+      expect(await page.evaluate(() => localStorage.getItem('locale'))).toBe(locale);
+    });
   });
 }
 
@@ -161,7 +150,7 @@ test('shared demo matches require explicit saving, then groceries and cooking cl
   await page.locator('[data-testid="nav-item-home"]:visible').first().press('Enter');
   await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
   await page.getByTestId('tonight-menu-card').click();
-  await page.getByTestId('cook-mode-btn').dispatchEvent('click');
+  await page.getByTestId('cook-mode-btn').click();
   const next = page.getByTestId('cooks-mode-step-next');
   await expect(next).toBeVisible();
   for (

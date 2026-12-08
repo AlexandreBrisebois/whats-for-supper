@@ -1,7 +1,13 @@
 import type { HostingParticipantVotesDto } from '../../../../src/lib/api/generated/models/index';
 import type { MockCommonContext, MockHostingVote } from '../../context';
 import type { HostingHelpers } from '../../hosting-helpers';
-import { respondError, respondOccasionNotFound, respondOverview } from './responses';
+import {
+  respondError,
+  respondOccasionCancelled,
+  respondOccasionChosen,
+  respondOccasionNotFound,
+  respondOverview,
+} from './responses';
 
 export async function registerVoteRoutes(
   ctx: MockCommonContext,
@@ -105,18 +111,9 @@ export async function registerVoteRoutes(
     }
 
     if (occasion.status !== 'open') {
-      return respondError(
-        ctx,
-        route,
-        409,
-        occasion.status === 'chosen' ? 'OCCASION_CHOSEN' : 'OCCASION_CANCELLED',
-        occasion.status === 'chosen' ? 'The menu is already set.' : 'Occasion is cancelled.',
-        {
-          currentStatus: occasion.status,
-          occasionId: occasion.id,
-          occasionTitle: hosting.hostingDisplayTitle(occasion.title),
-        }
-      );
+      return occasion.status === 'chosen'
+        ? respondOccasionChosen(ctx, route, hosting, occasion)
+        : respondOccasionCancelled(ctx, route, hosting, occasion);
     }
 
     const participant = occasion.participants.find(

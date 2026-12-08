@@ -100,7 +100,7 @@ class PushSelectionTests(IsolatedGitTestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         dirty = module.build_impact_plan([source, 'pwa/e2e/recipes.spec.ts'])
-        self.assertIn(str(module.E2E_DIR / 'quiet-portions-layout.spec.ts'), dirty.tests)
+        self.assertIn(str(module.E2E_DIR / 'recipe-ingredient-preview.spec.ts'), dirty.tests)
         selected = subprocess.check_output(['node', str(self.root / 'scripts/ci/select-e2e.cjs'), '--files'],
                                            input='\n'.join(committed['files']), text=True, cwd=self.root)
         expected = json.loads(selected)

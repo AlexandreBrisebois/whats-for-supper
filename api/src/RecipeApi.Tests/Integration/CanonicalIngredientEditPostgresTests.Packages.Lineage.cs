@@ -6,6 +6,7 @@ using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -179,5 +180,51 @@ public sealed partial class CanonicalIngredientEditPostgresTests
             Assert.Equal(following.Plan.GroceryCheckedDemandBaselines, repeated.Plan.GroceryCheckedDemandBaselines);
             Assert.Equal(following.Plan.GroceryListVersion, repeated.Plan.GroceryListVersion);
         });
+    }
+
+    private static RecipeIngredientLineInput DeclaredPackageRow(string clientId, string capacity = "400", string basis = "net") => new()
+    {
+        ClientId = clientId, Description = "tomatoes", Amount = QuantityMath.Parse("2"), AmountText = "2",
+        Unit = new("cans", null), Scaling = "proportional",
+        Package = new(new("cans", null), new(QuantityMath.Parse(capacity)!, new("g", null)), basis),
+        Shopping = new("tomatoes", null, null)
+    };
+
+    private static async Task<StructuredRecipeContent> ReadDeclaredPackageContent(TestWebApplicationFactory factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        return StructuredRecipeContentStore.Read(await scope.ServiceProvider.GetRequiredService<RecipeDbContext>()
+            .Recipes.AsNoTracking().SingleAsync(recipe => recipe.Id == Id))!;
+    }
+
+    private static async Task<(string Recipe, int Operations)> DeclaredPackageState(TestWebApplicationFactory factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        return (JsonSerializer.Serialize(await db.Recipes.AsNoTracking().SingleAsync(recipe => recipe.Id == Id), Json),
+            await db.StructuredRecipeOperations.CountAsync());
+    }
+
+    private static async Task<StructuredRecipeContent> SaveDeclaredPackageRows(TestWebApplicationFactory factory,
+        StructuredRecipeContent current, params RecipeIngredientLineInput[] rows)
+    {
+        using var client = factory.CreateAuthenticatedClient();
+        using var response = await client.PatchAsJsonAsync($"/api/recipes/{Id}", new
+        {
+            expectedContentRevision = current.ContentRevision, ingredientLines = rows
+        });
+        Assert.True(response.StatusCode == HttpStatusCode.OK,
+            $"Expected ordinary package Save HTTP200, got {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+        return await ReadDeclaredPackageContent(factory);
+    }
+
+    private static void AssertDeclaredPackageUnrelatedFacts(StructuredRecipeContent before, StructuredRecipeContent current)
+    {
+        Assert.Equal(before.SourceRevision, current.SourceRevision);
+        Assert.Equal(before.Servings, current.Servings);
+        Assert.Equal(JsonSerializer.Serialize(before.InstructionSections, Json), JsonSerializer.Serialize(current.InstructionSections, Json));
+        foreach (var original in before.IngredientLines)
+            Assert.Equal(JsonSerializer.Serialize(original, Json),
+                JsonSerializer.Serialize(Assert.Single(current.IngredientLines, row => row.Id == original.Id), Json));
     }
 }

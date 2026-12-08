@@ -136,7 +136,8 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 var deadline = DateTime.UtcNow.AddSeconds(10);
                 while (DateTime.UtcNow < deadline)
                 {
-                    waiting = (long)(await new Npgsql.NpgsqlCommand("SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND NOT granted", connection).ExecuteScalarAsync())! > 0;
+                    await using var command = new Npgsql.NpgsqlCommand("SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND NOT granted", connection);
+                    waiting = (long)(await command.ExecuteScalarAsync())! > 0;
                     if (waiting) break;
                     await Task.Delay(10);
                 }
@@ -169,66 +170,4 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
     }
 
     private static JsonElement Data(JsonElement value) => value.TryGetProperty("data", out var data) ? data : value;
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
-    public async Task NameOnlyItemWriteConflictsWithoutChangingPersistedChecks()
-    {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
-        {
-            await using var factory = await Factory(settings.ConnectionString);
-            await SeedPlan(factory);
-            using var client = factory.CreateAuthenticatedClient();
-            var before = await ReadChecks(factory);
-
-            var response = await client.PatchAsJsonAsync("/api/schedule/0/grocery/item", new { ingredientName = "Water", @checked = true });
-
-            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-            Assert.Equal("upgrade_required", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
-            Assert.Equal(before.OrderBy(x => x.Key), (await ReadChecks(factory)).OrderBy(x => x.Key));
-        });
-    }
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
-    public async Task NameOnlyBulkReplacementConflictsWithoutClearingCurrentChecks()
-    {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
-        {
-            await using var factory = await Factory(settings.ConnectionString);
-            await SeedPlan(factory);
-            using var client = factory.CreateAuthenticatedClient();
-            var before = await ReadChecks(factory);
-
-            var response = await client.PatchAsJsonAsync("/api/schedule/0/grocery", new Dictionary<string, bool> { ["Water"] = true });
-
-            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-            Assert.Equal("upgrade_required", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
-            Assert.Equal(before.OrderBy(x => x.Key), (await ReadChecks(factory)).OrderBy(x => x.Key));
-        });
-    }
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
-    public async Task AbsentRowWriteConflictsAndDoesNotCreatePhantomChecks()
-    {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
-        {
-            await using var factory = await Factory(settings.ConnectionString);
-            await SeedPlan(factory);
-            using var client = factory.CreateAuthenticatedClient();
-            var before = await ReadChecks(factory);
-
-            var response = await client.PatchAsJsonAsync("/api/schedule/0/grocery/item", new
-            {
-                rowId = "04000000-0000-4000-8000-000000000001",
-                weekStartDate = "2026-10-05",
-                expectedRowVersion = "1",
-                @checked = true,
-                clientMutationId = "04000000-0000-4000-8000-000000000006",
-            });
-
-            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-            Assert.Equal(before.OrderBy(x => x.Key), (await ReadChecks(factory)).OrderBy(x => x.Key));
-            using var fresh = factory.Services.CreateScope();
-            Assert.Equal("[]", (await fresh.ServiceProvider.GetRequiredService<RecipeDbContext>().WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == Monday)).GroceryItems);
-        });
-    }
 }

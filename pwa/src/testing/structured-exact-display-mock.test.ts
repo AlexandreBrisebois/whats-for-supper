@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { cookingProjection, structuredIngredientLines } from '../../e2e/cooking-step-projection';
+import {
+  cookingProjection,
+  structuredIngredientLines,
+} from '../../e2e/mock-api/cooking-step-projection';
 import { cookingStepRecipe } from '../../e2e/cooking-step-fixture';
 import { ingredientProjectionText } from '../lib/ingredient-presentation';
 

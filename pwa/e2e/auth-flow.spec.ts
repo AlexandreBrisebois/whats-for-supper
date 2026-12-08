@@ -1,5 +1,7 @@
 import { test, expect } from './fixtures';
 import { generateSecretToken } from './auth-utils';
+import { setMemberCookie } from './helpers/auth';
+import { MOCK_IDS, setupCommonRoutes } from './mock-api';
 
 test.describe('Auth Flow', () => {
   test.beforeEach(async ({ page }) => {
@@ -46,5 +48,55 @@ test.describe('Auth Flow', () => {
     await page.goto(`/invite?secret=${token}&redirect=/discovery`);
 
     await expect(page).toHaveURL(/\/discovery/);
+  });
+});
+
+test.describe('Identity Persistence', () => {
+  test.beforeEach(async ({ page }) => {
+    await setupCommonRoutes(page);
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX);
+  });
+
+  test('family member selection persists when navigating Home -> Profile -> Settings', async ({
+    page,
+  }) => {
+    await page.goto('/profile');
+    await expect(page.getByTestId('selected-member-name')).toContainText('Alex');
+
+    await page.getByTestId('nav-item-home').click();
+    await expect(page).toHaveURL(/\/home/);
+
+    await page.getByTestId('nav-item-profile').click();
+    await expect(page).toHaveURL(/\/profile/);
+
+    await expect(page.getByTestId('selected-member-name')).toContainText('Alex');
+
+    await page.getByTestId('settings-btn').click();
+    await expect(page).toHaveURL(/\/profile\/settings/);
+
+    const alexInList = page.getByTestId(`family-member-${MOCK_IDS.MEMBER_ALEX}`);
+    await expect(alexInList).toBeVisible();
+  });
+
+  test('client-side navigation preserves family list even if server-side fetch fails', async ({
+    page,
+  }) => {
+    await page.goto('/profile');
+    await expect(page.getByTestId('selected-member-name')).toContainText('Alex');
+
+    await page.route('**/api/family', (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Internal Server Error' }),
+      })
+    );
+
+    await page.getByTestId('nav-item-home').click();
+    await expect(page).toHaveURL(/\/home/);
+
+    await page.getByTestId('nav-item-profile').click();
+
+    await expect(page.getByTestId('selected-member-name')).toContainText('Alex');
   });
 });

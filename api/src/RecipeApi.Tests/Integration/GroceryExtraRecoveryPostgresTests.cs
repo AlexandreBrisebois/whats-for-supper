@@ -18,9 +18,9 @@ namespace RecipeApi.Tests.Integration;
 public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = $"wfs_grocery_extra_recovery_{Guid.NewGuid():N}";
-    private readonly string backup = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+    private readonly string backup = Path.Combine(Path.GetTempPath(),
         $".wfs-grocery-extra-recovery-{Guid.NewGuid():N}");
-    private readonly string liveRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+    private readonly string liveRoot = Path.Combine(Path.GetTempPath(),
         $".wfs-grocery-extra-live-{Guid.NewGuid():N}");
     private NpgsqlConnection admin = null!;
     private TestWebApplicationFactory app = null!;
@@ -31,20 +31,28 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
         await PostgresScript.CreateDatabaseAsync(admin, database);
-        settings.Database = database;
-        await using var sql = new NpgsqlConnection(settings.ConnectionString);
-        await sql.OpenAsync();
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
-        app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
+        try
         {
-            ["Tests:PostgresConnectionString"] = settings.ConnectionString,
-            ["Tests:LocalRecipeStore"] = "true",
-            ["DataRoot"] = Path.Combine(liveRoot, "data"),
-            ["RecipesRoot"] = Path.Combine(liveRoot, "recipes"),
-            ["Recovery:BackupRoot"] = backup
-        });
+            settings.Database = database;
+            await using var sql = new NpgsqlConnection(settings.ConnectionString);
+            await sql.OpenAsync();
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
+            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+            app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
+            {
+                ["Tests:PostgresConnectionString"] = settings.ConnectionString,
+                ["Tests:LocalRecipeStore"] = "true",
+                ["DataRoot"] = Path.Combine(liveRoot, "data"),
+                ["RecipesRoot"] = Path.Combine(liveRoot, "recipes"),
+                ["Recovery:BackupRoot"] = backup
+            });
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
     }
 
     public async Task DisposeAsync()

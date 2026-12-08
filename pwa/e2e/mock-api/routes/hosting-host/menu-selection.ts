@@ -1,7 +1,14 @@
 import type { MockCommonContext } from '../../context';
 import type { HostingHelpers } from '../../hosting-helpers';
 import { sortMockDishesByCourse } from '../../plan-helpers';
-import { respondError, respondOccasionNotFound, respondOverview } from './responses';
+import {
+  respondError,
+  respondOccasionCancelled,
+  respondOccasionChosen,
+  respondOccasionConflict,
+  respondOccasionNotFound,
+  respondOverview,
+} from './responses';
 
 export async function registerMenuSelectionRoutes(
   ctx: MockCommonContext,
@@ -55,26 +62,29 @@ export async function registerMenuSelectionRoutes(
     }
 
     if (occasion.status !== body.expectedStatus || occasion.status !== 'open') {
-      return respondError(
-        ctx,
-        route,
-        409,
-        occasion.status !== body.expectedStatus
-          ? 'STATUS_MISMATCH'
-          : occasion.status === 'chosen'
-            ? 'OCCASION_CHOSEN'
-            : 'OCCASION_CANCELLED',
-        occasion.status === 'chosen'
-          ? 'A winning dish was already chosen.'
-          : occasion.status === 'cancelled'
-            ? 'This hosting occasion was cancelled.'
-            : 'Occasion status changed.',
-        {
-          currentStatus: occasion.status,
-          occasionId: occasion.id,
-          occasionTitle: hosting.hostingDisplayTitle(occasion.title),
-        }
-      );
+      if (occasion.status !== body.expectedStatus) {
+        return respondOccasionConflict(
+          ctx,
+          route,
+          hosting,
+          occasion,
+          'STATUS_MISMATCH',
+          occasion.status === 'chosen'
+            ? 'A winning dish was already chosen.'
+            : occasion.status === 'cancelled'
+              ? 'This hosting occasion was cancelled.'
+              : 'Occasion status changed.'
+        );
+      }
+      return occasion.status === 'chosen'
+        ? respondOccasionChosen(ctx, route, hosting, occasion, 'A winning dish was already chosen.')
+        : respondOccasionCancelled(
+            ctx,
+            route,
+            hosting,
+            occasion,
+            'This hosting occasion was cancelled.'
+          );
     }
 
     if (!ctx.isKnownRecipe(body.recipeId)) {
@@ -139,20 +149,22 @@ export async function registerMenuSelectionRoutes(
     }
 
     if (occasion.status !== 'chosen') {
-      return respondError(
-        ctx,
-        route,
-        409,
-        occasion.status === 'cancelled' ? 'OCCASION_CANCELLED' : 'OCCASION_NOT_CHOSEN',
-        occasion.status === 'cancelled'
-          ? 'This hosting occasion was cancelled.'
-          : 'Choose a winning dish before changing it.',
-        {
-          currentStatus: occasion.status,
-          occasionId: occasion.id,
-          occasionTitle: hosting.hostingDisplayTitle(occasion.title),
-        }
-      );
+      return occasion.status === 'cancelled'
+        ? respondOccasionCancelled(
+            ctx,
+            route,
+            hosting,
+            occasion,
+            'This hosting occasion was cancelled.'
+          )
+        : respondOccasionConflict(
+            ctx,
+            route,
+            hosting,
+            occasion,
+            'OCCASION_NOT_CHOSEN',
+            'Choose a winning dish before changing it.'
+          );
     }
 
     if (!ctx.isKnownRecipe(body.recipeId)) {

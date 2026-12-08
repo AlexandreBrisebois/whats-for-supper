@@ -72,6 +72,7 @@ internal static class TestHostServiceRegistration
             .AddControllers(mvcOptions =>
             {
                 mvcOptions.Filters.Add<SuccessWrappingFilter>();
+                mvcOptions.ModelBinderProviders.Insert(0, new FamilyMemberIdModelBinderProvider());
                 if (options.EnableAuth)
                 {
                     var policy = new AuthorizationPolicyBuilder()
@@ -86,6 +87,7 @@ internal static class TestHostServiceRegistration
                 opts.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
                 opts.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
                 opts.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
+                opts.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
             });
 
         PdfCaptureOpenApi.AddServices(builder.Services);

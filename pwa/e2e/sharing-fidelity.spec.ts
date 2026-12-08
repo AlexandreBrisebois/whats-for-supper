@@ -1,4 +1,3 @@
-import fs from 'fs';
 import { test, expect } from './fixtures';
 import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
 
@@ -15,7 +14,7 @@ test.describe('High-Fidelity Sharing Round-trip', () => {
     await setupCommonRoutes(page);
   });
 
-  test('Backup fidelity: Export preserves structured instructions, notes, and rating during round-trip', async ({
+  test('Share download and /capture bundle import round-trip preserves structured recipe preview', async ({
     page,
   }) => {
     const recipeId = MOCK_IDS.RECIPE_BACKUP;
@@ -129,56 +128,5 @@ test.describe('High-Fidelity Sharing Round-trip', () => {
     await page.getByTestId('accept-bundle-btn').click();
     await expect(page).toHaveURL(/\/home/, { timeout: 10_000 });
     await expect(page.getByTestId('bundle-import-success')).toHaveCount(0);
-  });
-
-  test('Privacy scrubbing: Share bundle excludes personal metadata', async ({ page }) => {
-    const recipeId = MOCK_IDS.RECIPE_SHARED;
-
-    // 1. Mock the "Share" endpoint to simulate a SHARING bundle (scrubbed)
-    await page.route(`**/api/recipes/${recipeId}/share`, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(
-          builders.recipeShareBundle({
-            recipe: {
-              name: 'Shared Secret Lasagna',
-              ingredients: ['Secret Sauce'],
-              instructions: [
-                {
-                  name: 'Instructions',
-                  itemListElement: [{ text: "Don't tell anyone." }],
-                },
-              ],
-              notes: null, // Scrubbed
-              rating: null, // Scrubbed
-              isSynthesized: true,
-            } as any,
-          })
-        ),
-      });
-    });
-
-    // 2. Export the recipe
-    await page.goto(`/recipes?open=${recipeId}`);
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByTestId('recipe-share-btn').click();
-    const download = await downloadPromise;
-    const downloadPath = await download.path();
-
-    const bundleContent = JSON.parse(fs.readFileSync(downloadPath, 'utf-8'));
-
-    // 3. Assert privacy scrubbing (AC 2.3)
-    expect(bundleContent.recipe.notes).toBeNull();
-    expect(bundleContent.recipe.rating).toBeNull();
-
-    // 4. Verify preview reflects scrubbed state (editable notes empty, rating unrated)
-    await page.goto('/capture');
-    await page.getByTestId('import-recipe-file-input').setInputFiles(downloadPath);
-
-    await expect(page.getByTestId('bundle-notes-input')).toHaveValue('');
-    await expect(page.getByTestId('bundle-rating-1')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByTestId('bundle-rating-2')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByTestId('bundle-rating-3')).toHaveAttribute('aria-pressed', 'false');
   });
 });

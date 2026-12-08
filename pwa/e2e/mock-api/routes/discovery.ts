@@ -60,39 +60,4 @@ export async function registerDiscoveryRoutes(ctx: MockCommonContext): Promise<v
     });
     await ctx.emitSession();
   });
-
-  // GET /api/schedule (persisted mock assignments over an empty week) — predicate used to match URLs with query strings (e.g. ?weekOffset=0)
-  await page.route(
-    (url) => url.pathname === '/api/schedule',
-    async (route) => {
-      if (route.request().method() === 'GET') {
-        const url = new URL(route.request().url());
-        const reference = ctx.readReference(url);
-        if (!reference)
-          return ctx.fulfill(route, {
-            status: 400,
-            json: { message: 'referenceWeekStartDate must be a yyyy-MM-dd Monday.' },
-          });
-        const weekOffset = Number(url.searchParams.get('weekOffset') ?? 0);
-        const schedule = ctx.makeSchedule(weekOffset, reference);
-        ctx.servingMock.decorateSchedule(schedule);
-        await ctx.fulfill(route, { json: { data: schedule } });
-      } else {
-        await route.continue();
-      }
-    }
-  );
-
-  // POST /api/schedule/day/{date} (Assign/Validate recipe)
-  await page.route('**/api/schedule/day/*', async (route) => {
-    if (route.request().method() === 'POST') {
-      await ctx.fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ data: { message: 'Day updated' } }),
-      });
-    } else {
-      await route.continue();
-    }
-  });
 }

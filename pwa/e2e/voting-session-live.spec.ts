@@ -127,7 +127,7 @@ test('two real members converge next week, receive late suggestions, reconnect a
     expect(await placements(member0)).toEqual(await placements(member1));
     expect(reordered.smartDefaults.preSelectedRecipes[0].recipeId).toBe(lastSuggestion);
     await expect(planner.getByTestId('day-card-4')).toContainText(
-      `Live supper ${Number(lastSuggestion.slice(-1))}`
+      `Live supper ${Number(lastSuggestion.slice(-12))}`
     );
     await expect(first.getByTestId('discovery-converged')).toBeVisible();
     console.log('[voting-live] late unanimity reordered owning Planner');
@@ -142,21 +142,26 @@ test('two real members converge next week, receive late suggestions, reconnect a
         })
       ).status()
     ).toBe(200);
-    await vote(member0, recipeId(4));
-    await vote(member1, recipeId(4));
-    const reconnected = first.waitForResponse(
-      (response) => new URL(response.url()).pathname === '/api/discovery/session' && response.ok(),
-      { timeout: 15_000 }
-    );
-    expect(
-      (
-        await request.post(`${api}/_test/voting/stream`, {
-          headers,
-          data: { online: true },
-          timeout: 15_000,
-        })
-      ).status()
-    ).toBe(200);
+    let reconnected: ReturnType<typeof first.waitForResponse>;
+    try {
+      await vote(member0, recipeId(4));
+      await vote(member1, recipeId(4));
+      reconnected = first.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/discovery/session' && response.ok(),
+        { timeout: 15_000 }
+      );
+    } finally {
+      expect(
+        (
+          await request.post(`${api}/_test/voting/stream`, {
+            headers,
+            data: { online: true },
+            timeout: 15_000,
+          })
+        ).status()
+      ).toBe(200);
+    }
     expect((await reconnected).status()).toBe(200);
     await expect
       .poll(() =>
@@ -176,7 +181,7 @@ test('two real members converge next week, receive late suggestions, reconnect a
       { timeout: 15_000 }
     );
     await expect(planner.getByTestId('nudge-family-cta')).toHaveCount(0);
-    await expect(planner.getByTestId('close-voting-btn')).toHaveClass(/bg-garden-fill/);
+    await expect(planner.getByTestId('close-voting-btn')).toHaveText('Save menu & close voting');
     await planner.getByTestId('close-voting-btn').click();
     expect((await closed).status()).toBe(200);
     await expect(planner.getByTestId('planner-week-finalized')).toHaveText('Menu saved!');

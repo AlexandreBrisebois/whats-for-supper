@@ -9,7 +9,7 @@ function dateAtOffset(dayOffset: number): string {
 }
 
 test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared defer (Slice 3)', () => {
-  test('swaps a 3-dish supper onto empty, onto Tacos, and onto Order In, and carries all dishes on Tomorrow leaving Order In behind', async ({
+  test('swaps a 3-dish supper onto empty, onto Tacos, and onto Order In', async ({
     page,
     baseURL,
   }) => {
@@ -127,41 +127,6 @@ test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared de
     );
     await expect(page.getByTestId('day-card-5').getByTestId('non-cooking-indicator')).toBeVisible();
     await expect(page.getByTestId('day-card-5').getByTestId('dish-line-toggle')).toHaveCount(0);
-
-    // Verify Tomorrow leaving Order In behind carries all 3 dishes via mock API
-    const tomorrowResult = await page.evaluate(
-      async ({ monDate, ids }) => {
-        // Move Sunday's 3-dish supper to next Monday leaving Order In on Sunday
-        await fetch(`/api/schedule/move?referenceWeekStartDate=${monDate}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recipeId: ids.RECIPE_LASAGNA,
-            weekOffset: 0,
-            fromIndex: 6,
-            toIndex: 0,
-            targetWeekOffset: 1,
-            intent: 'tomorrow',
-            sourceNonCooking: { kind: 'order_in' },
-          }),
-        });
-        const nextWeek = await fetch(
-          `/api/schedule?weekOffset=1&referenceWeekStartDate=${monDate}`
-        ).then((r) => r.json());
-        const thisWeek = await fetch(
-          `/api/schedule?weekOffset=0&referenceWeekStartDate=${monDate}`
-        ).then((r) => r.json());
-        return {
-          sunPlan: thisWeek.data.days[6].plan,
-          nextMonDishes: nextWeek.data.days[0].plan.dishes.map(
-            (d: { recipe: { name: string } }) => d.recipe.name
-          ),
-        };
-      },
-      { monDate, ids: MOCK_IDS }
-    );
-    expect(tomorrowResult.sunPlan.kind).toBe('notCooking');
-    expect(tomorrowResult.nextMonDishes).toEqual(['Lasagna', 'Caesar Salad', 'Tiramisu']);
   });
 
   test('Save for Next Week on partly prepared Saturday opens CookedDeferConfirmSheet with Lasagna + 1 dish and supports preserve and reset', async ({

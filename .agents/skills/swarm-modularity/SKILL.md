@@ -36,7 +36,7 @@ than fanning out manual LLM edits.
 
 - **Fast Disjoint Mode (`Workspace: "inherit"` subagents / `run_workflow` — preferred
   for API + PWA component/unit slices):** Workers edit strictly disjoint file lists,
-  run *only* slice-scoped tests (`task test:unit -- <file>`,
+  run _only_ slice-scoped tests (`task test:unit -- <file>`,
   `task test:api -- --filter <Class>`), and **never** run `git`, `task prepare`, or
   `task verify` (avoiding `Mutation during verification` and branch-merge overhead). The
   Lead runs one combined `task prepare` + `task verify` in Phase 2.

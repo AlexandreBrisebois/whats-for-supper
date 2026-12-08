@@ -17,14 +17,14 @@ before using prerelease APIs.
 Start at the affected controller or service and its existing tests. Load specialist
 detail only for the selected decision:
 
-| Work                                                                                 | Reference                                                          |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Designing an interface, async flow, coordinator, or dependency lifetime              | [Architecture](architecture-guidelines.md)                         |
-| Choosing a test seam, `TestWebApplicationFactory`, or PostgreSQL fixture             | [Testing and mocking](testing-and-mocking.md)                      |
-| Changing an API contract, generated client, or mocks                                 | [OpenAPI procedure](../openapi-expert/SKILL.md)                    |
-| Changing PostgreSQL SQL, EF mappings, indexes, migrations, or persistence concurrency| [Database procedure](../database/SKILL.md)                         |
-| Creating a new YAML workflow wired into `WorkflowOrchestrator`                       | [Workflow procedure](../workflow-author/SKILL.md)                  |
-| Checking file placement/hotspots before writing a multi-file slice                   | [Modularity placement check](../../prompts/modularity-review.md)   |
+| Work                                                                                  | Reference                                                        |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Designing an interface, async flow, coordinator, or dependency lifetime               | [Architecture](architecture-guidelines.md)                       |
+| Choosing a test seam, `TestWebApplicationFactory`, or PostgreSQL fixture              | [Testing and mocking](testing-and-mocking.md)                    |
+| Changing an API contract, generated client, or mocks                                  | [OpenAPI procedure](../openapi-expert/SKILL.md)                  |
+| Changing PostgreSQL SQL, EF mappings, indexes, migrations, or persistence concurrency | [Database procedure](../database/SKILL.md)                       |
+| Creating a new YAML workflow wired into `WorkflowOrchestrator`                        | [Workflow procedure](../workflow-author/SKILL.md)                |
+| Checking file placement/hotspots before writing a multi-file slice                    | [Modularity placement check](../../prompts/modularity-review.md) |
 
 ## Ratcheted boundaries & build-time modularity
 

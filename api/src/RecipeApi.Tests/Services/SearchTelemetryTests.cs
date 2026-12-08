@@ -193,18 +193,6 @@ public class SearchTelemetryTests : IAsyncLifetime
         Assert.Equal("fingerprint_mismatch", evt.Payload.GetValueOrDefault("reason")?.ToString());
     }
 
-    // ── Restore telemetry ─────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task ManagementService_Emits_RestoreRehydrated_WhenCompatibleSidecar()
-    {
-        // This test verifies the restore path emits the right telemetry event.
-        // The actual restore flow is integration-tested in SearchIndexBackupRestoreTests.
-        // Here we just verify the event constants are defined correctly.
-        Assert.Equal("recipe_index_restore_rehydrated", SearchTelemetryEvents.IndexRestoreRehydrated);
-        Assert.Equal("recipe_index_restore_marked_pending", SearchTelemetryEvents.IndexRestoreMarkedPending);
-    }
-
     // ── Test doubles ──────────────────────────────────────────────────────────
 
     private sealed class FakeEmbeddingProvider : IEmbeddingProvider

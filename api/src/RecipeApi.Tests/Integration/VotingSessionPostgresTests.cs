@@ -454,7 +454,7 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
             DeploymentCalendarPostgresTests.ConfigureEnvironment(acceptance, app.HttpAddress);
             acceptance.Environment["VOTING_LIVE_MEMBERS"] = string.Join(',', members);
             output.WriteLine($"Isolated API {app.HttpAddress}; PWA {pwaUrl}; PostgreSQL {database}; clock 2026-10-12T12:00Z");
-            var progressPath = Path.Combine(Path.GetTempPath(), "wfs-voting-browser-progress.log");
+            var progressPath = Path.Combine(Path.GetTempPath(), $"wfs-voting-browser-progress-{Guid.NewGuid():N}.log");
             await File.WriteAllTextAsync(progressPath, "");
             using var browser = Process.Start(acceptance)!;
             var stdout = ReadProgress(browser.StandardOutput, progressPath);
@@ -474,17 +474,13 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
                 Assert.Equal(2, await db.RecipeVotes.CountAsync());
                 Assert.Equal("converged", (await Session(client)).GetProperty("phase").GetString());
                 Assert.Equal(WeeklyPlanStatus.VotingOpen, (await db.WeeklyPlans.SingleAsync()).Status);
-                // Optional isolated-host lease for the lead's final live contract verification.
-                var holdFile = Environment.GetEnvironmentVariable("WFS_VOTING_VERIFY_HOLD_FILE");
-                if (!string.IsNullOrWhiteSpace(holdFile))
-                {
-                    if (!server.HasExited) { server.Kill(entireProcessTree: true); await server.WaitForExitAsync(); }
-                    await File.WriteAllTextAsync(holdFile, app.HttpAddress);
-                    var deadline = DateTimeOffset.UtcNow.AddMinutes(10);
-                    while (File.Exists(holdFile) && DateTimeOffset.UtcNow < deadline) await Task.Delay(500);
-                }
             }
-            finally { if (!browser.HasExited) browser.Kill(entireProcessTree: true); }
+            finally
+            {
+                if (!browser.HasExited) { browser.Kill(entireProcessTree: true); await browser.WaitForExitAsync(); }
+                try { await stdout; } catch { }
+                try { File.Delete(progressPath); } catch { }
+            }
         }
         finally { if (!server.HasExited) { server.Kill(entireProcessTree: true); await server.WaitForExitAsync(); } }
     }

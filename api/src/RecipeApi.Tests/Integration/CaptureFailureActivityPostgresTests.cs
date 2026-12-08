@@ -43,7 +43,8 @@ public sealed class CaptureFailureActivityPostgresTests : IAsyncLifetime, IDispo
     {
         if (_admin is not null)
         {
-            await PostgresScript.DropDatabaseAsync(_admin, _database);
+            if (_admin.State == System.Data.ConnectionState.Open)
+                await PostgresScript.DropDatabaseAsync(_admin, _database);
             await _admin.DisposeAsync();
             _admin = null;
         }

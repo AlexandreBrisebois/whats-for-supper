@@ -12,15 +12,72 @@ import {
   PLUS_ONE_THROTTLE_LIMIT,
   PLUS_ONE_THROTTLE_WINDOW_MS,
   type MockCommonContext,
+  type MockHostingOccasion,
   type MockHostingParticipant,
 } from '../context';
 import type { HostingHelpers } from '../hosting-helpers';
+
+function parseDietaryNote(
+  raw: unknown
+): { ok: true; note: string | null } | { ok: false; code: string; message: string } {
+  if (raw != null && typeof raw !== 'string') {
+    return {
+      ok: false,
+      code: 'INVALID_DIETARY_RESTRICTIONS',
+      message: 'Dietary restrictions must be a string.',
+    };
+  }
+  const note = typeof raw === 'string' ? raw.trim() || null : null;
+  if (note && [...note].length > 200) {
+    return {
+      ok: false,
+      code: 'DIETARY_TOO_LONG',
+      message: 'Keep dietary restrictions under 200 characters.',
+    };
+  }
+  return { ok: true, note };
+}
 
 export async function registerHostingGuestRoutes(
   ctx: MockCommonContext,
   hosting: HostingHelpers
 ): Promise<void> {
   const { page } = ctx;
+  const buildGuestView = (params: {
+    state: HostingGuestViewDto['state'];
+    expiredReason?: HostingGuestViewDto['expiredReason'];
+    occasion?: MockHostingOccasion;
+    participant?: MockHostingParticipant;
+    hasVoted?: boolean;
+    dishes?: HostingGuestDishDto[];
+    newDishIds?: string[];
+    otherGuests?: HostingGuestViewDto['otherGuests'];
+    menu?: HostingGuestViewDto['menu'];
+  }): HostingGuestViewDto => {
+    const { occasion: occ, participant: part } = params;
+    const isNotActiveView = params.expiredReason === 'notActive';
+    return {
+      state: params.state,
+      expiredReason: params.expiredReason ?? null,
+      occasion: {
+        title: occ ? hosting.hostingDisplayTitle(occ.title) : "We're hosting",
+        supperDate: (occ ? occ.supperDate : ctx.scheduleCalendar.today) as any,
+        dateChanged:
+          !isNotActiveView &&
+          Boolean(occ && part && part.issuedForDate && part.issuedForDate !== occ.supperDate),
+      },
+      me: {
+        name: part ? hosting.liveParticipantName(part) : '',
+        dietaryRestrictions: isNotActiveView ? null : (part?.dietaryRestrictions ?? null),
+        hasVoted: params.hasVoted ?? false,
+        hasCompletedOnce: isNotActiveView ? false : part?.completedAt != null,
+      },
+      dishes: params.dishes ?? [],
+      newDishIds: (params.newDishIds ?? []) as any,
+      otherGuests: params.otherGuests ?? [],
+      menu: params.menu ?? null,
+    };
+  };
   await page.route('**/api/hosting/guest/*', async (route) => {
     const segments = hosting.hostingRelSegments(route.request().url());
     if (segments.length !== 5 || segments[3] !== 'guest') return route.fallback();
@@ -55,75 +112,32 @@ export async function registerHostingGuestRoutes(
       (participant.kind === 'household' && !participant.included);
 
     if (isNotActive) {
-      const view: HostingGuestViewDto = {
+      const view = buildGuestView({
         state: 'expired',
         expiredReason: 'notActive',
-        occasion: {
-          title: occasion ? hosting.hostingDisplayTitle(occasion.title) : "We're hosting",
-          supperDate: (occasion ? occasion.supperDate : ctx.scheduleCalendar.today) as any,
-          dateChanged: false,
-        },
-        me: {
-          name: participant ? hosting.liveParticipantName(participant) : '',
-          dietaryRestrictions: null,
-          hasVoted: false,
-          hasCompletedOnce: false,
-        },
-        dishes: [],
-        newDishIds: [],
-        otherGuests: [],
-        menu: null,
-      };
+        occasion,
+        participant,
+      });
       return ctx.fulfill(route, { status: 200, json: { data: view } });
     }
 
     if (occasion.status === 'cancelled') {
-      const view: HostingGuestViewDto = {
+      const view = buildGuestView({
         state: 'expired',
         expiredReason: 'cancelled',
-        occasion: {
-          title: hosting.hostingDisplayTitle(occasion.title),
-          supperDate: occasion.supperDate as any,
-          dateChanged: Boolean(
-            participant.issuedForDate && participant.issuedForDate !== occasion.supperDate
-          ),
-        },
-        me: {
-          name: hosting.liveParticipantName(participant),
-          dietaryRestrictions: participant.dietaryRestrictions,
-          hasVoted: false,
-          hasCompletedOnce: participant.completedAt != null,
-        },
-        dishes: [],
-        newDishIds: [],
-        otherGuests: [],
-        menu: null,
-      };
+        occasion,
+        participant,
+      });
       return ctx.fulfill(route, { status: 200, json: { data: view } });
     }
 
     if (ctx.scheduleCalendar.today > occasion.supperDate) {
-      const view: HostingGuestViewDto = {
+      const view = buildGuestView({
         state: 'expired',
         expiredReason: 'supperPassed',
-        occasion: {
-          title: hosting.hostingDisplayTitle(occasion.title),
-          supperDate: occasion.supperDate as any,
-          dateChanged: Boolean(
-            participant.issuedForDate && participant.issuedForDate !== occasion.supperDate
-          ),
-        },
-        me: {
-          name: hosting.liveParticipantName(participant),
-          dietaryRestrictions: participant.dietaryRestrictions,
-          hasVoted: false,
-          hasCompletedOnce: participant.completedAt != null,
-        },
-        dishes: [],
-        newDishIds: [],
-        otherGuests: [],
-        menu: null,
-      };
+        occasion,
+        participant,
+      });
       return ctx.fulfill(route, { status: 200, json: { data: view } });
     }
 
@@ -177,24 +191,11 @@ export async function registerHostingGuestRoutes(
           };
         });
       const headlineMenuDish = menuDishes[0] ?? null;
-      const view: HostingGuestViewDto = {
+      const view = buildGuestView({
         state: 'menuReveal',
-        expiredReason: null,
-        occasion: {
-          title: hosting.hostingDisplayTitle(occasion.title),
-          supperDate: occasion.supperDate as any,
-          dateChanged: Boolean(
-            participant.issuedForDate && participant.issuedForDate !== occasion.supperDate
-          ),
-        },
-        me: {
-          name: hosting.liveParticipantName(participant),
-          dietaryRestrictions: participant.dietaryRestrictions,
-          hasVoted,
-          hasCompletedOnce: participant.completedAt != null,
-        },
-        dishes: [],
-        newDishIds: [],
+        occasion,
+        participant,
+        hasVoted,
         otherGuests,
         menu: headlineMenuDish
           ? {
@@ -206,7 +207,7 @@ export async function registerHostingGuestRoutes(
               dishes: menuDishes,
             }
           : null,
-      };
+      });
       await ctx.fulfill(route, { status: 200, json: { data: view } });
     } else {
       const dishes: HostingGuestDishDto[] = live.map((item) => {
@@ -220,27 +221,15 @@ export async function registerHostingGuestRoutes(
           myVote: (participantVotes[item.recipeId] ?? null) as any,
         };
       });
-      const view: HostingGuestViewDto = {
+      const view = buildGuestView({
         state: 'voting',
-        expiredReason: null,
-        occasion: {
-          title: hosting.hostingDisplayTitle(occasion.title),
-          supperDate: occasion.supperDate as any,
-          dateChanged: Boolean(
-            participant.issuedForDate && participant.issuedForDate !== occasion.supperDate
-          ),
-        },
-        me: {
-          name: hosting.liveParticipantName(participant),
-          dietaryRestrictions: participant.dietaryRestrictions,
-          hasVoted,
-          hasCompletedOnce: participant.completedAt != null,
-        },
+        occasion,
+        participant,
+        hasVoted,
         dishes,
         newDishIds,
         otherGuests,
-        menu: null,
-      };
+      });
       await ctx.fulfill(route, { status: 200, json: { data: view } });
     }
 
@@ -416,28 +405,18 @@ export async function registerHostingGuestRoutes(
       });
     }
 
-    if (body.dietaryRestrictions != null && typeof body.dietaryRestrictions !== 'string') {
+    const parsedDietary = parseDietaryNote(body.dietaryRestrictions);
+    if (!parsedDietary.ok) {
       return ctx.fulfill(route, {
         status: 400,
         json: {
           status: 400,
-          code: 'INVALID_DIETARY_RESTRICTIONS',
-          message: 'Dietary restrictions must be a string.',
+          code: parsedDietary.code,
+          message: parsedDietary.message,
         },
       });
     }
-    const note =
-      typeof body.dietaryRestrictions === 'string' ? body.dietaryRestrictions.trim() || null : null;
-    if (note && [...note].length > 200) {
-      return ctx.fulfill(route, {
-        status: 400,
-        json: {
-          status: 400,
-          code: 'DIETARY_TOO_LONG',
-          message: 'Keep dietary restrictions under 200 characters.',
-        },
-      });
-    }
+    const note = parsedDietary.note;
 
     const ownerResolution = hosting.resolveGuestOwnerToken(token);
     if (!ownerResolution.ok) {
@@ -697,28 +676,18 @@ export async function registerHostingGuestRoutes(
       });
     }
 
-    if (body.dietaryRestrictions != null && typeof body.dietaryRestrictions !== 'string') {
+    const parsedDietary = parseDietaryNote(body.dietaryRestrictions);
+    if (!parsedDietary.ok) {
       return ctx.fulfill(route, {
         status: 400,
         json: {
           status: 400,
-          code: 'INVALID_DIETARY_RESTRICTIONS',
-          message: 'Dietary restrictions must be a string.',
+          code: parsedDietary.code,
+          message: parsedDietary.message,
         },
       });
     }
-    const note =
-      typeof body.dietaryRestrictions === 'string' ? body.dietaryRestrictions.trim() || null : null;
-    if (note && [...note].length > 200) {
-      return ctx.fulfill(route, {
-        status: 400,
-        json: {
-          status: 400,
-          code: 'DIETARY_TOO_LONG',
-          message: 'Keep dietary restrictions under 200 characters.',
-        },
-      });
-    }
+    const note = parsedDietary.note;
 
     const ownerResolution = hosting.resolveGuestOwnerToken(token);
     if (!ownerResolution.ok) {
@@ -791,11 +760,7 @@ export async function registerHostingGuestRoutes(
     ctx.plusOneCreationTimes.set(throttleKey, timestamps);
 
     const plusOne: MockHostingParticipant = {
-      id: hosting.allocateParticipantId(
-        ctx.usedParticipantIds.has(MOCK_IDS.HOSTING_PARTICIPANT_PLUS_ONE)
-          ? null
-          : MOCK_IDS.HOSTING_PARTICIPANT_PLUS_ONE
-      ),
+      id: hosting.allocateParticipantId(MOCK_IDS.HOSTING_PARTICIPANT_PLUS_ONE),
       kind: 'guest',
       familyMemberId: null,
       name: rawName,

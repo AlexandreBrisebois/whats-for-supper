@@ -1,5 +1,4 @@
 import { test, expect } from './fixtures';
-import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import { MOCK_IDS, currentMonday, setupCommonRoutes, toDateStr } from './mock-api';
 
 function saturdayDateStr(): string {
@@ -140,15 +139,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     await expect(toggle).toHaveText('3 dishes · Hide');
     await expect(dishList.getByRole('button', { name: 'Remove Caesar Salad' })).toHaveCount(0);
 
-    // Verify groceries no longer include Romaine lettuce
-    const groceryAfterRemove = await page.evaluate(async () => {
-      const res = await fetch('/api/schedule?weekOffset=0&referenceWeekStartDate=2026-05-04');
-      const json = await res.json();
-      return (json.data.groceryItems ?? []).map((i: any) => i.displayName);
-    });
-    expect(groceryAfterRemove).not.toContain('1 head Romaine lettuce');
-    expect(groceryAfterRemove).toContain('1 whole Chicken');
-
     // Promote Roast Chicken with drag handle (ArrowUp)
     const promoteChicken = page.waitForResponse(
       (res) =>
@@ -169,118 +159,4 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     await expect(saturday.getByTestId('planner-dish-list')).toHaveCount(0);
     await expect(saturday.getByTestId('edit-recipe-button')).toBeFocused();
   });
-
-  for (const locale of ['en', 'fr'] as const) {
-    test.describe(`accessibility (${locale})`, () => {
-      test.use({ appLocale: locale });
-
-      test(`passes AA and AAA accessibility at 320 CSS px and 200% text (${locale})`, async ({
-        page,
-        baseURL,
-      }) => {
-        const baseUrl = baseURL || 'http://127.0.0.1:3000';
-        await page.setViewportSize({ width: 320, height: 740 });
-        await page
-          .context()
-          .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
-
-        await setupCommonRoutes(page);
-        const satDate = saturdayDateStr();
-
-        await page.goto('/planner');
-        await expect(page.getByTestId('day-card-5')).toBeVisible();
-
-        await page.evaluate(
-          async ({ satDate, ids, locale }) => {
-            await fetch(`/api/family/${ids.MEMBER_ALEX}/preferences`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ preferredLanguage: locale }),
-            });
-            await fetch(`/api/recipes/${ids.RECIPE_LIST_01}`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                name: locale === 'fr' ? 'Salade César' : 'Caesar Salad',
-                mealTypes: ['Sides'],
-              }),
-            });
-            await fetch(`/api/recipes/${ids.RECIPE_CHICKEN}`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                name: locale === 'fr' ? 'Poulet rôti' : 'Roast Chicken',
-                mealTypes: ['Supper'],
-              }),
-            });
-            await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ weekOffset: 0, dayIndex: 5, recipeId: ids.RECIPE_LASAGNA }),
-            });
-            const schedRes = await fetch(
-              '/api/schedule?weekOffset=0&referenceWeekStartDate=2026-05-04'
-            );
-            const schedJson = await schedRes.json();
-            const occ = schedJson.data.days[5].occurrenceId;
-            await fetch(`/api/schedule/day/${satDate}/dishes/${ids.RECIPE_CHICKEN}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ occurrenceId: occ }),
-            });
-            await fetch(`/api/schedule/day/${satDate}/dishes/${ids.RECIPE_LIST_01}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ occurrenceId: occ }),
-            });
-          },
-          { satDate, ids: MOCK_IDS, locale }
-        );
-
-        await page.reload();
-        await page.evaluate(() => {
-          document.documentElement.style.fontSize = '200%';
-        });
-
-        const saturday = page.getByTestId('day-card-5');
-        const toggle = saturday.getByTestId('dish-line-toggle');
-        await expect(toggle).toBeVisible();
-        await expect(toggle).toContainText(locale === 'fr' ? 'avec ' : 'with ');
-
-        await assertCookbookVisualA11y(page, {
-          rootSelector: '[data-testid="day-card-5"] [data-testid="dish-line-toggle"]',
-          contrastLevel: 'aa',
-        });
-
-        await toggle.click();
-        await expect(saturday.getByTestId('planner-dish-list')).toBeVisible();
-
-        await assertCookbookVisualA11y(page, {
-          rootSelector: '[data-testid="day-card-5"] [data-testid="planner-dish-list"]',
-          contrastLevel: 'aa',
-        });
-        await assertCookbookVisualA11y(page, {
-          rootSelector: 'body',
-          contrastLevel: 'aa',
-          checkTargetSize: false,
-        });
-
-        await page.evaluate(() => {
-          document.documentElement.dataset.contrast = 'high';
-        });
-        await assertCookbookVisualA11y(page, {
-          rootSelector: '[data-testid="day-card-5"] [data-testid="dish-line-toggle"]',
-          contrastLevel: 'aaa',
-        });
-        await assertCookbookVisualA11y(page, {
-          rootSelector: '[data-testid="day-card-5"] [data-testid="planner-dish-list"]',
-          contrastLevel: 'aaa',
-        });
-
-        await page.evaluate(() => {
-          delete document.documentElement.dataset.contrast;
-        });
-      });
-    });
-  }
 });

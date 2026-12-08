@@ -33,7 +33,6 @@ export type SetupCommonRecoveryOptions = {
     documents: Array<{ revision: string; sha256: string }>;
   };
   recoveryRequiresExpectedDestinationRevision?: boolean;
-  recipePublicationPending?: () => boolean;
   schedulePostCommitFailure?: (
     operation: 'assign' | 'defer' | 'move' | 'remove' | 'prepare'
   ) => boolean;
@@ -41,7 +40,6 @@ export type SetupCommonRecoveryOptions = {
   schedulePreparationReplyLost?: () => boolean;
   supperServings?: Omit<Parameters<typeof mockSupperServings>[2], 'readFamilyCount'>;
   demoMode?: boolean;
-  demoManagementTaskIds?: string[];
   demoGeneration?: () => string;
   /** Complete this finite fixture after one snapshot; unrelated reconnects are not under test. */
   sseMode?: 'connected-once';
@@ -715,21 +713,25 @@ export async function createMockCommonContext(
     emitExtras: async () => {
       const weekStartDate = scheduleCalendar.currentWeekStartDate;
       const visible = [...groceryExtras.values()].filter((extra) => !extra.removed);
-      await page.evaluate(
-        ({ week, extras }) => {
-          const source = (window as any).__sseSource as EventSource | undefined;
-          source?.dispatchEvent(
-            new MessageEvent('grocery_extras_updated', {
-              data: JSON.stringify({
-                type: 'grocery_extras_updated',
-                weekStartDate: week,
-                groceryExtras: extras,
-              }),
-            })
-          );
-        },
-        { week: weekStartDate, extras: visible }
-      );
+      try {
+        await page.evaluate(
+          ({ week, extras }) => {
+            const source = (window as any).__sseSource as EventSource | undefined;
+            source?.dispatchEvent(
+              new MessageEvent('grocery_extras_updated', {
+                data: JSON.stringify({
+                  type: 'grocery_extras_updated',
+                  weekStartDate: week,
+                  groceryExtras: extras,
+                }),
+              })
+            );
+          },
+          { week: weekStartDate, extras: visible }
+        );
+      } catch (error) {
+        if (!ctx.droppedNotification(error)) throw error;
+      }
     },
 
     processGroceryWrite: (operation: () => Promise<void>) => {

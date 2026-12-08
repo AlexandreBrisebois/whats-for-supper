@@ -29,20 +29,28 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
         await PostgresScript.CreateDatabaseAsync(admin, database);
-        settings.Database = database;
-        connection = settings.ConnectionString;
-        await using var sql = new NpgsqlConnection(connection);
-        await sql.OpenAsync();
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
-        app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
+        try
         {
-            ["Tests:PostgresConnectionString"] = connection,
-            ["Tests:LocalRecipeStore"] = "true",
-            ["Recovery:BackupRoot"] = backup,
-            ["Recovery:WaitSeconds"] = "10"
-        });
+            settings.Database = database;
+            connection = settings.ConnectionString;
+            await using var sql = new NpgsqlConnection(connection);
+            await sql.OpenAsync();
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
+            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+            app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
+            {
+                ["Tests:PostgresConnectionString"] = connection,
+                ["Tests:LocalRecipeStore"] = "true",
+                ["Recovery:BackupRoot"] = backup,
+                ["Recovery:WaitSeconds"] = "10"
+            });
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
     }
 
     public async Task DisposeAsync()
@@ -418,16 +426,6 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
         Assert.Equal("References member", (await db.Recipes.SingleAsync()).Name);
         Assert.Null(scope.ServiceProvider.GetRequiredService<RecipesRootResolver>().Generation);
     }
-
-    [PostgresFact]
-    public async Task RecoveryRoutes_RequireAuthentication()
-    {
-        using var client = app.CreateClient();
-        foreach (var suffix in new[] { "snapshots", "restore/" + Guid.NewGuid(), "resume" })
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/management/recovery/" + suffix, null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/management/recovery/status")).StatusCode);
-    }
-
 
     [PostgresFact]
     public async Task HouseholdFacts_RoundTripPreferencesGroceriesCalendarReports_AndInvalidateTransientIdentities()

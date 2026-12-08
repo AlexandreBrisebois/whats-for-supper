@@ -18,15 +18,14 @@ timer-free synchronization when writing or diagnosing E2E specs.
 ## Locator Hierarchy & Shared Helpers
 
 1. **Interactions:** `page.getByTestId('...')` (mandatory for clickable/input controls).
-2. **Accessibility assertions:** `page.getByRole('...', { name })` and
-   [landmarks.ts](../../../pwa/e2e/helpers/landmarks.ts) to verify semantic role, name,
+2. **Accessibility assertions:** `page.getByRole('...', { name })` to verify semantic role, name,
    and state.
 3. **Visual & contrast contract:** Use `assertCookbookVisualA11y` in
    [visual-a11y-contract.ts](../../../pwa/e2e/visual-a11y-contract.ts) across Standard
    (`aa`) and High Contrast (`aaa`), `>= 48px` targets, and `320px`/`200%` EN/FR reflow.
 4. **Forbidden:** Generated CSS classes or brittle DOM child paths (e.g., `div:nth-child(2)`).
 
-Reuse domain helpers under `pwa/e2e/helpers/` (`auth.ts`, `planner-helpers.ts`,
+Reuse domain helpers under `pwa/e2e/helpers/` (`auth.ts`,
 `home-recipe-helpers.ts`, `unified-recipes-helpers.ts`, `supper-servings-helpers.ts`,
 `stack-swipe.ts`) instead of duplicating setup steps across specs.
 

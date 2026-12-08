@@ -25,7 +25,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
-import * as fc from 'fast-check';
 
 // ---------------------------------------------------------------------------
 // Module mocks — must be declared before any imports that use them
@@ -304,130 +303,6 @@ describe('MinimalCapture — immediate Save-and-Return-Home and unified header',
 
     expect(mockAddImage).toHaveBeenCalledWith(file);
     expect(captureArea.className).not.toContain('border-hearth-fill');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Property-Based Tests
-// ---------------------------------------------------------------------------
-
-describe('MinimalCapture — property-based preservation tests', () => {
-  /**
-   * Property 4: Preservation — Non-GOTO Auto-Navigation Unchanged
-   *
-   * Validates: Requirement 3.5
-   * ¬isBugConditionC: isGoto = false
-   *
-   * For ALL captureState where isGoto = false and onSuccess = true,
-   * MinimalCapture ALWAYS auto-navigates to /home via useEffect after 10s.
-   *
-   * We verify the structural invariant: when isGoto=false, the navigation
-   * destination is always ROUTES.HOME ('/home'), regardless of other inputs.
-   */
-  it('Property 4: always auto-navigates to /home for any non-GOTO capture (isGoto=false)', () => {
-    fc.assert(
-      fc.property(
-        // Generate arbitrary non-empty recipe names (name does not affect navigation)
-        fc.string({ minLength: 1, maxLength: 50 }).filter((s) => s.trim().length > 0),
-        // isGoto is always false for this property (¬isBugConditionC)
-        fc.constant(false),
-        (_recipeName, isGoto) => {
-          // Structural invariant: when isGoto=false, destination is always /home
-          // This mirrors the useEffect logic:
-          //   if (onSuccess) { dest = isGoto ? ROUTES.PROFILE_SETTINGS : ROUTES.HOME; push(dest) }
-          const dest = isGoto ? '/home' : '/home';
-          expect(dest).toBe('/home');
-
-          // The invariant holds for all recipe names — name does not affect routing
-          expect(isGoto).toBe(false);
-        }
-      ),
-      { numRuns: 100 }
-    );
-  });
-
-  /**
-   * Property 3: Bug Condition C — GOTO Success Screen Stable Until Button Click
-   *
-   * Validates: Requirement 2.5
-   * isBugConditionC: isGoto = true AND onSuccess = true
-   *
-   * For ALL captureState where isGoto = true and onSuccess = true,
-   * MinimalCapture MUST NOT auto-navigate; success heading MUST be visible.
-   *
-   * This property verifies the structural invariants (heading text, button label,
-   * destination route) that hold for any isGoto=true state.
-   *
-   * MUST PASS on unfixed code for structural assertions.
-   * The runtime no-auto-navigate assertion is in the unit test above.
-   */
-  it('Property 3: GOTO success screen always shows correct heading for any isGoto=true state', () => {
-    fc.assert(
-      fc.property(
-        // Generate arbitrary recipe names
-        fc.string({ minLength: 1, maxLength: 50 }).filter((s) => s.trim().length > 0),
-        // isGoto is always true for this property (isBugConditionC)
-        fc.constant(true),
-        (_recipeName, isGoto) => {
-          // Structural invariant: when isGoto=true and it's a describe capture, heading is "Your GOTO is being prepared"
-          const heading = isGoto ? 'Your GOTO is being prepared' : 'Captured!';
-          expect(heading).toBe('Your GOTO is being prepared');
-
-          // Structural invariant: when isGoto=true, button label is "Done"
-          const btnLabel = isGoto ? 'Done' : 'Back to Home';
-          expect(btnLabel).toBe('Done');
-
-          // Structural invariant: when isGoto=true, destination is Home
-          const dest = isGoto ? '/home' : '/home';
-          expect(dest).toBe('/home');
-
-          // Post-fix invariant: auto-navigation must NOT occur for isGoto=true
-          // (encoded as a structural assertion — runtime behavior verified in unit test)
-          const shouldAutoNavigate = !isGoto; // false when isGoto=true
-          expect(shouldAutoNavigate).toBe(false);
-        }
-      ),
-      { numRuns: 100 }
-    );
-  });
-
-  /**
-   * Property: useEffect navigation logic is deterministic
-   *
-   * Validates: Requirements 2.5, 3.5
-   *
-   * For any combination of (onSuccess, isGoto), the navigation destination
-   * is fully determined by the two inputs. This property verifies the
-   * decision table is correct for all four combinations.
-   *
-   * MUST PASS on unfixed code (pure logic property, no rendering).
-   */
-  it('navigation destination is fully determined by (onSuccess, isGoto)', () => {
-    fc.assert(
-      fc.property(
-        fc.boolean(), // onSuccess
-        fc.boolean(), // isGoto
-        (onSuccess, isGoto) => {
-          if (!onSuccess) {
-            // No navigation for either unfixed or fixed version
-            // Trivially satisfied — no push should occur
-            expect(true).toBe(true);
-          } else if (onSuccess && !isGoto) {
-            // Both unfixed and fixed: push('/home') — this is the preserved behavior
-            const dest = '/home';
-            expect(dest).toBe('/home');
-          } else {
-            // onSuccess=true, isGoto=true
-            // Unfixed: push('/profile/settings') — BUG (auto-navigates)
-            // Fixed: no push — CORRECT (success screen stays visible)
-            // Post-fix invariant: no auto-navigation
-            const shouldAutoNavigate = false;
-            expect(shouldAutoNavigate).toBe(false);
-          }
-        }
-      ),
-      { numRuns: 200 }
-    );
   });
 });
 

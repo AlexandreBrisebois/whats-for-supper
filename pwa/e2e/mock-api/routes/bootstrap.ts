@@ -133,6 +133,12 @@ export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContex
       `${origin}/api/goto/active`,
     ];
 
+    const resolveMemberId = (id: string | null | undefined) =>
+      id
+        ? (resolvedMembers.find((m) => String(m?.id ?? '').toLowerCase() === id.toLowerCase())
+            ?.id ?? null)
+        : null;
+
     if (hasCustomRouteOverrides(page, subRouteUrls)) {
       const tryOverride = async (targetUrl: string) => {
         const result = await dispatchCustomRouteOverrides(page, request, targetUrl);
@@ -219,11 +225,7 @@ export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContex
         resolvedWeek0 = fallbackWeek0;
       }
 
-      const currentMemberIdPreview = requestedMemberId
-        ? (resolvedMembers.find(
-            (m) => String(m?.id ?? '').toLowerCase() === requestedMemberId.toLowerCase()
-          )?.id ?? null)
-        : null;
+      const currentMemberIdPreview = resolveMemberId(requestedMemberId);
 
       if (currentMemberIdPreview && shouldLoadActiveGoto(resolvedWeek0)) {
         const gotoRes = await tryOverride(`${origin}/api/goto/active`);
@@ -238,21 +240,13 @@ export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContex
       const fallbackWeek0 = ctx.makeSchedule(0, ctx.scheduleCalendar.referenceWeekStartDate);
       ctx.servingMock.decorateSchedule(fallbackWeek0);
       resolvedWeek0 = fallbackWeek0;
-      const currentMemberIdPreview = requestedMemberId
-        ? (resolvedMembers.find(
-            (m) => String(m?.id ?? '').toLowerCase() === requestedMemberId.toLowerCase()
-          )?.id ?? null)
-        : null;
+      const currentMemberIdPreview = resolveMemberId(requestedMemberId);
       if (currentMemberIdPreview && shouldLoadActiveGoto(resolvedWeek0)) {
         resolvedActiveGoto = ctx.gotoItems.find((i) => i.status === 'ready') ?? null;
       }
     }
 
-    const currentMemberId = requestedMemberId
-      ? (resolvedMembers.find(
-          (m) => String(m?.id ?? '').toLowerCase() === requestedMemberId.toLowerCase()
-        )?.id ?? null)
-      : null;
+    const currentMemberId = resolveMemberId(requestedMemberId);
 
     const extraHeaders: Record<string, string> | undefined = delegatedGeneration
       ? { 'X-Demo-Generation': delegatedGeneration }

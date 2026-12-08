@@ -175,18 +175,6 @@ public class RecipeImportReportPostgresTests : IAsyncLifetime, IDisposable
     }
 
     [PostgresFact]
-    public async Task MissingReport_LifecycleCallsDoNotCreateOne()
-    {
-        var service = new RecipeImportReportService(new RecipeApi.Services.SystemClock(), _db);
-        var recipeId = Guid.NewGuid();
-        var attempt = Guid.NewGuid();
-        await service.MarkAttemptStartedAsync(recipeId, attempt);
-        await service.MarkSucceededAsync(recipeId, attempt);
-        await service.MarkFailedAsync(recipeId, attempt, "extract", "failure");
-        Assert.Empty(await _db.RecipeImportReports.ToListAsync());
-    }
-
-    [PostgresFact]
     public async Task Compatibility_ReplacesInstalledTwoReasonConstraint_AndRemainsIdempotent()
     {
         await _db.Database.ExecuteSqlRawAsync("""

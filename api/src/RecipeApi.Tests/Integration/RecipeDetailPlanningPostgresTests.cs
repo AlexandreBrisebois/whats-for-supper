@@ -105,8 +105,9 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
             Assert.Contains("potato", source.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText(), StringComparison.OrdinalIgnoreCase);
             Assert.Contains("carrot", destination.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText(), StringComparison.OrdinalIgnoreCase);
             var sourcePlan = await stored.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == new DateOnly(2026,10,12));
-            Assert.DoesNotContain("carrot", JsonDocument.Parse(sourcePlan.GroceryState).RootElement.EnumerateObject().Select(x=>x.Name));
-            Assert.All(JsonDocument.Parse(sourcePlan.GroceryState).RootElement.EnumerateObject(), x=>Assert.True(Guid.TryParse(x.Name,out _)));
+            using var groceryStateDoc = JsonDocument.Parse(sourcePlan.GroceryState);
+            Assert.DoesNotContain("carrot", groceryStateDoc.RootElement.EnumerateObject().Select(x=>x.Name));
+            Assert.All(groceryStateDoc.RootElement.EnumerateObject(), x=>Assert.True(Guid.TryParse(x.Name,out _)));
             output.WriteLine($"Original occurrence {occurrence} conserved at 2026-10-26 with 37 votes; source competing winner {TomorrowPushPostgresTests.Other}; source groceries={source.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText()}; destination groceries={destination.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText()}");
         });
     }
@@ -120,18 +121,6 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
         var value = read.RootElement.GetProperty("data").GetProperty("days")[day];
         Assert.True(value.TryGetProperty("removalToken", out var token), "Schedule reads must expose removalToken, including null for absent supper.");
         return token.GetString();
-    }
-
-    [Fact]
-    public async Task RecipeDetailPlanning_GuardedRemovalValidatesSuppliedTokensAndPreservesLegacyOmission()
-    {
-        await using var factory = await DeploymentCalendarIntegrationTests.CreateAsync();
-        await TomorrowPushPostgresTests.Seed(factory);
-        using var client = factory.CreateAuthenticatedClient();
-        foreach (var token in new[] { "", "garbage", "v1." + new string('a', 44), "v2." + new string('a', 43), "v1." + new string('+', 43) })
-            Assert.Equal(HttpStatusCode.BadRequest, (await client.DeleteAsync(RemoveSunday + "?expectedPlanToken=" + Uri.EscapeDataString(token))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync(RemoveSunday)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync(RemoveSunday)).StatusCode);
     }
 
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
@@ -210,13 +199,6 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
             Assert.Contains("potato", read.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText(), StringComparison.OrdinalIgnoreCase);
             output.WriteLine("One committed guarded Take Out deletion, one 409; recipe and lunch preserved; replacement Sunday and potato groceries persisted.");
         });
-    }
-
-    [Fact]
-    public async Task RecipeDetailPlanning_GuardedRemovalDoesNotTrustAnEarlierTrackedRead()
-    {
-        await using var factory = await DeploymentCalendarIntegrationTests.CreateAsync();
-        await CheckTrackedRemoval(factory);
     }
 
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]

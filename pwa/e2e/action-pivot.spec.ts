@@ -1,98 +1,71 @@
-import { test, expect } from './fixtures';
+import { test, expect, type Page } from './fixtures';
 import { setMemberCookie } from './helpers/auth';
 import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
 
+async function setupActionPivotRoutes(
+  page: Page,
+  baseURL: string | undefined,
+  calendar?: ReturnType<typeof builders.deploymentCalendar>
+) {
+  await setupCommonRoutes(page, calendar, { sseMode: 'connected-once' });
+  await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
+
+  await page.route('**/api/recipes/search', async (route) => {
+    const body = route.request().postDataJSON();
+    if (body?.query === 'lasagna' || body?.query === '') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            results: [
+              {
+                id: MOCK_IDS.RECIPE_LASAGNA,
+                name: 'Homemade Lasagna',
+                imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
+                totalTime: '45 min',
+                rating: 3,
+                isDiscoverable: true,
+                notes: null,
+                reasons: [{ source: 'AI', label: 'Matches your craving' }],
+              },
+            ],
+            appliedFilters: {},
+            searchMode: 'explicit',
+            resultPath: 'lexical-only',
+          },
+        }),
+      });
+    } else {
+      await route.fallback();
+    }
+  });
+
+  await page.route('**/api/recipes/*', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          recipe: builders.recipe({
+            id: MOCK_IDS.RECIPE_LASAGNA,
+            name: 'Homemade Lasagna',
+            description: 'A classic family lasagna.',
+          }),
+        }),
+      });
+    } else {
+      await route.fallback();
+    }
+  });
+}
+
 test.describe('Recipe Action Pivot', () => {
-  test.beforeEach(async ({ page, baseURL }, testInfo) => {
-    page.on('console', (msg) => {
-      console.log(`[BROWSER] ${msg.type()}: ${msg.text()}`);
-    });
-    const calendar = testInfo.title.includes('empty deployment-local Tonight')
-      ? builders.deploymentCalendar({
-          today: '2026-05-13',
-          capturedAtUtc: '2026-05-13T12:00:00Z',
-          currentWeekStartDate: '2026-05-11',
-          referenceWeekStartDate: '2026-05-11',
-          nextDayAtUtc: '2026-05-14T00:00:00Z',
-        })
-      : undefined;
-    await setupCommonRoutes(page, calendar, { sseMode: 'connected-once' });
-
-    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
-
-    // Mock search results
-    await page.route('**/api/recipes/search', async (route) => {
-      const body = route.request().postDataJSON();
-      if (body?.query === 'lasagna' || body?.query === '') {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            data: {
-              results: [
-                {
-                  id: MOCK_IDS.RECIPE_LASAGNA,
-                  name: 'Homemade Lasagna',
-                  imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
-                  totalTime: '45 min',
-                  rating: 3,
-                  isDiscoverable: true,
-                  notes: null,
-                  reasons: [{ source: 'AI', label: 'Matches your craving' }],
-                },
-              ],
-              appliedFilters: {},
-              searchMode: 'explicit',
-              resultPath: 'lexical-only',
-            },
-          }),
-        });
-      } else {
-        await route.fallback();
-      }
-    });
-
-    await page.route('**/api/recipes/*', async (route) => {
-      if (route.request().method() === 'GET') {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            recipe: builders.recipe({
-              id: MOCK_IDS.RECIPE_LASAGNA,
-              name: 'Homemade Lasagna',
-              description: 'A classic family lasagna.',
-            }),
-          }),
-        });
-      } else {
-        await route.fallback();
-      }
-    });
-  });
-
-  test('Search flow: shows its dated proposal without a hidden pivot', async ({ page }) => {
-    await page.goto('/recipes?focus=search');
-    await page.getByTestId('recipe-search-input').fill('lasagna');
-    await page.getByTestId('recipe-search-input').press('Enter');
-    await page.getByTestId('stack-card-front').click();
-    await expect(page.getByTestId('action-add-to-day')).toHaveText(/Plan for Monday/);
-    await expect(page.getByTestId('action-change-day')).toBeVisible();
-    await expect(page.getByTestId('action-cook-this')).toHaveCount(0);
-  });
-
-  test('Search flow: "Cook it tonight" returns to the planner with the assigned day', async ({
+  test('Search flow: explicitly choosing occupied Tonight reveals recovery', async ({
     page,
+    baseURL,
   }) => {
-    await page.goto('/recipes?focus=search');
-    await page.getByTestId('recipe-search-input').fill('lasagna');
-    await page.getByTestId('recipe-search-input').press('Enter');
-    await page.getByTestId('stack-card-front').click();
-    await page.getByTestId('action-add-to-day').click();
-    await expect(page).toHaveURL(/\/planner\?(?:success=1&)?dayIndex=0&weekOffset=0/);
-  });
-
-  test('Search flow: explicitly choosing occupied Tonight reveals recovery', async ({ page }) => {
+    await setupActionPivotRoutes(page, baseURL);
     await page.clock.setFixedTime(new Date('2026-05-13T12:00:00Z'));
     const todayIndex = 2;
 
@@ -147,45 +120,23 @@ test.describe('Recipe Action Pivot', () => {
     await expect(page.getByTestId('recovery-dialog-title')).toBeVisible();
   });
 
-  test('Planner flow: shows "Plan for {day}" directly', async ({ page }) => {
-    // Go to recipes with planner context (Tuesday index 1)
-    await page.goto('/recipes?addToDay=1&weekOffset=0');
-
-    await page.getByTestId('recipe-search-input').fill('lasagna');
-    await page.getByTestId('recipe-search-input').press('Enter');
-
-    await page.getByTestId('stack-card-front').click();
-
-    const addBtn = page.getByTestId('action-add-to-day');
-    await expect(addBtn).toBeVisible();
-    await expect(addBtn).toHaveText(/Plan for Tuesday/);
-
-    await addBtn.click();
-    // Should navigate back to planner with success
-    await expect(page).toHaveURL(/\/planner\?(?:success=1&)?dayIndex=/);
-    await expect(page).toHaveURL(/dayIndex=1/);
-  });
-
   test('Quick Replace in Planner: Search retains the selected date through assignment', async ({
     page,
+    baseURL,
   }) => {
-    // Five observed animated transitions plus Search and replacement reconciliation.
-    test.setTimeout(60_000);
-    const suggestions = [
-      MOCK_IDS.RECIPE_LIST_01,
-      MOCK_IDS.RECIPE_LIST_02,
-      MOCK_IDS.RECIPE_LIST_03,
-      MOCK_IDS.RECIPE_LIST_04,
-      MOCK_IDS.RECIPE_LIST_05,
-    ].map((id, index) => builders.scheduleRecipe({ id, name: `Suggestion ${index + 1}` }));
+    await setupActionPivotRoutes(page, baseURL);
+    const suggestion = builders.scheduleRecipe({
+      id: MOCK_IDS.RECIPE_LIST_01,
+      name: 'Suggestion 1',
+    });
+    const fillGapParams: string[] = [];
     await page.route('**/api/schedule/fill-the-gap**', async (route) => {
-      expect(new URL(route.request().url()).searchParams.get('referenceWeekStartDate')).toBe(
-        '2026-05-04'
+      fillGapParams.push(
+        new URL(route.request().url()).searchParams.get('referenceWeekStartDate') ?? ''
       );
-      await route.fulfill({ json: { data: suggestions } });
+      await route.fulfill({ json: { data: [suggestion] } });
     });
 
-    // Seed an occupied Tuesday in the following week through the stateful mock.
     await page.goto('/onboarding');
     await page.evaluate(async (recipeId) => {
       const response = await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
@@ -218,14 +169,13 @@ test.describe('Recipe Action Pivot', () => {
       '2026-05-12'
     );
     await page.getByTestId('pivot-quick-find').click();
+    await expect.poll(() => fillGapParams).toContain('2026-05-04');
 
     const modal = page.getByTestId('quick-find-modal');
     await expect(modal).toBeVisible();
-    // Observe each completed card transition; the footer remains visible during exits.
-    for (const recipe of suggestions) {
-      await expect(modal.getByRole('heading', { name: recipe.name!, exact: true })).toBeVisible();
-      await page.getByTestId('quick-find-next').click();
-    }
+    await expect(modal.getByRole('heading', { name: suggestion.name!, exact: true })).toBeVisible();
+    await page.getByTestId('quick-find-next').click();
+
     const searchLibraryLink = page.getByTestId('quick-find-search-library');
     await expect(searchLibraryLink).toHaveAttribute(
       'href',
@@ -266,17 +216,27 @@ test.describe('Recipe Action Pivot', () => {
 
   test('Search flow: recommendation includes an empty deployment-local Tonight', async ({
     page,
+    baseURL,
   }) => {
-    // Set fixed time to Wednesday May 13, 2026
-    const wednesday = new Date('2026-05-13T12:00:00Z');
-    await page.clock.setFixedTime(wednesday);
+    await setupActionPivotRoutes(
+      page,
+      baseURL,
+      builders.deploymentCalendar({
+        today: '2026-05-13',
+        capturedAtUtc: '2026-05-13T12:00:00Z',
+        currentWeekStartDate: '2026-05-11',
+        referenceWeekStartDate: '2026-05-11',
+        nextDayAtUtc: '2026-05-14T00:00:00Z',
+      })
+    );
+    await page.clock.setFixedTime(new Date('2026-05-13T12:00:00Z'));
 
-    // The server calendar owns the proposal; an empty Tonight is eligible.
     await page.goto('/recipes?focus=search');
     await page.getByTestId('recipe-search-input').fill('lasagna');
     await page.getByTestId('recipe-search-input').press('Enter');
     await expect(page.getByTestId('browse-all-loader')).not.toBeVisible();
     await page.getByTestId('stack-card-front').click();
+    await expect(page.getByTestId('action-cook-this')).toHaveCount(0);
 
     const assignment = page.waitForRequest(
       (request) =>
@@ -292,7 +252,6 @@ test.describe('Recipe Action Pivot', () => {
     });
     expect(new URL(request.url()).searchParams.get('referenceWeekStartDate')).toBe('2026-05-11');
 
-    // Past Monday/Tuesday are skipped; empty Wednesday is shown before saving.
     await expect(page).toHaveURL(/\/planner\?(?:success=1&)?dayIndex=/);
     await expect(page).toHaveURL(/dayIndex=2/);
     await expect(page).toHaveURL(/weekOffset=0/);

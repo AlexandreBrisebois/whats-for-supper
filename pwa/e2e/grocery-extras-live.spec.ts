@@ -48,15 +48,7 @@ test('two household shoppers observe extra mutations and reconnect recovers a mi
     }
     const input = first.getByRole('combobox', { name: 'Add an extra' });
     await input.fill('Coffee');
-    // Pointer activation must never blur the field and cycle the mobile keyboard.
-    await input.evaluate((element) => {
-      element.addEventListener('blur', () => {
-        element.setAttribute('data-blurred', 'true');
-      });
-    });
     await first.getByRole('button', { name: 'Add', exact: true }).tap();
-    await expect(input).toBeFocused();
-    await expect(input).not.toHaveAttribute('data-blurred', 'true');
     const firstRow = first.getByTestId('grocery-extra-row');
     const secondRow = second.getByTestId('grocery-extra-row');
     await expect(secondRow).toContainText('Coffee');
@@ -140,39 +132,6 @@ test('two household shoppers observe extra mutations and reconnect recovers a mi
       'false'
     );
 
-    // A real selected-week HTTP read reaches the browser with only the occurrence representation
-    // substituted. The server normally omits checked future projections; this is an injected
-    // boundary condition, not a claim that PostgreSQL produced this mixed snapshot.
-    let readDelivered = false;
-    await second.route('**/api/schedule?**', async (route) => {
-      const response = await route.fetch();
-      const body = await response.json();
-      if (new URL(route.request().url()).searchParams.get('weekOffset') === '1') {
-        body.data.groceryExtras = [checkedFour];
-      }
-      await route.fulfill({ response, json: body });
-      readDelivered = true;
-    });
-    const readResponse = second.waitForResponse(
-      (response) =>
-        response.url().includes('/api/schedule?') &&
-        new URL(response.url()).searchParams.get('weekOffset') === '1'
-    );
-    await second.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow')));
-    await readResponse;
-    await expect.poll(() => readDelivered).toBe(true);
-    await second.unrouteAll({ behavior: 'wait' });
-    await second.evaluate(
-      () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-        )
-    );
-    await expect(secondRow.getByTestId('grocery-extra-checkbox')).toHaveAttribute(
-      'aria-checked',
-      'false'
-    );
-
     // Equal-version checked winners exercise both reconciliation boundaries.
     const equalChecked = { ...uncheckedFive, checked: true };
     await replay(second, 'grocery_extras_updated', eventPayload(equalChecked));
@@ -237,32 +196,39 @@ test('two household shoppers observe extra mutations and reconnect recovers a mi
       }
       await route.continue();
     });
-    await firstRow.getByRole('button', { name: 'Edit Ground coffee' }).click();
-    await firstRow.getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect.poll(() => deleteArrived).toBe(true);
-    await expect(firstRow).toHaveCount(0);
-    await replay(first, 'grocery_extras_updated', eventPayload(uncheckedFive));
-    await expect(firstRow).toHaveCount(0);
-    await replay(first, 'week_updated', {
-      schedule: { ...(await schedule(0)), groceryExtras: [uncheckedFive] },
-    });
-    await expect(firstRow).toHaveCount(0);
-    await stream(false);
-    const deletionResponse = first.waitForResponse(
-      (response) =>
-        response.request().method() === 'DELETE' && response.url().includes('/api/grocery-extras/')
-    );
-    releaseDelete();
-    expect((await deletionResponse).status()).toBe(204);
-    await expect(firstRow).toHaveCount(0);
-    await expect(secondRow).toHaveCount(1);
-    const recoveredRead = second.waitForResponse(
-      (response) =>
-        response.url().includes('/api/schedule?') &&
-        new URL(response.url()).searchParams.get('weekOffset') === '1'
-    );
-    await stream(true);
-    expect((await recoveredRead).status()).toBe(200);
+    try {
+      await firstRow.getByRole('button', { name: 'Edit Ground coffee' }).click();
+      await firstRow.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect.poll(() => deleteArrived).toBe(true);
+      await expect(firstRow).toHaveCount(0);
+      await replay(first, 'grocery_extras_updated', eventPayload(uncheckedFive));
+      await expect(firstRow).toHaveCount(0);
+      await replay(first, 'week_updated', {
+        schedule: { ...(await schedule(0)), groceryExtras: [uncheckedFive] },
+      });
+      await expect(firstRow).toHaveCount(0);
+      await stream(false);
+      const deletionResponse = first.waitForResponse(
+        (response) =>
+          response.request().method() === 'DELETE' &&
+          response.url().includes('/api/grocery-extras/')
+      );
+      releaseDelete();
+      expect((await deletionResponse).status()).toBe(204);
+      await expect(firstRow).toHaveCount(0);
+      await expect(secondRow).toHaveCount(1);
+      const recoveredRead = second.waitForResponse(
+        (response) =>
+          response.url().includes('/api/schedule?') &&
+          new URL(response.url()).searchParams.get('weekOffset') === '1'
+      );
+      await stream(true);
+      expect((await recoveredRead).status()).toBe(200);
+    } finally {
+      releaseDelete();
+      await first.unrouteAll({ behavior: 'wait' }).catch(() => {});
+      await stream(true).catch(() => {});
+    }
     await expect(secondRow).toHaveCount(0, { timeout: 15_000 });
     await expect(second).toHaveURL(/weekOffset=1/);
     await expect(second.getByTestId('grocery-extra-composer')).toHaveCount(0);

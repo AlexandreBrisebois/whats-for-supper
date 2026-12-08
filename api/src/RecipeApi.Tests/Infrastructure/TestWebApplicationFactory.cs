@@ -123,28 +123,36 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
             ConfigurationOverrides: _configurationOverrides,
             GetServices: () => _app!.Services);
 
-        TestHostServiceRegistration.ConfigureConfiguration(builder, options);
-        WorkflowOrchestratorMock = TestHostServiceRegistration.ConfigureServices(builder, options);
-
-        _configureServices?.Invoke(builder.Services);
-        _app = builder.Build();
-        _ = _app.Services.GetRequiredService<DeploymentCalendar>();
-
-        DefaultFamilyMemberId = await TestHostServiceRegistration.EnsureDatabaseSeededAsync(_app.Services);
-
-        // ── Middleware & routing (mirrors Program.cs) ─────────────────────────
-        _app.UseMiddleware<ErrorHandlingMiddleware>();
-        if (_enableAuth)
+        try
         {
-            _app.UseAuthentication();
-            _app.UseAuthorization();
-        }
-        _app.UseMiddleware<RecoveryBoundaryMiddleware>();
-        _app.MapControllers();
-        _configureApplication?.Invoke(_app);
-        _app.MapOpenApi();
+            TestHostServiceRegistration.ConfigureConfiguration(builder, options);
+            WorkflowOrchestratorMock = TestHostServiceRegistration.ConfigureServices(builder, options);
 
-        await _app.StartAsync();
+            _configureServices?.Invoke(builder.Services);
+            _app = builder.Build();
+            _ = _app.Services.GetRequiredService<DeploymentCalendar>();
+
+            DefaultFamilyMemberId = await TestHostServiceRegistration.EnsureDatabaseSeededAsync(_app.Services);
+
+            // ── Middleware & routing (mirrors Program.cs) ─────────────────────────
+            _app.UseMiddleware<ErrorHandlingMiddleware>();
+            if (_enableAuth)
+            {
+                _app.UseAuthentication();
+                _app.UseAuthorization();
+            }
+            _app.UseMiddleware<RecoveryBoundaryMiddleware>();
+            _app.MapControllers();
+            _configureApplication?.Invoke(_app);
+            _app.MapOpenApi();
+
+            await _app.StartAsync();
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
     }
 
     public string HttpAddress => _app!.Services.GetRequiredService<IServer>()

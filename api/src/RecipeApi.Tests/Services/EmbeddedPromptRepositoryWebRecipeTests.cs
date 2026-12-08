@@ -8,16 +8,6 @@ namespace RecipeApi.Tests.Services;
 /// </summary>
 public class EmbeddedPromptRepositoryWebRecipeTests
 {
-    // ── Construction ──────────────────────────────────────────────────────────
-
-    [Fact]
-    public void Constructor_LoadsWebRecipeExtraction_WithoutThrowing()
-    {
-        // Should not throw — extract-web-recipe.md is embedded in the assembly
-        var repo = new EmbeddedPromptRepository();
-        Assert.NotNull(repo);
-    }
-
     // ── GetPrompt ─────────────────────────────────────────────────────────────
 
     [Fact]

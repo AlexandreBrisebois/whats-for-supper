@@ -1,7 +1,13 @@
 import type { MealPlan, SupperPlanDto } from '../../../../src/lib/api/generated/models/index';
 import type { MockCommonContext } from '../../context';
 import type { HostingHelpers } from '../../hosting-helpers';
-import { respondError, respondOccasionNotFound, respondOverview } from './responses';
+import {
+  respondError,
+  respondOccasionCancelled,
+  respondOccasionConflict,
+  respondOccasionNotFound,
+  respondOverview,
+} from './responses';
 
 export async function registerCancelOccasionRoute(
   ctx: MockCommonContext,
@@ -55,20 +61,23 @@ export async function registerCancelOccasionRoute(
       return respondOverview(ctx, route, hosting, occasion, actingMemberId);
     }
 
-    if (occasion.status === 'cancelled' || occasion.status !== body.expectedStatus) {
-      return respondError(
+    if (occasion.status === 'cancelled') {
+      return respondOccasionCancelled(
         ctx,
         route,
-        409,
-        occasion.status === 'cancelled' ? 'OCCASION_CANCELLED' : 'STATUS_MISMATCH',
-        occasion.status === 'cancelled'
-          ? 'This hosting occasion was already cancelled.'
-          : 'Occasion status changed.',
-        {
-          currentStatus: occasion.status,
-          occasionId: occasion.id,
-          occasionTitle: hosting.hostingDisplayTitle(occasion.title),
-        }
+        hosting,
+        occasion,
+        'This hosting occasion was already cancelled.'
+      );
+    }
+    if (occasion.status !== body.expectedStatus) {
+      return respondOccasionConflict(
+        ctx,
+        route,
+        hosting,
+        occasion,
+        'STATUS_MISMATCH',
+        'Occasion status changed.'
       );
     }
 

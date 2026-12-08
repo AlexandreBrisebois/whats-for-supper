@@ -29,6 +29,11 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
   // followed by 204, which tells native EventSource to stop reconnecting. Explicit
   // mutation events still dispatch to the same client object through ctx.emitSchedule.
   let connectedSent = false;
+  if (typeof page.on === 'function') {
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) connectedSent = false;
+    });
+  }
   await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
     if (ctx.recoveryOptions.sseMode === 'connected-once' && connectedSent)
       return ctx.fulfill(route, { status: 204 });
@@ -80,7 +85,7 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     if (route.request().method() === 'PATCH') {
       await ctx.fulfill(route, { status: 204 });
     } else {
-      await route.continue();
+      await route.fallback();
     }
   });
 

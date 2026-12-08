@@ -31,14 +31,20 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
             using var a = factory.Services.CreateScope();
             using var b = factory.Services.CreateScope();
             var first = a.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "Tomato", true);
-            await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
-            using var cts = new CancellationTokenSource();
-            var waiting = b.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "Canceled", true, ct: cts.Token);
-            cts.Cancel();
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
-            Assert.Equal(1, count);
-            Assert.DoesNotContain("Canceled", (await ReadChecks(factory)).Keys);
-            release.TrySetResult();
+            try
+            {
+                await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                using var cts = new CancellationTokenSource();
+                var waiting = b.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "Canceled", true, ct: cts.Token);
+                cts.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+                Assert.Equal(1, count);
+                Assert.DoesNotContain("Canceled", (await ReadChecks(factory)).Keys);
+            }
+            finally
+            {
+                release.TrySetResult();
+            }
             await first;
             await b.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "Lettuce", true).WaitAsync(TimeSpan.FromSeconds(15));
             Assert.True((await ReadChecks(factory))["Tomato"]);

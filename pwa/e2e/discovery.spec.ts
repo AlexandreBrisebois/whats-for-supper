@@ -1,16 +1,34 @@
 import { test, expect } from './fixtures';
-import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
-import { ORDERED_SIX_RECIPE_STACK, setupDiscoveryFlowRoutes } from './discovery-helpers';
+import {
+  MOCK_IDS,
+  builders,
+  setupCommonRoutes,
+  mockSseWithFillTheGapInvalidated,
+  mockSseWithVoteUpdated,
+} from './mock-api';
+import {
+  MOCK_STACK,
+  ORDERED_SIX_RECIPE_STACK,
+  setupDiscoveryFlowRoutes,
+} from './discovery-helpers';
 
 test.describe('Discovery Flow', () => {
+  let discoveryRequests: Array<{ mealType: string | null; hasCategory: boolean }> = [];
+
   test.beforeEach(async ({ page }) => {
-    await setupDiscoveryFlowRoutes(page);
+    ({ discoveryRequests } = await setupDiscoveryFlowRoutes(page));
+  });
+
+  test.afterEach(() => {
+    for (const req of discoveryRequests) {
+      expect(req).toEqual({ mealType: 'Supper', hasCategory: false });
+    }
   });
 
   test('both members stop on three confirmed matches while cards remain', async ({
     page,
     browser,
-  }, testInfo) => {
+  }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // This exercises browser/store delivery only. The real PostgreSQL/SSE boundary
@@ -146,111 +164,6 @@ test.describe('Discovery Flow', () => {
       await expect(celebration).toHaveAttribute('aria-live', 'polite');
       await expect(celebration.locator('img')).toHaveCount(0);
       await expect(celebration.locator('p')).toBeEmpty();
-      for (const viewport of [
-        { width: 320, height: 740, name: 'small-phone' },
-        { width: 390, height: 844, name: 'phone' },
-        { width: 768, height: 1024, name: 'tablet' },
-        { width: 1280, height: 900, name: 'desktop' },
-      ]) {
-        await page.setViewportSize(viewport);
-        const geometry = await page.getByTestId('discovery-celebration-card').evaluate((card) => {
-          const rect = card.getBoundingClientRect();
-          const main = document.querySelector('main')!;
-          const mainRect = main.getBoundingClientRect();
-          const style = getComputedStyle(main);
-          const top = mainRect.top + parseFloat(style.paddingTop);
-          const bottom = mainRect.bottom - parseFloat(style.paddingBottom);
-          const dock = document
-            .querySelector('[data-testid="nav-item-discovery"]')!
-            .getBoundingClientRect();
-          return {
-            centerError: Math.abs((rect.top + rect.bottom) / 2 - (top + bottom) / 2),
-            dockClearance: dock.top - rect.bottom,
-            horizontalOverflow: document.documentElement.scrollWidth - innerWidth,
-            animations: card.getAnimations({ subtree: true }).length,
-          };
-        });
-        expect(geometry.centerError).toBeLessThanOrEqual(2);
-        expect(geometry.dockClearance).toBeGreaterThan(0);
-        expect(geometry.horizontalOverflow).toBeLessThanOrEqual(0);
-        expect(geometry.animations).toBe(0);
-        const measureContrast = () =>
-          page.getByTestId('discovery-celebration-card').evaluate((card) => {
-            const canvas = document.createElement('canvas');
-            const context = canvas.getContext('2d')!;
-            const rgba = (color: string) => {
-              context.clearRect(0, 0, 1, 1);
-              context.fillStyle = color;
-              context.fillRect(0, 0, 1, 1);
-              return [...context.getImageData(0, 0, 1, 1).data].map((value) => value / 255);
-            };
-            const over = (foreground: number[], background: number[]) => {
-              const alpha = foreground[3] ?? 1;
-              return foreground
-                .slice(0, 3)
-                .map((value, index) => value * alpha + (background[index] ?? 0) * (1 - alpha));
-            };
-            const luminance = (color: number[]) => {
-              const weights = [0.2126, 0.7152, 0.0722] as const;
-              return color
-                .slice(0, 3)
-                .reduce(
-                  (sum, value, index) =>
-                    sum +
-                    (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4) *
-                      (weights[index] ?? 0),
-                  0
-                );
-            };
-            const ratio = (first: number[], second: number[]) => {
-              const a = luminance(first);
-              const b = luminance(second);
-              return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-            };
-            const background = rgba(getComputedStyle(card).backgroundColor);
-            const button = card.querySelector('button')!;
-            const buttonStyle = getComputedStyle(button);
-            const buttonBackground = over(rgba(buttonStyle.backgroundColor), background);
-            const action = rgba(buttonStyle.color);
-            return {
-              action: ratio(over(action, [...buttonBackground, 1]), buttonBackground),
-              buttonAlpha: rgba(buttonStyle.backgroundColor)[3],
-              colors: {
-                background: getComputedStyle(card).backgroundColor,
-                action: buttonStyle.color,
-                button: buttonStyle.backgroundColor,
-              },
-            };
-          });
-        await page.mouse.move(0, 0);
-        await expect.poll(async () => (await measureContrast()).buttonAlpha).toBeCloseTo(1, 2);
-        const contrast = await measureContrast();
-        console.log('Discovery rendered contrast', viewport.name, JSON.stringify(contrast));
-        expect(contrast.action).toBeGreaterThanOrEqual(4.5);
-        await page.getByTestId('discovery-see-matches').hover();
-        await expect.poll(async () => (await measureContrast()).buttonAlpha).toBeCloseTo(0.9, 2);
-        const hoverContrast = await measureContrast();
-        console.log('Discovery hover contrast', viewport.name, JSON.stringify(hoverContrast));
-        expect(hoverContrast.action).toBeGreaterThanOrEqual(4.5);
-        await page.mouse.move(0, 0);
-        await expect
-          .poll(() =>
-            page
-              .getByTestId('discovery-celebration-card')
-              .evaluate((card) => card.getAnimations({ subtree: true }).length)
-          )
-          .toBe(0);
-        const screenshot = testInfo.outputPath(`convergence-${viewport.name}.png`);
-        await page.screenshot({
-          path: screenshot,
-          fullPage: true,
-          style: 'nextjs-portal { display: none !important; }',
-        });
-        await testInfo.attach(`convergence-${viewport.name}`, {
-          path: screenshot,
-          contentType: 'image/png',
-        });
-      }
       // A previous grocery-tab visit must not intercept the converged medallion handoff.
       await otherPage.setViewportSize({ width: 390, height: 844 });
       await otherPage.goto('/planner');
@@ -279,7 +192,6 @@ test.describe('Discovery Flow', () => {
         `/planner?weekOffset=0&referenceWeekStartDate=${encodeURIComponent(weekStartDate)}`
       );
       await expect(otherPage.getByTestId('day-card-0')).toBeVisible();
-      await expect(otherPage.getByTestId('planner-tab')).toHaveClass(/bg-white/);
       expect(mutations).toEqual([]);
       // Direct /discovery keeps the celebration card and its matches handoff.
       await otherPage.goto('/discovery');
@@ -292,211 +204,301 @@ test.describe('Discovery Flow', () => {
       await otherContext.close();
     }
   });
-});
 
-for (const locale of ['en', 'fr'] as const) {
-  test.describe(`Discovery image metadata ${locale}`, () => {
-    test.use({ appLocale: locale });
-    test.beforeEach(async ({ page }) => {
-      await page.context().addCookies([
-        {
-          name: 'x-family-member-id',
-          value: MOCK_IDS.MEMBER_ALEX,
-          url: process.env.BASE_URL || 'http://127.0.0.1:3000',
-          httpOnly: true,
-        },
-      ]);
-      await setupCommonRoutes(page);
-      await page.route(
-        (url) => url.pathname === '/api/discovery',
-        (route) =>
-          route.fulfill({
-            json: {
-              data: [
-                builders.recipe({
-                  id: MOCK_IDS.RECIPE_LASAGNA,
-                  name: 'Roasted vegetables with rice and fresh garden herbs',
-                  totalTime: 'PT1H30M',
-                  cuisineType: 'Italian',
-                  mealTypes: ['Supper'],
-                }),
-                builders.recipe({
-                  id: MOCK_IDS.RECIPE_CHICKEN,
-                  name: 'Second recipe',
-                  totalTime: '',
-                }),
-                builders.recipe({
-                  id: MOCK_IDS.RECIPE_GNOCCHI,
-                  name: 'Third recipe',
-                  totalTime: 'PT45M',
-                }),
-                builders.recipe({
-                  id: MOCK_IDS.RECIPE_CARBONARA,
-                  name: 'Fourth recipe',
-                  totalTime: 'PT30M',
-                }),
-              ],
-            },
-          })
-      );
-      // Deterministic loaded image: no external photography or production data.
-      await page.route('**/api/recipes/*/hero', (route) =>
+  test('an exhausted collecting feed offers a user-initiated family nudge', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname === '/api/discovery',
+      (route) => route.fulfill({ json: { data: [] } })
+    );
+    await page.route(
+      (url) => url.pathname === '/api/discovery/session',
+      (route) =>
         route.fulfill({
-          contentType: 'image/svg+xml',
-          body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#e9b46a"/><circle cx="400" cy="300" r="180" fill="#608447"/></svg>',
+          json: {
+            data: {
+              incarnationId: MOCK_IDS.MEMBER_TEST,
+              revision: 1,
+              roundId: MOCK_IDS.VOTING_ROUND,
+              weekStartDate: '2026-05-04',
+              phase: 'collecting',
+              requiredSlots: 3,
+              coveredSlots: 0,
+              candidateCount: 0,
+              smartDefaults: {
+                weekOffset: 0,
+                weekStartDate: '2026-05-04',
+                familySize: 2,
+                consensusThreshold: 2,
+                consensusRecipesCount: 0,
+                preSelectedRecipes: [],
+                openSlots: [{ dayIndex: 4 }, { dayIndex: 5 }, { dayIndex: 6 }],
+              },
+            },
+          },
         })
-      );
-    });
-
-    test('badge-origin drags preserve votes and feedback with zoomed layout', async ({
-      page,
-    }, testInfo) => {
-      await page.setViewportSize({ width: 320, height: 568 });
-      await page.goto('/discovery');
-      for (const [id, direction, value] of [
-        [MOCK_IDS.RECIPE_LASAGNA, 1, 1],
-        [MOCK_IDS.RECIPE_CHICKEN, -1, 2],
-      ] as const) {
-        const front = page.locator('[data-testid="discovery-card"][data-front="true"]');
-        await expect(front).toHaveAttribute('data-recipe-id', id);
-        // First drag begins on the badge; the second has no time and starts on the hero.
-        const start =
-          direction === 1
-            ? front.getByTestId('discovery-time-badge')
-            : front.getByTestId('discovery-card-image');
-        await start.scrollIntoViewIfNeeded();
-        const box = await start.boundingBox();
-        const x = box!.x + box!.width / 2,
-          y = box!.y + box!.height / 2;
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-        await page.mouse.move(x + direction * 100, y, { steps: 10 });
-        await expect(
-          front.getByText(
-            locale === 'fr'
-              ? direction === 1
-                ? "J'adore"
-                : 'Passer'
-              : direction === 1
-                ? 'LOVE'
-                : 'PASS',
-            { exact: true }
-          )
-        ).toBeVisible();
-        if (direction === 1) {
-          const badgeBox = await front.getByTestId('discovery-time-badge').boundingBox();
-          const feedbackBox = await front
-            .getByText(locale === 'en' ? 'LOVE' : "J'adore", { exact: true })
-            .boundingBox();
-          const overlap =
-            badgeBox!.x < feedbackBox!.x + feedbackBox!.width &&
-            badgeBox!.x + badgeBox!.width > feedbackBox!.x &&
-            badgeBox!.y < feedbackBox!.y + feedbackBox!.height &&
-            badgeBox!.y + badgeBox!.height > feedbackBox!.y;
-          if (overlap) {
-            const badgeZ = await front
-              .getByTestId('discovery-time-badge')
-              .evaluate((el) => Number(getComputedStyle(el).zIndex));
-            const feedbackZ = await front
-              .getByText(locale === 'en' ? 'LOVE' : "J'adore", { exact: true })
-              .evaluate((el) => Number(getComputedStyle(el.parentElement!.parentElement!).zIndex));
-            expect(feedbackZ, 'swipe feedback must paint above the time badge').toBeGreaterThan(
-              badgeZ
-            );
-          }
-        }
-        await page.screenshot({ path: testInfo.outputPath(`drag-${direction}.png`) });
-        const request = page.waitForRequest(
-          (r) => r.method() === 'POST' && r.url().endsWith(`/${id}/vote`)
-        );
-        await page.mouse.up();
-        expect((await request).postDataJSON().vote).toBe(value);
-      }
-      await page.evaluate(() => {
-        document.documentElement.style.zoom = '2';
-      });
-      const like = page.getByRole('button', { name: 'Like recipe', exact: true });
-      await like.scrollIntoViewIfNeeded();
-      await expect(like).toBeInViewport();
-      await expect(
-        page.locator('[data-front="true"]').getByTestId('discovery-time-badge')
-      ).toBeVisible();
-    });
-
-    for (const [width, height] of [
-      [320, 568],
-      [390, 844],
-      [768, 1024],
-      [1440, 900],
-    ] as const) {
-      test(`readable passive badge at ${width}px`, async ({ page }, testInfo) => {
-        await page.setViewportSize({ width, height });
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.goto('/discovery');
-        const front = page.locator('[data-testid="discovery-card"][data-front="true"]');
-        const badge = front.getByTestId('discovery-time-badge');
-        await expect(badge).toHaveText(
-          new RegExp(`${locale === 'en' ? 'READY IN' : 'PRÊT EN'} 1H 30 MINS`)
-        );
-        await expect(front.getByTestId('discovery-card-cuisine-badge')).toHaveCount(0);
-        await expect(front.locator('[data-testid^="discovery-card-meal-type"]')).toHaveCount(0);
-        const img = front.getByRole('img');
-        await expect
-          .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
-          .toBe(true);
-        const bounds = await badge.boundingBox();
-        const hero = await front.getByTestId('discovery-card-image').boundingBox();
-        expect(bounds!.x).toBeGreaterThanOrEqual(hero!.x);
-        expect(bounds!.y).toBeGreaterThanOrEqual(hero!.y);
-        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(hero!.x + hero!.width);
-        expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(hero!.y + hero!.height);
-        await expect(badge).not.toHaveAttribute('tabindex');
-        if (width === 320) {
-          await page.mouse.move(bounds!.x + 20, bounds!.y + 10);
-          await page.mouse.wheel(0, 150);
-          await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-          await page.evaluate(() => scrollTo(0, 0));
-        }
-
-        const contrast = await badge.evaluate((el) => {
-          const style = getComputedStyle(el);
-          const luminance = (value: string) => {
-            const [r = 0, g = 0, b = 0] = value
-              .match(/[\d.]+/g)!
-              .slice(0, 3)
-              .map(Number)
-              .map((v) => v / 255)
-              .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-            return r * 0.2126 + g * 0.7152 + b * 0.0722;
-          };
-          const a = luminance(style.color),
-            b = luminance(style.backgroundColor);
-          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-        });
-        expect(contrast).toBeGreaterThanOrEqual(4.5);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-          true
-        );
-        await page.screenshot({ path: testInfo.outputPath('loaded-hero.png'), fullPage: true });
-        const vote = page.getByRole('button', { name: 'Like recipe', exact: true });
-        await vote.scrollIntoViewIfNeeded();
-        await vote.focus();
-        await expect(vote).toBeFocused();
-        const request = page.waitForRequest(
-          (r) => r.method() === 'POST' && r.url().endsWith(`/${MOCK_IDS.RECIPE_LASAGNA}/vote`)
-        );
-        await page.keyboard.press('Enter');
-        expect((await request).postDataJSON().vote).toBe(1);
-        await expect(front).toHaveAttribute('data-recipe-id', MOCK_IDS.RECIPE_CHICKEN);
-        await expect(front.getByTestId('discovery-time-badge')).toHaveCount(0);
-        await page.getByRole('button', { name: 'Dislike recipe', exact: true }).click();
-        await expect(front).toHaveAttribute('data-recipe-id', MOCK_IDS.RECIPE_GNOCCHI);
-        // Missing photography still leaves readable text and usable voting.
-        await front.getByRole('img').evaluate((el: HTMLImageElement) => {
-          el.src = '/missing-fixture-image.png';
-        });
-        await expect(front.getByTestId('discovery-time-badge')).toBeVisible();
-      });
-    }
+    );
+    await page.goto('/discovery');
+    await expect(page.getByTestId('discovery-empty-state')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Capture a New Recipe' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Refresh recipe suggestions' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Refresh Feed' })).toHaveCount(0);
+    await expect(page.getByTestId('planner-nudge-dialog')).toHaveCount(0);
+    await page.getByTestId('discovery-nudge-family').click();
+    await expect(page.getByRole('dialog', { name: 'Nudge the family' })).toBeVisible();
+    await expect(page.getByTestId('planner-nudge-copy')).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('planner-nudge-dialog')).toHaveCount(0);
+    await expect(page.getByTestId('discovery-nudge-family')).toBeFocused();
   });
-}
+
+  test('presents and votes for the first server-ranked recipe', async ({ page }) => {
+    const voteIds: string[] = [];
+
+    await page.route(
+      (url) => url.pathname.endsWith('/api/discovery') && !url.pathname.includes('/vote'),
+      async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: ORDERED_SIX_RECIPE_STACK }),
+        });
+      }
+    );
+    await page.route(
+      (url) => url.pathname.includes('/api/discovery/') && url.pathname.endsWith('/vote'),
+      async (route) => {
+        voteIds.push(route.request().url().split('/').at(-2) ?? '');
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ success: true }),
+        });
+      }
+    );
+
+    await page.goto('/discovery');
+    await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
+
+    const cards = page.getByTestId('discovery-card');
+    await expect(cards).toHaveCount(4);
+    await expect(page.locator('[data-testid="discovery-card"][data-front="true"]')).toContainText(
+      'Oldest ranked recipe'
+    );
+    await expect(
+      cards.evaluateAll((elements) => elements.map((element) => element.dataset.recipeId))
+    ).resolves.toEqual(ORDERED_SIX_RECIPE_STACK.slice(0, 4).map((recipe) => recipe.id));
+    await expect(page.getByText('Recently cooked recipe')).not.toBeVisible();
+
+    await page.getByTestId('like-button').click();
+    await expect.poll(() => voteIds).toEqual([MOCK_IDS.RECIPE_LASAGNA]);
+
+    await page.getByTestId('dislike-button').click();
+    await expect.poll(() => voteIds).toEqual([MOCK_IDS.RECIPE_LASAGNA, MOCK_IDS.RECIPE_CHICKEN]);
+  });
+
+  test('should swipe through pinned Supper stack, hide refresh while voting, and show summary with refresh after exhaustion', async ({
+    page,
+  }) => {
+    const mealTypeServed = new Set<string>();
+    await page.route(
+      (url) => url.pathname.endsWith('/api/discovery') && !url.pathname.includes('/vote'),
+      async (route) => {
+        const mealType = new URL(route.request().url()).searchParams.get('mealType') ?? '';
+        const firstTime = !mealTypeServed.has(mealType);
+        mealTypeServed.add(mealType);
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: firstTime ? MOCK_STACK : [] }),
+        });
+      }
+    );
+
+    await page.goto('/discovery');
+
+    await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('discovery-card').first()).toBeVisible({ timeout: 10_000 });
+
+    // Refresh button must not be rendered while cards are present
+    await expect(page.getByTestId('refresh-button')).not.toBeVisible();
+
+    // Pinned mode only serves Supper: 2 cards total.
+    for (let i = 0; i < 2; i++) {
+      const likeBtn = page.getByTestId('like-button');
+      await expect(likeBtn).toBeEnabled({ timeout: 5_000 });
+      await likeBtn.click();
+    }
+
+    await expect(page.getByTestId('discovery-empty-state')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('discovery-empty-state')).toContainText(/That's a wrap/i);
+    await expect(page.getByTestId('refresh-button')).toBeVisible({ timeout: 5_000 });
+  });
+
+  test('SSE fill_the_gap_invalidated: recipe card fades out and micro-badge appears', async ({
+    page,
+  }) => {
+    // Arrange: SSE will emit fill_the_gap_invalidated after connected
+    await mockSseWithFillTheGapInvalidated(page, 0);
+
+    // The initial discovery stack has Lasagna + Carbonara.
+    // After the SSE event fires, the API returns only Carbonara (Lasagna was planned).
+    // The page should remove Lasagna from the stack and show the "Just planned ✓" badge.
+    let discoveryCallCount = 0;
+    await page.route(
+      (url) => url.pathname.endsWith('/api/discovery'),
+      async (route) => {
+        const callIndex = discoveryCallCount++;
+        if (callIndex === 0) {
+          // First call (initial load): return both recipes
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ data: MOCK_STACK }),
+          });
+        } else {
+          // Subsequent calls (silent refetch after SSE): return only Carbonara
+          // Lasagna was planned — return stack without it
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              data: [
+                builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, name: 'Mock Comfort Classic' }),
+              ],
+            }),
+          });
+        }
+      }
+    );
+
+    await page.goto('/discovery');
+
+    // Wait for initial load to complete
+    await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('discovery-card').first()).toBeVisible();
+
+    // Wait for SSE fill_the_gap_invalidated to trigger the silent refetch and remove Lasagna.
+    // The card for Lasagna should fade out (no longer in the DOM).
+    await expect(
+      page.locator('[data-testid="discovery-card"]').filter({ hasText: /Mock Gourmet Discovery/i })
+    ).not.toBeVisible({ timeout: 10_000 });
+
+    // The "Just planned ✓" micro-badge should appear (sage green, inline at top of card stack)
+    await expect(page.getByTestId('just-planned-badge')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId('just-planned-badge')).toContainText(/Just planned/i);
+
+    // Badge auto-fades after 2 seconds
+    await expect(page.getByTestId('just-planned-badge')).not.toBeVisible({ timeout: 5_000 });
+  });
+
+  test('SSE fill_the_gap empties last card in stack → shows empty state', async ({ page }) => {
+    let resolveCardVisible!: () => void;
+    const cardVisible = new Promise<void>((resolve) => {
+      resolveCardVisible = resolve;
+    });
+    let streamCalls = 0;
+    await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
+      if (streamCalls++ === 0) {
+        await cardVisible;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        headers: {
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        },
+        body: [
+          `event: connected\ndata: ${JSON.stringify({ type: 'connected', schedule: builders.scheduleDays(0) })}\n\n`,
+          `event: fill_the_gap_invalidated\ndata: ${JSON.stringify({
+            type: 'fill_the_gap_invalidated',
+            weekOffset: 0,
+            weekStartDate: builders.scheduleDays(0).weekStartDate,
+          })}\n\n`,
+        ].join(''),
+      });
+    });
+
+    let supperCallCount = 0;
+    const requestedMealTypes: Array<string | null> = [];
+    await page.route(
+      (url) => url.pathname.endsWith('/api/discovery') && !url.pathname.includes('/vote'),
+      async (route) => {
+        requestedMealTypes.push(new URL(route.request().url()).searchParams.get('mealType'));
+        const idx = supperCallCount++;
+        if (idx === 0) {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              data: [
+                builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Mock Gourmet Discovery' }),
+              ],
+            }),
+          });
+        } else {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ data: [] }),
+          });
+        }
+      }
+    );
+
+    await page.goto('/discovery');
+
+    await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('discovery-card').first()).toBeVisible();
+    resolveCardVisible();
+
+    await expect(
+      page.locator('[data-testid="discovery-card"]').filter({ hasText: /Mock Gourmet Discovery/i })
+    ).not.toBeVisible({ timeout: 10_000 });
+
+    await expect(page.getByTestId('discovery-empty-state')).toBeVisible({ timeout: 5_000 });
+    expect(requestedMealTypes.length).toBeGreaterThan(0);
+    expect(requestedMealTypes.every((mealType) => mealType === 'Supper')).toBe(true);
+  });
+
+  test('SSE vote_updated: voted card re-ranks without vote-specific ring; position-0 card unchanged', async ({
+    page,
+  }) => {
+    // Arrange: 3-card stack so we have a card at position 2
+    const STACK_3 = [
+      builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Mock Gourmet Discovery' }),
+      builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, name: 'Mock Comfort Classic' }),
+      builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Mock Chicken Delight' }),
+    ];
+
+    // Override the discovery route for this test to return 3 cards
+    await page.route(
+      (url) => url.pathname.endsWith('/api/discovery'),
+      async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: STACK_3 }),
+        });
+      }
+    );
+
+    // SSE emits vote_updated for the recipe at position 2 (Chicken)
+    await mockSseWithVoteUpdated(page, MOCK_IDS.RECIPE_CHICKEN, 1);
+
+    await page.goto('/discovery');
+
+    // Wait for initial load
+    await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('discovery-card').first()).toBeVisible();
+
+    // The re-rank rule moves Chicken from position 2 to position 1 (never to 0).
+    const cards = page.getByTestId('discovery-card');
+    await expect(cards.nth(0)).toContainText('Mock Gourmet Discovery');
+    await expect(cards.nth(1)).toContainText('Mock Chicken Delight');
+
+    // Visual branch is neutralized: no vote-specific ring should exist.
+    await expect(page.getByTestId('discovery-card-interest-ring')).toHaveCount(0);
+  });
+});

@@ -48,6 +48,7 @@ export async function registerParticipantDetailRoutes(
     if (
       !participant ||
       !participant.active ||
+      !hosting.isLiveHouseholdParticipant(participant) ||
       (participant.kind === 'household' && !participant.included)
     ) {
       return respondError(

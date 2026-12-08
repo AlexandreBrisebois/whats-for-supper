@@ -14,7 +14,7 @@ public partial class SupperServingsPostgresTests
 {
     private async Task WithLifecycle(Func<TestWebApplicationFactory, string, Task> action)
     {
-        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "wfs-serving-lifecycle-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "wfs-serving-lifecycle-" + Guid.NewGuid().ToString("N"));
         try {
             await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
                 await using var app = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock(), new() {

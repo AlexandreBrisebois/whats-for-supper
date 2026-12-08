@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { setMemberCookie } from './helpers/auth';
 import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import { MOCK_IDS, setupCommonRoutes } from './mock-api';
 
@@ -7,15 +8,12 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     page,
     baseURL,
   }) => {
-    const baseUrl = baseURL || 'http://127.0.0.1:3129';
-    await page
-      .context()
-      .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl }]);
+    await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
 
     await page.clock.setFixedTime('2026-05-04T12:00:00Z');
     await setupCommonRoutes(page);
     await page.goto('/home');
-    await page.waitForLoadState('networkidle');
+    await expect(page.getByTestId('home-loader')).not.toBeVisible({ timeout: 10_000 });
 
     // Seed Tonight with 3 dishes: Lasagna (main), Caesar Salad (side), Tiramisu (dessert)
     await page.evaluate(
@@ -160,6 +158,7 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await page.getByTestId('cook-mode-btn').click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
     await expect(page.getByTestId('cooks-mode-recipe-name')).toContainText(/Lasagna/i);
+    await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText('1 /');
 
     // 320 CSS px viewport reflow check in Cook Mode header
     await page.setViewportSize({ width: 320, height: 640 });

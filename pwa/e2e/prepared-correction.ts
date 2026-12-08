@@ -64,10 +64,6 @@ export async function qualifyPreparedCorrection(
   await expect(
     page.getByRole('button', { name: 'View adjusted ingredients', exact: true })
   ).toHaveCount(0);
-  await overlay.screenshot({
-    path: info.outputPath('prepared-normal.png'),
-    animations: 'disabled',
-  });
   await page.getByTestId('cooks-mode-edit-step').click();
   const draft = overlay.getByRole('textbox');
   await expect(draft).toHaveValue(before.recipe.instructionSections[0].steps[0].text);
@@ -151,10 +147,6 @@ export async function qualifyPreparedCorrection(
   expect(corrected.projection.instructionProjection.sections[0].steps[0].text).toContain(
     `Add ${configured ? 375 : 250} g pasta`
   );
-  await overlay.screenshot({
-    path: info.outputPath('prepared-refresh-offered.png'),
-    animations: 'disabled',
-  });
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   // Hold actual intermediate bytes. A newer report response invalidates this read
   // before it can install ingredients/steps, including on the real API/DB seam.
@@ -188,24 +180,32 @@ export async function qualifyPreparedCorrection(
       return reply;
     };
   }, id);
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect.poll(() => page.evaluate(() => (window as any).__preparedHeldRead.ready)).toBe(true);
-  expect(await patch('basis')).toBe(200);
-  await page.getByTestId('cooks-mode-report-steps').click();
-  await page.getByTestId('import-issue-reason-duplicate').click();
-  await page.getByTestId('import-issue-save').click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Refresh quantities', exact: true })).toBeEnabled();
-  await expect(reading).toContainText(`Add ${configured ? 300 : 200} g pasta`);
-  await page.getByTestId('cooks-mode-edit-step').click();
-  await draft.fill('Keep my original-basis correction draft');
-  await reading.evaluate((element) => {
-    element.scrollTop = 80;
-  });
-  const beforeRefresh = await reading.evaluate((element) => element.scrollTop);
-  await page.getByRole('button', { name: 'Refresh quantities', exact: true }).click();
-  await expect(page.getByTestId('cooking-quantities-available')).toHaveCount(0);
-  await page.evaluate(() => (window as any).__preparedHeldRead.release());
+  let beforeRefresh = 0;
+  try {
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect
+      .poll(() => page.evaluate(() => (window as any).__preparedHeldRead.ready))
+      .toBe(true);
+    expect(await patch('basis')).toBe(200);
+    await page.getByTestId('cooks-mode-report-steps').click();
+    await page.getByTestId('import-issue-reason-duplicate').click();
+    await page.getByTestId('import-issue-save').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Refresh quantities', exact: true })
+    ).toBeEnabled();
+    await expect(reading).toContainText(`Add ${configured ? 300 : 200} g pasta`);
+    await page.getByTestId('cooks-mode-edit-step').click();
+    await draft.fill('Keep my original-basis correction draft');
+    await reading.evaluate((element) => {
+      element.scrollTop = 80;
+    });
+    beforeRefresh = await reading.evaluate((element) => element.scrollTop);
+    await page.getByRole('button', { name: 'Refresh quantities', exact: true }).click();
+    await expect(page.getByTestId('cooking-quantities-available')).toHaveCount(0);
+  } finally {
+    await page.evaluate(() => (window as any).__preparedHeldRead?.release());
+  }
   await page.evaluate(
     () =>
       new Promise<void>((resolve) =>
@@ -226,10 +226,6 @@ export async function qualifyPreparedCorrection(
   await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText('1');
   await reading.evaluate((element) => {
     element.scrollTop = 0;
-  });
-  await overlay.screenshot({
-    path: info.outputPath('prepared-refreshed.png'),
-    animations: 'disabled',
   });
   expect(await patch('instruction')).toBe(200);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -254,10 +250,6 @@ export async function qualifyPreparedCorrection(
   ).toHaveCount(0);
   await reading.evaluate((element) => {
     element.scrollTop = 0;
-  });
-  await overlay.screenshot({
-    path: info.outputPath('prepared-step-corrected.png'),
-    animations: 'disabled',
   });
   const after = await read();
   expect(after.day.preparation).toEqual(before.day.preparation);

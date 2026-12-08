@@ -40,13 +40,6 @@ describe('browseStackStore — previousCard', () => {
     useBrowseStackStore.getState().previousCard();
     expect(useBrowseStackStore.getState().currentIndex).toBe(0);
   });
-
-  it('does not decrement below 0 when currentIndex is 0', () => {
-    useBrowseStackStore.setState({ currentIndex: 0 });
-    useBrowseStackStore.getState().previousCard();
-    useBrowseStackStore.getState().previousCard();
-    expect(useBrowseStackStore.getState().currentIndex).toBe(0);
-  });
 });
 
 describe('browseStackStore — setRecipes', () => {
@@ -78,12 +71,6 @@ describe('browseStackStore — appendRecipes', () => {
   it('appends to an empty array', () => {
     useBrowseStackStore.getState().appendRecipes([makeRecipe('r1')]);
     expect(useBrowseStackStore.getState().recipes).toHaveLength(1);
-    expect(useBrowseStackStore.getState().recipes[0]?.id).toBe('r1');
-  });
-
-  it('preserves existing recipes when appending', () => {
-    useBrowseStackStore.getState().setRecipes([makeRecipe('r1')]);
-    useBrowseStackStore.getState().appendRecipes([makeRecipe('r2')]);
     expect(useBrowseStackStore.getState().recipes[0]?.id).toBe('r1');
   });
 

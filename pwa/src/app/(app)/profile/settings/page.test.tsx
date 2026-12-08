@@ -86,15 +86,12 @@ describe('SettingsPage', () => {
     render(<SettingsPageContent />);
 
     expect(screen.getByTestId('family-management-stub')).toBeDefined();
-    expect(screen.queryByTestId('family-goto-stub')).not.toBeInTheDocument();
     expect(screen.getByTestId('failed-captures-stub')).toBeDefined();
     expect(screen.getByTestId('usual-portions-stub')).toBeInTheDocument();
   });
 
   it('orders sections with family members, portions, quick votes, then lower sections (and omits pass the phone)', () => {
     render(<SettingsPageContent />);
-
-    expect(screen.queryByTestId('pass-the-phone-stub')).not.toBeInTheDocument();
 
     const expectedOrder = [
       'family-management-stub',

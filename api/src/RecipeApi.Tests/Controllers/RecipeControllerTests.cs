@@ -172,22 +172,6 @@ public class RecipeControllerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetRecipes_WithInvalidOrder_Returns_BadRequest()
-    {
-        var response = await _client.GetAsync("/api/recipes?order=invalid");
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-
-        var json = await response.Content.ReadAsStringAsync();
-        using var doc = JsonDocument.Parse(json);
-        var root = doc.RootElement;
-        // Response is wrapped in { data: { error: "..." } } by SuccessWrappingFilter
-        var data = root.TryGetProperty("data", out var d) ? d : root;
-        Assert.True(data.TryGetProperty("error", out var error), "missing 'error' field");
-        Assert.Contains("explore", error.GetString(), StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
     public async Task GetRecipes_WithInvalidOrder_Mentions_Alphabetical_And_Explore()
     {
         var response = await _client.GetAsync("/api/recipes?order=invalid");
@@ -710,7 +694,6 @@ public class RecipeControllerTests : IAsyncLifetime
     public async Task GetRecipesList_FilterById_ReturnsMatch()
     {
         Guid matchedId;
-        Guid nonMatchedId;
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -742,7 +725,6 @@ public class RecipeControllerTests : IAsyncLifetime
             await db.SaveChangesAsync();
 
             matchedId = matched.Id;
-            nonMatchedId = nonMatched.Id;
         }
 
         var response = await _client.GetAsync($"/api/recipes?id={matchedId}&page=1&limit=10");
@@ -760,7 +742,6 @@ public class RecipeControllerTests : IAsyncLifetime
     public async Task GetRecipesList_FilterByName_ReturnsCaseInsensitiveMatch()
     {
         Guid matchedId;
-        Guid nonMatchedId;
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -792,7 +773,6 @@ public class RecipeControllerTests : IAsyncLifetime
             await db.SaveChangesAsync();
 
             matchedId = matched.Id;
-            nonMatchedId = nonMatched.Id;
         }
 
         // Query with mixed case and leading/trailing whitespace
@@ -811,7 +791,6 @@ public class RecipeControllerTests : IAsyncLifetime
     public async Task GetRecipesList_FilterByUrl_ReturnsMatch()
     {
         Guid matchedId;
-        Guid nonMatchedId;
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -845,7 +824,6 @@ public class RecipeControllerTests : IAsyncLifetime
             await db.SaveChangesAsync();
 
             matchedId = matched.Id;
-            nonMatchedId = nonMatched.Id;
         }
 
         // Query with mixed case and leading/trailing whitespace for the URL
@@ -864,7 +842,6 @@ public class RecipeControllerTests : IAsyncLifetime
     public async Task GetRecipesList_IgnoresSoftDeletedDuplicates()
     {
         Guid activeId;
-        Guid deletedId;
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -897,7 +874,6 @@ public class RecipeControllerTests : IAsyncLifetime
             await db.SaveChangesAsync();
 
             activeId = active.Id;
-            deletedId = deleted.Id;
         }
 
         var response = await _client.GetAsync("/api/recipes?name=Duplicate%20Name&page=1&limit=10");
@@ -915,7 +891,6 @@ public class RecipeControllerTests : IAsyncLifetime
     public async Task GetRecipesList_IgnoresNotReadyDuplicates()
     {
         Guid readyId;
-        Guid notReadyId;
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -947,7 +922,6 @@ public class RecipeControllerTests : IAsyncLifetime
             await db.SaveChangesAsync();
 
             readyId = ready.Id;
-            notReadyId = notReady.Id;
         }
 
         var response = await _client.GetAsync("/api/recipes?name=Ready%20Duplicate&page=1&limit=10");

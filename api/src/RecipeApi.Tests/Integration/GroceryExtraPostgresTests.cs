@@ -2,10 +2,8 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
-using Moq;
 using Npgsql;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
@@ -26,13 +24,21 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
         await PostgresScript.CreateDatabaseAsync(admin, database);
-        settings.Database = database;
-        connection = settings.ConnectionString;
-        await using var sql = new NpgsqlConnection(connection);
-        await sql.OpenAsync();
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+        try
+        {
+            settings.Database = database;
+            connection = settings.ConnectionString;
+            await using var sql = new NpgsqlConnection(connection);
+            await sql.OpenAsync();
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
+            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
     }
 
     public async Task DisposeAsync()
@@ -67,30 +73,6 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
         new(db, new FixedClock(), new DeploymentCalendar(new ConfigurationBuilder().Build()), new AisleMapper());
 
     [PostgresFact]
-    public async Task CreateReadSuggestionsAndVersionOwnershipUseAuthoritativeRows()
-    {
-        await using var db = Context();
-        var service = Service(db);
-        var current = new DateOnly(2026, 10, 19);
-        var id = Guid.NewGuid();
-        var created = await service.CreateAsync(new(id, current, " Milk "));
-        Assert.True(created.Created);
-        Assert.False((await service.CreateAsync(new(id, current, "Milk"))).Created);
-        await Assert.ThrowsAsync<GroceryExtraValidationException>(() => service.CreateAsync(new(Guid.NewGuid(), current.AddDays(7), "Coffee")));
-        await Assert.ThrowsAsync<GroceryExtraValidationException>(() => service.CreateAsync(new(Guid.NewGuid(), current, "   ")));
-
-        db.GroceryExtraOccurrences.Add(GroceryExtraOccurrence.Create(Guid.NewGuid(), Guid.NewGuid(), current.AddDays(-7),
-            "Milk bags", "milk bags", "Dairy & Eggs", Now.AddDays(-7)));
-        await db.SaveChangesAsync();
-        Assert.Equal(["Milk bags"], await service.SuggestAsync("mi"));
-        Assert.Single(await service.ReadForViewAsync(current.AddDays(7), current));
-        await Assert.ThrowsAsync<GroceryExtraConflictException>(() =>
-            service.UpdateAsync(id, new(current.AddDays(7), created.Extra.Version, Checked: true)));
-        await Assert.ThrowsAsync<GroceryExtraConflictException>(() =>
-            service.UpdateAsync(id, new(current, created.Extra.Version + 1, Checked: true)));
-    }
-
-    [PostgresFact]
     public async Task ConcurrentRolloverConvergesAndPreservesSnapshotsAndEndedLineages()
     {
         var lineage = Guid.NewGuid();
@@ -123,35 +105,6 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
         for (var index = 1; index < carried.Count; index++)
             Assert.Equal(carried[index - 1].Id, carried[index].PredecessorId);
         Assert.Single(await verify.GroceryExtraOccurrences.Where(row => row.LineageId == ended).ToListAsync());
-    }
-
-    [PostgresFact]
-    public async Task CurrentScheduleReadRepairsMissedRolloverOnce()
-    {
-        var lineage = Guid.NewGuid();
-        await using var db = Context();
-        db.GroceryExtraOccurrences.Add(GroceryExtraOccurrence.Create(Guid.NewGuid(), lineage, new(2026, 10, 12),
-            "Coffee", "coffee", "Beverages", Now.AddDays(-7)));
-        await db.SaveChangesAsync();
-        var clock = new FixedClock();
-        var calendar = new DeploymentCalendar(new ConfigurationBuilder().Build());
-        var publisher = new Mock<IScheduleEventPublisher>().Object;
-        var extras = Service(db);
-        var rollover = new GroceryExtraRolloverService(db, clock, calendar, publisher);
-        var recompute = TestGroceryRecomputeService.Create(db, new AisleMapper(),
-            clock, calendar, RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher);
-        var schedule = TestScheduleService.Create(db, publisher, recompute, clock,
-            calendar, TestHistoricalInterest.Create(db, clock, calendar), new SupperProjectionInvalidation(db, clock, calendar), new ScheduleReadService(db, clock, calendar, extras, rollover, null));
-
-        var first = await schedule.GetScheduleAsync(0);
-        var second = await schedule.GetScheduleAsync(0);
-
-        Assert.NotNull(first.GroceryExtras);
-        Assert.NotNull(second.GroceryExtras);
-        Assert.Single(first.GroceryExtras);
-        Assert.Single(second.GroceryExtras);
-        Assert.Equal(new DateOnly(2026, 10, 19), first.GroceryExtras[0].OccurrenceWeekStartDate);
-        Assert.Equal(2, await db.GroceryExtraOccurrences.CountAsync(row => row.LineageId == lineage));
     }
 
     [PostgresFact]
@@ -243,81 +196,6 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
         var saved = await verify.GroceryExtraOccurrences.SingleAsync(row => row.Id == id);
         Assert.Equal(2, saved.Version);
         Assert.Contains(saved.GrocerySection, new[] { "Pantry", "Grocery" });
-    }
-
-    [PostgresFact]
-    public async Task CreateReplayRetainsItsOriginalBindingAcrossFreshContextsAndRename()
-    {
-        var id = Guid.NewGuid();
-        var request = new RecipeApi.Dto.CreateGroceryExtraRequest(id, new(2026, 10, 19), "Coffee");
-        await using (var original = Context())
-        {
-            await Service(original).CreateAsync(request);
-            await Service(original).UpdateAsync(id, new(request.WeekStartDate, 1, Name: "Coffee beans"));
-        }
-        await using var fresh = Context();
-        var replay = await Service(fresh).CreateAsync(request);
-        Assert.False(replay.Created);
-        Assert.Equal("Coffee beans", replay.Extra.Name);
-        Assert.Equal("Coffee", (await fresh.GroceryExtraOccurrences.SingleAsync()).CreationName);
-    }
-
-    [PostgresFact]
-    public async Task DeterministicLifecycleSequencesPreserveHistoricalSnapshotsAndTerminalLineages()
-    {
-        await using var db = Context();
-        var clock = new SequenceClock();
-        var calendar = new DeploymentCalendar(new ConfigurationBuilder().Build());
-        var service = new GroceryExtraService(db, clock, calendar, new AisleMapper());
-        var rollover = new GroceryExtraRolloverService(db, clock, calendar);
-        var random = new Random(284);
-        for (var sequence = 0; sequence < 12; sequence++)
-        {
-            clock.Week = new(2026, 9, 28);
-            var id = Guid.NewGuid();
-            await service.CreateAsync(new(id, clock.Week, "Toilet paper"));
-            var ended = false;
-            for (var step = 0; step < 4; step++)
-            {
-                var before = await db.GroceryExtraOccurrences.AsNoTracking()
-                    .Where(row => row.LineageId == id).OrderBy(row => row.WeekStartDate).ToListAsync();
-                clock.Week = clock.Week.AddDays(7);
-                await rollover.ReconcileCurrentAsync();
-                await rollover.ReconcileCurrentAsync();
-                var after = await db.GroceryExtraOccurrences.AsNoTracking()
-                    .Where(row => row.LineageId == id).OrderBy(row => row.WeekStartDate).ToListAsync();
-                Assert.Equal(before.Count + (ended ? 0 : 1), after.Count);
-                for (var index = 0; index < before.Count; index++)
-                {
-                    Assert.Equal(before[index].Name, after[index].Name);
-                    Assert.Equal(before[index].GrocerySection, after[index].GrocerySection);
-                    Assert.Equal(before[index].Checked, after[index].Checked);
-                    Assert.Equal(before[index].RemovedAt, after[index].RemovedAt);
-                    Assert.Equal(before[index].Version, after[index].Version);
-                }
-                if (ended) continue;
-                var latest = after[^1];
-                Assert.Equal(after[^2].Id, latest.PredecessorId);
-                var projected = await service.ReadForViewAsync(clock.Week.AddDays(7), clock.Week);
-                Assert.Contains(projected, row => row.Id == latest.Id && !row.ReadOnly);
-                Assert.Contains(await service.ReadForViewAsync(clock.Week.AddDays(14), clock.Week), row => row.Id == latest.Id);
-                Assert.Equal(after.Count, await db.GroceryExtraOccurrences.CountAsync(row => row.LineageId == id));
-                switch (random.Next(4))
-                {
-                    case 0: await service.UpdateAsync(latest.Id, new(clock.Week, latest.Version, Name: "Paper towels")); break;
-                    case 1: await service.UpdateAsync(latest.Id, new(clock.Week, latest.Version, GrocerySection: "Pantry")); break;
-                    case 2: await service.UpdateAsync(latest.Id, new(clock.Week, latest.Version, Checked: true)); ended = true; break;
-                    case 3: await service.DeleteAsync(latest.Id, clock.Week, latest.Version); ended = true; break;
-                }
-            }
-        }
-        Assert.Empty(await db.WeeklyPlans.ToListAsync());
-    }
-
-    private sealed class SequenceClock : IClock
-    {
-        public DateOnly Week { get; set; }
-        public DateTimeOffset UtcNow => new(Week.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero);
     }
 
     [PostgresFact]

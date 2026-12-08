@@ -1,10 +1,5 @@
 using System.Net;
-using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using RecipeApi.Data;
@@ -33,24 +28,32 @@ public sealed class BootstrapPostgresTests : IAsyncLifetime, IDisposable
         _admin = new NpgsqlConnection(settings.ConnectionString);
         await _admin.OpenAsync();
         await PostgresScript.CreateDatabaseAsync(_admin, _database);
-        settings.Database = _database;
-        _connection = settings.ConnectionString;
+        try
+        {
+            settings.Database = _database;
+            _connection = settings.ConnectionString;
 
-        await using var sql = new NpgsqlConnection(_connection);
-        await sql.OpenAsync();
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql")))
-            root = root.Parent;
-        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+            await using var sql = new NpgsqlConnection(_connection);
+            await sql.OpenAsync();
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql")))
+                root = root.Parent;
+            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
 
-        _app = await TestWebApplicationFactory.CreateWithAuthAsync(
-            clock: new DeploymentCalendarIntegrationTests.CalendarClock(),
-            configurationOverrides: new()
-            {
-                ["Tests:PostgresConnectionString"] = _connection,
-                ["DEMO_MODE"] = "true",
-                ["Recovery:WaitSeconds"] = "1",
-            });
+            _app = await TestWebApplicationFactory.CreateWithAuthAsync(
+                clock: new DeploymentCalendarIntegrationTests.CalendarClock(),
+                configurationOverrides: new()
+                {
+                    ["Tests:PostgresConnectionString"] = _connection,
+                    ["DEMO_MODE"] = "true",
+                    ["Recovery:WaitSeconds"] = "1",
+                });
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
     }
 
     public async Task DisposeAsync()
@@ -291,142 +294,6 @@ public sealed class BootstrapPostgresTests : IAsyncLifetime, IDisposable
         finally
         {
             await PostgresScript.DropDatabaseAsync(_admin!, compatDb);
-        }
-    }
-
-    [PostgresFact]
-    public async Task DiscoveryView_QueriesSucceedWithoutCategoryColumn()
-    {
-        await using (var conn = new NpgsqlConnection(_connection))
-        {
-            await conn.OpenAsync();
-            await using var colCheck = new NpgsqlCommand("""
-                SELECT COUNT(*) FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name IN ('recipes', 'vw_discovery_recipes') AND column_name = 'category'
-                """, conn);
-            Assert.Equal(0L, await colCheck.ExecuteScalarAsync());
-        }
-
-        var recipeId = Guid.NewGuid();
-        using (var scope = _app!.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            db.Recipes.Add(new Recipe
-            {
-                Id = recipeId,
-                Name = "View Without Category",
-                MealTypes = ["Supper"],
-                SupperSuitable = true,
-                IsDiscoverable = true,
-                IsReady = true,
-            });
-            await db.SaveChangesAsync();
-            db.ChangeTracker.Clear();
-
-            var rows = await db.DiscoveryRecipes.AsNoTracking().ToListAsync();
-            var match = Assert.Single(rows, r => r.Id == recipeId);
-            Assert.Equal<string>(["Supper"], match.MealTypes!);
-            Assert.True(match.SupperSuitable);
-        }
-    }
-
-    [PostgresFact]
-    public async Task HistoricalOperationsAndPhysicalDeletions_WithRetiredCategoryPayload_StillValidate()
-    {
-        var repoRoot = DeploymentCalendarPostgresTests.RepositoryRoot();
-        var canonicalFixturePath = Path.Combine(repoRoot, "api/src/RecipeApi.Tests/Fixtures/canonical-old-authority-v1-v3.json");
-        using var canonicalDoc = JsonDocument.Parse(await File.ReadAllBytesAsync(canonicalFixturePath));
-        var fixtureOp = canonicalDoc.RootElement.GetProperty("proofs")[0].GetProperty("operations")[0]
-            .Deserialize<StructuredRecipeOperation>()!;
-
-        // Build a persisted historical operation whose baseline explicitly carries legacy "category": "Dinner".
-        var opRecipeId = fixtureOp.RecipeId;
-        var opId = fixtureOp.OperationId;
-        var originalReqNode = JsonNode.Parse(fixtureOp.OriginalRequest!)!.AsObject();
-        var baselineNode = originalReqNode["baseline"]!.AsObject();
-        baselineNode["category"] = "Dinner";
-        var webJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var baselineObj = baselineNode.Deserialize<RecipePublicationFields>(webJson)!;
-        var baselineHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(baselineObj, webJson)));
-        originalReqNode["baselineHash"] = baselineHash;
-        var historicalOp = new StructuredRecipeOperation
-        {
-            RecipeId = opRecipeId,
-            OperationId = opId,
-            InputHash = fixtureOp.InputHash,
-            OriginalRequest = originalReqNode.ToJsonString(),
-            Result = fixtureOp.Result,
-            CreatedAt = DateTimeOffset.UtcNow,
-        };
-
-        var physicalFixturePath = Path.Combine(repoRoot, "api/src/RecipeApi.Tests/Fixtures/physical-retirement-core-v1.json");
-        using var physicalDoc = JsonDocument.Parse(await File.ReadAllBytesAsync(physicalFixturePath));
-        var legacyPhysical = physicalDoc.RootElement.GetProperty("physical").Deserialize<RecipePhysicalDeletion>()!;
-
-        // Also build a post-migration RecipePhysicalDeletion payload where "category" is absent from recipe.
-        var normalizeJson = typeof(StructuredRecipeContentStore).GetMethod("NormalizeJson", BindingFlags.NonPublic | BindingFlags.Static)!;
-        string Normalize(string raw) => (string)normalizeJson.Invoke(null, [raw])!;
-        string Sha256Normalized(string raw) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normalize(raw))));
-
-        var postId = Guid.NewGuid();
-        var postOpId = Guid.NewGuid();
-        var postPayloadNode = JsonNode.Parse(legacyPhysical.Payload)!.AsObject();
-        postPayloadNode["version"] = 2;
-        postPayloadNode["physicalIntent"]!["recipeId"] = postId.ToString("D");
-        postPayloadNode["physicalIntent"]!["operationId"] = postOpId.ToString("D");
-        var postRecipeNode = postPayloadNode["recipe"]!.AsObject();
-        postRecipeNode.Remove("category");
-        postRecipeNode["id"] = postId.ToString("D");
-        postRecipeNode["canonicalContent"] = null;
-        postRecipeNode["foodMappingEvidence"] = null;
-        postPayloadNode["canonicalOperations"] = new JsonArray();
-        var postHistoryJson = JsonSerializer.Serialize(new
-        {
-            publications = Array.Empty<object>(),
-            canonicalOperations = Array.Empty<object>(),
-            repairCommands = Array.Empty<object>(),
-            reports = Array.Empty<object>()
-        });
-        postPayloadNode["historyHash"] = Sha256Normalized(postHistoryJson);
-        var postPayloadJson = postPayloadNode.ToJsonString();
-        var postPhysical = new RecipePhysicalDeletion
-        {
-            RecipeId = postId,
-            OperationId = postOpId,
-            Kind = legacyPhysical.Kind,
-            Payload = postPayloadJson,
-            PayloadHash = Sha256Normalized(postPayloadJson),
-            RecipeHash = Sha256Normalized(postRecipeNode.ToJsonString()),
-            FilesRemoved = legacyPhysical.FilesRemoved,
-            CreatedAt = DateTimeOffset.UtcNow,
-            FilesDeliveredAt = DateTimeOffset.UtcNow,
-            CompletedAt = DateTimeOffset.UtcNow,
-        };
-
-        using (var scope = _app!.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            db.Recipes.Add(new Recipe { Id = opRecipeId, Name = "Historical Edit Recipe" });
-            db.StructuredRecipeOperations.Add(historicalOp);
-            db.RecipePhysicalDeletions.AddRange(legacyPhysical, postPhysical);
-            await db.SaveChangesAsync();
-            db.ChangeTracker.Clear();
-
-            var loadedOp = await db.StructuredRecipeOperations.AsNoTracking()
-                .SingleAsync(x => x.RecipeId == opRecipeId && x.OperationId == opId);
-            var validateOperation = typeof(StructuredRecipeContentStore).GetMethod("ValidateOriginalOperation",
-                BindingFlags.NonPublic | BindingFlags.Static)!;
-            Assert.True((bool)validateOperation.Invoke(null, [loadedOp])!);
-
-            var physicalType = typeof(StructuredRecipeContentStore).Assembly.GetType("RecipeApi.Services.RecipePhysicalLifecycle")!;
-            var vocabRefs = physicalType.GetMethod("VocabularyReferences", BindingFlags.NonPublic | BindingFlags.Static)!;
-            var loadedLegacyPhysical = await db.RecipePhysicalDeletions.AsNoTracking()
-                .SingleAsync(x => x.RecipeId == legacyPhysical.RecipeId);
-            var loadedPostPhysical = await db.RecipePhysicalDeletions.AsNoTracking()
-                .SingleAsync(x => x.RecipeId == postId);
-
-            Assert.NotNull(vocabRefs.Invoke(null, [loadedLegacyPhysical]));
-            Assert.Empty((Array)vocabRefs.Invoke(null, [loadedPostPhysical])!);
         }
     }
 

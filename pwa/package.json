@@ -16,8 +16,6 @@
     "test:e2e": "playwright test",
     "test:e2e:reuse-server": "BASE_URL=${BASE_URL:-http://127.0.0.1:3000} playwright test",
     "test:e2e:planner": "playwright test e2e/planner.spec.ts",
-    "test:e2e:planner-full-cycle": "playwright test e2e/planner-full-cycle.spec.ts",
-    "test:e2e:utility": "playwright test e2e/utility-flows.spec.ts",
     "test:e2e:home": "playwright test e2e/home-*.spec.ts",
     "test:e2e:capture": "playwright test e2e/capture-flow.spec.ts",
     "test:e2e:discovery": "playwright test e2e/discovery.spec.ts",

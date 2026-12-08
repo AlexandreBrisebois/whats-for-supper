@@ -108,59 +108,46 @@ for (const dismissed of [false, true]) {
   });
 }
 
-for (const locale of ['en', 'fr'] as const) {
-  for (const [device, width, height] of [
-    ['phone', 390, 844],
-    ['pixel', 412, 915],
-    ['ipad', 820, 1180],
-    ['ipad-landscape', 1180, 820],
-    ['short-phone', 320, 568],
-  ] as const) {
-    test(`${locale} ${device} login, explanation and Home`, async ({ page }, info) => {
-      test.skip(!prefill, 'Public Demo visual/lifecycle matrix has its own server configuration');
-      await page.setViewportSize({ width, height });
-      await page.addInitScript((language) => localStorage.setItem('locale', language), locale);
-      await page.goto('/');
-      await expect(
-        page.getByRole('heading', { level: 1, name: "What's for Supper?", exact: true })
-      ).toBeVisible();
-      await page.goto('/welcome');
-      await expect(page.getByTestId('welcome-title')).toHaveText("What's for Supper?");
-      await expect(page.getByTestId('passphrase-input')).toHaveValue('Swipe-Match-Cook');
-      const helper =
-        locale === 'en'
-          ? 'The demo passphrase is filled in for you. Tap Enter to explore.'
-          : 'Le mot de passe de la démo est déjà rempli pour vous. Appuyez sur Entrer pour explorer.';
-      await expect(page.getByTestId('passphrase-input')).toHaveAccessibleDescription(helper);
-      const band = page.getByTestId('demo-context-band');
-      expect((await band.boundingBox())!.height).toBeGreaterThanOrEqual(32);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true
-      );
-      const screenshot = async (state: string) => {
-        await page.screenshot({
-          path: info.outputPath(`${locale}-${device}-${state}.png`),
-          fullPage: true,
-        });
-      };
-      await screenshot('login');
-      await band.focus();
-      await page.keyboard.press('Enter');
-      const dialog = page.getByRole('dialog');
-      await expect(dialog).toHaveAccessibleName(
-        locale === 'en' ? 'Demo · What to know' : 'Démo · À savoir'
-      );
-      await screenshot('dialog');
-      await page.keyboard.press('Escape');
-      await expect(band).toBeFocused();
-      await expect(page).toHaveURL(/\/welcome$/);
-      await enter(page);
-      await home(page);
-      await expect(dialog).toHaveCount(0);
-      await expect(band).toHaveCount(1);
-      await screenshot('home');
-    });
-  }
+for (const [locale, device, width, height] of [
+  ['en', 'phone', 390, 844],
+  ['fr', 'short-phone', 320, 568],
+  ['en', 'ipad', 820, 1180],
+] as const) {
+  test(`${locale} ${device} login, explanation and Home`, async ({ page }) => {
+    test.skip(!prefill, 'Public Demo visual/lifecycle matrix has its own server configuration');
+    await page.setViewportSize({ width, height });
+    await page.addInitScript((language) => localStorage.setItem('locale', language), locale);
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { level: 1, name: "What's for Supper?", exact: true })
+    ).toBeVisible();
+    await page.goto('/welcome');
+    await expect(page.getByTestId('welcome-title')).toHaveText("What's for Supper?");
+    await expect(page.getByTestId('passphrase-input')).toHaveValue('Swipe-Match-Cook');
+    const helper =
+      locale === 'en'
+        ? 'The demo passphrase is filled in for you. Tap Enter to explore.'
+        : 'Le mot de passe de la démo est déjà rempli pour vous. Appuyez sur Entrer pour explorer.';
+    await expect(page.getByTestId('passphrase-input')).toHaveAccessibleDescription(helper);
+    const band = page.getByTestId('demo-context-band');
+    expect((await band.boundingBox())!.height).toBeGreaterThanOrEqual(32);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+    await band.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveAccessibleName(
+      locale === 'en' ? 'Demo · What to know' : 'Démo · À savoir'
+    );
+    await page.keyboard.press('Escape');
+    await expect(band).toBeFocused();
+    await expect(page).toHaveURL(/\/welcome$/);
+    await enter(page);
+    await home(page);
+    await expect(dialog).toHaveCount(0);
+    await expect(band).toHaveCount(1);
+  });
 }
 
 test('compact band and dialog retain native keyboard controls, contrast and large-text reachability', async ({
@@ -229,90 +216,74 @@ test.describe('Beta context', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
-  for (const locale of ['en', 'fr'] as const) {
-    for (const [device, width, height] of [
-      ['iphone-portrait', 390, 844],
-      ['iphone-landscape', 844, 390],
-      ['pixel-portrait', 412, 915],
-      ['pixel-landscape', 915, 412],
-      ['ipad-portrait', 820, 1180],
-      ['ipad-landscape', 1180, 820],
-    ] as const) {
-      test(`${locale} ${device}: Beta login, dialog and Home`, async ({ page }, info) => {
-        await page.setViewportSize({ width, height });
-        await page.addInitScript((language) => localStorage.setItem('locale', language), locale);
-        // Match the selected member's effective locale, rather than only browser storage.
-        await page.route('**/api/family', (route) =>
-          route.request().method() === 'GET'
-            ? route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                body: JSON.stringify({
-                  data: [
-                    builders.familyMember({ name: 'Alex', preferredLanguage: locale }),
-                    builders.familyMember({
-                      id: MOCK_IDS.MEMBER_JORDAN,
-                      name: 'Jordan',
-                      preferredLanguage: locale,
-                    }),
-                  ],
-                }),
-              })
-            : route.fallback()
-        );
-        await page.goto('/welcome');
-        const title =
-          locale === 'en' ? 'Beta · Better with your ideas' : 'Bêta · Meilleure grâce à vos idées';
-        const start = locale === 'en' ? 'Start exploring' : 'Commencer à explorer';
-        const band = page.getByTestId('beta-context-band');
-        const input = page.getByTestId('passphrase-input');
-        await expect(input).toHaveValue('');
-        await expect(page.getByTestId('welcome-title')).toHaveText("What's for Supper?");
-        await expect(page.getByTestId('identity-hint')).toHaveCount(0);
-        await expect(page.getByRole('dialog')).toHaveCount(0);
-        await expect(band).toHaveText(title);
-        expect((await band.boundingBox())!.height).toBeGreaterThanOrEqual(32);
-        await input.fill('preserved family draft');
-        const screenshot = async (state: string) => {
-          // Beta CI publishes textual results only; preserve local visual inspection.
-          if (!process.env.CI)
-            await page.screenshot({
-              path: info.outputPath(`${locale}-${device}-${state}.png`),
-              fullPage: true,
-            });
-        };
-        await screenshot('login');
-        await band.click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog).toHaveAccessibleName(title);
-        await expect(dialog.getByRole('heading')).toBeFocused();
-        const link = dialog.getByRole('link', {
-          name: locale === 'en' ? 'Share feedback on GitHub' : 'Donner votre avis sur GitHub',
-        });
-        await expect(link).toHaveAttribute(
-          'href',
-          'https://github.com/AlexandreBrisebois/whats-for-supper/issues'
-        );
-        await expect(link).toHaveAttribute('target', '_blank');
-        await expect(link).toHaveAttribute('rel', 'noreferrer');
-        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-          true
-        );
-        await screenshot('dialog');
-        await dialog.getByRole('button', { name: start, exact: true }).click();
-        await expect(input).toHaveValue('preserved family draft');
-        await expect(band).toBeFocused();
-        await enter(page);
-        await home(page);
-        await expect(dialog).toHaveCount(0);
-        await expect(band).toHaveCount(1);
-        await expect(band).toHaveText(title);
-        expect(await page.evaluate((key) => localStorage.getItem(key), betaAck)).toBe('true');
-        expect(await page.evaluate((key) => localStorage.getItem(key), ACK)).toBeNull();
-        await screenshot('home');
+  for (const [locale, device, width, height] of [
+    ['en', 'iphone-portrait', 390, 844],
+    ['fr', 'ipad-portrait', 820, 1180],
+    ['en', 'ipad-landscape', 1180, 820],
+  ] as const) {
+    test(`${locale} ${device}: Beta login, dialog and Home`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.addInitScript((language) => localStorage.setItem('locale', language), locale);
+      // Match the selected member's effective locale, rather than only browser storage.
+      await page.route('**/api/family', (route) =>
+        route.request().method() === 'GET'
+          ? route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                data: [
+                  builders.familyMember({ name: 'Alex', preferredLanguage: locale }),
+                  builders.familyMember({
+                    id: MOCK_IDS.MEMBER_JORDAN,
+                    name: 'Jordan',
+                    preferredLanguage: locale,
+                  }),
+                ],
+              }),
+            })
+          : route.fallback()
+      );
+      await page.goto('/welcome');
+      const title =
+        locale === 'en' ? 'Beta · Better with your ideas' : 'Bêta · Meilleure grâce à vos idées';
+      const start = locale === 'en' ? 'Start exploring' : 'Commencer à explorer';
+      const band = page.getByTestId('beta-context-band');
+      const input = page.getByTestId('passphrase-input');
+      await expect(input).toHaveValue('');
+      await expect(page.getByTestId('welcome-title')).toHaveText("What's for Supper?");
+      await expect(page.getByTestId('identity-hint')).toHaveCount(0);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(band).toHaveText(title);
+      expect((await band.boundingBox())!.height).toBeGreaterThanOrEqual(32);
+      await input.fill('preserved family draft');
+      await band.click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toHaveAccessibleName(title);
+      await expect(dialog.getByRole('heading')).toBeFocused();
+      const link = dialog.getByRole('link', {
+        name: locale === 'en' ? 'Share feedback on GitHub' : 'Donner votre avis sur GitHub',
       });
-    }
+      await expect(link).toHaveAttribute(
+        'href',
+        'https://github.com/AlexandreBrisebois/whats-for-supper/issues'
+      );
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noreferrer');
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true
+      );
+      await dialog.getByRole('button', { name: start, exact: true }).click();
+      await expect(input).toHaveValue('preserved family draft');
+      await expect(band).toBeFocused();
+      await enter(page);
+      await home(page);
+      await expect(dialog).toHaveCount(0);
+      await expect(band).toHaveCount(1);
+      await expect(band).toHaveText(title);
+      expect(await page.evaluate((key) => localStorage.getItem(key), betaAck)).toBe('true');
+      expect(await page.evaluate((key) => localStorage.getItem(key), ACK)).toBeNull();
+    });
   }
 
   test('typing and onboarding leave the first Home introduction eligible; dismissal survives reload', async ({

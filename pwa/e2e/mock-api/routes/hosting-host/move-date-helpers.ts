@@ -141,7 +141,12 @@ export function planDisplacedSupperMove(
         entry: MockScheduleEntry;
       }> = [];
       let scan = landingDate;
-      while (scan !== oldDate && ctx.scheduleEntries.has(scan) && !isAnchoredForDisplaced(scan)) {
+      while (
+        scan !== oldDate &&
+        ctx.scheduleEntries.has(scan) &&
+        ctx.scheduleEntries.get(scan)?.plan?.kind !== 'empty' &&
+        !isAnchoredForDisplaced(scan)
+      ) {
         const entry = ctx.scheduleEntries.get(scan)!;
         let nextSlot = ctx.addDays(scan, 1);
         while (isAnchoredForDisplaced(nextSlot)) {

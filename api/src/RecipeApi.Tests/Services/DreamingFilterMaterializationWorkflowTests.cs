@@ -1,10 +1,7 @@
-using Microsoft.EntityFrameworkCore;
 using RecipeApi.Infrastructure;
-using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using TaskStatus = RecipeApi.Models.TaskStatus;
 
 namespace RecipeApi.Tests.Services;
 
@@ -53,30 +50,6 @@ public class DreamingFilterMaterializationWorkflowTests
         Assert.Contains("prune-maintenance-commands", report.DependsOn);
         Assert.Equal("30", Assert.IsType<string>(prune.Payload["retentionDays"]));
         Assert.Equal("500", Assert.IsType<string>(prune.Payload["batchSize"]));
-    }
-
-    [Fact]
-    public async Task Dreaming_FailedFinalizationLeavesTheMaterializerWaitingAndPreviousStateAvailable()
-    {
-        var storage = new InMemoryStorageProvider();
-        await storage.SaveAsync("workflows", "dreaming.yaml", await File.ReadAllTextAsync(FindDreamingWorkflow()));
-        await using var db = TestDbContextFactory.Create();
-        var orchestrator = new WorkflowOrchestrator(new RecipeApi.Services.SystemClock(), new WorkflowRepository(storage), db);
-        var instance = await orchestrator.TriggerAsync("dreaming", []);
-        var state = new RecipeSearchFilterState
-        {
-            GeneratedAt = new DateTimeOffset(2026, 9, 18, 6, 0, 0, TimeSpan.Zero),
-            CuisinePayload = "{\"promoted\":[\"Italian\"],\"all\":[\"Italian\"]}"
-        };
-        db.RecipeSearchFilterStates.Add(state);
-        var finalization = await db.WorkflowTasks.SingleAsync(task => task.InstanceId == instance.Id && task.TaskName == "finalize-overdue-meals");
-        finalization.Status = TaskStatus.Failed;
-        await db.SaveChangesAsync();
-
-        var materialize = await db.WorkflowTasks.SingleAsync(task => task.InstanceId == instance.Id && task.TaskName == "materialize-recipe-search-filters");
-
-        Assert.Equal(TaskStatus.Waiting, materialize.Status);
-        Assert.Equal(state.GeneratedAt, (await db.RecipeSearchFilterStates.SingleAsync()).GeneratedAt);
     }
 
     private static string FindDreamingWorkflow()

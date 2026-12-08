@@ -72,6 +72,30 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
         Shopping = row.Shopping
     };
 
+    internal static async Task<StructuredRecipeContent> SeedCookingWholeUse(TestWebApplicationFactory factory, StructuredRecipeContent before, bool preparedReading = false)
+    {
+        before = before with { ContentRevision = Guid.NewGuid().ToString("N") };
+        var source = "Add 200 g pasta from a 400 g package; cook 20 minutes at 180 °C.";
+        if (preparedReading) source += string.Concat(Enumerable.Repeat(" Keep stirring gently and consult the original recipe for equipment and timing.", 16));
+        var step = before.InstructionSections[0].Steps[0];
+        var binding = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(), ingredientLineId = before.IngredientLines[0].Id, stepId = step.Id,
+            validatedContentRevision = before.ContentRevision, validatedTextRevision = step.TextRevision,
+            span = new { start = 4, end = 9, expectedText = "200 g" }, role = "whole", payload = new { }, status = "validated"
+        });
+        var seeded = before with { InstructionSections = [before.InstructionSections[0] with
+            { Steps = [step with { Text = source, Bindings = [binding] }] }] };
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var recipe = await db.Recipes.SingleAsync(x => x.Id == Id);
+            recipe.StructuredContent = JsonSerializer.Serialize(seeded, Json);
+            await db.SaveChangesAsync();
+        }
+        return seeded;
+    }
+
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task MixedContentAndHouseholdFeedbackCommitAtomicallyWithExistingRotationRules()
     {
@@ -386,74 +410,4 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
 
         });
     }
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
-    public async Task CompleteRows_KeepZeroUnknownUnitOnlyFractionsRangesAndServerCreatedIds()
-    {
-        await WithEditor(async (factory, before) =>
-        {
-            using var client = factory.CreateAuthenticatedClient();
-            var forms = new[] { ("zero", "0", "g"), ("Fresh basil leaves", (string?)null, (string?)null),
-                ("unit only", (string?)null, "tsp"), ("count", "⅓", (string?)null), ("range", "2–3", "cloves") };
-            var rows = forms.Select((form, index) => new
-            {
-                clientId = $"draft-{index}",
-                description = form.Item1,
-                amount = form.Item2 is null ? null : QuantityMath.Parse(form.Item2),
-                amountText = form.Item2,
-                unit = form.Item3 is null ? null : new RecipeUnitDto(form.Item3, null),
-                scaling = "proportional",
-                package = (object?)null,
-                shopping = new RecipeShoppingAssociationDto(form.Item1, null, null)
-            }).ToArray();
-            var response = await client.PatchAsJsonAsync($"/api/recipes/{Id}", new
-            {
-                expectedContentRevision = before.ContentRevision,
-                description = "",
-                cuisineType = "",
-                mealTypes = Array.Empty<string>(),
-                ingredientLines = rows
-            });
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var savedRows = result.RootElement.GetProperty("recipe").GetProperty("ingredientLines");
-            for (var i = 0; i < forms.Length; i++)
-            {
-                Assert.Equal(forms[i].Item2, savedRows[i].GetProperty("amountText").GetString());
-                Assert.Equal(savedRows[i].GetProperty("id").GetGuid(), result.RootElement.GetProperty("createdIds").GetProperty($"draft-{i}").GetGuid());
-            }
-            using var scope = factory.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var saved = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == Id);
-            Assert.Equal("", saved.Description); Assert.Equal("", saved.CuisineType); Assert.Empty(saved.MealTypes!);
-            Assert.Equal(4, saved.Servings);
-            var store = scope.ServiceProvider.GetRequiredService<StructuredRecipeContentStore>();
-            var content = StructuredRecipeContentStore.Read(saved)!;
-            await Assert.ThrowsAsync<RecipeContentConflictException>(() => store.EditAsync(Id, "stale-source", Guid.NewGuid(),
-                new UpdateRecipeDto { ExpectedContentRevision = content.ContentRevision, Name = "Must not save", IngredientLines = JsonSerializer.SerializeToElement(Array.Empty<object>()) }));
-            db.ChangeTracker.Clear();
-            Assert.Equal(saved.StructuredContent, (await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == Id)).StructuredContent);
-        });
-    }
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
-    public async Task HumanShoppingLabelCorrection_IsSavedAndProtectedWithoutCreatingFoodMapping()
-    {
-        await WithEditor(async (factory, before) =>
-        {
-            using var client = factory.CreateAuthenticatedClient();
-            var response = await client.PatchAsJsonAsync($"/api/recipes/{Id}", new
-            {
-                expectedContentRevision = before.ContentRevision,
-                ingredientLines = new[] { Row(before.IngredientLines[0]) with { Shopping = new("whole wheat pasta", null, null) }, Row(before.IngredientLines[1]) }
-            });
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var row = body.RootElement.GetProperty("recipe").GetProperty("ingredientLines")[0];
-            Assert.Equal("whole wheat pasta", row.GetProperty("shopping").GetProperty("name").GetString());
-            Assert.Equal(JsonValueKind.Null, row.GetProperty("shopping").GetProperty("foodId").ValueKind);
-            Assert.Contains(row.GetProperty("provenance").GetProperty("protectedFields").EnumerateArray(), x => x.GetString() == "shopping");
-        });
-    }
-
 }

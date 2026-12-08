@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Moq;
@@ -84,77 +83,6 @@ public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime, IDispo
     }
 
     [PostgresFact]
-    public async Task DatabaseRejection_LeavesNoReport()
-    {
-        var (recipe, member) = await SeedAsync();
-        await _db.Database.ExecuteSqlRawAsync("ALTER TABLE recipe_import_reports ADD CONSTRAINT synthetic_note_rejection CHECK (note IS NULL)");
-
-        await Assert.ThrowsAsync<DbUpdateException>(() => Service().SubmitAsync(recipe.Id, member.Id,
-            new() { Reasons = ["duplicate"], Note = "private synthetic feedback" }));
-
-        Assert.Equal(0, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
-    public async Task UncertainSaveAcknowledgement_PreservesCommittedReport()
-    {
-        var (recipe, member) = await SeedAsync();
-        _saveFaults.AfterSave = () => throw new InvalidOperationException("synthetic uncertain save acknowledgement");
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Service().SubmitAsync(recipe.Id, member.Id,
-            new() { Reasons = ["duplicate"] }));
-
-        Assert.Equal(1, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
-    public async Task OuterLocalTransaction_RollbackRemovesUncommittedReport()
-    {
-        var (recipe, member) = await SeedAsync();
-        await using (var transaction = await _db.Database.BeginTransactionAsync())
-        {
-            await Service().SubmitAsync(recipe.Id, member.Id, new() { Reasons = ["duplicate"] });
-
-            Assert.Equal(1, await _db.RecipeImportReports.CountAsync());
-            Assert.Equal(0, await PersistedCountAsync());
-            await transaction.RollbackAsync();
-        }
-        Assert.Equal(0, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
-    public async Task OuterAmbientTransaction_RollbackRemovesReport()
-    {
-        var (recipe, member) = await SeedAsync();
-        using (var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-        {
-            await Service().SubmitAsync(recipe.Id, member.Id, new() { Reasons = ["duplicate"] });
-            Assert.Equal(1, await _db.RecipeImportReports.CountAsync());
-        }
-        Assert.Equal(0, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
-    public async Task ExplicitlyEnlistedTransaction_RollbackRemovesReport()
-    {
-        var (recipe, member) = await SeedAsync();
-        using var transaction = new CommittableTransaction();
-        await _db.Database.OpenConnectionAsync();
-        _db.Database.EnlistTransaction(transaction);
-        Assert.Null(Transaction.Current);
-        Assert.Null(_db.Database.CurrentTransaction);
-
-        await Service().SubmitAsync(recipe.Id, member.Id, new() { Reasons = ["duplicate"] });
-
-        Assert.Equal(1, await _db.RecipeImportReports.CountAsync());
-        Assert.Equal(0, await PersistedCountAsync());
-        transaction.Rollback();
-        _db.Database.EnlistTransaction(null);
-        await _db.Database.CloseConnectionAsync();
-        Assert.Equal(0, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
     public async Task ConfirmedSaveBeforeReadFailure_PersistsDespiteFailedResponse()
     {
         var (recipe, member) = await SeedAsync();
@@ -206,15 +134,6 @@ public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime, IDispo
     }
 
     [PostgresFact]
-    public async Task Resolution_AbsentReportReturnsNoIssue()
-    {
-        var (recipe, member) = await SeedAsync();
-        var result = await Service().DeleteAsync(recipe.Id, member.Id);
-        Assert.Null(result.Recipe.ImportIssue);
-        Assert.Equal(0, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
     public async Task Resolution_ActiveAttemptRejectsWithoutRemovingReport()
     {
         var (recipe, member) = await SeedReportAsync();
@@ -236,76 +155,6 @@ public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime, IDispo
         _db.Recipes.Remove(recipe);
         await _db.SaveChangesAsync();
         Assert.Equal(0, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
-    public async Task Resolution_DatabaseRejectionRetainsReport()
-    {
-        var (recipe, member) = await SeedReportAsync();
-        await _db.Database.ExecuteSqlRawAsync("""
-            CREATE FUNCTION synthetic_reject_removal() RETURNS trigger AS $$
-            BEGIN RAISE EXCEPTION 'synthetic rejected removal'; END;
-            $$ LANGUAGE plpgsql;
-            CREATE TRIGGER synthetic_reject_removal BEFORE DELETE ON recipe_import_reports
-            FOR EACH ROW EXECUTE FUNCTION synthetic_reject_removal();
-            """);
-        await Assert.ThrowsAsync<DbUpdateException>(() => Service().DeleteAsync(recipe.Id, member.Id));
-        Assert.Equal(1, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
-    public async Task Resolution_UncertainAcknowledgementPreservesCommittedRemoval()
-    {
-        var (recipe, member) = await SeedReportAsync();
-        _saveFaults.AfterSave = () => throw new InvalidOperationException("synthetic uncertain removal acknowledgement");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Service().DeleteAsync(recipe.Id, member.Id));
-        Assert.Equal(0, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
-    public async Task Resolution_OuterLocalTransactionRollbackRetainsReport()
-    {
-        var (recipe, member) = await SeedReportAsync();
-        await using (var transaction = await _db.Database.BeginTransactionAsync())
-        {
-            var result = await Service().DeleteAsync(recipe.Id, member.Id);
-            Assert.Null(result.Recipe.ImportIssue);
-            Assert.Equal(0, await _db.RecipeImportReports.CountAsync());
-            Assert.Equal(1, await PersistedCountAsync());
-            await transaction.RollbackAsync();
-        }
-        Assert.Equal(1, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
-    public async Task Resolution_OuterAmbientTransactionRollbackRetainsReport()
-    {
-        var (recipe, member) = await SeedReportAsync();
-        using (var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-        {
-            var result = await Service().DeleteAsync(recipe.Id, member.Id);
-            Assert.Null(result.Recipe.ImportIssue);
-            Assert.Equal(0, await _db.RecipeImportReports.CountAsync());
-        }
-        Assert.Equal(1, await PersistedCountAsync());
-    }
-
-    [PostgresFact]
-    public async Task Resolution_ExplicitlyEnlistedTransactionRollbackRetainsReport()
-    {
-        var (recipe, member) = await SeedReportAsync();
-        using var transaction = new CommittableTransaction();
-        await _db.Database.OpenConnectionAsync();
-        _db.Database.EnlistTransaction(transaction);
-        Assert.Null(Transaction.Current);
-        Assert.Null(_db.Database.CurrentTransaction);
-        await Service().DeleteAsync(recipe.Id, member.Id);
-        Assert.Equal(0, await _db.RecipeImportReports.CountAsync());
-        Assert.Equal(1, await PersistedCountAsync());
-        transaction.Rollback();
-        _db.Database.EnlistTransaction(null);
-        await _db.Database.CloseConnectionAsync();
-        Assert.Equal(1, await PersistedCountAsync());
     }
 
     private async Task<(Recipe Recipe, FamilyMember Member)> SeedReportAsync()

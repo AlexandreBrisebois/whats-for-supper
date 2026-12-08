@@ -15,14 +15,14 @@ Before overlapping test or service runs, assign distinct task-owned ports, datab
 - **Prepare (`task prepare -- <paths>`)**: Required before `task verify` when application or contract files need formatting, Kiota client generation, or map refresh (`docs/generated/route-map.md`, `docs/generated/feature-map.md`). Requires explicit paths whenever Git changes exist; blocks on unknown paths or unexpected writes. Include newly generated paths in scope review and `task verify`.
 - **Final verify (`task verify -- <complete-task-paths>`)**: Runs applicable checks for the selected path set, records immutable evidence in `.task/agent-finish/runs/<id>.json` (`record_path`), and fails closed on mid-run mutation of tested inputs. In a dirty worktree, pass the complete reviewed task path set (including new files and deletions). Later edits invalidate prior evidence.
 
-| Change class    | Applicable checks                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| Documentation   | Changed links, Python syntax, diff whitespace (`spec:check` added for `openspec/` paths)          |
-| Harness         | Documentation checks and `task test:agent` (`spec:check` added for `openspec/` harness inputs)    |
+| Change class    | Applicable checks                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentation   | Changed links, Python syntax, diff whitespace (`spec:check` added for `openspec/` paths)                                                                                           |
+| Harness         | Documentation checks and `task test:agent` (`spec:check` added for `openspec/` harness inputs)                                                                                     |
 | PWA             | Documentation, `lint:pwa`, `format:check:pwa`, `typecheck`, `test:unit`, `agent:test:impact`, `agent:guards` (`review:contracts` added for `pwa/e2e/` or generated client changes) |
-| API             | Documentation, `lint:api`, `test:api`, `agent:test:impact`, `agent:guards`                        |
-| Contract/schema | Union of PWA + API checks, `review:contracts`, and `database-behavior`                            |
-| Unknown         | Union of all classes; never silently reduce verification                                          |
+| API             | Documentation, `lint:api`, `test:api`, `agent:test:impact`, `agent:guards`                                                                                                         |
+| Contract/schema | Union of PWA + API checks, `review:contracts`, and `database-behavior`                                                                                                             |
+| Unknown         | Union of all classes; never silently reduce verification                                                                                                                           |
 
 ## Effects, blockers and supporting commands
 
@@ -31,13 +31,13 @@ Before overlapping test or service runs, assign distinct task-owned ports, datab
 - **Production browser & push**: `task test:e2e:ci -- <spec> --workers=4 --retries=0`, `task check:push:pwa SUITES='tonight planning recipes household'`, and `task check:push -- --plan --base <ref>`.
 - **Discovery, health & structural guards**: `task agent:doctor` (pre-flight port, API/DB health, and Kiota parity), `task agent:worktree -- audit` (read-only merged/`wip`/`scratch` worktree classification), `task agent:slice -- <route>`, `task agent:api`, `task agent:modularity`, `task agent:boundaries`, and `task agent:summary`.
 
-| Structural Rule | Mechanical Enforcer |
-| --- | --- |
+| Structural Rule                                                                                                      | Mechanical Enforcer                                                                  |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | No controller `RecipeDbContext`; no new `= null` service ctors; PWA `_components` / `'use client'` / `e2e` isolation | `task agent:boundaries` ([boundary_guard.py](../../scripts/agent/boundary_guard.py)) |
-| OpenAPI ↔ C# DTO ↔ Kiota ↔ `mock-api` parity | `task check:contracts` / `task verify` (`review:contracts`) |
-| Design SVG tokens, `>= 12px` floor, banned copy | `task design:check` / `task verify` (`design:check`) |
-| Generated `route-map.md` and `feature-map.md` sync | `task agent:map -- --check` / `task agent:features -- --check` (`agent:guards`) |
-| E2E suite manifest (`e2e-suites.cjs`) & dead PWA exports | `task test:agent` & `task lint:pwa` (`knip`) |
+| OpenAPI ↔ C# DTO ↔ Kiota ↔ `mock-api` parity                                                                         | `task check:contracts` / `task verify` (`review:contracts`)                          |
+| Design SVG tokens, `>= 12px` floor, banned copy                                                                      | `task design:check` / `task verify` (`design:check`)                                 |
+| Generated `route-map.md` and `feature-map.md` sync                                                                   | `task agent:map -- --check` / `task agent:features -- --check` (`agent:guards`)      |
+| E2E suite manifest (`e2e-suites.cjs`) & dead PWA exports                                                             | `task test:agent` & `task lint:pwa` (`knip`)                                         |
 
 Inspect `record_path` (or `last-run.json`) and report `passed`, `failed`, `blocked`, `not-run`, and `not-applicable` separately. A passing static check never cancels a blocked live or database check.
 

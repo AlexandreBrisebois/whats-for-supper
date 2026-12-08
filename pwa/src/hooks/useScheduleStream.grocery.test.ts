@@ -387,11 +387,16 @@ describe('raw grocery snapshots through the stream and real stores', () => {
     });
     MockEventSource.instance.emit(
       'connected',
-      snapshot({ [fixtureGroceryId('Carrots')]: true, [fixtureGroceryId('Onions')]: true })
+      snapshot({
+        [fixtureGroceryId('Carrots')]: true,
+        [fixtureGroceryId('Onions')]: false,
+        [fixtureGroceryId('Milk')]: true,
+      })
     );
     expect(usePlannerStore.getState().groceryState).toEqual({
       [fixtureGroceryId('Carrots')]: true,
-      [fixtureGroceryId('Onions')]: true,
+      [fixtureGroceryId('Onions')]: false,
+      [fixtureGroceryId('Milk')]: true,
     });
   });
   it.each(['connected', 'week_updated'])(

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { mealPlan } from '../lib/planner/supperPlan';
-import { applyStructuredEditorPatch } from '../../e2e/structured-editor';
-import { structuredIngredientLines } from '../../e2e/cooking-step-projection';
+import { applyStructuredEditorPatch } from '../../e2e/mock-api/structured-editor';
+import { structuredIngredientLines } from '../../e2e/mock-api/cooking-step-projection';
 import { cookingStepRecipe } from '../../e2e/cooking-step-fixture';
 
 const scalar = (n: string) => ({ kind: 'scalar', value: { n, d: '1' } });

@@ -14,13 +14,6 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class SupperServingsPostgresTests
 {
-    [Fact]
-    public async Task SupperServings_AutomaticAndExplicitSameNumber_ApiContract()
-    {
-        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock());
-        await ExerciseUsualModes(factory);
-    }
-
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task SupperServings_AutomaticAndExplicitSameNumber_MemberVersionAndPersistence()
     {
@@ -66,18 +59,6 @@ public partial class SupperServingsPostgresTests
         var member = JsonDocument.Parse(await sixth.Content.ReadAsStringAsync()).RootElement.GetProperty("data").GetProperty("id").GetGuid();
         (await client.DeleteAsync("/api/family/" + member)).EnsureSuccessStatusCode();
         Assert.Equal(5, (await Read(client)).GetProperty("defaultServings").GetInt32());
-    }
-
-    [Fact]
-    public async Task SupperServings_EmptyFamilyIsUnavailable_AndCorruptStoredSettingFails()
-    {
-        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock());
-        using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        db.FamilyMembers.RemoveRange(db.FamilyMembers); await db.SaveChangesAsync();
-        using var client = factory.CreateAuthenticatedClient(); var unavailable = await Read(client);
-        Assert.Equal("family", unavailable.GetProperty("defaultServingsSource").GetString()); Assert.Equal(JsonValueKind.Null, unavailable.GetProperty("defaultServings").ValueKind);
-        db.FamilySettings.Add(new() { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 0 }) }); await db.SaveChangesAsync();
-        Assert.Equal(HttpStatusCode.InternalServerError, (await client.GetAsync(Url)).StatusCode);
     }
 
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
@@ -126,13 +107,6 @@ public partial class SupperServingsPostgresTests
             Assert.NotNull(plan.ServingRefreshWorkflowId); Assert.Null(await db.FamilySettings.SingleOrDefaultAsync(x => x.Key == SupperServingsService.DefaultKey));
         });
     }
-    [Fact]
-    public async Task SupperServings_ActivationAuditsSavedSemanticVersions_Idempotently()
-    {
-        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock());
-        await ExerciseActivationAudit(factory);
-    }
-
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task SupperServings_ActivationStartupSeam_PostgresAuditIsDurableAndIdempotent()
     {
@@ -186,20 +160,6 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [Fact]
-    public async Task SupperServings_MemberChangeEnlistsSemanticChangeEvenWhenStoredSnapshotAlreadyMatchesNewCount()
-    {
-        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock());
-        using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = CorrectionRecipe(); db.Recipes.Add(recipe); db.CalendarEvents.Add(new() { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
-        // A restored future snapshot may already equal tomorrow's new count, while today's effective usual is one.
-        db.SupperServings.Add(new() { Date = Wednesday, InheritedServings = 2 }); await db.SaveChangesAsync();
-        await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12), default);
-        db.ChangeTracker.Clear(); var previous = (await db.WeeklyPlans.SingleAsync()).ServingInputVersion;
-        using var client = factory.CreateAuthenticatedClient(); (await client.PostAsJsonAsync("/api/family", new { name = "Matching snapshot member" })).EnsureSuccessStatusCode();
-        db.ChangeTracker.Clear(); var plan = await db.WeeklyPlans.SingleAsync(); Assert.Equal("updating", plan.ServingRefreshStatus); Assert.NotEqual(previous, plan.ServingInputVersion);
-    }
-
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task SupperServings_MemberMutationSerializesWithConcurrentDefaultBatch()
     {
@@ -211,16 +171,17 @@ public partial class SupperServingsPostgresTests
             using var client = factory.CreateAuthenticatedClient(); var baseline = await Read(client);
             race.Enabled = true;
             var mutation = client.PostAsJsonAsync("/api/family", new { name = "Concurrent usual member" });
+            Task<HttpResponseMessage>? save = null;
             try
             {
                 await race.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                var save = Put(client, baseline, 7, []);
+                save = Put(client, baseline, 7, []);
                 await Task.Delay(100); Assert.False(save.IsCompleted, "The portions writer must wait for the committed roster batch.");
                 race.Release.TrySetResult(); (await mutation).EnsureSuccessStatusCode();
                 Assert.Equal(HttpStatusCode.Conflict, (await save).StatusCode);
                 Assert.Equal(2, (await Read(client)).GetProperty("defaultServings").GetInt32());
             }
-            finally { race.Release.TrySetResult(); await mutation; }
+            finally { race.Release.TrySetResult(); await mutation; if (save is not null) await save; }
         });
     }
 
@@ -267,19 +228,6 @@ public partial class SupperServingsPostgresTests
                 throw new InvalidOperationException("Test roster count unavailable");
             return ValueTask.FromResult(result);
         }
-    }
-
-    [Fact]
-    public async Task SupperServings_VotingLockDoesNotInvalidateAnEditablePortionsDraft()
-    {
-        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock());
-        using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var evt = new CalendarEvent { Date = Wednesday, Status = CalendarEventStatus.Planned }; db.CalendarEvents.Add(evt); await db.SaveChangesAsync();
-        using var client = factory.CreateAuthenticatedClient(); var baseline = await Read(client);
-        evt.Status = CalendarEventStatus.Locked; await db.SaveChangesAsync();
-        Assert.Equal(baseline.GetProperty("version").GetString(), (await Read(client)).GetProperty("version").GetString());
-        (await Put(client, baseline, null, [new { date = "2026-10-14", servings = 6 }], false)).EnsureSuccessStatusCode();
-        Assert.Equal(6, (await Read(client)).GetProperty("days")[2].GetProperty("servings").GetInt32());
     }
 
 }

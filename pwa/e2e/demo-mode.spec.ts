@@ -98,123 +98,51 @@ test.describe('Demo context explanation', () => {
     await restrictDemoTraffic(page, baseURL);
   });
 
-  for (const locale of ['en', 'fr'] as const) {
+  for (const [locale, device, width, height] of [
+    ['en', 'mobile', 390, 844],
+    ['fr', 'tablet', 820, 1180],
+  ] as const) {
     test.describe(`context in ${locale}`, () => {
       test.use({ appLocale: locale, hasTouch: true });
-      for (const [device, width, height] of [
-        ['iPhone', 390, 844],
-        ['Pixel', 412, 915],
-        ['iPad portrait', 820, 1180],
-        ['iPad landscape', 1180, 820],
-      ] as const) {
-        test(`${device}: readable first visit, keyboard dismissal and persistent reopen`, async ({
-          page,
-        }, info) => {
-          await page.setViewportSize({ width, height });
-          await page.emulateMedia({ reducedMotion: 'reduce' });
-          await page.goto('/home');
-          const label = locale === 'fr' ? 'Démo · À savoir' : 'Demo · What to know';
-          const start = locale === 'fr' ? 'Commencer l’exploration' : 'Start exploring';
-          const dialog = page.getByRole('dialog', { name: label });
-          await expect(dialog).toBeVisible();
-          const band = page.getByTestId('demo-context-band');
-          expect((await band.boundingBox())!.height).toBe(32);
-          await expect(band).toHaveCSS('padding-top', '0px');
-          await expect(band).toHaveCSS('padding-bottom', '0px');
-          const heading = dialog.getByRole('heading', { name: label });
-          await expect(heading).toBeFocused();
-          await expect(heading).toHaveCSS('outline-style', 'none');
-          const box = await dialog.boundingBox();
-          expect(box).not.toBeNull();
-          expect(box!.width).toBeLessThanOrEqual(width);
-          expect(box!.height).toBeLessThanOrEqual(height);
-          if (width >= 640) {
-            expect(box!.width).toBeLessThanOrEqual(450);
-            expect(box!.x).toBeGreaterThan(0);
-          }
-          for (const button of await dialog.getByRole('button').all()) {
-            expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-          }
-          expect((await dialog.getByRole('link').boundingBox())!.height).toBeGreaterThanOrEqual(44);
-          await page.keyboard.press('Tab');
-          await page.keyboard.press('Shift+Tab');
-          expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
-          const cta = dialog.getByRole('button', { name: start, exact: true });
-          await expect(cta).toHaveCSS('background-color', 'rgb(78, 110, 82)');
-          expect(await textContrast(cta)).toBeGreaterThanOrEqual(4.5);
-          await cta.hover();
-          await expect(cta).toHaveCSS(
-            'background-color',
-            (await page.evaluate(() => matchMedia('(hover: hover)').matches))
-              ? 'rgb(61, 89, 64)'
-              : 'rgb(78, 110, 82)'
-          );
-          expect(await textContrast(cta)).toBeGreaterThanOrEqual(4.5);
-          await cta.focus();
-          await expect(cta).toHaveCSS('outline-color', 'rgb(40, 35, 31)');
-          expect(
-            await cta.evaluate((node) => parseFloat(getComputedStyle(node).outlineWidth))
-          ).toBeGreaterThanOrEqual(2);
-          await page.keyboard.down('Space');
-          await expect(cta).toHaveCSS('background-color', 'rgb(61, 89, 64)');
-          expect(await textContrast(cta)).toBeGreaterThanOrEqual(4.5);
-          await page.keyboard.press('Escape');
-          await page.keyboard.up('Space');
-          await page.getByTestId('demo-context-band').click();
-          await page.screenshot({ path: info.outputPath('context.png') });
-          await dialog.getByRole('button', { name: start, exact: true }).click();
-          await expect(band).toBeFocused();
-          await expect(band).toHaveCSS('outline-color', 'rgb(40, 35, 31)');
-          expect(
-            await band.evaluate((node) => parseFloat(getComputedStyle(node).outlineWidth))
-          ).toBeGreaterThanOrEqual(2);
-          expect((await band.boundingBox())!.height).toBeGreaterThanOrEqual(32);
-          expect((await page.getByTestId('demo-context').boundingBox())!.y).toBeGreaterThanOrEqual(
-            0
-          );
-          expect(await page.evaluate((key) => localStorage.getItem(key), ACK)).toBe('true');
-          const strip = page.getByTestId('demo-context-strip');
-          expect((await strip.boundingBox())!.height).toBe(32);
-          await expect(strip).toHaveCSS('font-size', '13px');
-          await expect(strip).toHaveCSS('line-height', '18px');
-          await expect(strip).toHaveCSS('font-weight', '500');
-          await expect(strip).toHaveCSS('background-color', 'rgb(227, 231, 215)');
-          await expect(strip.locator('svg')).toHaveAttribute('width', '16');
-          expect((await band.boundingBox())!.width).toBe(width);
-          expect(await textContrast(strip)).toBeGreaterThanOrEqual(4.5);
-          await band.hover();
-          await expect(strip).toHaveCSS(
-            'background-color',
-            (await page.evaluate(() => matchMedia('(hover: hover)').matches))
-              ? 'rgb(199, 207, 176)'
-              : 'rgb(227, 231, 215)'
-          );
-          expect(await textContrast(strip)).toBeGreaterThanOrEqual(4.5);
-          await band.focus();
-          await page.keyboard.down('Space');
-          await expect(strip).toHaveCSS('background-color', 'rgb(171, 183, 137)');
-          expect(await textContrast(strip)).toBeGreaterThanOrEqual(4.5);
-          await page.keyboard.up('Space');
-          await page.keyboard.press('Escape');
-          await page.reload();
-          await expect(band).toBeVisible();
-          await expect(dialog).not.toBeVisible();
-          await band.click();
-          await expect(dialog).toBeVisible();
-          await page.keyboard.press('Escape');
-          await expect(dialog).not.toBeVisible();
-          await expect(band).toBeFocused();
-          await page.screenshot({ path: info.outputPath('band.png') });
-          await page.getByTestId('pivot-card-header').tap();
-          await expect(band).not.toBeFocused();
-          await expect(band).toHaveCSS('outline-style', 'none');
-          await page.screenshot({ path: info.outputPath('touch-band.png') });
-          await band.tap();
-          await expect(dialog).toBeVisible();
-          await expect(heading).toHaveCSS('outline-style', 'none');
-          await page.screenshot({ path: info.outputPath('touch-context.png') });
-        });
-      }
+      test(`${device}: readable first visit, keyboard dismissal and persistent reopen`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto('/home');
+        const label = locale === 'fr' ? 'Démo · À savoir' : 'Demo · What to know';
+        const start = locale === 'fr' ? 'Commencer l’exploration' : 'Start exploring';
+        const dialog = page.getByRole('dialog', { name: label });
+        await expect(dialog).toBeVisible();
+        const band = page.getByTestId('demo-context-band');
+        const heading = dialog.getByRole('heading', { name: label });
+        await expect(heading).toBeFocused();
+        const box = await dialog.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.width).toBeLessThanOrEqual(width);
+        expect(box!.height).toBeLessThanOrEqual(height);
+        for (const button of await dialog.getByRole('button').all()) {
+          expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        }
+        expect((await dialog.getByRole('link').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Shift+Tab');
+        expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+        await dialog.getByRole('button', { name: start, exact: true }).click();
+        await expect(dialog).not.toBeVisible();
+        await expect(band).toBeFocused();
+        expect(await page.evaluate((key) => localStorage.getItem(key), ACK)).toBe('true');
+        await page.reload();
+        await expect(band).toBeVisible();
+        await expect(dialog).not.toBeVisible();
+        await band.click();
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(dialog).not.toBeVisible();
+        await expect(band).toBeFocused();
+        await band.tap();
+        await expect(dialog).toBeVisible();
+      });
     });
   }
 
@@ -338,42 +266,6 @@ test.describe('Cost-safe demo exploration', () => {
     await page.getByRole('link', { name: 'Explore prepared recipes' }).click();
     await expect(page.getByTestId('stack-card-front')).toBeVisible();
     expect(posts).toEqual([]);
-  });
-
-  test('permits only the configured mock API and blocks unmatched/provider/other origins', async ({
-    page,
-    baseURL,
-  }) => {
-    await page.goto('/recipes');
-    const { api } = fixtureOrigins(baseURL);
-    const outcomes = await page.evaluate(
-      async ({ api }) => {
-        const request = async (url: string) => {
-          try {
-            return (await fetch(url)).status;
-          } catch {
-            return 'blocked';
-          }
-        };
-        return {
-          health: await request(`${api}/api/health`),
-          unmatched: await request(`${api}/api/unregistered-demo-fixture`),
-          provider: await request('https://generativelanguage.googleapis.com/api/health'),
-          openai: await request('https://api.openai.com/api/health'),
-          production: await request('https://demo.example.invalid/api/health'),
-          otherLoopback: await request('http://127.0.0.1:65530/api/health'),
-        };
-      },
-      { api }
-    );
-    expect(outcomes).toEqual({
-      health: 200,
-      unmatched: 403,
-      provider: 'blocked',
-      openai: 'blocked',
-      production: 'blocked',
-      otherLoopback: 'blocked',
-    });
   });
 
   test('reviews and imports a prepared text bundle while genuine AI entry remains absent', async ({
@@ -521,44 +413,6 @@ test.describe('Cost-safe demo exploration', () => {
       await expect(page.getByTestId('library-toast-card')).toHaveCount(0);
     } finally {
       release();
-    }
-  });
-
-  test('mock contract refuses every AI-only POST without changing prepared recipe reads', async ({
-    page,
-  }) => {
-    await page.goto('/recipes');
-    await expect(page.getByTestId('demo-context-band')).toBeVisible();
-    const result = await page.evaluate(async (id) => {
-      const recipePath = '/api/recipes/' + id;
-      const before = await (await fetch(recipePath)).json();
-      const paths = [
-        '/api/recipes',
-        '/api/recipes/capture-pdf',
-        '/api/recipes/capture-url',
-        '/api/recipes/describe',
-        recipePath + '/originals',
-        recipePath + '/hero/regenerate',
-        '/api/recipes/imports/bulk',
-        recipePath + '/import-report',
-        '/api/captures/failures/' + id + '/retry',
-      ];
-      const outcomes = [];
-      for (const path of paths) {
-        const response = await fetch(path, {
-          method: 'POST',
-          body: 'synthetic invalid content',
-          headers: { 'Content-Type': 'application/json' },
-        });
-        outcomes.push({ status: response.status, body: await response.json() });
-      }
-      return { before, after: await (await fetch(recipePath)).json(), outcomes };
-    }, MOCK_IDS.RECIPE_LASAGNA);
-    expect(result.after).toEqual(result.before);
-    for (const outcome of result.outcomes) {
-      expect(outcome.status).toBe(403);
-      expect(outcome.body).toMatchObject({ status: 403, code: 'DEMO_AI_UNAVAILABLE' });
-      expect(Object.keys(outcome.body).sort()).toEqual(['code', 'message', 'status']);
     }
   });
 

@@ -56,7 +56,7 @@ export async function registerOverviewAndPatchRoutes(
       return respondInvalidMutationId(ctx, route);
     }
 
-    const hasTitle = body.title !== undefined && body.title !== null;
+    const hasTitle = body.title !== undefined;
     const hasToggle = body.toggleFamilyMemberId !== undefined && body.toggleFamilyMemberId !== null;
     if ((hasTitle && hasToggle) || (!hasTitle && !hasToggle)) {
       return respondError(
@@ -77,7 +77,7 @@ export async function registerOverviewAndPatchRoutes(
       );
     }
 
-    if (hasTitle) {
+    if (hasTitle && body.title !== null) {
       if (typeof body.title !== 'string') {
         return respondError(ctx, route, 400, 'INVALID_TITLE', 'Title must be a string.');
       }
@@ -118,7 +118,7 @@ export async function registerOverviewAndPatchRoutes(
 
     let scheduleChanged = false;
     if (hasTitle) {
-      const nextTitle = (body.title as string).trim();
+      const nextTitle = body.title === null ? '' : (body.title as string).trim();
       if (nextTitle !== occasion.title) {
         occasion.title = nextTitle;
         occasion.version++;

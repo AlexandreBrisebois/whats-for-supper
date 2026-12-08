@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
-import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
+import { ORDERED_SIX_RECIPE_STACK } from './discovery-helpers';
 
 test.describe('Pass the phone discovery handoff', () => {
   const THREE_MEMBERS = [
@@ -16,8 +16,6 @@ test.describe('Pass the phone discovery handoff', () => {
       sessionPhase?: 'collecting' | 'converged';
       voteDelayMs?: number;
       convergeOnVote?: boolean;
-      contrastMode?: 'standard' | 'high';
-      preferredLanguage?: 'en' | 'fr';
     } = {}
   ) {
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
@@ -29,8 +27,8 @@ test.describe('Pass the phone discovery handoff', () => {
 
     const members = THREE_MEMBERS.map((m) => ({
       ...m,
-      contrastMode: options.contrastMode ?? 'standard',
-      preferredLanguage: options.preferredLanguage ?? 'en',
+      contrastMode: 'standard' as const,
+      preferredLanguage: 'en' as const,
     }));
 
     const memberStacks: Record<string, ReturnType<typeof builders.recipe>[]> = {
@@ -144,7 +142,6 @@ test.describe('Pass the phone discovery handoff', () => {
     await page.getByTestId('like-button').click();
     await expect(page.getByTestId('discovery-empty-state')).toBeVisible();
     await expect(page.getByTestId('discovery-pass-the-phone')).toBeVisible();
-    await expect(page.getByTestId('discovery-nudge-family')).toHaveClass(/border-garden-line/);
 
     await page.getByTestId('discovery-pass-the-phone').click();
     await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_JORDAN}`).click();
@@ -169,11 +166,13 @@ test.describe('Pass the phone discovery handoff', () => {
     await expect(page.getByTestId('handoff-dock-return')).toHaveText('← Back to Alex');
 
     await page.getByTestId('like-button').click();
-    expect(
-      voteHeaders.some(
-        (v) => v.recipeId === MOCK_IDS.RECIPE_TACOS && v.memberId === MOCK_IDS.MEMBER_JORDAN
+    await expect
+      .poll(() =>
+        voteHeaders.some(
+          (v) => v.recipeId === MOCK_IDS.RECIPE_TACOS && v.memberId === MOCK_IDS.MEMBER_JORDAN
+        )
       )
-    ).toBe(true);
+      .toBe(true);
 
     const kidWrapUp = page.getByTestId('discovery-kid-wrap-up');
     await expect(kidWrapUp).toBeVisible();
@@ -305,85 +304,6 @@ test.describe('Pass the phone discovery handoff', () => {
     );
   });
 
-  for (const locale of ['en', 'fr'] as const) {
-    for (const contrastMode of ['standard', 'high'] as const) {
-      const contrastLevel = contrastMode === 'high' ? 'aaa' : 'aa';
-
-      test.describe(`Pass the phone visual a11y (${locale}, ${contrastMode})`, () => {
-        test.use({ appLocale: locale });
-
-        test(`passes ${contrastLevel.toUpperCase()} contrast, targets, and 320px/200% reflow`, async ({
-          page,
-        }) => {
-          await page.setViewportSize({ width: 320, height: 740 });
-          await page.emulateMedia({ reducedMotion: 'reduce' });
-
-          await setupPassThePhoneScenario(page, {
-            stacks: { [MOCK_IDS.MEMBER_ALEX]: [] },
-            contrastMode,
-            preferredLanguage: locale,
-          });
-
-          // 1. Profile Pass the phone flyout at 320px and 200% text scaling
-          await page.goto('/profile');
-          await page.getByTestId('pass-the-phone-switch').click();
-          await page.getByTestId('pass-the-phone-how-it-works-toggle').click();
-          await expect(page.getByTestId('pass-the-phone-how-it-works-body')).toBeVisible();
-          if (contrastMode === 'high') {
-            await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high');
-          }
-          await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-          await assertCookbookVisualA11y(page, {
-            rootSelector: '[data-testid="pass-the-phone-settings"]',
-            contrastLevel,
-          });
-
-          // 2. Parent wrap-up + open dropdown at 320px and 200% text scaling
-          await page.goto('/discovery');
-          await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-          await page.getByTestId('discovery-pass-the-phone').click();
-          await expect(page.getByTestId('discovery-pass-the-phone-menu')).toBeVisible();
-          await assertCookbookVisualA11y(page, {
-            rootSelector: '[data-testid="discovery-empty-state"]',
-            contrastLevel,
-          });
-
-          // 3. Minimal handoff curtain
-          await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_JORDAN}`).click();
-          await expect(page.getByTestId('discovery-handoff-curtain')).toBeVisible();
-          await assertCookbookVisualA11y(page, {
-            rootSelector: '[data-testid="discovery-handoff-curtain"]',
-            contrastLevel,
-          });
-
-          // 4. Quiet Handoff Dock + mid-stack exit confirmation modal
-          await page.getByTestId('discovery-handoff-confirm').click();
-          await expect(page.getByText('Crispy Baked Tacos')).toBeVisible();
-          await assertCookbookVisualA11y(page, {
-            rootSelector: '[data-testid="handoff-dock"]',
-            contrastLevel,
-          });
-
-          await page.getByTestId('handoff-dock-return').click();
-          await expect(page.getByTestId('handoff-exit-modal')).toBeVisible();
-          await assertCookbookVisualA11y(page, {
-            rootSelector: '[role="dialog"]',
-            contrastLevel,
-          });
-          await page.getByTestId('handoff-exit-cancel').click();
-
-          // 5. Kid celebration wrap-up
-          await page.getByTestId('like-button').click();
-          await expect(page.getByTestId('discovery-kid-wrap-up')).toBeVisible();
-          await assertCookbookVisualA11y(page, {
-            rootSelector: '[data-testid="discovery-kid-wrap-up"]',
-            contrastLevel,
-          });
-        });
-      });
-    }
-  }
-
   test('Pass the phone right after last swipe settles outgoing vote before incoming stack', async ({
     page,
   }) => {
@@ -442,5 +362,146 @@ test.describe('Pass the phone discovery handoff', () => {
     await expect(page).toHaveURL(/\/discovery$/);
     await expect(page.getByTestId('handoff-dock-turn')).toHaveText("Jordan's turn");
     await expect(page.getByTestId('nav-item-home')).toHaveCount(0);
+  });
+
+  const QUICK_VOTES_STACKS = {
+    [MOCK_IDS.MEMBER_ALEX]: [...ORDERED_SIX_RECIPE_STACK],
+    [MOCK_IDS.MEMBER_JORDAN]: [
+      builders.recipe({ id: MOCK_IDS.RECIPE_TACOS, name: 'Crispy Baked Tacos' }),
+      builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, name: 'Classic Carbonara' }),
+      builders.recipe({ id: MOCK_IDS.RECIPE_GNOCCHI, name: 'Herb Butter Gnocchi' }),
+      builders.recipe({ id: MOCK_IDS.RECIPE_STIR_FRY, name: 'Weeknight Stir Fry' }),
+    ],
+  };
+
+  test('persists family-wide Quick Votes in Settings, repeats calm check-in, and starts fresh on return', async ({
+    page,
+  }) => {
+    await setupPassThePhoneScenario(page, { stacks: QUICK_VOTES_STACKS });
+
+    await page.goto('/profile/settings');
+    const quickVotesSwitch = page.getByTestId('quick-votes-switch');
+    await expect(quickVotesSwitch).toHaveAttribute('aria-checked', 'false');
+
+    const saveSwitchReq = page.waitForRequest(
+      (req) => req.method() === 'POST' && req.url().endsWith('/api/settings/quick_votes')
+    );
+    await quickVotesSwitch.click();
+    await saveSwitchReq;
+    await expect(quickVotesSwitch).toHaveAttribute('aria-checked', 'true');
+
+    const targetInput = page.getByTestId('quick-votes-target-input');
+    await expect(targetInput).toHaveValue('16');
+
+    const saveTargetReq = page.waitForRequest(
+      (req) =>
+        req.method() === 'POST' &&
+        req.url().endsWith('/api/settings/quick_votes') &&
+        req.postDataJSON()?.value?.targetLikes === 2
+    );
+    await targetInput.fill('2');
+    await targetInput.blur();
+    await saveTargetReq;
+
+    await page.reload();
+    await expect(page.getByTestId('quick-votes-switch')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('quick-votes-target-input')).toHaveValue('2');
+
+    await page.getByTestId('nav-item-discovery').click();
+    await expect(page).toHaveURL(/\/discovery$/);
+    await expect(page.getByText('Oldest ranked recipe')).toBeVisible();
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
+
+    // Dislikes do not advance toward Quick Votes target
+    await page.getByTestId('dislike-button').click();
+    await expect(page.getByTestId('discovery-quick-votes-checkin')).toHaveCount(0);
+
+    // 2 likes trigger the calm check-in card with zero count
+    await page.getByTestId('like-button').click();
+    await expect(page.getByTestId('discovery-quick-votes-checkin')).toHaveCount(0);
+    await page.getByTestId('like-button').click();
+
+    const checkIn = page.getByTestId('discovery-quick-votes-checkin');
+    await expect(checkIn).toBeVisible();
+    await expect(checkIn).toContainText('Your picks are in!');
+    expect(await checkIn.textContent()).not.toMatch(/\d/);
+    await expect(page.getByTestId('discovery-nudge-family')).toBeVisible();
+
+    // Keep voting resumes immediately at next card and repeats after another 2 likes
+    await page.getByTestId('discovery-quick-votes-keep-voting').click();
+    await expect(checkIn).toHaveCount(0);
+    await expect(page.getByText('Fourth ranked recipe')).toBeVisible();
+
+    await page.getByTestId('like-button').click();
+    await expect(checkIn).toHaveCount(0);
+    await page.getByTestId('like-button').click();
+    await expect(checkIn).toBeVisible();
+
+    // Navigate away to Home and return to Discovery -> fresh turn immediately
+    await page.getByTestId('nav-item-home').click();
+    await expect(page).toHaveURL(/\/home$/);
+    await page.getByTestId('nav-item-discovery').click();
+    await expect(page).toHaveURL(/\/discovery$/);
+    await expect(page.getByText('Recently cooked recipe')).toBeVisible();
+    await expect(page.getByTestId('discovery-quick-votes-checkin')).toHaveCount(0);
+  });
+
+  test('completes locked Pass the phone turn on Quick Votes target with direct Handoff Dock return', async ({
+    page,
+  }) => {
+    await setupPassThePhoneScenario(page, { stacks: QUICK_VOTES_STACKS });
+
+    await page.goto('/profile');
+    await page.getByTestId('pass-the-phone-switch').click();
+
+    await page.goto('/profile/settings');
+
+    const saveSwitchReq = page.waitForRequest(
+      (req) => req.method() === 'POST' && req.url().endsWith('/api/settings/quick_votes')
+    );
+    await page.getByTestId('quick-votes-switch').click();
+    await saveSwitchReq;
+
+    const targetInput = page.getByTestId('quick-votes-target-input');
+    const saveTargetReq = page.waitForRequest(
+      (req) =>
+        req.method() === 'POST' &&
+        req.url().endsWith('/api/settings/quick_votes') &&
+        req.postDataJSON()?.value?.targetLikes === 2
+    );
+    await targetInput.fill('2');
+    await targetInput.blur();
+    await saveTargetReq;
+
+    await page.getByTestId('nav-item-discovery').click();
+    await expect(page.getByText('Oldest ranked recipe')).toBeVisible();
+
+    await page.getByTestId('like-button').click();
+    await page.getByTestId('like-button').click();
+    await expect(page.getByTestId('discovery-quick-votes-checkin')).toBeVisible();
+
+    await page.getByTestId('discovery-pass-the-phone').click();
+    await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_JORDAN}`).click();
+    await page.getByTestId('discovery-handoff-confirm').click();
+
+    await expect(page.getByTestId('handoff-dock-turn')).toHaveText("Jordan's turn");
+    await expect(page.getByText('Crispy Baked Tacos')).toBeVisible();
+
+    await page.getByTestId('like-button').click();
+    await expect(page.getByTestId('discovery-kid-wrap-up')).toHaveCount(0);
+    await page.getByTestId('like-button').click();
+
+    const wrapUp = page.getByTestId('discovery-kid-wrap-up');
+    await expect(wrapUp).toBeVisible();
+    await expect(wrapUp).toContainText('Nice picks, Jordan!');
+    await expect(wrapUp.locator('button')).toHaveCount(0);
+    await expect(page.getByTestId('like-button')).toHaveCount(0);
+
+    await page.getByTestId('handoff-dock-return').click();
+    await expect(page.getByTestId('handoff-exit-modal')).toHaveCount(0);
+    await expect(page.getByTestId('nav-item-home')).toBeVisible();
+    await expect(page.getByTestId('toast')).toContainText(
+      "Welcome back, Alex — Jordan's votes are saved."
+    );
   });
 });

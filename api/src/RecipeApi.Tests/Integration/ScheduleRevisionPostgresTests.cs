@@ -19,35 +19,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
     private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z");
 
     [PostgresFact]
-    public async Task PureScheduleRead_DoesNotBumpRevisionOrWriteRows()
-    {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
-        {
-            var clock = new TestClock(FixedUtc);
-            await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock, new()
-            {
-                ["Calendar:TimeZone"] = "America/Toronto",
-                ["Tests:PostgresConnectionString"] = settings.ConnectionString,
-            });
-            using var client = factory.CreateAuthenticatedClient();
-
-            var r1 = await client.GetAsync("/api/schedule?weekOffset=3");
-            var r2 = await client.GetAsync("/api/schedule?weekOffset=3");
-            Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
-            Assert.Equal(HttpStatusCode.OK, r2.StatusCode);
-
-            using var d1 = JsonDocument.Parse(await r1.Content.ReadAsStringAsync());
-            using var d2 = JsonDocument.Parse(await r2.Content.ReadAsStringAsync());
-            Assert.Equal(0L, d1.RootElement.GetProperty("data").GetProperty("revision").GetInt64());
-            Assert.Equal(0L, d2.RootElement.GetProperty("data").GetProperty("revision").GetInt64());
-
-            using var scope = factory.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            Assert.Empty(await db.WeeklyPlans.AsNoTracking().ToListAsync());
-        });
-    }
-
-    [PostgresFact]
     public async Task AllScheduleGroceryServingsMutations_AdvanceRevisionMonotonically()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>

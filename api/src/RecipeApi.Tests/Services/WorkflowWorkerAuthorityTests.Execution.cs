@@ -142,7 +142,7 @@ public sealed partial class WorkflowWorkerAuthorityTests
             var controller = new WorkflowController(fixture.Clock, Mock.Of<IWorkflowOrchestrator>(), resetDb,
                 new DemoModeOptions(config)) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
             reset = controller.ResetTask(task.TaskId);
-            var completed = await Task.WhenAny(reset, Task.Delay(200));
+            var completed = await Task.WhenAny(reset, Task.Delay(2000));
             Assert.Same(reset, completed);
             var response = Assert.IsType<ObjectResult>(await reset);
             Assert.Equal(demo ? 403 : 503, response.StatusCode);

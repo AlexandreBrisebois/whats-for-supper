@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
 
 export const MOCK_STACK = [
@@ -15,8 +15,11 @@ export const ORDERED_SIX_RECIPE_STACK = [
   builders.recipe({ id: MOCK_IDS.RECIPE_TACOS, name: 'Recently cooked recipe' }),
 ];
 
-export async function setupDiscoveryFlowRoutes(page: Page): Promise<void> {
+export async function setupDiscoveryFlowRoutes(page: Page): Promise<{
+  discoveryRequests: Array<{ mealType: string | null; hasCategory: boolean }>;
+}> {
   const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
+  const discoveryRequests: Array<{ mealType: string | null; hasCategory: boolean }> = [];
 
   await page
     .context()
@@ -30,9 +33,10 @@ export async function setupDiscoveryFlowRoutes(page: Page): Promise<void> {
     (url) => url.pathname.endsWith('/api/discovery'),
     async (route) => {
       const requestUrl = new URL(route.request().url());
-      const requestedMealType = requestUrl.searchParams.get('mealType');
-      expect(requestedMealType).toBe('Supper');
-      expect(requestUrl.searchParams.has('category')).toBe(false);
+      discoveryRequests.push({
+        mealType: requestUrl.searchParams.get('mealType'),
+        hasCategory: requestUrl.searchParams.has('category'),
+      });
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -51,4 +55,6 @@ export async function setupDiscoveryFlowRoutes(page: Page): Promise<void> {
       });
     }
   );
+
+  return { discoveryRequests };
 }

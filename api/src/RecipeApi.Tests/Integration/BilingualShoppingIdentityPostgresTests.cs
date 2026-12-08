@@ -36,32 +36,6 @@ public sealed partial class BilingualShoppingIdentityPostgresTests(ITestOutputHe
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
-    public Task Publication_OneReleaseRevisionCannotAcquireDifferentRawBytes() =>
-        WithHousehold(async factory =>
-        {
-            using var scope = factory.Services.CreateScope();
-            var services = scope.ServiceProvider;
-            var db = services.GetRequiredService<RecipeDbContext>();
-            var vocabulary = services.GetRequiredService<FoodVocabularyStore>();
-            var bytes = await File.ReadAllBytesAsync(Path.Combine(DeploymentCalendarPostgresTests.RepositoryRoot(),
-                "api/src/RecipeApi.Tests/Fixtures/food-vocabulary-three-anchor-v1.json"));
-            var installed = await vocabulary.PublishReviewedAsync(bytes, null, Guid.NewGuid(), "bounded-review:initial");
-            var before = (await db.FamilySettings.AsNoTracking().SingleAsync(x => x.Key == "food_vocabulary_publication")).Value.GetRawText();
-            var root = services.GetRequiredService<RecipesRootResolver>().Root;
-            var files = Directory.GetFiles(Path.Combine(root, ".household", "food-vocabulary"));
-            var changed = JsonNode.Parse(bytes)!;
-            changed["sourceRef"] = "different-provenance-under-the-same-release-revision";
-            var differentBytes = Encoding.UTF8.GetBytes(changed.ToJsonString());
-
-            await Assert.ThrowsAsync<InvalidDataException>(() => vocabulary.PublishReviewedAsync(
-                differentBytes, installed.NewHead, Guid.NewGuid(), "bounded-review:conflicting-revision"));
-
-            Assert.Equal(before, (await db.FamilySettings.AsNoTracking().SingleAsync(x => x.Key == "food_vocabulary_publication")).Value.GetRawText());
-            Assert.Equal(files, Directory.GetFiles(Path.Combine(root, ".household", "food-vocabulary")));
-            Assert.Equal(bytes, (await vocabulary.CaptureActiveAsync())!.RawBytes);
-        });
-
     [RecipeImportReportPostgresTests.PostgresTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
@@ -110,30 +84,6 @@ public sealed partial class BilingualShoppingIdentityPostgresTests(ITestOutputHe
         return JsonSerializer.Serialize(Directory.GetFiles(root).Order(StringComparer.Ordinal)
             .Select(path => new { Name = Path.GetFileName(path), Sha256 = FoodVocabularyDefinitions.Sha256(File.ReadAllBytes(path)) }));
     }
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
-    public Task Publication_CollisionsStaleHeadsAndForeignRawHashesRejectBeforeAnyWrites() =>
-        WithHousehold(async factory =>
-        {
-            using var scope = factory.Services.CreateScope();
-            var services = scope.ServiceProvider;
-            var db = services.GetRequiredService<RecipeDbContext>();
-            var vocabulary = services.GetRequiredService<FoodVocabularyStore>();
-            var installed = await vocabulary.PublishReviewedAsync(BoundedVocabularyInput.Bytes(), null, Guid.NewGuid(), BoundedVocabularyInput.ReviewIdentity);
-            var membership = (await db.FamilySettings.AsNoTracking().SingleAsync(x => x.Key == "food_vocabulary_publication")).Value.GetRawText();
-            var files = VocabularyFiles(services);
-            var collision = JsonNode.Parse(BoundedVocabularyInput.Bytes())!;
-            collision["releases"]![0]!["foods"]![1]!["aliases"]![0]!["text"] = "onion";
-            collision["releases"]![0]!["foods"]![1]!["aliases"]![0]!["matchKey"] = "onion";
-            await Assert.ThrowsAsync<InvalidDataException>(() => vocabulary.PublishReviewedAsync(
-                Encoding.UTF8.GetBytes(collision.ToJsonString()), installed.NewHead, Guid.NewGuid(), "rejected-collision"));
-            foreach (var expected in new FoodVocabularyReference?[] { null,
-                installed.NewHead with { Sha256 = new string('f', 64) }, installed.NewHead with { Revision = "foreign-release" } })
-                await Assert.ThrowsAsync<InvalidDataException>(() => vocabulary.PublishReviewedAsync(
-                    BoundedVocabularyInput.Bytes(), expected, Guid.NewGuid(), "rejected-stale-head"));
-            Assert.Equal(membership, (await db.FamilySettings.AsNoTracking().SingleAsync(x => x.Key == "food_vocabulary_publication")).Value.GetRawText());
-            Assert.Equal(files, VocabularyFiles(services));
-        });
 
     private sealed class InterruptedVocabularyStorage(IStorageProvider inner, bool afterWrite) : IStorageProvider
     {

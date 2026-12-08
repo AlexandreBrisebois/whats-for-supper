@@ -112,21 +112,63 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
 
         await Task.Delay(200);
 
-        // Assert: Verify no duplicate processing
+        // Assert: Verify all 5 distinct tasks were processed without duplication
         var processedTasks = await _db.WorkflowTasks
             .Where(t => t.Status == TaskStatus.Completed)
             .ToListAsync();
 
         var uniqueIds = processedTasks.Select(t => t.TaskId).Distinct().Count();
-        Assert.Equal(processedTasks.Count, uniqueIds);
+        Assert.Equal(5, processedTasks.Count);
+        Assert.Equal(5, uniqueIds);
+        Assert.Equal(5, _executedProcessorNames.Count);
     }
 
     [Fact]
     public async Task Worker_RespectsSemaphoreThrottle_OneConcurrentExtractRecipe()
     {
-        // Arrange: Create 3 pending ExtractRecipe tasks
+        // Arrange: Create separate ServiceCollection with concurrency-tracking processor
+        var services = new ServiceCollection();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["WorkflowThrottle:ExtractRecipe"] = "1",
+                ["WorkflowRetry:RetryScheduleMinutes:0"] = "1",
+                ["WorkflowRetry:MaxRetries"] = "10"
+            })
+            .Build();
+        services.AddSingleton<IConfiguration>(config);
+
+        var dbName = $"ThrottleTest_{Guid.NewGuid():N}";
+        services.AddDbContext<RecipeDbContext>(opts =>
+            opts.UseInMemoryDatabase(dbName));
+
+        var tracker = new ConcurrencyTrackingProcessor("ExtractRecipe");
+        services.AddSingleton<IWorkflowProcessor>(tracker);
+        services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
+
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+        var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
+
+        await db.Database.EnsureCreatedAsync();
+
+        using var testWorker = new WorkflowWorker(
+            _clock,
+            scopeFactory,
+            loggerFactory.CreateLogger<WorkflowWorker>(),
+            new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object),
+            Options.Create(new WorkflowRetryOptions
+            {
+                RetryScheduleMinutes = [1],
+                MaxRetries = 10,
+                QuietWindowStartHour = 1,
+                QuietWindowEndHour = 5
+            }));
+
+        // Create 3 pending ExtractRecipe tasks
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "test", Status = WorkflowStatus.Processing };
-        _db.WorkflowInstances.Add(instance);
+        db.WorkflowInstances.Add(instance);
 
         for (int i = 0; i < 3; i++)
         {
@@ -142,26 +184,30 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
                 CreatedAt = _clock.UtcNow,
                 UpdatedAt = _clock.UtcNow
             };
-            _db.WorkflowTasks.Add(task);
+            db.WorkflowTasks.Add(task);
         }
-        await AcceptLaunchAsync(_db);
+        await AcceptLaunchAsync(db);
 
         // Act: Run worker
-        var workerTask = _worker.StartAsync(_cts.Token);
+        using var cts = new CancellationTokenSource();
+        var workerTask = testWorker.StartAsync(cts.Token);
         await Task.Delay(1500);
-        _cts.Cancel();
+        cts.Cancel();
 
         try { await workerTask; } catch (OperationCanceledException) { }
 
         await Task.Delay(200);
 
-        // Assert: Verify that tasks were processed sequentially (throttle limit = 1)
-        var completedCount = await _db.WorkflowTasks
+        // Assert: Verify that tasks were processed sequentially (max concurrent = 1) and all 3 completed
+        using var queryScope = serviceProvider.CreateScope();
+        var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var completedCount = await queryDb.WorkflowTasks
             .Where(t => t.ProcessorName == "ExtractRecipe" && t.Status == TaskStatus.Completed)
             .CountAsync();
 
-        // All tasks should eventually be completed due to throttling
-        Assert.True(completedCount > 0, "No tasks were completed");
+        Assert.Equal(1, tracker.MaxConcurrent);
+        Assert.Equal(3, tracker.TotalExecutions);
+        Assert.Equal(3, completedCount);
     }
 
     [Fact]
@@ -692,11 +738,36 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         Assert.Equal(TaskStatus.Pending, updatedD.Status);
     }
 
-    // -------------------------------------------------------------------------
-    // Bug Condition Exploration Tests (Task 1)
-    // These tests are EXPECTED TO FAIL on unfixed code.
-    // Failure confirms the bug: 429 exceptions land in the generic catch block
-    // and mark the task Failed instead of rescheduling it as Pending.
-    // -------------------------------------------------------------------------
+    private sealed class ConcurrencyTrackingProcessor(string processorName) : IWorkflowProcessor
+    {
+        private int _activeCount;
+        private int _maxConcurrent;
+        private int _totalExecutions;
 
+        public string ProcessorName => processorName;
+        public int MaxConcurrent => Volatile.Read(ref _maxConcurrent);
+        public int TotalExecutions => Volatile.Read(ref _totalExecutions);
+
+        public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
+        {
+            var current = Interlocked.Increment(ref _activeCount);
+            Interlocked.Increment(ref _totalExecutions);
+            int observedMax;
+            do
+            {
+                observedMax = Volatile.Read(ref _maxConcurrent);
+                if (current <= observedMax) break;
+            } while (Interlocked.CompareExchange(ref _maxConcurrent, current, observedMax) != observedMax);
+
+            try
+            {
+                await Task.Delay(150, ct);
+                return new { Message = $"Executed {processorName}" };
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _activeCount);
+            }
+        }
+    }
 }

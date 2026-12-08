@@ -523,7 +523,8 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
             Assert.DoesNotContain(afterGroceries, g => g.GetProperty("normalizedKey").GetString() == "baguette");
 
             // Sunday: Eggs Benedict + Shakshuka -> headline: true promotes Shakshuka; removing Shakshuka returns Eggs Benedict
-            await client.PutAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/dishes/{shakshukaId}", new { occurrenceId = sunOccId });
+            using var putShak = await client.PutAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/dishes/{shakshukaId}", new { occurrenceId = sunOccId });
+            Assert.Equal(HttpStatusCode.OK, putShak.StatusCode);
             var promoteShak = await client.PutAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/dishes/{shakshukaId}", new { occurrenceId = sunOccId, headline = true });
             Assert.Equal(HttpStatusCode.OK, promoteShak.StatusCode);
             Assert.Equal(shakshukaId, (await promoteShak.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());

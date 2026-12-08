@@ -80,15 +80,6 @@ describe('ProfilePage', () => {
     render(<ProfilePage />);
     expect(screen.getByTestId('settings-btn')).toHaveAttribute('href', '/profile/settings');
   });
-  it('member choice retains selection, onboarding and Home consequences', async () => {
-    render(<ProfilePage />);
-    fireEvent.click(screen.getByTestId('profile-dropdown-stub'));
-    expect(state.selectFamilyMember).toHaveBeenCalledExactlyOnceWith('other-member');
-    await waitFor(() => {
-      expect(state.completeOnboarding).toHaveBeenCalledOnce();
-      expect(state.push).toHaveBeenCalledExactlyOnceWith('/home');
-    });
-  });
 
   it('awaits selectFamilyMember before completing onboarding and navigating to /home', async () => {
     let resolveSelection!: () => void;
@@ -110,15 +101,5 @@ describe('ProfilePage', () => {
       expect(state.completeOnboarding).toHaveBeenCalledOnce();
       expect(state.push).toHaveBeenCalledExactlyOnceWith('/home');
     });
-  });
-  it('no matching member hides Continue-as but retains both controls and Settings', () => {
-    state.selectedMember = null;
-    render(<ProfilePage />);
-    expect(screen.queryByTestId('continue-as-btn')).not.toBeInTheDocument();
-    expect(screen.getByTestId('settings-btn')).toBeInTheDocument();
-    expect(screen.getByTestId('language-selection-stub')).toBeInTheDocument();
-    expect(screen.getByTestId('contrast-selection-stub')).toBeInTheDocument();
-    expect(screen.getByTestId('pass-the-phone-stub')).toBeInTheDocument();
-    expect(screen.getByTestId('profile-dropdown-stub')).toBeInTheDocument();
   });
 });

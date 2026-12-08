@@ -58,7 +58,7 @@ Answer three concrete placement decisions:
 ### Mode A Output: Placement & Ownership Table
 
 | Capability / Slice | Planned Target File(s) | Choke Point / Hotspot Avoided | `verify:plan` Scope | Parallel-Safe? |
-| :--- | :--- | :--- | :--- | :--- |
+| :----------------- | :--------------------- | :---------------------------- | :------------------ | :------------- |
 
 When 2+ disjoint slices are marked parallel-safe and justify multi-agent fan-out,
 execute them using [swarm-modularity](../skills/swarm-modularity/SKILL.md) (Phase 0

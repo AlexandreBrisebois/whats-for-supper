@@ -21,17 +21,6 @@ public partial class PreparedSupperPostgresTests
             });
     }
 
-    [Theory]
-    [InlineData("replace")]
-    [InlineData("defer")]
-    [InlineData("swap")]
-    [InlineData("sunday")]
-    public async Task PreparedSupper_MetadataAssociation_Http(string operation)
-    {
-        await using var app = await Factory();
-        await MetadataAssociation(app, operation);
-    }
-
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task PreparedSupper_MetadataAssociation_PostgresReplacementDeferralSwapAndSunday()
     {
@@ -95,16 +84,6 @@ public partial class PreparedSupperPostgresTests
         }
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("reset")]
-    [InlineData("preserve")]
-    public async Task PreparedSupper_MoveDefer_CookedDisposition_Http(string? cookedDisposition)
-    {
-        await using var app = await Factory();
-        await MoveDeferCookedDisposition(app, cookedDisposition);
-    }
-
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task PreparedSupper_MoveDefer_CookedDisposition_PostgresResetAndPreserve()
     {
@@ -120,67 +99,6 @@ public partial class PreparedSupperPostgresTests
                 await MoveDeferCookedDisposition(app, disposition);
             }
         });
-    }
-
-    [Fact]
-    public async Task PreparedSupper_MoveDefer_ValidationAndConflictStatuses_Http()
-    {
-        await using var app = await Factory();
-        var recipe = await Seed(app);
-        using var client = app.CreateAuthenticatedClient();
-
-        // 404 when source does not match
-        var notFound = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new
-        {
-            weekOffset = 0,
-            recipeId = recipe,
-            intent = "defer",
-            sourceDate = "2026-10-15",
-            targetWeekOffset = 1,
-        });
-        Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
-
-        // 400 on invalid cookedDisposition
-        var badDisposition = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new
-        {
-            weekOffset = 0,
-            recipeId = recipe,
-            intent = "defer",
-            sourceDate = "2026-10-16",
-            targetWeekOffset = 1,
-            cookedDisposition = "keep_forever",
-        });
-        Assert.Equal(HttpStatusCode.BadRequest, badDisposition.StatusCode);
-
-        // 400 on invalid sourceNonCooking (mystery)
-        var badNonCooking = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new
-        {
-            weekOffset = 0,
-            recipeId = recipe,
-            intent = "defer",
-            sourceDate = "2026-10-16",
-            targetWeekOffset = 1,
-            sourceNonCooking = new { kind = "mystery" },
-        });
-        Assert.Equal(HttpStatusCode.BadRequest, badNonCooking.StatusCode);
-
-        // 409 on AwaitingConsensus
-        using (var scope = app.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var friday = await db.CalendarEvents.SingleAsync(x => x.Date == Friday);
-            friday.Status = CalendarEventStatus.AwaitingConsensus;
-            await db.SaveChangesAsync();
-        }
-        var conflict = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new
-        {
-            weekOffset = 0,
-            recipeId = recipe,
-            intent = "defer",
-            sourceDate = "2026-10-16",
-            targetWeekOffset = 1,
-        });
-        Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
     }
 
     private static async Task MoveDeferCookedDisposition(RecipeApi.Tests.Infrastructure.TestWebApplicationFactory app, string? cookedDisposition)

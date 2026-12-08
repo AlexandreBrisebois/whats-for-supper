@@ -17,7 +17,7 @@ Activate every lens relevant to the subject; explicitly mark uninvolved lenses a
 ### Ring 1 — Craft & Systems Lenses
 
 - **UX Researcher:** Probes task completion, mental models, ontology noun discipline (`voting` not `ballot`, `occasion` not `event`, `recipes` not `cookbook`), zero dead ends, EN/FR semantic parity, and whether claims rest on observed behavior vs. hypotheses.
-- **Mère-Designer ([Everyday Household lens](mere-designer.md)):** Probes 5:15 PM divided attention, one-handed `>= 48×48px` (`min-h-12`) ergonomics, cross-member/device continuation, zero redundant Era 3 status chrome, and immediate clarity on *"Where am I? What happens next? How do I undo or leave?"*
+- **Mère-Designer ([Everyday Household lens](mere-designer.md)):** Probes 5:15 PM divided attention, one-handed `>= 48×48px` (`min-h-12`) ergonomics, cross-member/device continuation, zero redundant Era 3 status chrome, and immediate clarity on _"Where am I? What happens next? How do I undo or leave?"_
 - **Developer:** Probes single authoritative state ownership, OpenAPI ↔ Kiota ↔ Zustand ↔ Controller/Service ↔ PostgreSQL parity, `SupperPlan['kind']` exhaustiveness, out-of-order SSE/HTTP reconciliation & write coordinators (`GroceryCheckCoordinator`, `HostingWriteCoordinator`, revision/idempotency tokens), and modularity boundaries (`task agent:modularity`, `task agent:boundaries`).
 - **Tester:** Probes schema/mock fidelity (`MOCK_IDS`, shared builders, local vs. CI `NEXT_PUBLIC_API_BASE_URL`), Deployment Calendar determinism (`pinCivilDate` vs. browser midnight), timer-free Playwright synchronization, `320px`/`200%` French reflow, and Standard AA + High Contrast AAA (`assertCookbookVisualA11y`).
 
@@ -32,17 +32,21 @@ Activate every lens relevant to the subject; explicitly mark uninvolved lenses a
 ## 4-Stage Review Protocol (Diverge → Tree of Thought → Prune → Converge)
 
 ### Stage 1 — Inspect Reality & Run Divergent Pre-Mortems
-Read the actual SVG XML/panels, OpenSpec artifacts, or source diff + real callers first. Each active lens runs a concrete failure simulation (*"It is Tuesday at 5:30 PM on a `320px` French phone / slow network / mid-handoff—where does this break?"*). Preserve cross-panel conflicts rather than smoothing them into early consensus (for example, *Grandparents* wanting explicit labels vs. *Son / Mère-Designer* resisting `320px` clutter; *Developer* surfacing conflict states vs. *Mom* needing pull-forward auto-recovery).
+
+Read the actual SVG XML/panels, OpenSpec artifacts, or source diff + real callers first. Each active lens runs a concrete failure simulation (_"It is Tuesday at 5:30 PM on a `320px` French phone / slow network / mid-handoff—where does this break?"_). Preserve cross-panel conflicts rather than smoothing them into early consensus (for example, _Grandparents_ wanting explicit labels vs. _Son / Mère-Designer_ resisting `320px` clutter; _Developer_ surfacing conflict states vs. _Mom_ needing pull-forward auto-recovery).
 
 ### Stage 2 — Tree-of-Thought (ToT) Branching on Key Tensions
+
 For the top **1–4** consequential defects or cross-lens conflicts (skip ToT ceremony on trivial 1-line fixes), expand **3 distinct solution branches** before choosing a recommendation:
 
 - **Branch A — Subtractive / Pull-Forward:** Eliminate a step, modal, state, button, or redundant badge (auto-save on exit, smart baseline default, collapsed optional trigger, or existing shared component).
 - **Branch B — Minimal In-Place Tightening:** Fix copy, `--role-*` token, `min-w-0`/`min-h-12` layout, state guard, or seam contract inside the current owner.
-- **Branch C — Structural / Flow Reframing:** Move *where* or *when* the decision or state lives (single owner, server projection, progressive disclosure, or journey boundary) so the tension disappears at its root.
+- **Branch C — Structural / Flow Reframing:** Move _where_ or _when_ the decision or state lives (single owner, server projection, progressive disclosure, or journey boundary) so the tension disappears at its root.
 
 ### Stage 3 — Disproof & 5-Gate Pruning
+
 Attempt to disprove each candidate defect against existing guards in code/SVGs first, then score and prune branches against five hard gates:
+
 1. **Evidence Gate:** Grounded in inspected SVG/spec/code (`observed`, `documented`, `reported`, or `hypothesized`), never inferred from filenames.
 2. **North Star & Era 3 Chrome Gate:** Reduces household burden; zero guilt, manufactured urgency, dead ends, or redundant chrome.
 3. **Bilingual & Accessibility Gate:** Holds at `320px` width, `200%` text scaling, French expansion, `>= 48×48px` targets, `>= 12px` type, Standard AA, and High Contrast AAA.

@@ -91,7 +91,6 @@ export async function registerManagementAndWorkflowRoutes(ctx: MockCommonContext
   await page.route('**/api/management/recovery/restore/*', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     if (ctx.recoveryOptions.demoMode) return refuseDemoManagement(route);
-    if (route.request().method() !== 'POST') return route.fallback();
     if (ctx.recoveryOptions.busy) return recoveryBusy(route);
     const id = new URL(route.request().url()).pathname.split('/').pop()!;
     const saved = recoverySnapshots.get(id);
@@ -442,9 +441,6 @@ export async function registerManagementAndWorkflowRoutes(ctx: MockCommonContext
           message: 'Retry after recovery coordination.',
         }),
       });
-    const taskId = new URL(route.request().url()).pathname.split('/').at(-2)!;
-    if (ctx.recoveryOptions.demoMode && ctx.recoveryOptions.demoManagementTaskIds?.includes(taskId))
-      return refuseDemoManagement(route);
     await ctx.fulfill(route, {
       status: 200,
       contentType: 'application/json',

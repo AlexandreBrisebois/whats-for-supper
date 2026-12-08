@@ -14,7 +14,7 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-public partial class RecipeServingsPostgresTests(ITestOutputHelper output)
+public class RecipeServingsPostgresTests(ITestOutputHelper output)
 {
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task RecipeServings_ManualEditingAndRecoveryKeepAuthoritativeCount()

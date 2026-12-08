@@ -46,17 +46,23 @@ public partial class PlanLaterPostgresTests
             // The deployment gateway serves PWA navigation and terminates API/SSE here.
             application.MapFallback("{**path}", async context =>
             {
-                using var gateway = new HttpClient();
-                using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method), pwaUrl + context.Request.Path + context.Request.QueryString);
-                if (context.Request.ContentLength > 0) request.Content = new StreamContent(context.Request.Body);
-                foreach (var header in context.Request.Headers)
-                    if (!string.Equals(header.Key, "Host", StringComparison.OrdinalIgnoreCase))
-                        request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
-                using var response = await gateway.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
-                context.Response.StatusCode = (int)response.StatusCode;
-                foreach (var header in response.Headers.Concat(response.Content.Headers)) context.Response.Headers[header.Key] = header.Value.ToArray();
-                context.Response.Headers.Remove("transfer-encoding");
-                await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
+                try
+                {
+                    using var gateway = new HttpClient();
+                    using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method), pwaUrl + context.Request.Path + context.Request.QueryString);
+                    if (context.Request.ContentLength > 0) request.Content = new StreamContent(context.Request.Body);
+                    foreach (var header in context.Request.Headers)
+                        if (!string.Equals(header.Key, "Host", StringComparison.OrdinalIgnoreCase))
+                            request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
+                    using var response = await gateway.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
+                    context.Response.StatusCode = (int)response.StatusCode;
+                    foreach (var header in response.Headers.Concat(response.Content.Headers)) context.Response.Headers[header.Key] = header.Value.ToArray();
+                    context.Response.Headers.Remove("transfer-encoding");
+                    await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
+                }
+                catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+                {
+                }
             });
         });
         var recipe = new Recipe
@@ -109,7 +115,7 @@ public partial class PlanLaterPostgresTests
             DeploymentCalendarPostgresTests.ConfigureEnvironment(acceptance, app.HttpAddress);
             acceptance.Environment["UX_LIVE_MEMBERS"] = $"{app.DefaultFamilyMemberId},{secondMember.Id}";
             using var browser = Process.Start(acceptance)!;
-            var progress = Path.Combine(Path.GetTempPath(), "wfs-ux-browser-progress.log");
+            var progress = Path.Combine(Path.GetTempPath(), $"wfs-ux-browser-progress-{Guid.NewGuid():N}.log");
             await File.WriteAllTextAsync(progress, "");
             var stdout = Task.Run(async () =>
             {
@@ -132,18 +138,12 @@ public partial class PlanLaterPostgresTests
                 Assert.Equal(new DateOnly(2026, 10, 19), (await db.CalendarEvents.SingleAsync(e => e.Dishes.Any(d => d.RecipeId == recipe.Id))).Date);
                 Assert.Equal(CalendarEventStatus.Cooked, (await db.CalendarEvents.SingleAsync(e => e.Date == new DateOnly(2026, 10, 12))).Status);
                 Assert.False(await db.CalendarEvents.AnyAsync(e => e.Date == new DateOnly(2026, 10, 16)));
-                var holdFile = Environment.GetEnvironmentVariable("WFS_UX_VERIFY_HOLD_FILE");
-                if (!string.IsNullOrWhiteSpace(holdFile))
-                {
-                    if (!server.HasExited) { server.Kill(entireProcessTree: true); await server.WaitForExitAsync(); }
-                    await File.WriteAllTextAsync(holdFile, app.HttpAddress);
-                    var deadline = DateTimeOffset.UtcNow.AddMinutes(20);
-                    while (File.Exists(holdFile) && DateTimeOffset.UtcNow < deadline) await Task.Delay(500);
-                }
             }
             finally
             {
                 if (!browser.HasExited) { browser.Kill(entireProcessTree: true); await browser.WaitForExitAsync(); }
+                try { await stdout; } catch { }
+                try { File.Delete(progress); } catch { }
             }
         }
         finally

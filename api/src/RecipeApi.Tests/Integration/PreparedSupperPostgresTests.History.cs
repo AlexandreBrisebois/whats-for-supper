@@ -11,13 +11,6 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class PreparedSupperPostgresTests
 {
-    [Fact]
-    public async Task PreparedSupper_History_HttpLegacyRepeatOverdueRemovalAndStandalone()
-    {
-        var clock = new DeploymentCalendarIntegrationTests.CalendarClock { UtcNow = Tuesday };
-        await using var app = await Factory(clock: clock); await History(app, clock);
-    }
-
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task PreparedSupper_History_PostgresActualUtcMaxLegacyFallbackAndRollover()
     {

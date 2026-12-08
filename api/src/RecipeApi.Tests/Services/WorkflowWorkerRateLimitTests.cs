@@ -685,10 +685,4 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
 
         // Cleanup handled by using declarations.
     }
-
-    // -------------------------------------------------------------------------
-    // Preservation Tests (Task 3 — Property 2: Preservation)
-    // These tests confirm non-429 exceptions are completely unaffected by the fix.
-    // -------------------------------------------------------------------------
-
 }

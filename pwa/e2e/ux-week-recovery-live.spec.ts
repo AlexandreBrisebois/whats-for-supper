@@ -67,16 +67,20 @@ test('reconnect reconciles raw grocery checks and Plan later refreshes the other
     await expect(carrot).toHaveAttribute('aria-checked', 'false');
 
     // Miss the dedicated grocery event, then reconcile only the native raw connected snapshot.
-    await stream(false);
-    await checks({ carrots: true });
-    await expect(carrot).toHaveAttribute('aria-checked', 'false');
-    await stream(true);
-    await expect(carrot).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
-    await stream(false);
-    await checks({});
-    await expect(carrot).toHaveAttribute('aria-checked', 'true');
-    await stream(true);
-    await expect(carrot).toHaveAttribute('aria-checked', 'false', { timeout: 15_000 });
+    try {
+      await stream(false);
+      await checks({ carrots: true });
+      await expect(carrot).toHaveAttribute('aria-checked', 'false');
+      await stream(true);
+      await expect(carrot).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+      await stream(false);
+      await checks({});
+      await expect(carrot).toHaveAttribute('aria-checked', 'true');
+      await stream(true);
+      await expect(carrot).toHaveAttribute('aria-checked', 'false', { timeout: 15_000 });
+    } finally {
+      await stream(true).catch(() => {});
+    }
     await expect
       .poll(() =>
         second.evaluate(

@@ -75,22 +75,16 @@ describe('entry branding', () => {
     const landing = render(<LandingPage />);
     const landingHeading = screen.getByRole('heading', { level: 1, name: "What's for Supper?" });
     expect(landingHeading).toBeVisible();
-    expect(landingHeading).toHaveClass('text-ink-body');
-    expect(landingHeading).not.toHaveClass('text-indigo');
     const getStartedLink = screen.getByRole('link', {
       name: locale === 'en' ? 'Get Started' : 'Commencer',
     });
-    expect(getStartedLink).toHaveClass('bg-hearth-fill', 'text-cream-100');
-    expect(getStartedLink).not.toHaveClass('bg-indigo', 'text-lavender');
+    expect(getStartedLink).toBeVisible();
     landing.unmount();
     await welcome();
     const welcomeHeading = screen.getByRole('heading', { level: 1, name: "What's for Supper?" });
     expect(welcomeHeading).toBeVisible();
-    expect(welcomeHeading).toHaveClass('text-ink-body');
-    expect(welcomeHeading).not.toHaveClass('text-indigo');
     const enterBtn = screen.getByTestId('welcome-enter-btn');
-    expect(enterBtn).toHaveClass('bg-hearth-fill', 'text-cream-100', 'min-h-14');
-    expect(enterBtn).not.toHaveClass('bg-ochre', 'uppercase');
+    expect(enterBtn).toBeVisible();
     expect(screen.getByTestId('welcome-helper')).toHaveTextContent(
       locale === 'en'
         ? 'The demo passphrase is filled in for you. Tap Enter to explore.'

@@ -107,12 +107,6 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
     }
     private static Task<TestWebApplicationFactory> Factory(string? connection = null, DeploymentCalendarIntegrationTests.CalendarClock? clock = null, bool localRecipeStore = false) => TestWebApplicationFactory.CreateWithAuthAsync(clock ?? new() { UtcNow = Tuesday }, new() { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = connection, ["Tests:LocalRecipeStore"] = localRecipeStore ? "true" : null });
 
-    [Fact]
-    public async Task PreparedSupper_HttpTracer_PreparesFridayOnTuesdayWithoutCompletingOtherOccurrences()
-    {
-        await using var app = await Factory();
-        await Tracer(app);
-    }
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task PreparedSupper_AtomicPostgresTracer_FrozenSixHistoryAndExactRetry()
     {

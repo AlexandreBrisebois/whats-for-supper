@@ -31,7 +31,7 @@ class ImpactPlanningTests(IsolatedGitTestCase):
     def test_shared_detail_and_cooking_select_cross_capability_scenarios(self):
         module = load_module()
         for source, expected in [
-            ('pwa/src/components/recipes/RecipeDetailSheet.tsx', 'quiet-portions-layout.spec.ts'),
+            ('pwa/src/components/recipes/RecipeDetailSheet.tsx', 'recipe-ingredient-preview.spec.ts'),
             ('pwa/src/components/planner/CooksMode.tsx', 'prepared-supper.spec.ts'),
             ('pwa/src/components/planner/CooksMode.tsx', 'supper-servings-context.spec.ts'),
         ]:
@@ -45,7 +45,7 @@ class ImpactPlanningTests(IsolatedGitTestCase):
         for files in [[source, 'pwa/e2e/recipes.spec.ts'], ['pwa/e2e/recipes.spec.ts', source]]:
             with self.subTest(files=files):
                 plan = module.build_impact_plan(files)
-                self.assertIn(str(module.E2E_DIR / 'quiet-portions-layout.spec.ts'), plan.tests)
+                self.assertIn(str(module.E2E_DIR / 'recipe-ingredient-preview.spec.ts'), plan.tests)
 
     def test_deleted_renamed_unknown_and_shared_pwa_inputs_keep_the_complete_mocked_inventory(self):
         module = load_module()

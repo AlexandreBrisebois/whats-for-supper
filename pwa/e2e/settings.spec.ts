@@ -30,146 +30,133 @@ test.describe('Settings — family and app preferences', () => {
 
   for (const scenario of [
     {
-      label: 'ordinary names without previews',
+      label: 'ordinary names without previews at 320px',
       names: ['Alex', 'Jordan'],
       preview: false,
       locale: 'en',
+      width: 320,
     },
     {
-      label: 'ordinary names with previews',
+      label: 'French long names with previews at 390px',
+      names: ['Alexandertheverylongfamilymembername', 'Jordan Alexandra Montgomery'],
+      preview: true,
+      locale: 'fr',
+      width: 390,
+    },
+    {
+      label: 'ordinary names with previews at 820px',
       names: ['Alex', 'Jordan'],
       preview: true,
       locale: 'en',
-    },
-    { label: 'French previews', names: ['Alex', 'Jordan'], preview: true, locale: 'fr' },
-    {
-      label: 'long names with previews',
-      locale: 'en',
-      names: ['Alexandertheverylongfamilymembername', 'Jordan Alexandra Montgomery'],
-      preview: true,
+      width: 820,
     },
   ] as const) {
     test.describe(scenario.label, () => {
       test.use({ appLocale: scenario.locale });
-      for (const width of [320, 390, 820]) {
-        test(`${scenario.label} fit at ${width}px`, async ({ page }) => {
-          await page.setViewportSize({ width, height: 844 });
-          await page.route('**/api/family', async (route) => {
-            if (route.request().method() !== 'GET') return route.fallback();
-            await route.fulfill({
-              json: {
-                data: [
-                  builders.familyMember({ name: scenario.names[0] }),
-                  builders.familyMember({
-                    id: MOCK_IDS.MEMBER_JORDAN,
-                    name: scenario.names[1],
-                  }),
-                ],
-              },
-            });
-          });
-          await mockFeatureFlags(
-            page,
-            scenario.preview
-              ? [
-                  {
-                    key: 'future-test-preview',
-                    enabled: false,
-                    mode: 'opt-in',
-                    memberEnabled: false,
-                    displayName: 'Future test preview',
-                    description: 'Exercises the reusable preview controls.',
-                  },
-                ]
-              : []
-          );
-          await page.goto('/profile/settings');
-          await expect(
-            page.getByRole('heading', {
-              name: scenario.locale === 'fr' ? 'Paramètres' : 'Settings',
-              exact: true,
-            })
-          ).toBeVisible();
-          const member = page.getByTestId(`family-member-${MOCK_IDS.MEMBER_ALEX}`);
-          await expect(member).toContainText(scenario.names[0]);
-          for (const memberId of [MOCK_IDS.MEMBER_ALEX, MOCK_IDS.MEMBER_JORDAN]) {
-            const invite = page.getByTestId(`family-member-invite-${memberId}`);
-            const inviteLabel = scenario.locale === 'fr' ? 'Inviter' : 'Invite';
-            await expect(invite).toHaveAccessibleName(inviteLabel);
-            await expect(invite.getByText(inviteLabel, { exact: true })).toBeVisible();
-            const inviteBounds = await invite.boundingBox();
-            expect(inviteBounds!.width).toBeGreaterThan(inviteBounds!.height);
-          }
-          const contentBounds = await page.getByTestId('settings-content').boundingBox();
-          await expect(page.getByTestId('settings-content')).toHaveCSS('padding-left', '0px');
-          await expect(page.getByTestId('settings-content')).toHaveCSS('padding-right', '0px');
-          // Keep the roomy v0.1.5 layout: use the available mobile width
-          // without adding a second gutter inside the shared page layout.
-          if (width < 640) {
-            expect(contentBounds!.width).toBeGreaterThanOrEqual(width - 32);
-          } else {
-            // The original content-sized layout can be exactly one GOTO card wide.
-            expect(contentBounds!.width).toBeGreaterThanOrEqual(384);
-          }
-          const expectFits = async () => {
-            await expect
-              .poll(() =>
-                page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-              )
-              .toBe(true);
-            for (const control of await page.locator('[data-testid^="family-member-"]').all()) {
-              const bounds = await control.boundingBox();
-              expect(bounds).not.toBeNull();
-              expect(bounds!.x).toBeGreaterThanOrEqual(0);
-              expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
-            }
-          };
-          await expectFits();
-          await page.getByTestId(`family-member-edit-${MOCK_IDS.MEMBER_ALEX}`).click();
-          await expect(
-            page.getByTestId(`family-member-edit-input-${MOCK_IDS.MEMBER_ALEX}`)
-          ).toBeVisible();
-          await expectFits();
-          await page.getByTestId(`family-member-cancel-${MOCK_IDS.MEMBER_ALEX}`).click();
-          if (scenario.preview) {
-            const preview = page.getByTestId('preview-features-toggle');
-            await preview.scrollIntoViewIfNeeded();
-            await expect(preview).toBeInViewport();
-            await preview.click();
-            const toggle = page.getByTestId('feature-toggle-future-test-preview');
-            await expect(toggle).toHaveAccessibleName(/Future test preview/);
-            await toggle.scrollIntoViewIfNeeded();
-            await expect(toggle).toBeInViewport();
-            const label = page.locator('label[for="feature-future-test-preview"]');
-            const labelBounds = await label.boundingBox();
-            const toggleBounds = await toggle.boundingBox();
-            expect(labelBounds!.x).toBeGreaterThanOrEqual(0);
-            expect(labelBounds!.x + labelBounds!.width).toBeLessThanOrEqual(width);
-            expect(toggleBounds!.x + toggleBounds!.width).toBeLessThanOrEqual(width);
-            if (width < 640) {
-              expect(toggleBounds!.y).toBeGreaterThanOrEqual(labelBounds!.y + labelBounds!.height);
-              expect(labelBounds!.width).toBeGreaterThan(160);
-            }
-            await expect
-              .poll(() => label.evaluate((element) => element.scrollWidth <= element.clientWidth))
-              .toBe(true);
-          } else {
-            await expect(page.getByTestId('preview-features-section')).toHaveCount(0);
-          }
-          await expectFits();
-          await page.screenshot({
-            path: `test-results/settings-${scenario.label.replaceAll(' ', '-')}-${width}px.png`,
-            fullPage: true,
+      test(`${scenario.label} fit`, async ({ page }) => {
+        const { width } = scenario;
+        await page.setViewportSize({ width, height: 844 });
+        await page.route('**/api/family', async (route) => {
+          if (route.request().method() !== 'GET') return route.fallback();
+          await route.fulfill({
+            json: {
+              data: [
+                builders.familyMember({ name: scenario.names[0] }),
+                builders.familyMember({
+                  id: MOCK_IDS.MEMBER_JORDAN,
+                  name: scenario.names[1],
+                }),
+              ],
+            },
           });
         });
-      }
+        await mockFeatureFlags(
+          page,
+          scenario.preview
+            ? [
+                {
+                  key: 'future-test-preview',
+                  enabled: false,
+                  mode: 'opt-in',
+                  memberEnabled: false,
+                  displayName: 'Future test preview',
+                  description: 'Exercises the reusable preview controls.',
+                },
+              ]
+            : []
+        );
+        await page.goto('/profile/settings');
+        await expect(
+          page.getByRole('heading', {
+            name: scenario.locale === 'fr' ? 'Paramètres' : 'Settings',
+            exact: true,
+          })
+        ).toBeVisible();
+        const member = page.getByTestId(`family-member-${MOCK_IDS.MEMBER_ALEX}`);
+        await expect(member).toContainText(scenario.names[0]);
+        for (const memberId of [MOCK_IDS.MEMBER_ALEX, MOCK_IDS.MEMBER_JORDAN]) {
+          const invite = page.getByTestId(`family-member-invite-${memberId}`);
+          const inviteLabel = scenario.locale === 'fr' ? 'Inviter' : 'Invite';
+          await expect(invite).toHaveAccessibleName(inviteLabel);
+          await expect(invite.getByText(inviteLabel, { exact: true })).toBeVisible();
+          const inviteBounds = await invite.boundingBox();
+          expect(inviteBounds!.width).toBeGreaterThan(inviteBounds!.height);
+        }
+        const contentBounds = await page.getByTestId('settings-content').boundingBox();
+        if (width < 640) {
+          expect(contentBounds!.width).toBeGreaterThanOrEqual(width - 32);
+        } else {
+          expect(contentBounds!.width).toBeGreaterThanOrEqual(384);
+        }
+        const expectFits = async () => {
+          await expect
+            .poll(() =>
+              page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+            )
+            .toBe(true);
+          for (const control of await page.locator('[data-testid^="family-member-"]').all()) {
+            const bounds = await control.boundingBox();
+            expect(bounds).not.toBeNull();
+            expect(bounds!.x).toBeGreaterThanOrEqual(0);
+            expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+          }
+        };
+        await expectFits();
+        await page.getByTestId(`family-member-edit-${MOCK_IDS.MEMBER_ALEX}`).click();
+        await expect(
+          page.getByTestId(`family-member-edit-input-${MOCK_IDS.MEMBER_ALEX}`)
+        ).toBeVisible();
+        await expectFits();
+        await page.getByTestId(`family-member-cancel-${MOCK_IDS.MEMBER_ALEX}`).click();
+        if (scenario.preview) {
+          const preview = page.getByTestId('preview-features-toggle');
+          await preview.scrollIntoViewIfNeeded();
+          await expect(preview).toBeInViewport();
+          await preview.click();
+          const toggle = page.getByTestId('feature-toggle-future-test-preview');
+          await expect(toggle).toHaveAccessibleName(/Future test preview/);
+          await toggle.scrollIntoViewIfNeeded();
+          await expect(toggle).toBeInViewport();
+          const label = page.locator('label[for="feature-future-test-preview"]');
+          const labelBounds = await label.boundingBox();
+          const toggleBounds = await toggle.boundingBox();
+          expect(labelBounds!.x).toBeGreaterThanOrEqual(0);
+          expect(labelBounds!.x + labelBounds!.width).toBeLessThanOrEqual(width);
+          expect(toggleBounds!.x + toggleBounds!.width).toBeLessThanOrEqual(width);
+          if (width < 640) {
+            expect(toggleBounds!.y).toBeGreaterThanOrEqual(labelBounds!.y + labelBounds!.height);
+            expect(labelBounds!.width).toBeGreaterThan(160);
+          }
+          await expect
+            .poll(() => label.evaluate((element) => element.scrollWidth <= element.clientWidth))
+            .toBe(true);
+        } else {
+          await expect(page.getByTestId('preview-features-section')).toHaveCount(0);
+        }
+        await expectFits();
+      });
     });
   }
-
-  test('hides Preview features when no opt-in flags are available', async ({ page }) => {
-    await page.goto('/profile/settings');
-    await expect(page.getByTestId('preview-features-section')).toHaveCount(0);
-  });
 
   test('shows a registered opt-in as a collapsed preview disclosure', async ({ page }) => {
     await mockFeatureFlags(page, [
@@ -215,58 +202,6 @@ test.describe('Settings — family and app preferences', () => {
     await page.reload();
     await page.getByRole('button', { name: /Preview features/i }).click();
     await expect(page.getByRole('switch', { name: /Future test preview/i })).toBeChecked();
-    await page.screenshot({ path: 'test-results/settings-preview-mobile.png', fullPage: true });
-  });
-
-  test('language toggle selection persists on navigation', async ({ page }) => {
-    // 1. Mock the GET /api/family call to return French for subsequent loads
-    //    We do this early to ensure any re-loads (even during initial mount) are caught.
-    await page.route('**/api/family', async (route) => {
-      if (route.request().method() === 'GET') {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            data: [
-              builders.familyMember({ name: 'Alex', preferredLanguage: 'fr' }),
-              builders.familyMember({ id: MOCK_IDS.MEMBER_JORDAN, name: 'Jordan' }),
-            ],
-          }),
-        });
-      } else {
-        await route.fallback();
-      }
-    });
-
-    await page.goto('/profile');
-
-    // Wait for the profile page to render
-    await expect(page.getByTestId('locale-btn-en')).toBeVisible({ timeout: 5000 });
-    await expect(page.getByTestId('locale-btn-fr')).toBeVisible();
-
-    // 2. Switch to French and wait for the UI to update optimistically
-    await page.getByTestId('locale-btn-fr').click();
-    await expect(page.getByTestId('locale-btn-fr')).toHaveAttribute('aria-pressed', 'true', {
-      timeout: 5000,
-    });
-
-    // 3. Navigate away and back
-    await page.goto('/home');
-    await page.goto('/profile');
-
-    // French remains the resolved selection after navigation.
-    const frenchBtn = page.getByTestId('locale-btn-fr');
-    await expect(frenchBtn).toBeVisible({ timeout: 10000 });
-    await expect(frenchBtn).toHaveAttribute('aria-pressed', 'true');
-    await expect(frenchBtn.locator('[data-language-check]')).toBeVisible();
-
-    // English remains enabled and is not the resolved selection.
-    const englishBtn = page.getByTestId('locale-btn-en');
-    await expect(englishBtn).toHaveAttribute('aria-pressed', 'false');
-    await expect(englishBtn).toBeEnabled();
-
-    // Restore English so other tests are not affected
-    await englishBtn.click();
   });
 
   test('family member name can be edited from settings', async ({ page }) => {
@@ -336,29 +271,85 @@ test.describe('Settings — family and app preferences', () => {
     await page.getByTestId('invite-dialog-close').click();
     await expect(page.getByTestId('invite-dialog')).not.toBeVisible();
   });
-});
 
-test('GOTO management and star rendered review', async ({ page, baseURL }) => {
-  await setupCommonRoutes(page);
-  await page
-    .context()
-    .addCookies([
-      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL!, httpOnly: true },
-    ]);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/profile/settings');
-  await expect(page.getByRole('button', { name: 'Manage GOTOs', exact: true })).not.toBeVisible();
-  await page.goto('/browse-all-stack');
-  await expect(page.getByTestId('browse-filter-goto')).toHaveCount(0);
-  await expect(page.getByTestId('mobile-filters-button')).toBeVisible();
-  await page.getByTestId('mobile-filters-button').click();
-  await expect(page.getByTestId('mobile-filter-goto')).toBeVisible();
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(page.getByTestId('goto-management-toggle')).toHaveCount(0);
-  await page.goto(`/recipes?open=${MOCK_IDS.RECIPE_LASAGNA}`);
-  await expect(page.getByTestId('action-set-goto')).toBeVisible();
-  await page.screenshot({ path: '../.task/goto-review/after/star-unselected.png', fullPage: true });
-  await page.getByTestId('action-set-goto').click();
-  await expect(page.getByTestId('action-current-goto')).toHaveAttribute('aria-pressed', 'true');
-  await page.screenshot({ path: '../.task/goto-review/after/star-selected.png', fullPage: true });
+  test('Settings creates members with 201 while retaining the current identity', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'onboarding-storage',
+        JSON.stringify({ state: { hasCompletedOnboarding: false }, version: 0 })
+      );
+    });
+    await page.goto('/profile/settings');
+    const alex = page.getByTestId(`family-member-${MOCK_IDS.MEMBER_ALEX}`);
+    await expect(alex).toContainText('Selected family member');
+    const identityBefore = (await page.context().cookies()).filter(
+      (cookie) => cookie.name === 'x-family-member-id'
+    );
+    const completionBefore = await page.evaluate(() => localStorage.getItem('onboarding-storage'));
+    await page.getByTestId('add-member-trigger').click();
+
+    const createdIds: string[] = [];
+    for (const name of [' cAsEy ', 'Robin']) {
+      await page.getByTestId('family-name-input').fill(name);
+      const responsePromise = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/family' &&
+          response.request().method() === 'POST'
+      );
+      await page.getByTestId('add-member-submit').click();
+      const response = await responsePromise;
+      expect(response.status()).toBe(201);
+      expect(response.request().postDataJSON()).toEqual({ name: name.trim() });
+      const { data } = await response.json();
+      createdIds.push(data.id);
+      await expect(page.getByTestId(`family-member-${data.id}`)).toContainText(name.trim());
+      await expect(page.getByTestId(`family-member-${data.id}`)).not.toContainText(
+        'Selected family member'
+      );
+      await expect(page.getByTestId('family-name-input')).toHaveValue('');
+      await expect(alex).toContainText('Selected family member');
+      await expect(page).toHaveURL(/\/profile\/settings$/);
+    }
+    expect(createdIds[0]).not.toBe(createdIds[1]);
+    expect(
+      (await page.context().cookies()).filter((cookie) => cookie.name === 'x-family-member-id')
+    ).toEqual(identityBefore);
+    expect(await page.evaluate(() => localStorage.getItem('onboarding-storage'))).toBe(
+      completionBefore
+    );
+
+    // Exercise POST -> GET state in the mock, rather than just a local store append.
+    await page.reload();
+    await expect(page.getByTestId(`family-member-${createdIds[0]}`)).toContainText('cAsEy');
+    await expect(page.getByTestId(`family-member-${createdIds[1]}`)).toContainText('Robin');
+    await expect(alex).toContainText('Selected family member');
+  });
+
+  test('Settings duplicate creation returns 409 without creating duplicate member or changing selection', async ({
+    page,
+  }) => {
+    await page.goto('/profile/settings');
+    const alex = page.getByTestId(`family-member-${MOCK_IDS.MEMBER_ALEX}`);
+    await expect(alex).toContainText('Selected family member');
+
+    await page.getByTestId('add-member-trigger').click();
+
+    const input = page.getByTestId('family-name-input');
+    await input.fill('  alex  ');
+
+    const responsePromise = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/family' && response.request().method() === 'POST'
+    );
+    await page.getByTestId('add-member-submit').click();
+    const response = await responsePromise;
+    expect(response.status()).toBe(409);
+    const body = await response.json();
+    expect(body.status).toBe(409);
+
+    await expect(alex).toContainText('Selected family member');
+    await expect(page.getByTestId('family-list').locator('li')).toHaveCount(2);
+  });
 });

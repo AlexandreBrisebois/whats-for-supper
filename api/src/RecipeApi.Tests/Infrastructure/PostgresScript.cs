@@ -19,7 +19,9 @@ internal static class PostgresScript
         Justification = "Test helper executes static or repository-owned DDL/migration scripts.")]
     internal static async Task ExecuteAsync(DbContext db, string sql)
     {
-        await db.Database.OpenConnectionAsync();
+        var shouldClose = db.Database.GetDbConnection().State != System.Data.ConnectionState.Open;
+        if (shouldClose)
+            await db.Database.OpenConnectionAsync();
         try
         {
             await using var command = db.Database.GetDbConnection().CreateCommand();
@@ -27,7 +29,11 @@ internal static class PostgresScript
             command.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
             await command.ExecuteNonQueryAsync();
         }
-        finally { await db.Database.CloseConnectionAsync(); }
+        finally
+        {
+            if (shouldClose)
+                await db.Database.CloseConnectionAsync();
+        }
     }
 
     [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",

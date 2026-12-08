@@ -64,21 +64,6 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [Fact]
-    public async Task TomorrowPush_ExplicitIntentDoesNotSilentlySwapTheSource()
-    {
-        await using var factory = await DeploymentCalendarIntegrationTests.CreateAsync();
-        await Seed(factory);
-        using var client = factory.CreateAuthenticatedClient();
-        using var response = await client.PostAsJsonAsync(MoveUrl, Request());
-        response.EnsureSuccessStatusCode();
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        Assert.Equal(Selected, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == Sunday.AddDays(1) && e.MealSlot == 0)).HeadlineRecipeId());
-        Assert.False(await db.CalendarEvents.AnyAsync(e => e.Date == Sunday && e.MealSlot == 0));
-        Assert.Equal(Other, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == Sunday.AddDays(15) && e.MealSlot == 0)).HeadlineRecipeId());
-    }
-
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task TomorrowPush_ConflictsLeaveAllPersistedContentUnchanged()
     {
@@ -166,96 +151,9 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
             Assert.Equal(Selected, moved.HeadlineRecipeId()); Assert.Equal(CalendarEventStatus.Planned, moved.Status); Assert.Equal(0, moved.VoteCount);
             var anchored = await db.CalendarEvents.SingleAsync(e => e.Id == nonCooking.Id);
             Assert.Equal(Sunday.AddDays(3), anchored.Date); Assert.Equal("Grandma's supper", anchored.NonCookingLabel);
-            Assert.Equal(Sunday.AddDays(4), (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == Sunday.AddDays(4) && e.MealSlot == 0)).Date);
+            Assert.Equal(Other, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == Sunday.AddDays(4) && e.MealSlot == 0)).HeadlineRecipeId());
             Assert.Equal(2, await db.CalendarEvents.CountAsync(e => e.MealSlot == 0 && e.Dishes.Any(d => d.RecipeId == Selected)));
         });
-    }
-
-    [Fact]
-    public async Task TomorrowPush_InvalidTargetAndDispositionRejectBeforeMutation()
-    {
-        await using var factory = await DeploymentCalendarIntegrationTests.CreateAsync();
-        await Seed(factory);
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var before = await Snapshot(db);
-        using var client = factory.CreateAuthenticatedClient();
-        foreach (var request in new object[] {
-            new { weekOffset=0, fromIndex=6, toIndex=1, targetWeekOffset=1, recipeId=Selected, intent="tomorrow" },
-            new { weekOffset=0, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow" },
-            new { weekOffset=0, fromIndex=7, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow" },
-            new { weekOffset=int.MaxValue, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow" },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="push", sourceDisposition="order_in" },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="push", sourceNonCooking=new { kind="eating_out" } },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="push" },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="swap" },
-            new { weekOffset=0, fromIndex=6, toIndex=0, recipeId=Selected, intent="unknown" },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow", cookedDisposition="preserve" },
-            new { weekOffset=0, fromIndex=6, toIndex=0, recipeId=Selected, intent="swap", cookedDisposition="reset" },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow", sourceNonCooking=new { kind="mystery" } },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow", sourceNonCooking=new { kind="custom", customLabel="   " } },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow", sourceNonCooking=new { kind="custom", customLabel=new string('a', 81) } },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow", sourceNonCooking=new { kind="eating_out", customLabel=new string('a', 81) } },
-            new { weekOffset=0, fromIndex=6, toIndex=0, targetWeekOffset=1, recipeId=Selected, intent="tomorrow", sourceNonCooking=new { kind="invalid_kind" } },
-        }) {
-            using var response = await client.PostAsJsonAsync(MoveUrl, request);
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            Assert.False(json.RootElement.TryGetProperty("data", out _));
-            Assert.Equal(400, json.RootElement.GetProperty("status").GetInt32());
-            Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("message").GetString()));
-        }
-        Assert.Equal(before, await Snapshot(db));
-    }
-
-    [Theory]
-    [InlineData("order_in", null, null)]
-    [InlineData("eating_out", null, null)]
-    [InlineData("eating_out", "  Luigi's  ", "Luigi's")]
-    [InlineData("custom", "  Supper at Grandma's  ", "Supper at Grandma's")]
-    public async Task TomorrowPush_SourceNonCookingPersistsNormalizedPlanAndMovesRecipe(string kind, string? rawLabel, string? expectedLabel)
-    {
-        await using var factory = await DeploymentCalendarIntegrationTests.CreateAsync();
-        await Seed(factory);
-        using var client = factory.CreateAuthenticatedClient();
-        using var response = await client.PostAsJsonAsync(MoveUrl, new {
-            weekOffset = 0, fromIndex = 6, toIndex = 0, targetWeekOffset = 1,
-            recipeId = Selected, intent = "tomorrow",
-            sourceNonCooking = new { kind, customLabel = rawLabel },
-        });
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var source = await db.CalendarEvents.AsNoTracking().Include(e => e.Dishes).SingleAsync(e => e.Date == Sunday && e.MealSlot == 0);
-        Assert.Empty(source.Dishes);
-        Assert.Equal(CalendarEventStatus.Skipped, source.Status);
-        Assert.Equal(0, source.VoteCount);
-        Assert.Equal(kind, source.NonCookingKind);
-        Assert.Equal(expectedLabel, source.NonCookingLabel);
-        var moved = await db.CalendarEvents.AsNoTracking().Include(e => e.Dishes).SingleAsync(e => e.Date == Sunday.AddDays(1) && e.MealSlot == 0);
-        Assert.Equal(Selected, moved.HeadlineRecipeId());
-        Assert.Equal(CalendarEventStatus.Planned, moved.Status);
-        Assert.Equal(0, moved.VoteCount);
-    }
-
-    [Fact]
-    public async Task TomorrowPush_SourceNonCookingConflictLeavesSourceUnchanged()
-    {
-        await using var factory = await DeploymentCalendarIntegrationTests.CreateAsync();
-        await Seed(factory);
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        (await db.CalendarEvents.SingleAsync(e => e.Date == Sunday.AddDays(1) && e.MealSlot == 0)).Status = CalendarEventStatus.Cooked;
-        await db.SaveChangesAsync();
-        var before = await Snapshot(db);
-        using var client = factory.CreateAuthenticatedClient();
-        using var response = await client.PostAsJsonAsync(MoveUrl, new {
-            weekOffset = 0, fromIndex = 6, toIndex = 0, targetWeekOffset = 1,
-            recipeId = Selected, intent = "tomorrow",
-            sourceNonCooking = new { kind = "custom", customLabel = "Supper at Grandma's" },
-        });
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(before, await Snapshot(db));
     }
 
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]

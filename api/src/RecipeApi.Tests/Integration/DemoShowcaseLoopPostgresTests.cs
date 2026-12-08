@@ -26,7 +26,6 @@ namespace RecipeApi.Tests.Integration;
 public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = "wfs_recovery_test_" + Guid.NewGuid().ToString("N");
-    private readonly string backup = Path.Combine(Path.GetTempPath(), "wfs-recovery-backup-" + Guid.NewGuid().ToString("N"));
     private NpgsqlConnection admin = null!;
     private string connection = null!;
     private TestWebApplicationFactory app = null!;
@@ -37,20 +36,28 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         admin = new(settings.ConnectionString);
         await admin.OpenAsync();
         await PostgresScript.CreateDatabaseAsync(admin, database);
-        settings.Database = database;
-        connection = settings.ConnectionString;
-        await using var sql = new NpgsqlConnection(connection);
-        await sql.OpenAsync();
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
-        app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
+        try
         {
-            ["Tests:PostgresConnectionString"] = connection,
-            ["Tests:LocalRecipeStore"] = "true",
-            ["Tests:RealWorkflowOrchestrator"] = "true",
-            ["Recovery:WaitSeconds"] = "1"
-        }, configureServices: RegisterManagement);
+            settings.Database = database;
+            connection = settings.ConnectionString;
+            await using var sql = new NpgsqlConnection(connection);
+            await sql.OpenAsync();
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
+            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+            app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
+            {
+                ["Tests:PostgresConnectionString"] = connection,
+                ["Tests:LocalRecipeStore"] = "true",
+                ["Tests:RealWorkflowOrchestrator"] = "true",
+                ["Recovery:WaitSeconds"] = "1"
+            }, configureServices: RegisterManagement);
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
     }
 
     public async Task DisposeAsync()
@@ -62,7 +69,6 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
             await admin.DisposeAsync();
             admin = null!;
         }
-        if (Directory.Exists(backup)) Directory.Delete(backup, true);
     }
 
     public void Dispose()

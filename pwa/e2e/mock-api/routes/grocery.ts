@@ -201,7 +201,7 @@ export async function registerGroceryRoutes(ctx: MockCommonContext): Promise<voi
         status: 400,
         json: { message: 'Current week and name are required.' },
       });
-    const replay = body.clientId && ctx.extraSubmissions.get(body.clientId);
+    const replay = ctx.extraSubmissions.get(body.clientId);
     if (replay) {
       if (replay.name !== name || replay.week !== body.weekStartDate)
         return ctx.fulfill(route, {
@@ -218,7 +218,7 @@ export async function registerGroceryRoutes(ctx: MockCommonContext): Promise<voi
         });
       return ctx.fulfill(route, { status: 200, json: ctx.groceryExtras.get(replay.id) });
     }
-    const id = body.clientId ?? crypto.randomUUID();
+    const id = body.clientId;
     const extra: MockExtra = {
       id,
       lineageId: id,
@@ -233,8 +233,7 @@ export async function registerGroceryRoutes(ctx: MockCommonContext): Promise<voi
     };
     ctx.groceryExtras.set(id, extra);
     ctx.scheduleRevision++;
-    if (body.clientId)
-      ctx.extraSubmissions.set(body.clientId, { id, name, week: body.weekStartDate });
+    ctx.extraSubmissions.set(body.clientId, { id, name, week: body.weekStartDate });
     ctx.extraHistory.unshift(name);
     await ctx.emitExtras();
     await ctx.fulfill(route, { status: 201, json: extra });

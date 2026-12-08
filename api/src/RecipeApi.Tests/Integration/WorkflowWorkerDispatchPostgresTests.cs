@@ -91,7 +91,7 @@ public sealed class WorkflowWorkerDispatchPostgresTests(ITestOutputHelper output
                 await db.SaveChangesAsync();
             }
 
-            var worker = new WorkflowWorker(
+            using var worker = new WorkflowWorker(
                 clock,
                 sp.GetRequiredService<IServiceScopeFactory>(),
                 new Mock<ILogger<WorkflowWorker>>().Object,
@@ -101,7 +101,14 @@ public sealed class WorkflowWorkerDispatchPostgresTests(ITestOutputHelper output
             var count = await worker.ProcessPendingTasksAsync(CancellationToken.None);
             Assert.Equal(1, count);
             Assert.Single(executed);
-            worker.Dispose();
+
+            using var verifyScope = sp.CreateScope();
+            var verifyDb = verifyScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var tasks = await verifyDb.WorkflowTasks.AsNoTracking()
+                .ToDictionaryAsync(t => t.TaskName, t => t.Status);
+            Assert.Equal(TaskStatus.Completed, tasks["due-task"]);
+            Assert.Equal(TaskStatus.Pending, tasks["future-task"]);
+            Assert.Equal(TaskStatus.Pending, tasks["paused-task"]);
         });
     }
 }

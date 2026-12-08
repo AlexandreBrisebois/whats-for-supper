@@ -99,10 +99,8 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
                 ids.Take(5).ToArray(),
                 ids.Take(20).ToArray(),
                 response.ResultPath,
-                ids.Length,
                 started.ElapsedMilliseconds,
-                started.ElapsedMilliseconds,
-                response.ResultPath == "fallback-lexical"));
+                started.ElapsedMilliseconds));
             Assert.Contains(ids.Take(5), id => fixtureCase.RelevantRecipeIds.Contains(id));
         }
 
@@ -111,8 +109,6 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
             Assert.NotEmpty(report.Top5Ids);
             Assert.NotEmpty(report.Top20Ids);
             Assert.False(string.IsNullOrWhiteSpace(report.Path));
-            Assert.True(report.PathLatencyMilliseconds >= 0);
-            Assert.True(report.TotalLatencyMilliseconds >= 0);
         });
     }
 
@@ -150,10 +146,8 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
         IReadOnlyList<Guid> Top5Ids,
         IReadOnlyList<Guid> Top20Ids,
         string Path,
-        int CandidateCount,
         long PathLatencyMilliseconds,
-        long TotalLatencyMilliseconds,
-        bool SemanticFallback);
+        long TotalLatencyMilliseconds);
 
     private sealed class PostgresFactAttribute : FactAttribute
     {

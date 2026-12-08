@@ -5,6 +5,7 @@ test.skip(
   !process.env.BILINGUAL_SOURCE_IDS,
   'Requires the reviewed-release PostgreSQL producer and an isolated built PWA.'
 );
+test.describe.configure({ mode: 'serial' });
 
 for (const locale of ['en', 'fr'] as const) {
   test(`reviewed ${locale} source mapping survives a generated-client quantity Save`, async ({
@@ -261,11 +262,13 @@ for (const locale of ['en', 'fr'] as const) {
         { name: 'x-family-member-id', value: process.env.BILINGUAL_MEMBER_ID!, url: baseURL! },
       ]);
       await context.addInitScript((locale) => localStorage.setItem('locale', locale), locale);
-      await context.route('**/*', (route) =>
-        ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname)
+      await context.route('**/*', (route) => {
+        const url = new URL(route.request().url());
+        return ['127.0.0.1', 'localhost'].includes(url.hostname) ||
+          ['data:', 'blob:'].includes(url.protocol)
           ? route.continue()
-          : route.abort('blockedbyclient')
-      );
+          : route.abort('blockedbyclient');
+      });
       const page = await context.newPage();
       await page.clock.setFixedTime(new Date('2026-10-12T16:00:00Z'));
       await page.goto(`/recipes?open=${id}`);

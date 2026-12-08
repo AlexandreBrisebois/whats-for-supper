@@ -39,20 +39,27 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 release = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 hold = true;
                 var earlier = scenario == "check-after-clear" ? first.UpdateGroceryStateAsync(0, []) : first.ToggleGroceryItemAsync(0, "Tomato", true);
-                await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
-                var committed = await ReadChecks(factory);
-                Assert.Equal(scenario != "check-after-clear", committed.GetValueOrDefault("Tomato"));
-                Task later = scenario switch
+                Task later;
+                try
                 {
-                    "false-last" => second.ToggleGroceryItemAsync(0, "Tomato", false),
-                    "repeat-true" => second.ToggleGroceryItemAsync(0, "Tomato", true),
-                    "replace-last" => second.UpdateGroceryStateAsync(0, new() { ["Lettuce"] = false }),
-                    "clear-last" => second.UpdateGroceryStateAsync(0, []),
-                    _ => second.ToggleGroceryItemAsync(0, "Lettuce", true),
-                };
-                Assert.False(later.IsCompleted);
-                Assert.Single(attempts);
-                release.TrySetResult();
+                    await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                    var committed = await ReadChecks(factory);
+                    Assert.Equal(scenario != "check-after-clear", committed.GetValueOrDefault("Tomato"));
+                    later = scenario switch
+                    {
+                        "false-last" => second.ToggleGroceryItemAsync(0, "Tomato", false),
+                        "repeat-true" => second.ToggleGroceryItemAsync(0, "Tomato", true),
+                        "replace-last" => second.UpdateGroceryStateAsync(0, new() { ["Lettuce"] = false }),
+                        "clear-last" => second.UpdateGroceryStateAsync(0, []),
+                        _ => second.ToggleGroceryItemAsync(0, "Lettuce", true),
+                    };
+                    Assert.False(later.IsCompleted);
+                    Assert.Single(attempts);
+                }
+                finally
+                {
+                    release.TrySetResult();
+                }
                 await Task.WhenAll(earlier, later).WaitAsync(TimeSpan.FromSeconds(15));
                 var expected = scenario switch
                 {

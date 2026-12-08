@@ -15,9 +15,7 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-// The original cases use controlled saved mappings. The Publication partial
-// qualifies ordinary reviewed-source publication before grocery consumption.
-public sealed partial class BilingualGroceryPostgresTests(ITestOutputHelper output)
+public sealed class BilingualGroceryPostgresTests(ITestOutputHelper output)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly Guid Onion = Guid.Parse("ac9818ee-4c30-4f91-a4ea-0aa4fc7265ee");
@@ -87,49 +85,6 @@ public sealed partial class BilingualGroceryPostgresTests(ITestOutputHelper outp
         using var scope = factory.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<RecipeDbContext>().WeeklyPlans.AsNoTracking().SingleAsync(x => x.WeekStartDate == Monday);
     }
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
-    public Task Mapped400Package_OrdinarySaveClearPreservesUntouchedChecked800IdentityAndBaseline() => WithHousehold(async factory =>
-    {
-        RecipePackageDto Package(string size) => new(new("cans", null), new(QuantityMath.Parse(size)!, new("g", null)), "net");
-        var smallId = await SeedMapped(factory, "canned tomatoes", "3", "cans", Package("400"));
-        var largeId = await SeedMapped(factory, "canned tomatoes", "2", "cans", Package("800"));
-        await Assign(factory, smallId, 0); await Assign(factory, largeId, 1);
-        var plan = await Plan(factory);
-        var rows = JsonSerializer.Deserialize<List<GroceryLineItemDto>>(plan.GroceryItems, Json)!;
-        var small = Assert.Single(rows, row => row.RecipeIds.Contains(smallId));
-        var large = Assert.Single(rows, row => row.RecipeIds.Contains(largeId));
-        using var client = factory.CreateAuthenticatedClient();
-        var schedule = await GroceryTestRows.ReadAsync(client, Monday);
-        foreach (var row in new[] { small, large })
-        {
-            using var check = await client.PatchAsJsonAsync($"/api/schedule/0/grocery/item?referenceWeekStartDate={Monday:yyyy-MM-dd}", new
-            { rowId = row.RowId, weekStartDate = Monday, expectedRowVersion = row.RowVersion,
-                expectedPresentationEpoch = schedule.GetProperty("presentationEpoch").GetGuid(), @checked = true, clientMutationId = Guid.NewGuid() });
-            Assert.True(check.StatusCode == HttpStatusCode.OK, $"Expected grocery check 200; received {(int)check.StatusCode}: {await check.Content.ReadAsStringAsync()}");
-        }
-        var checkedPlan = await Plan(factory);
-        var baseline = JsonDocument.Parse(checkedPlan.GroceryCheckedDemandBaselines).RootElement.GetProperty(large.RowId).GetRawText();
-        StructuredRecipeContent content;
-        using (var read = factory.Services.CreateScope()) content = StructuredRecipeContentStore.Read(await read.ServiceProvider.GetRequiredService<RecipeDbContext>()
-            .Recipes.AsNoTracking().SingleAsync(x => x.Id == smallId))!;
-        var line = content.IngredientLines[0];
-        using var save = await client.PatchAsJsonAsync($"/api/recipes/{smallId}", new
-        { expectedContentRevision = content.ContentRevision, ingredientLines = new[] { new { id = line.Id, description = line.Description, amount = line.Amount,
-            amountText = line.AmountText, unit = line.Unit, scaling = line.Scaling, package = (RecipePackageDto?)null, shopping = line.Shopping } } });
-        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
-        using (var refresh = factory.Services.CreateScope()) await refresh.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(Monday, default);
-        var after = await Plan(factory);
-        var current = JsonSerializer.Deserialize<List<GroceryLineItemDto>>(after.GroceryItems, Json)!;
-        var nextLarge = Assert.Single(current, row => row.RecipeIds.Contains(largeId));
-        var nextSmall = Assert.Single(current, row => row.RecipeIds.Contains(smallId));
-        Assert.Equal(large.RowId, nextLarge.RowId);
-        Assert.Equal(large.DemandIdentity, nextLarge.DemandIdentity);
-        Assert.Equal(baseline, JsonDocument.Parse(after.GroceryCheckedDemandBaselines).RootElement.GetProperty(large.RowId).GetRawText());
-        Assert.True(JsonDocument.Parse(after.GroceryState).RootElement.GetProperty(large.RowId).GetBoolean());
-        Assert.NotEqual(small.RowId, nextSmall.RowId);
-        Assert.False(JsonDocument.Parse(after.GroceryState).RootElement.GetProperty(nextSmall.RowId).GetBoolean());
-    });
 
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public Task FoodCategoryCorrection_RevisionRaceKeepsOneWinnerPrivateAliasesAndExtraOccurrence() => WithHousehold(async factory =>

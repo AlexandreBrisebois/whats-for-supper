@@ -97,7 +97,11 @@ export async function registerFamilyRoutes(
         (member) => (member.id ?? '').toLowerCase() === (id ?? '').toLowerCase()
       );
       if (!current) {
-        await ctx.fulfill(route, { status: 404 });
+        await ctx.fulfill(route, {
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Family member not found.' }),
+        });
         return;
       }
 
@@ -190,24 +194,47 @@ export async function registerFamilyRoutes(
         }),
       });
     } else {
-      await route.continue();
+      await route.fallback();
     }
   });
 
   // PUT /api/family/{id} and DELETE /api/family/{id}
   await page.route('**/api/family/*', async (route) => {
     if (route.request().method() === 'PUT') {
+      const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+      const current = ctx.familyMembers.find(
+        (member) => (member.id ?? '').toLowerCase() === id.toLowerCase()
+      );
+      if (!current) {
+        await ctx.fulfill(route, {
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Family member not found.' }),
+        });
+        return;
+      }
+      const body = route.request().postDataJSON() as { name?: string } | null;
+      const trimmed = (body?.name ?? '').trim();
+      if (trimmed) {
+        current.name = trimmed;
+      }
+      current.updatedAt = new Date();
       await ctx.fulfill(route, {
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: builders.familyMember() }),
+        body: JSON.stringify({ data: current }),
       });
     } else if (route.request().method() === 'DELETE') {
       const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
       const index = ctx.familyMembers.findIndex(
         (member) => (member.id ?? '').toLowerCase() === id.toLowerCase()
       );
-      if (index < 0) return ctx.fulfill(route, { status: 404 });
+      if (index < 0)
+        return ctx.fulfill(route, {
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Family member not found.' }),
+        });
       const removedMember = ctx.familyMembers[index]!;
       const removedMemberId = (removedMember.id ?? id).toLowerCase();
       ctx.familyMembers.splice(index, 1);
@@ -249,14 +276,8 @@ export async function registerFamilyRoutes(
       for (const occ of affectedHostingOccasions) {
         await hosting.emitHostingUpdated(occ, true);
       }
-    } else if (route.request().method() === 'GET') {
-      await ctx.fulfill(route, {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ data: builders.familyMember() }),
-      });
     } else {
-      await route.continue();
+      await route.fallback();
     }
   });
 }

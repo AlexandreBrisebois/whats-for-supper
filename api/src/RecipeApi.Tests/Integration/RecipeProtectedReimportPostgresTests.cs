@@ -129,7 +129,8 @@ public sealed class RecipeProtectedReimportPostgresTests(ITestOutputHelper outpu
             var repaired = await db.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
             var repairedContent = StructuredRecipeContentStore.Read(repaired)!;
             Assert.Contains(repairedContent.IngredientLines, l => l.Description == "heirloom tomatoes");
-            Assert.Contains(repairedContent.IngredientLines, l => l.Description.Contains("onion", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(repairedContent.IngredientLines,
+                l => l.Description.Contains("onion", StringComparison.OrdinalIgnoreCase) && l.AmountText == "2");
 
             var savedJson = await recipeStore.ReadRecipeJsonAsync(recipeId, default);
             Assert.NotNull(savedJson);

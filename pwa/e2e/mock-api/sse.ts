@@ -42,7 +42,7 @@ export async function mockSseWithConnectedSchedule(
   page: Page,
   schedule: ScheduleDays
 ): Promise<void> {
-  await page.route(/\/([^/]+\/)?api\/stream/, async (route) => {
+  await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'text/event-stream',

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import * as aisleMapperModule from './aisleMapper';
 import { mapIngredientToSection } from './aisleMapper';
 import type { GrocerySection } from './aisleMapper';
 import { builders } from '../../testing/builders';
@@ -114,25 +113,5 @@ describe('mapIngredientToSection — unit tests', () => {
       expect(item.section).toBe(expectedSections[item.displayName]);
       expect(mapIngredientToSection(item.displayName)).toBe(expectedSections[item.displayName]);
     }
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Backward-compatibility check — old 5-section names must NOT be exported
-// ---------------------------------------------------------------------------
-
-describe('backward-compatibility — old exports removed', () => {
-  it('does not export AisleSection type (no runtime value)', () => {
-    // AisleSection was a type-only export — types are erased at runtime,
-    // so we verify the module has no runtime property named 'AisleSection'.
-    expect(aisleMapperModule).not.toHaveProperty('AisleSection');
-  });
-
-  it('does not export mapIngredientToAisle function', () => {
-    expect(aisleMapperModule).not.toHaveProperty('mapIngredientToAisle');
-  });
-
-  it('does not export groupIngredientsByAisle function', () => {
-    expect(aisleMapperModule).not.toHaveProperty('groupIngredientsByAisle');
   });
 });

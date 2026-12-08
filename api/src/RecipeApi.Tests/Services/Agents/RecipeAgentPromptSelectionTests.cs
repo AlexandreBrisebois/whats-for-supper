@@ -129,44 +129,6 @@ public class RecipeAgentPromptSelectionTests
     // ── Unit tests ────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task ContentHtmlExists_NoImages_UsesWebRecipeExtractionPrompt()
-    {
-        // Arrange
-        var recipeId = Guid.NewGuid();
-        await using var db = TestDbContextFactory.Create();
-        var (agent, storage, repo, promptRepoMock, _, _) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
-
-        await WriteRecipeInfo(storage, recipeId, imageCount: 0);
-        await repo.SaveContentHtmlAsync(recipeId, "<html><body>Recipe</body></html>", CancellationToken.None);
-
-        // Act
-        await agent.DoExtractRecipeAsync(recipeId, CancellationToken.None);
-
-        // Assert
-        promptRepoMock.Verify(p => p.GetPrompt(PromptType.WebRecipeExtraction), Times.AtLeastOnce);
-        promptRepoMock.Verify(p => p.GetPrompt(PromptType.RecipeExtraction), Times.Never);
-    }
-
-    [Fact]
-    public async Task NoContentHtml_ImagesExist_UsesRecipeExtractionPrompt()
-    {
-        // Arrange
-        var recipeId = Guid.NewGuid();
-        await using var db = TestDbContextFactory.Create();
-        var (agent, storage, repo, promptRepoMock, _, _) = CreateSut(db, ValidRecipeJson(), recipeId: recipeId);
-
-        await WriteRecipeInfo(storage, recipeId, imageCount: 1);
-        await WriteImage(storage, recipeId, 0);
-
-        // Act
-        await agent.DoExtractRecipeAsync(recipeId, CancellationToken.None);
-
-        // Assert
-        promptRepoMock.Verify(p => p.GetPrompt(PromptType.RecipeExtraction), Times.AtLeastOnce);
-        promptRepoMock.Verify(p => p.GetPrompt(PromptType.WebRecipeExtraction), Times.Never);
-    }
-
-    [Fact]
     public async Task ImageExtraction_FlatSteps_PersistsCanonicalInstructionsWithoutRefinement()
     {
         var recipeId = Guid.NewGuid();

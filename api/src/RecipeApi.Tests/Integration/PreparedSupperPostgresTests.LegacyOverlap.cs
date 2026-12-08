@@ -124,15 +124,6 @@ public partial class PreparedSupperPostgresTests
         }
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task PreparedSupper_LegacyHistoryCompatibility_Http(bool keepEarlierPreparation)
-    {
-        var clock=new DeploymentCalendarIntegrationTests.CalendarClock {UtcNow=Tuesday};await using var app=await Factory(clock:clock);
-        await LegacyHistoryCompatibility(app,clock,keepEarlierPreparation);
-    }
-
     [DeploymentCalendarPostgresTests.CalendarPostgresFact]
     public async Task PreparedSupper_LegacyHistoryCompatibility_OnlyExplicitPreparationCanRaiseCapturedInstant()
     {

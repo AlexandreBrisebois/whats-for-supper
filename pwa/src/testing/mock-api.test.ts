@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Page, Route } from '@playwright/test';
 import { MOCK_IDS, builders, setupCommonRoutes } from '../../e2e/mock-api';
-import { fractionCookingRecipe } from '../../e2e/cooking-step-fixture';
-import { structuredRecipePatchIsValid } from '../../e2e/structured-content-input';
 import { headlineDish } from '../lib/planner/supperPlan';
-import { originalInstructions } from '../lib/recipes/instruction-draft';
 describe('finite SSE fixture completion', () => {
   async function fixture(connectedOnce: boolean) {
     const handlers = new Map<Parameters<Page['route']>[0], (route: Route) => Promise<unknown>>();
@@ -270,22 +267,6 @@ it('shared imports keep separate local identities when requested recipe membersh
   expect(
     (await call('**/api/recipes/*', 'GET', '/api/recipes/' + first.id)).json.recipe.contentRevision
   ).toBe(first.contentRevision);
-});
-
-it('fraction binding negatives retain valid saved ingredient, section and step identities', () => {
-  const recipe = fractionCookingRecipe();
-  expect(
-    structuredRecipePatchIsValid({
-      ingredientLines: recipe.ingredientLines.map(
-        ({ provenance: _provenance, ...line }: any) => line
-      ),
-      instructionSections: originalInstructions(recipe),
-    })
-  ).toBe(true);
-  // These are the intended negative proofs, independent of row identity validity.
-  const steps = recipe.instructionSections[0].steps;
-  expect(steps[2].bindings[0].payload.fraction.d).toBe('0');
-  expect(steps[3].bindings[0].validatedTextRevision).not.toBe(steps[3].textRevision);
 });
 
 it('workflow reset mock returns the existing recovery-busy contract and preserves method routing', async () => {

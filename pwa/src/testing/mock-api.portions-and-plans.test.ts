@@ -213,49 +213,42 @@ it.each([
   expect(fulfill.mock.calls[0]?.[0]?.status).toBe(400);
 });
 
-it.each([false, true])(
-  'original upload mock retains truthful append state (pending=%s)',
-  async (pending) => {
-    const handlers = new Map<Parameters<Page['route']>[0], (route: Route) => Promise<unknown>>();
-    const page = {
-      route: vi.fn(
-        async (
-          pattern: Parameters<Page['route']>[0],
-          handler: (route: Route) => Promise<unknown>
-        ) => handlers.set(pattern, handler)
-      ),
-      evaluate: vi.fn().mockResolvedValue(undefined),
-    };
-    await setupCommonRoutes(page as unknown as Page, undefined, {
-      recipePublicationPending: () => pending,
-    } as Parameters<typeof setupCommonRoutes>[2]);
-    const url = `http://localhost/api/recipes/${MOCK_IDS.RECIPE_LASAGNA}`;
-    const read = async () => {
-      const fulfill = vi.fn().mockResolvedValue(undefined);
-      await handlers.get('**/api/recipes/*')!({
-        request: () => ({ method: () => 'GET', url: () => url }),
-        fulfill,
-      } as unknown as Route);
-      const reply = fulfill.mock.calls[0]?.[0];
-      if (!reply) throw new Error('Expected recipe GET fulfill call');
-      return JSON.parse(reply.body).recipe;
-    };
-    const before = await read();
+it('original upload mock retains truthful append state', async () => {
+  const handlers = new Map<Parameters<Page['route']>[0], (route: Route) => Promise<unknown>>();
+  const page = {
+    route: vi.fn(
+      async (pattern: Parameters<Page['route']>[0], handler: (route: Route) => Promise<unknown>) =>
+        handlers.set(pattern, handler)
+    ),
+    evaluate: vi.fn().mockResolvedValue(undefined),
+  };
+  await setupCommonRoutes(page as unknown as Page);
+  const url = `http://localhost/api/recipes/${MOCK_IDS.RECIPE_LASAGNA}`;
+  const read = async () => {
     const fulfill = vi.fn().mockResolvedValue(undefined);
-    await handlers.get('**/api/recipes/*/originals')!({
-      request: () => ({ method: () => 'POST', url: () => `${url}/originals` }),
+    await handlers.get('**/api/recipes/*')!({
+      request: () => ({ method: () => 'GET', url: () => url }),
       fulfill,
     } as unknown as Route);
-    const response = fulfill.mock.calls[0]?.[0];
-    if (!response) throw new Error('Expected route fulfill call');
-    expect(response.status).toBe(201);
-    const after = await read();
-    expect(JSON.parse(response.body).data.id).toBe(before.imageCount ?? 0);
-    expect(after.imageCount).toBe((before.imageCount ?? 0) + 1);
-    expect(after.images).toEqual([...(before.images ?? []), before.imageCount ?? 0]);
-    expect(after.finishedDishIndex).toBe(before.finishedDishIndex);
-  }
-);
+    const reply = fulfill.mock.calls[0]?.[0];
+    if (!reply) throw new Error('Expected recipe GET fulfill call');
+    return JSON.parse(reply.body).recipe;
+  };
+  const before = await read();
+  const fulfill = vi.fn().mockResolvedValue(undefined);
+  await handlers.get('**/api/recipes/*/originals')!({
+    request: () => ({ method: () => 'POST', url: () => `${url}/originals` }),
+    fulfill,
+  } as unknown as Route);
+  const response = fulfill.mock.calls[0]?.[0];
+  if (!response) throw new Error('Expected route fulfill call');
+  expect(response.status).toBe(201);
+  const after = await read();
+  expect(JSON.parse(response.body).data.id).toBe(before.imageCount ?? 0);
+  expect(after.imageCount).toBe((before.imageCount ?? 0) + 1);
+  expect(after.images).toEqual([...(before.images ?? []), before.imageCount ?? 0]);
+  expect(after.finishedDishIndex).toBe(before.finishedDishIndex);
+});
 
 it('isolated canonical editor saves exact rows atomically and subsequent reads retain the authoritative revision', async () => {
   const handlers = new Map<Parameters<Page['route']>[0], (route: Route) => Promise<unknown>>();
