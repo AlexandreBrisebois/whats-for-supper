@@ -285,6 +285,33 @@ describe('useHomeTonightActions', () => {
       });
       expect(result.current.showCooksMode).toBe(false);
     });
+
+    it('omits assigned context and syncs today silently when occurrenceId is not yet populated', () => {
+      const mainRecipe = { id: 'main-1', name: 'Roast Chicken', image: '' };
+      const plan = mealPlan(mainRecipe);
+      const syncToday = vi.fn().mockResolvedValue(undefined);
+      (mocks.weekState as Record<string, unknown>).syncToday = syncToday;
+      mocks.weekState.schedule = [
+        {
+          date: '2026-05-09',
+          status: 0,
+          occurrenceId: null,
+          plan,
+          recipe: mainRecipe,
+        },
+      ];
+
+      const { result } = renderActions({ plan });
+
+      act(() => {
+        result.current.handleCookMode();
+      });
+
+      expect(result.current.showCooksMode).toBe(true);
+      expect(result.current.cookingRecipe).toEqual(mainRecipe);
+      expect(result.current.cookingContext).toBeUndefined();
+      expect(syncToday).toHaveBeenCalledWith({ silent: true });
+    });
   });
 
   describe('replaceMysteryWithTakeOut', () => {
@@ -409,6 +436,50 @@ describe('useHomeTonightActions', () => {
       });
 
       expect(markOrderedIn).toHaveBeenCalledWith(mocks.calendar);
+    });
+
+    it('sets takeOutPending while empty-night handleOrderIn is in flight and clears on resolve or failure', async () => {
+      let resolveCal!: (c: typeof mocks.calendar) => void;
+      mocks.weekState.calendarIsFresh.mockReturnValue(false);
+      mocks.weekState.ensureCalendar.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveCal = resolve;
+          })
+      );
+
+      const { result } = renderActions({ plan: emptyPlan() });
+      expect(result.current.takeOutPending).toBe(false);
+
+      let orderPromise!: Promise<void>;
+      act(() => {
+        orderPromise = result.current.handleOrderIn();
+      });
+      expect(result.current.takeOutPending).toBe(true);
+
+      await act(async () => {
+        resolveCal(mocks.calendar);
+        await orderPromise;
+      });
+      expect(result.current.takeOutPending).toBe(false);
+
+      let rejectCal!: (err: Error) => void;
+      mocks.weekState.ensureCalendar.mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectCal = reject;
+          })
+      );
+      act(() => {
+        orderPromise = result.current.handleOrderIn();
+      });
+      expect(result.current.takeOutPending).toBe(true);
+
+      await act(async () => {
+        rejectCal(new Error('offline'));
+        await orderPromise;
+      });
+      expect(result.current.takeOutPending).toBe(false);
     });
 
     it('opens step1 recovery when a recipe is planned', async () => {

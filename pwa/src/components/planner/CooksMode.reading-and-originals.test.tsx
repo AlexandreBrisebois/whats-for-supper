@@ -159,10 +159,8 @@ describe('CooksMode', () => {
     expect(screen.getByTestId('cooking-portion-context')).toHaveTextContent('6 portions');
     expect(screen.getByText('Salt to taste')).toBeVisible();
     const chip = screen.getByTestId('cooking-context-chip');
-    expect(chip).toHaveTextContent('Steps unscaled');
-    expect(chip).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByTestId('cooking-instruction-limitation')).toBeNull();
-    fireEvent.click(chip);
+    expect(chip.tagName).toBe('DIV');
+    expect(chip).not.toHaveAttribute('aria-expanded');
     expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
       'step amounts remain original'
     );

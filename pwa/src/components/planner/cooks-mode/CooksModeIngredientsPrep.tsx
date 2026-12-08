@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, CheckCircle2, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -62,19 +63,35 @@ export function CooksModeNoStepsCard({
 
 export interface CooksModeIngredientsPrepProps {
   ingredients: CookingIngredientItem[];
+  fallbackIngredients?: CookingIngredientItem[];
   gathered: Record<string, boolean>;
   projectionLoading?: boolean;
   projectionError?: boolean;
+  onRetryProjection?: () => void;
+  onOpenDetails?: () => void;
   onToggleIngredient: (key: string) => void;
 }
 
 export function CooksModeIngredientsPrep({
   ingredients,
+  fallbackIngredients = [],
   gathered,
   projectionLoading = false,
   projectionError = false,
+  onRetryProjection,
+  onOpenDetails,
   onToggleIngredient,
 }: CooksModeIngredientsPrepProps) {
+  const [showOriginalFallback, setShowOriginalFallback] = useState(false);
+
+  const activeIngredients =
+    ingredients.length > 0
+      ? ingredients
+      : projectionError && showOriginalFallback && fallbackIngredients.length > 0
+        ? fallbackIngredients
+        : [];
+  const usingOriginalFallback = ingredients.length === 0 && activeIngredients.length > 0;
+
   return (
     <div className="space-y-10">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
@@ -88,17 +105,54 @@ export function CooksModeIngredientsPrep({
         </div>
       </div>
 
-      {ingredients.length > 0 ? (
+      {activeIngredients.length > 0 ? (
         <div className="space-y-6">
+          {usingOriginalFallback && (
+            <div
+              role="status"
+              data-testid="cooks-mode-original-ingredients-notice"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-ink-body"
+            >
+              <p className="min-w-0 flex-1 font-medium text-hearth-ink">
+                {t('cook.showingOriginalAmounts', 'Showing original recipe amounts (unscaled).')}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {onRetryProjection && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    className="min-h-12"
+                    onClick={onRetryProjection}
+                  >
+                    {t('common.retry', 'Retry')}
+                  </Button>
+                )}
+                {onOpenDetails && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    className="min-h-12"
+                    onClick={onOpenDetails}
+                  >
+                    {t('cook.recipeDetails', 'Recipe details')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center gap-2 text-garden-ink">
             <CheckCircle2 size={16} />
             <span className="text-sm font-semibold">
-              {ingredients.filter(({ key }) => gathered[key]).length} of {ingredients.length} ready
+              {activeIngredients.filter(({ key }) => gathered[key]).length} of{' '}
+              {activeIngredients.length} ready
             </span>
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 text-left">
-            {ingredients.map(({ key: ing, text }, idx) => {
+            {activeIngredients.map(({ key: ing, text }, idx) => {
               const isChecked = !!gathered[ing];
               return (
                 <motion.button
@@ -151,12 +205,58 @@ export function CooksModeIngredientsPrep({
       ) : projectionError ? (
         <div
           data-testid="cooks-mode-projection-unavailable"
-          className="py-16 px-8 rounded-[2.5rem] bg-terracotta-50 border border-hearth-line flex flex-col items-center text-center"
+          className="py-12 px-6 md:px-8 rounded-[2.5rem] bg-terracotta-50 border border-hearth-line flex flex-col items-center text-center gap-4"
         >
-          <UtensilsCrossed size={32} className="text-hearth-ink mb-4" aria-hidden="true" />
-          <p className="text-hearth-ink font-semibold max-w-xs">
-            {t('cook.scaledAmountsUnavailable', 'Scaled amounts could not be confirmed yet.')}
-          </p>
+          <UtensilsCrossed size={32} className="text-hearth-ink" aria-hidden="true" />
+          <div className="space-y-2 max-w-md">
+            <p className="text-hearth-ink font-semibold text-base">
+              {t('cook.scaledAmountsUnavailable', 'Scaled amounts could not be confirmed yet.')}
+            </p>
+            <p className="text-sm text-ink-body">
+              {t(
+                'cook.scaledAmountsRecovery',
+                'Retry to load scaled amounts, view the original unscaled ingredients, or open recipe details.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            {onRetryProjection && (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                className="min-h-12"
+                data-testid="cooks-mode-projection-retry"
+                onClick={onRetryProjection}
+              >
+                {t('common.retry', 'Retry')}
+              </Button>
+            )}
+            {fallbackIngredients.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                className="min-h-12"
+                data-testid="cooks-mode-show-original-ingredients"
+                onClick={() => setShowOriginalFallback(true)}
+              >
+                {t('cook.showOriginalIngredients', 'Show original ingredients')}
+              </Button>
+            )}
+            {onOpenDetails && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                className="min-h-12"
+                data-testid="cooks-mode-projection-details"
+                onClick={onOpenDetails}
+              >
+                {t('cook.recipeDetails', 'Recipe details')}
+              </Button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="py-16 px-8 rounded-[2.5rem] bg-charcoal-100 border border-dashed border-chrome-line flex flex-col items-center text-center">

@@ -14,11 +14,20 @@ interface Props {
   plan?: NonCookingPlanDto | null;
   onSave: (plan: NonCookingPlanDto) => Promise<void>;
   onClear?: () => Promise<void>;
+  onPlanRecipe?: () => void;
   onBack?: () => void;
   onClose: () => void;
 }
 
-export function NonCookingDaySheet({ date, plan, onSave, onClear, onBack, onClose }: Props) {
+export function NonCookingDaySheet({
+  date,
+  plan,
+  onSave,
+  onClear,
+  onPlanRecipe,
+  onBack,
+  onClose,
+}: Props) {
   const [kind, setKind] = useState(plan?.kind ?? 'mystery');
   const [message, setMessage] = useState(plan?.customLabel ?? '');
   const [busy, setBusy] = useState(false);
@@ -188,15 +197,26 @@ export function NonCookingDaySheet({ date, plan, onSave, onClear, onBack, onClos
         >
           {busy ? t('planner.savingPlan', 'Saving…') : t('common.save', 'Save')}
         </button>
+        {onPlanRecipe && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onPlanRecipe}
+            data-testid="non-cooking-plan-recipe"
+            className="min-h-12 w-full rounded-2xl border border-hearth-line bg-white px-4 py-3 text-sm font-bold text-hearth-ink transition-colors motion-reduce:transition-none hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
+          >
+            {t('planner.planRecipeInstead', 'Plan a recipe instead')}
+          </button>
+        )}
         {onClear && (
           <button
             type="button"
             disabled={busy}
             onClick={() => submit(true)}
             data-testid="non-cooking-clear"
-            className="min-h-12 w-full rounded-2xl border border-chrome-line bg-white px-4 py-3 text-sm font-bold text-ink-body transition-colors hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
+            className="min-h-12 w-full rounded-2xl border border-chrome-line bg-white px-4 py-3 text-sm font-bold text-ink-body transition-colors motion-reduce:transition-none hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
           >
-            {t('planner.clearDay', 'Remove supper plan')}
+            {t('planner.leaveDayUnplanned', 'Leave this day unplanned')}
           </button>
         )}
       </div>

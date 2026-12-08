@@ -263,6 +263,7 @@ export function CooksMode({
               ) : navigation.isPrepStep ? (
                 <CooksModeIngredientsPrep
                   ingredients={projectionState.ingredients}
+                  fallbackIngredients={projectionState.fallbackIngredients}
                   gathered={gathered}
                   projectionLoading={Boolean(
                     ingredientContext &&
@@ -270,6 +271,8 @@ export function CooksMode({
                     !projectionState.projectionError
                   )}
                   projectionError={projectionState.projectionError}
+                  onRetryProjection={projectionState.retryProjection}
+                  onOpenDetails={() => completion.setShowDetailId(activeRecipe.id)}
                   onToggleIngredient={(ing) =>
                     setGatheredByRecipe((prev) => ({
                       ...prev,

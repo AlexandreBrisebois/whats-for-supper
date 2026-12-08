@@ -198,6 +198,7 @@ export function TonightPivotCard({
             </button>
             <button
               disabled={actionPending}
+              aria-busy={actionPending || undefined}
               onClick={onOrderIn}
               data-testid="order-in-btn"
               className={
@@ -208,7 +209,9 @@ export function TonightPivotCard({
             >
               <ShoppingBag size={16} aria-hidden="true" className="shrink-0" />
               <span className="min-w-0 [overflow-wrap:normal]">
-                {t('home.orderingIn', 'Take Out')}
+                {actionPending
+                  ? t('planner.savingPlan', 'Saving…')
+                  : t('home.orderingIn', 'Take Out')}
               </span>
             </button>
           </div>

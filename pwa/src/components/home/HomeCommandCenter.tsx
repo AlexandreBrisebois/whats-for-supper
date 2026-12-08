@@ -173,7 +173,15 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
 
       <HomeCommandOverlays
         showCooksMode={tonightActions.showCooksMode}
-        cookingContext={tonightActions.cookingContext}
+        cookingContext={
+          calendar && occurrenceId
+            ? {
+                context: 'assigned',
+                supperDate: calendar.today,
+                occurrenceId,
+              }
+            : tonightActions.cookingContext
+        }
         cookingRecipe={tonightActions.cookingRecipe}
         onCloseCooksMode={tonightActions.closeCooksMode}
         showRecovery={recovery.showRecovery}

@@ -52,26 +52,6 @@ function CollapsedPreparationBadge({
       </div>
     );
   }
-  const dishes =
-    plan.kind === 'meal'
-      ? plan.dishes
-      : plan.kind === 'hosting' && plan.status === 'chosen'
-        ? (plan.dishes ?? [])
-        : [];
-  const preparedCount = dishes.filter((dish) => Boolean(dish.preparation)).length;
-  if (preparedCount > 0 && preparedCount < dishes.length) {
-    return (
-      <span
-        data-testid="partial-preparation-status"
-        className="mt-0.5 inline-flex w-fit items-center whitespace-nowrap rounded-full border border-garden-line bg-sage-50 px-2 py-0.5 text-xs font-semibold text-garden-ink"
-      >
-        {tWithVars('planner.dishesPreparedProgress', '{{prepared}} of {{total}} dishes prepared', {
-          prepared: preparedCount,
-          total: dishes.length,
-        })}
-      </span>
-    );
-  }
   const headlinePrep = headlineDish(plan)?.preparation;
   if (headlinePrep) {
     return (
@@ -367,7 +347,9 @@ export function PlannerDayMealBody({
   const mealDishes =
     plan.kind === 'meal' ? plan.dishes : isHostingChosen ? (plan.dishes ?? []) : [];
   const hasPrepIndicator =
-    !isPast && (Boolean(day.preparation) || mealDishes.some((dish) => Boolean(dish.preparation)));
+    !isPast &&
+    (Boolean(day.preparation) ||
+      (mealDishes.length > 0 && mealDishes.every((dish) => Boolean(dish.preparation))));
   const isNonCooking = plan.kind === 'notCooking' || plan.kind === 'mystery';
 
   const showRightRail =

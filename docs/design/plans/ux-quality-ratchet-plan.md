@@ -89,7 +89,7 @@ Where a proposition involves a genuine product/UX trade-off, use these options t
 - [x] **Slice 1A · P0 Honest Error & Navigation Fixes (`W6.1`, `W4.1`, `W5.3`, `W1.5`)** — Grocery error persistence, honest Usual Portions recovery, fail-fast guest enum parsing, and staying on `/home` after recovery.
 - [x] **Slice 1B · P0 Cooks Mode Design-First (`W1.1`, `W1.2`, `W1.3`)** — Updated [cooks-mode-suite.svg](../visual-language/designs/cooks-mode-suite.svg) + [cooks-mode-journeys.svg](../visual-language/designs/cooks-mode-journeys.svg) → synced `openspec/specs/cooking/spec.md` → compact `>= 12px` status chip, visual-only hero with pinned `View Original` + right-aligned `Dishes · N` + no `VEGGIE`, and unblocked Step 1 / `"Loading scaled amounts…"` Check & Prep entry.
 - [x] **Slice 1C · P0 Planner & Day-Picker Dead-End Elimination (`W2.1`, `W2.5`, `W2.6`)** — Remove misleading `change-recipe-button` on open hosting cards; disable past empty days and simplify 3-zone row cues in `PlanningDayChooser` + bound `findFirstOpenPlannerSlot`.
-- [ ] **Slice 2A · P1 Everyday Home & Planner Friction (`W2.2`, `W2.3 [x]`, `W2.4`, `W1.7`)** — Direct `NonCookingDaySheet` tap, `HostingOverlayState` unification _(done)_, `CollapsedPreparationBadge` vs vote pill clarity, and `Take Out` pending/undo feedback.
+- [x] **Slice 2A · P1 Everyday Home & Planner Friction (`W2.2`, `W2.3 [x]`, `W2.4`, `W1.7`)** — Direct `NonCookingDaySheet` tap, `HostingOverlayState` unification _(done)_, `CollapsedPreparationBadge` vs vote pill clarity, and `Take Out` pending/undo feedback.
 - [ ] **Slice 2B · P1 Hosting & Grocery Stability (`W5.1`, `W5.2 [x]`, `W6.2`)** — `HostingSetupSheet` Edit-mode immediate-save + `Done`, atomic `POST /api/hosting` _(OpenSpec + OpenAPI, done)_, and `AisleOrderSheet` layout-shift removal.
 - [x] **Slice 3 · P2 Engineering Hygiene & Polish (`W1.6`, `W3.1`, `W3.2`, `W3.3`, `W4.2`, `W7.1`, `W7.2`)** — Dead branch cleanup, `RecipeFeedCursor`, `MinimalCapture` mode split, CSS flex viewport height, `QuickVotes` subtitle fold, `DiscoveryPage` handoff consolidation, and `just-planned-badge` removal.
 - [x] **Design SVG Baseline Coverage (7 new boards)** — Created [cooks-mode-*](../visual-language/designs/cooks-mode-suite.svg), [grocery-checklist-*](../visual-language/designs/grocery-checklist-suite.svg), [onboarding-and-invite-*](../visual-language/designs/onboarding-and-invite-suite.svg), and [discovery-voting-suite.svg](../visual-language/designs/discovery-voting-suite.svg); remaining legacy cap ratchets tracked below.
@@ -334,7 +334,7 @@ task design:render -- --changed --out /tmp/wfs-slice1c-renders
 
 ---
 
-## Ready-to-Execute Brief: Slice 2A — P1 Everyday Home & Planner Friction (`W2.2`, `W2.3`, `W2.4`, `W1.7`)
+## [x] Ready-to-Execute Brief: Slice 2A — P1 Everyday Home & Planner Friction (`W2.2`, `W2.3`, `W2.4`, `W1.7`)
 
 > **Why this matters (Human context):** Smooths out the most common daily plan adjustments: editing `Take Out` shouldn't force you through an extra menu (`W2.2` — _see Open Decision 5 above_; keep `"Plan a recipe instead"` unmistakable for Grandparents), prepping a side dish shouldn't hide who voted for the main meal (`W2.4`), and tapping `Take Out` on an empty night should confirm clearly with an easy undo (`W1.7` — _see Open Decision 3 above_).
 
@@ -360,16 +360,18 @@ task test:unit -- src/app/(app)/planner/ src/components/home/
 task design:check
 ```
 
-### Verification Summary (Slice 1B · 2026-12-08)
+### Verification Summary (Slice 2A · 2026-12-08)
 
-- **Implemented (`W1.1`, `W1.2`, `W1.3`):** Collapsed passive dated cooking notices into a `>= 12px` tap-to-expand status chip (`cooking-context-chip`) with always-visible `Steps unscaled` / `Review amounts` / `Loading…` qualifiers while keeping all errors/conflicts as full Hearth banners (`CooksModeContextBanners.tsx`); removed the invisible full-photo `Open recipe details` button and `VEGGIE` badge, pinned `View Original` over the hero photo opposite `Flag` + `X`, and right-aligned `Dishes · N` in `cooks-mode-header-controls` (`CooksModeHeroHeader.tsx`, `CooksModeContextBanners.tsx`); unblocked Check & Prep (`Let's Cook`) and Step 1 / All Steps while dated projection loads, added `"Loading scaled amounts…"` in `CooksModeIngredientsPrep.tsx`, and gated only final `Cooked` completion on `assigned && !projection` with `aria-busy` and stable dimensions (`CooksModeFooterControls.tsx`, `button.tsx`).
-- **Synced Boards, Locales & Specs:** Updated `cooks-mode-suite.svg`, `cooks-mode-journeys.svg`, `pwa/src/locales/{en,fr}/planner.json`, and `openspec/specs/cooking/spec.md`.
+- **Implemented (`W2.2`, `W2.3 [x]`, `W2.4`, `W1.7`):**
+  - **`W2.2` (Decision 5 Option A):** Routed non-cooking and mystery day taps (and Home `planDate` deep links) directly to `NonCookingDaySheet` in `usePlannerController.ts` without the `PlanningPivotSheet` middleman; added `>= 48px` (`min-h-12`) `"Plan a recipe instead"` (`non-cooking-plan-recipe`, `planner.planRecipeInstead`) and `"Leave this day unplanned"` (`non-cooking-clear`, `planner.leaveDayUnplanned`) exits in `NonCookingDaySheet.tsx` with EN/FR locale parity (`pwa/src/locales/{en,fr}/planner.json`), `NonCookingTarget.dayIndex` in `plannerOverlay.ts`, and `openPivot` wiring in `PlannerOverlays.tsx` / `PlannerAssignmentOverlays.tsx`.
+  - **`W2.4`:** Moved `partial-preparation-status` (`{{prepared}} of {{total}} dishes prepared`) from `PlannerDayMealBody.tsx` into the collapsed `dish-line-toggle` summary in `PlannerDayDishDrawer.tsx`, keeping `VoteCountBadge` visible on the headline row when dishes are only partially prepared.
+  - **`W1.7` (Decision 3 Option A):** Added `emptyTakeOutPending` tracking in `useHomeTonightActions.ts` and `aria-busy` + `"Saving…"` / `"Enregistrement…"` feedback on `order-in-btn` in `TonightPivotCard.tsx`, transitioning into `SavedNonCookingPlanCard` (`Edit supper plan` recovery).
+- **Synced Board & Ratchet:** Updated Sub-panel 2 in `docs/design/visual-language/designs/pivot-recovery-sheet-suite.svg` to show direct-tap `NonCookingDaySheet` with `Save`, `Plan a recipe instead`, and `Leave this day unplanned`, and ratcheted `LEGACY_SVG_PILL_CAPS["pivot-recovery-sheet-suite.svg"]` from `2` to `1` in `scripts/design/check_svgs.py`.
 - **Checks Passed:**
-  - `task test:unit -- src/components/planner/CooksMode src/components/planner/cooks-mode/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **10 files, 130 tests passed**.
+  - `task test:unit -- 'src/app/(app)/planner/' src/components/planner/NonCookingDaySheet.test.tsx src/components/home/ src/locales/locale-integrity.test.ts src/test/visual-contract.test.ts` — **30 files, 394 tests passed**.
   - `task typecheck` (`tsc --noEmit`) — **Passed**.
-  - `task lint:pwa` — `eslint .` **Passed** (0 errors, 0 warnings); `knip` (`npm run deadcode`) exited 1 on pre-existing unused UI exports in `src/components/ui/{card,index,spinner,SolarLoader}.ts(x)` (untouched by Slice 1B).
-  - `task design:check` — **30 files, 0 errors, 99 ratcheted legacy errors** (0 errors on `cooks-mode-suite.svg` and `cooks-mode-journeys.svg`).
-  - `openspec validate --specs` — **41 passed, 0 failed**.
+  - `task design:check` — **30 files, 0 errors, 98 ratcheted legacy errors**.
+  - `python3 scripts/design/check_svgs.py --strict-caps docs/design/visual-language/designs/pivot-recovery-sheet-suite.svg` — **1 file, 0 errors, 9 ratcheted legacy errors**.
 
 ### Kickoff Prompt
 

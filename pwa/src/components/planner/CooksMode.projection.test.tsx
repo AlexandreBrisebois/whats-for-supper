@@ -277,8 +277,8 @@ describe('CooksMode projection', () => {
     );
     expect(await screen.findByText('400 g tomatoes')).toBeVisible();
     const chip = screen.getByTestId('cooking-context-chip');
-    expect(chip).toHaveTextContent('Steps unscaled');
-    fireEvent.click(chip);
+    expect(chip.tagName).toBe('DIV');
+    expect(chip).not.toHaveAttribute('aria-expanded');
     expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
       'Ingredients are adjusted; step amounts remain original.'
     );
@@ -433,5 +433,115 @@ describe('CooksMode projection', () => {
 
     await waitFor(() => expect(screen.getByTestId('cooks-mode-step-next')).toBeEnabled());
     expect(screen.getByTestId('cooks-mode-step-next')).not.toHaveAttribute('aria-busy');
+  });
+
+  it('renders a static context row for cooked and prepped-ahead meals without a flyout', async () => {
+    getRecipeMock.mockResolvedValue({
+      id: 'cooked-same-day',
+      ingredients: ['200 g pasta'],
+      recipeInstructions: ['Boil pasta.'],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'cooked-same-day',
+      factor: 1,
+      targetServings: 4,
+      version: 'v1',
+      status: 'scaled',
+      preparation: { preparedOn: '2026-10-16', servings: 4 },
+      lines: [
+        {
+          originalText: '200 g pasta',
+          name: 'pasta',
+          quantity: 200,
+          unitText: 'g',
+          status: 'scaled',
+        },
+      ],
+    });
+
+    const view = render(
+      <CooksMode
+        recipe={{ id: 'cooked-same-day', name: 'Pasta', image: '' }}
+        ingredientContext={{ supperDate: '2026-10-16', context: 'assigned', occurrenceId: 'occ-1' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const sameDayStatus = await screen.findByTestId('preparation-status');
+    expect(sameDayStatus).toHaveTextContent('Cooked');
+    const sameDayChip = screen.getByTestId('cooking-context-chip');
+    expect(sameDayChip.tagName).toBe('DIV');
+    expect(sameDayChip).not.toHaveAttribute('aria-expanded');
+    expect(screen.queryByTestId('cooking-context-details')).not.toBeInTheDocument();
+
+    view.unmount();
+
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'cooked-same-day',
+      factor: 1,
+      targetServings: 4,
+      version: 'v1',
+      status: 'scaled',
+      preparation: { preparedOn: '2026-10-14', servings: 4 },
+      lines: [
+        {
+          originalText: '200 g pasta',
+          name: 'pasta',
+          quantity: 200,
+          unitText: 'g',
+          status: 'scaled',
+        },
+      ],
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'cooked-same-day', name: 'Pasta', image: '' }}
+        ingredientContext={{ supperDate: '2026-10-16', context: 'assigned', occurrenceId: 'occ-1' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const aheadStatus = await screen.findByTestId('preparation-status');
+    expect(aheadStatus).toHaveTextContent('Prepared');
+    const aheadChip = screen.getByTestId('cooking-context-chip');
+    expect(aheadChip.tagName).toBe('DIV');
+    expect(aheadChip).toHaveTextContent('Wednesday, October 14');
+    expect(screen.queryByTestId('cooking-context-details')).not.toBeInTheDocument();
+  });
+
+  it('offers Retry, Show original ingredients, and Recipe details instead of a dead end when projection fails', async () => {
+    setCookingView('step-by-step');
+    getRecipeMock.mockResolvedValue({
+      id: 'proj-error-recipe',
+      ingredients: ['200 g pasta', '2 cloves garlic'],
+      recipeInstructions: ['Boil pasta.'],
+    });
+    getIngredientProjectionMock.mockRejectedValue(new Error('409 Conflict'));
+
+    render(
+      <CooksMode
+        recipe={{ id: 'proj-error-recipe', name: 'Pasta', image: '' }}
+        ingredientContext={{ supperDate: '2026-10-16', context: 'assigned', occurrenceId: 'occ-1' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const unavailable = await screen.findByTestId('cooks-mode-projection-unavailable');
+    expect(unavailable).toHaveTextContent('Scaled amounts could not be confirmed yet.');
+    expect(screen.queryByText('200 g pasta')).toBeNull();
+
+    expect(screen.getByTestId('cooks-mode-projection-retry')).toHaveClass('min-h-12');
+    expect(screen.getByTestId('cooks-mode-projection-details')).toHaveClass('min-h-12');
+    const showOriginalBtn = screen.getByTestId('cooks-mode-show-original-ingredients');
+    expect(showOriginalBtn).toHaveClass('min-h-12');
+
+    fireEvent.click(showOriginalBtn);
+
+    expect(await screen.findByTestId('cooks-mode-original-ingredients-notice')).toHaveTextContent(
+      'Showing original recipe amounts (unscaled).'
+    );
+    expect(screen.getByText('200 g pasta')).toBeVisible();
+    expect(screen.getByText('2 cloves garlic')).toBeVisible();
   });
 });

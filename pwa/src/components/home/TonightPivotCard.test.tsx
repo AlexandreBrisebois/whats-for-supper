@@ -403,3 +403,32 @@ it('renders Needs 2+ dishes, Finish setting up menu, and Change plan on Open hos
   fireEvent.click(changePlanBtn);
   expect(onChangePlan).toHaveBeenCalledOnce();
 });
+
+it('shows Saving… with aria-busy and disabled state on Take Out while actionPending is true (EN & FR)', () => {
+  const { rerender } = render(
+    <TonightPivotCard
+      {...baseProps}
+      gotoDescription={null}
+      gotoRecipeId={null}
+      actionPending
+      hasCheckedActive
+    />
+  );
+  const btn = screen.getByTestId('order-in-btn');
+  expect(btn).toBeDisabled();
+  expect(btn).toHaveAttribute('aria-busy', 'true');
+  expect(btn).toHaveAccessibleName('Saving…');
+
+  setLocale('fr');
+  rerender(
+    <TonightPivotCard
+      {...baseProps}
+      gotoDescription={null}
+      gotoRecipeId={null}
+      actionPending
+      hasCheckedActive
+    />
+  );
+  expect(screen.getByTestId('order-in-btn')).toHaveAccessibleName('Enregistrement…');
+  expect(screen.getByTestId('order-in-btn')).toHaveAttribute('aria-busy', 'true');
+});

@@ -19,6 +19,7 @@ import type { usePlannerSlotActions } from './usePlannerSlotActions';
 export type PlannerOverlayControllerProp = Pick<
   ReturnType<typeof usePlannerOverlay>,
   | 'overlay'
+  | 'openPivot'
   | 'openQuickFind'
   | 'openNonCooking'
   | 'backToPivot'
@@ -88,6 +89,7 @@ export function PlannerOverlays({
 }: PlannerOverlaysProps) {
   const {
     overlay,
+    openPivot,
     openQuickFind,
     openNonCooking,
     backToPivot,
@@ -243,6 +245,7 @@ export function PlannerOverlays({
       <PlannerAssignmentOverlays
         overlay={overlay}
         router={router}
+        openPivot={openPivot}
         backToPivot={backToPivot}
         setCookedDeferSubmitting={setCookedDeferSubmitting}
         openReplaceRecovery={openReplaceRecovery}

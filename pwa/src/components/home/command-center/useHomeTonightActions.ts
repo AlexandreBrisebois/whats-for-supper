@@ -39,6 +39,7 @@ export function useHomeTonightActions({
   const [cookingContext, setCookingContext] = useState<IngredientContext>();
   const [cookingRecipe, setCookingRecipe] = useState<ScheduleRecipeDto | null>(null);
   const [cookedDismissed, setCookedDismissed] = useState(false);
+  const [emptyTakeOutPending, setEmptyTakeOutPending] = useState(false);
   const actionInFlightRef = useRef(false);
 
   const { hasCheckedActive, gotoDescription, gotoRecipeId, gotoImageUrl, gotoStatus } =
@@ -52,16 +53,20 @@ export function useHomeTonightActions({
   });
 
   const handleCookMode = (targetRecipeId?: string) => {
-    const saved = selectTodayState(useWeekStore.getState());
-    setCookingContext(
-      saved.calendar
-        ? {
-            context: 'assigned',
-            supperDate: saved.calendar.today,
-            occurrenceId: saved.occurrenceId ?? '',
-          }
-        : undefined
-    );
+    const storeState = useWeekStore.getState();
+    const saved = selectTodayState(storeState);
+    if (saved.calendar && saved.occurrenceId) {
+      setCookingContext({
+        context: 'assigned',
+        supperDate: saved.calendar.today,
+        occurrenceId: saved.occurrenceId,
+      });
+    } else {
+      setCookingContext(undefined);
+      if (saved.calendar && typeof storeState.syncToday === 'function') {
+        void storeState.syncToday({ silent: true });
+      }
+    }
     setCookingRecipe(selectCookModeTarget(saved.plan, currentRecipe, targetRecipeId));
     setShowCooksMode(true);
   };
@@ -109,17 +114,19 @@ export function useHomeTonightActions({
     if (!currentRecipe) {
       if (actionInFlightRef.current) return;
       actionInFlightRef.current = true;
+      setEmptyTakeOutPending(true);
       // B5: No recipe — write status:3 unconditionally via store
       try {
         const state = useWeekStore.getState();
         const context = state.calendarIsFresh() ? state.calendar! : await state.ensureCalendar();
         setRetryStart(null);
-        markOrderedIn(context);
+        await markOrderedIn(context);
       } catch {
         /* The calendar notice retains the action for retry. */
         setRetryStart(() => () => void handleOrderIn());
       } finally {
         actionInFlightRef.current = false;
+        setEmptyTakeOutPending(false);
       }
     } else {
       // B6: Recipe exists — open recovery dialog first
@@ -136,7 +143,7 @@ export function useHomeTonightActions({
     cookingContext,
     cookingRecipe,
     cookedDismissed,
-    takeOutPending,
+    takeOutPending: takeOutPending || emptyTakeOutPending,
     takeOutError,
     hasCheckedActive,
     gotoDescription,

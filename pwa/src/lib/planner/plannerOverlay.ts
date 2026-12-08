@@ -18,6 +18,7 @@ export type NonCookingTarget = {
   referenceWeekStartDate?: string;
   plan?: NonCookingPlanDto | null;
   existing: boolean;
+  dayIndex?: number;
   fromPivotDayIndex?: number;
 };
 

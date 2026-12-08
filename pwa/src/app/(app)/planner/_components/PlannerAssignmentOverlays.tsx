@@ -30,6 +30,7 @@ import { useWeekStore } from '@/store/weekStore';
 interface PlannerAssignmentOverlaysProps {
   overlay: PlannerOverlay;
   router: ReturnType<typeof useRouter>;
+  openPivot?: (dayIndex: number) => void;
   backToPivot: () => void;
   setCookedDeferSubmitting: (submitting: boolean) => void;
   openReplaceRecovery?: (slot: RecoverySlot, recipe: AssignmentRecipe) => void;
@@ -47,6 +48,7 @@ interface PlannerAssignmentOverlaysProps {
 export function PlannerAssignmentOverlays({
   overlay,
   router,
+  openPivot,
   backToPivot,
   setCookedDeferSubmitting,
   openReplaceRecovery,
@@ -73,6 +75,11 @@ export function PlannerAssignmentOverlays({
           date={nonCookingTarget.date}
           plan={nonCookingTarget.plan}
           onBack={nonCookingTarget.fromPivotDayIndex !== undefined ? backToPivot : undefined}
+          onPlanRecipe={
+            nonCookingTarget.existing && nonCookingTarget.dayIndex !== undefined && openPivot
+              ? () => openPivot(nonCookingTarget.dayIndex!)
+              : undefined
+          }
           onClose={closeOverlay}
           onSave={async (plan) => {
             const target = nonCookingTarget;

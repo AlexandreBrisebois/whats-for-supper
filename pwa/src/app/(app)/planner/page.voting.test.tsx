@@ -582,7 +582,7 @@ function renderPlanner(
 }
 
 describe('PlannerPage voting and detail', () => {
-  it('opens the change menu from Home once and can edit the saved plan', async () => {
+  it('opens NonCookingDaySheet directly from Home once and can edit or switch to planning a recipe', async () => {
     mocks.setSearchParams('weekOffset=0&planDate=2026-05-12');
     const view = renderPlanner(0);
     const state = mocks.getWeekState();
@@ -593,11 +593,14 @@ describe('PlannerPage voting and detail', () => {
     };
     mocks.setWeekState({ ...state, schedule: [...state.schedule] });
     view.rerender(<PlannerPage />);
-    const pivot = await screen.findByTestId('mock-planning-pivot-sheet');
-    expect(pivot).toHaveAttribute('data-day-index', '1');
-    expect(screen.queryByTestId('non-cooking-sheet')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('mock-pivot-no-cooking'));
+    expect(await screen.findByTestId('non-cooking-sheet')).toBeInTheDocument();
+    expect(screen.queryByTestId('mock-planning-pivot-sheet')).not.toBeInTheDocument();
     expect(screen.getByTestId('non-cooking-custom-label')).toHaveValue('Supper at Grandma’s');
+    fireEvent.click(screen.getByTestId('non-cooking-plan-recipe'));
+    expect(screen.queryByTestId('non-cooking-sheet')).not.toBeInTheDocument();
+    const pivot = screen.getByTestId('mock-planning-pivot-sheet');
+    expect(pivot).toHaveAttribute('data-day-index', '1');
+    fireEvent.click(screen.getByTestId('mock-pivot-no-cooking'));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     view.rerender(<PlannerPage />);
     expect(screen.queryByTestId('non-cooking-sheet')).not.toBeInTheDocument();
@@ -1386,6 +1389,14 @@ describe('PlannerPage voting and detail', () => {
     const orderedInBtn = within(card).getByTestId('ordered-in-indicator');
     fireEvent.click(orderedInBtn);
 
+    expect(screen.queryByTestId('mock-planning-pivot-sheet')).not.toBeInTheDocument();
+    expect(screen.getByTestId('non-cooking-sheet')).toBeInTheDocument();
+    expect(screen.getByTestId('non-cooking-plan-recipe')).toHaveTextContent(
+      'Plan a recipe instead'
+    );
+    expect(screen.getByTestId('non-cooking-clear')).toHaveTextContent('Leave this day unplanned');
+
+    fireEvent.click(screen.getByTestId('non-cooking-plan-recipe'));
     const pivotSheet = screen.getByTestId('mock-planning-pivot-sheet');
     expect(pivotSheet).toBeInTheDocument();
     expect(pivotSheet.getAttribute('data-has-recipe')).toBe('true');

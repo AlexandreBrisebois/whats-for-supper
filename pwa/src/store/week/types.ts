@@ -149,7 +149,7 @@ export interface WeekState {
   closeVoting: () => Promise<void>;
   lockWeek: () => Promise<void>;
   sync: () => Promise<void>;
-  syncToday: () => Promise<void>;
+  syncToday: (options?: { silent?: boolean }) => Promise<void>;
   refreshGroceries: () => Promise<void>;
   reclassifyGroceryItem: (normalizedKey: string, section: GrocerySection) => void;
   upsertGroceryExtra: (extra: GroceryExtraDto) => void;

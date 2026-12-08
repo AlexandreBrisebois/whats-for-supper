@@ -376,51 +376,53 @@
       </g>
     </g>
 
-    <!-- Sub-panel 2: NonCookingDaySheet (Era 3 opaque upgrade + Back beside X) -->
+    <!-- Sub-panel 2: NonCookingDaySheet (Direct tap · Decision 5 Option A) -->
     <g transform="translate(340, 56)">
       <rect x="0" y="0" width="304" height="486" rx="22" fill="url(#scrimBg)"/>
-      <text x="152" y="21" font-size="12" font-weight="600" fill="#FDFCF0" text-anchor="middle">NonCookingDaySheet (Era 3 · 564px)</text>
-      <g transform="translate(12, 32) scale(0.77)">
-        <rect x="0" y="0" width="364" height="564" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
+      <text x="152" y="21" font-size="12" font-weight="600" fill="#FDFCF0" text-anchor="middle">NonCookingDaySheet (Direct tap · Era 3)</text>
+      <g transform="translate(15, 34) scale(0.75)">
+        <rect x="0" y="0" width="364" height="576" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
         <text x="20" y="34" font-size="14" font-weight="700" fill="#A44A37" class="heading">Other plans</text>
         <text x="20" y="51" font-size="12" font-weight="500" fill="#6E645B">Saturday, November 21</text>
-
-        <rect x="206" y="16" width="86" height="46" rx="23" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-        <path d="M227 39 H217 M217 39 L222 34 M217 39 L222 44" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
-        <text x="236" y="44" font-size="13.5" font-weight="600" fill="#A44A37">Back</text>
 
         <rect x="300" y="16" width="46" height="46" rx="23" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
         <path d="M317 33 L329 45 M329 33 L317 45" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
 
-        <text x="20" y="94" font-size="21" font-weight="800" fill="#28231F" class="heading">What’s the plan?</text>
+        <text x="20" y="90" font-size="21" font-weight="800" fill="#28231F" class="heading">What’s the plan?</text>
 
         <!-- 4 tonal choices -->
-        <rect x="20" y="110" width="324" height="54" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-        <rect x="30" y="118" width="38" height="38" rx="11" fill="#F1F3EB"/>
-        <text x="80" y="142" font-size="15" font-weight="700" fill="#28231F" class="heading">Mystery night</text>
+        <rect x="20" y="106" width="324" height="44" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+        <rect x="28" y="112" width="32" height="32" rx="9" fill="#F1F3EB"/>
+        <text x="72" y="133" font-size="15" font-weight="700" fill="#28231F" class="heading">Mystery night</text>
 
-        <rect x="20" y="172" width="324" height="54" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.5"/>
-        <rect x="30" y="180" width="38" height="38" rx="11" fill="#FFFFFF"/>
-        <text x="80" y="204" font-size="15" font-weight="800" fill="#28231F" class="heading">Take Out</text>
-        <path d="M318 199 L323 204 L332 194" fill="none" stroke="#4E6E52" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="20" y="156" width="324" height="44" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.5"/>
+        <rect x="28" y="162" width="32" height="32" rx="9" fill="#FFFFFF"/>
+        <text x="72" y="183" font-size="15" font-weight="800" fill="#28231F" class="heading">Take Out</text>
+        <path d="M318 178 L323 183 L332 173" fill="none" stroke="#4E6E52" stroke-width="2.2" stroke-linecap="round"/>
 
-        <rect x="20" y="234" width="324" height="54" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-        <rect x="30" y="242" width="38" height="38" rx="11" fill="#F1F3EB"/>
-        <text x="80" y="266" font-size="15" font-weight="700" fill="#28231F" class="heading">Eating out</text>
+        <rect x="20" y="206" width="324" height="44" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+        <rect x="28" y="212" width="32" height="32" rx="9" fill="#F1F3EB"/>
+        <text x="72" y="233" font-size="15" font-weight="700" fill="#28231F" class="heading">Eating out</text>
 
-        <rect x="20" y="296" width="324" height="54" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-        <rect x="30" y="304" width="38" height="38" rx="11" fill="#F1F3EB"/>
-        <text x="80" y="328" font-size="15" font-weight="700" fill="#28231F" class="heading">We made plans</text>
+        <rect x="20" y="256" width="324" height="44" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+        <rect x="28" y="262" width="32" height="32" rx="9" fill="#F1F3EB"/>
+        <text x="72" y="283" font-size="15" font-weight="700" fill="#28231F" class="heading">We made plans</text>
 
         <!-- Note input -->
-        <text x="20" y="376" font-size="13" font-weight="700" fill="#28231F">Tell the family the plan</text>
-        <rect x="20" y="386" width="324" height="52" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.5"/>
-        <text x="34" y="416" font-size="14" fill="#6E645B">Pizza from Mario’s…</text>
-        <text x="20" y="456" font-size="12" fill="#6E645B">Supper at Grandma’s · Emma’s birthday supper</text>
+        <text x="20" y="320" font-size="13" font-weight="700" fill="#28231F">Tell the family the plan</text>
+        <rect x="20" y="328" width="324" height="44" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.5"/>
+        <text x="34" y="355" font-size="14" fill="#6E645B">Pizza from Mario’s…</text>
+        <text x="20" y="388" font-size="12" fill="#6E645B">Supper at Grandma’s · Emma’s birthday supper</text>
 
-        <!-- Primary Save CTA -->
-        <rect x="20" y="476" width="324" height="52" rx="18" fill="#B85542"/>
-        <text x="182" y="507" font-size="15.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save</text>
+        <!-- Primary Save CTA + >= 48px Exits -->
+        <rect x="20" y="402" width="324" height="48" rx="16" fill="#B85542"/>
+        <text x="182" y="431" font-size="15.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save</text>
+
+        <rect x="20" y="458" width="324" height="48" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.5"/>
+        <text x="182" y="487" font-size="14" font-weight="700" fill="#A44A37" text-anchor="middle">Plan a recipe instead</text>
+
+        <rect x="20" y="514" width="324" height="48" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.5"/>
+        <text x="182" y="543" font-size="14" font-weight="700" fill="#28231F" text-anchor="middle">Leave this day unplanned</text>
       </g>
     </g>
   </g>

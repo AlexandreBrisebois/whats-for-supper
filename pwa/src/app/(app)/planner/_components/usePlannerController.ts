@@ -8,6 +8,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { calendarAnchorIsFresh, readCalendar } from '@/lib/deployment-calendar';
 import { usePlannerOverlay, type HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
 import { portionsReturnPath } from '@/lib/planner/portionsNavigation';
+import { planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
 import { usePlanningConfirmation } from '@/lib/planner/usePlanningConfirmation';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useWeekStore } from '@/store/weekStore';
@@ -47,6 +48,7 @@ export function usePlannerController() {
   const {
     overlay,
     openPivot,
+    openNonCooking,
     openNudge,
     openDetail,
     openReplaceRecovery,
@@ -59,6 +61,30 @@ export function usePlannerController() {
     close: closeOverlay,
     closeIfCurrent,
   } = overlayController;
+
+  const handleOpenDayPivot = useCallback(
+    (dayIndex: number) => {
+      const day = schedule[dayIndex];
+      const dayPlan = day ? (day.plan ?? resolveDayPlan(day)) : null;
+      if (
+        day?.date &&
+        currentWeekOffset >= 0 &&
+        (dayPlan?.kind === 'notCooking' || dayPlan?.kind === 'mystery')
+      ) {
+        openNonCooking({
+          date: day.date,
+          weekOffset: currentWeekOffset,
+          referenceWeekStartDate: useWeekStore.getState().calendar?.referenceWeekStartDate,
+          plan: planToLegacyNonCooking(dayPlan),
+          existing: true,
+          dayIndex,
+        });
+        return;
+      }
+      openPivot(dayIndex);
+    },
+    [schedule, currentWeekOffset, openNonCooking, openPivot]
+  );
 
   const handleOpenHostingOverview = useCallback(
     (occasionId: string) => {
@@ -122,7 +148,7 @@ export function usePlannerController() {
     referenceWeekStartDate,
     searchParams,
     router,
-    openPivot,
+    openPivot: handleOpenDayPivot,
     openDetail,
     openPortions,
     requestPortionsDeparture,
@@ -227,7 +253,7 @@ export function usePlannerController() {
     successFading,
     reviewDay,
     reviewFading,
-    onOpenPivot: openPivot,
+    onOpenPivot: handleOpenDayPivot,
     onOpenHostingOverview: handleOpenHostingOverview,
     onOpenHostingFindDate: handleOpenHostingFindDate,
     onAddDish: slotActions.handleAddDishForDay,

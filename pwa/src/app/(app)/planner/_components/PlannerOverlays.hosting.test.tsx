@@ -68,6 +68,7 @@ function StatefulPlannerOverlays({
   const overlayController: PlannerOverlayControllerProp = useMemo(
     () => ({
       overlay,
+      openPivot: (dayIndex) => dispatch({ type: 'openPivot', dayIndex }),
       openQuickFind: (dayIndex) => dispatch({ type: 'openQuickFind', dayIndex }),
       openNonCooking: (target) => dispatch({ type: 'openNonCooking', target }),
       backToPivot: () => dispatch({ type: 'backToPivot' }),

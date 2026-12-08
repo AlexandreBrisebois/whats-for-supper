@@ -225,6 +225,13 @@ export function useCooksModeProjection(
         text,
       }));
 
+  const fallbackIngredients: CookingIngredientItem[] = (recipeDetails?.ingredients ?? []).map(
+    (text, index) => ({
+      key: `fallback:${index}:${text}`,
+      text,
+    })
+  );
+
   const scaled = Boolean(
     projection?.factor != null &&
     projection.factor !== 1 &&
@@ -265,6 +272,7 @@ export function useCooksModeProjection(
     steps,
     currentStep,
     ingredients,
+    fallbackIngredients,
     scaled,
     generationControls,
   };

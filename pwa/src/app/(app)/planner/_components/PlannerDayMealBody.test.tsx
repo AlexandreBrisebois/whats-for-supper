@@ -381,10 +381,11 @@ describe('PlannerDayMealBody', () => {
       expect(screen.getByTestId('preparation-status')).toBeInTheDocument();
       expect(screen.queryByTestId('partial-preparation-status')).not.toBeInTheDocument();
 
-      // 3. Partial dish preparation wins when day.preparation is absent
+      // 3. Partial dish preparation preserves vote provenance on the headline row (badge lives in drawer)
       rerender(
         <PlannerDayMealBody
           day={makeDay({
+            _voteCount: 3,
             plan: {
               kind: 'meal',
               dishes: [
@@ -406,9 +407,8 @@ describe('PlannerDayMealBody', () => {
           moveBySlot={vi.fn()}
         />
       );
-      expect(screen.getByTestId('partial-preparation-status')).toHaveTextContent(
-        '1 of 2 dishes prepared'
-      );
+      expect(screen.queryByTestId('partial-preparation-status')).not.toBeInTheDocument();
+      expect(screen.getByTestId('vote-count')).toHaveTextContent('3 voted');
 
       // 4. Headline dish preparation renders when all dishes are prepared (not partial)
       rerender(

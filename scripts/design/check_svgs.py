@@ -50,7 +50,7 @@ LEGACY_SVG_ERROR_CAPS: dict[str, int] = {
 
 LEGACY_SVG_PILL_CAPS: dict[str, int] = {
     "pass-the-phone-handoff-suite.svg": 5,
-    "pivot-recovery-sheet-suite.svg": 2,
+    "pivot-recovery-sheet-suite.svg": 1,
     "recipe-detail-day-picker-flow-suite.svg": 3,
     "recipe-detail-sheet-suite.svg": 1,
     "recipes-ux-suite.svg": 11,

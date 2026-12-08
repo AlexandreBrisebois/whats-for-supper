@@ -1,5 +1,4 @@
-import { useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { PreparationStatus } from '@/components/planner/PreparationStatus';
 import { Button } from '@/components/ui/button';
@@ -99,129 +98,81 @@ export function CooksModeContextBanners({
   onReviewPreparation,
   onRefreshQuantities,
 }: CooksModeContextBannersProps) {
-  const [expanded, setExpanded] = useState(false);
-
   const projectionLoading = Boolean(ingredientContext && !projection && !projectionError);
   const needsReview = projection?.status === 'partial' || projection?.status === 'unresolved';
   const stepsUnscaled = Boolean(scaled && !projectedSteps);
-  const hasPreparation = Boolean(
-    projection?.preparation || projection?.dishPreparation?.preparedOn
+  const preparedOn = projection?.preparation?.preparedOn?.toString() ?? '';
+  const isPreparedOnDifferentDay = Boolean(
+    preparedOn && ingredientContext?.supperDate && preparedOn !== ingredientContext.supperDate
   );
-  const hasExtraDetails = hasPreparation || projectionLoading || needsReview || stepsUnscaled;
-
-  const chipContent = (
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-      <span data-testid="cooking-portion-context" className="min-w-0 break-words">
-        {ingredientContext ? formatSupperPlanDate(ingredientContext.supperDate) : ''}
-        {projection?.targetServings != null
-          ? ` · ${tWithVars('recipes.portionCount', '{{count}} portions', { count: projection.targetServings })}`
-          : ''}
-      </span>
-      {projection?.preparation ? (
-        <PreparationStatus
-          variant="compact"
-          preparation={projection.preparation}
-          supperDate={ingredientContext?.supperDate}
-        />
-      ) : projection?.dishPreparation?.preparedOn ? (
-        <span
-          data-testid="dish-preparation-status"
-          className="inline-flex w-fit items-center rounded-full border border-garden-line bg-sage-50 px-2 py-0.5 text-xs font-semibold text-garden-ink"
-        >
-          {t('cook.prepared', 'Prepared')}
-        </span>
-      ) : null}
-      {projectionLoading && (
-        <span className="text-xs font-medium text-ink-muted">
-          · {t('cook.chipLoading', 'Loading…')}
-        </span>
-      )}
-      {needsReview && (
-        <span className="text-xs font-semibold text-hearth-ink">
-          · {t('cook.chipReviewAmounts', 'Review amounts')}
-        </span>
-      )}
-      {stepsUnscaled && (
-        <span className="text-xs font-medium text-ink-muted">
-          · {t('cook.chipStepsUnscaled', 'Steps unscaled')}
-        </span>
-      )}
-    </span>
+  const dishPreparedOn = projection?.dishPreparation?.preparedOn?.toString() ?? '';
+  const isDishPreparedOnDifferentDay = Boolean(
+    dishPreparedOn &&
+    ingredientContext?.supperDate &&
+    dishPreparedOn !== ingredientContext.supperDate
   );
 
   return (
     <>
       {ingredientContext && (
         <div className="border-b border-charcoal/10 px-4 py-2 text-sm text-ink-body md:px-6">
-          {hasExtraDetails ? (
-            <button
-              type="button"
-              data-testid="cooking-context-chip"
-              aria-expanded={expanded}
-              aria-controls="cooking-context-details"
-              aria-label={t('cook.contextDetailsToggle', 'Toggle supper context details')}
-              onClick={() => setExpanded((prev) => !prev)}
-              className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-chrome-line bg-cream px-3 py-2 text-left text-xs font-semibold text-ink-body sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-            >
-              {chipContent}
-              <ChevronDown
-                size={16}
-                aria-hidden="true"
-                className={`shrink-0 text-ink-muted transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
-              />
-            </button>
-          ) : (
-            <div
-              data-testid="cooking-context-chip"
-              className="flex min-h-12 w-full min-w-0 items-center rounded-xl border border-chrome-line bg-cream px-3 py-2 text-xs font-semibold text-ink-body sm:text-sm"
-            >
-              {chipContent}
-            </div>
-          )}
-
-          {hasExtraDetails && expanded && (
-            <div
-              id="cooking-context-details"
-              data-testid="cooking-context-details"
-              className="mt-2 space-y-1.5 rounded-xl border border-chrome-line bg-white px-3 py-2.5 text-xs text-ink-body sm:text-sm"
-            >
-              {projection?.preparation ? (
+          <div
+            data-testid="cooking-context-chip"
+            className="flex min-h-12 w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-chrome-line bg-cream px-3 py-2 text-xs font-semibold text-ink-body sm:text-sm"
+          >
+            <span data-testid="cooking-portion-context" className="min-w-0 break-words">
+              {formatSupperPlanDate(ingredientContext.supperDate)}
+              {projection?.targetServings != null
+                ? ` · ${tWithVars('recipes.portionCount', '{{count}} portions', { count: projection.targetServings })}`
+                : ''}
+            </span>
+            {projection?.preparation ? (
+              <>
                 <PreparationStatus
+                  variant="compact"
                   preparation={projection.preparation}
                   supperDate={ingredientContext.supperDate}
                 />
-              ) : projection?.dishPreparation?.preparedOn ? (
-                <p
-                  data-testid="dish-preparation-status-detail"
-                  className="font-semibold text-garden-ink"
-                >
-                  {tWithVars('cook.preparedOn', 'Prepared {{date}}', {
-                    date: formatSupperPlanDate(projection.dishPreparation.preparedOn.toString()),
-                  })}
-                </p>
-              ) : null}
-              {projectionLoading && (
-                <p role="status">
-                  {t('recipes.projectionLoading', 'Loading ingredients for this date…')}
-                </p>
+                {isPreparedOnDifferentDay && (
+                  <span className="text-xs font-medium text-garden-ink">
+                    · {formatSupperPlanDate(preparedOn)}
+                  </span>
+                )}
+              </>
+            ) : dishPreparedOn ? (
+              <span
+                data-testid="dish-preparation-status"
+                className="inline-flex w-fit items-center rounded-full border border-garden-line bg-sage-50 px-2 py-0.5 text-xs font-semibold text-garden-ink"
+              >
+                {isDishPreparedOnDifferentDay
+                  ? tWithVars('cook.preparedOn', 'Prepared {{date}}', {
+                      date: formatSupperPlanDate(dishPreparedOn),
+                    })
+                  : t('cook.prepared', 'Prepared')}
+              </span>
+            ) : null}
+          </div>
+
+          {projectionLoading && (
+            <p role="status" className="mt-1.5 text-xs font-medium text-ink-muted sm:text-sm">
+              {t('recipes.projectionLoading', 'Loading ingredients for this date…')}
+            </p>
+          )}
+          {needsReview && (
+            <p role="status" className="mt-1.5 text-xs font-medium text-hearth-ink sm:text-sm">
+              {t(
+                'recipes.projectionReview',
+                'Some amounts need review. Consult the original recipe.'
               )}
-              {needsReview && (
-                <p role="status">
-                  {t(
-                    'recipes.projectionReview',
-                    'Some amounts need review. Consult the original recipe.'
-                  )}
-                </p>
-              )}
-              {stepsUnscaled && (
-                <p data-testid="cooking-instruction-limitation">
-                  {t(
-                    'cook.originalAmounts',
-                    'Ingredients are adjusted; step amounts remain original.'
-                  )}
-                </p>
-              )}
-            </div>
+            </p>
+          )}
+          {stepsUnscaled && (
+            <p
+              data-testid="cooking-instruction-limitation"
+              className="mt-1.5 text-xs font-medium text-ink-muted sm:text-sm"
+            >
+              {t('cook.originalAmounts', 'Ingredients are adjusted; step amounts remain original.')}
+            </p>
           )}
 
           {projectionError && (

@@ -32,7 +32,7 @@ describe('NonCookingDaySheet', () => {
     expect(screen.getByLabelText('Tell the family the plan')).toHaveValue('Supper at Grandma’s');
   });
 
-  it('offers removing the plan without a Cancel button and only clears the day', async () => {
+  it('offers leaving the day unplanned without a Cancel button and only clears the day', async () => {
     const onClear = vi.fn().mockResolvedValue(undefined);
     const onSave = vi.fn();
     render(
@@ -44,22 +44,73 @@ describe('NonCookingDaySheet', () => {
         onClose={vi.fn()}
       />
     );
-    const remove = screen.getByRole('button', { name: 'Remove supper plan' });
+    const remove = screen.getByRole('button', { name: 'Leave this day unplanned' });
+    expect(remove).toHaveClass('min-h-12');
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
     await act(async () => fireEvent.click(remove));
     expect(onClear).toHaveBeenCalledOnce();
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('localizes the sheet, choices and date in French', () => {
+  it('renders >= 48px Plan a recipe instead exit when onPlanRecipe is provided and disables while saving', async () => {
+    let finishSave!: () => void;
+    const onSave = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSave = resolve;
+        })
+    );
+    const onPlanRecipe = vi.fn();
+    render(
+      <NonCookingDaySheet
+        date="2026-10-12"
+        plan={{ kind: 'order_in' }}
+        onSave={onSave}
+        onClear={vi.fn()}
+        onPlanRecipe={onPlanRecipe}
+        onClose={vi.fn()}
+      />
+    );
+    const planRecipeBtn = screen.getByTestId('non-cooking-plan-recipe');
+    expect(planRecipeBtn).toHaveAccessibleName('Plan a recipe instead');
+    expect(planRecipeBtn).toHaveClass('min-h-12');
+    expect(screen.getByTestId('non-cooking-clear')).toHaveAccessibleName(
+      'Leave this day unplanned'
+    );
+
+    fireEvent.click(planRecipeBtn);
+    expect(onPlanRecipe).toHaveBeenCalledOnce();
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('non-cooking-save'));
+    expect(planRecipeBtn).toBeDisabled();
+    expect(screen.getByTestId('non-cooking-clear')).toBeDisabled();
+    await act(async () => finishSave());
+  });
+
+  it('localizes the sheet, choices, exits and date in French', () => {
     localStorage.setItem('locale', 'fr');
     try {
-      render(<NonCookingDaySheet date="2026-10-12" onSave={vi.fn()} onClose={vi.fn()} />);
+      render(
+        <NonCookingDaySheet
+          date="2026-10-12"
+          onSave={vi.fn()}
+          onClear={vi.fn()}
+          onPlanRecipe={vi.fn()}
+          onClose={vi.fn()}
+        />
+      );
       expect(screen.getByRole('dialog')).toHaveAccessibleName('Quel est le plan? lundi 12 octobre');
       expect(screen.getByRole('button', { name: 'À emporter' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Souper mystère' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'On a des plans' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Prévoir une recette à la place' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Laisser cette journée sans plan' })
+      ).toBeInTheDocument();
     } finally {
       localStorage.removeItem('locale');
     }
