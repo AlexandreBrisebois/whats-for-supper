@@ -34,14 +34,14 @@ Before writing code, run deterministic checks on your planned touch targets:
 Answer three concrete placement decisions:
 
 1. **Hotspot Diversion:** If a planned target already exceeds `~350–500 LOC`, has
-   `>= 5–6` constructor dependencies / `> 10–12` props, or carries high co-change
+   `>= 6` constructor dependencies / `> 12` props or hooks, or carries high co-change
    contention, divert new behavior into a focused vertical collaborator
    (`api/src/RecipeApi/Services/<Domain>/`, `pwa/src/components/<domain>/`, route
    `_components/` / `experience/` hook) rather than appending to the hotspot.
 2. **Zero-Choke-Point Registration & Ratchets:**
    - .NET DI: register services in `api/src/RecipeApi/Infrastructure/DependencyInjection/*ServiceCollectionExtensions.cs`
-     (shared by `Program.cs` and `TestHostServiceRegistration`), never `= null`
-     optional service constructor defaults or controller `RecipeDbContext` injections.
+     (shared by `Program.cs` and `TestHostServiceRegistration`); follow the ratcheted
+     DI/controller boundaries in [execution-harness.md](../core/execution-harness.md).
    - EF mappings: add `IEntityTypeConfiguration<T>` classes in `api/src/RecipeApi/Data/Configurations/`.
    - PWA mocks & builders: edit `pwa/e2e/mock-api/routes/<domain>.ts` and
      `pwa/src/testing/builders/<domain>.ts` rather than bloating monolithic files.
@@ -87,9 +87,9 @@ never raw LOC alone:
 
 - **Distinct Reasons to Change:** Count independent OpenSpec capabilities or
   domain actors forced to edit the same file.
-- **Constructor & Prop Honesty:** Flag `> 6` injected services, `= null` optional
-  service parameters, inline `new Service(...)` fallbacks, direct `RecipeDbContext`
-  queries in controllers, or React components/hooks threading `> 15` props/hooks.
+- **Constructor & Prop Honesty:** Flag `>= 6` injected services, inline
+  `new Service(...)` fallbacks, or React components/hooks threading `> 12` props/hooks,
+  alongside the ratcheted boundaries in [execution-harness.md](../core/execution-harness.md).
 - **Registration & Dispatch Choke Points:** Flag central hubs where unrelated
   parallel slices must append code (`Program.cs`, `RecipeDbContext.OnModelCreating`,
   cross-feature overlay routers, polymorphic `switch` processors).

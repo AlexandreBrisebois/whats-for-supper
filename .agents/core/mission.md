@@ -12,7 +12,7 @@ Turn _"What's for supper?"_ from a dreaded daily question into a collaborative h
 
 Build reliable, maintainable capabilities without zombie code or speculative abstractions. Shared correctness rules live in [contract/testing](contract-testing.md), and change boundaries live in [context loading](context-loading.md).
 
-- **Compare concrete shapes first**: When introducing or reshaping a cross-module boundary (OpenAPI schema, C# service interface, or Zustand store), sketch two concrete type/signature shapes before writing logic and pick the one with a single state owner and minimum caller knowledge. Prefer subtraction over extra coordination.
+- **Compare concrete shapes first (`Design-It-Twice`)**: When introducing or reshaping a cross-module boundary (OpenAPI schema, C# service interface, or Zustand store), sketch two concrete type/signature shapes before writing logic—optionally via parallel fresh-context `research` subagents—and pick the one with a single state owner and minimum caller knowledge. Prefer subtraction over extra coordination.
 - **Single authoritative owner**: Inspect affected code for an existing owner before adding behavior. Keep each business rule in one place; extract a cohesive module only when callers share the same responsibility and reason to change.
 - **Explicit boundaries & types**: Keep calculations separate from I/O and mutation where useful, and inject time, external providers, persistence, and event publication explicitly. Distinguish domain values, generated DTOs, and storage entities with explicit boundary mappings.
 - **Idempotency & safe transitions**: Make operation identity, idempotency, commit boundaries, and unknown-outcome reconciliation explicit for retriable or state-changing operations.

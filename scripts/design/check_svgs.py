@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGNS = ROOT / "docs/design/visual-language/designs"
+VISUAL_LANGUAGE_REFERENCE = ROOT / "docs/design/visual-language-reference.md"
 DEFAULT_FILES = [
     DESIGNS / "hosting-occasion-voting-guest-suite.svg",
     DESIGNS / "hosting-occasion-voting-suite.svg",
@@ -28,6 +29,31 @@ DEFAULT_FILES = [
 ]
 GLOBALS_CSS = ROOT / "pwa/src/app/globals.css"
 COPY_RULES = Path(__file__).with_name("copy-rules.json")
+
+# Ratcheted per-board legacy caps: counts may shrink toward zero, never grow.
+# Clean hosting boards and any new boards default to 0.
+LEGACY_SVG_ERROR_CAPS: dict[str, int] = {
+    "capture-activity-recovery-suite.svg": 2,
+    "capture-journeys.svg": 1,
+    "capture-visual-design-suite.svg": 22,
+    "grocery-aisle-order-suite.svg": 3,
+    "hosting-occasion-voting-suite.svg": 4,
+    "pass-the-phone-handoff-journeys.svg": 1,
+    "pass-the-phone-handoff-suite.svg": 5,
+    "pivot-recovery-sheet-suite.svg": 8,
+    "planner-multi-dish-card-suite.svg": 10,
+    "recipe-detail-day-picker-flow-suite.svg": 7,
+    "recipe-detail-sheet-suite.svg": 8,
+    "recipes-ux-suite.svg": 6,
+}
+
+LEGACY_SVG_PILL_CAPS: dict[str, int] = {
+    "pass-the-phone-handoff-suite.svg": 5,
+    "pivot-recovery-sheet-suite.svg": 2,
+    "recipe-detail-day-picker-flow-suite.svg": 3,
+    "recipe-detail-sheet-suite.svg": 1,
+    "recipes-ux-suite.svg": 11,
+}
 
 # Illustration-only colours (photo placeholder gradients); allowed in <stop> only.
 ILLUSTRATION_ONLY = {"#D97E54"}
@@ -113,7 +139,7 @@ def check(path: Path, palette: set[str], rules: list[dict]) -> tuple[list[str], 
                 continue
             # Pill controls (fully rounded, button-sized) must keep a 48 px target.
             if rx >= 20 and 60 <= w <= 420 and 0 < h < 48 and rx >= h / 2 - 1:
-                warnings.append(
+                errors.append(
                     f"{rel}: pill at ({float(el.get('x', 0)) + dx:g},{float(el.get('y', 0)) + dy:g}) "
                     f"is {h:g}px tall; interactive targets need >= 48px"
                 )
@@ -126,6 +152,8 @@ def check(path: Path, palette: set[str], rules: list[dict]) -> tuple[list[str], 
 
     plain = " ".join(text_of(el) for el, _, _ in walk(root) if el.tag == f"{NS}text")
     for rule in rules:
+        if "svg" not in rule.get("scope", ["svg"]):
+            continue
         if rule.get("files") and path.name not in rule["files"]:
             continue
         if rule["phrase"] in plain:
@@ -133,20 +161,58 @@ def check(path: Path, palette: set[str], rules: list[dict]) -> tuple[list[str], 
     return errors, warnings
 
 
+def check_reference_index(files: list[Path]) -> list[str]:
+    if not VISUAL_LANGUAGE_REFERENCE.is_file():
+        return [f"{VISUAL_LANGUAGE_REFERENCE.relative_to(ROOT)}: missing visual language reference"]
+    ref_text = VISUAL_LANGUAGE_REFERENCE.read_text(encoding="utf-8")
+    errors: list[str] = []
+    for f in files:
+        if f.parent == DESIGNS and f.name not in ref_text:
+            errors.append(
+                f"docs/design/visual-language/designs/{f.name}: not referenced in docs/design/visual-language-reference.md"
+            )
+    return errors
+
+
 def main(argv: list[str]) -> int:
-    files = [Path(a).resolve() for a in argv] or DEFAULT_FILES
+    using_default = not argv
+    files = [Path(a).resolve() for a in argv] if argv else (sorted(DESIGNS.glob("*.svg")) or DEFAULT_FILES)
     palette, rules = token_palette(), load_rules()
     all_errors: list[str] = []
     all_warnings: list[str] = []
+    legacy_errors = 0
+
+    if using_default or any(f.parent == DESIGNS for f in files):
+        all_errors.extend(check_reference_index(files))
+
     for f in files:
         e, w = check(f, palette, rules)
-        all_errors += e
         all_warnings += w
+        pill_errs = [msg for msg in e if "interactive targets need >= 48px" in msg]
+        other_errs = [msg for msg in e if "interactive targets need >= 48px" not in msg]
+
+        other_cap = LEGACY_SVG_ERROR_CAPS.get(f.name, 0)
+        pill_cap = LEGACY_SVG_PILL_CAPS.get(f.name, 0)
+        if len(other_errs) > other_cap:
+            all_errors.extend(other_errs[other_cap:])
+            legacy_errors += other_cap
+        else:
+            legacy_errors += len(other_errs)
+
+        if len(pill_errs) > pill_cap:
+            all_errors.extend(pill_errs[pill_cap:])
+            legacy_errors += pill_cap
+        else:
+            legacy_errors += len(pill_errs)
+
     for w in all_warnings:
         print(f"warning: {w}")
     for e in all_errors:
         print(f"error: {e}")
-    print(f"design:check — {len(files)} file(s), {len(all_errors)} error(s), {len(all_warnings)} warning(s)")
+    print(
+        f"design:check — {len(files)} file(s), {len(all_errors)} error(s), "
+        f"{len(all_warnings)} warning(s), {legacy_errors} ratcheted legacy error(s)"
+    )
     return 1 if all_errors else 0
 
 

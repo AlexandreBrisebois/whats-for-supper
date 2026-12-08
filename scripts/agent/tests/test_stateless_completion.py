@@ -55,7 +55,14 @@ class StatelessCompletionTests(unittest.TestCase):
             self.assertEqual(plan['unchanged_paths'], ['docs/unchanged.md'])
             self.assertIn('e2e_impact', plan)
 
-            for bad in ['docs/missing.md', '../outside.md']:
+            planned_out = io.StringIO()
+            with mock.patch.object(sys, 'argv', ['finish.py', '--plan', 'docs/missing.md']), \
+                 contextlib.redirect_stdout(planned_out):
+                self.assertEqual(finish.main(), 0)
+            planned = json.loads(planned_out.getvalue())
+            self.assertEqual(planned['planned_new_paths'], ['docs/missing.md'])
+
+            for bad in ['../outside.md', '/etc/passwd']:
                 with self.subTest(bad=bad), \
                      mock.patch.object(sys, 'argv', ['finish.py', '--plan', bad]), \
                      contextlib.redirect_stderr(io.StringIO()):

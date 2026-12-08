@@ -1,6 +1,7 @@
 from git_fixture import IsolatedGitTestCase
 import contextlib
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -638,6 +639,96 @@ class CompletionTests(IsolatedGitTestCase):
                 )
                 status, detail = f.documentation_check(['openspec/changes/demo/specs/cap/spec.md'])
                 self.assertEqual(status, 'passed', detail)
+
+    def test_finish_plan_accepts_nonexistent_planned_paths_and_worker_ownership(self):
+        f = self.finish()
+        planned = 'api/src/RecipeApi/Services/Hosting/PlannedNewService.cs'
+        with mock.patch.object(f.test_ops, 'get_changed_files', return_value=[]), \
+             mock.patch.object(sys, 'argv', ['finish.py', '--plan', planned]), \
+             contextlib.redirect_stdout(io.StringIO()) as out:
+            code = f.main()
+        self.assertEqual(code, 0)
+        data = json.loads(out.getvalue())
+        self.assertIn(planned, data['planned_new_paths'])
+
+        with mock.patch.object(f.test_ops, 'get_changed_files', return_value=[]), \
+             mock.patch.object(
+                 sys,
+                 'argv',
+                 [
+                     'finish.py',
+                     '--plan',
+                     '--workers',
+                     'api:api/src/RecipeApi/Services/Hosting/A.cs',
+                     'pwa:pwa/src/components/hosting/B.tsx',
+                 ],
+             ), \
+             contextlib.redirect_stdout(io.StringIO()) as out:
+            code = f.main()
+        self.assertEqual(code, 0)
+        worker_data = json.loads(out.getvalue())
+        self.assertTrue(worker_data['worker_ownership']['ok'])
+
+    def test_finish_plan_detects_direct_and_choke_point_worker_collisions(self):
+        f = self.finish()
+        with mock.patch.object(f.test_ops, 'get_changed_files', return_value=[]), \
+             mock.patch.object(
+                 sys, 'argv', ['finish.py', '--plan', '--workers', 'a:pwa/src/a.tsx', 'b:pwa/src/a.tsx']
+             ), \
+             contextlib.redirect_stdout(io.StringIO()) as out:
+            code = f.main()
+        self.assertEqual(code, 1)
+        direct = json.loads(out.getvalue())['worker_ownership']
+        self.assertFalse(direct['ok'])
+        self.assertTrue(direct['direct_collisions'])
+
+        for workers in [
+            ['a:pwa/src/locales/en/common.json', 'b:pwa/src/locales/fr/common.json'],
+            ['a:pwa/e2e/one.spec.ts', 'b:pwa/e2e/two.spec.ts'],
+        ]:
+            with self.subTest(workers=workers):
+                with mock.patch.object(f.test_ops, 'get_changed_files', return_value=[]), \
+                     mock.patch.object(sys, 'argv', ['finish.py', '--plan', '--workers', *workers]), \
+                     contextlib.redirect_stdout(io.StringIO()) as out:
+                    code = f.main()
+                self.assertEqual(code, 1)
+                choke = json.loads(out.getvalue())['worker_ownership']
+                self.assertFalse(choke['ok'])
+                self.assertTrue(choke['choke_point_collisions'])
+
+    def test_design_script_and_svg_classification_and_checks(self):
+        f = self.finish()
+        self.assertEqual(f.classes_for(['scripts/design/check_svgs.py']), {'harness'})
+        self.assertIn('design:check', f.checks_for(['scripts/design/check_svgs.py']))
+        self.assertEqual(f.classes_for(['docs/design/visual-language/designs/foo.svg']), {'documentation'})
+        self.assertIn('design:check', f.checks_for(['docs/design/visual-language/designs/foo.svg']))
+
+    def test_modularity_audit_records_planned_new_collaborator_paths(self):
+        import modularity_audit
+
+        planned = 'api/src/RecipeApi/Services/Hosting/NewCollab.cs'
+        report = modularity_audit.audit_repository(
+            modularity_audit.ROOT,
+            commits=1,
+            top=5,
+            explicit_paths=[planned],
+        )
+        self.assertIn(planned, report['planned_new_paths'])
+        markdown = modularity_audit.render_markdown(report)
+        self.assertIn('Planned New Collaborator Paths', markdown)
+        self.assertIn(planned, markdown)
+
+    def test_documentation_check_fails_on_leftover_debug_tag_in_ts(self):
+        f = self.finish()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ts_file = root / 'pwa/src/components/Sample.ts'
+            ts_file.parent.mkdir(parents=True)
+            ts_file.write_text('console.log("[DEBUG-a4f2] trace");\n', encoding='utf-8')
+            with mock.patch.object(f, 'ROOT', root):
+                status, detail = f.documentation_check(['pwa/src/components/Sample.ts'])
+            self.assertEqual(status, 'failed')
+            self.assertIn('[DEBUG-', detail)
 
 
 if __name__ == '__main__':

@@ -23,11 +23,11 @@ Look particularly for:
 - Source-established compile/type errors and logic wrong for reachable inputs.
 - Relevant WFS seams: approved OpenAPI → Kiota → consumers and stateful mocks;
   server-owned policy, reconciliation/SSE and persistence where affected.
-- DI lifetime and optional-dependency traps: nullable constructor defaults
-  (`Service? dep = null`) or inline fallback instantiation (`dep ?? new ...`)
-  that silently skip required behavior, capture scoped `RecipeDbContext` state
-  across lifetimes, or diverge between `Program.cs`, `WorkflowWorker` scopes,
-  and `TestWebApplicationFactory`.
+- DI lifetime and optional-dependency traps: nullable constructor defaults or inline
+  fallback instantiation (`dep ?? new ...`) that silently skip required behavior,
+  capture scoped `RecipeDbContext` state across lifetimes, or diverge between
+  `Program.cs`, `WorkflowWorker` scopes, and `TestWebApplicationFactory` (see
+  ratcheted rules in [execution-harness.md](../core/execution-harness.md)).
 - Shared-aggregate concurrency and coordinator bypasses: mutations touching
   scheduled meals, grocery state, hosting occasions, or recovery-protected
   tables that bypass established coordinators (`GroceryCheckCoordinator`,

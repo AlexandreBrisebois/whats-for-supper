@@ -11,6 +11,12 @@ SPEC_PATH = os.path.join(ROOT, "specs/openapi.yaml")
 DTO_DIR = os.path.join(ROOT, "api/src/RecipeApi/Dto")
 GENERATED_API_URL = os.environ.get("GENERATED_API_URL", "http://127.0.0.1:5001/openapi/v1.json")
 
+LEGACY_UNDOCUMENTED_DTO_PROPS = frozenset({
+    ("RecipeSearchResultDto", "description"),
+    ("RecipeSearchResultDto", "score"),
+    ("WorkflowTaskDto", "result"),
+})
+
 
 # ---------------------------------------------------------------------------
 # Shared helpers
@@ -103,32 +109,95 @@ def _split_record_params(params_str):
     return params
 
 
-def parse_cs_dto(file_path):
-    with open(file_path, "r") as f:
-        content = f.read()
+def extract_cs_type_blocks(content: str) -> dict[str, str]:
+    """Extract top-level C# type declarations keyed by exact type name."""
+    blocks: dict[str, str] = {}
+    decl_re = re.compile(
+        r"^[ \t]*(?:public\s+)?(?:(?:sealed|partial|abstract|static)\s+)*"
+        r"(?:class|record(?:\s+class|\s+struct)?|struct)\s+(\w+)\b",
+        re.M,
+    )
+    matches = list(decl_re.finditer(content))
+    n = len(content)
+    for idx, m in enumerate(matches):
+        name = m.group(1)
+        start = m.start()
+        pos = m.end()
+        brace_pos = -1
+        semi_pos = -1
+        paren_depth = 0
+        while pos < n:
+            ch = content[pos]
+            if ch == "(":
+                paren_depth += 1
+            elif ch == ")":
+                paren_depth = max(0, paren_depth - 1)
+            elif paren_depth == 0:
+                if ch == "{":
+                    brace_pos = pos
+                    break
+                if ch == ";":
+                    semi_pos = pos
+                    break
+            pos += 1
+        if semi_pos != -1:
+            end = semi_pos + 1
+        elif brace_pos != -1:
+            depth = 0
+            p = brace_pos
+            end = n
+            while p < n:
+                if content[p] == "{":
+                    depth += 1
+                elif content[p] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = p + 1
+                        break
+                p += 1
+        else:
+            end = matches[idx + 1].start() if idx + 1 < len(matches) else n
+        blocks[name] = content[start:end]
+    return blocks
 
+
+def parse_cs_dto_text(content: str):
     props = {}
+    jpn_cs_names = set()
 
     # Properties with [JsonPropertyName("...")]
-    # Capture everything between public/required and the property name (last word before { or newline)
+    # Capture everything between public/required and the property name (last word before { or =>)
     json_pattern = (
         r'\[(?:property:\s*)?JsonPropertyName\("([^"]+)"\)([^\]]*)\]'
+        r'((?:[\s\n]*\[[^\]]*\])*)'
         r'[\s\n]*(?:public\s+)?(?:required\s+)?([\w.<>, ?\[\]]+?)\s+(\w+)\s*(?:\{|=>)'
     )
     for m in re.finditer(json_pattern, content):
         name = m.group(1)
-        type_name = m.group(3).strip()
+        all_attrs = m.group(2) + m.group(3)
+        type_name = m.group(4).strip()
+        cs_prop_name = m.group(5)
+        jpn_cs_names.add(cs_prop_name)
+        if re.search(r"\bJsonIgnore\b(?!\s*\(\s*Condition\s*=)", all_attrs):
+            continue
         is_nullable = type_name.endswith("?") or bool(re.search(r'>\s*\?', type_name))
         is_required = "required" in m.group(0) or not is_nullable
-        if re.search(r'JsonIgnore\(\s*Condition\s*=\s*JsonIgnoreCondition\.WhenWritingDefault\s*\)', m.group(2)):
+        if re.search(r'JsonIgnore\(\s*Condition\s*=\s*JsonIgnoreCondition\.WhenWritingDefault\s*\)', all_attrs):
             is_required = False
         props[name] = {"required": is_required}
 
     # Public properties without [JsonPropertyName]
-    prop_pattern = r"public\s+(?:required\s+)?([^\n]+?)\s+(\w+)\s+\{\s*get;\s*set;\s*\}"
+    prop_pattern = (
+        r"((?:\s*\[[^\]]+\]\s*)*)public\s+(?:required\s+)?([^\n]+?)\s+(\w+)\s+\{\s*get;\s*set;\s*\}"
+    )
     for m in re.finditer(prop_pattern, content):
-        type_name = m.group(1).strip()
-        prop_name = m.group(2)
+        attrs = m.group(1)
+        type_name = m.group(2).strip()
+        prop_name = m.group(3)
+        if prop_name in jpn_cs_names or re.search(r"\bJsonPropertyName\s*\(", attrs):
+            continue
+        if re.search(r"\bJsonIgnore\b(?!\s*\(\s*Condition\s*=)", attrs):
+            continue
         if prop_name not in props:
             # A type is nullable if it ends with ? or contains a nullable generic e.g. List<Foo>?
             is_nullable = type_name.endswith("?") or bool(re.search(r'>\s*\?', type_name))
@@ -140,6 +209,8 @@ def parse_cs_dto(file_path):
     for rm in re.finditer(record_pattern, content, re.DOTALL):
         for p in _split_record_params(rm.group(1)):
             p = p.strip()
+            if re.search(r"\bJsonIgnore\b(?!\s*\(\s*Condition\s*=)", p):
+                continue
             jpn = re.search(r'JsonPropertyName\("([^"]+)"\)', p)
             if jpn:
                 # Use the JSON name from [property: JsonPropertyName("x")]
@@ -168,6 +239,11 @@ def parse_cs_dto(file_path):
     return props
 
 
+def parse_cs_dto(file_path):
+    with open(file_path, "r") as f:
+        return parse_cs_dto_text(f.read())
+
+
 def run_schema_drift(verbose=True):
     """Compare spec component schemas against C# DTO files.
 
@@ -180,6 +256,15 @@ def run_schema_drift(verbose=True):
     schemas = spec.get("components", {}).get("schemas", {})
     issues = 0
 
+    type_blocks: dict[str, tuple[str, str]] = {}
+    if os.path.isdir(DTO_DIR):
+        for fn in sorted(os.listdir(DTO_DIR)):
+            if not fn.endswith(".cs"):
+                continue
+            with open(os.path.join(DTO_DIR, fn), "r") as f:
+                for type_name, block in extract_cs_type_blocks(f.read()).items():
+                    type_blocks[type_name] = (fn, block)
+
     for schema_name, schema_data in schemas.items():
         dto_path = os.path.join(DTO_DIR, f"{schema_name}.cs")
         if not os.path.exists(dto_path):
@@ -187,40 +272,60 @@ def run_schema_drift(verbose=True):
             if os.path.exists(alt):
                 dto_path = alt
             else:
-                continue
+                dto_path = None
 
-        if verbose:
-            print(f"\n  Checking {schema_name} ↔ {os.path.basename(dto_path)}")
+        type_key = (
+            schema_name
+            if schema_name in type_blocks
+            else (f"{schema_name}Dto" if f"{schema_name}Dto" in type_blocks else None)
+        )
+        if not dto_path and not type_key:
+            continue
 
-        cs_props = parse_cs_dto(dto_path)
         spec_props = schema_data.get("properties", {})
         spec_required = schema_data.get("required", [])
 
-        for p in spec_props:
-            pascal_p = p[0].upper() + p[1:] if p else p
-            match = p if p in cs_props else (pascal_p if pascal_p in cs_props else None)
+        if dto_path:
+            if verbose:
+                print(f"\n  Checking {schema_name} ↔ {os.path.basename(dto_path)}")
+            cs_props = parse_cs_dto(dto_path)
+            for p in spec_props:
+                pascal_p = p[0].upper() + p[1:] if p else p
+                match = p if p in cs_props else (pascal_p if pascal_p in cs_props else None)
 
-            if not match:
-                print(f"    ⚠️  `{p}` in spec but missing in C#")
-                issues += 1
-            else:
-                cs_required = cs_props[match]["required"]
-                # A required JSON member may carry null. This static checker
-                # infers C# nullability; it cannot infer serializer presence.
-                spec_type = spec_props[p].get("type")
-                if (p in spec_required and not cs_required
-                        and isinstance(spec_type, list) and "null" in spec_type):
-                    continue
-                if (p not in spec_required and "default" in spec_props[p]
-                        and "default" in cs_props[match]
-                        and type(spec_props[p]["default"]) is type(cs_props[match]["default"])
-                        and spec_props[p]["default"] == cs_props[match]["default"]):
-                    cs_required = False
-                if (p in spec_required) != cs_required:
-                    print(
-                        f"    ⚠️  `{p}` nullability mismatch — "
-                        f"spec required={p in spec_required}, C# required={cs_props[match]['required']}"
-                    )
+                if not match:
+                    print(f"    ⚠️  `{p}` in spec but missing in C#")
+                    issues += 1
+                else:
+                    cs_required = cs_props[match]["required"]
+                    # A required JSON member may carry null. This static checker
+                    # infers C# nullability; it cannot infer serializer presence.
+                    spec_type = spec_props[p].get("type")
+                    if (p in spec_required and not cs_required
+                            and isinstance(spec_type, list) and "null" in spec_type):
+                        continue
+                    if (p not in spec_required and "default" in spec_props[p]
+                            and "default" in cs_props[match]
+                            and type(spec_props[p]["default"]) is type(cs_props[match]["default"])
+                            and spec_props[p]["default"] == cs_props[match]["default"]):
+                        cs_required = False
+                    if (p in spec_required) != cs_required:
+                        print(
+                            f"    ⚠️  `{p}` nullability mismatch — "
+                            f"spec required={p in spec_required}, C# required={cs_props[match]['required']}"
+                        )
+                        issues += 1
+
+        if spec_props and type_key:
+            _, block = type_blocks[type_key]
+            exact_cs_props = parse_cs_dto_text(block)
+            for cs_name in exact_cs_props:
+                camel_name = cs_name[0].lower() + cs_name[1:] if cs_name else cs_name
+                if cs_name not in spec_props and camel_name not in spec_props:
+                    wire_name = camel_name if cs_name and cs_name[0].isupper() else cs_name
+                    if (schema_name, wire_name) in LEGACY_UNDOCUMENTED_DTO_PROPS:
+                        continue
+                    print(f"    ⚠️  `{wire_name}` in C# ({type_key}) but missing in specs/openapi.yaml")
                     issues += 1
 
     if issues == 0 and verbose:

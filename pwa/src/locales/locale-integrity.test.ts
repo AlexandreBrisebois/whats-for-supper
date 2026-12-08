@@ -146,4 +146,28 @@ describe('locale integrity', () => {
       .sort();
     expect(orphaned).toEqual([]);
   });
+
+  it('contains no banned ontology or UX copy phrases', () => {
+    const copyRulesPath = path.resolve(__dirname, '../../../scripts/design/copy-rules.json');
+    const copyRules = JSON.parse(fs.readFileSync(copyRulesPath, 'utf8')) as {
+      banned: Array<{ phrase: string; scope?: string[] }>;
+    };
+    const localeRules = copyRules.banned.filter((rule) => rule.scope?.includes('locales'));
+    expect(localeRules.length).toBeGreaterThan(0);
+
+    const violations: string[] = [];
+    for (const [lang, catalog] of [
+      ['en', en],
+      ['fr', fr],
+    ] as const) {
+      for (const [key, value] of Object.entries(catalog)) {
+        for (const rule of localeRules) {
+          if (value.includes(rule.phrase)) {
+            violations.push(`${lang}.${key}: contains banned phrase '${rule.phrase}'`);
+          }
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
 });

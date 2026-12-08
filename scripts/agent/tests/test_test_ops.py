@@ -358,6 +358,105 @@ class ImpactPlanningTests(IsolatedGitTestCase):
             self.assertIsNone(os.environ.get("BASE_URL"))
             self.assertTrue(cache.exists())
 
+    def test_configurations_and_di_extensions_reverse_trace_and_hosted_falls_back_to_run_all(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "api/src/RecipeApi/Data/Configurations").mkdir(parents=True)
+            (root / "api/src/RecipeApi/Infrastructure/DependencyInjection").mkdir(parents=True)
+            (root / "api/src/RecipeApi/Services").mkdir(parents=True)
+            (root / "api/src/RecipeApi/Controllers").mkdir(parents=True)
+
+            (root / "api/src/RecipeApi/Data/Configurations/HostingConfiguration.cs").write_text(
+                "public class HostingConfiguration : IEntityTypeConfiguration<HostingSlot> {\n"
+                "    public void Configure(EntityTypeBuilder<HostingSlot> b) {}\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (root / "api/src/RecipeApi/Infrastructure/DependencyInjection/HostingServiceCollectionExtensions.cs").write_text(
+                "public static class HostingServiceCollectionExtensions {\n"
+                "    public static IServiceCollection AddHosting(this IServiceCollection services) {\n"
+                "        services.AddScoped<HostingSubService>();\n"
+                "        return services;\n"
+                "    }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (root / "api/src/RecipeApi/Services/HostingSubService.cs").write_text(
+                "public class HostingSubService { public HostingSlot? Slot { get; set; } }\n",
+                encoding="utf-8",
+            )
+            (root / "api/src/RecipeApi/Controllers/HostingController.cs").write_text(
+                "public class HostingController(HostingSubService svc) : ControllerBase {}\n",
+                encoding="utf-8",
+            )
+
+            di_rel = "api/src/RecipeApi/Infrastructure/DependencyInjection/HostingServiceCollectionExtensions.cs"
+            cfg_rel = "api/src/RecipeApi/Data/Configurations/HostingConfiguration.cs"
+            for rel in (di_rel, cfg_rel):
+                with self.subTest(rel=rel):
+                    traced = module.trace_backend_service_specs(rel, root)
+                    self.assertIsNotNone(traced)
+                    specs, ctrls = traced
+                    self.assertEqual(ctrls, ["HostingController.cs"])
+                    self.assertTrue(any("hosting" in Path(s).name for s in specs))
+                    with mock.patch.object(module, "ROOT", root):
+                        plan = module.build_impact_plan([rel])
+                    self.assertFalse(plan.run_all)
+
+            for marker in (
+                "services.AddHostedService<HostingWorker>();",
+                "services.AddScoped<IWorkflowProcessor, HostingProcessor>();",
+            ):
+                with self.subTest(marker=marker):
+                    (root / di_rel).write_text(
+                        "public static class HostingServiceCollectionExtensions {\n"
+                        "    public static IServiceCollection AddHosting(this IServiceCollection services) {\n"
+                        f"        {marker}\n"
+                        "        return services;\n"
+                        "    }\n"
+                        "}\n",
+                        encoding="utf-8",
+                    )
+                    self.assertIsNone(module.trace_backend_service_specs(di_rel, root))
+                    with mock.patch.object(module, "ROOT", root):
+                        plan = module.build_impact_plan([di_rel])
+                    self.assertTrue(plan.run_all)
+
+    def test_runtime_identity_detects_small_byte_edits_and_large_size_mtime_edits(self):
+        spec = importlib.util.spec_from_file_location("test_ops_real_rt", SCRIPT_PATH)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pkg_dir = root / "pwa/node_modules/example-pkg"
+            pkg_dir.mkdir(parents=True)
+            small_file = pkg_dir / "small.js"
+            large_file = pkg_dir / "large.bin"
+            small_file.write_bytes(b"const a = 1;\n")
+            large_file.write_bytes(b"x" * (65 * 1024))
+
+            with mock.patch.object(module, "ROOT", root), \
+                 mock.patch.dict(os.environ, {"PLAYWRIGHT_BROWSERS_PATH": str(root / "browsers")}, clear=True):
+                baseline = module.runtime_identity()
+
+                # Small (<= 64KB) same-size byte edit
+                small_file.write_bytes(b"const a = 2;\n")
+                after_small = module.runtime_identity()
+                self.assertNotEqual(baseline, after_small)
+
+                # Large (> 64KB) mtime edit
+                st = large_file.stat()
+                os.utime(large_file, (st.st_atime, st.st_mtime + 10))
+                after_mtime = module.runtime_identity()
+                self.assertNotEqual(after_small, after_mtime)
+
+                # Large (> 64KB) size edit
+                large_file.write_bytes(b"x" * (65 * 1024 + 1))
+                after_size = module.runtime_identity()
+                self.assertNotEqual(after_mtime, after_size)
+
 
 if __name__ == "__main__":
     unittest.main()

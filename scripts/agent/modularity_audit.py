@@ -167,6 +167,7 @@ def audit_repository(
 
     explicit_set = {p.strip() for p in (explicit_paths or []) if p.strip()}
     effective_min_loc = 1 if explicit_set else min_loc
+    missing_explicit = sorted(p for p in explicit_set if not (root / p).is_file())
 
     raw_texts: dict[str, str] = {}
     partial_members: dict[str, list[str]] = defaultdict(list)
@@ -252,6 +253,7 @@ def audit_repository(
     return {
         "area": area,
         "commits_scanned": commits,
+        "planned_new_paths": missing_explicit,
         "candidates": records[:top],
         "test_monoliths": test_monoliths[:5],
     }
@@ -291,6 +293,12 @@ def render_markdown(report: dict[str, object]) -> str:
                 f"- `{item['path']}` — **{item['loc']} LOC** | churn: {item['recent_commits']} | "
                 f"peers: {item['cochanged_peers']}"
             )
+
+    planned_new = report.get("planned_new_paths") or []
+    if planned_new:
+        lines.extend(["", "## Planned New Collaborator Paths", ""])
+        for p in planned_new:
+            lines.append(f"- `{p}` — 0 LOC (planned new file; hotspot diversion target)")
 
     lines.extend([
         "",

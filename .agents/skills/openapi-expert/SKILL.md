@@ -71,22 +71,19 @@ and [Kiota guidance](https://learn.microsoft.com/en-us/openapi/kiota/using).
      `specs/openapi.yaml` (reports `blocked` when the API is not running; production
      `:9001` omits `/openapi/v1.json`).
 5. **Test & verify within scope:** Write seam regression tests before implementation,
+   run contract parity suites ([OpenApiDocumentParityTests.cs](../../../api/src/RecipeApi.Tests/Contracts/OpenApiDocumentParityTests.cs),
+   [SchemaParityTests.cs](../../../api/src/RecipeApi.Tests/Contracts/SchemaParityTests.cs),
+   [SseEventContractTests.cs](../../../api/src/RecipeApi.Tests/Contracts/SseEventContractTests.cs)),
    keep storage conversions explicit via [database](../database/SKILL.md), and include
    edited `specs/openapi/...` partials, `specs/openapi.yaml`, and regenerated
    `pwa/src/lib/api/generated/` paths in `task prepare -- <paths>` and `task verify -- <paths>`.
 
 ## Coverage, modular mocks & client wrappers
 
-- **Modular builders & domain route mocks:** Place builders in `pwa/src/testing/builders/<domain>.ts`
-  (re-exported via [builders.ts](../../../pwa/src/testing/builders.ts)) and Playwright
-  handlers in `pwa/e2e/mock-api/routes/<domain>.ts` (`bootstrap`, `discovery`, `family`,
-  `grocery`, `hosting-guest`, `hosting-host`, `management`, `recipes`, `schedule`,
-  `system-capture`), composed by `setupCommonRoutes` in [mock-api.ts](../../../pwa/e2e/mock-api.ts)
-  inside `runAsDefaultRoutes` ([fixtures.ts](../../../pwa/e2e/fixtures.ts)). Editing the
-  owning domain route/builder keeps `test_ops.py` E2E impact narrowed to affected suites.
-- **Stateful side effects & local/CI origins:** Match both local relative `/api/...`
-  (`NEXT_PUBLIC_API_BASE_URL=''`) and CI `http://127.0.0.1:5001/api/...` paths, and
-  mutate mock state so subsequent reads reflect writes (`route.continue()` is forbidden).
+- **Modular builders & domain route mocks:** Follow [mocking-strategy.md](../nextjs-qa/mocking-strategy.md)
+  for `pwa/src/testing/builders/<domain>.ts` ([builders.ts](../../../pwa/src/testing/builders.ts)),
+  domain handlers in `pwa/e2e/mock-api/routes/<domain>.ts` (never `route.continue()`),
+  and local-vs-CI API origins so `test_ops.py` keeps E2E impact narrowed to affected suites.
 - **Client wrappers & Demo/Guest boundaries:** Household calls use
   [api-client.ts](../../../pwa/src/lib/api/api-client.ts) (`HearthAuthProvider` injecting
   `X-Family-Member-Id`, wrapped by `demoFetch` in [demo-session.ts](../../../pwa/src/lib/api/demo-session.ts)

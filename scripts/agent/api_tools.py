@@ -29,6 +29,23 @@ def get_spec_endpoints(spec):
                 })
     return endpoints
 
+METHOD_GUARD_RE = re.compile(
+    r"^\s*,?\s*(?:async\s*)?\(?route\)?\s*=>\s*\{\s*"
+    r"if\s*\(\s*route\.request\(\)\.method\(\)\s*!==\s*['\"]([A-Z]+)['\"]\s*\)\s*"
+    r"return\s+route\.fallback\(\)\s*;"
+)
+
+
+def _guarded_method(body_slice):
+    """Return the single HTTP verb if handler starts with a negated method guard."""
+    match = METHOD_GUARD_RE.match(body_slice)
+    if not match:
+        return None
+    if len(re.findall(r"route\.request\(\)\.method\(\)", body_slice)) != 1:
+        return None
+    return match.group(1)
+
+
 def get_mock_endpoints(spec=None):
     mock_dir = os.path.join(ROOT, "pwa/e2e")
     if not os.path.exists(mock_dir):
@@ -80,8 +97,9 @@ def get_mock_endpoints(spec=None):
                                 endpoints.append(endpoint)
 
                 # --- String-based routes ---
-                matches = re.findall(route_pattern_string, content)
-                for m in matches:
+                for match in re.finditer(route_pattern_string, content):
+                    m = match.group(1)
+                    only_method = _guarded_method(content[match.end():match.end() + 400])
                     # 1. Strip Playwright glob prefix (**/)
                     clean = re.sub(r'^\*+/', '', m)
                     # Trailing globs allow the same handler to accept query parameters.
@@ -99,14 +117,17 @@ def get_mock_endpoints(spec=None):
                         norm_full_p = normalize_path(full_p)
                         for se in get_spec_endpoints(spec):
                             if normalize_path(se['path']) == norm_full_p:
+                                if only_method and se['method'] != only_method:
+                                    continue
                                 endpoints.append({
                                     'path': se['path'],
                                     'method': se['method']
                                 })
 
                 # --- Regex-literal routes (e.g. page.route(/\/api\/stream/, ...)) ---
-                regex_matches = re.findall(route_pattern_regex, content)
-                for rx in regex_matches:
+                for match in re.finditer(route_pattern_regex, content):
+                    rx = match.group(1)
+                    only_method = _guarded_method(content[match.end():match.end() + 400])
                     # Convert JS regex pattern to a plain path string so we can
                     # match it against spec paths.
                     # e.g. r'\/(?:backend\/)?api\/stream' → '/api/stream'
@@ -122,6 +143,8 @@ def get_mock_endpoints(spec=None):
                         norm_plain = normalize_path(plain)
                         for se in get_spec_endpoints(spec):
                             if normalize_path(se['path']) == norm_plain:
+                                if only_method and se['method'] != only_method:
+                                    continue
                                 endpoints.append({
                                     'path': se['path'],
                                     'method': se['method']

@@ -36,7 +36,7 @@ Reuse a worker for a related bounded assignment while its context and ownership 
 
 Start at the reported component, route, or failing test. Trace `pwa/src/lib/api/` → `pwa/src/lib/api/generated/` → `specs/openapi.yaml` → controller → service → persistence (`api/src/RecipeApi/Data/RecipeDbContext.cs`, `api/database/`) or workflow (`api/src/RecipeApi/Workflows/`). `task agent:features`, `task agent:slice -- <route>`, and `task agent:api` support static discovery only.
 
-When a cause is uncertain or a fix fails, run the smallest repeatable experiment varying one factor at a time (state observation, hypothesis, predicted result). **2-Strike Premise Reset:** after 2 failed fixes sharing one premise, (1) revert unverified speculative edits from the prior attempt, (2) write the shared premise as one falsifiable sentence, and (3) run one isolated probe that distinguishes premise-true from premise-false before writing fix #3.
+**Pre-Hypothesis Red-Loop Gate:** Before theorizing or editing when a cause is uncertain, execute one fast, red-capable command reproducing the exact symptom (amplify intermittent flakes with `--repeat-each=20`; tag any temporary diagnostic probes `[DEBUG-<4hex>]`, which `task verify` blocks). Then vary one factor at a time (observation, hypothesis, predicted result). **2-Strike Premise Reset:** after 2 failed fixes sharing one premise, (1) revert unverified speculative edits from the prior attempt, (2) write the shared premise as one falsifiable sentence, and (3) run one isolated probe that distinguishes premise-true from premise-false before writing fix #3.
 
 ## Delegation handoff
 

@@ -15,15 +15,19 @@ change, keeping unrelated dirty work untouched.
   `nextjs-dev`, and `openapi-expert` already own everyday modularity and ratchets).
 - In Plan Mode before fanning out 2+ writers, run
   [modularity-review.md](../../prompts/modularity-review.md) **Mode A**
-  (`task agent:modularity -- --paths <planned-files>` and `task verify:plan -- <planned-files>`)
-  to build a disjoint **Placement & Ownership Table** and emit ready-to-dispatch Phase 1
-  worker briefs (exact owned files + slice test command).
+  (`task agent:modularity -- --paths <planned-files>` and
+  `task verify:plan -- --workers <slug>:<paths>...`) to validate disjoint ownership,
+  build a **Placement & Ownership Table**, and emit ready-to-dispatch Phase 1 worker
+  briefs (exact owned files + slice test command).
 
 ## 2. Phase 0 — Single-Lead Anchor (Serialized)
 
 Land shared partials in `specs/openapi/{paths,schemas}/<domain>.yaml`, run
-`task gen:client`, and commit or checkpoint shared C# DTO/interface/schema stubs before
-fanning out implementation workers.
+`task gen:client`, and commit or checkpoint shared C# DTO/interface/schema stubs,
+shared locale keys, SVG design/journey boards, and `scripts/ci/e2e-suites.cjs`
+registrations before fanning out implementation workers. For wide refactors across
+consumers, sequence `expand -> parallel migrate -> contract` (keep old & new seams
+compatible during Phase 1, then remove the old seam in Phase 2).
 
 ## 3. Phase 1 — Choose Fast Disjoint vs. Isolated Fan-Out
 

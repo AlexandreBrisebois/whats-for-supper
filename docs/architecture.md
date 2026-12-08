@@ -33,6 +33,6 @@ The documented public stack runs one API and one PWA on a single Docker host. SS
 ## Where to read next
 
 - [Family guide](user-guide.md) for the household experience.
-- [Week lifecycle](flows/data-flows/week-lifecycle.md) for the live planning state machine.
-- [Recipe search and recovery flow](flows/user-flows/recipe-search-and-library-recovery.md) for detailed library behavior.
+- [Feature map](generated/feature-map.md) for user journeys, OpenSpec capabilities, and entry seams.
+- [Route map](generated/route-map.md) for PWA routes, stores, API controllers/services, workflows, and schema cross-references.
 - [Local development guide](../LOCAL_DEV_LOOP.md) for contributor setup.

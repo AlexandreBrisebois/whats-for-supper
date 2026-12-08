@@ -15,6 +15,7 @@ Follow **red → green → refactor** for each behavior increment:
 3. **Refactor**: Clean up within scope while keeping checks green.
 
 Start with a **tracer bullet**: the smallest end-to-end vertical slice across affected layers (UI → Kiota client → API → service → persistence/workflow) with real internal seams exercised. Do not batch horizontal layers and defer integration. Assert observable behavior, invariants, and relevant side effects (including duplicate, retry, and failure/recovery cases for state-changing work) rather than internal implementation details. Judge failing tests against approved intent before modifying expectations.
+Ban **tautological assertions** (recomputing production logic in expected values) and **side-channel verification** (bypassing public interfaces when the seam itself exposes the outcome).
 
 ## 3. Data, mock, and drift discipline
 

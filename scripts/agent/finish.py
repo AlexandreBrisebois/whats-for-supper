@@ -133,9 +133,12 @@ def classes_for(paths):
             classes.add('contract')
         elif (openspec_class := test_ops.openspec_path_class(path)) is not None:
             classes.add(openspec_class)
-        elif path in {'Taskfile.yml', '.gitignore', '.pre-commit-config.yaml', '.nvmrc', 'scripts/requirements.txt'} or path.startswith(('tasks/', 'scripts/agent/', 'scripts/ci/', '.agents/', '.kiro/', '.claude/', '.github/workflows/', '.github/actions/')):
+        elif (
+            path in {'Taskfile.yml', '.gitignore', '.pre-commit-config.yaml', '.nvmrc', 'scripts/requirements.txt'}
+            or path.startswith(('tasks/', 'scripts/agent/', 'scripts/ci/', 'scripts/design/', '.agents/', '.kiro/', '.claude/', '.github/workflows/', '.github/actions/'))
+        ):
             classes.add('harness')
-        elif path.endswith('.md') or test_ops.documentation_artifact(path):
+        elif path.endswith('.md') or test_ops.documentation_artifact(path) or (path.startswith('docs/design/') and path.endswith('.svg')):
             classes.add('documentation')
         elif path.startswith('pwa/'):
             classes.add('pwa')
@@ -202,7 +205,7 @@ def identity():
 def can_scope_harness(paths, checks):
     classes = classes_for(paths)
     return ('harness' in classes and classes <= {'harness', 'documentation'}
-            and bool(checks) and set(checks) <= {'documentation', 'test:agent', 'spec:check'}
+            and bool(checks) and set(checks) <= {'documentation', 'design:check', 'test:agent', 'spec:check'}
             and os.environ.get('WFS_TEST_SQLDEF') != '1')
 
 
@@ -214,7 +217,98 @@ def harness_identity(checks):
     )
 
 
-def verification_plan(paths, changed, *, explicit):
+def worker_ownership_plan(worker_specs):
+    """Validate disjointness and shared choke-point safety across proposed worker briefs."""
+    workers = []
+    path_owners = {}
+    for spec in worker_specs:
+        if ':' not in spec:
+            raise ValueError(f'Invalid --workers entry {spec!r}; expected <slug>:<path1,path2,...>.')
+        slug, raw_paths = spec.split(':', 1)
+        slug = slug.strip()
+        owned = sorted({p.strip() for p in raw_paths.split(',') if p.strip()})
+        if not slug or not owned:
+            raise ValueError(f'Invalid --workers entry {spec!r}; slug and at least one path are required.')
+        for p in owned:
+            if Path(p).is_absolute() or '..' in Path(p).parts:
+                raise ValueError(f'Invalid worker path {p!r} for {slug!r}; use repository-relative paths.')
+            path_owners.setdefault(p, []).append(slug)
+        impact = test_ops.build_impact_plan(owned)
+        workers.append({
+            'slug': slug,
+            'owned_paths': owned,
+            'classes': sorted(classes_for(owned)),
+            'e2e_impact': {'run_all': impact.run_all, 'tests': list(impact.tests)},
+        })
+
+    direct_collisions = [
+        {'path': p, 'workers': owners}
+        for p, owners in sorted(path_owners.items())
+        if len(owners) > 1
+    ]
+
+    choke_point_collisions = []
+    openapi_workers = [w['slug'] for w in workers if any(
+        p == 'specs/openapi.yaml' or p.startswith('specs/openapi/') for p in w['owned_paths']
+    )]
+    if len(openapi_workers) > 1:
+        choke_point_collisions.append({
+            'choke_point': 'specs/openapi/*',
+            'workers': openapi_workers,
+            'reason': 'OpenAPI contract partials must land in Phase 0 before parallel fan-out.',
+        })
+
+    locale_owners = {}
+    for w in workers:
+        for p in w['owned_paths']:
+            if p.startswith('pwa/src/locales/') and p.endswith('.json'):
+                locale_owners.setdefault(Path(p).name, set()).add(w['slug'])
+    for fname, owners in sorted(locale_owners.items()):
+        if len(owners) > 1:
+            choke_point_collisions.append({
+                'choke_point': f'pwa/src/locales/*/{fname}',
+                'workers': sorted(owners),
+                'reason': 'Multiple workers touch the same locale domain file; anchor keys in Phase 0.',
+            })
+
+    e2e_manifest_workers = [w['slug'] for w in workers if 'scripts/ci/e2e-suites.cjs' in w['owned_paths']]
+    if len(e2e_manifest_workers) > 1:
+        choke_point_collisions.append({
+            'choke_point': 'scripts/ci/e2e-suites.cjs',
+            'workers': e2e_manifest_workers,
+            'reason': 'Only one worker or Phase 0/Phase 2 may edit e2e-suites.cjs.',
+        })
+
+    new_e2e_workers = []
+    for w in workers:
+        new_specs = [
+            p for p in w['owned_paths']
+            if p.startswith('pwa/e2e/') and p.endswith('.spec.ts') and not (ROOT / p).exists()
+        ]
+        if new_specs:
+            new_e2e_workers.append((w['slug'], new_specs))
+            if 'scripts/ci/e2e-suites.cjs' not in w['owned_paths'] and len(new_e2e_workers) == 1:
+                choke_point_collisions.append({
+                    'choke_point': 'scripts/ci/e2e-suites.cjs',
+                    'workers': [w['slug']],
+                    'reason': f"New E2E spec(s) ({', '.join(new_specs)}) require registering in scripts/ci/e2e-suites.cjs (Phase 0 or single owner).",
+                })
+    if len(new_e2e_workers) > 1:
+        choke_point_collisions.append({
+            'choke_point': 'scripts/ci/e2e-suites.cjs',
+            'workers': [slug for slug, _ in new_e2e_workers],
+            'reason': '2+ workers adding new E2E specs will collide on scripts/ci/e2e-suites.cjs; pre-register in Phase 0.',
+        })
+
+    return {
+        'ok': not direct_collisions and not choke_point_collisions,
+        'workers': workers,
+        'direct_collisions': direct_collisions,
+        'choke_point_collisions': choke_point_collisions,
+    }
+
+
+def verification_plan(paths, changed, *, explicit, worker_specs=None):
     """Explain existing selection without executing checks or hashing runtime inputs."""
     by_path = {path: checks_for([path]) for path in paths}
     impact = test_ops.build_impact_plan(paths)
@@ -231,10 +325,11 @@ def verification_plan(paths, changed, *, explicit):
         else:
             item['prerequisites'] = 'Installed repository toolchain and dependencies for this check; see Taskfile.yml.'
         checks.append(item)
-    return {
+    plan = {
         'mode': 'plan',
         'selection': 'explicit' if explicit else 'all-git-changes',
         'changed_paths': paths,
+        'planned_new_paths': sorted(p for p in paths if not (ROOT / p).exists() and p not in changed),
         'unchanged_paths': sorted(set(paths) - set(changed)),
         'excluded_paths': sorted(set(changed) - set(paths)),
         'path_classes': {path: sorted(classes_for([path])) for path in paths},
@@ -246,6 +341,9 @@ def verification_plan(paths, changed, *, explicit):
         'task_acceptance': 'not-evaluated',
         'limitations': 'Selection preview only; prerequisites are not probed. Paths do not establish ownership. Recompute after edits.',
     }
+    if worker_specs is not None:
+        plan['worker_ownership'] = worker_ownership_plan(worker_specs)
+    return plan
 
 
 def documentation_spec_targets(paths):
@@ -427,6 +525,14 @@ def documentation_check(paths, *, baseline_ref="HEAD"):
         path = ROOT / name
         if not path.is_file():
             continue
+        if name.endswith(('.py', '.ts', '.tsx', '.js', '.jsx', '.cs', '.mjs', '.cjs')):
+            if not name.startswith(('scripts/agent/tests/', '.agents/')):
+                try:
+                    src_text = path.read_text(encoding='utf-8')
+                    if re.search(r'\[DEBUG-[0-9a-fA-F]{3,}\]', src_text):
+                        problems.append(f'{name}: leftover [DEBUG-...] instrumentation tag')
+                except (OSError, UnicodeDecodeError):
+                    pass
         if name.endswith('.py'):
             try:
                 ast.parse(path.read_text(), filename=name)
@@ -639,15 +745,25 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--prepare', action='store_true')
     mode.add_argument('--plan', action='store_true', help='Print selection as JSON without running checks or writing evidence')
+    parser.add_argument('--workers', nargs='*', help='Validate multi-worker ownership as slug:path1,path2 ... (requires --plan)')
     parser.add_argument('paths', nargs='*', help='Explicit changed repository-relative paths; default: all Git changes')
     args = parser.parse_args()
+    if args.workers is not None and not args.plan:
+        print('blocked: --workers requires --plan', file=sys.stderr)
+        return 2
     changed = test_ops.get_changed_files()
     paths = sorted(set(args.paths)) if args.paths else changed
     if args.plan:
-        invalid = [path for path in paths if Path(path).is_absolute()
-                   or '..' in Path(path).parts or (path not in changed and not (ROOT / path).exists())]
+        if args.workers and not args.paths:
+            worker_paths = []
+            for spec in args.workers:
+                if ':' in spec:
+                    worker_paths.extend(p.strip() for p in spec.split(':', 1)[1].split(',') if p.strip())
+            if worker_paths:
+                paths = sorted(set(worker_paths))
+        invalid = [path for path in paths if Path(path).is_absolute() or '..' in Path(path).parts]
         if invalid:
-            print('blocked: paths must be existing or changed repository-relative files: ' + ', '.join(invalid), file=sys.stderr)
+            print('blocked: paths must be repository-relative files: ' + ', '.join(invalid), file=sys.stderr)
             return 2
     else:
         invalid = [path for path in paths if Path(path).is_absolute()
@@ -659,7 +775,14 @@ def main():
         print('blocked: preparation requires explicit paths; use task prepare -- <paths>', file=sys.stderr)
         return 2
     if args.plan:
-        print(json.dumps(verification_plan(paths, changed, explicit=bool(args.paths)), indent=2))
+        try:
+            plan = verification_plan(paths, changed, explicit=bool(args.paths or args.workers), worker_specs=args.workers)
+        except ValueError as exc:
+            print(f'blocked: {exc}', file=sys.stderr)
+            return 2
+        print(json.dumps(plan, indent=2))
+        if args.workers is not None and not plan['worker_ownership']['ok']:
+            return 1
         return 0
     print(f'Selected changed paths: {len(paths)}; other Git changes excluded: {len(set(changed) - set(paths))}. '
           'Path selection does not prove edit ownership.', flush=True)

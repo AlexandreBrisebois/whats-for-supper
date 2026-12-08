@@ -1,9 +1,27 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // CI capability selection is exhaustive; default local discovery is unchanged.
 const { selectSuite, inventory } = require('../scripts/ci/e2e-suites.cjs');
 const suite = process.env.WFS_E2E_SUITE;
 
+function resolveLocalPwaPort(): string {
+  if (process.env.WFS_PWA_PORT) return process.env.WFS_PWA_PORT;
+  const worktreeMeta = path.resolve(__dirname, '../.task/swarm-worktree.json');
+  if (fs.existsSync(worktreeMeta)) {
+    try {
+      const saved = JSON.parse(fs.readFileSync(worktreeMeta, 'utf8'));
+      if (saved?.pwa_port) return String(saved.pwa_port);
+    } catch {
+      // Ignore malformed worktree metadata and fall back to default port.
+    }
+  }
+  return '3000';
+}
+
+const resolvedPwaPort = resolveLocalPwaPort();
+const localOrigin = `http://127.0.0.1:${resolvedPwaPort}`;
 const isCI = !!process.env.CI;
 const hasExternalBaseUrl = !!process.env.BASE_URL;
 const shouldManageWebServer = !hasExternalBaseUrl;
@@ -57,10 +75,10 @@ export default defineConfig({
 
   use: {
     // All tests hit the local Next.js dev server
-    baseURL: process.env.BASE_URL ?? 'http://127.0.0.1:3000',
+    baseURL: process.env.BASE_URL ?? localOrigin,
 
-    // Collect traces on first retry
-    trace: 'on-first-retry',
+    // Collect traces on first retry in CI; retain local failure traces for immediate diagnosis
+    trace: isCI ? 'on-first-retry' : 'retain-on-failure',
 
     // Screenshot on failure
     screenshot: 'only-on-failure',
@@ -91,16 +109,19 @@ export default defineConfig({
   // Let Playwright manage the app server whenever tests are targeting the default local base URL.
   webServer: shouldManageWebServer
     ? {
-        command: isCI
-          ? 'NEXT_PUBLIC_ENVIRONMENT=test npm run start'
-          : 'NEXT_PUBLIC_ENVIRONMENT=test npm run dev',
-        url: 'http://127.0.0.1:3000',
+        command:
+          resolvedPwaPort === '3000'
+            ? isCI
+              ? 'NEXT_PUBLIC_ENVIRONMENT=test npm run start'
+              : 'NEXT_PUBLIC_ENVIRONMENT=test npm run dev'
+            : `NEXT_PUBLIC_ENVIRONMENT=test ./node_modules/.bin/next ${isCI ? 'start' : 'dev'} -p ${resolvedPwaPort} -H 127.0.0.1`,
+        url: localOrigin,
         reuseExistingServer: !isCI,
         stdout: 'pipe',
         stderr: 'pipe',
         env: {
           NEXT_PUBLIC_ENVIRONMENT: 'test',
-          PORT: '3000',
+          PORT: resolvedPwaPort,
           API_INTERNAL_URL: 'http://127.0.0.1:5001',
           NEXT_PUBLIC_API_BASE_URL: isCI ? 'http://127.0.0.1:5001' : '',
           HEARTH_SECRET: 'Paris-Montreal',

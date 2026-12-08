@@ -118,12 +118,23 @@ def controller_mapped_specs(controller_stem: str) -> set[str]:
     return matching_specs(controller_stem, exclude_live=True)
 
 
+def _is_traceable_backend_file(rel_file: str) -> bool:
+    if rel_file.startswith("api/src/RecipeApi/Services/") and rel_file.endswith(".cs"):
+        return True
+    if rel_file.startswith("api/src/RecipeApi/Data/Configurations/") and rel_file.endswith(".cs"):
+        return True
+    return (
+        rel_file.startswith("api/src/RecipeApi/Infrastructure/DependencyInjection/")
+        and rel_file.endswith("ServiceCollectionExtensions.cs")
+    )
+
+
 def trace_backend_service_specs(rel_file: str, root: Path | None = None) -> tuple[set[str], list[str]] | None:
-    """Conservatively trace an API service file to its owning controller E2E specs."""
+    """Conservatively trace an API service, configuration, or DI extension file to owning controller E2E specs."""
     repo_root = ROOT if root is None else root
     api_dir = repo_root / "api/src/RecipeApi"
     target = repo_root / rel_file
-    if not rel_file.startswith("api/src/RecipeApi/Services/") or not rel_file.endswith(".cs") or not target.is_file():
+    if not _is_traceable_backend_file(rel_file) or not target.is_file():
         return None
 
     cs_texts: dict[str, str] = {}
@@ -144,11 +155,22 @@ def trace_backend_service_specs(rel_file: str, root: Path | None = None) -> tupl
             type_to_files.setdefault(tname, set()).add(rel)
 
     # Expand seed to all sibling partial files declaring the same type(s)
-    seed_types = file_to_types.get(rel_file, set())
+    seed_types = set(file_to_types.get(rel_file, set()))
+    target_text = cs_texts.get(rel_file, "")
+    if rel_file.startswith("api/src/RecipeApi/Data/Configurations/"):
+        seed_types.update(re.findall(r"\bIEntityTypeConfiguration<(\w+)>", target_text))
+    elif rel_file.startswith("api/src/RecipeApi/Infrastructure/DependencyInjection/") and rel_file.endswith("ServiceCollectionExtensions.cs"):
+        if re.search(r"\b(?:AddHostedService|IWorkflowProcessor|IMiddleware)\b", target_text):
+            return None
+        for reg_args in re.findall(r"\bAdd(?:Scoped|Singleton|Transient)<([^>]+)>", target_text):
+            for part in reg_args.split(","):
+                tname = part.strip()
+                if re.fullmatch(r"\w+", tname):
+                    seed_types.add(tname)
     if not seed_types:
         return None
 
-    visited_files = set()
+    visited_files = {rel_file}
     for tname in seed_types:
         visited_files.update(type_to_files.get(tname, set()))
     queue = list(visited_files)
@@ -158,6 +180,8 @@ def trace_backend_service_specs(rel_file: str, root: Path | None = None) -> tupl
         cur = queue.pop(0)
         cur_text = cs_texts.get(cur, "")
         if re.search(r":\s*(?:BackgroundService|IWorkflowProcessor|IMiddleware)\b", cur_text):
+            return None
+        if re.search(r"\bAddHostedService\b", cur_text):
             return None
         if cur.startswith("api/src/RecipeApi/Middleware/"):
             return None
@@ -179,7 +203,7 @@ def trace_backend_service_specs(rel_file: str, root: Path | None = None) -> tupl
             controllers_reached.add(Path(cur).name)
             continue
 
-        cur_types = file_to_types.get(cur, set())
+        cur_types = seed_types if cur == rel_file else file_to_types.get(cur, set())
         if not cur_types:
             continue
         pattern = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in sorted(cur_types)) + r")\b")
@@ -243,7 +267,7 @@ def build_impact_plan(changed_files: list[str]) -> ImpactPlan:
             impacted.update(mapped)
             if mapped:
                 reasons.append(f"{file}: controller maps to {len(mapped)} feature E2E file(s)")
-        elif file.startswith("api/src/RecipeApi/Services/") and file.endswith(".cs"):
+        elif _is_traceable_backend_file(file):
             traced = trace_backend_service_specs(file)
             if traced is not None:
                 mapped, ctrls = traced
@@ -286,6 +310,10 @@ def non_application_path(path: str) -> bool:
     if path.endswith('.sql') or path == 'specs/openapi.yaml' or path.startswith('specs/openapi/'):
         return False
     if openspec_path_class(path) is not None or documentation_artifact(path):
+        return True
+    if path.startswith("scripts/design/") and path.endswith((".py", ".json", ".cjs", ".md")):
+        return True
+    if path.startswith("docs/design/") and path.endswith(".svg"):
         return True
     return (path.endswith(".md") and not path.startswith(("pwa/", "api/"))) or (
         path.startswith((".agents/", ".kiro/", ".claude/", "scripts/agent/"))
@@ -337,9 +365,28 @@ def runtime_identity() -> str:
                                 else ".cache/ms-playwright"))))]
     for root in roots:
         digest.update(str(root).encode())
-        for path in sorted(root.rglob("*")) if root.exists() else []:
-            if path.is_file() and not RUNTIME_CACHE_DIRECTORIES.intersection(path.relative_to(root).parts):
-                add_file_to_digest(digest, root, str(path.relative_to(root)))
+        if not root.exists():
+            continue
+        collected: list[Path] = []
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(d for d in dirnames if d not in RUNTIME_CACHE_DIRECTORIES)
+            for filename in sorted(filenames):
+                collected.append(Path(dirpath) / filename)
+        for path in sorted(collected):
+            rel = str(path.relative_to(root))
+            if path.is_symlink():
+                add_file_to_digest(digest, root, rel)
+                continue
+            try:
+                st = path.stat()
+            except OSError:
+                add_file_to_digest(digest, root, rel)
+                continue
+            if st.st_size <= 65536:
+                add_file_to_digest(digest, root, rel)
+            else:
+                digest.update(json.dumps(rel).encode() + b"\0")
+                digest.update(f"{st.st_mode}:{st.st_size}:{st.st_mtime_ns}".encode() + b"\0")
     # Framework dotenv inputs are ignored by Git but still affect tests.
     for directory in (ROOT, ROOT / "pwa", ROOT / "api"):
         for path in sorted(directory.glob(".env*")):

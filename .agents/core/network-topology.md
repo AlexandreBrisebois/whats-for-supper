@@ -5,7 +5,7 @@ implementation facts, not proof of a running deployment.
 
 ## Browser and server URLs are different
 
-[config.ts](../../pwa/src/lib/constants/config.ts) and the
+[imageUtils.ts](../../pwa/src/lib/imageUtils.ts) and the
 [Kiota adapter](../../pwa/src/lib/api/api-client.ts) default the browser API base to
 an empty string. [useScheduleStream](../../pwa/src/hooks/useScheduleStream.ts) builds
 `/api/stream` when that base is empty and uses credentials. Same-origin browser
