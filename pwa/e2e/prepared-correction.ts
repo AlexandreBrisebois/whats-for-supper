@@ -1,5 +1,11 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
+// Long enough that the growing step editor overflows the reading area, so scroll position is observable.
+const LONG_DRAFT = [
+  'Keep my original-basis correction draft',
+  ...Array.from({ length: 40 }, (_, line) => `Draft line ${line + 1}`),
+].join('\n');
+
 /** One observable prepared-reading journey, shared by mocked and real API/DB callers. */
 export async function qualifyPreparedCorrection(
   page: Page,
@@ -67,7 +73,7 @@ export async function qualifyPreparedCorrection(
   await page.getByTestId('cooks-mode-edit-step').click();
   const draft = overlay.getByRole('textbox');
   await expect(draft).toHaveValue(before.recipe.instructionSections[0].steps[0].text);
-  await draft.fill('Keep my original-basis correction draft');
+  await draft.fill(LONG_DRAFT);
   const position = await reading.evaluate((element) => {
     element.scrollTop = 80;
     return element.scrollTop;
@@ -140,7 +146,7 @@ export async function qualifyPreparedCorrection(
   await expect(page.getByTestId('cooking-quantities-available')).toHaveText(
     'Updated quantities are available.'
   );
-  await expect(draft).toHaveValue('Keep my original-basis correction draft');
+  await expect(draft).toHaveValue(LONG_DRAFT);
   expect(await reading.evaluate((element) => element.scrollTop)).toBeGreaterThanOrEqual(position);
   const corrected = await read();
   expect(corrected.projection.lines[0].quantity).toBe(configured ? 375 : 250);
@@ -196,7 +202,7 @@ export async function qualifyPreparedCorrection(
     ).toBeEnabled();
     await expect(reading).toContainText(`Add ${configured ? 300 : 200} g pasta`);
     await page.getByTestId('cooks-mode-edit-step').click();
-    await draft.fill('Keep my original-basis correction draft');
+    await draft.fill(LONG_DRAFT);
     await reading.evaluate((element) => {
       element.scrollTop = 80;
     });
@@ -213,7 +219,7 @@ export async function qualifyPreparedCorrection(
       )
   );
   await expect(page.getByTestId('cooking-quantities-available')).toHaveCount(0);
-  await expect(draft).toHaveValue('Keep my original-basis correction draft');
+  await expect(draft).toHaveValue(LONG_DRAFT);
   expect(await reading.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(reading).toContainText(`Add ${configured ? 300 : 250} g pasta`);
