@@ -69,7 +69,10 @@ test('confirmed 204 removal continues replacement after grocery follow-up fails'
   );
   await page.getByTestId('recovery-action-drop').click();
   expect((await removed).status()).toBe(204);
-  await expect(page.getByTestId('toast')).toContainText('May 13');
+  // The saved day speaks for itself; a same-week removal needs no toast.
+  await expect(page).toHaveURL(/\/planner/);
+  await expect(page).not.toHaveURL(/success=/);
+  await expect(page.getByTestId('toast')).toHaveCount(0);
   await expect(page.getByTestId('recovery-retry-save')).toHaveCount(0);
   const saved = await readRecovery(page, 1);
   expect(saved.days[2].plan.dishes[0].recipe.id).toBe(id);
@@ -352,7 +355,10 @@ for (const stage of ['remove', 'assign', 'defer', 'move'] as const) {
         MOCK_IDS.RECIPE_CHICKEN
       );
     } else {
-      await expect(page.getByTestId('toast')).toContainText('May 13');
+      // The saved day speaks for itself; a same-week removal needs no toast.
+      await expect(page).toHaveURL(/\/planner/);
+      await expect(page).not.toHaveURL(/success=/);
+      await expect(page.getByTestId('toast')).toHaveCount(0);
       expect((await readRecovery(page, 1)).days[2].plan.dishes[0].recipe.id).toBe(id);
       expect(writes.filter((path) => path === '/api/schedule/assign')).toHaveLength(1);
     }
