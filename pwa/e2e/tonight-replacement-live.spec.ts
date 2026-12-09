@@ -214,11 +214,10 @@ test('real Home retries only replacement and two clients receive its saved state
       );
       await page.getByTestId('recovery-action-drop').click();
       expect((await committedAssignment).status()).toBe(200);
-      // The primary receipt is confirmed; the failed grocery adjunct remains an explicit retry obligation.
-      await expect(page.getByTestId('planner-planning-confirmation')).toContainText(
-        'Sunday Chicken is planned'
-      );
-      await expect(page.getByTestId('planner-planning-confirmation')).toContainText('was removed');
+      // The saved day speaks for itself; the failed grocery adjunct remains an explicit retry obligation.
+      await expect(page.getByTestId('day-card-6')).toContainText('Sunday Chicken');
+      await expect(page).not.toHaveURL(/success=/);
+      await expect(page.getByTestId('planner-planning-confirmation')).toHaveCount(0);
       await expect(page.getByTestId('recovery-dialog-title')).not.toBeVisible();
       const savedAfterFollowupFailure = await read(0);
       expect(savedAfterFollowupFailure.days[6].plan.dishes[0].recipe.id).toBe(

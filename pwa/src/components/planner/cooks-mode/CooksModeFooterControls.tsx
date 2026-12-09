@@ -78,7 +78,7 @@ export function CooksModeFooterControls({
       )}
       <div
         data-testid="cooks-mode-controls"
-        className="px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 flex flex-wrap gap-3 bg-white border-t border-chrome-line shrink-0"
+        className={`px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 flex flex-wrap gap-3 bg-white border-t border-chrome-line shrink-0 ${isEditing ? 'max-md:hidden' : ''}`}
       >
         {hasInstructions && (!singlePageEnabled || singlePageCooking) && (
           <Button

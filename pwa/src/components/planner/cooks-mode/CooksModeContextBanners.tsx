@@ -77,6 +77,7 @@ export interface CooksModeContextBannersProps {
   preparationReview: PreparationReviewState;
   reviewingPreparation: boolean;
   completionError: string | null;
+  isEditing: boolean;
   onRetryProjection: () => void;
   onReviewPreparation: () => void;
   onRefreshQuantities: () => void;
@@ -94,6 +95,7 @@ export function CooksModeContextBanners({
   preparationReview,
   reviewingPreparation,
   completionError,
+  isEditing,
   onRetryProjection,
   onReviewPreparation,
   onRefreshQuantities,
@@ -115,10 +117,12 @@ export function CooksModeContextBanners({
   return (
     <>
       {ingredientContext && (
-        <div className="border-b border-charcoal/10 px-4 py-2 text-sm text-ink-body md:px-6">
+        <div
+          className={`border-b border-charcoal/10 px-4 py-2 text-sm text-ink-body md:px-6 ${isEditing ? 'max-md:border-b-0 max-md:py-0' : ''}`}
+        >
           <div
             data-testid="cooking-context-chip"
-            className="flex min-h-12 w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-chrome-line bg-cream px-3 py-2 text-xs font-semibold text-ink-body sm:text-sm"
+            className={`flex min-h-12 w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-chrome-line bg-cream px-3 py-2 text-xs font-semibold text-ink-body sm:text-sm ${isEditing ? 'max-md:hidden' : ''}`}
           >
             <span data-testid="cooking-portion-context" className="min-w-0 break-words">
               {formatSupperPlanDate(ingredientContext.supperDate)}

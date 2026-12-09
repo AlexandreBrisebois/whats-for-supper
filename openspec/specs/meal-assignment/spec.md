@@ -370,7 +370,7 @@ After replacement assignment and its store follow-up resolve, Planner SHALL clea
 
 ### Requirement: Preserve caller-specific Search and Browse recovery routes
 
-Search and Browse SHALL retain the original slot and selected replacement through recovery. They SHALL await committed Tomorrow movement, exact-source deferral beginning the source's following week, or confirmed removal before guarded assignment. Confirmed completion SHALL open the captured Planner target and explain both outcomes. Unknown disposition SHALL block replacement until reconciled.
+Search and Browse SHALL retain the original slot and selected replacement through recovery. They SHALL await committed Tomorrow movement, exact-source deferral beginning the source's following week, or confirmed removal before guarded assignment. Confirmed completion SHALL open the captured Planner target and show the result on that day, explaining the original meal only when it moved off screen. Unknown disposition SHALL block replacement until reconciled.
 
 #### Scenario: Search or Browse uses Save for Next Week
 
@@ -380,7 +380,7 @@ Search and Browse SHALL retain the original slot and selected replacement throug
 #### Scenario: Recovery completes
 
 - **WHEN** the prior operation and replacement resolve
-- **THEN** the recipe-selection caller clears completed recovery and opens its captured Planner day with confirmation of the new recipe and the original meal's disposition
+- **THEN** the recipe-selection caller clears completed recovery and opens its captured Planner day showing the new recipe, explaining the original meal only when it moved off screen
 
 ### Requirement: Replace a stored assignment at the resolved date
 
@@ -772,17 +772,17 @@ Home, Planner, and recipe-selection recovery SHALL retain context, suppress dupl
 
 ### Requirement: Confirm completed planning without inventing work
 
-Ordinary single-day planning completion SHALL use Planner navigation, scroll-into-view, and the highlight ring with no toast or banner. Same-week replacements and drops SHALL show a concise non-shifting disposition toast via `ToastContainer` and clear `success`. Off-screen moves/spillover SHALL keep a persistent Garden banner (`>= 48 CSS px` `Close`) below the sticky `<header>` with `mt-3 mb-1`; refresh-failed or changed states SHALL show a persistent Hearth alert there.
+Ordinary single-day planning completion SHALL use Planner navigation, scroll-into-view, and the highlight ring with no toast or banner. Same-week replacements and drops SHALL show no toast or banner and SHALL clear `success`. Off-screen moves/spillover SHALL keep a persistent Garden banner (`>= 48 CSS px` `Close`) below the sticky `<header>` with `mt-3 mb-1`; refresh-failed or changed states SHALL show a persistent Hearth alert there.
 
 #### Scenario: Ordinary single-day completion omits toast
 
 - **WHEN** Curry is saved to Wednesday without displacing another meal and Planner finishes refreshing Wednesday
 - **THEN** Wednesday displays Curry in view with its highlight ring and no redundant confirmation toast appears
 
-#### Scenario: Same-week replacement or drop uses a concise toast without an inline banner
+#### Scenario: Same-week replacement or drop completes quietly
 
 - **WHEN** a replacement moves the original meal to another day in the same displayed week or removes it from the plan
-- **THEN** Planner emits a concise non-shifting success toast naming the disposition side effect without repeating the newly planned meal, clears the `success` URL parameter, and renders no `planner-planning-confirmation` banner
+- **THEN** Planner shows the new meal on its day with the highlight ring, clears the `success` URL parameter, and renders no toast or `planner-planning-confirmation` banner
 
 #### Scenario: Replacement and deferred original complete
 

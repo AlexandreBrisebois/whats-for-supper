@@ -364,6 +364,25 @@ Cancel SHALL discard the open instruction edit without updating the recipe. For 
 - **WHEN** a single-page instruction edit is cancelled and its edit control remains mounted
 - **THEN** focus is requested on that row’s edit control
 
+### Requirement: Give the phone screen to an open step editor
+
+While a step editor is open on a stacked phone layout, cooking SHALL hide the recipe photo and title, View Original, the supper date and portion chip, Close, the presentation chooser, Dishes, and the footer navigation and completion actions, in both Step by step and All steps. Loading, review and failure messages SHALL remain. This takes precedence over other requirements that keep those controls reachable.
+
+#### Scenario: Edit on a phone
+
+- **WHEN** a cook opens a step editor on a phone
+- **THEN** the editor, Save and Cancel are shown without the photo, View Original, date chip, toolbar or footer actions
+
+#### Scenario: Finish editing on a phone
+
+- **WHEN** the edit is saved or cancelled
+- **THEN** the hidden header and footer controls return at the same cooking position
+
+#### Scenario: Edit on a tablet
+
+- **WHEN** a cook opens a step editor on a tablet layout
+- **THEN** the sidebar and footer remain
+
 ### Requirement: Retain single-page edit failure and retry controls
 
 Single-page Save and Cancel SHALL be disabled during an edit save. A rejected save SHALL retain the editor and draft, display an alert with Try again, and end pending feedback so another attempt is available. Other row editors SHALL be disabled while an editor is open.
@@ -710,7 +729,7 @@ The cooking original-image experience SHALL appear above every cooking control, 
 
 ### Requirement: Preserve an editable draft during read-only original access
 
-Original SHALL remain available with an unsaved instruction draft, preserving it during read-only source consultation. New Original activation SHALL be disabled while a cooking save/write or completion request is pending, including instruction and presentation-preference saves, with an understandable busy indication and stable control placement. No delayed activation SHALL be replayed after a request settles.
+Except on stacked phones, where an open step editor hides it, Original SHALL remain available with an unsaved instruction draft, preserving it during read-only source consultation. New Original activation SHALL be disabled while a cooking save/write or completion request is pending, including instruction and presentation-preference saves, with an understandable busy indication and stable control placement. No delayed activation SHALL be replayed after a request settles.
 
 #### Scenario: Compare a source while correcting a step
 
@@ -830,7 +849,7 @@ Cooking SHALL show projected validated step quantities and original wording for 
 
 - **WHEN** a cook in All steps activates footer Ingredients and then Resume steps
 - **THEN** the mounted checklist, bookmark and exact reading offset are retained without a View adjusted ingredients header link
-- **AND** Ingredients remains disabled during step editing; focused reading retains its existing Back route to preparation
+- **AND** Ingredients remains disabled during step editing; focused reading retains its existing Back route to preparation outside phone editing
 
 #### Scenario: Preserve actionable feedback
 

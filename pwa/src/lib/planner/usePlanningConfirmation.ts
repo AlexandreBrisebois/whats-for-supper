@@ -5,7 +5,6 @@ import type { ReadonlyURLSearchParams, useRouter } from 'next/navigation';
 import { mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { getSchedule } from '@/lib/api/planner';
 import { tWithVars } from '@/locales';
-import { useUiStore } from '@/store/uiStore';
 import { useWeekStore } from '@/store/weekStore';
 import { formatSupperPlanDate } from './nonCooking';
 import { readPlanningResult, retirePlanningResult } from './planningResult';
@@ -142,28 +141,20 @@ export function usePlanningConfirmation({
         });
         // Delivery consumes this receipt. Renders, reloads and old URLs cannot replay it.
         retirePlanningResult(result);
-        if (result.original) {
-          const weekDates = new Set((fresh.days ?? []).map((d) => d.date).filter(Boolean));
-          const isOffScreenMove = Boolean(
-            result.original.spillover ||
-            (result.original.destinationDate && !weekDates.has(result.original.destinationDate))
+        const original = result.original;
+        const weekDates = new Set((fresh.days ?? []).map((d) => d.date).filter(Boolean));
+        const movedOutOfView = Boolean(
+          original &&
+          (original.spillover ||
+            (original.destinationDate && !weekDates.has(original.destinationDate)))
+        );
+        // Only say what the week on screen cannot show; the person made the other choices.
+        if (original && movedOutOfView) {
+          confirm(
+            'replacement',
+            [message, describeOriginalDisposition(original)].filter(Boolean).join(' '),
+            true
           );
-          if (isOffScreenMove) {
-            confirm(
-              'replacement',
-              [message, describeOriginalDisposition(result.original)].filter(Boolean).join(' '),
-              true
-            );
-          } else {
-            useUiStore.getState().addToast({
-              type: 'success',
-              message: describeOriginalDisposition(result.original) || message,
-            });
-            setPlanningConfirmation(null);
-            const params = new URLSearchParams(confirmationQuery);
-            params.delete('success');
-            router.replace(`/planner${params.size ? `?${params}` : ''}`, { scroll: false });
-          }
         } else {
           setPlanningConfirmation(null);
           const params = new URLSearchParams(confirmationQuery);

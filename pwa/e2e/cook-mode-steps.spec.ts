@@ -208,6 +208,21 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     await edit.click();
     await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
     await expect(edit).toHaveCount(0);
+    // Phone editing clears everything around the editor.
+    const crowding = [
+      'cooks-mode-photo',
+      'cooks-mode-recipe-name',
+      'cooks-mode-header-controls',
+      'close-cooks-mode',
+      'cooks-mode-controls',
+      'cooks-mode-original',
+      'cooking-context-chip',
+    ];
+    for (const id of crowding) await expect(page.getByTestId(id)).toBeHidden();
+    // Tablet width keeps the sidebar and footer.
+    await page.setViewportSize({ width: 820, height: 1180 });
+    for (const id of crowding) await expect(page.getByTestId(id)).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('textbox').fill('Retained failed draft');
     const failure = page.waitForResponse(
       (response) => response.request().method() === 'PATCH' && response.status() === 500
@@ -238,7 +253,8 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
   test('Original photo contains focus and returns the exact cooking draft and reading offset', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    // Tablet width: phones hide View Original while a step editor is open.
+    await page.setViewportSize({ width: 820, height: 1180 });
     await openOriginalCooking(page);
     await page.getByTestId('ingredient-toggle').first().click();
     await page.getByTestId('cooks-mode-step-next').click();

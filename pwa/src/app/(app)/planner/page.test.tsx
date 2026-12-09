@@ -151,15 +151,12 @@ describe('Planner result trust', () => {
     expect(screen.queryByTestId('planner-planning-confirmation')).not.toBeInTheDocument();
     noWrites();
   });
-  it('shows a routine drop replacement as a concise toast without an inline banner', async () => {
+  it('stays quiet after a drop replacement, with no toast or banner', async () => {
     remember({ original: { action: 'drop', recipeName: 'Lasagna', sourceDate: receipt.date } });
     renderPlanner(0);
-    await waitFor(() =>
-      expect(mocks.addToast).toHaveBeenCalledWith({
-        type: 'success',
-        message: 'Lasagna was removed from Monday, May 11. The recipe remains in your library.',
-      })
-    );
+    await waitFor(() => expect(sessionStorage.getItem('wfs.planning-result')).toBeNull());
+    await act(async () => {});
+    expect(mocks.addToast).not.toHaveBeenCalled();
     expect(screen.queryByTestId('planner-planning-confirmation')).not.toBeInTheDocument();
     expect(sessionStorage.getItem('wfs.planning-result')).toBeNull();
     expect(mocks.replace).toHaveBeenCalledWith(
@@ -168,7 +165,7 @@ describe('Planner result trust', () => {
     );
     noWrites();
   });
-  it('shows a same-week replacement move as a concise toast without repeating the new plan', async () => {
+  it('stays quiet after a same-week replacement move', async () => {
     remember({
       original: {
         action: 'tomorrow',
@@ -178,12 +175,9 @@ describe('Planner result trust', () => {
       },
     });
     renderPlanner(0);
-    await waitFor(() =>
-      expect(mocks.addToast).toHaveBeenCalledWith({
-        type: 'success',
-        message: 'Lasagna moved to Tuesday, May 12.',
-      })
-    );
+    await waitFor(() => expect(sessionStorage.getItem('wfs.planning-result')).toBeNull());
+    await act(async () => {});
+    expect(mocks.addToast).not.toHaveBeenCalled();
     expect(screen.queryByTestId('planner-planning-confirmation')).not.toBeInTheDocument();
     expect(sessionStorage.getItem('wfs.planning-result')).toBeNull();
     noWrites();

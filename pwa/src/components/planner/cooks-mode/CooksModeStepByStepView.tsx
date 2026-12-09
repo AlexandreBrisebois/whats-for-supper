@@ -60,19 +60,21 @@ export function CooksModeStepByStepView({
 }: CooksModeStepByStepViewProps) {
   return (
     <>
-      <div className="mb-8 border-b border-charcoal/5 pb-6">
+      <div
+        className={`border-b border-charcoal/5 ${isEditing ? 'mb-4 pb-3 md:mb-8 md:pb-6' : 'mb-8 pb-6'}`}
+      >
         <h3 className="text-2xl md:text-4xl lg:text-5xl font-heading font-black text-ink-body leading-tight">
           {currentStepData.title}
         </h3>
       </div>
 
       {isEditing ? (
-        <div className="space-y-6 w-full">
+        <div className="w-full space-y-4">
           <textarea
             autoFocus
             aria-label="Edit step instructions"
             title="Edit step instructions"
-            className="w-full rounded-[2rem] border-2 border-charcoal/5 bg-white/90 px-8 py-8 text-2xl md:text-3xl font-bold text-ink-muted leading-relaxed shadow-inner outline-none transition focus:border-hearth-line"
+            className="field-sizing-content min-h-40 w-full rounded-2xl border-2 border-chrome-line bg-white p-4 text-lg leading-relaxed text-ink-body outline-none focus:border-hearth-line md:p-6 md:text-2xl"
             rows={8}
             value={editingValue}
             onChange={(event) => onChangeEditingValue(event.target.value)}

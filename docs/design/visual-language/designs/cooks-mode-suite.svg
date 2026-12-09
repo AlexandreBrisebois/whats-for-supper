@@ -102,6 +102,7 @@
 <!-- Inline edit card -->
 <rect x="52" y="852" width="376" height="128" rx="16" fill="#FDFCF0" stroke="#E6B3A9" stroke-width="1.5"/>
 <text x="68" y="878" font-size="13" fill="#28231F" font-weight="600">Editing step 1 (textarea)</text>
+<text x="68" y="900" font-size="12" fill="#6E645B" font-weight="400">Phones: header, date chip and footer hide while editing</text>
 <rect x="68" y="918" width="108" height="48" rx="14" fill="#B85542"/>
 <text x="122" y="947" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle">Save</text>
 <rect x="188" y="918" width="108" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
