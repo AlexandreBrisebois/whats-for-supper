@@ -21,7 +21,6 @@ export interface CooksModeHeroHeaderProps {
   showDetailId: string | null;
   supperDishCount?: number;
   onOpenDishes?: () => void;
-  onOpenDetails: () => void;
   onChooseCookingView: (mode: CookingViewMode) => void;
   onOpenOriginals: () => void;
   onOpenReport: (reason: RecipeImportIssueReason) => void;
@@ -43,7 +42,6 @@ export function CooksModeHeroHeader({
   showDetailId,
   supperDishCount = 0,
   onOpenDishes,
-  onOpenDetails,
   onChooseCookingView,
   onOpenOriginals,
   onOpenReport,
@@ -62,12 +60,6 @@ export function CooksModeHeroHeader({
         data-testid="cooks-mode-photo"
         className="relative col-start-1 row-start-1 min-h-34 overflow-hidden md:absolute md:inset-0"
       >
-        <button
-          type="button"
-          aria-label={t('cook.openRecipeDetails', 'Open recipe details')}
-          onClick={onOpenDetails}
-          className="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta"
-        />
         {initialRecipe.image && failedPhoto !== initialRecipe.image ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
@@ -83,16 +75,80 @@ export function CooksModeHeroHeader({
         )}
         <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-charcoal/95 via-charcoal/80 via-[calc(100%_-_4rem)] to-charcoal/20 md:via-50% md:via-charcoal/35 md:to-transparent" />
       </div>
-      <div className="pointer-events-none relative z-20 col-start-1 row-start-1 self-end px-4 pb-3 pt-16 md:mt-auto md:min-h-0 md:overflow-y-auto md:self-auto md:px-8 md:pb-0 md:pt-20">
-        <p className="mb-2 hidden text-xs font-semibold text-white/90 md:block">
-          {t('cook.cooksMode', "Cook's mode")}
-        </p>
-        <h2
-          data-testid="cooks-mode-recipe-name"
-          className="font-heading break-words text-xl font-bold leading-tight text-white md:rounded-sm md:bg-charcoal/65 md:px-1 md:text-3xl md:drop-shadow-md"
-        >
-          {initialRecipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
-        </h2>
+      <div className="pointer-events-none relative z-20 col-start-1 row-start-1 flex flex-col justify-between gap-4 p-4 pb-3 md:min-h-0 md:flex-1 md:px-8 md:pb-0 md:pt-4">
+        <div className="pointer-events-auto flex flex-wrap items-start justify-between gap-2">
+          {hasOriginal && (
+            <button
+              type="button"
+              data-testid="cooks-mode-original"
+              ref={originalActionRef}
+              disabled={originalPending}
+              aria-busy={originalPending}
+              title={originalPending ? t('common.saving', 'Saving') : undefined}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (originalPending) return;
+                if (originalUrl) {
+                  if (recipeDetails?.id === initialRecipe.id)
+                    window.open(originalUrl, '_blank', 'noopener,noreferrer');
+                } else onOpenOriginals();
+              }}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-chrome-line bg-white/95 px-3 py-2 text-sm font-semibold text-ink-body shadow-md transition hover:bg-white active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-wait disabled:opacity-60"
+            >
+              {originalUrl ? (
+                <ExternalLink size={18} aria-hidden="true" />
+              ) : (
+                <Images size={18} aria-hidden="true" />
+              )}
+              {t('recipes.viewOriginal', 'View Original')}
+            </button>
+          )}
+          <div data-testid="cooks-mode-top-actions" className="ml-auto flex items-center gap-2">
+            {hasInstructions && !isEditing && recipeDetails?.canReimport && (
+              <button
+                type="button"
+                data-testid={
+                  isPrepStep ? 'cooks-mode-report-ingredients' : 'cooks-mode-report-steps'
+                }
+                aria-label={
+                  isPrepStep ? 'Report issue with ingredients' : 'Report issue with steps'
+                }
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpenReport(isPrepStep ? 'ingredients' : 'steps');
+                }}
+                className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white/95 text-hearth-ink shadow-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+              >
+                <Flag size={20} aria-hidden="true" />
+              </button>
+            )}
+            {!showDetailId && (
+              <button
+                data-testid="close-cooks-mode"
+                aria-label="Close cook's mode"
+                title="Close cook's mode"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onClose();
+                }}
+                className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white/95 text-ink-body shadow-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="md:mt-auto md:min-h-0 md:overflow-y-auto">
+          <p className="mb-2 hidden text-xs font-semibold text-white/90 md:block">
+            {t('cook.cooksMode', "Cook's mode")}
+          </p>
+          <h2
+            data-testid="cooks-mode-recipe-name"
+            className="font-heading break-words text-xl font-bold leading-tight text-white md:rounded-sm md:bg-charcoal/65 md:px-1 md:text-3xl md:drop-shadow-md"
+          >
+            {initialRecipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
+          </h2>
+        </div>
       </div>
       <div
         data-testid="cooks-mode-header-controls"
@@ -141,8 +197,8 @@ export function CooksModeHeroHeader({
           })}
         </div>
 
-        {(supperDishCount > 1 || (stackedLayout && focusedEdit) || hasOriginal) && (
-          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 md:ml-0 md:justify-start">
+        {(supperDishCount > 1 || (stackedLayout && focusedEdit)) && (
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
             {supperDishCount > 1 && onOpenDishes && (
               <button
                 type="button"
@@ -163,66 +219,7 @@ export function CooksModeHeroHeader({
               </button>
             )}
             {stackedLayout && focusedEdit}
-            {hasOriginal && (
-              <button
-                type="button"
-                data-testid="cooks-mode-original"
-                ref={originalActionRef}
-                disabled={originalPending}
-                aria-busy={originalPending}
-                title={originalPending ? t('common.saving', 'Saving') : undefined}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  if (originalPending) return;
-                  if (originalUrl) {
-                    if (recipeDetails?.id === initialRecipe.id)
-                      window.open(originalUrl, '_blank', 'noopener,noreferrer');
-                  } else onOpenOriginals();
-                }}
-                className="relative z-20 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-chrome-line bg-white px-3 py-2 text-sm font-semibold text-ink-body shadow-sm hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-wait disabled:opacity-60"
-              >
-                {originalUrl ? (
-                  <ExternalLink size={18} aria-hidden="true" />
-                ) : (
-                  <Images size={18} aria-hidden="true" />
-                )}
-                {t('recipes.viewOriginal', 'View Original')}
-              </button>
-            )}
           </div>
-        )}
-      </div>
-      <div
-        data-testid="cooks-mode-top-actions"
-        className="absolute right-4 top-4 z-30 flex items-center gap-2"
-      >
-        {hasInstructions && !isEditing && recipeDetails?.canReimport && (
-          <button
-            type="button"
-            data-testid={isPrepStep ? 'cooks-mode-report-ingredients' : 'cooks-mode-report-steps'}
-            aria-label={isPrepStep ? 'Report issue with ingredients' : 'Report issue with steps'}
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpenReport(isPrepStep ? 'ingredients' : 'steps');
-            }}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white/95 text-hearth-ink shadow-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-          >
-            <Flag size={20} aria-hidden="true" />
-          </button>
-        )}
-        {!showDetailId && (
-          <button
-            data-testid="close-cooks-mode"
-            aria-label="Close cook's mode"
-            title="Close cook's mode"
-            onClick={(event) => {
-              event.stopPropagation();
-              onClose();
-            }}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white/95 text-ink-body shadow-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
         )}
       </div>
     </div>

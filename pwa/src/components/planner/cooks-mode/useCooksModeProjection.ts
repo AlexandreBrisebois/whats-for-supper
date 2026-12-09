@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { getIngredientProjection, getRecipe } from '@/lib/api/recipes';
 import type { IngredientContext, Recipe } from '@/lib/api/recipes';
-import { subscribeIngredientProjectionInvalidation } from '@/lib/ingredient-projection-invalidation';
 import { ingredientProjectionText } from '@/lib/ingredient-presentation';
 import {
   parseRecipeSteps,
@@ -16,6 +15,7 @@ import type {
   QuantityGenerationControls,
   QuantityNoticeState,
 } from './types';
+import { useProjectionInvalidationProbe } from './useProjectionInvalidationProbe';
 
 export interface UseCooksModeProjectionOptions {
   recipeId: string;
@@ -51,6 +51,20 @@ export function useCooksModeProjection(
     () => preloadedRecipe?.importIssue?.isReimporting === true
   );
   const seededRecipeIdRef = useRef<string | null>(preloadedRecipe ? recipeId : null);
+
+  const [prevRecipeId, setPrevRecipeId] = useState(recipeId);
+  if (recipeId !== prevRecipeId) {
+    setPrevRecipeId(recipeId);
+    setRecipeDetails(preloadedRecipe);
+    setParsedSteps(preloadedRecipe ? parseRecipeSteps(preloadedRecipe.recipeInstructions) : []);
+    setIsLoading(!preloadedRecipe);
+    setContentError(false);
+    setReimportAcknowledgement(preloadedRecipe?.importIssue?.isReimporting === true);
+  }
+
+  useEffect(() => {
+    seededRecipeIdRef.current = preloadedRecipe ? recipeId : null;
+  }, [recipeId, preloadedRecipe]);
 
   const contextKey = ingredientContext ? JSON.stringify([recipeId, ingredientContext]) : null;
   const contentKey = contextKey ?? JSON.stringify([recipeId, 'original']);
@@ -112,7 +126,6 @@ export function useCooksModeProjection(
   );
   const quantityRefreshError = Boolean(quantityNotice?.key === contentKey && quantityNotice.error);
   const [quantityRefreshing, setQuantityRefreshing] = useState(false);
-  const quantityInvalidated = useRef(false);
   const quantityRefreshInFlight = useRef(false);
   const appliedProjection = useRef(projection);
 
@@ -120,88 +133,22 @@ export function useCooksModeProjection(
   const steps = projectedSteps ?? parsedSteps;
   const currentStep = Math.min(rawStepProgress, steps.length);
 
-  const gatheredRef = useRef(gathered);
-  const currentStepRef = useRef(currentStep);
-  const isEditingRef = useRef(isEditing);
-
   useLayoutEffect(() => {
     appliedProjection.current = projection;
   }, [projection]);
 
-  useLayoutEffect(() => {
-    gatheredRef.current = gathered;
-    currentStepRef.current = currentStep;
-    isEditingRef.current = isEditing;
-  }, [gathered, currentStep, isEditing]);
-
-  const probeRef = useRef<(() => Promise<void>) | null>(null);
-
-  useEffect(() => {
-    if (!contextKey) {
-      probeRef.current = null;
-      return;
-    }
-    let active = true;
-    let probeRequest = 0;
-    const [id, context] = JSON.parse(contextKey) as [string, IngredientContext];
-    const probe = async () => {
-      if (!appliedProjection.current || quantityRefreshInFlight.current) {
-        quantityInvalidated.current = true;
-        return;
-      }
-      quantityInvalidated.current = false;
-      // A background hint can retire another probe, but cannot supersede an
-      // explicit Save or refresh. Foreground work still retires older probes.
-      const generation = quantityRequest.current;
-      const probeGeneration = ++probeRequest;
-      try {
-        const current = await getIngredientProjection(id, context);
-        if (!active || generation !== quantityRequest.current || probeGeneration !== probeRequest)
-          return;
-        const hasCookingProgress =
-          Object.values(gatheredRef.current).some(Boolean) ||
-          currentStepRef.current > 0 ||
-          isEditingRef.current ||
-          (instructionScrollRef.current?.scrollTop ?? 0) > 0;
-        const changed =
-          current.version !== appliedProjection.current!.version ||
-          current.contentRevision !== appliedProjection.current!.contentRevision;
-        if (!changed || !hasCookingProgress) {
-          setProjectionRead({ key: contextKey, data: current });
-          setQuantityNotice({ key: contextKey, error: false, available: false });
-        } else {
-          setQuantityNotice({ key: contextKey, error: false, available: true });
-        }
-      } catch {
-        if (active && generation === quantityRequest.current && probeGeneration === probeRequest)
-          setQuantityNotice((previous) => ({
-            key: contextKey,
-            error: true,
-            available: Boolean(previous?.key === contextKey && previous.available),
-          }));
-      }
-    };
-    probeRef.current = probe;
-    const unsubscribe = subscribeIngredientProjectionInvalidation(context, () => void probe());
-    if (quantityInvalidated.current) void probe();
-    return () => {
-      active = false;
-      probeRef.current = null;
-      unsubscribe();
-    };
-  }, [contextKey, instructionScrollRef]);
-
-  useEffect(() => {
-    if (projection && quantityInvalidated.current) void probeRef.current?.();
-  }, [projection]);
-
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, []);
+  useProjectionInvalidationProbe(instructionScrollRef, {
+    contextKey,
+    projection,
+    appliedProjection,
+    quantityRequest,
+    quantityRefreshInFlight,
+    gathered,
+    currentStep,
+    isEditing,
+    setProjectionRead,
+    setQuantityNotice,
+  });
 
   useEffect(() => {
     if (readAttempt === 0 && seededRecipeIdRef.current === recipeId) {
@@ -273,7 +220,17 @@ export function useCooksModeProjection(
         key: `${index}:${line.originalText}`,
         text: ingredientProjectionText(line),
       }))
-    : (recipeDetails?.ingredients ?? []).map((text) => ({ key: text, text }));
+    : (recipeDetails?.ingredients ?? []).map((text, index) => ({
+        key: `${index}:${text}`,
+        text,
+      }));
+
+  const fallbackIngredients: CookingIngredientItem[] = (recipeDetails?.ingredients ?? []).map(
+    (text, index) => ({
+      key: `fallback:${index}:${text}`,
+      text,
+    })
+  );
 
   const scaled = Boolean(
     projection?.factor != null &&
@@ -315,6 +272,7 @@ export function useCooksModeProjection(
     steps,
     currentStep,
     ingredients,
+    fallbackIngredients,
     scaled,
     generationControls,
   };

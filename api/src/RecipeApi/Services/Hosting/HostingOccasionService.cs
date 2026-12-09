@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Dto;
 using RecipeApi.Models;
@@ -54,14 +53,17 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
         CreateHostingOccasionDto dto,
         Guid? activeFamilyMemberId,
         string? excludeConnectionId = null,
+        DateOnly? referenceWeekStartDate = null,
         CancellationToken ct = default)
     {
         if (dto.MutationId == Guid.Empty)
             throw new HostingValidationException("INVALID_MUTATION_ID", "mutationId is required.");
 
-        var cal = ctx.Calendar.Capture(ctx.Clock.UtcNow);
+        var cal = ctx.Calendar.Capture(ctx.Clock.UtcNow, referenceWeekStartDate);
         if (dto.SupperDate == default || dto.SupperDate < cal.Today)
             throw new HostingValidationException("INVALID_DATE", "Choose today or a future date.");
+
+        ValidateDisplaced(dto.Displaced);
 
         var trimmedTitle = (dto.Title ?? "").Trim();
         if (trimmedTitle.EnumerateRunes().Count() > 80)
@@ -101,52 +103,88 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
         {
             kind = "create",
             dto.SupperDate,
+            referenceWeekStartDate,
             title = trimmedTitle,
             excluded = excludedIds.Order().ToArray(),
             guests = normalizedGuests.Select(g => new { g.Name, g.Dietary }).ToArray(),
             memberDietary = memberDietaryMap.OrderBy(kv => kv.Key).Select(kv => new { kv.Key, kv.Value }).ToArray(),
+            displacedAction = dto.Displaced?.Action,
+            expectedPlanToken = dto.Displaced?.ExpectedPlanToken,
+            cookedDisposition = dto.Displaced?.CookedDisposition,
         });
 
         var replay = false;
         HostingOccasion? createdOccasion = null;
+        var monday = DeploymentCalendar.Monday(dto.SupperDate);
+        var affectedMondays = new SortedSet<DateOnly> { monday };
 
         var (overview, revision) = await ctx.Coordinator.ExecuteScheduleWriteAsync(
             ctx.Db,
             null,
             async (txDb, _) =>
             {
-                var existingOutcome = await txDb.HostingMutationOutcomes.AsNoTracking()
-                    .SingleOrDefaultAsync(x => x.Id == dto.MutationId, ct);
-                if (existingOutcome is not null)
+                if (await HostingSharedContext.TryReplayOutcomeAsync<HostingOverviewDto>(txDb, dto.MutationId, inputHash, ct) is { } replayed)
                 {
-                    if (existingOutcome.InputHash != inputHash)
-                        throw new HostingConflictException("MUTATION_CONFLICT", "mutationId was already used for a different request.");
                     replay = true;
-                    var replayed = JsonSerializer.Deserialize<HostingOverviewDto>(existingOutcome.Outcome, HostingProjection.DocumentJsonOptions)!;
                     return new HostingCommitPlan<HostingOverviewDto>(replayed, BumpRevision: false);
                 }
 
-                var occupiedEvent = await txDb.CalendarEvents.AsNoTracking()
-                    .AnyAsync(e => e.Date == dto.SupperDate && e.MealSlot == 0, ct);
                 var occupiedOccasion = await txDb.HostingOccasions.AsNoTracking()
                     .AnyAsync(h => h.SupperDate == dto.SupperDate && h.Status != "cancelled", ct);
-                if (occupiedEvent || occupiedOccasion)
+                if (occupiedOccasion)
                 {
                     throw new HostingConflictException("DATE_OCCUPIED", "That date already has a planned supper or hosting occasion.");
                 }
 
-                var now = ctx.Clock.UtcNow;
-                var monday = DeploymentCalendar.Monday(dto.SupperDate);
-                if (!await txDb.WeeklyPlans.AnyAsync(p => p.WeekStartDate == monday, ct))
+                var displacedEntry = await txDb.CalendarEvents
+                    .Include(e => e.Dishes)
+                    .ThenInclude(d => d.Recipe)
+                    .SingleOrDefaultAsync(e => e.Date == dto.SupperDate && e.MealSlot == 0, ct);
+
+                if (displacedEntry is null && dto.Displaced?.ExpectedPlanToken is not null)
+                    throw new HostingConflictException("DATE_OCCUPIED", "The plan on that date changed. Refresh and try again.");
+
+                if (displacedEntry is not null)
                 {
-                    txDb.WeeklyPlans.Add(new WeeklyPlan
-                    {
-                        Id = Guid.NewGuid(),
-                        WeekStartDate = monday,
-                        Status = WeeklyPlanStatus.Draft,
-                        CreatedAt = now,
-                    });
+                    if (dto.Displaced is null)
+                        throw new HostingConflictException("DATE_OCCUPIED", "That date already has a planned supper or non-cooking plan.");
+                    if (dto.Displaced.ExpectedPlanToken is { } token && ScheduleService.PlanToken(displacedEntry) != token)
+                        throw new HostingConflictException("DATE_OCCUPIED", "The plan on that date changed. Refresh and try again.");
                 }
+
+                // Plan displaced movement BEFORE mutating any rows so 409 validations fail cleanly.
+                (DateOnly LandingDate, List<(CalendarEvent Entry, DateOnly LandingDate)> ChainMoves)? tomorrowPlan = null;
+                DateOnly? nextWeekLanding = null;
+                if (displacedEntry is not null)
+                {
+                    switch (dto.Displaced!.Action)
+                    {
+                        case "tomorrow":
+                            tomorrowPlan = await HostingDisplacedMovePlanner.PlanDisplacedTomorrowAsync(txDb, Guid.Empty, null, dto.SupperDate, displacedEntry, ct);
+                            break;
+                        case "next_week":
+                            nextWeekLanding = await HostingDisplacedMovePlanner.PlanDisplacedNextWeekAsync(txDb, Guid.Empty, null, dto.SupperDate, displacedEntry, cal, ct);
+                            break;
+                    }
+                }
+
+                var now = ctx.Clock.UtcNow;
+                if (displacedEntry is not null)
+                {
+                    // Execute displaced move BEFORE inserting the new hosting CalendarEvent so (date, meal_slot) is freed first.
+                    await HostingDisplacedMovePlanner.ExecuteDisplacedMoveAsync(
+                        txDb,
+                        displacedEntry,
+                        dto.Displaced!,
+                        tomorrowPlan,
+                        nextWeekLanding,
+                        affectedMondays,
+                        now,
+                        ct);
+                }
+
+                foreach (var affectedMonday in affectedMondays)
+                    await HostingDisplacedMovePlanner.EnsureWeeklyPlanExistsAsync(txDb, affectedMonday, now, ct);
 
                 var entry = new CalendarEvent
                 {
@@ -184,8 +222,10 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                     });
                 }
 
+                var liveMembers = members.ToDictionary(m => m.Id);
                 foreach (var (guestName, dietary) in normalizedGuests)
                 {
+                    HostingSharedContext.EnsureUniqueActiveParticipantName(doc, liveMembers, guestName);
                     doc.Participants.Add(new HostingParticipantDocumentItem
                     {
                         Id = Guid.NewGuid(),
@@ -233,18 +273,17 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 txDb.HostingOccasions.Add(createdOccasion);
                 await txDb.SaveChangesAsync(ct);
 
-                await ctx.ProjectionInvalidation.EnlistWeeksAsync([monday], ct);
+                var mondaysArray = affectedMondays.ToArray();
+                if (displacedEntry is not null)
+                {
+                    var usual = (await SupperServingsService.ReadUsualAsync(txDb, ct)).Count;
+                    await SupperServingsService.MaterializeInheritedAsync(txDb, ctx.Clock, ctx.Calendar, usual, ct, mondaysArray, preserveOverrides: true);
+                }
+
+                await ctx.ProjectionInvalidation.EnlistWeeksAsync(mondaysArray, ct);
 
                 var built = await ctx.BuildOverviewAsync(txDb, createdOccasion, activeFamilyMemberId, ct);
-                txDb.HostingMutationOutcomes.Add(new HostingMutationOutcome
-                {
-                    Id = dto.MutationId,
-                    OccasionId = createdOccasion.Id,
-                    InputHash = inputHash,
-                    Outcome = JsonSerializer.Serialize(built, HostingProjection.DocumentJsonOptions),
-                    CreatedAt = now,
-                });
-                await txDb.SaveChangesAsync(ct);
+                await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, createdOccasion.Id, inputHash, built, now, ct);
 
                 return new HostingCommitPlan<HostingOverviewDto>(built, BumpRevision: true);
             },
@@ -252,13 +291,22 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
 
         if (!replay && createdOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(createdOccasion.Id, createdOccasion.SupperDate, revision, createdOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+            foreach (var affectedMonday in affectedMondays)
+                await ctx.RefreshGroceriesBestEffortAsync(affectedMonday);
+
+            await ctx.PublishHostingAndWeeksAsync(
+                createdOccasion.Id,
+                createdOccasion.SupperDate,
+                revision,
+                createdOccasion.Version,
+                affectedMondays,
+                excludeConnectionId);
         }
 
         return (overview, replay);
     }
 
-    public async Task<HostingOverviewDto> PatchOccasionAsync(
+    public Task<HostingOverviewDto> PatchOccasionAsync(
         Guid id,
         PatchHostingOccasionDto dto,
         Guid? activeFamilyMemberId,
@@ -269,100 +317,106 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
             throw new HostingValidationException("INVALID_MUTATION_ID", "mutationId is required.");
 
         if (dto.ToggleFamilyMemberId is { } toggleMemberId)
-        {
-            if (dto.Included is not { } included || dto.Title is not null)
-                throw new HostingValidationException("INVALID_PATCH", "Specify included without title when toggling a household member.");
+            return ToggleHouseholdMemberAsync(id, toggleMemberId, dto, activeFamilyMemberId, excludeConnectionId, ct);
 
-            var inputHash = HostingSharedContext.ComputeHash(new { kind = "patchToggle", id, toggleMemberId, included });
-            var replay = false;
-            HostingOccasion? updatedOccasion = null;
+        return UpdateTitleAsync(id, dto, activeFamilyMemberId, excludeConnectionId, ct);
+    }
 
-            var (overview, revision) = await ctx.Coordinator.ExecuteScheduleWriteAsync(
-                ctx.Db,
-                id,
-                async (txDb, occasion) =>
-                {
-                    var existingOutcome = await txDb.HostingMutationOutcomes.AsNoTracking()
-                        .SingleOrDefaultAsync(x => x.Id == dto.MutationId, ct);
-                    if (existingOutcome is not null)
-                    {
-                        if (existingOutcome.InputHash != inputHash)
-                            throw new HostingConflictException("MUTATION_CONFLICT", "mutationId was already used for a different request.");
-                        replay = true;
-                        var replayed = JsonSerializer.Deserialize<HostingOverviewDto>(existingOutcome.Outcome, HostingProjection.DocumentJsonOptions)!;
-                        return new HostingCommitPlan<HostingOverviewDto>(replayed, BumpRevision: false);
-                    }
+    private async Task<HostingOverviewDto> ToggleHouseholdMemberAsync(
+        Guid id,
+        Guid toggleMemberId,
+        PatchHostingOccasionDto dto,
+        Guid? activeFamilyMemberId,
+        string? excludeConnectionId,
+        CancellationToken ct)
+    {
+        if (dto.Included is not { } included || dto.Title is not null)
+            throw new HostingValidationException("INVALID_PATCH", "Specify included without title when toggling a household member.");
 
-                    if (occasion is null)
-                        throw new HostingNotFoundException("OCCASION_NOT_FOUND", "Hosting occasion not found.");
+        var inputHash = HostingSharedContext.ComputeHash(new { kind = "patchToggle", id, toggleMemberId, included });
+        var replay = false;
+        HostingOccasion? updatedOccasion = null;
 
-                    var doc = HostingProjection.ParseDocument(occasion.Document);
-                    if (string.Equals(occasion.Status, "cancelled", StringComparison.Ordinal))
-                    {
-                        throw new HostingConflictException(
-                            "OCCASION_CANCELLED",
-                            "Occasion was cancelled.",
-                            occasion.Status,
-                            occasion.Id,
-                            HostingProjection.DisplayTitle(doc.Title));
-                    }
-
-                    var liveMembers = await txDb.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
-                    if (!liveMembers.TryGetValue(toggleMemberId, out var member))
-                        throw new HostingNotFoundException("PARTICIPANT_NOT_FOUND", "Household member not found.");
-
-                    var now = ctx.Clock.UtcNow;
-                    var participant = doc.Participants.FirstOrDefault(p =>
-                        p.Active && string.Equals(p.Kind, "household", StringComparison.Ordinal) && p.FamilyMemberId == toggleMemberId);
-                    if (participant is not null)
-                    {
-                        participant.Included = included;
-                    }
-                    else if (included)
-                    {
-                        doc.Participants.Add(new HostingParticipantDocumentItem
-                        {
-                            Id = Guid.NewGuid(),
-                            Kind = "household",
-                            FamilyMemberId = member.Id,
-                            Name = member.Name,
-                            Included = true,
-                            Active = true,
-                            TokenVersion = 1,
-                        });
-                    }
-
-                    occasion.Version++;
-                    occasion.UpdatedAt = now;
-                    occasion.Document = HostingProjection.SerializeDocument(doc);
-                    await ctx.SyncHeadcountServingsAndEnlistAsync(txDb, doc, liveMembers, occasion.SupperDate, now, ct);
-
-                    var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
-                    txDb.HostingMutationOutcomes.Add(new HostingMutationOutcome
-                    {
-                        Id = dto.MutationId,
-                        OccasionId = occasion.Id,
-                        InputHash = inputHash,
-                        Outcome = JsonSerializer.Serialize(built, HostingProjection.DocumentJsonOptions),
-                        CreatedAt = now,
-                    });
-                    await txDb.SaveChangesAsync(ct);
-
-                    updatedOccasion = occasion;
-                    return new HostingCommitPlan<HostingOverviewDto>(built, BumpRevision: true);
-                },
-                ct);
-
-            if (!replay && updatedOccasion is not null)
+        var (overview, revision) = await ctx.Coordinator.ExecuteScheduleWriteAsync(
+            ctx.Db,
+            id,
+            async (txDb, occasion) =>
             {
-                if (string.Equals(updatedOccasion.Status, "chosen", StringComparison.Ordinal))
-                    await ctx.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
-                await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
-            }
+                if (await HostingSharedContext.TryReplayOutcomeAsync<HostingOverviewDto>(txDb, dto.MutationId, inputHash, ct) is { } replayed)
+                {
+                    replay = true;
+                    return new HostingCommitPlan<HostingOverviewDto>(replayed, BumpRevision: false);
+                }
 
-            return overview;
+                if (occasion is null)
+                    throw new HostingNotFoundException("OCCASION_NOT_FOUND", "Hosting occasion not found.");
+
+                var doc = HostingProjection.ParseDocument(occasion.Document);
+                if (string.Equals(occasion.Status, "cancelled", StringComparison.Ordinal))
+                {
+                    throw new HostingConflictException(
+                        "OCCASION_CANCELLED",
+                        "Occasion was cancelled.",
+                        occasion.Status,
+                        occasion.Id,
+                        HostingProjection.DisplayTitle(doc.Title));
+                }
+
+                var liveMembers = await txDb.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
+                if (!liveMembers.TryGetValue(toggleMemberId, out var member))
+                    throw new HostingNotFoundException("PARTICIPANT_NOT_FOUND", "Household member not found.");
+
+                var now = ctx.Clock.UtcNow;
+                var participant = doc.Participants.FirstOrDefault(p =>
+                    p.Active && string.Equals(p.Kind, "household", StringComparison.Ordinal) && p.FamilyMemberId == toggleMemberId);
+                if (participant is not null)
+                {
+                    participant.Included = included;
+                }
+                else if (included)
+                {
+                    doc.Participants.Add(new HostingParticipantDocumentItem
+                    {
+                        Id = Guid.NewGuid(),
+                        Kind = "household",
+                        FamilyMemberId = member.Id,
+                        Name = member.Name,
+                        Included = true,
+                        Active = true,
+                        TokenVersion = 1,
+                    });
+                }
+
+                occasion.Version++;
+                occasion.UpdatedAt = now;
+                occasion.Document = HostingProjection.SerializeDocument(doc);
+                await ctx.SyncHeadcountServingsAndEnlistAsync(txDb, doc, liveMembers, occasion.SupperDate, now, ct);
+
+                var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
+                await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, occasion.Id, inputHash, built, now, ct);
+
+                updatedOccasion = occasion;
+                return new HostingCommitPlan<HostingOverviewDto>(built, BumpRevision: true);
+            },
+            ct);
+
+        if (!replay && updatedOccasion is not null)
+        {
+            if (string.Equals(updatedOccasion.Status, "chosen", StringComparison.Ordinal))
+                await ctx.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
+            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
+        return overview;
+    }
+
+    private async Task<HostingOverviewDto> UpdateTitleAsync(
+        Guid id,
+        PatchHostingOccasionDto dto,
+        Guid? activeFamilyMemberId,
+        string? excludeConnectionId,
+        CancellationToken ct)
+    {
         if (dto.Title is null || dto.Included is not null)
             throw new HostingValidationException("INVALID_PATCH", "Specify either title or toggleFamilyMemberId.");
 
@@ -379,14 +433,9 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
             id,
             async (txDb, occasion) =>
             {
-                var existingOutcome = await txDb.HostingMutationOutcomes.AsNoTracking()
-                    .SingleOrDefaultAsync(x => x.Id == dto.MutationId, ct);
-                if (existingOutcome is not null)
+                if (await HostingSharedContext.TryReplayOutcomeAsync<HostingOverviewDto>(txDb, dto.MutationId, titleHash, ct) is { } replayed)
                 {
-                    if (existingOutcome.InputHash != titleHash)
-                        throw new HostingConflictException("MUTATION_CONFLICT", "mutationId was already used for a different request.");
                     titleReplay = true;
-                    var replayed = JsonSerializer.Deserialize<HostingOverviewDto>(existingOutcome.Outcome, HostingProjection.DocumentJsonOptions)!;
                     return new HostingCommitPlan<HostingOverviewDto>(replayed, BumpRevision: false);
                 }
 
@@ -412,15 +461,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 await txDb.SaveChangesAsync(ct);
 
                 var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
-                txDb.HostingMutationOutcomes.Add(new HostingMutationOutcome
-                {
-                    Id = dto.MutationId,
-                    OccasionId = occasion.Id,
-                    InputHash = titleHash,
-                    Outcome = JsonSerializer.Serialize(built, HostingProjection.DocumentJsonOptions),
-                    CreatedAt = now,
-                });
-                await txDb.SaveChangesAsync(ct);
+                await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, occasion.Id, titleHash, built, now, ct);
 
                 titleOccasion = occasion;
                 return new HostingCommitPlan<HostingOverviewDto>(built, BumpRevision: true);
@@ -462,17 +503,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
         if (dto.CookedDisposition is not (null or "reset" or "preserve"))
             throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition must be 'reset' or 'preserve'.");
 
-        if (dto.Displaced is { } displacedReq)
-        {
-            if (displacedReq.Action is not ("tomorrow" or "next_week" or "drop"))
-                throw new HostingValidationException("INVALID_DISPLACED_ACTION", "displaced.action must be 'tomorrow', 'next_week', or 'drop'.");
-            if (displacedReq.CookedDisposition is not (null or "reset" or "preserve"))
-                throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition must be 'reset' or 'preserve'.");
-            if (displacedReq.CookedDisposition is not null && displacedReq.Action != "next_week")
-                throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition is only supported for next_week.");
-            if (displacedReq.ExpectedPlanToken is not null && !ScheduleService.IsRemovalToken(displacedReq.ExpectedPlanToken))
-                throw new HostingValidationException("INVALID_PLAN_TOKEN", "expectedPlanToken must be a valid captured plan token.");
-        }
+        ValidateDisplaced(dto.Displaced);
 
         var inputHash = HostingSharedContext.ComputeHash(new
         {
@@ -495,14 +526,9 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
             id,
             async (txDb, occasion) =>
             {
-                var existingOutcome = await txDb.HostingMutationOutcomes.AsNoTracking()
-                    .SingleOrDefaultAsync(x => x.Id == dto.MutationId, ct);
-                if (existingOutcome is not null)
+                if (await HostingSharedContext.TryReplayOutcomeAsync<MoveHostingDateResultDto>(txDb, dto.MutationId, inputHash, ct) is { } replayed)
                 {
-                    if (existingOutcome.InputHash != inputHash)
-                        throw new HostingConflictException("MUTATION_CONFLICT", "mutationId was already used for a different request.");
                     replay = true;
-                    var replayed = JsonSerializer.Deserialize<MoveHostingDateResultDto>(existingOutcome.Outcome, HostingProjection.DocumentJsonOptions)!;
                     return new HostingCommitPlan<MoveHostingDateResultDto>(replayed, BumpRevision: false);
                 }
 
@@ -564,10 +590,10 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                     switch (dto.Displaced!.Action)
                     {
                         case "tomorrow":
-                            tomorrowPlan = await HostingSharedContext.PlanDisplacedTomorrowAsync(txDb, occasion.Id, hostEntry?.Id, dto.Date, displacedEntry, context, ct);
+                            tomorrowPlan = await HostingDisplacedMovePlanner.PlanDisplacedTomorrowAsync(txDb, occasion.Id, hostEntry?.Id, dto.Date, displacedEntry, ct);
                             break;
                         case "next_week":
-                            nextWeekLanding = await HostingSharedContext.PlanDisplacedNextWeekAsync(txDb, occasion.Id, hostEntry?.Id, dto.Date, displacedEntry, context, ct);
+                            nextWeekLanding = await HostingDisplacedMovePlanner.PlanDisplacedNextWeekAsync(txDb, occasion.Id, hostEntry?.Id, dto.Date, displacedEntry, context, ct);
                             break;
                     }
                 }
@@ -587,7 +613,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                         await txDb.SaveChangesAsync(ct);
                     }
 
-                    displacedDestinationDate = await HostingSharedContext.ExecuteDisplacedMoveAsync(
+                    displacedDestinationDate = await HostingDisplacedMovePlanner.ExecuteDisplacedMoveAsync(
                         txDb,
                         displacedEntry,
                         dto.Displaced!,
@@ -599,7 +625,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 }
 
                 foreach (var monday in affectedMondays)
-                    await HostingSharedContext.EnsureWeeklyPlanExistsAsync(txDb, monday, now, ct);
+                    await HostingDisplacedMovePlanner.EnsureWeeklyPlanExistsAsync(txDb, monday, now, ct);
 
                 var hostRecalcIds = new HashSet<Guid>();
                 if (hostEntry is null)
@@ -616,37 +642,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 }
                 else
                 {
-                    var hostWasCooked = hostEntry.Status == CalendarEventStatus.Cooked;
-                    var hostPreparedDishIds = hostEntry.Dishes
-                        .Where(d => d.PreparedAtUtc is not null)
-                        .Select(d => d.RecipeId)
-                        .Distinct()
-                        .ToList();
-                    var hostHasAnyPrepared = hostWasCooked || hostPreparedDishIds.Count > 0;
-                    var preserveHostPrepared = hostHasAnyPrepared && dto.CookedDisposition == "preserve";
-
-                    if (hostHasAnyPrepared && !preserveHostPrepared)
-                    {
-                        foreach (var rid in hostPreparedDishIds) hostRecalcIds.Add(rid);
-                        if (hostWasCooked)
-                        {
-                            foreach (var dish in hostEntry.Dishes) hostRecalcIds.Add(dish.RecipeId);
-                        }
-
-                        hostEntry.Status = CalendarEventStatus.Planned;
-                        hostEntry.PreparedOn = null;
-                        hostEntry.PreparedAtUtc = null;
-                        hostEntry.PreparedServings = null;
-                        hostEntry.PreparedOriginalServings = null;
-                        hostEntry.PreparationPlanToken = null;
-                        hostEntry.PreparationServingVersion = null;
-                        foreach (var dish in hostEntry.Dishes)
-                        {
-                            dish.PreparedOn = null;
-                            dish.PreparedAtUtc = null;
-                        }
-                    }
-
+                    hostRecalcIds = HostingDisplacedMovePlanner.ResetCookedPreparation(hostEntry, dto.CookedDisposition);
                     hostEntry.Date = dto.Date;
                 }
 
@@ -658,7 +654,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 if (hostRecalcIds.Count > 0)
                 {
                     foreach (var rid in hostRecalcIds)
-                        await HostingSharedContext.RecalculateLastCookedDateAsync(txDb, rid, ct);
+                        await HostingDisplacedMovePlanner.RecalculateLastCookedDateAsync(txDb, rid, ct);
                     await txDb.SaveChangesAsync(ct);
                 }
 
@@ -683,15 +679,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
 
                 var builtOverview = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
                 var resultDto = new MoveHostingDateResultDto(builtOverview, displacedDestinationDate);
-                txDb.HostingMutationOutcomes.Add(new HostingMutationOutcome
-                {
-                    Id = dto.MutationId,
-                    OccasionId = occasion.Id,
-                    InputHash = inputHash,
-                    Outcome = JsonSerializer.Serialize(resultDto, HostingProjection.DocumentJsonOptions),
-                    CreatedAt = now,
-                });
-                await txDb.SaveChangesAsync(ct);
+                await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, occasion.Id, inputHash, resultDto, now, ct);
 
                 updatedOccasion = occasion;
                 return new HostingCommitPlan<MoveHostingDateResultDto>(resultDto, BumpRevision: true);
@@ -737,14 +725,9 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
             id,
             async (txDb, occasion) =>
             {
-                var existingOutcome = await txDb.HostingMutationOutcomes.AsNoTracking()
-                    .SingleOrDefaultAsync(x => x.Id == dto.MutationId, ct);
-                if (existingOutcome is not null)
+                if (await HostingSharedContext.TryReplayOutcomeAsync<HostingOverviewDto>(txDb, dto.MutationId, inputHash, ct) is { } replayed)
                 {
-                    if (existingOutcome.InputHash != inputHash)
-                        throw new HostingConflictException("MUTATION_CONFLICT", "mutationId was already used for a different request.");
                     replay = true;
-                    var replayed = JsonSerializer.Deserialize<HostingOverviewDto>(existingOutcome.Outcome, HostingProjection.DocumentJsonOptions)!;
                     return new HostingCommitPlan<HostingOverviewDto>(replayed, BumpRevision: false);
                 }
 
@@ -810,7 +793,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                         if (recalcIds.Count > 0)
                         {
                             foreach (var recipeId in recalcIds)
-                                await HostingSharedContext.RecalculateLastCookedDateAsync(txDb, recipeId, ct);
+                                await HostingDisplacedMovePlanner.RecalculateLastCookedDateAsync(txDb, recipeId, ct);
                             await txDb.SaveChangesAsync(ct);
                         }
                     }
@@ -836,15 +819,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 await ctx.ProjectionInvalidation.EnlistWeeksAsync([monday], ct);
 
                 var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
-                txDb.HostingMutationOutcomes.Add(new HostingMutationOutcome
-                {
-                    Id = dto.MutationId,
-                    OccasionId = occasion.Id,
-                    InputHash = inputHash,
-                    Outcome = JsonSerializer.Serialize(built, HostingProjection.DocumentJsonOptions),
-                    CreatedAt = now,
-                });
-                await txDb.SaveChangesAsync(ct);
+                await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, occasion.Id, inputHash, built, now, ct);
 
                 updatedOccasion = occasion;
                 return new HostingCommitPlan<HostingOverviewDto>(built, BumpRevision: true);
@@ -860,4 +835,18 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
         return overview;
     }
 
+    private static void ValidateDisplaced(MoveHostingDisplacedDto? displaced)
+    {
+        if (displaced is not { } displacedReq)
+            return;
+
+        if (displacedReq.Action is not ("tomorrow" or "next_week" or "drop"))
+            throw new HostingValidationException("INVALID_DISPLACED_ACTION", "displaced.action must be 'tomorrow', 'next_week', or 'drop'.");
+        if (displacedReq.CookedDisposition is not (null or "reset" or "preserve"))
+            throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition must be 'reset' or 'preserve'.");
+        if (displacedReq.CookedDisposition is not null && displacedReq.Action != "next_week")
+            throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition is only supported for next_week.");
+        if (displacedReq.ExpectedPlanToken is not null && !ScheduleService.IsRemovalToken(displacedReq.ExpectedPlanToken))
+            throw new HostingValidationException("INVALID_PLAN_TOKEN", "expectedPlanToken must be a valid captured plan token.");
+    }
 }

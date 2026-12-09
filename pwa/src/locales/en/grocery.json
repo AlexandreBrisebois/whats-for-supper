@@ -37,6 +37,7 @@
     "chooseSection": "Choose section",
     "savingExtra": "Saving…",
     "extraSaveError": "Could not save. Refreshing; try again.",
+    "toggleSaveError": "Couldn't save · Tap to retry",
     "aisles": {
       "Produce": "Produce",
       "Deli": "Deli",

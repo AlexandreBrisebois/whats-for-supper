@@ -16,14 +16,16 @@ import {
 } from '@/lib/identity/cookie';
 import { setFamilyMemberCookie, clearFamilyMemberCookie } from '@/lib/auth';
 import { apiClient } from '@/lib/api/api-client';
-import { demoSession } from '@/lib/api/demo-session';
 import { getAisleOrderSetting, saveAisleOrderSetting } from '@/lib/api/aisle-order';
+import { demoSession } from '@/lib/api/demo-session';
 import type { GoToListDto, GoToItem } from '@/lib/api/generated/models/index';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
-import { DEFAULT_AISLE_ORDER, normalizeAisleOrder } from '@/lib/grocery/aisleOrder';
 import type { FamilyMember } from '@/types/domain';
+import { createFamilyAisleOrderSlice } from './familyAisleOrderSlice';
+import { createFamilyGotoSlice, resetFamilyGotoSession } from './familyGotoSlice';
+import { createFamilySettingsSlice } from './familySettingsSlice';
 
-interface FamilyState {
+export interface FamilyState {
   familyMembers: FamilyMember[];
   selectedFamilyMemberId: string | null;
   isLoading: boolean;
@@ -73,8 +75,9 @@ interface FamilyState {
 }
 
 const preferenceSaveGeneration = new Map<string, number>();
-let aisleOrderGeneration = 0;
-let gotoInFlight: Promise<GoToListDto | null> | null = null;
+let selectMemberGeneration = 0;
+let rosterLoadInFlight = false;
+let activeMutationCount = 0;
 
 export const useFamilyStore = create<FamilyState>((set, get) => ({
   familyMembers: [],
@@ -85,45 +88,53 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
   error: null,
   _hasHydrated: typeof window !== 'undefined',
   hasLoaded: false,
-  familySettings: {},
-  gotoMembershipVersion: 0,
-  gotoLoaded: false,
-  activeGoto: null,
-  activeGotoChecked: false,
-  aisleOrder: [...DEFAULT_AISLE_ORDER],
-  aisleOrderLoaded: false,
+
+  ...createFamilySettingsSlice(set, { apiClient }),
+  ...createFamilyGotoSlice(set, get, { apiClient, demoSession }),
+  ...createFamilyAisleOrderSlice(set, get, { getAisleOrderSetting, saveAisleOrderSetting }),
 
   setFamilyMembers: (members) => set({ familyMembers: members }),
 
   beginBootstrap: () => {
     if (!get().hasLoaded) {
+      rosterLoadInFlight = true;
       set({ isLoading: true, error: null });
     }
   },
 
-  hydrateFromBootstrap: ({ currentMemberId, familyMembers, activeGoto, activeGotoChecked }) =>
+  hydrateFromBootstrap: ({ currentMemberId, familyMembers, activeGoto, activeGotoChecked }) => {
+    rosterLoadInFlight = false;
     set((state) => ({
       familyMembers,
       hasLoaded: true,
-      isLoading: false,
+      isLoading: activeMutationCount > 0,
       error: null,
       activeGoto,
       activeGotoChecked,
       ...(currentMemberId && !state.selectedFamilyMemberId
         ? { selectedFamilyMemberId: currentMemberId }
         : {}),
-    })),
+    }));
+  },
 
-  endBootstrapError: (error) =>
-    set({ isLoading: false, error: error ?? 'Failed to load family members' }),
+  endBootstrapError: (error) => {
+    rosterLoadInFlight = false;
+    set({
+      isLoading: activeMutationCount > 0,
+      error: error ?? 'Failed to load family members',
+    });
+  },
 
   selectFamilyMember: async (id) => {
+    const generation = ++selectMemberGeneration;
     if (id) {
       await setFamilyMemberCookie(id);
+      if (generation !== selectMemberGeneration) return;
       // Fallback for non-HttpOnly environments (local dev/test)
       setFamilyMemberIdCookie(id);
     } else {
       await clearFamilyMemberCookie();
+      if (generation !== selectMemberGeneration) return;
       removeFamilyMemberIdCookie();
     }
     set({ selectedFamilyMemberId: id });
@@ -132,17 +143,20 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
   addMember: async (name: string) => {
     const trimmed = name.trim();
     if (!trimmed) return null;
+    activeMutationCount++;
     set({ isLoading: true, error: null });
     try {
       const member = await createFamilyMember({ name: trimmed });
+      activeMutationCount = Math.max(0, activeMutationCount - 1);
       set((state) => ({
         familyMembers: [...state.familyMembers, member],
-        isLoading: false,
+        isLoading: rosterLoadInFlight || activeMutationCount > 0,
       }));
       return member;
     } catch (err) {
+      activeMutationCount = Math.max(0, activeMutationCount - 1);
       const message = err instanceof Error ? err.message : 'Failed to add member';
-      set({ isLoading: false, error: message });
+      set({ isLoading: rosterLoadInFlight || activeMutationCount > 0, error: message });
       return null;
     }
   },
@@ -150,16 +164,19 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
   updateMember: async (id: string, name: string) => {
     const trimmed = name.trim();
     if (!trimmed) return;
+    activeMutationCount++;
     set({ isLoading: true, error: null });
     try {
       const updated = await updateFamilyMember(id, { name: trimmed });
+      activeMutationCount = Math.max(0, activeMutationCount - 1);
       set((state) => ({
         familyMembers: state.familyMembers.map((m) => (m.id === id ? updated : m)),
-        isLoading: false,
+        isLoading: rosterLoadInFlight || activeMutationCount > 0,
       }));
     } catch (err) {
+      activeMutationCount = Math.max(0, activeMutationCount - 1);
       const message = err instanceof Error ? err.message : 'Failed to update member';
-      set({ isLoading: false, error: message });
+      set({ isLoading: rosterLoadInFlight || activeMutationCount > 0, error: message });
     }
   },
 
@@ -167,6 +184,7 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
     id: string,
     preferences: {
       browseViewMode?: 'stack' | 'list';
+      browseSortMode?: 'alphabetical' | 'smart';
       preferredLanguage?: 'en' | 'fr';
       cookingViewMode?: 'step-by-step' | 'all-steps';
       contrastMode?: 'standard' | 'high';
@@ -188,7 +206,7 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
     }));
 
     try {
-      const updated = await updateFamilyMemberPreferences(targetId, preferences as any);
+      const updated = await updateFamilyMemberPreferences(targetId, preferences);
       if (preferenceSaveGeneration.get(targetId) !== generation) return updated;
       set((state) => ({
         familyMembers: state.familyMembers.map((member) =>
@@ -196,6 +214,7 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
             ? {
                 ...member,
                 browseViewMode: updated.browseViewMode,
+                browseSortMode: updated.browseSortMode,
                 preferredLanguage: updated.preferredLanguage,
                 cookingViewMode: updated.cookingViewMode,
                 contrastMode: updated.contrastMode,
@@ -227,129 +246,49 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
   },
 
   removeMember: async (id: string) => {
+    activeMutationCount++;
     set({ isLoading: true, error: null });
     try {
       await deleteFamilyMember(id);
       const isSelected = get().selectedFamilyMemberId === id;
       if (isSelected) {
+        selectMemberGeneration++;
         await clearFamilyMemberCookie();
         removeFamilyMemberIdCookie();
       }
+      activeMutationCount = Math.max(0, activeMutationCount - 1);
       set((state) => ({
         familyMembers: state.familyMembers.filter((m) => m.id !== id),
         selectedFamilyMemberId: isSelected ? null : state.selectedFamilyMemberId,
-        isLoading: false,
+        isLoading: rosterLoadInFlight || activeMutationCount > 0,
       }));
     } catch (err) {
+      activeMutationCount = Math.max(0, activeMutationCount - 1);
       const message = err instanceof Error ? err.message : 'Failed to remove member';
-      set({ isLoading: false, error: message });
+      set({ isLoading: rosterLoadInFlight || activeMutationCount > 0, error: message });
     }
   },
 
   loadFamilyMembers: async () => {
-    if (get().isLoading) return;
+    if (rosterLoadInFlight) return;
+    rosterLoadInFlight = true;
     set({ isLoading: true, error: null });
     try {
       const members = await getFamilyMembers();
-      set({ familyMembers: members ?? [], isLoading: false, hasLoaded: true });
+      rosterLoadInFlight = false;
+      set({
+        familyMembers: members ?? [],
+        isLoading: activeMutationCount > 0,
+        hasLoaded: true,
+      });
     } catch (err) {
+      rosterLoadInFlight = false;
       const message = (err instanceof Error && err.message) || 'Failed to load family members';
-      set({ isLoading: false, error: message, hasLoaded: true });
-    }
-  },
-
-  loadSetting: async (key: string) => {
-    try {
-      const response = await apiClient.api.settings.byKey(key).get();
-      // value is now a typed GoToSettingValue — read it directly.
-      const value = response?.data?.value ?? null;
-      set((state) => ({
-        familySettings: { ...state.familySettings, [key]: value },
-      }));
-      return value;
-    } catch (err: unknown) {
-      // 404 means not configured yet — store null and return null
-      const status =
-        err != null && typeof err === 'object' && 'responseStatusCode' in err
-          ? (err as { responseStatusCode: number }).responseStatusCode
-          : undefined;
-      if (status === 404) {
-        set((state) => ({
-          familySettings: { ...state.familySettings, [key]: null },
-        }));
-        return null;
-      }
-      console.error(`Failed to load setting "${key}":`, err);
-      return null;
-    }
-  },
-
-  saveSetting: async (key: string, value: any) => {
-    const response = await apiClient.api.settings.byKey(key).post({ key, value });
-    // Use the echoed value from the server, fall back to what we sent.
-    const saved = response?.data?.value ?? value;
-    set((state) => ({
-      familySettings: { ...state.familySettings, [key]: saved },
-    }));
-  },
-
-  loadGoTo: async () => {
-    const state = get();
-    if (state.gotoLoaded && state.familySettings.family_goto !== undefined) {
-      return (state.familySettings.family_goto as GoToListDto) ?? { items: [] };
-    }
-    if (gotoInFlight) {
-      return gotoInFlight;
-    }
-
-    const version = state.gotoMembershipVersion;
-    const generation = demoSession.generation;
-    let pending!: Promise<GoToListDto | null>;
-    pending = (async () => {
-      try {
-        const response = await apiClient.api.goto.get();
-        if (demoSession.resetRequired || (generation && demoSession.generation !== generation)) {
-          return null;
-        }
-        if (version !== get().gotoMembershipVersion) {
-          return (get().familySettings.family_goto as GoToListDto) ?? { items: [] };
-        }
-        const value = response?.data ?? { items: [] };
-        set((current) => ({
-          familySettings: { ...current.familySettings, family_goto: value },
-          gotoLoaded: true,
-        }));
-        return value;
-      } catch (err) {
-        console.error('Failed to load GOTO list:', err);
-        return null;
-      } finally {
-        if (gotoInFlight === pending) {
-          gotoInFlight = null;
-        }
-      }
-    })();
-    gotoInFlight = pending;
-    return pending;
-  },
-
-  saveGoTo: async (dto: GoToListDto) => {
-    await apiClient.api.goto.put(dto);
-    gotoInFlight = null;
-    set((state) => ({
-      familySettings: { ...state.familySettings, family_goto: dto },
-      gotoMembershipVersion: state.gotoMembershipVersion + 1,
-      gotoLoaded: false,
-    }));
-  },
-
-  loadActiveGoTo: async () => {
-    try {
-      const response = await apiClient.api.goto.active.get();
-      return response?.data ?? null;
-    } catch (err) {
-      // 404 is normal if no ready recipes
-      return null;
+      set({
+        isLoading: activeMutationCount > 0,
+        error: message,
+        hasLoaded: true,
+      });
     }
   },
 
@@ -370,39 +309,10 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
       console.error('Failed to recover family identity from server:', err);
     }
   },
-
-  loadAisleOrder: async () => {
-    const generation = aisleOrderGeneration;
-    const order = await getAisleOrderSetting();
-    if (generation === aisleOrderGeneration) {
-      set({ aisleOrder: order, aisleOrderLoaded: true });
-    }
-    return get().aisleOrder;
-  },
-
-  saveAisleOrder: async (sections: GrocerySection[]) => {
-    const previous = get().aisleOrder;
-    const normalized = normalizeAisleOrder(sections);
-    const generation = ++aisleOrderGeneration;
-    set({ aisleOrder: normalized, aisleOrderLoaded: true });
-    try {
-      const saved = await saveAisleOrderSetting(normalized);
-      if (generation === aisleOrderGeneration) {
-        set({ aisleOrder: saved, aisleOrderLoaded: true });
-      }
-      return saved;
-    } catch (err) {
-      if (generation === aisleOrderGeneration) {
-        set({ aisleOrder: previous, aisleOrderLoaded: true });
-      }
-      throw err;
-    }
-  },
 }));
 
 demoSession.subscribe(() => {
   if (demoSession.resetRequired) {
-    gotoInFlight = null;
-    useFamilyStore.setState({ gotoLoaded: false, activeGoto: null, activeGotoChecked: false });
+    resetFamilyGotoSession(useFamilyStore.setState);
   }
 });

@@ -762,4 +762,266 @@ public class HostingSlice1Tests
         var afterSession = await votingSession.ReadAsync();
         Assert.Equal(beforeSession.Revision + 1, afterSession.Revision);
     }
+
+    [Fact]
+    public async Task CreateOccasion_DisplacedTomorrow_ChainShiftsMeals_AndCreatesHostingAtomically()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var (r1, r2, _) = await SeedRecipesAsync(db);
+
+        using var client = factory.CreateAuthenticatedClient();
+        var tue = Today.AddDays(1);
+        var wed = Today.AddDays(2);
+        var thu = Today.AddDays(3);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 1, recipeId = r1.Id })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 2, recipeId = r2.Id })).StatusCode);
+
+        var sched0 = await ReadDataAsync(await client.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
+        var tueToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == tue.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
+
+        var resp = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            supperDate = tue.ToString("yyyy-MM-dd"),
+            title = "Tuesday Hosting",
+            displaced = new { action = "tomorrow", expectedPlanToken = tueToken },
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+        var created = await ReadDataAsync(resp);
+        Assert.Equal(tue.ToString("yyyy-MM-dd"), created.GetProperty("supperDate").GetString());
+
+        db.ChangeTracker.Clear();
+        var occasion = await db.HostingOccasions.SingleAsync(h => h.Id == created.GetProperty("id").GetGuid());
+        Assert.Equal(tue, occasion.SupperDate);
+        Assert.Equal(r1.Id, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == wed && e.MealSlot == 0)).HeadlineRecipeId());
+        Assert.Equal(r2.Id, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == thu && e.MealSlot == 0)).HeadlineRecipeId());
+    }
+
+    [Fact]
+    public async Task CreateOccasion_DisplacedNextWeek_MultiDishAndCookedDisposition_MovesToNextWeek()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var (r1, r2, r3) = await SeedRecipesAsync(db);
+
+        using var client = factory.CreateAuthenticatedClient();
+        var tue = Today.AddDays(1);
+        var wed = Today.AddDays(2);
+        var thu = Today.AddDays(3);
+
+        // Multi-dish on Tue (r1 + r2)
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 1, recipeId = r1.Id })).StatusCode);
+        var sched0 = await ReadDataAsync(await client.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
+        var tueDay = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == tue.ToString("yyyy-MM-dd"));
+        var tueOccId = tueDay.GetProperty("occurrenceId").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"/api/schedule/day/{tue:yyyy-MM-dd}/dishes/{r2.Id}", new { occurrenceId = tueOccId })).StatusCode);
+
+        // Cooked r3 on Wed
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 2, recipeId = r3.Id })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/day/{wed:yyyy-MM-dd}/validate", new { status = 2 })).StatusCode);
+
+        // Cooked r1 on Thu (for reset test)
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 3, recipeId = r1.Id })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/day/{thu:yyyy-MM-dd}/validate", new { status = 2 })).StatusCode);
+
+        sched0 = await ReadDataAsync(await client.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
+        var tueToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == tue.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
+        var wedToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == wed.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
+        var thuToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == thu.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
+
+        // 1. Multi-dish next_week -> nextMon
+        var resp1 = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            supperDate = tue.ToString("yyyy-MM-dd"),
+            title = "Multi-dish displace",
+            displaced = new { action = "next_week", expectedPlanToken = tueToken },
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.Created, resp1.StatusCode);
+
+        // 2. Cooked next_week with preserve -> nextTue
+        var resp2 = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            supperDate = wed.ToString("yyyy-MM-dd"),
+            title = "Cooked preserve",
+            displaced = new { action = "next_week", cookedDisposition = "preserve", expectedPlanToken = wedToken },
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.Created, resp2.StatusCode);
+
+        // 3. Cooked next_week with reset -> nextWed
+        var resp3 = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            supperDate = thu.ToString("yyyy-MM-dd"),
+            title = "Cooked reset",
+            displaced = new { action = "next_week", cookedDisposition = "reset", expectedPlanToken = thuToken },
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.Created, resp3.StatusCode);
+
+        db.ChangeTracker.Clear();
+        var nextMon = Today.AddDays(7);
+        var nextTue = Today.AddDays(8);
+        var nextWed = Today.AddDays(9);
+
+        var movedMulti = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == nextMon && e.MealSlot == 0);
+        Assert.Equal(2, movedMulti.Dishes.Count);
+        Assert.Equal(r1.Id, movedMulti.HeadlineRecipeId());
+
+        var preservedEntry = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == nextTue && e.MealSlot == 0);
+        Assert.Equal(CalendarEventStatus.Cooked, preservedEntry.Status);
+        Assert.NotNull((await db.Recipes.SingleAsync(r => r.Id == r3.Id)).LastCookedDate);
+
+        var resetEntry = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == nextWed && e.MealSlot == 0);
+        Assert.Equal(CalendarEventStatus.Planned, resetEntry.Status);
+        Assert.Null((await db.Recipes.SingleAsync(r => r.Id == r1.Id)).LastCookedDate);
+    }
+
+    [Fact]
+    public async Task CreateOccasion_DisplacedDrop_CookedMealRecalculatesLastCooked_AndNonCookingPlanSucceeds()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var (r1, _, _) = await SeedRecipesAsync(db);
+
+        using var client = factory.CreateAuthenticatedClient();
+        var tue = Today.AddDays(1);
+        var wed = Today.AddDays(2);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 1, recipeId = r1.Id })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/day/{tue:yyyy-MM-dd}/validate", new { status = 2 })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/day/{wed:yyyy-MM-dd}/validate", new { status = 3, nonCooking = new { kind = "order_in" } })).StatusCode);
+
+        var sched0 = await ReadDataAsync(await client.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
+        var tueToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == tue.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
+        var wedToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == wed.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
+
+        var dropCooked = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            supperDate = tue.ToString("yyyy-MM-dd"),
+            title = "Drop cooked",
+            displaced = new { action = "drop", expectedPlanToken = tueToken },
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.Created, dropCooked.StatusCode);
+
+        var dropNonCooking = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            supperDate = wed.ToString("yyyy-MM-dd"),
+            title = "Drop non-cooking",
+            displaced = new { action = "drop", expectedPlanToken = wedToken },
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.Created, dropNonCooking.StatusCode);
+
+        db.ChangeTracker.Clear();
+        Assert.Null((await db.Recipes.SingleAsync(r => r.Id == r1.Id)).LastCookedDate);
+        Assert.Equal(2, await db.HostingOccasions.CountAsync(h => h.Status != "cancelled"));
+    }
+
+    [Fact]
+    public async Task CreateOccasion_DisplacedConflictsAndRollback_LeaveDbUntouched()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var (r1, r2, _) = await SeedRecipesAsync(db);
+
+        using var client = factory.CreateAuthenticatedClient();
+        var tue = Today.AddDays(1);
+        var wed = Today.AddDays(2);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 1, recipeId = r1.Id })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 2, recipeId = r2.Id })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/day/{wed:yyyy-MM-dd}/validate", new { status = 2 })).StatusCode);
+
+        var sched0 = await ReadDataAsync(await client.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
+        var tueToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == tue.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
+
+        // 1. Omitted displaced on occupied date -> 409 DATE_OCCUPIED
+        var omittedResp = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            supperDate = tue.ToString("yyyy-MM-dd"),
+            title = "Should conflict",
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.Conflict, omittedResp.StatusCode);
+        Assert.Equal("DATE_OCCUPIED", JsonDocument.Parse(await omittedResp.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString());
+
+        // 2. Stale expectedPlanToken -> 409 DATE_OCCUPIED
+        var staleResp = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            supperDate = tue.ToString("yyyy-MM-dd"),
+            title = "Stale token",
+            displaced = new { action = "tomorrow", expectedPlanToken = "v1." + new string('A', 43) },
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.Conflict, staleResp.StatusCode);
+        Assert.Equal("DATE_OCCUPIED", JsonDocument.Parse(await staleResp.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString());
+
+        // 3. Blocked tomorrow chain (Wed is Cooked) -> 409 rollback
+        var blockedResp = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
+        {
+            supperDate = tue.ToString("yyyy-MM-dd"),
+            title = "Blocked chain",
+            displaced = new { action = "tomorrow", expectedPlanToken = tueToken },
+            mutationId = Guid.NewGuid(),
+        });
+        Assert.Equal(HttpStatusCode.Conflict, blockedResp.StatusCode);
+
+        db.ChangeTracker.Clear();
+        Assert.Equal(0, await db.HostingOccasions.CountAsync());
+        Assert.Equal(r1.Id, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == tue && e.MealSlot == 0)).HeadlineRecipeId());
+        var wedEntry = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == wed && e.MealSlot == 0);
+        Assert.Equal(r2.Id, wedEntry.HeadlineRecipeId());
+        Assert.Equal(CalendarEventStatus.Cooked, wedEntry.Status);
+    }
+
+    [Fact]
+    public async Task CreateOccasion_Displaced_IdempotencyReplayWithMutationId()
+    {
+        var clock = new TestClock(FixedUtc);
+        await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var (r1, _, _) = await SeedRecipesAsync(db);
+
+        using var client = factory.CreateAuthenticatedClient();
+        var tue = Today.AddDays(1);
+        var wed = Today.AddDays(2);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 1, recipeId = r1.Id })).StatusCode);
+        var sched0 = await ReadDataAsync(await client.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
+        var tueToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == tue.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
+
+        var mutationId = Guid.NewGuid();
+        var payload = new
+        {
+            supperDate = tue.ToString("yyyy-MM-dd"),
+            title = "Replay Hosting",
+            displaced = new { action = "tomorrow", expectedPlanToken = tueToken },
+            mutationId,
+        };
+
+        var first = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", payload);
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var firstData = await ReadDataAsync(first);
+
+        var replay = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", payload);
+        Assert.Equal(HttpStatusCode.Created, replay.StatusCode);
+        var replayData = await ReadDataAsync(replay);
+
+        Assert.Equal(firstData.GetProperty("id").GetGuid(), replayData.GetProperty("id").GetGuid());
+        db.ChangeTracker.Clear();
+        Assert.Equal(r1.Id, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == wed && e.MealSlot == 0)).HeadlineRecipeId());
+    }
 }

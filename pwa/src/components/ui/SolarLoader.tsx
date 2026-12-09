@@ -9,8 +9,6 @@ export interface CookbookLoaderProps {
   label?: string;
 }
 
-export type SolarLoaderProps = CookbookLoaderProps;
-
 export function CookbookLoader({ className, size = 'md', label }: CookbookLoaderProps) {
   const sizeClasses = {
     sm: 'h-12 w-12',

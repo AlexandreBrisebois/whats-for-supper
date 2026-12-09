@@ -116,21 +116,18 @@
     <g transform="translate(28, 54)">
       <rect x="0" y="0" width="390" height="574" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
 
-      <!-- Sticky Header -->
-      <path d="M 28 0 H 362 Q 390 0 390 28 V 92 H 0 V 28 Q 0 0 28 0 Z" fill="#FFFFFF"/>
-      <line x1="0" y1="92" x2="390" y2="92" stroke="#E5DFD7" stroke-width="1"/>
-      <text x="20" y="44" font-size="20" font-weight="800" fill="#28231F" class="heading">Store aisle order</text>
-      <text x="20" y="66" font-size="13" font-weight="500" fill="#6E645B">Applies for the whole household</text>
+      <!-- Sticky Header with Fixed-Height aria-live="polite" Status Slot (0px Layout Shift) -->
+      <path d="M 28 0 H 362 Q 390 0 390 28 V 102 H 0 V 28 Q 0 0 28 0 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="102" x2="390" y2="102" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="20" y="38" font-size="20" font-weight="800" fill="#28231F" class="heading">Store aisle order</text>
+      <text x="20" y="60" font-size="13" font-weight="500" fill="#6E645B">Applies for the whole household</text>
+      <path d="M21 80 L25 84 L32 77" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="38" y="85" font-size="12" font-weight="600" fill="#4E6E52">Saved</text>
       <rect x="322" y="24" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
       <path d="M340 42 L352 54 M352 42 L340 54" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
 
-      <!-- Inline aria-live="polite" status -->
-      <rect x="16" y="104" width="358" height="36" rx="12" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-      <path d="M30 122 L34 126 L42 118" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="127" font-size="13" font-weight="600" fill="#4E6E52">Saved</text>
-
       <!-- Row 1: Deli (slid up from 2 -> 1) -->
-      <g transform="translate(16, 150)">
+      <g transform="translate(16, 118)">
         <rect x="0" y="0" width="358" height="58" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
         <rect x="16" y="15" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
         <text x="30" y="33.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">1</text>
@@ -144,7 +141,7 @@
       </g>
 
       <!-- Row 2: Bakery (slid up from 3 -> 2) -->
-      <g transform="translate(16, 214)">
+      <g transform="translate(16, 184)">
         <rect x="0" y="0" width="358" height="58" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
         <rect x="16" y="15" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
         <text x="30" y="33.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">2</text>
@@ -158,7 +155,7 @@
       </g>
 
       <!-- Row 3: Meat (slid up from 4 -> 3) -->
-      <g transform="translate(16, 278)">
+      <g transform="translate(16, 250)">
         <rect x="0" y="0" width="358" height="58" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
         <rect x="16" y="15" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
         <text x="30" y="33.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">3</text>
@@ -172,7 +169,7 @@
       </g>
 
       <!-- Row 4: Produce (Lifted & Dragged from 1 -> 4 with right-side DragHandle focus ring) -->
-      <g transform="translate(10, 340)">
+      <g transform="translate(10, 316)">
         <rect x="0" y="0" width="358" height="58" rx="16" fill="#F1F3EB" stroke="#4E6E52" stroke-width="2" filter="url(#sheetShadow)"/>
         <rect x="16" y="15" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#4E6E52" stroke-width="1.5"/>
         <text x="30" y="33.5" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">4</text>
@@ -188,8 +185,8 @@
       </g>
 
       <!-- Drag trajectory arrow along right margin near handles showing 1 -> 4 slide -->
-      <path d="M 380 179 C 388 224, 388 315, 376 368" fill="none" stroke="#B85542" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>
-      <path d="M 382 362 L 375 370 L 371 360" fill="none" stroke="#B85542" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 380 147 C 388 194, 388 291, 376 344" fill="none" stroke="#B85542" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+      <path d="M 382 338 L 375 346 L 371 336" fill="none" stroke="#B85542" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 
       <!-- Continuation cue -->
       <text x="195" y="432" font-size="12.5" font-weight="500" fill="#6E645B" text-anchor="middle">Hold grip (250ms) to drag · 1rem + safe-area top &amp; bottom padding</text>
@@ -264,27 +261,27 @@
     <!-- Bottom Strip: Live Async & Recovery States -->
     <g transform="translate(0, 434)">
       <rect x="0" y="0" width="892" height="216" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-      <text x="20" y="34" font-size="15" font-weight="700" fill="#28231F" class="heading">Inline aria-live=&quot;polite&quot; Feedback &amp; Error Recovery (Single Save on Drop)</text>
+      <text x="20" y="34" font-size="15" font-weight="700" fill="#28231F" class="heading">Fixed-Height Header aria-live=&quot;polite&quot; Status (0px Layout Shift) &amp; Error Recovery</text>
 
       <!-- State 1: Saving -->
       <g transform="translate(20, 52)">
         <rect x="0" y="0" width="268" height="142" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-        <text x="16" y="28" font-size="12" font-weight="700" fill="#6E645B">1. Saving (1 POST on Drop)</text>
+        <text x="16" y="28" font-size="12" font-weight="700" fill="#6E645B">1. Saving (Header Slot, 0px Shift)</text>
         <rect x="16" y="44" width="236" height="44" rx="12" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
         <text x="30" y="71" font-size="13" font-weight="600" fill="#6E645B">Saving order…</text>
-        <text x="16" y="112" font-size="12" font-weight="400" fill="#6E645B">Grocery List slides immediately;</text>
-        <text x="16" y="128" font-size="12" font-weight="400" fill="#6E645B">checked items stay preserved.</text>
+        <text x="16" y="112" font-size="12" font-weight="400" fill="#6E645B">Reserved min-h-5 slot in header;</text>
+        <text x="16" y="128" font-size="12" font-weight="400" fill="#6E645B">aisle rows never jump under thumb.</text>
       </g>
 
       <!-- State 2: Saved -->
       <g transform="translate(304, 52)">
         <rect x="0" y="0" width="268" height="142" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-        <text x="16" y="28" font-size="12" font-weight="700" fill="#4E6E52">2. Saved (Cooled Herb)</text>
+        <text x="16" y="28" font-size="12" font-weight="700" fill="#4E6E52">2. Saved (Header Slot, 0px Shift)</text>
         <rect x="16" y="44" width="236" height="44" rx="12" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
         <path d="M30 66 L34 70 L42 62" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         <text x="52" y="71" font-size="13" font-weight="600" fill="#4E6E52">Saved</text>
-        <text x="16" y="112" font-size="12" font-weight="400" fill="#6E645B">Announced politely; user can</text>
-        <text x="16" y="128" font-size="12" font-weight="400" fill="#6E645B">keep shopping or tap Done.</text>
+        <text x="16" y="112" font-size="12" font-weight="400" fill="#6E645B">Fades in with opacity-100;</text>
+        <text x="16" y="128" font-size="12" font-weight="400" fill="#6E645B">tap Done or keep reordering.</text>
       </g>
 
       <!-- State 3: Error Recovery -->
@@ -393,36 +390,33 @@
     <!-- AAA Sheet Preview -->
     <g transform="translate(18, 56)">
       <rect x="0" y="0" width="358" height="358" rx="22" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.5" filter="url(#sheetShadow)"/>
-      <path d="M 22 0 H 336 Q 358 0 358 22 V 76 H 0 V 22 Q 0 0 22 0 Z" fill="#FFFFFF"/>
-      <line x1="0" y1="76" x2="358" y2="76" stroke="#6E645B" stroke-width="1.5"/>
-      <text x="16" y="34" font-size="18" font-weight="800" fill="#191512" class="heading">Store aisle order</text>
-      <text x="16" y="56" font-size="12.5" font-weight="500" fill="#524A43">Applies for the whole household</text>
+      <path d="M 22 0 H 336 Q 358 0 358 22 V 94 H 0 V 22 Q 0 0 22 0 Z" fill="#FFFFFF"/>
+      <line x1="0" y1="94" x2="358" y2="94" stroke="#6E645B" stroke-width="1.5"/>
+      <text x="16" y="32" font-size="18" font-weight="800" fill="#191512" class="heading">Store aisle order</text>
+      <text x="16" y="54" font-size="12.5" font-weight="500" fill="#524A43">Applies for the whole household</text>
+      <path d="M17 72 L21 76 L28 69" fill="none" stroke="#324D36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="34" y="77" font-size="12" font-weight="700" fill="#324D36">Saved (8.34:1 AAA)</text>
       <rect x="296" y="14" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
       <path d="M314 32 L326 44 M326 32 L314 44" fill="none" stroke="#524A43" stroke-width="2" stroke-linecap="round"/>
 
-      <!-- Saved status AAA -->
-      <rect x="14" y="88" width="330" height="36" rx="12" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
-      <path d="M28 106 L32 110 L40 102" fill="none" stroke="#324D36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="50" y="111" font-size="12.5" font-weight="700" fill="#324D36">Saved (8.34:1 AAA)</text>
-
       <!-- Row 1 AAA -->
-      <rect x="14" y="136" width="330" height="58" rx="16" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
-      <rect x="28" y="151" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.5"/>
-      <text x="42" y="169.5" font-size="12.5" font-weight="700" fill="#191512" text-anchor="middle">1</text>
-      <text x="68" y="170" font-size="15" font-weight="600" fill="#191512">Produce</text>
-      <g transform="translate(316, 156)" fill="#524A43">
+      <rect x="14" y="110" width="330" height="58" rx="16" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+      <rect x="28" y="125" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#6E645B" stroke-width="1.5"/>
+      <text x="42" y="143.5" font-size="12.5" font-weight="700" fill="#191512" text-anchor="middle">1</text>
+      <text x="68" y="144" font-size="15" font-weight="600" fill="#191512">Produce</text>
+      <g transform="translate(316, 130)" fill="#524A43">
         <circle cx="2" cy="3" r="1.5"/><circle cx="7" cy="3" r="1.5"/>
         <circle cx="2" cy="9" r="1.5"/><circle cx="7" cy="9" r="1.5"/>
         <circle cx="2" cy="15" r="1.5"/><circle cx="7" cy="15" r="1.5"/>
       </g>
 
       <!-- Row 2 AAA (active dragged row with right-side DragHandle focus ring) -->
-      <rect x="14" y="204" width="330" height="58" rx="16" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
-      <rect x="28" y="219" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#324D36" stroke-width="1.5"/>
-      <text x="42" y="237.5" font-size="12.5" font-weight="700" fill="#191512" text-anchor="middle">2</text>
-      <text x="68" y="238" font-size="15" font-weight="700" fill="#191512">Deli</text>
-      <rect x="294" y="208" width="46" height="50" rx="14" fill="none" stroke="#191512" stroke-width="2"/>
-      <g transform="translate(311, 224)" fill="#324D36">
+      <rect x="14" y="180" width="330" height="58" rx="16" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
+      <rect x="28" y="195" width="28" height="28" rx="14" fill="#FDFCF0" stroke="#324D36" stroke-width="1.5"/>
+      <text x="42" y="213.5" font-size="12.5" font-weight="700" fill="#191512" text-anchor="middle">2</text>
+      <text x="68" y="214" font-size="15" font-weight="700" fill="#191512">Deli</text>
+      <rect x="294" y="184" width="46" height="50" rx="14" fill="none" stroke="#191512" stroke-width="2"/>
+      <g transform="translate(311, 200)" fill="#324D36">
         <circle cx="2" cy="3" r="1.5"/><circle cx="7" cy="3" r="1.5"/>
         <circle cx="2" cy="9" r="1.5"/><circle cx="7" cy="9" r="1.5"/>
         <circle cx="2" cy="15" r="1.5"/><circle cx="7" cy="15" r="1.5"/>

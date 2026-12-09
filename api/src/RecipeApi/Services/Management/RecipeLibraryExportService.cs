@@ -149,52 +149,14 @@ internal sealed partial class RecipeLibraryExportService(
 
                 if (includeEmbeddings && searchDocs.TryGetValue(recipe.Id, out var doc))
                 {
-                    var scrubbedProjection = BuildScrubbedSearchRecipe(recipe, scrubbedInfo);
-                    var content = searchBuilder.Build(scrubbedProjection);
-                    var sourceFingerprint = SearchFingerprintService.ComputeSourceFingerprint(scrubbedProjection, content);
-                    var canReuseEmbedding = doc.EmbeddingStatus == "ready"
-                        && doc.SourceFingerprint == sourceFingerprint
-                        && doc.EmbeddingFingerprint == sourceFingerprint;
-
-                    var sidecarDict = new Dictionary<string, object?>
-                    {
-                        ["schemaVersion"] = doc.SchemaVersion,
-                        ["recipeId"] = doc.RecipeId.ToString(),
-                        ["documentText"] = content.DocumentText,
-                        ["searchMetadata"] = JsonSerializer.Deserialize<JsonElement>(content.SearchMetadata),
-                        ["embeddingModel"] = doc.EmbeddingModel,
-                        ["embeddingVersion"] = (object?)doc.EmbeddingVersion,
-                        ["embeddingStatus"] = canReuseEmbedding ? "ready" : "pending",
-                        ["embeddingFingerprint"] = canReuseEmbedding ? sourceFingerprint : null,
-                        ["sourceFingerprint"] = sourceFingerprint,
-                        ["exportedAt"] = clock.UtcNow.ToString("O"),
-                        ["embedding"] = doc.EmbeddingJson is not null
-                            ? JsonSerializer.Deserialize<float[]>(doc.EmbeddingJson)
-                            : null
-                    };
-
-                    await File.WriteAllTextAsync(
-                        Path.Combine(destRecipeDir, "search.index.json"),
-                        JsonSerializer.Serialize(sidecarDict, JsonDefaults.CamelCase),
-                        ct);
+                    await WriteSearchSidecarAsync(recipe, scrubbedInfo, doc, searchBuilder, destRecipeDir, ct);
                     sidecarsWritten++;
                 }
 
                 exportedCount++;
             }
 
-            // Write ingredient-categories.csv
-            var csvLines = new List<string>(categories.Count + 1)
-            {
-                "normalized_key,grocery_section,confidence,source,created_at"
-            };
-            foreach (var cat in categories)
-            {
-                var createdAt = cat.CreatedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
-                csvLines.Add(
-                    $"{ManagementSharedHelpers.EscapeCsvField(cat.NormalizedKey)},{ManagementSharedHelpers.EscapeCsvField(cat.GrocerySection)},{cat.Confidence.ToString(CultureInfo.InvariantCulture)},{ManagementSharedHelpers.EscapeCsvField(cat.Source)},{createdAt}");
-            }
-            await File.WriteAllLinesAsync(Path.Combine(pendingDir, "ingredient-categories.csv"), csvLines, ct);
+            await WriteIngredientCategoriesCsvAsync(pendingDir, categories, ct);
 
             var manifest = new RecipeLibraryExportManifest(
                 SchemaVersion: CurrentManifestSchemaVersion,
@@ -327,31 +289,73 @@ internal sealed partial class RecipeLibraryExportService(
         }
     }
 
-    private static void CopyRecipeMedia(string sourceDir, string destDir)
+    private async Task WriteSearchSidecarAsync(
+        Recipe recipe,
+        RecipeInfo scrubbedInfo,
+        RecipeSearchDocument doc,
+        RecipeSearchDocumentBuilder searchBuilder,
+        string destRecipeDir,
+        CancellationToken ct)
     {
-        foreach (var file in Directory.GetFiles(sourceDir))
-        {
-            var name = Path.GetFileName(file);
-            if (name is "recipe.info" or "recipe.json" or "search.index.json" or ".DS_Store")
-                continue;
-            File.Copy(file, Path.Combine(destDir, name), overwrite: true);
-        }
+        var scrubbedProjection = BuildScrubbedSearchRecipe(recipe, scrubbedInfo);
+        var content = searchBuilder.Build(scrubbedProjection);
+        var sourceFingerprint = SearchFingerprintService.ComputeSourceFingerprint(scrubbedProjection, content);
+        var canReuseEmbedding = doc.EmbeddingStatus == "ready"
+            && doc.SourceFingerprint == sourceFingerprint
+            && doc.EmbeddingFingerprint == sourceFingerprint;
 
-        foreach (var subDir in Directory.GetDirectories(sourceDir))
+        var sidecarDict = new Dictionary<string, object?>
         {
-            var dirName = Path.GetFileName(subDir);
-            var targetSubDir = Path.Combine(destDir, dirName);
-            Directory.CreateDirectory(targetSubDir);
-            CopyDirectoryRecursive(subDir, targetSubDir);
-        }
+            ["schemaVersion"] = doc.SchemaVersion,
+            ["recipeId"] = doc.RecipeId.ToString(),
+            ["documentText"] = content.DocumentText,
+            ["searchMetadata"] = JsonSerializer.Deserialize<JsonElement>(content.SearchMetadata),
+            ["embeddingModel"] = doc.EmbeddingModel,
+            ["embeddingVersion"] = (object?)doc.EmbeddingVersion,
+            ["embeddingStatus"] = canReuseEmbedding ? "ready" : "pending",
+            ["embeddingFingerprint"] = canReuseEmbedding ? sourceFingerprint : null,
+            ["sourceFingerprint"] = sourceFingerprint,
+            ["exportedAt"] = clock.UtcNow.ToString("O"),
+            ["embedding"] = doc.EmbeddingJson is not null
+                ? JsonSerializer.Deserialize<float[]>(doc.EmbeddingJson)
+                : null
+        };
+
+        await File.WriteAllTextAsync(
+            Path.Combine(destRecipeDir, "search.index.json"),
+            JsonSerializer.Serialize(sidecarDict, JsonDefaults.CamelCase),
+            ct);
     }
 
-    private static void CopyDirectoryRecursive(string sourceDir, string destDir)
+    private static async Task WriteIngredientCategoriesCsvAsync(
+        string pendingDir,
+        List<IngredientCategory> categories,
+        CancellationToken ct)
+    {
+        var csvLines = new List<string>(categories.Count + 1)
+        {
+            "normalized_key,grocery_section,confidence,source,created_at"
+        };
+        foreach (var cat in categories)
+        {
+            var createdAt = cat.CreatedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
+            csvLines.Add(
+                $"{ManagementSharedHelpers.EscapeCsvField(cat.NormalizedKey)},{ManagementSharedHelpers.EscapeCsvField(cat.GrocerySection)},{cat.Confidence.ToString(CultureInfo.InvariantCulture)},{ManagementSharedHelpers.EscapeCsvField(cat.Source)},{createdAt}");
+        }
+        await File.WriteAllLinesAsync(Path.Combine(pendingDir, "ingredient-categories.csv"), csvLines, ct);
+    }
+
+    private static void CopyRecipeMedia(string sourceDir, string destDir) =>
+        CopyDirectoryRecursive(sourceDir, destDir, excludeRootMetadata: true);
+
+    private static void CopyDirectoryRecursive(string sourceDir, string destDir, bool excludeRootMetadata = false)
     {
         foreach (var file in Directory.GetFiles(sourceDir))
         {
             var name = Path.GetFileName(file);
             if (name == ".DS_Store") continue;
+            if (excludeRootMetadata && name is "recipe.info" or "recipe.json" or "search.index.json")
+                continue;
             File.Copy(file, Path.Combine(destDir, name), overwrite: true);
         }
 

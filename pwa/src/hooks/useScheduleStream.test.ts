@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
 import { useFamilyStore } from '@/store/familyStore';
+import { demoSession } from '@/lib/api/demo-session';
 
 // ── Store mock factories ─────────────────────────────────────────────────────
 // Define the mock functions at module scope so they are accessible in tests.
@@ -825,5 +826,74 @@ describe('capture burst coalescing and local recipe_ready discovery cue', () => 
 
     expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([]);
     expect(mockGetVotingSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('demoSession.resetRequired gating and onResume coalescing', () => {
+  const initialResetRequired = demoSession.resetRequired;
+
+  afterEach(() => {
+    demoSession.resetRequired = initialResetRequired;
+    vi.useRealTimers();
+  });
+
+  it('ignores domain SSE events and onResume when demoSession.resetRequired is true', () => {
+    const { source } = setupHook();
+    demoSession.resetRequired = true;
+
+    source.emit('slot_updated', { date: '2025-01-15', status: 2 });
+    source.emit('week_updated', { schedule: { weekStartDate: '2025-01-13', days: [] } });
+    source.emit('vote_updated', { recipeId: 'r-1', voteCount: 2 });
+    source.emit('voting_session_updated', { session: { phase: 'collecting' } });
+    source.emit('smart_defaults_updated', { defaults: { weekStartDate: '2025-01-13', slots: [] } });
+    source.emit('fill_the_gap_invalidated', { allWeeks: true });
+    source.emit('recipe_ready', { recipeId: 'r-1' });
+    source.emit('recipe_searchable', {});
+    source.emit('recipe_failed', { recipeId: 'r-1' });
+    source.emit('grocery_updated', { weekStartDate: '2025-01-13' });
+    source.emit('grocery_extras_updated', { weekStartDate: '2025-01-13', groceryExtras: [] });
+    source.emit('hosting_updated', { occasionId: 'occ-1', revision: 99 });
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(mockApplySlotUpdate).not.toHaveBeenCalled();
+    expect(mockApplySnapshot).not.toHaveBeenCalled();
+    expect(mockApplyVoteUpdate).not.toHaveBeenCalled();
+    expect(mockApplySession).not.toHaveBeenCalled();
+    expect(mockApplySmartDefaultsUpdate).not.toHaveBeenCalled();
+    expect(mockInvalidateAllSuggestions).not.toHaveBeenCalled();
+    expect(mockMarkReady).not.toHaveBeenCalled();
+    expect(mockCaptureHydrate).not.toHaveBeenCalled();
+    expect(mockApplyGrocerySnapshot).not.toHaveBeenCalled();
+    expect(mockApplyGroceryExtrasUpdate).not.toHaveBeenCalled();
+    expect(mockWeekSync).not.toHaveBeenCalled();
+  });
+
+  it('coalesces back-to-back pageshow and visibilitychange resume triggers', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2025-01-15T12:00:00Z'));
+    setupHook();
+
+    const persisted = new Event('pageshow');
+    Object.defineProperty(persisted, 'persisted', { value: true });
+    window.dispatchEvent(persisted);
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(mockRefreshSession).toHaveBeenCalledTimes(1);
+    expect(mockCaptureHydrate).toHaveBeenCalledTimes(1);
+    expect(mockInvalidateCalendar).toHaveBeenCalledTimes(1);
+    expect(mockWeekSync).toHaveBeenCalledTimes(1);
+
+    // After the coalesce window elapses, a subsequent resume runs again.
+    vi.advanceTimersByTime(150);
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(mockRefreshSession).toHaveBeenCalledTimes(2);
+    expect(mockCaptureHydrate).toHaveBeenCalledTimes(2);
+    expect(mockInvalidateCalendar).toHaveBeenCalledTimes(2);
+    expect(mockWeekSync).toHaveBeenCalledTimes(2);
   });
 });

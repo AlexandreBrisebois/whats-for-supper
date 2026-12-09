@@ -459,8 +459,8 @@
     <text x="44" y="432" font-size="13" font-weight="700" fill="#28231F">• Toolbar &amp; Capture Seams (RecipesToolbarAndSearch.tsx / useMinimalCaptureController.ts)</text>
     <text x="58" y="451" font-size="12.5" fill="#6E645B">Replace browse-filter-goto with recipes-add-capture; place recipes-sort-toggle right of mobile-filters-button; honor safe returnTo.</text>
 
-    <!-- 3. Everyday Household (mere-designer) Audit -->
-    <text x="24" y="512" font-size="16" font-weight="700" fill="#28231F" class="heading">3. Everyday Household (mere-designer) Verification</text>
+    <!-- 3. Everyday Household (busy-review) Audit -->
+    <text x="24" y="512" font-size="16" font-weight="700" fill="#28231F" class="heading">3. Everyday Household (busy-review) Verification</text>
     <rect x="24" y="526" width="414" height="174" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
     <text x="42" y="554" font-size="13.5" font-weight="700" fill="#4E6E52">Don't Make Me Think &amp; Closed Loop</text>
     <text x="42" y="578" font-size="12.5" fill="#28231F">• + Add sits directly in the cookbook header;</text>

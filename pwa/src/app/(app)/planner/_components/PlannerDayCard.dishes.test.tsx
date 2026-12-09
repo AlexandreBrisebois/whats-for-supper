@@ -706,6 +706,7 @@ describe('Planner multi-dish inline card and list', () => {
     const schedule = makeDays({
       3: {
         occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE as any,
+        _voteCount: 2,
         plan: {
           kind: 'meal',
           dishes: [
@@ -738,11 +739,18 @@ describe('Planner multi-dish inline card and list', () => {
     renderWeekPanel(schedule, { today: '2026-05-07' });
 
     const thuCard = screen.getByTestId('day-card-3');
+    expect(within(thuCard).getByTestId('vote-count')).toHaveTextContent('2 voted');
+    expect(within(thuCard).getByTestId('dish-line-toggle')).toContainElement(
+      within(thuCard).getByTestId('partial-preparation-status')
+    );
     expect(within(thuCard).getByTestId('partial-preparation-status')).toHaveTextContent(
       '1 of 2 dishes prepared'
     );
 
     const satCard = screen.getByTestId('day-card-5');
+    expect(within(satCard).getByTestId('dish-line-toggle')).toContainElement(
+      within(satCard).getByTestId('partial-preparation-status')
+    );
     expect(within(satCard).getByTestId('partial-preparation-status')).toHaveTextContent(
       '1 of 2 dishes prepared'
     );

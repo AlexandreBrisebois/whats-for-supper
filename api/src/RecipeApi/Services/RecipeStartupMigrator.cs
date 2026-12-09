@@ -28,38 +28,16 @@ public sealed partial class RecipeStartupMigrator(
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private const string ScalarPattern =
-        @"(?:[0-9]+\s+[0-9]+/[0-9]+|[0-9]+\s*[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|[0-9]+/[0-9]+|[0-9]+(?:[.,][0-9]+)?|[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])";
-
-    private const string UnitPattern =
-        @"cuillères?\s+à\s+(?:soupe|thé|café)|cuillerées?\s+à\s+(?:soupe|thé|café)|" +
-        @"c\.\s*à\s*(?:soupe|thé|café|s\.?|t\.?)|c\s+à\s+(?:soupe|thé|café|s|t)|" +
-        @"tablespoons?|teaspoons?|tbsp\.?|tbsps|tsp\.?|tsps|tasses?|tasse\(s\)|cups?|cup\(s\)|" +
-        @"millilit(?:er|re)s?|kilogram(?:me)?s?|milligram(?:me)?s?|decilit(?:er|re)s?|centilit(?:er|re)s?|" +
-        @"gram(?:me)?s?|lit(?:er|re)s?|ounces?|pounds?|kg|mg|ml|cl|dl|oz|lbs?|g|l|" +
-        @"boîtes?|cans?|sachets?|packets?|pincées?|pinche?s?|units?";
-
-    [GeneratedRegex(
-        @"^\s*(?<amt>" + ScalarPattern + @"(?:\s*(?:[-–]|à|to)\s*" + ScalarPattern + @")?)" +
-        @"(?:\s*(?<unit>" + UnitPattern + @")(?![\p{L}\p{M}])(?:\s*\([^)]*\))?)?" +
-        @"\s*(?:(?:of|de|du|des)\s+|d['’]\s*)?(?<rest>.+?)\s*$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex IngredientLineRegex();
-
-    [GeneratedRegex(@"\s+(?:à|to)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex RangeConnectorRegex();
-
-    [GeneratedRegex(@"^\s*([1-9][0-9]*)\s*(?:portion\(s\)|serving\(s\))?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex NumericOrParenthesizedYieldRegex();
-
-    [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
-    private static partial Regex WhitespaceRegex();
-
     private sealed record PreparedRecipeUpgrade(
         string StructuredContent,
         string? FoodMappingEvidence,
         int? Servings,
         string Ingredients);
+
+    private sealed record MigrationScope(
+        List<Recipe> RecipesToMigrate,
+        List<WeeklyPlan> AllPlans,
+        List<WeeklyPlan> LegacyPlans);
 
     private readonly ILogger<RecipeStartupMigrator> _logger = logger ?? NullLogger<RecipeStartupMigrator>.Instance;
 
@@ -67,36 +45,56 @@ public sealed partial class RecipeStartupMigrator(
     {
         var stopwatch = Stopwatch.StartNew();
 
+        var scope = await LoadMigrationScopeAsync(ct);
+        if (scope.RecipesToMigrate.Count == 0 && scope.LegacyPlans.Count == 0)
+        {
+            stopwatch.Stop();
+            return new RecipeStartupMigrationResult(0, 0, stopwatch.ElapsedMilliseconds);
+        }
+
+        var now = clock.UtcNow;
+        await ApplyUpgradesInTransactionAsync(scope, now, ct);
+
+        var recomputedWeeks = await RecomputeAffectedWeeksAsync(scope.AllPlans, now, ct);
+
+        stopwatch.Stop();
+        _logger.LogInformation(
+            "Startup migration upgraded {MigratedCount} recipe(s) and recomputed {WeekCount} week(s) in {ElapsedMs} ms",
+            scope.RecipesToMigrate.Count, recomputedWeeks, stopwatch.ElapsedMilliseconds);
+
+        return new RecipeStartupMigrationResult(scope.RecipesToMigrate.Count, recomputedWeeks, stopwatch.ElapsedMilliseconds);
+    }
+
+    private async Task<MigrationScope> LoadMigrationScopeAsync(CancellationToken ct)
+    {
         var allRecipes = await db.Recipes.IgnoreQueryFilters().ToListAsync(ct);
         var toMigrate = allRecipes.Where(NeedsMigration).ToList();
 
         var plans = await db.WeeklyPlans.ToListAsync(ct);
         var legacyPlans = plans.Where(IsLegacyGroceryPlan).ToList();
 
-        if (toMigrate.Count == 0 && legacyPlans.Count == 0)
-        {
-            stopwatch.Stop();
-            return new RecipeStartupMigrationResult(0, 0, stopwatch.ElapsedMilliseconds);
-        }
+        return new MigrationScope(toMigrate, plans, legacyPlans);
+    }
 
+    private async Task ApplyUpgradesInTransactionAsync(MigrationScope scope, DateTimeOffset now, CancellationToken ct)
+    {
         var authority = await vocabulary.CaptureAuthorityAsync(null, ct);
         authority.Validate();
-        var now = clock.UtcNow;
 
-        var upgrades = toMigrate.Count > 1
-            ? toMigrate.AsParallel().AsOrdered().Select(recipe => ComputeRecipeUpgrade(recipe, authority)).ToArray()
-            : toMigrate.Select(recipe => ComputeRecipeUpgrade(recipe, authority)).ToArray();
+        var upgrades = scope.RecipesToMigrate.Count > 1
+            ? scope.RecipesToMigrate.AsParallel().AsOrdered().Select(recipe => ComputeRecipeUpgrade(recipe, authority)).ToArray()
+            : scope.RecipesToMigrate.Select(recipe => ComputeRecipeUpgrade(recipe, authority)).ToArray();
 
         await using var transaction = db.Database.IsRelational()
             ? await db.Database.BeginTransactionAsync(ct)
             : null;
 
-        for (var i = 0; i < toMigrate.Count; i++)
+        for (var i = 0; i < scope.RecipesToMigrate.Count; i++)
         {
-            ApplyRecipeUpgrade(toMigrate[i], upgrades[i], now);
+            ApplyRecipeUpgrade(scope.RecipesToMigrate[i], upgrades[i], now);
         }
 
-        foreach (var plan in legacyPlans)
+        foreach (var plan in scope.LegacyPlans)
         {
             ResetLegacyPlanGroceries(plan);
         }
@@ -106,7 +104,10 @@ public sealed partial class RecipeStartupMigrator(
         {
             await transaction.CommitAsync(ct);
         }
+    }
 
+    private async Task<int> RecomputeAffectedWeeksAsync(IReadOnlyCollection<WeeklyPlan> plans, DateTimeOffset now, CancellationToken ct)
+    {
         var eventDates = await db.SupperDishes
             .AsNoTracking()
             .Where(x => x.Occurrence != null && x.Occurrence.Status != CalendarEventStatus.Skipped)
@@ -126,12 +127,7 @@ public sealed partial class RecipeStartupMigrator(
             await groceries.RecomputeForWeekAsync(monday, ct, calendarContext);
         }
 
-        stopwatch.Stop();
-        _logger.LogInformation(
-            "Startup migration upgraded {MigratedCount} recipe(s) and recomputed {WeekCount} week(s) in {ElapsedMs} ms",
-            toMigrate.Count, weeksToRecompute.Length, stopwatch.ElapsedMilliseconds);
-
-        return new RecipeStartupMigrationResult(toMigrate.Count, weeksToRecompute.Length, stopwatch.ElapsedMilliseconds);
+        return weeksToRecompute.Length;
     }
 
     private static bool NeedsMigration(Recipe recipe)
@@ -191,13 +187,13 @@ public sealed partial class RecipeStartupMigrator(
             RawMetadata = recipe.RawMetadata
         });
 
-        var servings = recipe.Servings is > 0 ? recipe.Servings : ResolveServings(recipe.RawMetadata);
-        var ingredientTexts = ReadIngredientTexts(recipe);
+        var servings = recipe.Servings is > 0 ? recipe.Servings : LegacyMetadataParser.ResolveServings(recipe.RawMetadata);
+        var ingredientTexts = LegacyMetadataParser.ReadIngredientTexts(recipe);
         var lines = ingredientTexts
             .Where(text => !string.IsNullOrWhiteSpace(text))
-            .Select(text => ParseIngredientLine(text, sourceRevision))
+            .Select(text => LegacyMetadataParser.ParseIngredientLine(text, sourceRevision))
             .ToArray();
-        var sections = ParseInstructionSections(recipe.RawMetadata);
+        var sections = LegacyMetadataParser.ParseInstructionSections(recipe.RawMetadata);
 
         var initialContent = new StructuredRecipeContent(
             2,
@@ -237,22 +233,58 @@ public sealed partial class RecipeStartupMigrator(
         recipe.UpdatedAt = now;
     }
 
-    private static List<string> ReadIngredientTexts(Recipe recipe)
+    private static Guid ComputeDeterministicOperationId(Guid recipeId, string sourceRevision)
     {
-        var fromColumn = RecipeService.DeserializeIngredients(recipe.Ingredients);
-        if (fromColumn.Count > 0 || recipe.Ingredients is not null)
-            return fromColumn;
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"wfs-startup-migration:{recipeId:D}:{sourceRevision}"));
+        Span<byte> guidBytes = stackalloc byte[16];
+        hash.AsSpan(0, 16).CopyTo(guidBytes);
+        guidBytes[6] = (byte)((guidBytes[6] & 0x0F) | 0x50);
+        guidBytes[8] = (byte)((guidBytes[8] & 0x3F) | 0x80);
+        var id = new Guid(guidBytes, bigEndian: true);
+        return id == Guid.Empty ? Guid.NewGuid() : id;
+    }
 
-        if (string.IsNullOrWhiteSpace(recipe.RawMetadata))
-            return [];
+    private static partial class LegacyMetadataParser
+    {
+        private const string ScalarPattern =
+            @"(?:[0-9]+\s+[0-9]+/[0-9]+|[0-9]+\s*[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|[0-9]+/[0-9]+|[0-9]+(?:[.,][0-9]+)?|[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])";
 
-        try
+        private const string UnitPattern =
+            @"cuillères?\s+à\s+(?:soupe|thé|café)|cuillerées?\s+à\s+(?:soupe|thé|café)|" +
+            @"c\.\s*à\s*(?:soupe|thé|café|s\.?|t\.?)|c\s+à\s+(?:soupe|thé|café|s|t)|" +
+            @"tablespoons?|teaspoons?|tbsp\.?|tbsps|tsp\.?|tsps|tasses?|tasse\(s\)|cups?|cup\(s\)|" +
+            @"millilit(?:er|re)s?|kilogram(?:me)?s?|milligram(?:me)?s?|decilit(?:er|re)s?|centilit(?:er|re)s?|" +
+            @"gram(?:me)?s?|lit(?:er|re)s?|ounces?|pounds?|kg|mg|ml|cl|dl|oz|lbs?|g|l|" +
+            @"boîtes?|cans?|sachets?|packets?|pincées?|pinche?s?|units?";
+
+        [GeneratedRegex(
+            @"^\s*(?<amt>" + ScalarPattern + @"(?:\s*(?:[-–]|à|to)\s*" + ScalarPattern + @")?)" +
+            @"(?:\s*(?<unit>" + UnitPattern + @")(?![\p{L}\p{M}])(?:\s*\([^)]*\))?)?" +
+            @"\s*(?:(?:of|de|du|des)\s+|d['’]\s*)?(?<rest>.+?)\s*$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        private static partial Regex IngredientLineRegex();
+
+        [GeneratedRegex(@"\s+(?:à|to)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        private static partial Regex RangeConnectorRegex();
+
+        [GeneratedRegex(@"^\s*([1-9][0-9]*)\s*(?:portion\(s\)|serving\(s\))?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        private static partial Regex NumericOrParenthesizedYieldRegex();
+
+        [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
+        private static partial Regex WhitespaceRegex();
+
+        public static List<string> ReadIngredientTexts(Recipe recipe)
         {
-            using var doc = JsonDocument.Parse(recipe.RawMetadata);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            var fromColumn = RecipeService.DeserializeIngredients(recipe.Ingredients);
+            if (fromColumn.Count > 0 || recipe.Ingredients is not null)
+                return fromColumn;
+
+            using var doc = TryParseJsonObject(recipe.RawMetadata);
+            if (doc is null)
                 return [];
 
-            if ((doc.RootElement.TryGetProperty("recipeIngredient", out var raw) || doc.RootElement.TryGetProperty("ingredients", out raw))
+            var root = doc.RootElement;
+            if ((root.TryGetProperty("recipeIngredient", out var raw) || root.TryGetProperty("ingredients", out raw))
                 && raw.ValueKind == JsonValueKind.Array)
             {
                 return raw.EnumerateArray()
@@ -262,7 +294,7 @@ public sealed partial class RecipeStartupMigrator(
                     .ToList();
             }
 
-            if (doc.RootElement.TryGetProperty("supply", out var supply) && supply.ValueKind == JsonValueKind.Array)
+            if (root.TryGetProperty("supply", out var supply) && supply.ValueKind == JsonValueKind.Array)
             {
                 return supply.EnumerateArray()
                     .Where(x => x.ValueKind == JsonValueKind.Object && x.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
@@ -270,153 +302,89 @@ public sealed partial class RecipeStartupMigrator(
                     .Where(x => !string.IsNullOrWhiteSpace(x))
                     .ToList();
             }
-        }
-        catch (JsonException)
-        {
+
             return [];
         }
 
-        return [];
-    }
-
-    private static RecipeIngredientLineDto ParseIngredientLine(string rawText, string sourceRevision)
-    {
-        var trimmed = rawText.Trim();
-        var match = IngredientLineRegex().Match(trimmed);
-        if (match.Success)
+        public static RecipeIngredientLineDto ParseIngredientLine(string rawText, string sourceRevision)
         {
-            var rawAmount = match.Groups["amt"].Value.Trim();
-            var normalizedAmount = RangeConnectorRegex().Replace(rawAmount, "–");
-            var amount = QuantityMath.Parse(normalizedAmount);
-            var description = match.Groups["rest"].Value.Trim();
-            if (amount is not null && QuantityMath.IsCanonical(amount) && !string.IsNullOrWhiteSpace(description))
+            var trimmed = rawText.Trim();
+            var match = IngredientLineRegex().Match(trimmed);
+            if (match.Success)
             {
-                var unit = NormalizeUnit(match.Groups["unit"].Success ? match.Groups["unit"].Value : null);
-                var rawMatches = string.Equals(normalizedAmount, rawAmount, StringComparison.Ordinal)
-                    || QuantityMath.Parse(rawAmount) == amount;
-                var amountText = rawMatches ? rawAmount : null;
-                return new RecipeIngredientLineDto
+                var rawAmount = match.Groups["amt"].Value.Trim();
+                var normalizedAmount = RangeConnectorRegex().Replace(rawAmount, "–");
+                var amount = QuantityMath.Parse(normalizedAmount);
+                var description = match.Groups["rest"].Value.Trim();
+                if (amount is not null && QuantityMath.IsCanonical(amount) && !string.IsNullOrWhiteSpace(description))
                 {
-                    Id = Guid.NewGuid(),
-                    Description = description,
-                    Amount = amount,
-                    AmountText = amountText,
-                    Unit = unit,
-                    Scaling = "proportional",
-                    Package = null,
-                    Shopping = new RecipeShoppingAssociationDto(description, null, null),
-                    Provenance = new RecipeIngredientProvenanceDto("source", sourceRevision, [])
-                };
+                    var unit = NormalizeUnit(match.Groups["unit"].Success ? match.Groups["unit"].Value : null);
+                    var rawMatches = string.Equals(normalizedAmount, rawAmount, StringComparison.Ordinal)
+                        || QuantityMath.Parse(rawAmount) == amount;
+                    var amountText = rawMatches ? rawAmount : null;
+                    return CreateIngredientLine(description, amount, amountText, unit, sourceRevision);
+                }
             }
+
+            return CreateIngredientLine(trimmed, amount: null, amountText: null, unit: null, sourceRevision);
         }
 
-        return new RecipeIngredientLineDto
+        public static IReadOnlyList<RecipeInstructionSectionDto> ParseInstructionSections(string? rawMetadata)
         {
-            Id = Guid.NewGuid(),
-            Description = trimmed,
-            Amount = null,
-            AmountText = null,
-            Unit = null,
-            Scaling = "proportional",
-            Package = null,
-            Shopping = new RecipeShoppingAssociationDto(trimmed, null, null),
-            Provenance = new RecipeIngredientProvenanceDto("source", sourceRevision, [])
-        };
-    }
+            if (string.IsNullOrWhiteSpace(rawMetadata))
+                return [];
 
-    private static RecipeUnitDto? NormalizeUnit(string? rawUnit)
-    {
-        if (string.IsNullOrWhiteSpace(rawUnit))
-            return null;
-
-        var key = WhitespaceRegex().Replace(rawUnit.Normalize(NormalizationForm.FormC).Trim().ToLowerInvariant(), " ");
-        return key switch
-        {
-            "unit" or "units" => null,
-            "c. à s." or "c. à s" or "c à s" or "c. à soupe" or "c à soupe" => new("c. à soupe", null),
-            "c. à t." or "c. à t" or "c à t" or "c. à thé" or "c à thé" or "cuillère à café" or "cuillères à café" => new("c. à thé", null),
-            "cup(s)" => new("cup", null),
-            "tasse(s)" => new("tasse", null),
-            _ => new(rawUnit.Trim(), null)
-        };
-    }
-
-    private static IReadOnlyList<RecipeInstructionSectionDto> ParseInstructionSections(string? rawMetadata)
-    {
-        if (string.IsNullOrWhiteSpace(rawMetadata))
-            return [];
-
-        try
-        {
-            var parsed = RecipeExtractionParser.ParseAndNormalize(rawMetadata);
-            if (parsed.Recipe?.RecipeInstructions is { Count: > 0 } sections)
+            try
             {
-                return sections
-                    .Select(section =>
+                var parsed = RecipeExtractionParser.ParseAndNormalize(rawMetadata);
+                if (parsed.Recipe?.RecipeInstructions is { Count: > 0 } sections)
+                {
+                    return sections
+                        .Select(section =>
+                        {
+                            var steps = (section.ItemListElement ?? [])
+                                .Where(step => !string.IsNullOrWhiteSpace(step.Text))
+                                .Select(step => new RecipeInstructionStepDto(Guid.NewGuid(), step.Text!, Guid.NewGuid().ToString("N"), []))
+                                .ToArray();
+                            return steps.Length == 0
+                                ? null
+                                : new RecipeInstructionSectionDto(Guid.NewGuid(), string.IsNullOrWhiteSpace(section.Name) ? null : section.Name, steps);
+                        })
+                        .Where(section => section is not null)
+                        .Cast<RecipeInstructionSectionDto>()
+                        .ToArray();
+                }
+
+                using var doc = TryParseJsonObject(rawMetadata);
+                if (doc is not null && doc.RootElement.TryGetProperty("recipeInstructions", out var instructions))
+                {
+                    if (instructions.ValueKind == JsonValueKind.String)
+                        return CreateSingleStepSections(instructions.GetString());
+
+                    if (instructions.ValueKind == JsonValueKind.Object
+                        && instructions.TryGetProperty("text", out var stepText)
+                        && stepText.ValueKind == JsonValueKind.String)
                     {
-                        var steps = (section.ItemListElement ?? [])
-                            .Where(step => !string.IsNullOrWhiteSpace(step.Text))
-                            .Select(step => new RecipeInstructionStepDto(Guid.NewGuid(), step.Text!, Guid.NewGuid().ToString("N"), []))
-                            .ToArray();
-                        return steps.Length == 0
-                            ? null
-                            : new RecipeInstructionSectionDto(Guid.NewGuid(), string.IsNullOrWhiteSpace(section.Name) ? null : section.Name, steps);
-                    })
-                    .Where(section => section is not null)
-                    .Cast<RecipeInstructionSectionDto>()
-                    .ToArray();
+                        return CreateSingleStepSections(stepText.GetString());
+                    }
+                }
             }
-
-            using var doc = JsonDocument.Parse(rawMetadata);
-            if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("recipeInstructions", out var instructions))
+            catch (JsonException)
             {
-                if (instructions.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(instructions.GetString()))
-                {
-                    return
-                    [
-                        new RecipeInstructionSectionDto(
-                            Guid.NewGuid(),
-                            null,
-                            [new RecipeInstructionStepDto(Guid.NewGuid(), instructions.GetString()!, Guid.NewGuid().ToString("N"), [])])
-                    ];
-                }
-
-                if (instructions.ValueKind == JsonValueKind.Object
-                    && instructions.TryGetProperty("text", out var stepText)
-                    && stepText.ValueKind == JsonValueKind.String
-                    && !string.IsNullOrWhiteSpace(stepText.GetString()))
-                {
-                    return
-                    [
-                        new RecipeInstructionSectionDto(
-                            Guid.NewGuid(),
-                            null,
-                            [new RecipeInstructionStepDto(Guid.NewGuid(), stepText.GetString()!, Guid.NewGuid().ToString("N"), [])])
-                    ];
-                }
+                return [];
             }
-        }
-        catch (JsonException)
-        {
+
             return [];
         }
 
-        return [];
-    }
-
-    private static int? ResolveServings(string? rawMetadata)
-    {
-        var parsed = RecipeServings.FromMetadata(rawMetadata);
-        if (parsed is > 0)
-            return parsed;
-
-        if (string.IsNullOrWhiteSpace(rawMetadata))
-            return null;
-
-        try
+        public static int? ResolveServings(string? rawMetadata)
         {
-            using var doc = JsonDocument.Parse(rawMetadata);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object
+            var parsed = RecipeServings.FromMetadata(rawMetadata);
+            if (parsed is > 0)
+                return parsed;
+
+            using var doc = TryParseJsonObject(rawMetadata);
+            if (doc is null
                 || !doc.RootElement.TryGetProperty("recipeYield", out var yieldProp)
                 || yieldProp.ValueKind != JsonValueKind.String)
                 return null;
@@ -430,20 +398,74 @@ public sealed partial class RecipeStartupMigrator(
                 ? count
                 : null;
         }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
 
-    private static Guid ComputeDeterministicOperationId(Guid recipeId, string sourceRevision)
-    {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"wfs-startup-migration:{recipeId:D}:{sourceRevision}"));
-        Span<byte> guidBytes = stackalloc byte[16];
-        hash.AsSpan(0, 16).CopyTo(guidBytes);
-        guidBytes[6] = (byte)((guidBytes[6] & 0x0F) | 0x50);
-        guidBytes[8] = (byte)((guidBytes[8] & 0x3F) | 0x80);
-        var id = new Guid(guidBytes, bigEndian: true);
-        return id == Guid.Empty ? Guid.NewGuid() : id;
+        private static RecipeIngredientLineDto CreateIngredientLine(
+            string description,
+            GroceryQuantity? amount,
+            string? amountText,
+            RecipeUnitDto? unit,
+            string sourceRevision) => new()
+            {
+                Id = Guid.NewGuid(),
+                Description = description,
+                Amount = amount,
+                AmountText = amountText,
+                Unit = unit,
+                Scaling = "proportional",
+                Package = null,
+                Shopping = new RecipeShoppingAssociationDto(description, null, null),
+                Provenance = new RecipeIngredientProvenanceDto("source", sourceRevision, [])
+            };
+
+        private static RecipeUnitDto? NormalizeUnit(string? rawUnit)
+        {
+            if (string.IsNullOrWhiteSpace(rawUnit))
+                return null;
+
+            var key = WhitespaceRegex().Replace(rawUnit.Normalize(NormalizationForm.FormC).Trim().ToLowerInvariant(), " ");
+            return key switch
+            {
+                "unit" or "units" => null,
+                "c. à s." or "c. à s" or "c à s" or "c. à soupe" or "c à soupe" => new("c. à soupe", null),
+                "c. à t." or "c. à t" or "c à t" or "c. à thé" or "c à thé" or "cuillère à café" or "cuillères à café" => new("c. à thé", null),
+                "cup(s)" => new("cup", null),
+                "tasse(s)" => new("tasse", null),
+                _ => new(rawUnit.Trim(), null)
+            };
+        }
+
+        private static IReadOnlyList<RecipeInstructionSectionDto> CreateSingleStepSections(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return [];
+
+            return
+            [
+                new RecipeInstructionSectionDto(
+                    Guid.NewGuid(),
+                    null,
+                    [new RecipeInstructionStepDto(Guid.NewGuid(), text, Guid.NewGuid().ToString("N"), [])])
+            ];
+        }
+
+        private static JsonDocument? TryParseJsonObject(string? rawJson)
+        {
+            if (string.IsNullOrWhiteSpace(rawJson))
+                return null;
+
+            try
+            {
+                var doc = JsonDocument.Parse(rawJson);
+                if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                    return doc;
+
+                doc.Dispose();
+                return null;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
     }
 }

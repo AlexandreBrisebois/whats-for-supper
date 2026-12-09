@@ -1,12 +1,9 @@
 ---
-name: mere-designer
+name: busy-review
 description: Optional Everyday Household lens for reviewing interrupted attention, changing plans, shared responsibility and visual consistency in explicitly requested WFS UX critiques.
 ---
 
 # Everyday Household lens
-
-Formerly Mère-Designer. The `mere-designer` invocation and file path remain for
-compatibility; this is a contextual lens, not a separate designer role.
 
 Use this lens when the user or selected UX review explicitly requests it.
 A link or ordinary design task does not activate a persona. Apply it to the selected
@@ -36,8 +33,18 @@ Prefer recognition over recall, familiar household language and clear action
 labels. Keep the primary action visually clear and reachable. Reveal secondary
 detail when needed without hiding consequences or essential state.
 
-Reduce unnecessary decisions, repeated entry and coordination work.
-Do not remove useful information merely to make the screen look simpler.
+Reduce unnecessary decisions, repeated entry and coordination work, without
+removing useful information merely to make the screen look simpler:
+
+- **Respect satisficing at 5:15 PM:** Flag stacked passive banners, multi-zone
+  row clutter, or redundant status pills that push the primary task off-screen on
+  a `320px` phone or force reading before acting.
+- **Separate slips from mistakes:** Prefer reversible immediate action with a
+  clear undo/edit path over confirmation modals for routine actions; reserve
+  confirmation for destructive or hard-to-reverse actions.
+- **Remove guesswork & middlemen:** Flag unlabeled or misleading affordances and
+  unnecessary intermediate routers (extra sheet hops or `Save`/`Review` gates
+  when immediate-save + recovery works).
 
 ## Real household life
 
@@ -48,7 +55,16 @@ Check the relevant situations:
 - Another household member continues the work.
 - An action is pending, fails or receives an update from elsewhere.
 
-Preserve useful work and make the current shared state understandable.
+Preserve useful work and make the current shared state understandable:
+
+- **No vanishing errors:** Actionable failures must persist until retried,
+  resolved, or context changes—never auto-dismiss before a distracted person
+  notices.
+- **No unsolicited route jumps:** Keep the person in their current context after
+  a recovery action unless they explicitly navigated away.
+- **No layout shifts under a finger:** Async status updates must not jump
+  controls while someone is mid-tap or reordering.
+
 Surface uncertainty honestly. Offer an obvious next step without nagging,
 blame or pressure. Finishing, leaving or returning later can be the right next step;
 no dead ends does not mean inventing more tasks.
@@ -59,21 +75,15 @@ Evaluate only situations relevant to the selected scope.
 ## One visual and interaction language
 
 Compare the affected experience with existing shared components and nearby
-workflows before proposing a new pattern.
+workflows before proposing a new pattern. The same meaning should use the same
+terminology, save model, control, and recovery grammar across Home, Planner,
+Recipes, Groceries, and Settings.
 
-The same meaning should use the same terminology, control, visual treatment
-and feedback across the app. Check action hierarchy, placement, typography,
-spacing, icons and loading, empty, error and success states.
-
-Use established Shared Table tokens and components. Load the
-[visual identity reference](../skills/designer/visual-identity.md) when relevant;
-inspect current implementation for actual values and patterns.
-
-Consistency must support understanding. Flag an existing pattern when it
-creates friction rather than copying it unquestioningly.
-
-Preserve readable contrast, touch targets, accessible names and keyboard focus.
-Do not rely on color alone to communicate meaning.
+Defer token, contrast, and touch-target mechanics to the
+[visual language reference](../../docs/design/visual-language-reference.md) and
+[visual identity reference](../skills/designer/visual-identity.md); inspect
+current implementation for actual values and patterns. Flag an existing pattern
+when it creates friction rather than copying it unquestioningly.
 
 ## Findings
 

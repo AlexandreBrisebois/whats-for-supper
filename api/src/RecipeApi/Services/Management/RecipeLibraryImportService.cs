@@ -37,6 +37,139 @@ internal sealed class RecipeLibraryImportService(
     {
         demoMode.EnsureManagementAvailable();
 
+        var (exportDir, exportRecipesDir, normalizedPolicy) = await ValidateImportContextAsync(
+            exportId, attributedMemberId, conflictPolicy, ct);
+
+        FoodVocabularyAuthority? vocabularyAuthority = null;
+        if (vocabulary is not null)
+        {
+            try { vocabularyAuthority = await vocabulary.CaptureAuthorityAsync(null, ct); }
+            catch (Exception ex) { logger.LogWarning(ex, "Food vocabulary unavailable during recipe import; importing without food IDs."); }
+        }
+
+        var recipesImported = 0;
+        var recipesSkipped = 0;
+        var recipesOverwritten = 0;
+        var embeddingsReused = 0;
+        var embeddingsPending = 0;
+        var errors = 0;
+        var configuredModel = GeminiEmbeddingProvider.ResolveModelId();
+        var searchBuilder = new RecipeSearchDocumentBuilder();
+        var webJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        Directory.CreateDirectory(recipesRoot.Root);
+
+        foreach (var sourceRecipeDir in Directory.GetDirectories(exportRecipesDir).OrderBy(p => p, StringComparer.Ordinal))
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var dirName = Path.GetFileName(sourceRecipeDir);
+            if (!Guid.TryParse(dirName, out var recipeId))
+                continue;
+
+            var infoPath = Path.Combine(sourceRecipeDir, "recipe.info");
+            var jsonPath = Path.Combine(sourceRecipeDir, "recipe.json");
+            if (!File.Exists(infoPath) && !File.Exists(jsonPath))
+                continue;
+
+            try
+            {
+                var existing = await db.Recipes.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == recipeId, ct);
+                if (existing is not null && normalizedPolicy == "skip")
+                {
+                    recipesSkipped++;
+                    continue;
+                }
+
+                var now = clock.UtcNow;
+                var (recipe, info) = await BuildImportedRecipeAsync(
+                    recipeId, infoPath, jsonPath, attributedMemberId, now, vocabularyAuthority, webJson, ct);
+
+                // Copy recipe directory (media + recipe.info + recipe.json) into live recipesRoot
+                var destRecipeDir = Path.Combine(recipesRoot.Root, recipeId.ToString());
+                CopyRecipeDirectory(sourceRecipeDir, destRecipeDir, omitSearchSidecar: recomputeEmbeddings);
+
+                // Ensure written live recipe.info reflects attributedMemberId
+                if (info is not null)
+                {
+                    info.AddedBy = attributedMemberId;
+                    info.DeletedAt = null;
+                    info.LastCookedDate = null;
+                    await File.WriteAllTextAsync(
+                        Path.Combine(destRecipeDir, "recipe.info"),
+                        JsonSerializer.Serialize(info, JsonDefaults.CamelCase),
+                        ct);
+                }
+
+                if (existing is null)
+                {
+                    db.Recipes.Add(recipe);
+                    recipesImported++;
+                }
+                else
+                {
+                    ApplyImportedRecipeToExisting(existing, recipe, now);
+                    recipesOverwritten++;
+                }
+
+                await db.SaveChangesAsync(ct);
+
+                // Search document hydration or pending mark
+                var sidecarPath = Path.Combine(sourceRecipeDir, "search.index.json");
+                var reused = await HydrateOrMarkPendingSearchAsync(
+                    recipe,
+                    sidecarPath,
+                    recomputeEmbeddings,
+                    configuredModel,
+                    searchBuilder,
+                    ct);
+                if (reused) embeddingsReused++;
+                else embeddingsPending++;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                errors++;
+                DetachFailedEntries(recipeId);
+                logger.LogError(ex, "Failed to import recipe {RecipeId} from export {ExportId}", recipeId, exportId);
+            }
+        }
+
+        var categoriesPath = Path.Combine(exportDir, "ingredient-categories.csv");
+        var categoriesMerged = await artifactRestoreService.RestoreIngredientCategoriesFromPathAsync(categoriesPath, ct);
+
+        var reconciliationQueued = false;
+        if (embeddingsPending > 0 && orchestrator is not null)
+        {
+            await orchestrator.TriggerAsync("search-reconciliation", []);
+            reconciliationQueued = true;
+        }
+
+        logger.LogInformation(
+            "Imported recipe library {ExportId}: imported={Imported}, overwritten={Overwritten}, skipped={Skipped}, categories={Categories}, embeddingsReused={Reused}, embeddingsPending={Pending}, reconciliationQueued={Queued}, errors={Errors}",
+            exportId, recipesImported, recipesOverwritten, recipesSkipped, categoriesMerged, embeddingsReused, embeddingsPending, reconciliationQueued, errors);
+
+        return new RecipeLibraryImportResult(
+            exportId,
+            recipesImported,
+            recipesSkipped,
+            recipesOverwritten,
+            categoriesMerged,
+            embeddingsReused,
+            embeddingsPending,
+            reconciliationQueued,
+            errors);
+    }
+
+    private async Task<(string ExportDir, string ExportRecipesDir, string NormalizedPolicy)> ValidateImportContextAsync(
+        string exportId,
+        Guid? attributedMemberId,
+        string conflictPolicy,
+        CancellationToken ct)
+    {
         var normalizedPolicy = string.IsNullOrWhiteSpace(conflictPolicy)
             ? "skip"
             : conflictPolicy.Trim().ToLowerInvariant();
@@ -81,212 +214,125 @@ internal sealed class RecipeLibraryImportService(
                 throw new InvalidDataException($"Attributed family member '{attributedMemberId.Value}' does not exist.");
         }
 
-        FoodVocabularyAuthority? vocabularyAuthority = null;
-        if (vocabulary is not null)
+        return (exportDir, exportRecipesDir, normalizedPolicy);
+    }
+
+    private static async Task<(Recipe Recipe, RecipeInfo? Info)> BuildImportedRecipeAsync(
+        Guid recipeId,
+        string infoPath,
+        string jsonPath,
+        Guid? attributedMemberId,
+        DateTimeOffset now,
+        FoodVocabularyAuthority? vocabularyAuthority,
+        JsonSerializerOptions webJson,
+        CancellationToken ct)
+    {
+        RecipeInfo? info = null;
+        if (File.Exists(infoPath))
         {
-            try { vocabularyAuthority = await vocabulary.CaptureAuthorityAsync(null, ct); }
-            catch (Exception ex) { logger.LogWarning(ex, "Food vocabulary unavailable during recipe import; importing without food IDs."); }
+            info = JsonSerializer.Deserialize<RecipeInfo>(
+                await File.ReadAllTextAsync(infoPath, ct),
+                JsonDefaults.CamelCase);
         }
 
-        var recipesImported = 0;
-        var recipesSkipped = 0;
-        var recipesOverwritten = 0;
-        var embeddingsReused = 0;
-        var embeddingsPending = 0;
-        var errors = 0;
-        var configuredModel = GeminiEmbeddingProvider.ResolveModelId();
-        var searchBuilder = new RecipeSearchDocumentBuilder();
-        var webJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        if (info is not null && info.Id != recipeId)
+            throw new InvalidDataException($"Recipe info ID mismatch for {recipeId}.");
 
-        Directory.CreateDirectory(recipesRoot.Root);
-
-        foreach (var sourceRecipeDir in Directory.GetDirectories(exportRecipesDir).OrderBy(p => p, StringComparer.Ordinal))
+        var recipe = new Recipe
         {
-            ct.ThrowIfCancellationRequested();
+            Id = recipeId,
+            AddedBy = attributedMemberId,
+            Notes = info?.Notes,
+            Rating = info is not null && Enum.IsDefined(typeof(RecipeRating), info.Rating) ? info.Rating : RecipeRating.Unknown,
+            Description = info?.Description,
+            Name = info?.Name,
+            ImageCount = info?.ImageCount ?? 0,
+            FinishedDishIndex = info?.FinishedDishImageIndex ?? -1,
+            IsSynthesized = info?.IsSynthesized ?? false,
+            CreatedAt = info is not null && info.CreatedAt != default ? info.CreatedAt : now,
+            UpdatedAt = now,
+            CuisineType = info?.CuisineType,
+            MealTypes = info is not null ? MealTypeMapping.ResolveWithLegacyCategoryFallback(info.MealTypes, info.LegacyCategory) : null,
+            IsDiscoverable = info?.IsDiscoverable ?? true,
+            RotationHumanOff = info is not null && info.RotationVersion == 1 && info.RotationHumanOff,
+            RotationSource = info is not null && info.RotationVersion == 1 ? info.RotationSource : "Unknown",
+            CookedSuppressed = info is not null && info.RotationVersion == 1 && info.CookedSuppressed,
+            SupperSuitable = info is not null && info.RotationVersion == 1 ? info.SupperSuitable : null,
+            IsVegetarian = info?.IsVegetarian,
+            TotalTime = info?.TotalTime,
+            LastCookedDate = null,
+            DeletedAt = null,
+            SourceUrl = info?.SourceUrl,
+            IsReady = true
+        };
 
-            var dirName = Path.GetFileName(sourceRecipeDir);
-            if (!Guid.TryParse(dirName, out var recipeId))
-                continue;
+        if (File.Exists(jsonPath))
+        {
+            var rawJson = await File.ReadAllTextAsync(jsonPath, ct);
+            var currentJson = ManagementSharedHelpers.RemoveRetiredRecipeFields(rawJson);
+            using var doc = JsonDocument.Parse(currentJson);
+            var rootElement = doc.RootElement;
+            StructuredRecipeContentStore.RejectRetiredRecipeWrapper(rootElement);
 
-            var infoPath = Path.Combine(sourceRecipeDir, "recipe.info");
-            var jsonPath = Path.Combine(sourceRecipeDir, "recipe.json");
-            if (!File.Exists(infoPath) && !File.Exists(jsonPath))
-                continue;
+            recipe.RawMetadata = currentJson;
+            recipe.Servings = RecipeServings.FromMetadata(recipe.RawMetadata);
 
-            try
-            {
-                var existing = await db.Recipes.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == recipeId, ct);
-                if (existing is not null && normalizedPolicy == "skip")
-                {
-                    recipesSkipped++;
-                    continue;
-                }
+            if (rootElement.TryGetProperty("recipeIngredient", out var ingProp) && ingProp.ValueKind == JsonValueKind.Array)
+                recipe.Ingredients = ingProp.GetRawText().Contains('\n') ? JsonSerializer.Serialize(ingProp) : ingProp.GetRawText();
 
-                RecipeInfo? info = null;
-                if (File.Exists(infoPath))
-                {
-                    info = JsonSerializer.Deserialize<RecipeInfo>(
-                        await File.ReadAllTextAsync(infoPath, ct),
-                        JsonDefaults.CamelCase);
-                }
-
-                if (info is not null && info.Id != recipeId)
-                    throw new InvalidDataException($"Recipe info ID mismatch for {recipeId}.");
-
-                var now = clock.UtcNow;
-                var recipe = new Recipe
-                {
-                    Id = recipeId,
-                    AddedBy = attributedMemberId,
-                    Notes = info?.Notes,
-                    Rating = info is not null && Enum.IsDefined(typeof(RecipeRating), info.Rating) ? info.Rating : RecipeRating.Unknown,
-                    Description = info?.Description,
-                    Name = info?.Name,
-                    ImageCount = info?.ImageCount ?? 0,
-                    FinishedDishIndex = info?.FinishedDishImageIndex ?? -1,
-                    IsSynthesized = info?.IsSynthesized ?? false,
-                    CreatedAt = info is not null && info.CreatedAt != default ? info.CreatedAt : now,
-                    UpdatedAt = now,
-                    CuisineType = info?.CuisineType,
-                    MealTypes = info is not null ? MealTypeMapping.ResolveWithLegacyCategoryFallback(info.MealTypes, info.LegacyCategory) : null,
-                    IsDiscoverable = info?.IsDiscoverable ?? true,
-                    RotationHumanOff = info is not null && info.RotationVersion == 1 && info.RotationHumanOff,
-                    RotationSource = info is not null && info.RotationVersion == 1 ? info.RotationSource : "Unknown",
-                    CookedSuppressed = info is not null && info.RotationVersion == 1 && info.CookedSuppressed,
-                    SupperSuitable = info is not null && info.RotationVersion == 1 ? info.SupperSuitable : null,
-                    IsVegetarian = info?.IsVegetarian,
-                    TotalTime = info?.TotalTime,
-                    LastCookedDate = null,
-                    DeletedAt = null,
-                    SourceUrl = info?.SourceUrl,
-                    IsReady = true
-                };
-
-                if (File.Exists(jsonPath))
-                {
-                    var rawJson = await File.ReadAllTextAsync(jsonPath, ct);
-                    var currentJson = ManagementSharedHelpers.RemoveRetiredRecipeFields(rawJson);
-                    using var doc = JsonDocument.Parse(currentJson);
-                    var rootElement = doc.RootElement;
-                    StructuredRecipeContentStore.RejectRetiredRecipeWrapper(rootElement);
-
-                    recipe.RawMetadata = currentJson;
-                    recipe.Servings = RecipeServings.FromMetadata(recipe.RawMetadata);
-
-                    if (rootElement.TryGetProperty("recipeIngredient", out var ingProp) && ingProp.ValueKind == JsonValueKind.Array)
-                        recipe.Ingredients = ingProp.GetRawText().Contains('\n') ? JsonSerializer.Serialize(ingProp) : ingProp.GetRawText();
-
-                    var (derived, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
-                        recipeId, recipe.RawMetadata, recipe.SourceUrl, vocabularyAuthority, Guid.NewGuid(), "source");
-                    if (recipe.Servings is > 0 && derived.Servings is null)
-                        derived = derived with { Servings = recipe.Servings };
-                    recipe.StructuredContent = JsonSerializer.Serialize(derived, webJson);
-                    recipe.FoodMappingEvidence = evidence;
-                    recipe.Servings = derived.Servings;
-                    if (string.IsNullOrWhiteSpace(recipe.Ingredients) && derived.IngredientLines.Count > 0)
-                        recipe.Ingredients = JsonSerializer.Serialize(derived.IngredientLines.Select(StructuredRecipeContentStore.Render), webJson);
-                }
-
-                if (string.IsNullOrWhiteSpace(recipe.Name))
-                    throw new InvalidDataException($"Exported recipe {recipeId} is missing a required name.");
-
-                // Copy recipe directory (media + recipe.info + recipe.json) into live recipesRoot
-                var destRecipeDir = Path.Combine(recipesRoot.Root, recipeId.ToString());
-                CopyRecipeDirectory(sourceRecipeDir, destRecipeDir, omitSearchSidecar: recomputeEmbeddings);
-
-                // Ensure written live recipe.info reflects attributedMemberId
-                if (info is not null)
-                {
-                    info.AddedBy = attributedMemberId;
-                    info.DeletedAt = null;
-                    info.LastCookedDate = null;
-                    await File.WriteAllTextAsync(
-                        Path.Combine(destRecipeDir, "recipe.info"),
-                        JsonSerializer.Serialize(info, JsonDefaults.CamelCase),
-                        ct);
-                }
-
-                if (existing is null)
-                {
-                    db.Recipes.Add(recipe);
-                    recipesImported++;
-                }
-                else
-                {
-                    existing.Name = recipe.Name;
-                    existing.Description = recipe.Description;
-                    existing.Notes = recipe.Notes;
-                    existing.Rating = recipe.Rating;
-                    existing.AddedBy = recipe.AddedBy;
-                    existing.ImageCount = recipe.ImageCount;
-                    existing.FinishedDishIndex = recipe.FinishedDishIndex;
-                    existing.IsSynthesized = recipe.IsSynthesized;
-                    existing.CuisineType = recipe.CuisineType;
-                    existing.MealTypes = recipe.MealTypes;
-                    existing.IsDiscoverable = recipe.IsDiscoverable;
-                    existing.RotationHumanOff = recipe.RotationHumanOff;
-                    existing.RotationSource = recipe.RotationSource;
-                    existing.CookedSuppressed = recipe.CookedSuppressed;
-                    existing.SupperSuitable = recipe.SupperSuitable;
-                    existing.IsVegetarian = recipe.IsVegetarian;
-                    existing.TotalTime = recipe.TotalTime;
-                    existing.SourceUrl = recipe.SourceUrl;
-                    existing.RawMetadata = recipe.RawMetadata;
-                    existing.StructuredContent = recipe.StructuredContent;
-                    existing.FoodMappingEvidence = recipe.FoodMappingEvidence;
-                    existing.Servings = recipe.Servings;
-                    existing.Ingredients = recipe.Ingredients;
-                    existing.IsReady = true;
-                    existing.DeletedAt = null;
-                    existing.UpdatedAt = now;
-                    recipesOverwritten++;
-                }
-
-                await db.SaveChangesAsync(ct);
-
-                // Search document hydration or pending mark
-                var sidecarPath = Path.Combine(sourceRecipeDir, "search.index.json");
-                var reused = await HydrateOrMarkPendingSearchAsync(
-                    recipe,
-                    sidecarPath,
-                    recomputeEmbeddings,
-                    configuredModel,
-                    searchBuilder,
-                    ct);
-                if (reused) embeddingsReused++;
-                else embeddingsPending++;
-            }
-            catch (Exception ex)
-            {
-                errors++;
-                logger.LogError(ex, "Failed to import recipe {RecipeId} from export {ExportId}", recipeId, exportId);
-            }
+            var (derived, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
+                recipeId, recipe.RawMetadata, recipe.SourceUrl, vocabularyAuthority, Guid.NewGuid(), "source");
+            if (recipe.Servings is > 0 && derived.Servings is null)
+                derived = derived with { Servings = recipe.Servings };
+            recipe.StructuredContent = JsonSerializer.Serialize(derived, webJson);
+            recipe.FoodMappingEvidence = evidence;
+            recipe.Servings = derived.Servings;
+            if (string.IsNullOrWhiteSpace(recipe.Ingredients) && derived.IngredientLines.Count > 0)
+                recipe.Ingredients = JsonSerializer.Serialize(derived.IngredientLines.Select(StructuredRecipeContentStore.Render), webJson);
         }
 
-        var categoriesPath = Path.Combine(exportDir, "ingredient-categories.csv");
-        var categoriesMerged = await artifactRestoreService.RestoreIngredientCategoriesFromPathAsync(categoriesPath, ct);
+        if (string.IsNullOrWhiteSpace(recipe.Name))
+            throw new InvalidDataException($"Exported recipe {recipeId} is missing a required name.");
 
-        var reconciliationQueued = false;
-        if (embeddingsPending > 0 && orchestrator is not null)
-        {
-            await orchestrator.TriggerAsync("search-reconciliation", []);
-            reconciliationQueued = true;
-        }
+        return (recipe, info);
+    }
 
-        logger.LogInformation(
-            "Imported recipe library {ExportId}: imported={Imported}, overwritten={Overwritten}, skipped={Skipped}, categories={Categories}, embeddingsReused={Reused}, embeddingsPending={Pending}, reconciliationQueued={Queued}, errors={Errors}",
-            exportId, recipesImported, recipesOverwritten, recipesSkipped, categoriesMerged, embeddingsReused, embeddingsPending, reconciliationQueued, errors);
+    private static void ApplyImportedRecipeToExisting(Recipe existing, Recipe recipe, DateTimeOffset now)
+    {
+        existing.Name = recipe.Name;
+        existing.Description = recipe.Description;
+        existing.Notes = recipe.Notes;
+        existing.Rating = recipe.Rating;
+        existing.AddedBy = recipe.AddedBy;
+        existing.ImageCount = recipe.ImageCount;
+        existing.FinishedDishIndex = recipe.FinishedDishIndex;
+        existing.IsSynthesized = recipe.IsSynthesized;
+        existing.CuisineType = recipe.CuisineType;
+        existing.MealTypes = recipe.MealTypes;
+        existing.IsDiscoverable = recipe.IsDiscoverable;
+        existing.RotationHumanOff = recipe.RotationHumanOff;
+        existing.RotationSource = recipe.RotationSource;
+        existing.CookedSuppressed = recipe.CookedSuppressed;
+        existing.SupperSuitable = recipe.SupperSuitable;
+        existing.IsVegetarian = recipe.IsVegetarian;
+        existing.TotalTime = recipe.TotalTime;
+        existing.SourceUrl = recipe.SourceUrl;
+        existing.RawMetadata = recipe.RawMetadata;
+        existing.StructuredContent = recipe.StructuredContent;
+        existing.FoodMappingEvidence = recipe.FoodMappingEvidence;
+        existing.Servings = recipe.Servings;
+        existing.Ingredients = recipe.Ingredients;
+        existing.IsReady = true;
+        existing.DeletedAt = null;
+        existing.UpdatedAt = now;
+    }
 
-        return new RecipeLibraryImportResult(
-            exportId,
-            recipesImported,
-            recipesSkipped,
-            recipesOverwritten,
-            categoriesMerged,
-            embeddingsReused,
-            embeddingsPending,
-            reconciliationQueued,
-            errors);
+    private void DetachFailedEntries(Guid recipeId)
+    {
+        foreach (var entry in db.ChangeTracker.Entries<Recipe>().Where(e => e.Entity.Id == recipeId).ToList())
+            entry.State = EntityState.Detached;
+        foreach (var entry in db.ChangeTracker.Entries<RecipeSearchDocument>().Where(e => e.Entity.RecipeId == recipeId).ToList())
+            entry.State = EntityState.Detached;
     }
 
     private async Task<bool> HydrateOrMarkPendingSearchAsync(

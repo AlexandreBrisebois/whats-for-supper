@@ -30,6 +30,9 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `captureStore.ts`           | `useCaptureStore`         | `captures.ts`                                                     |
 | `demoContextStore.ts`       | `useDemoContextVisit`     | client-local                                                      |
 | `discoveryStore.ts`         | `useDiscoveryStore`       | `discovery.ts`                                                    |
+| `familyAisleOrderSlice.ts`  | state helper              | `aisle-order.ts`                                                  |
+| `familyGotoSlice.ts`        | state helper              | `api-client.ts`, `demo-session.ts`                                |
+| `familySettingsSlice.ts`    | state helper              | `api-client.ts`                                                   |
 | `familyStore.ts`            | `useFamilyStore`          | `aisle-order.ts`, `api-client.ts`, `demo-session.ts`, `family.ts` |
 | `featureFlagStore.ts`       | `useFeatureFlagStore`     | `featureFlags.ts`                                                 |
 | `gotoStore.ts`              | `useGotoStore`            | client-local                                                      |
@@ -45,28 +48,29 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 3. PWA API Client Wrappers (`pwa/src/lib/api/*.ts`)
 
-| Wrapper                                   | Kiota Namespace / Transport        |
-| ----------------------------------------- | ---------------------------------- |
-| `pwa/src/lib/api/aisle-order.ts`          | `api.settings`                     |
-| `pwa/src/lib/api/api-client.ts`           | Kiota client factory               |
-| `pwa/src/lib/api/captures.ts`             | `api.captures`                     |
-| `pwa/src/lib/api/demo-session.ts`         | Direct `fetch` / SSR transport     |
-| `pwa/src/lib/api/discovery.ts`            | `api.discovery`                    |
-| `pwa/src/lib/api/family.ts`               | `api.family`                       |
-| `pwa/src/lib/api/featureFlags.ts`         | `api.featureFlags`                 |
-| `pwa/src/lib/api/foods.ts`                | `api.foods`                        |
-| `pwa/src/lib/api/grocery-extras.ts`       | `api.groceryExtras`                |
-| `pwa/src/lib/api/grocery-quantities.ts`   | Kiota client factory               |
-| `pwa/src/lib/api/hosting-guest.ts`        | Direct `fetch` / SSR transport     |
-| `pwa/src/lib/api/hosting.ts`              | `api.hosting`                      |
-| `pwa/src/lib/api/ingredients.ts`          | Wire mapper / pure helper          |
-| `pwa/src/lib/api/management.ts`           | `api.management`                   |
-| `pwa/src/lib/api/planner.ts`              | `api.schedule`                     |
-| `pwa/src/lib/api/quick-votes.ts`          | `api.settings`                     |
-| `pwa/src/lib/api/recipes.ts`              | `api.recipeImports`, `api.recipes` |
-| `pwa/src/lib/api/schedule.ts`             | `api.schedule`                     |
-| `pwa/src/lib/api/structured-edit-wire.ts` | Kiota client factory               |
-| `pwa/src/lib/api/supper-servings.ts`      | `api.schedule`                     |
+| Wrapper                                    | Kiota Namespace / Transport        |
+| ------------------------------------------ | ---------------------------------- |
+| `pwa/src/lib/api/aisle-order.ts`           | `api.settings`                     |
+| `pwa/src/lib/api/api-client.ts`            | Kiota client factory               |
+| `pwa/src/lib/api/captures.ts`              | `api.captures`                     |
+| `pwa/src/lib/api/demo-session.ts`          | Direct `fetch` / SSR transport     |
+| `pwa/src/lib/api/discovery.ts`             | `api.discovery`                    |
+| `pwa/src/lib/api/family.ts`                | `api.family`                       |
+| `pwa/src/lib/api/featureFlags.ts`          | `api.featureFlags`                 |
+| `pwa/src/lib/api/foods.ts`                 | `api.foods`                        |
+| `pwa/src/lib/api/grocery-extras.ts`        | `api.groceryExtras`                |
+| `pwa/src/lib/api/grocery-quantities.ts`    | Kiota client factory               |
+| `pwa/src/lib/api/hosting-guest-mappers.ts` | Wire mapper / pure helper          |
+| `pwa/src/lib/api/hosting-guest.ts`         | Direct `fetch` / SSR transport     |
+| `pwa/src/lib/api/hosting.ts`               | `api.hosting`                      |
+| `pwa/src/lib/api/ingredients.ts`           | Wire mapper / pure helper          |
+| `pwa/src/lib/api/management.ts`            | `api.management`                   |
+| `pwa/src/lib/api/planner.ts`               | `api.schedule`                     |
+| `pwa/src/lib/api/quick-votes.ts`           | `api.settings`                     |
+| `pwa/src/lib/api/recipes.ts`               | `api.recipeImports`, `api.recipes` |
+| `pwa/src/lib/api/schedule.ts`              | `api.schedule`                     |
+| `pwa/src/lib/api/structured-edit-wire.ts`  | Kiota client factory               |
+| `pwa/src/lib/api/supper-servings.ts`       | `api.schedule`                     |
 
 ## 4. Backend Controllers (`api/src/RecipeApi/Controllers/*.cs`)
 
@@ -83,7 +87,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `HealthController`          | `/api/health`              | 1 (GET)                        | `IClock`, `RecipeDbContext`, `DemoModeOptions`, `CronScheduleCalculator`                       |
 | `HostingController`         | `/api/hosting`             | 22 (DELETE/GET/PATCH/POST/PUT) | `HostingService`                                                                               |
 | `IngredientsController`     | `/api/ingredients`         | 1 (PATCH)                      | `IngredientCategoryService`                                                                    |
-| `ManagementController`      | `/api/management`          | 10 (GET/POST)                  | `IClock`, `IWorkflowOrchestrator`, `RecipeDbContext`, `DemoModeOptions`                        |
+| `ManagementController`      | `/api/management`          | 10 (GET/POST)                  | `IClock`, `IWorkflowOrchestrator`, `ManagementQueryService`, `DemoModeOptions`                 |
 | `PdfCaptureController`      | `/api/recipes`             | 1 (POST)                       | `RecipeDbContext`, `PdfCaptureService`                                                         |
 | `RecipeController`          | `/api/recipes`             | 12 (DELETE/GET/PATCH/POST)     | `RecipeService`, `RecipePurgeService`                                                          |
 | `RecipeImportController`    | `/api/recipe-imports`      | 1 (GET)                        | `RecipeImportService`                                                                          |
@@ -101,20 +105,27 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 | Directory                                             | Units | Representative Types                                                                                                                                                                              |
 | ----------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/src/RecipeApi/Services`                          | 136   | `AisleMapper`, `BootstrapService`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection` (+131 more)                                                                     |
+| `api/src/RecipeApi/Services`                          | 137   | `AisleMapper`, `BootstrapService`, `CaptureFailureReasonMapper`, `CaptureFailureService`, `CookingStepProjection` (+132 more)                                                                     |
 | `api/src/RecipeApi/Services/Agents`                   | 6     | `ExtractRecipeProcessor`, `GenerateDescriptionProcessor`, `RecipeAgentSupport`, `RecipeHeroAgent`, `SynthesizeRecipeProcessor` (+1 more)                                                          |
 | `api/src/RecipeApi/Services/Ai`                       | 2     | `AiExceptionHandler`, `GeminiOptions`                                                                                                                                                             |
+| `api/src/RecipeApi/Services/Captures`                 | 2     | `CaptureActivityReader`, `CaptureFailureCommandService`                                                                                                                                           |
+| `api/src/RecipeApi/Services/Categorization`           | 1     | `RecipeCategorizer`                                                                                                                                                                               |
+| `api/src/RecipeApi/Services/Cooking`                  | 4     | `CookingStepAllocationGroupResolver`, `CookingStepBindingValidator`, `CookingStepProjectionModels`, `CookingStepTextProjector`                                                                    |
 | `api/src/RecipeApi/Services/CookingStepRelationships` | 5     | `CookingStepClauseParser`, `CookingStepPerItemDiscovery`, `CookingStepRelationshipModels`, `CookingStepRelationshipValidator`, `CookingStepRemainderDiscovery`                                    |
+| `api/src/RecipeApi/Services/Extraction`               | 6     | `JsonElementExtensions`, `OptionalStringJsonConverter`, `RecipeContentReviewException`, `RecipeInstructionsJsonConverter`, `TolerantNutritionJsonConverter` (+1 more)                             |
+| `api/src/RecipeApi/Services/Family`                   | 3     | `FamilyMemberHostingCleanup`, `FamilyMemberPreferenceValidator`, `FamilyMembershipProjectionSync`                                                                                                 |
 | `api/src/RecipeApi/Services/FoodVocabulary`           | 9     | `FoodVocabularyHistoryObservationCodec`, `FoodVocabularyHistoryObservationMerger`, `FoodVocabularyInventoryModels`, `FoodVocabularyMembershipCodec`, `FoodVocabularyObservationReader` (+4 more)  |
 | `api/src/RecipeApi/Services/Grocery`                  | 3     | `GroceryAffectedWeekFinder`, `GroceryWeekPlanReconciler`, `GroceryWeekSupplyCollector`                                                                                                            |
-| `api/src/RecipeApi/Services/Hosting`                  | 5     | `HostingGuestAccessService`, `HostingOccasionService`, `HostingParticipantService`, `HostingSharedContext`, `HostingVotingService`                                                                |
-| `api/src/RecipeApi/Services/Management`               | 19    | `DemoManagementService`, `ManagementArtifactRestoreService`, `ManagementBackupRestoreCoordinator`, `ManagementBackupService`, `ManagementCalendarBackupReader` (+14 more)                         |
+| `api/src/RecipeApi/Services/Hosting`                  | 7     | `HostingDisplacedMovePlanner`, `HostingGuestAccessService`, `HostingOccasionService`, `HostingParticipantService`, `HostingSharedContext` (+2 more)                                               |
+| `api/src/RecipeApi/Services/ImportReports`            | 3     | `RecipeImportReportLifecycleService`, `RecipeImportReportMapper`, `SuspectedDuplicateReportService`                                                                                               |
+| `api/src/RecipeApi/Services/Management`               | 20    | `DemoManagementService`, `ManagementArtifactRestoreService`, `ManagementBackupRestoreCoordinator`, `ManagementBackupService`, `ManagementCalendarBackupReader` (+15 more)                         |
 | `api/src/RecipeApi/Services/Processors`               | 21    | `BackfillRecipeCategorizationProcessor`, `BackfillRecipeServingsProcessor`, `BackfillVegetarianClassificationProcessor`, `CategorizeIngredientsProcessor`, `CategorizeRecipeProcessor` (+16 more) |
-| `api/src/RecipeApi/Services/Recipes`                  | 7     | `RecipeImportAndStatusService`, `RecipeLifecycleService`, `RecipeMapper`, `RecipeMediaService`, `RecipeMutationService` (+2 more)                                                                 |
-| `api/src/RecipeApi/Services/Recovery`                 | 7     | `RecoveryDemoBaselineCoordinator`, `RecoveryRestoreCoordinator`, `RecoverySnapshotReader`, `RecoverySnapshotStager`, `RecoverySourceProtectionInspector` (+2 more)                                |
+| `api/src/RecipeApi/Services/Recipes`                  | 9     | `RecipeImportAndStatusService`, `RecipeInfoSyncService`, `RecipeLifecycleService`, `RecipeMapper`, `RecipeMediaService` (+4 more)                                                                 |
+| `api/src/RecipeApi/Services/Recovery`                 | 8     | `RecoveryCaptureCoordinator`, `RecoveryDemoBaselineCoordinator`, `RecoveryRestoreCoordinator`, `RecoverySnapshotReader`, `RecoverySnapshotStager` (+3 more)                                       |
 | `api/src/RecipeApi/Services/Schedule`                 | 4     | `ScheduleGapFillService`, `ScheduleHelpers`, `ScheduleLifecycleService`, `ScheduleWeekRefreshService`                                                                                             |
 | `api/src/RecipeApi/Services/Search`                   | 3     | `RecipeSearchBrowseService`, `RecipeSearchFilterService`, `RecipeSearchRetrievalService`                                                                                                          |
 | `api/src/RecipeApi/Services/StructuredContent`        | 5     | `StructuredRecipeEditPlanner`, `StructuredRecipeFormatting`, `StructuredRecipeOperationHistory`, `StructuredRecipeSourceConversion`, `StructuredRecipeVocabularyHistory`                          |
+| `api/src/RecipeApi/Services/Workflow`                 | 5     | `WorkflowCompletionReconciler`, `WorkflowFailureNotifier`, `WorkflowProcessorHistoryFormatter`, `WorkflowTaskExecutor`, `WorkflowZombieReaper`                                                    |
 | `api/src/RecipeApi/Services/Workflows`                | 4     | `WorkflowChildHistoryReader`, `WorkflowChildIntentCoordinator`, `WorkflowDefinitionValidator`, `WorkflowLaunchIntentCoordinator`                                                                  |
 
 ## 6. YAML Workflows (`api/src/RecipeApi/Workflows/*.yaml`)

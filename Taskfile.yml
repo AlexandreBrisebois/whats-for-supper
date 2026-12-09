@@ -11,7 +11,18 @@ set: [pipefail]
 shopt: [globstar]
 
 vars:
-  PYTHON: '{{.ROOT_DIR}}/.venv/bin/python'
+  PYTHON:
+    sh: |
+      if [ -f "{{.ROOT_DIR}}/.venv/bin/python" ]; then
+        echo "{{.ROOT_DIR}}/.venv/bin/python"
+      else
+        common="$(git -C "{{.ROOT_DIR}}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+        if [ -n "$common" ] && [ -f "$(dirname "$common")/.venv/bin/python" ]; then
+          echo "$(dirname "$common")/.venv/bin/python"
+        else
+          echo "{{.ROOT_DIR}}/.venv/bin/python"
+        fi
+      fi
   API_PORT: '9001'
   PWA_PORT: '3000'
   DB_PORT: '5432'

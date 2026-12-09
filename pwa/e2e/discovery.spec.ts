@@ -334,7 +334,7 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('refresh-button')).toBeVisible({ timeout: 5_000 });
   });
 
-  test('SSE fill_the_gap_invalidated: recipe card fades out and micro-badge appears', async ({
+  test('SSE fill_the_gap_invalidated: removes planned card and shows next card', async ({
     page,
   }) => {
     // Arrange: SSE will emit fill_the_gap_invalidated after connected
@@ -342,7 +342,7 @@ test.describe('Discovery Flow', () => {
 
     // The initial discovery stack has Lasagna + Carbonara.
     // After the SSE event fires, the API returns only Carbonara (Lasagna was planned).
-    // The page should remove Lasagna from the stack and show the "Just planned ✓" badge.
+    // The page should remove Lasagna from the stack and show Carbonara next.
     let discoveryCallCount = 0;
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery'),
@@ -383,12 +383,10 @@ test.describe('Discovery Flow', () => {
       page.locator('[data-testid="discovery-card"]').filter({ hasText: /Mock Gourmet Discovery/i })
     ).not.toBeVisible({ timeout: 10_000 });
 
-    // The "Just planned ✓" micro-badge should appear (sage green, inline at top of card stack)
-    await expect(page.getByTestId('just-planned-badge')).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByTestId('just-planned-badge')).toContainText(/Just planned/i);
-
-    // Badge auto-fades after 2 seconds
-    await expect(page.getByTestId('just-planned-badge')).not.toBeVisible({ timeout: 5_000 });
+    // The remaining card (Carbonara) should be visible as the next card
+    await expect(
+      page.locator('[data-testid="discovery-card"]').filter({ hasText: /Mock Comfort Classic/i })
+    ).toBeVisible({ timeout: 5_000 });
   });
 
   test('SSE fill_the_gap empties last card in stack → shows empty state', async ({ page }) => {

@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { PlannerDragHandle } from '@/components/planner/PlannerDragHandle';
+import type { HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
@@ -20,7 +20,8 @@ interface PlannerDayCardProps {
   reviewDay: number | null;
   reviewFading: boolean;
   onPivot: () => void;
-  onOpenHostingOverview?: () => void;
+  onOpenHostingOverview?: (occasionId: string) => void;
+  onOpenHostingFindDate?: (request: HostingFindDateRequest) => void;
   onAddDish?: () => void;
   onViewRecipe: (recipeId: string) => void;
   startDrag: (from: number, event: PointerEvent) => void;
@@ -43,6 +44,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   reviewFading,
   onPivot,
   onOpenHostingOverview,
+  onOpenHostingFindDate,
   onAddDish,
   onViewRecipe,
   startDrag,
@@ -60,7 +62,6 @@ export const PlannerDayCard = memo(function PlannerDayCard({
 
   const plan = day.plan ?? resolveDayPlan(day);
   const effectiveDropTarget = isDropTarget && plan.kind !== 'hosting';
-  const isHostingOpen = plan.kind === 'hosting' && plan.status === 'open';
   const isHostingChosen = plan.kind === 'hosting' && plan.status === 'chosen';
   const dishes = useMemo(
     () => (plan.kind === 'meal' || isHostingChosen ? (plan.dishes ?? []) : []),
@@ -103,7 +104,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
     [startDrag, index]
   );
 
-  const moveBySlot = usePlannerDaySlotMove(day._uiId);
+  const moveBySlot = usePlannerDaySlotMove(day._uiId, onOpenHostingFindDate);
 
   return (
     <div
@@ -185,11 +186,6 @@ export const PlannerDayCard = memo(function PlannerDayCard({
                 startRecipeDrag={startRecipeDrag}
                 moveBySlot={moveBySlot}
               />
-              {isHostingOpen && !isPast && (
-                <div className="-mr-2.5 flex items-center self-stretch">
-                  <PlannerDragHandle start={startRecipeDrag} moveBySlot={moveBySlot} />
-                </div>
-              )}
             </motion.div>
           )}
           {hasMultipleDishes && (

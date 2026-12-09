@@ -244,6 +244,42 @@ describe('UsualPortionsSection', () => {
     );
   });
 
+  it('shows Save failed with inline Retry (not Updated elsewhere) when save fails and server version is unchanged', async () => {
+    save.mockRejectedValueOnce(new Error('network timeout'));
+    render(<UsualPortionsSection />);
+    await ready();
+    fireEvent.click(automatic());
+    fireEvent.change(input(), { target: { value: '5' } });
+    // Authoritative read returns the same baseline version — nobody else changed it.
+    read.mockResolvedValueOnce(portions({ version: 'baseline' }));
+    fireEvent.blur(input());
+
+    const card = await screen.findByTestId('usual-portions-recovery');
+    expect(card).toHaveTextContent("Couldn't save your portions. Your draft is kept.");
+    expect(screen.queryByText(/Current portions have changed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Current saved portions:/)).not.toBeInTheDocument();
+    expect(input()).toHaveValue(5);
+
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    save.mockResolvedValueOnce(
+      portions({
+        defaultServingsSource: 'explicit',
+        defaultServings: 5,
+        version: 'saved-v2',
+      })
+    );
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]?.[0]).toMatchObject({
+      expectedVersion: 'baseline',
+      defaultServings: 5,
+    });
+    await waitFor(() =>
+      expect(screen.queryByTestId('usual-portions-recovery')).not.toBeInTheDocument()
+    );
+  });
+
   it('offers a single Retry portions button only when the automatic recovery read fails', async () => {
     save.mockRejectedValue(new Error('lost acknowledgement'));
     render(<UsualPortionsSection />);
@@ -518,5 +554,90 @@ describe('UsualPortionsSection', () => {
     expect(input()).toHaveValue(5);
     expect(save).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(read).toHaveBeenLastCalledWith(0, '2026-10-19'));
+  });
+
+  it('sends queued family revert with fresh expectedVersion after in-flight explicit save resolves', async () => {
+    const firstSave = deferred<SupperServings>();
+    const secondSave = deferred<SupperServings>();
+    save.mockReturnValueOnce(firstSave.promise).mockReturnValueOnce(secondSave.promise);
+    render(<UsualPortionsSection />);
+    await ready();
+
+    fireEvent.click(automatic());
+    fireEvent.change(input(), { target: { value: '5' } });
+    fireEvent.blur(input());
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+
+    // Revert to Use family size while the explicit save is still in-flight.
+    fireEvent.click(automatic());
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await act(async () =>
+      firstSave.resolve(
+        portions({
+          defaultServingsSource: 'explicit',
+          defaultServings: 5,
+          version: 'v2',
+        })
+      )
+    );
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]?.[0]).toMatchObject({
+      expectedVersion: 'v2',
+      defaultServings: null,
+      days: [],
+    });
+
+    await act(async () =>
+      secondSave.resolve(
+        portions({
+          defaultServingsSource: 'family',
+          defaultServings: 4,
+          version: 'v3',
+        })
+      )
+    );
+    await waitFor(() => expect(automatic()).toBeChecked());
+    expect(screen.getByTestId('usual-portions-display')).toHaveTextContent('4 portions');
+  });
+
+  it('sends queued explicit save with fresh expectedVersion after in-flight save resolves', async () => {
+    const firstSave = deferred<SupperServings>();
+    save.mockReturnValueOnce(firstSave.promise).mockResolvedValueOnce(
+      portions({
+        defaultServingsSource: 'explicit',
+        defaultServings: 6,
+        version: 'v3',
+      })
+    );
+    render(<UsualPortionsSection />);
+    await ready();
+
+    fireEvent.click(automatic());
+    fireEvent.change(input(), { target: { value: '5' } });
+    fireEvent.blur(input());
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(input(), { target: { value: '6' } });
+    fireEvent.blur(input());
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await act(async () =>
+      firstSave.resolve(
+        portions({
+          defaultServingsSource: 'explicit',
+          defaultServings: 5,
+          version: 'v2',
+        })
+      )
+    );
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]?.[0]).toMatchObject({
+      expectedVersion: 'v2',
+      defaultServings: 6,
+    });
+    await waitFor(() => expect(input()).toHaveValue(6));
   });
 });

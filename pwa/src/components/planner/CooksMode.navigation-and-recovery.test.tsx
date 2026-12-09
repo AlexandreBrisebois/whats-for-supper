@@ -663,11 +663,8 @@ describe('CooksMode', () => {
 
     expect(heroContainer).toContainElement(heroImage);
     expect(screen.getByTestId('cooks-mode-photo')).toContainElement(heroImage);
-
-    const openDetails = screen.getByRole('button', { name: 'Open recipe details' });
-    expect(openDetails).toBeInTheDocument();
-    fireEvent.click(openDetails);
-    expect(screen.getByTestId('recipe-detail-sheet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open recipe details' })).toBeNull();
+    expect(screen.queryByText('VEGGIE')).toBeNull();
   });
 
   it.each([true, false])(

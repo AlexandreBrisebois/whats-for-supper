@@ -8,6 +8,7 @@ import { absoluteMonday } from '@/lib/deployment-calendar';
 type PendingMemberId = NonNullable<VotingSessionSnapshot['pendingDiscoveryMemberIds']>[number];
 
 let sessionRead: Promise<void> | null = null;
+let sessionReadGeneration = -1;
 let sessionGeneration = 0;
 
 interface DiscoveryState {
@@ -75,10 +76,11 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
   isConnected: false,
   setConnected: (connected) => set({ isConnected: connected }),
   refreshSession() {
-    if (sessionRead) return sessionRead;
+    if (sessionRead && sessionReadGeneration === sessionGeneration) return sessionRead;
     const generation = sessionGeneration;
+    sessionReadGeneration = generation;
     set({ sessionStatus: 'loading' });
-    sessionRead = getVotingSession()
+    const request = getVotingSession()
       .then((session) => {
         if (generation === sessionGeneration) get().applySession(session, true);
       })
@@ -86,9 +88,13 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
         if (generation === sessionGeneration) set({ sessionStatus: 'unavailable' });
       })
       .finally(() => {
-        sessionRead = null;
+        if (sessionRead === request) {
+          sessionRead = null;
+          sessionReadGeneration = -1;
+        }
       });
-    return sessionRead;
+    sessionRead = request;
+    return request;
   },
   applySession(session, authoritative = false) {
     if (

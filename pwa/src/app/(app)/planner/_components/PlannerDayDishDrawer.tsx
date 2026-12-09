@@ -126,6 +126,10 @@ export function PlannerDayDishDrawer({
   );
 
   if (!effectiveExpanded) {
+    const preparedCount = dishes.filter((dish) => Boolean(dish.preparation)).length;
+    const showPartialPrep =
+      !isPast && !day.preparation && preparedCount > 0 && preparedCount < dishes.length;
+
     return (
       <button
         type="button"
@@ -135,13 +139,30 @@ export function PlannerDayDishDrawer({
         onClick={onToggleExpand}
         className="flex min-h-12 w-full items-center justify-between gap-2 border-t border-chrome-line px-4 py-2 text-left text-xs font-medium text-ink-muted transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body rounded-b-2xl"
       >
-        <span className="line-clamp-1 min-w-0 flex-1 break-words">
-          {tWithVars('planner.withDishes', 'with {{dishes}}', {
-            dishes: dishes
-              .slice(1)
-              .map((dish) => dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe'))
-              .join(', '),
-          })}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="line-clamp-1 min-w-0 break-words">
+            {tWithVars('planner.withDishes', 'with {{dishes}}', {
+              dishes: dishes
+                .slice(1)
+                .map((dish) => dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe'))
+                .join(', '),
+            })}
+          </span>
+          {showPartialPrep && (
+            <span
+              data-testid="partial-preparation-status"
+              className="inline-flex w-fit items-center whitespace-nowrap rounded-full border border-garden-line bg-sage-50 px-2 py-0.5 text-xs font-semibold text-garden-ink"
+            >
+              {tWithVars(
+                'planner.dishesPreparedProgress',
+                '{{prepared}} of {{total}} dishes prepared',
+                {
+                  prepared: preparedCount,
+                  total: dishes.length,
+                }
+              )}
+            </span>
+          )}
         </span>
         <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
       </button>

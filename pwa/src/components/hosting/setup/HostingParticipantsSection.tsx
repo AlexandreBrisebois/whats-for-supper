@@ -18,6 +18,8 @@ export function HostingParticipantsSection({
   expandDietaryField,
   mutating,
   savingAction,
+  pendingRemoveGuestId,
+  setPendingRemoveGuestId,
   onToggleMember,
   onAddGuest,
   onRemoveGuest,
@@ -39,6 +41,8 @@ export function HostingParticipantsSection({
   expandDietaryField: (key: string, testId: string) => void;
   mutating: boolean;
   savingAction: 'save' | 'addDish' | null;
+  pendingRemoveGuestId: string | null;
+  setPendingRemoveGuestId: (id: string | null) => void;
   onToggleMember: (familyMemberId: string) => Promise<void>;
   onAddGuest: () => Promise<void>;
   onRemoveGuest: (guest: SetupGuestRow) => Promise<void>;
@@ -247,102 +251,149 @@ export function HostingParticipantsSection({
             data-testid="hosting-setup-guest-list"
             className="mt-2 divide-y divide-chrome-line overflow-hidden rounded-2xl border border-chrome-line bg-white"
           >
-            {guests.map((guest) => (
-              <li key={guest.localId} className="space-y-2 px-3.5 py-2.5">
-                <div className="flex min-h-12 items-center justify-between gap-2">
-                  <span className="min-w-0 flex-1 break-words text-sm font-bold text-ink-body">
-                    {guest.name}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={mutating || Boolean(savingAction)}
-                    onClick={() => void onRemoveGuest(guest)}
-                    aria-label={tWithVars('hostingHost.removeGuestAria', 'Remove {{name}}', {
-                      name: guest.name,
-                    })}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-icon-affordance transition-colors hover:bg-charcoal-100 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-40"
-                  >
-                    <Trash2 size={18} aria-hidden="true" />
-                  </button>
-                </div>
-                {(() => {
-                  const guestKeyId = guest.participantId ?? guest.localId;
-                  const dietaryKey = `guest:${guest.localId}`;
-                  const dietaryTestId = `hosting-dietary-guest-${guestKeyId}`;
-                  const showDietaryInput =
-                    Boolean(expandedDietaryKeys[dietaryKey]) ||
-                    guest.dietaryRestrictions.length > 0 ||
-                    Boolean(guest.dietaryError);
-                  if (!showDietaryInput) {
-                    return (
+            {guests.map((guest) => {
+              const guestKeyId = guest.participantId ?? guest.localId;
+              const confirmingRemove = pendingRemoveGuestId === guestKeyId;
+              return (
+                <li key={guest.localId} className="space-y-2 px-3.5 py-2.5">
+                  <div className="flex min-h-12 items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 break-words text-sm font-bold text-ink-body">
+                      {guest.name}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={mutating || Boolean(savingAction)}
+                      onClick={() => {
+                        if (occasionId && guest.hasVoted) {
+                          setPendingRemoveGuestId(guestKeyId);
+                        } else {
+                          void onRemoveGuest(guest);
+                        }
+                      }}
+                      aria-label={tWithVars('hostingHost.removeGuestAria', 'Remove {{name}}', {
+                        name: guest.name,
+                      })}
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-icon-affordance transition-colors hover:bg-charcoal-100 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-40"
+                    >
+                      <Trash2 size={18} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {confirmingRemove && (
+                    <div
+                      data-testid={`hosting-setup-remove-guest-confirm-${guestKeyId}`}
+                      className="space-y-2.5 rounded-2xl border border-hearth-line bg-terracotta-50 p-3"
+                    >
                       <div>
+                        <p className="font-heading text-sm font-extrabold text-ink-body">
+                          {tWithVars('hostingHost.removeGuestConfirmTitle', 'Remove {{name}}?', {
+                            name: guest.name,
+                          })}
+                        </p>
+                        <p className="mt-0.5 text-xs font-medium text-ink-muted">
+                          {t(
+                            'hostingHost.removeGuestVotedBody',
+                            'Their invite link will stop working and their votes will be cleared.'
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          disabled={mutating || Boolean(savingAction)}
-                          onClick={() => expandDietaryField(dietaryKey, dietaryTestId)}
-                          aria-label={tWithVars(
-                            'hostingHost.addDietaryNoteAria',
-                            'Add dietary note for {{name}}',
-                            { name: guest.name }
-                          )}
-                          data-testid={`hosting-dietary-toggle-guest-${guestKeyId}`}
-                          className="inline-flex min-h-12 items-center gap-1.5 rounded-xl px-1 text-xs font-semibold text-ink-muted transition-colors hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
+                          disabled={mutating}
+                          onClick={() => void onRemoveGuest(guest)}
+                          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-hearth-fill px-3.5 text-sm font-bold text-white transition-colors hover:bg-hearth-fill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
                         >
-                          <Plus size={14} aria-hidden="true" />
-                          <span>{t('hostingHost.addDietaryNote', 'Dietary note')}</span>
+                          {t('hostingHost.removeGuestConfirm', 'Remove guest')}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={mutating}
+                          onClick={() => setPendingRemoveGuestId(null)}
+                          className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-chrome-line bg-white px-4 text-sm font-bold text-ink-body transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
+                        >
+                          {t('hostingHost.keepGuest', 'Keep guest')}
                         </button>
                       </div>
-                    );
-                  }
-                  return (
-                    <div
-                      onBlur={() => {
-                        if (occasionId) {
-                          void onCommitParticipantDietary(
-                            guest.participantId,
-                            guest.dietaryRestrictions,
-                            guest.savedDietaryRestrictions,
-                            'guest',
-                            guest.localId
-                          ).catch(() => {});
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' && occasionId) {
-                          event.preventDefault();
-                          void onCommitParticipantDietary(
-                            guest.participantId,
-                            guest.dietaryRestrictions,
-                            guest.savedDietaryRestrictions,
-                            'guest',
-                            guest.localId
-                          ).catch(() => {});
-                        }
-                      }}
-                    >
-                      <HostingDietaryRestrictionsField
-                        value={guest.dietaryRestrictions}
-                        onChange={(next) => onGuestDietaryChange(guest.localId, next)}
-                        label={t('hostingHost.dietaryLabel', 'Dietary restrictions (optional)')}
-                        placeholder={t(
-                          'hostingHost.dietaryPlaceholder',
-                          'e.g. no peanuts, vegetarian'
-                        )}
-                        fromLabel={
-                          guest.dietaryRestrictionsFrom
-                            ? tWithVars('hostingHost.fromHosting', 'From {{title}}', {
-                                title: guest.dietaryRestrictionsFrom,
-                              })
-                            : null
-                        }
-                        error={guest.dietaryError}
-                        testId={dietaryTestId}
-                      />
                     </div>
-                  );
-                })()}
-              </li>
-            ))}
+                  )}
+                  {(() => {
+                    const dietaryKey = `guest:${guest.localId}`;
+                    const dietaryTestId = `hosting-dietary-guest-${guestKeyId}`;
+                    const showDietaryInput =
+                      Boolean(expandedDietaryKeys[dietaryKey]) ||
+                      guest.dietaryRestrictions.length > 0 ||
+                      Boolean(guest.dietaryError);
+                    if (!showDietaryInput) {
+                      return (
+                        <div>
+                          <button
+                            type="button"
+                            disabled={mutating || Boolean(savingAction)}
+                            onClick={() => expandDietaryField(dietaryKey, dietaryTestId)}
+                            aria-label={tWithVars(
+                              'hostingHost.addDietaryNoteAria',
+                              'Add dietary note for {{name}}',
+                              { name: guest.name }
+                            )}
+                            data-testid={`hosting-dietary-toggle-guest-${guestKeyId}`}
+                            className="inline-flex min-h-12 items-center gap-1.5 rounded-xl px-1 text-xs font-semibold text-ink-muted transition-colors hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
+                          >
+                            <Plus size={14} aria-hidden="true" />
+                            <span>{t('hostingHost.addDietaryNote', 'Dietary note')}</span>
+                          </button>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div
+                        onBlur={() => {
+                          if (occasionId) {
+                            void onCommitParticipantDietary(
+                              guest.participantId,
+                              guest.dietaryRestrictions,
+                              guest.savedDietaryRestrictions,
+                              'guest',
+                              guest.localId
+                            ).catch(() => {});
+                          }
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' && occasionId) {
+                            event.preventDefault();
+                            void onCommitParticipantDietary(
+                              guest.participantId,
+                              guest.dietaryRestrictions,
+                              guest.savedDietaryRestrictions,
+                              'guest',
+                              guest.localId
+                            ).catch(() => {});
+                          }
+                        }}
+                      >
+                        <HostingDietaryRestrictionsField
+                          value={guest.dietaryRestrictions}
+                          onChange={(next) => onGuestDietaryChange(guest.localId, next)}
+                          label={t('hostingHost.dietaryLabel', 'Dietary restrictions (optional)')}
+                          placeholder={t(
+                            'hostingHost.dietaryPlaceholder',
+                            'e.g. no peanuts, vegetarian'
+                          )}
+                          fromLabel={
+                            guest.dietaryRestrictionsFrom
+                              ? tWithVars('hostingHost.fromHosting', 'From {{title}}', {
+                                  title: guest.dietaryRestrictionsFrom,
+                                })
+                              : null
+                          }
+                          error={guest.dietaryError}
+                          testId={dietaryTestId}
+                        />
+                      </div>
+                    );
+                  })()}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

@@ -110,10 +110,35 @@ public sealed class FoodVocabularyDefinitions
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectRequiredConstructorParameters = true
     };
+
+    private static readonly HashSet<string> GuidPropertyNames = new(
+        ["id", "recipeId", "ingredientLineId", "foodId", "operationId", "decidingOperationId"],
+        StringComparer.Ordinal);
+    private static readonly HashSet<string> ValidUnitFamilies = new(
+        ["mass", "volume", "count", "cup", "tsp", "tbsp"],
+        StringComparer.Ordinal);
+    private static readonly HashSet<string> UnityFactorFamilies = new(
+        ["count", "cup", "tsp", "tbsp"],
+        StringComparer.Ordinal);
+    private static readonly Dictionary<string, string> BucketToFamily = new(StringComparer.Ordinal)
+    {
+        ["g"] = "mass",
+        ["ml"] = "volume",
+        ["cup"] = "cup",
+        ["tsp"] = "tsp",
+        ["tbsp"] = "tbsp"
+    };
+    private static readonly HashSet<string> ValidFoodStatuses = new(
+        ["validated", "unresolved", "retired"],
+        StringComparer.Ordinal);
+    private static readonly HashSet<string> ValidLocales = new(["en", "fr"], StringComparer.Ordinal);
+    private static readonly GroceryRational UnityFactor = new("1", "1");
+
     private readonly FoodVocabularyDocument document;
     private readonly Dictionary<string, FoodVocabularyMatch?> aliases = new(StringComparer.Ordinal);
     private readonly Dictionary<(string, string), FoodVocabularyMatch?> releaseAliases = [];
     private readonly Dictionary<(string, Guid), CurrentRecoveryFood> foods = [];
+
     public string Revision => document.Revision;
     public static string Sha256(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
     public static string MatchKey(string text) => Regex.Replace(text.Normalize(NormalizationForm.FormC).Trim().ToLowerInvariant(), @"\s+", " ");
@@ -127,23 +152,7 @@ public sealed class FoodVocabularyDefinitions
         try
         {
             using var parsed = JsonDocument.Parse(raw);
-            void Unique(JsonElement value)
-            {
-                if (value.ValueKind == JsonValueKind.Object)
-                {
-                    var names = new HashSet<string>(StringComparer.Ordinal);
-                    foreach (var property in value.EnumerateObject())
-                    {
-                        Require(names.Add(property.Name));
-                        if (property.Name is "id" or "recipeId" or "ingredientLineId" or "foodId" or "operationId" or "decidingOperationId"
-                            && property.Value.ValueKind == JsonValueKind.String && Guid.TryParse(property.Value.GetString(), out var id))
-                            Require(property.Value.GetString() == id.ToString("D"));
-                        Unique(property.Value);
-                    }
-                }
-                else if (value.ValueKind == JsonValueKind.Array) foreach (var item in value.EnumerateArray()) Unique(item);
-            }
-            Unique(parsed.RootElement);
+            ValidateUniqueJsonProperties(parsed.RootElement);
             return parsed.RootElement.Deserialize<T>(Json) ?? throw new InvalidDataException("Missing food vocabulary facts.");
         }
         catch (JsonException error) { throw new InvalidDataException("Malformed food vocabulary facts.", error); }
@@ -158,67 +167,120 @@ public sealed class FoodVocabularyDefinitions
     private FoodVocabularyDefinitions(FoodVocabularyDocument value)
     {
         document = value;
-        static bool Text(string? text) => !string.IsNullOrWhiteSpace(text);
-        static bool Locale(string? locale) => locale is "en" or "fr";
         ValidateReference(new(value.Revision, new string('0', 64)));
-        Require(value.Version == 1 && Text(value.SourceRef) && value.Units is not null && value.Releases is { Length: > 0 });
-        var unitIds = new HashSet<string>(StringComparer.Ordinal);
-        var unitAliases = new HashSet<(string, string)>();
-        foreach (var unit in value.Units!)
+        Require(value.Version == 1 && HasText(value.SourceRef) && value.Units is not null && value.Releases is { Length: > 0 });
+        ValidateUnits(value.Units!);
+        ValidateReleases(value);
+    }
+
+    private static bool HasText(string? text) => !string.IsNullOrWhiteSpace(text);
+    private static bool IsValidLocale(string? locale) => locale is not null && ValidLocales.Contains(locale);
+    private static string CanonicalJson<T>(T value) => StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(value, Json));
+
+    private static void ValidateUniqueJsonProperties(JsonElement value)
+    {
+        if (value.ValueKind == JsonValueKind.Object)
         {
-            Require(unit is not null && Text(unit.Id) && unitIds.Add(unit.Id) && unit.Aliases is { Length: > 0 }
-                && unit.Family is "mass" or "volume" or "count" or "cup" or "tsp" or "tbsp"
-                && unit.Factor is not null && unit.Factor.N != "0" && QuantityMath.IsCanonical(new("scalar", unit.Factor))
-                && (unit.Family == "count" ? Text(unit.CountKind) : unit.CountKind is null));
-            if (unit!.Family is "count" or "cup" or "tsp" or "tbsp") Require(unit.Factor == new GroceryRational("1", "1"));
-            foreach (var alias in unit.Aliases)
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in value.EnumerateObject())
             {
-                Require(alias is not null && Locale(alias.Locale) && Text(alias.Text) && unitAliases.Add((alias.Locale, MatchKey(alias.Text))));
-                var known = GroceryUnit.Read(alias!.Text);
-                var family = known.Bucket switch { "g" => "mass", "ml" => "volume", "cup" => "cup", "tsp" => "tsp", "tbsp" => "tbsp", _ => null };
-                if (family is not null) Require(unit.Family == family && QuantityMath.Parse($"{known.Numerator}/{known.Denominator}") == new GroceryQuantity("scalar", unit.Factor));
+                Require(names.Add(property.Name));
+                if (GuidPropertyNames.Contains(property.Name) && property.Value.ValueKind == JsonValueKind.String
+                    && Guid.TryParse(property.Value.GetString(), out var id))
+                    Require(property.Value.GetString() == id.ToString("D"));
+                ValidateUniqueJsonProperties(property.Value);
             }
         }
+        else if (value.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in value.EnumerateArray()) ValidateUniqueJsonProperties(item);
+        }
+    }
+
+    private static void ValidateUnits(CurrentRecoveryUnit[] units)
+    {
+        var unitIds = new HashSet<string>(StringComparer.Ordinal);
+        var unitAliases = new HashSet<(string, string)>();
+        foreach (var unit in units)
+        {
+            Require(unit is not null && HasText(unit.Id) && unitIds.Add(unit.Id) && unit.Aliases is { Length: > 0 }
+                && ValidUnitFamilies.Contains(unit.Family)
+                && unit.Factor is not null && unit.Factor.N != "0" && QuantityMath.IsCanonical(new("scalar", unit.Factor))
+                && (unit.Family == "count" ? HasText(unit.CountKind) : unit.CountKind is null));
+            if (UnityFactorFamilies.Contains(unit!.Family)) Require(unit.Factor == UnityFactor);
+            foreach (var alias in unit.Aliases)
+            {
+                Require(alias is not null && IsValidLocale(alias.Locale) && HasText(alias.Text)
+                    && unitAliases.Add((alias.Locale, MatchKey(alias.Text))));
+                var known = GroceryUnit.Read(alias!.Text);
+                if (BucketToFamily.TryGetValue(known.Bucket, out var family))
+                    Require(unit.Family == family && QuantityMath.Parse($"{known.Numerator}/{known.Denominator}") == new GroceryQuantity("scalar", unit.Factor));
+            }
+        }
+    }
+
+    private void ValidateReleases(FoodVocabularyDocument value)
+    {
         Require(value.Releases!.All(x => x is not null) && value.Releases.Count(x => x.Revision == value.Revision) == 1);
         var releases = new HashSet<string>(StringComparer.Ordinal);
         var revisions = new Dictionary<(Guid, string), string>();
         var qualifiers = new Dictionary<Guid, string>();
+
         foreach (var release in value.Releases!)
         {
-            Require(release is not null && Text(release.Revision) && Text(release.SourceRef) && releases.Add(release.Revision) && release.Foods is not null);
+            Require(release is not null && HasText(release.Revision) && HasText(release.SourceRef)
+                && releases.Add(release.Revision) && release.Foods is not null);
             var ids = new HashSet<Guid>();
             var exact = new Dictionary<(string, string), Guid>();
             foreach (var food in release!.Foods)
-            {
-                Require(food is not null && food.Id != Guid.Empty && ids.Add(food.Id) && Text(food.Revision) && food.Labels is not null
-                    && (food.Labels.En is null || Text(food.Labels.En)) && (food.Labels.Fr is null || Text(food.Labels.Fr))
-                    && food.Status is "validated" or "unresolved" or "retired" && food.Qualifiers is not null
-                    && food.Qualifiers.All(x => Text(x.Key) && Text(x.Value)) && food.Aliases is not null);
-                if (food!.Status == "validated") Require(food.Labels.En is not null || food.Labels.Fr is not null);
-                var purchase = StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(food.Qualifiers, Json));
-                if (qualifiers.TryGetValue(food.Id, out var prior)) Require(prior == purchase); else qualifiers.Add(food.Id, purchase);
-                var content = StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(food, Json));
-                if (revisions.TryGetValue((food.Id, food.Revision), out var previous)) Require(content == previous); else revisions.Add((food.Id, food.Revision), content);
-                var unique = new HashSet<(string, string)>();
-                foreach (var alias in food.Aliases)
-                {
-                    Require(alias is not null && Locale(alias.Locale) && Text(alias.Text) && alias.MatchKey == MatchKey(alias.Text)
-                        && alias.Relation == "exact" && Text(alias.SourceRef) && alias.ReviewedAt != default && unique.Add((alias.Locale, alias.MatchKey)));
-                    if (food.Status != "validated") continue;
-                    var releaseMatch = new FoodVocabularyMatch(release.Revision, food);
-                    var releaseKey = (release.Revision, alias!.MatchKey);
-                    if (!releaseAliases.TryGetValue(releaseKey, out var existingRelease)) releaseAliases.Add(releaseKey, releaseMatch);
-                    else if (existingRelease?.Food.Id != food.Id) releaseAliases[releaseKey] = null;
-                    if (release.Revision != value.Revision) continue;
-                    var key = (alias.Locale, alias.MatchKey);
-                    Require(!exact.TryGetValue(key, out var old) || old == food.Id);
-                    exact[key] = food.Id;
-                    if (!aliases.TryGetValue(alias.MatchKey, out var existing)) aliases.Add(alias.MatchKey, releaseMatch);
-                    else if (existing?.Food.Id != food.Id) aliases[alias.MatchKey] = null; // Ambiguity never selects an arbitrary food.
-                }
-                foods.Add((release.Revision, food.Id), food);
-            }
+                ValidateFood(food, release.Revision, value.Revision, ids, exact, qualifiers, revisions);
         }
+    }
+
+    private void ValidateFood(CurrentRecoveryFood? food, string releaseRevision, string activeRevision,
+        HashSet<Guid> ids, Dictionary<(string, string), Guid> exact,
+        Dictionary<Guid, string> qualifiers, Dictionary<(Guid, string), string> revisions)
+    {
+        Require(food is not null && food.Id != Guid.Empty && ids.Add(food.Id) && HasText(food.Revision) && food.Labels is not null
+            && (food.Labels.En is null || HasText(food.Labels.En)) && (food.Labels.Fr is null || HasText(food.Labels.Fr))
+            && ValidFoodStatuses.Contains(food.Status) && food.Qualifiers is not null
+            && food.Qualifiers.All(x => HasText(x.Key) && HasText(x.Value)) && food.Aliases is not null);
+        if (food!.Status == "validated") Require(food.Labels.En is not null || food.Labels.Fr is not null);
+
+        var purchase = CanonicalJson(food.Qualifiers);
+        if (qualifiers.TryGetValue(food.Id, out var prior)) Require(prior == purchase);
+        else qualifiers.Add(food.Id, purchase);
+
+        var content = CanonicalJson(food);
+        if (revisions.TryGetValue((food.Id, food.Revision), out var previous)) Require(content == previous);
+        else revisions.Add((food.Id, food.Revision), content);
+
+        var unique = new HashSet<(string, string)>();
+        foreach (var alias in food.Aliases)
+        {
+            Require(alias is not null && IsValidLocale(alias.Locale) && HasText(alias.Text) && alias.MatchKey == MatchKey(alias.Text)
+                && alias.Relation == "exact" && HasText(alias.SourceRef) && alias.ReviewedAt != default
+                && unique.Add((alias.Locale, alias.MatchKey)));
+            if (food.Status != "validated") continue;
+
+            var releaseMatch = new FoodVocabularyMatch(releaseRevision, food);
+            RecordAliasMatch(releaseAliases, (releaseRevision, alias!.MatchKey), releaseMatch, food.Id);
+            if (releaseRevision != activeRevision) continue;
+
+            var key = (alias.Locale, alias.MatchKey);
+            Require(!exact.TryGetValue(key, out var old) || old == food.Id);
+            exact[key] = food.Id;
+            RecordAliasMatch(aliases, alias.MatchKey, releaseMatch, food.Id);
+        }
+
+        foods.Add((releaseRevision, food.Id), food);
+    }
+
+    private static void RecordAliasMatch<TKey>(Dictionary<TKey, FoodVocabularyMatch?> index, TKey key,
+        FoodVocabularyMatch match, Guid foodId) where TKey : notnull
+    {
+        if (!index.TryGetValue(key, out var existing)) index.Add(key, match);
+        else if (existing?.Food.Id != foodId) index[key] = null; // Ambiguity never selects an arbitrary food.
     }
 
     private static CurrentRecoveryFood CloneFood(CurrentRecoveryFood food) => new(
@@ -250,15 +312,11 @@ public sealed class FoodVocabularyDefinitions
         {
             foreach (var prior in previous.foods.Values.Where(x => x.Id == id))
             {
-                Require(StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(food.Qualifiers, Json))
-                    == StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(prior.Qualifiers, Json)));
-                if (food.Revision == prior.Revision)
-                    Require(StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(food, Json))
-                        == StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(prior, Json)));
+                Require(CanonicalJson(food.Qualifiers) == CanonicalJson(prior.Qualifiers));
+                if (food.Revision == prior.Revision) Require(CanonicalJson(food) == CanonicalJson(prior));
             }
             if (previous.foods.TryGetValue((release, id), out var sameRelease))
-                Require(StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(food, Json))
-                    == StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(sameRelease, Json)));
+                Require(CanonicalJson(food) == CanonicalJson(sameRelease));
         }
     }
 }

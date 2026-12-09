@@ -158,6 +158,9 @@ describe('CooksMode', () => {
     expect(await screen.findByText('600 g pasta')).toBeVisible();
     expect(screen.getByTestId('cooking-portion-context')).toHaveTextContent('6 portions');
     expect(screen.getByText('Salt to taste')).toBeVisible();
+    const chip = screen.getByTestId('cooking-context-chip');
+    expect(chip.tagName).toBe('DIV');
+    expect(chip).not.toHaveAttribute('aria-expanded');
     expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
       'step amounts remain original'
     );
@@ -988,7 +991,7 @@ describe('CooksMode', () => {
         'Cooking instructions are not available for this recipe.'
       );
       expect(screen.queryByRole('button', { name: 'Report steps' })).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Open recipe details' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Recipe details' }));
       expect(screen.getByTestId('recipe-detail-sheet')).toHaveTextContent('recipe-1');
     }
   );

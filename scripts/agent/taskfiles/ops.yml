@@ -10,12 +10,17 @@ tasks:
   design:check:
     desc: "🎨 Check design SVGs (tokens, >=12px type floor, banned copy)"
     cmds:
-      - .venv/bin/python -B scripts/design/check_svgs.py {{.CLI_ARGS}}
+      - '"{{.PYTHON}}" -B scripts/design/check_svgs.py {{.CLI_ARGS}}'
 
   design:render:
-    desc: "Render design SVGs to PNG slices (-- --refs adds reference boards, -- --out DIR)"
+    desc: "Render design SVGs to PNG slices (-- --changed, -- --all, -- --refs, -- --out DIR)"
     cmds:
       - node scripts/design/render_svgs.cjs {{.CLI_ARGS}}
+
+  design:stale:
+    desc: "Check which design SVGs may be stale for changed code (-- --all for full history)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/design/check_stale_boards.py {{.CLI_ARGS}}'
 
   health:
     desc: "🏥 Check service health"

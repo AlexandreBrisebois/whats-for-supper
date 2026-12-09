@@ -38,6 +38,7 @@ import {
 import {
   type AdditionalDataHolder,
   type BaseRequestBuilder,
+  type DateOnly,
   type Guid,
   type KeysToExcludeForNavigationMetadata,
   type NavigationMetadata,
@@ -107,7 +108,7 @@ export interface HostingRequestBuilder extends BaseRequestBuilder<HostingRequest
    */
   byId(id: Guid): HostingItemRequestBuilder;
   /**
-   * Create a hosting occasion on an unplanned non-past date
+   * Create a hosting occasion on a non-past date, optionally resolving a displaced supper atomically
    * @param body The request body
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<HostingPostResponse>}
@@ -118,18 +119,29 @@ export interface HostingRequestBuilder extends BaseRequestBuilder<HostingRequest
    */
   post(
     body: CreateHostingOccasionDto,
-    requestConfiguration?: RequestConfiguration<object> | undefined
+    requestConfiguration?:
+      RequestConfiguration<HostingRequestBuilderPostQueryParameters> | undefined
   ): Promise<HostingPostResponse | undefined>;
   /**
-   * Create a hosting occasion on an unplanned non-past date
+   * Create a hosting occasion on a non-past date, optionally resolving a displaced supper atomically
    * @param body The request body
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}
    */
   toPostRequestInformation(
     body: CreateHostingOccasionDto,
-    requestConfiguration?: RequestConfiguration<object> | undefined
+    requestConfiguration?:
+      RequestConfiguration<HostingRequestBuilderPostQueryParameters> | undefined
   ): RequestInformation;
+}
+/**
+ * Create a hosting occasion on a non-past date, optionally resolving a displaced supper atomically
+ */
+export interface HostingRequestBuilderPostQueryParameters {
+  /**
+   * Optional yyyy-MM-dd Monday anchoring relative displaced moves (`tomorrow`, `next_week`).
+   */
+  referenceWeekStartDate?: DateOnly;
 }
 /**
  * Serializes information the current object
@@ -156,7 +168,7 @@ export function serializeHostingPostResponse(
 /**
  * Uri template for the request builder.
  */
-export const HostingRequestBuilderUriTemplate = '{+baseurl}/api/hosting';
+export const HostingRequestBuilderUriTemplate = '{+baseurl}/api/hosting{?referenceWeekStartDate*}';
 /**
  * Metadata for all the navigation properties in the request builder.
  */

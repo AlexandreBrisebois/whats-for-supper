@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1060" viewBox="0 0 920 1060" role="img" aria-labelledby="title desc">
+<title id="title">Cook's Mode User Journeys (Era 3)</title><desc id="desc">Entry, Check and Prep, Step modes, Inline editing, Multi-dish switching, and Completion/Error recovery journeys in Cook's Mode.</desc>
+<style>text { font-family: Inter, "DejaVu Sans", sans-serif; } .heading { font-family: Outfit, Inter, "DejaVu Sans", sans-serif; }</style>
+<rect x="0" y="0" width="920" height="1060" fill="#FDFCF0"/>
+<text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Cook’s Mode Journeys</text>
+<rect x="688" y="26" width="200" height="24" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="788" y="42.2" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Zero Dead Ends · Recovery</text>
+<text x="32" y="82" font-size="30" fill="#28231F" font-weight="700" class="heading">Cook’s Mode: Entry, Cooking &amp; Recovery Flows</text>
+<text x="32" y="110" font-size="15" fill="#6E645B" font-weight="400">End-to-end transitions from Home or RecipeDetailSheet through cooking, dish switching, and honest error recovery.</text>
+<line x1="32" y1="128" x2="888" y2="128" stroke="#E5DFD7" stroke-width="1"/>
+
+<!-- Row 1: Primary Happy Path -->
+<text x="32" y="164" font-size="17" fill="#28231F" font-weight="700" class="heading">1 · Primary Cooking Flow (Home Cook / RecipeDetailSheet → Done)</text>
+<rect x="32" y="180" width="188" height="116" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="48" y="208" font-size="14" fill="#28231F" font-weight="700">1. Entry &amp; Load</text>
+<text x="48" y="232" font-size="12" fill="#6E645B" font-weight="400">Steps readable right away</text>
+<text x="48" y="250" font-size="12" fill="#6E645B" font-weight="400">while projection loads async</text>
+<text x="48" y="274" font-size="12" fill="#A44A37" font-weight="600">Unblocked entry (W1.3)</text>
+
+<line x1="220" y1="238" x2="250" y2="238" stroke="#9B9085" stroke-width="2"/>
+<rect x="250" y="180" width="194" height="116" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="266" y="208" font-size="14" fill="#28231F" font-weight="700">2. Check &amp; Prep</text>
+<text x="266" y="232" font-size="12" fill="#6E645B" font-weight="400">Loading scaled amounts…</text>
+<text x="266" y="250" font-size="12" fill="#6E645B" font-weight="400">No unscaled base flash</text>
+<text x="266" y="274" font-size="12" fill="#A44A37" font-weight="600">Let’s Cook › unblocked</text>
+
+<line x1="444" y1="238" x2="474" y2="238" stroke="#9B9085" stroke-width="2"/>
+<rect x="474" y="180" width="196" height="116" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="490" y="208" font-size="14" fill="#28231F" font-weight="700">3. Cooking Steps</text>
+<text x="490" y="232" font-size="12" fill="#6E645B" font-weight="400">Compact chip (tap to expand)</text>
+<text x="490" y="250" font-size="12" fill="#6E645B" font-weight="400">Inline edit + Dishes · N</text>
+<text x="490" y="274" font-size="12" fill="#4E6E52" font-weight="600">Saves cookProgress live</text>
+
+<line x1="670" y1="238" x2="700" y2="238" stroke="#9B9085" stroke-width="2"/>
+<rect x="700" y="180" width="188" height="116" rx="18" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="716" y="208" font-size="14" fill="#4E6E52" font-weight="700">4. Cooked (Gated)</text>
+<text x="716" y="232" font-size="12" fill="#28231F" font-weight="400">Stable 48px button gated</text>
+<text x="716" y="250" font-size="12" fill="#28231F" font-weight="600">on assigned projection</text>
+<text x="716" y="274" font-size="12" fill="#4E6E52" font-weight="600">→ Supper’s done! → Home</text>
+
+<!-- Row 2: Multi-Dish, Early Exit & Secondary Overlays -->
+<text x="32" y="348" font-size="17" fill="#28231F" font-weight="700" class="heading">2 · Multi-Dish Handoff, Early Exit &amp; Secondary Overlays</text>
+<rect x="32" y="364" width="272" height="148" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="50" y="394" font-size="14.5" fill="#28231F" font-weight="700">Multi-Dish Post-Dish Dialog</text>
+<text x="50" y="420" font-size="12.5" fill="#6E645B" font-weight="400">When sibling dishes remain unprepared:</text>
+<text x="50" y="442" font-size="12.5" fill="#28231F" font-weight="600">• Tap next dish → switches Cook’s Mode</text>
+<text x="50" y="464" font-size="12.5" fill="#28231F" font-weight="600">• Leave for now → returns to Home/Planner</text>
+<text x="50" y="490" font-size="12" fill="#4E6E52" font-weight="600">Also handles already cooked &amp; removed</text>
+
+<rect x="324" y="364" width="272" height="148" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="342" y="394" font-size="14.5" fill="#28231F" font-weight="700">Early Exit &amp; Interruption</text>
+<text x="342" y="420" font-size="12.5" fill="#6E645B" font-weight="400">• Top-right X closes immediately (no modal)</text>
+<text x="342" y="442" font-size="12.5" fill="#6E645B" font-weight="400">• cookProgress[key] stays in plannerStore</text>
+<text x="342" y="464" font-size="12.5" fill="#6E645B" font-weight="400">• View mode preference persists per member</text>
+<text x="342" y="490" font-size="12" fill="#A44A37" font-weight="600">Resume at exact step on return</text>
+
+<rect x="616" y="364" width="272" height="148" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="634" y="394" font-size="14.5" fill="#28231F" font-weight="700">Reference &amp; Issue Overlays</text>
+<text x="634" y="420" font-size="12.5" fill="#6E645B" font-weight="400">• Photo visual only (no hidden hero tap)</text>
+<text x="634" y="442" font-size="12.5" fill="#6E645B" font-weight="400">• Pinned View Original → URL or Photos</text>
+<text x="634" y="464" font-size="12.5" fill="#6E645B" font-weight="400">• Top-right Flag → RecipeImportIssueSheet</text>
+<text x="634" y="490" font-size="12" fill="#4E6E52" font-weight="600">Recipe details stays in No-Steps recovery</text>
+
+<!-- Row 3: Failure & Honest Recovery Loops -->
+<text x="32" y="564" font-size="17" fill="#28231F" font-weight="700" class="heading">3 · Honest Failure &amp; Recovery Loops (Cooking Work Preserved)</text>
+<rect x="32" y="580" width="416" height="152" rx="18" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="52" y="610" font-size="14.5" fill="#A44A37" font-weight="700">Quantity Refresh &amp; Preparation Review</text>
+<text x="52" y="636" font-size="12.5" fill="#28231F" font-weight="400">• Sticky Hearth bar: Updated quantities are available.</text>
+<text x="52" y="658" font-size="12.5" fill="#28231F" font-weight="400">• Conflict / review: Review current supper before retry.</text>
+<text x="52" y="680" font-size="12.5" fill="#28231F" font-weight="400">• Uncertain write: Footer switches to Check preparation.</text>
+<text x="52" y="708" font-size="12" fill="#A44A37" font-weight="600">Never discards checkmarks or step edits on error</text>
+
+<rect x="472" y="580" width="416" height="152" rx="18" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="492" y="610" font-size="14.5" fill="#A44A37" font-weight="700">Projection, Step Edit &amp; No-Steps Recovery</text>
+<text x="492" y="636" font-size="12.5" fill="#28231F" font-weight="400">• Projection fail → full Hearth Retry banner (never chip).</text>
+<text x="492" y="658" font-size="12.5" fill="#28231F" font-weight="400">• Step save fail → StepEditErrorAlert + Try again.</text>
+<text x="492" y="680" font-size="12.5" fill="#28231F" font-weight="400">• No steps → Retry / Report steps / Recipe details / Cooked.</text>
+<text x="492" y="708" font-size="12" fill="#A44A37" font-weight="600">View-preference save fail → inline Retry in footer</text>
+
+<!-- Row 4: Locked Slice 1B Design Contract -->
+<text x="32" y="784" font-size="17" fill="#28231F" font-weight="700" class="heading">4 · Locked Slice 1B Design Contract (W1.1–W1.3)</text>
+<rect x="32" y="800" width="856" height="148" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="52" y="832" font-size="13.5" fill="#28231F" font-weight="700">W1.1 · Passive notices in &gt;= 12px tap-to-expand chip (with scaling/review qualifiers); errors stay full Hearth banners</text>
+<text x="52" y="862" font-size="13.5" fill="#28231F" font-weight="700">W1.2 · Remove invisible photo tap; pin View Original over hero photo beside Flag + X (Recipe details in No-Steps)</text>
+<text x="52" y="892" font-size="13.5" fill="#28231F" font-weight="700">W1.3 · Unblock Step 1 &amp; Let’s Cook; Loading scaled amounts… in Check &amp; Prep; gate only stable Cooked button</text>
+<text x="52" y="924" font-size="12.5" fill="#6E645B" font-weight="400">Design-first target: pause for visual sign-off before OpenSpec proposal and CooksMode code changes.</text>
+
+<text x="32" y="1020" font-size="13" fill="#6E645B" font-weight="400">Companion suite: cooks-mode-suite.svg · Guarded by task design:check and task design:stale.</text>
+</svg>

@@ -9,13 +9,13 @@ Normative visual reference for What's For Supper (WFS). Organized in three coher
 - [Board 03 · Layer 3A Domain: Supper Plan (Tonight, Weekly Planner, Portions & Groceries)](visual-language/03-domain-supper-plan-and-week.svg)
 - [Board 04 · Layer 3B Domain: Recipe Cards, Browse Toolbar & Detail Sheet](visual-language/04-domain-recipe-cards-and-detail.svg)
 
-![Board 01: Era 3 dual-mode Standard AA / High Contrast AAA neutral and brand semantic roles (Hearth, Sunlight, cooled herb Garden), Outfit and Inter type scale, context-paired Ready in pills, 48px targets, outline-ink-body focus ring, bottom navigation with three-state Discovery medallion, and shipped Lucide icons.](visual-language/01-foundations-roles-and-type.svg)
+![Board 01: Era 3 dual-mode Standard AA / High Contrast AAA neutral and brand semantic roles (Hearth, Sunlight, cooled herb Garden), Outfit and Inter type scale, context-paired READY IN pills, 48px targets, opacity-50 disabled buttons, outline-ink-body focus ring, bottom navigation with three-state Discovery medallion and Pass-the-Phone Handoff Dock, and 12 shipped Lucide icons.](visual-language/01-foundations-roles-and-type.svg)
 
-![Board 02: Functional pattern grammar—four-tier surface ladder with restricted Standard translucency vs opaque High Contrast chrome, side-by-side card action row and shared Button variants, role-locked aria-pressed choices, Profile (with Contrast below Language) and Settings section stack, immediate switches vs explicit-save checkboxes, Cooled Herb celebration, and pull-forward inline Hearth and Garden recovery cards.](visual-language/02-surfaces-controls-and-recovery.svg)
+![Board 02: Functional pattern grammar—four-tier surface ladder with restricted Standard translucency vs opaque High Contrast chrome, side-by-side card action row and shared Button variants, role-locked aria-pressed choices, 4-card Profile (including Pass the phone) and 7-section Settings stack (auto-saving Usual portions, Quick Votes, Search index, Discovery, Failed captures, Preview features), immediate switches vs auto-saving checkboxes, Cooled Herb celebration, and Planner Portions inline Hearth and Garden recovery cards.](visual-language/02-surfaces-controls-and-recovery.svg)
 
-![Board 03: Supper Plan domain continuity—4 shipped Home Tonight states (TonightPivotCard, TonightMenuCard with View ingredients disclosure, TonightCardBase non-cooking, and CookedSuccessCard; voting status lives in the bottom-navigation Discovery medallion) paired with Weekly Planner temporal rows, inline Portions editor (auto-save on exit, no Review gate or per-row reset button, read-only past and prepared rows), and Groceries with source disclosure.](visual-language/03-domain-supper-plan-and-week.svg)
+![Board 03: Supper Plan domain continuity—4 shipped Home Tonight states (TonightPivotCard with CaptureActivityBar, Mystery, and HostingOpenPivotCard; TonightMenuCard with Hosting badge and TonightSecondaryDishes; Cookbook Bookmark SavedNonCookingPlanCard; and CookedSuccessCard) paired with Weekly Planner multi-dish and Hosting rows, inline Portions editor (auto-save on exit, Prepared/Cooked copy, read-only past rows), and Groceries with ArrowUpDown aisle-order trigger, per-aisle progress, source disclosure, and Add an extra composer.](visual-language/03-domain-supper-plan-and-week.svg)
 
-![Board 04: Recipe domain continuity—shipped four-context Recipe Card family, Recipes Browse toolbar and planning banner, and RecipeDetailSheet anatomy protecting Cook/GOTO/Share/•••/Close toolbar, hero Ready in and View Original capsules with outline-ink-body focus, 2/4/6 preview, Rating -> Notes -> Ask the Family order, Hearth edit-conflict recovery, and bottom planning dock.](visual-language/04-domain-recipe-cards-and-detail.svg)
+![Board 04: Recipe domain continuity—shipped four-context Recipe Card family (with centered circular LOVE/PASS Discovery overlays and white Browse grid cards), Recipes Browse 6-control toolbar with Hearth planning and Sunlight hosting banners, and RecipeDetailSheet anatomy protecting Cook/GOTO/Share/•••/Close toolbar, hero READY IN, import-issue Flag, and View Original capsules, 48px 2/4/6 preview, Rating -> Notes -> Last cooked/In cooldown -> Ask the Family order, editor-dock conflict recovery, and bottom planning dock with bordered Change day button.](visual-language/04-domain-recipe-cards-and-detail.svg)
 
 > [!NOTE]
 > All four boards reflect **only** what the shipped PWA uses today. Every UI file in `pwa/src/app/` and `pwa/src/components/` uses dual-mode `--role-*` semantic tokens, and `LEGACY_ERA_ALLOWLIST` in [visual-contract.test.ts](../../pwa/src/test/visual-contract.test.ts) is empty (`{}`).
@@ -29,6 +29,8 @@ New surfaces start here: author paired `*-suite.svg` and `*-journeys.svg` boards
 - [Design · Home No-Cook Card Suite (Cookbook Bookmark)](visual-language/designs/cookbook-bookmark-no-cook-suite.svg)
 - [Design · Unified Compact Pivot & Recovery Sheet Suite](visual-language/designs/pivot-recovery-sheet-suite.svg)
 - [Design · Household Pivot & Recovery Journeys](visual-language/designs/pivot-recovery-journeys.svg)
+- [Design · Cook’s Mode Prep, Steps & Completion Suite](visual-language/designs/cooks-mode-suite.svg)
+- [Design · Cook’s Mode Entry, Cooking & Recovery Journeys](visual-language/designs/cooks-mode-journeys.svg)
 
 ### Capture, Async Progress & Import Recovery
 
@@ -39,12 +41,15 @@ New surfaces start here: author paired `*-suite.svg` and `*-journeys.svg` boards
 
 ### Discovery & Pass-the-Phone
 
+- [Design · Discovery Swipe Deck, Check-In & Matches Suite](visual-language/designs/discovery-voting-suite.svg)
 - [Design · Pass the Phone Discovery Handoff Suite](visual-language/designs/pass-the-phone-handoff-suite.svg)
 - [Design · Pass the Phone Discovery Handoff Journeys](visual-language/designs/pass-the-phone-handoff-journeys.svg)
 
 ### Planner, Multi-Dish & Groceries
 
 - [Design · Planner Multi-Dish Day Card Suite](visual-language/designs/planner-multi-dish-card-suite.svg)
+- [Design · Grocery Checklist, Aisles, Sources & Extras Suite](visual-language/designs/grocery-checklist-suite.svg)
+- [Design · Grocery Checklist Shopping & Sync Journeys](visual-language/designs/grocery-checklist-journeys.svg)
 - [Design · Grocery Aisle Order Trigger & Reorder Sheet Suite](visual-language/designs/grocery-aisle-order-suite.svg)
 
 ### We're Hosting & Guest Voting
@@ -63,6 +68,11 @@ New surfaces start here: author paired `*-suite.svg` and `*-journeys.svg` boards
 
 - [Design · Settings Auto-Save Usual Portions, Search Reindex & Discovery Status Suite](visual-language/designs/settings-portions-and-reindex-suite.svg)
 - [Design · Settings Auto-Save Usual Portions & Recipe Reindexing Journeys](visual-language/designs/settings-portions-and-reindex-journeys.svg)
+
+### Onboarding & Access
+
+- [Design · Welcome, Onboarding & Invite Links Suite](visual-language/designs/onboarding-and-invite-suite.svg)
+- [Design · Onboarding & Invite Cold-Start Journeys](visual-language/designs/onboarding-and-invite-journeys.svg)
 
 ## Refined Family Cookbook aesthetic
 

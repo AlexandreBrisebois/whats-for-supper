@@ -88,8 +88,13 @@ export function createTonightActions(
       }
 
       const dayIndex = calendarDayIndex(calendar);
-      assignRecipeToDay(0, dayIndex, recipe, calendar.referenceWeekStartDate)
-        .catch((err) => {
+      assignRecipeToDay(0, dayIndex, recipe, calendar.referenceWeekStartDate).then(
+        () => {
+          coord.settleMutation(mutationId);
+          void get().syncToday({ silent: true });
+        },
+        (err) => {
+          coord.settleMutation(mutationId);
           console.error('[weekStore] assignTonightRecipe failed:', err);
           if (get().calendar?.today === actionDate) {
             set({
@@ -97,8 +102,8 @@ export function createTonightActions(
               ...(get().weekStartDate === weekMonday ? { schedule: prevSchedule } : {}),
             });
           }
-        })
-        .finally(() => coord.settleMutation(mutationId));
+        }
+      );
 
       // Eager hydration (Invariant 4) — apply only if today & recipe ID still match
       apiClient.api.recipes
@@ -152,6 +157,7 @@ export function createTonightActions(
 
     async saveRecoveryRecipe(recipe, capturedCalendar) {
       const mutationId = coord.beginMutation('today_assign', capturedCalendar.currentWeekStartDate);
+      let succeeded = false;
       try {
         await assignRecipeToDay(
           0,
@@ -160,8 +166,12 @@ export function createTonightActions(
           capturedCalendar.referenceWeekStartDate,
           true
         );
+        succeeded = true;
       } finally {
         coord.settleMutation(mutationId);
+      }
+      if (succeeded) {
+        await get().syncToday({ silent: true });
       }
     },
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { getSchedule } from '@/lib/api/planner';
 import { useSchedule } from '@/lib/api/schedule';
@@ -15,11 +15,10 @@ import {
   rememberGroceryVersion,
 } from '@/lib/grocery/rowState';
 import { absoluteMonday } from '@/lib/deployment-calendar';
-import { t } from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
 import { usePlannerStore } from '@/store/plannerStore';
-import { useUiStore } from '@/store/uiStore';
 import { useWeekStore } from '@/store/weekStore';
+import { usePortionsSummaryNotice } from './usePortionsSummaryNotice';
 
 interface UseGroceryRowSyncOptions {
   weekOffset: number;
@@ -37,66 +36,40 @@ export function useGroceryRowSync({
   const servingRefresh = useWeekStore((s) => s.groceryRefresh);
   const storeWeekOffset = useWeekStore((state) => state.weekOffset);
 
-  const summary = servingRefresh?.resetSummaryVersion;
-  const noticeKey = weekStartDate ? `serving-grocery-summary:${weekStartDate}` : null;
-  const announcedSummariesRef = useRef<Record<string, string>>({});
-  const activeSummaryToastIdRef = useRef<string | null>(null);
   const [refreshError, setRefreshError] = useState(false);
-  const [errorItems, setErrorItems] = useState<Set<string>>(new Set());
+  const [errorState, setErrorState] = useState<{ week: string | null; ids: Set<string> }>({
+    week: weekStartDate,
+    ids: new Set(),
+  });
+  const errorItems = useMemo(
+    () => (errorState.week === weekStartDate ? errorState.ids : new Set<string>()),
+    [errorState, weekStartDate]
+  );
+  const mountedRef = useRef(true);
+
+  const dismissPortionsSummary = usePortionsSummaryNotice({
+    weekOffset,
+    weekStartDate,
+    storeWeekOffset,
+    summary: servingRefresh?.resetSummaryVersion,
+  });
 
   useEffect(() => {
     void useWeekStore.getState().refreshGroceries();
   }, [weekOffset, weekStartDate, referenceWeekStartDate]);
 
-  const dismissPortionsSummary = () => {
-    if (activeSummaryToastIdRef.current) {
-      useUiStore.getState().removeToast(activeSummaryToastIdRef.current);
-      activeSummaryToastIdRef.current = null;
-    }
-    if (!summary) return;
-    announcedSummariesRef.current[weekStartDate ?? ''] = summary;
-    if (noticeKey) {
-      try {
-        sessionStorage.setItem(noticeKey, summary);
-      } catch {
-        /* Preserve the local acknowledgement when storage is unavailable. */
-      }
-    }
-  };
-
   useEffect(() => {
-    if (!summary || !weekStartDate || storeWeekOffset !== weekOffset) return;
-    const weekKey = weekStartDate ?? '';
-    let acknowledged: string | null = announcedSummariesRef.current[weekKey] ?? null;
-    if (!acknowledged && noticeKey && typeof window !== 'undefined') {
-      try {
-        acknowledged = sessionStorage.getItem(noticeKey);
-      } catch {
-        /* Storage is optional; the list and local dismissal remain usable. */
-      }
-    }
-    if (summary === acknowledged) return;
-    if (activeSummaryToastIdRef.current) {
-      useUiStore.getState().removeToast(activeSummaryToastIdRef.current);
-    }
-    activeSummaryToastIdRef.current = useUiStore.getState().addToast({
-      type: 'success',
-      message: t('portions.increased', 'Shopping list updated. Items needing more are unchecked.'),
-    });
-    announcedSummariesRef.current[weekKey] = summary;
-    if (noticeKey) {
-      try {
-        sessionStorage.setItem(noticeKey, summary);
-      } catch {
-        /* Preserve the local acknowledgement when storage is unavailable. */
-      }
-    }
-  }, [summary, weekStartDate, noticeKey, storeWeekOffset, weekOffset]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const retryPortions = async () => {
     setRefreshError(false);
     const week = useWeekStore.getState().schedule[0]?.date;
     const member = useFamilyStore.getState().selectedFamilyMemberId;
+    const initialRefresh = useWeekStore.getState().groceryRefresh;
     const generation = demoSession.generation;
     if (!week) return;
     const ownsReply = () => {
@@ -105,14 +78,14 @@ export function useGroceryRowSync({
       // A fresh GET can replace the object without changing the captured work.
       // New input, progress or replacement workflows still retire this reply.
       const sameWork =
-        freshness === servingRefresh ||
+        freshness === initialRefresh ||
         Boolean(
-          servingRefresh?.version &&
-          freshness?.version === servingRefresh.version &&
-          freshness.status === servingRefresh.status &&
-          freshness.appliedVersion === servingRefresh.appliedVersion &&
-          freshness.resetSummaryVersion === servingRefresh.resetSummaryVersion &&
-          freshness.workflowId === servingRefresh.workflowId
+          initialRefresh?.version &&
+          freshness?.version === initialRefresh.version &&
+          freshness.status === initialRefresh.status &&
+          freshness.appliedVersion === initialRefresh.appliedVersion &&
+          freshness.resetSummaryVersion === initialRefresh.resetSummaryVersion &&
+          freshness.workflowId === initialRefresh.workflowId
         );
       return (
         current.schedule[0]?.date === week &&
@@ -129,7 +102,7 @@ export function useGroceryRowSync({
           groceryRefresh: { ...state.groceryRefresh, status: 'updating' },
         }));
     } catch {
-      if (ownsReply()) setRefreshError(true);
+      if (mountedRef.current && ownsReply()) setRefreshError(true);
     }
   };
 
@@ -144,11 +117,14 @@ export function useGroceryRowSync({
     const intentEpoch = captured.groceryPresentationEpoch;
     const currentEpoch = () => useWeekStore.getState().groceryPresentationEpoch === intentEpoch;
     const token = beginGroceryIntent(week, id, intended);
-    setErrorItems((previous) => {
-      const next = new Set(previous);
-      next.delete(id);
-      return next;
-    });
+    if (mountedRef.current) {
+      setErrorState((previous) => {
+        if (previous.week === weekStartDate && !previous.ids.has(id)) return previous;
+        const next = previous.week === weekStartDate ? new Set(previous.ids) : new Set<string>();
+        next.delete(id);
+        return { week: weekStartDate, ids: next };
+      });
+    }
     setGroceryItemToggle(id, intended);
     const reconcile = () => {
       const state = useWeekStore.getState();
@@ -224,19 +200,15 @@ export function useGroceryRowSync({
     } catch (error) {
       console.error('Failed to save grocery state:', error);
       if (
+        mountedRef.current &&
         useWeekStore.getState().weekStartDate === week &&
         isLatestGroceryIntent(week, id, token)
       ) {
-        setErrorItems((previous) => new Set(previous).add(id));
-        setTimeout(
-          () =>
-            setErrorItems((previous) => {
-              const next = new Set(previous);
-              next.delete(id);
-              return next;
-            }),
-          3000
-        );
+        setErrorState((previous) => {
+          const next = previous.week === weekStartDate ? new Set(previous.ids) : new Set<string>();
+          next.add(id);
+          return { week: weekStartDate, ids: next };
+        });
       }
     } finally {
       finishGroceryIntent(week, id, token);

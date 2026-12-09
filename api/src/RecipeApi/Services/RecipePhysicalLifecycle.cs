@@ -22,6 +22,12 @@ internal sealed record RecipePhysicalResult(string Outcome, bool? FilesRemoved =
 /// </summary>
 internal static class RecipePhysicalLifecycle
 {
+    private static readonly JsonSerializerOptions StrictObservationJsonOptions = new(JsonDefaults.CamelCase)
+    {
+        RespectRequiredConstructorParameters = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
+
     internal static async Task RequireWritableAsync(RecipeDbContext db, Guid id, CancellationToken ct)
     {
         if (await db.RecipePhysicalDeletions.AsNoTracking().AnyAsync(x => x.RecipeId == id, ct))
@@ -35,108 +41,143 @@ internal static class RecipePhysicalLifecycle
     {
         if (kind is not ("purge" or "delete" or "failed-capture")) throw new ArgumentException("Unsupported physical retirement kind.");
         // Commit the original command and pre-cascade facts before the first physical effect.
-        await InTransaction(db, id, async () =>
-        {
-            if (command is not null && await db.RecipePhysicalDeletions.AsNoTracking().AnyAsync(x => x.OperationId == command.Id && x.RecipeId != id, ct))
-                throw new InvalidDataException("Original physical command cannot target another recipe.");
-            var prior = await LoadAsync(db, id, ct);
-            if (prior is not null)
-            {
-                if (prior.CompletedAt is null || command is not null) Validate(prior, kind, command);
-                return;
-            }
-            var recipe = await db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id, ct);
-            if (recipe is null || !eligible(recipe)) return;
-            if (enlistRetirement is not null) await enlistRetirement();
-            var facts = RecipeFacts(db, recipe);
-            var operationId = command?.Id ?? Guid.NewGuid();
-            var physicalCapture = CaptureDirectory(root, id, ct);
-            var history = await ReadHistoryAsync(db, id, ct);
-            var payload = JsonSerializer.Serialize(new
-            {
-                version = 2,
-                physicalIntent = new { recipeId = id, operationId, kind, target = "recipe-aggregate" },
-                physicalCapture,
-                historyDisposition = "inert",
-                recipe = facts,
-                historyHash = Hash(JsonSerializer.Serialize(history, JsonDefaults.CamelCase)),
-                // Every recipe-level operation, including operations unrelated to a workflow task.
-                history.Publications,
-                canonicalOperations = history.StructuredOperations,
-                history.RepairCommands,
-                history.Reports,
-                originalMaintenanceCommand = command,
-                // Explicit associations supplied by this retirement, without guessed ancestry.
-                workflowRetirements = db.ChangeTracker.Entries<WorkflowLifecycleRecord>()
-                    .Where(x => command != null && x.Entity.OperationId == command.Id)
-                    .Select(x => new { x.Entity.Id, x.Entity.Disposition, x.Entity.PayloadHash }).OrderBy(x => x.Id).ToArray()
-            }, JsonDefaults.CamelCase);
-            db.RecipePhysicalDeletions.Add(new RecipePhysicalDeletion
-            {
-                RecipeId = id,
-                OperationId = operationId,
-                Kind = kind,
-                Payload = payload,
-                PayloadHash = Hash(payload),
-                RecipeHash = Hash(JsonSerializer.Serialize(facts, JsonDefaults.CamelCase)),
-                CreatedAt = clock.UtcNow
-            });
-        }, ct);
+        await InTransaction(db, id, () => CaptureRetirementIntentAsync(
+            db, id, kind, clock, root, eligible, enlistRetirement, command, ct), ct);
 
         RecipePhysicalResult result = new("recipe-not-found");
         await InTransaction(db, id, async () =>
         {
-            var intent = await LoadAsync(db, id, ct);
-            var recipe = await db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id, ct);
-            if (intent is null)
-            {
-                result = new(recipe is null ? "recipe-not-found" : "ineligible");
-                return;
-            }
-            if (intent.CompletedAt is null || command is not null) Validate(intent, kind, command);
-            if (intent.CompletedAt is not null)
-            {
-                // Reconcile only the original explicitly identified command. Ordinary
-                // DELETE keeps its existing not-found behavior once membership is gone.
-                if (recipe is not null) throw new InvalidDataException("Retired recipe identity reappeared.");
-                result = command is null ? new("recipe-not-found") : new("deleted", intent.FilesRemoved);
-                return;
-            }
-            if (recipe is null || Hash(JsonSerializer.Serialize(RecipeFacts(db, recipe), JsonDefaults.CamelCase)) != intent.RecipeHash)
-                throw new InvalidDataException("Pending physical retirement differs from its captured recipe facts.");
-            await ValidateHistoryAsync(db, intent, ct);
-            var capture = ReadCapture(intent);
-            ValidateDirectory(capture, root, id, intent.FilesDeliveredAt is not null, ct);
-            if (intent.FilesDeliveredAt is null)
-            {
-                ct.ThrowIfCancellationRequested();
-                intent.FilesRemoved = await deliver();
-                // A returned delete call is not a physical receipt until absence is
-                // verified, directory durability succeeds and this receipt commits.
-                if (Directory.Exists(Path.Combine(root.Root, id.ToString())) || File.Exists(Path.Combine(root.Root, id.ToString())))
-                    throw new IOException("Recipe directory remains after physical delivery.");
-                ct.ThrowIfCancellationRequested();
-                intent.FilesDeliveredAt = clock.UtcNow;
-            }
+            result = await DeliverPhysicalRemovalAsync(db, id, kind, clock, root, deliver, command, ct);
         }, ct);
         await InTransaction(db, id, async () =>
         {
-            var intent = await LoadAsync(db, id, ct);
-            if (intent is null) return;
-            if (intent.CompletedAt is not null) return;
-            Validate(intent, kind, command);
-            if (intent.FilesDeliveredAt is null) throw new InvalidDataException("Physical delivery receipt is missing.");
-            var recipe = await db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id, ct);
-            if (recipe is null || Hash(JsonSerializer.Serialize(RecipeFacts(db, recipe), JsonDefaults.CamelCase)) != intent.RecipeHash)
-                throw new InvalidDataException("Physical retirement differs from its captured recipe facts.");
-            await ValidateHistoryAsync(db, intent, ct);
-            ValidateDirectory(ReadCapture(intent), root, id, delivered: true, ct);
-            if (enlistRemoval is not null) await enlistRemoval();
-            db.Recipes.Remove(recipe);
-            intent.CompletedAt = clock.UtcNow;
-            result = new("deleted", intent.FilesRemoved);
+            var finalized = await FinalizeRetirementAsync(db, id, kind, clock, root, enlistRemoval, command, ct);
+            if (finalized is not null) result = finalized;
         }, ct);
         return result;
+    }
+
+    private static async Task CaptureRetirementIntentAsync(
+        RecipeDbContext db,
+        Guid id,
+        string kind,
+        IClock clock,
+        RecipesRootResolver root,
+        Func<Recipe, bool> eligible,
+        Func<Task>? enlistRetirement,
+        MaintenanceCommand? command,
+        CancellationToken ct)
+    {
+        if (command is not null && await db.RecipePhysicalDeletions.AsNoTracking().AnyAsync(x => x.OperationId == command.Id && x.RecipeId != id, ct))
+            throw new InvalidDataException("Original physical command cannot target another recipe.");
+        var prior = await LoadAsync(db, id, ct);
+        if (prior is not null)
+        {
+            if (prior.CompletedAt is null || command is not null) Validate(prior, kind, command);
+            return;
+        }
+        var recipe = await db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (recipe is null || !eligible(recipe)) return;
+        if (enlistRetirement is not null) await enlistRetirement();
+        var facts = RecipeFacts(db, recipe);
+        var operationId = command?.Id ?? Guid.NewGuid();
+        var physicalCapture = CaptureDirectory(root, id, ct);
+        var history = await ReadHistoryAsync(db, id, ct);
+        var payload = JsonSerializer.Serialize(new
+        {
+            version = 2,
+            physicalIntent = new { recipeId = id, operationId, kind, target = "recipe-aggregate" },
+            physicalCapture,
+            historyDisposition = "inert",
+            recipe = facts,
+            historyHash = Hash(JsonSerializer.Serialize(history, JsonDefaults.CamelCase)),
+            // Every recipe-level operation, including operations unrelated to a workflow task.
+            history.Publications,
+            canonicalOperations = history.StructuredOperations,
+            history.RepairCommands,
+            history.Reports,
+            originalMaintenanceCommand = command,
+            // Explicit associations supplied by this retirement, without guessed ancestry.
+            workflowRetirements = db.ChangeTracker.Entries<WorkflowLifecycleRecord>()
+                .Where(x => command != null && x.Entity.OperationId == command.Id)
+                .Select(x => new { x.Entity.Id, x.Entity.Disposition, x.Entity.PayloadHash }).OrderBy(x => x.Id).ToArray()
+        }, JsonDefaults.CamelCase);
+        db.RecipePhysicalDeletions.Add(new RecipePhysicalDeletion
+        {
+            RecipeId = id,
+            OperationId = operationId,
+            Kind = kind,
+            Payload = payload,
+            PayloadHash = Hash(payload),
+            RecipeHash = Hash(JsonSerializer.Serialize(facts, JsonDefaults.CamelCase)),
+            CreatedAt = clock.UtcNow
+        });
+    }
+
+    private static async Task<RecipePhysicalResult> DeliverPhysicalRemovalAsync(
+        RecipeDbContext db,
+        Guid id,
+        string kind,
+        IClock clock,
+        RecipesRootResolver root,
+        Func<Task<bool?>> deliver,
+        MaintenanceCommand? command,
+        CancellationToken ct)
+    {
+        var intent = await LoadAsync(db, id, ct);
+        var recipe = await db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (intent is null)
+            return new(recipe is null ? "recipe-not-found" : "ineligible");
+        if (intent.CompletedAt is null || command is not null) Validate(intent, kind, command);
+        if (intent.CompletedAt is not null)
+        {
+            // Reconcile only the original explicitly identified command. Ordinary
+            // DELETE keeps its existing not-found behavior once membership is gone.
+            if (recipe is not null) throw new InvalidDataException("Retired recipe identity reappeared.");
+            return command is null ? new("recipe-not-found") : new("deleted", intent.FilesRemoved);
+        }
+        if (recipe is null || HashRecipeFacts(db, recipe) != intent.RecipeHash)
+            throw new InvalidDataException("Pending physical retirement differs from its captured recipe facts.");
+        await ValidateHistoryAsync(db, intent, ct);
+        var capture = ReadCapture(intent);
+        ValidateDirectory(capture, root, id, intent.FilesDeliveredAt is not null, ct);
+        if (intent.FilesDeliveredAt is null)
+        {
+            ct.ThrowIfCancellationRequested();
+            intent.FilesRemoved = await deliver();
+            // A returned delete call is not a physical receipt until absence is
+            // verified, directory durability succeeds and this receipt commits.
+            if (Directory.Exists(Path.Combine(root.Root, id.ToString())) || File.Exists(Path.Combine(root.Root, id.ToString())))
+                throw new IOException("Recipe directory remains after physical delivery.");
+            ct.ThrowIfCancellationRequested();
+            intent.FilesDeliveredAt = clock.UtcNow;
+        }
+        return new("recipe-not-found");
+    }
+
+    private static async Task<RecipePhysicalResult?> FinalizeRetirementAsync(
+        RecipeDbContext db,
+        Guid id,
+        string kind,
+        IClock clock,
+        RecipesRootResolver root,
+        Func<Task>? enlistRemoval,
+        MaintenanceCommand? command,
+        CancellationToken ct)
+    {
+        var intent = await LoadAsync(db, id, ct);
+        if (intent is null || intent.CompletedAt is not null) return null;
+        Validate(intent, kind, command);
+        if (intent.FilesDeliveredAt is null) throw new InvalidDataException("Physical delivery receipt is missing.");
+        var recipe = await db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (recipe is null || HashRecipeFacts(db, recipe) != intent.RecipeHash)
+            throw new InvalidDataException("Physical retirement differs from its captured recipe facts.");
+        await ValidateHistoryAsync(db, intent, ct);
+        ValidateDirectory(ReadCapture(intent), root, id, delivered: true, ct);
+        if (enlistRemoval is not null) await enlistRemoval();
+        db.Recipes.Remove(recipe);
+        intent.CompletedAt = clock.UtcNow;
+        return new("deleted", intent.FilesRemoved);
     }
 
     private static async Task<RecipePhysicalDeletion?> LoadAsync(RecipeDbContext db, Guid id, CancellationToken ct)
@@ -150,6 +191,9 @@ internal static class RecipePhysicalLifecycle
         new(db.Entry(recipe).Properties.ToDictionary(
             x => x.Metadata.Name == nameof(Recipe.StructuredContent) ? "canonicalContent" : JsonNamingPolicy.CamelCase.ConvertName(x.Metadata.Name),
             x => x.CurrentValue), StringComparer.Ordinal);
+
+    private static string HashRecipeFacts(RecipeDbContext db, Recipe recipe) =>
+        Hash(JsonSerializer.Serialize(RecipeFacts(db, recipe), JsonDefaults.CamelCase));
 
     private static string Hash(string payload) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(StructuredRecipeContentStore.NormalizeJson(payload))));
 
@@ -324,24 +368,9 @@ internal static class RecipePhysicalLifecycle
 
     internal static FoodVocabularyReference[] VocabularyReferences(RecipePhysicalDeletion intent)
     {
-        var json = new JsonSerializerOptions(JsonDefaults.CamelCase)
-        {
-            RespectRequiredConstructorParameters = true,
-            UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
-        };
         using var raw = JsonDocument.Parse(intent.Payload);
-        var version = raw.RootElement.GetProperty("version").GetInt32();
-        var hasEvidenceObservation = raw.RootElement.GetProperty("recipe").TryGetProperty("foodMappingEvidence", out _);
-        if (version is not (1 or 2) || version == 2 && !hasEvidenceObservation)
-            throw new InvalidDataException("Unsupported or incomplete physical retirement evidence format.");
-        foreach (var row in raw.RootElement.GetProperty("publications").EnumerateArray())
-            if (new[] { "recipeId", "operationId", "inputHash", "payload", "resultHash", "delivered", "createdAt" }
-                .Any(name => !row.TryGetProperty(name, out _)))
-                throw new InvalidDataException("Retained physical publication observation is incomplete.");
-        foreach (var row in raw.RootElement.GetProperty("repairCommands").EnumerateArray())
-            if (new[] { "id", "recipeId", "payload", "inputHash", "createdAt" }.Any(name => !row.TryGetProperty(name, out _)))
-                throw new InvalidDataException("Retained physical repair observation is incomplete.");
-        var payload = WorkflowProcessorHistory.ReadObservation<RetainedPayload>(intent.Payload, json);
+        var hasEvidenceObservation = ValidateRetainedObservationStructure(raw.RootElement);
+        var payload = WorkflowProcessorHistory.ReadObservation<RetainedPayload>(intent.Payload, StrictObservationJsonOptions);
         Validate(intent, intent.Kind, null);
         if (intent.CompletedAt is null)
             throw new RecoveryBusyException("Complete or reconcile pending recipe physical retirement before capturing vocabulary authority.");
@@ -370,14 +399,7 @@ internal static class RecipePhysicalLifecycle
             throw new InvalidDataException("Retained physical history targets another recipe.");
         references.AddRange(payload.StructuredOperations.SelectMany(StructuredRecipeContentStore.VocabularyReferences));
         references.AddRange(payload.RepairCommands.SelectMany(RecipeReportRepairIntent.VocabularyReferences));
-        foreach (var stage in payload.PhysicalCapture.StagedJournals)
-        {
-            var publication = payload.Publications.SingleOrDefault(x => stage.Key == $".publications/{x.OperationId:N}/{x.InputHash}.json")
-                ?? throw new InvalidDataException("Retained staged journal has no matching committed publication.");
-            if (!payload.PhysicalCapture.Files.TryGetValue(stage.Key, out var hash)
-                || hash != Convert.ToHexString(SHA256.HashData(stage.Value)))
-                throw new InvalidDataException("Retained staged journal bytes differ from their captured file hash.");
-        }
+        ValidateStagedJournals(payload);
         // V1 predates the evidence column. Its exact omission is historical
         // only when all original canonical/publication/repair facts are unmapped.
         // A V2 observation, including null, is always mandatory.
@@ -386,15 +408,38 @@ internal static class RecipePhysicalLifecycle
         return references.Distinct().ToArray();
     }
 
+    private static bool ValidateRetainedObservationStructure(JsonElement root)
+    {
+        var version = root.GetProperty("version").GetInt32();
+        var hasEvidenceObservation = root.GetProperty("recipe").TryGetProperty("foodMappingEvidence", out _);
+        if (version is not (1 or 2) || version == 2 && !hasEvidenceObservation)
+            throw new InvalidDataException("Unsupported or incomplete physical retirement evidence format.");
+        foreach (var row in root.GetProperty("publications").EnumerateArray())
+            if (new[] { "recipeId", "operationId", "inputHash", "payload", "resultHash", "delivered", "createdAt" }
+                .Any(name => !row.TryGetProperty(name, out _)))
+                throw new InvalidDataException("Retained physical publication observation is incomplete.");
+        foreach (var row in root.GetProperty("repairCommands").EnumerateArray())
+            if (new[] { "id", "recipeId", "payload", "inputHash", "createdAt" }.Any(name => !row.TryGetProperty(name, out _)))
+                throw new InvalidDataException("Retained physical repair observation is incomplete.");
+        return hasEvidenceObservation;
+    }
+
+    private static void ValidateStagedJournals(RetainedPayload payload)
+    {
+        foreach (var stage in payload.PhysicalCapture.StagedJournals)
+        {
+            _ = payload.Publications.SingleOrDefault(x => stage.Key == $".publications/{x.OperationId:N}/{x.InputHash}.json")
+                ?? throw new InvalidDataException("Retained staged journal has no matching committed publication.");
+            if (!payload.PhysicalCapture.Files.TryGetValue(stage.Key, out var hash)
+                || hash != Convert.ToHexString(SHA256.HashData(stage.Value)))
+                throw new InvalidDataException("Retained staged journal bytes differ from their captured file hash.");
+        }
+    }
+
     internal static void ValidateRetainedWorkflowReferences(RecipePhysicalDeletion record,
         IReadOnlyList<WorkflowLifecycleRecord> workflows)
     {
-        var json = new JsonSerializerOptions(JsonDefaults.CamelCase)
-        {
-            RespectRequiredConstructorParameters = true,
-            UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
-        };
-        var payload = WorkflowProcessorHistory.ReadObservation<RetainedPayload>(record.Payload, json);
+        var payload = WorkflowProcessorHistory.ReadObservation<RetainedPayload>(record.Payload, StrictObservationJsonOptions);
         if (payload.WorkflowRetirements is null || payload.WorkflowRetirements.Select(x => x.Id).Distinct().Count() != payload.WorkflowRetirements.Length)
             throw new InvalidDataException("Retained physical workflow links are inconsistent.");
         foreach (var link in payload.WorkflowRetirements)

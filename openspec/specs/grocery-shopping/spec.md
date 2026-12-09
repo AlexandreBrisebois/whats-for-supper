@@ -456,12 +456,12 @@ A successful item mutation SHALL persist the intended value for an existing curr
 
 ### Requirement: Recover a rejected individual check locally
 
-A known rejected check SHALL restore authoritative state only for the matching row/intention, retain other rows and show bounded retryable item error. An uncertain result SHALL be reread before replay. A late failure SHALL NOT overwrite newer acknowledged state.
+A known rejected check SHALL restore authoritative state only for the matching row/intention, retain other rows and show a bounded retryable item error with inline retry copy (`Couldn't save · Tap to retry`) that persists without auto-dismissing until the shopper retries, succeeds, or changes week. An uncertain result SHALL be reread before replay. A late failure SHALL NOT overwrite newer acknowledged state.
 
 #### Scenario: Failed check
 
 - **WHEN** checking Tomato fails before commit while Lettuce is checked
-- **THEN** Tomato returns unchecked and Lettuce stays checked with error bounded to Tomato
+- **THEN** Tomato returns unchecked and Lettuce stays checked with a persisted inline retryable error bounded to Tomato until retried, resolved, or the week changes
 
 #### Scenario: Retry
 

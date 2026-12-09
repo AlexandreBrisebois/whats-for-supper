@@ -337,12 +337,15 @@ export function createCalendarActions(
     },
 
     // ── syncToday (reconciles week 0 / pinnedCurrentWeek without shifting Planner offset) ─
-    async syncToday() {
-      if (get().weekOffset === 0) {
+    async syncToday(options) {
+      const silent = options?.silent === true;
+      if (get().weekOffset === 0 && !silent) {
         await get().sync();
         return;
       }
-      set({ isLoading: true });
+      if (!silent) {
+        set({ isLoading: true });
+      }
       const version = get().calendarVersion;
       try {
         const snapshot = await loadCalendarSnapshot();
@@ -387,12 +390,19 @@ export function createCalendarActions(
               days: buildPinnedDays(winningSchedule!, state.pinnedCurrentWeek?.days),
               revision: nextRev,
             },
+            ...(state.weekStartDate === targetMonday
+              ? {
+                  schedule: buildScheduleDays(winningSchedule!, undefined, state.schedule),
+                }
+              : {}),
           }));
         }
       } catch {
         // silent
       } finally {
-        set({ isLoading: false });
+        if (!silent) {
+          set({ isLoading: false });
+        }
       }
     },
   };

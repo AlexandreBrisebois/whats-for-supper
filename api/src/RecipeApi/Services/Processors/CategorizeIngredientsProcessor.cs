@@ -22,6 +22,16 @@ public class CategorizeIngredientsProcessor(
 {
     public string ProcessorName => "CategorizeIngredients";
 
+    private static readonly JsonSerializerOptions CamelCaseJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    private static readonly JsonSerializerOptions CaseInsensitiveJson = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     // The exact section strings sent to the LLM — Meat and Seafood are separate entries.
     // "Dairy & Eggs" maps to DairyAndEggs; all others are direct name matches.
     private static readonly string[] LlmSections =
@@ -119,22 +129,50 @@ public class CategorizeIngredientsProcessor(
             return;
         }
 
+        var supplyNames = ResolveSupplyNames(recipe);
+        if (supplyNames is null || supplyNames.Count == 0)
+            return;
+
+        // 2 & 3. Normalize each name and filter out already-cached entries.
+        var uncachedNames = await FindUncachedNamesAsync(supplyNames, recipeId, ct);
+        if (uncachedNames.Count == 0)
+            return;
+
+        // 4. Send uncached names to LLM in a single batch call.
+        var llmResults = await CallLlmAsync(uncachedNames, ct);
+        if (llmResults is null || llmResults.Count == 0)
+        {
+            logger.LogWarning("CategorizeIngredients: LLM returned no results for recipe {RecipeId}", recipeId);
+            return;
+        }
+
+        // 5. Validate each returned section and upsert valid results.
+        await UpsertCategoriesAsync(llmResults, uncachedNames, recipeId, ct);
+    }
+
+    private List<string>? ResolveSupplyNames(Recipe recipe)
+    {
         var current = StructuredRecipeContentStore.Read(recipe);
         if (current is null && string.IsNullOrWhiteSpace(recipe.RawMetadata))
         {
-            logger.LogDebug("CategorizeIngredients: recipe {RecipeId} has no raw_metadata — skipping", recipeId);
-            return;
+            logger.LogDebug("CategorizeIngredients: recipe {RecipeId} has no raw_metadata — skipping", recipe.Id);
+            return null;
         }
 
-        var supplyNames = current is null ? ExtractSupplyNames(recipe.RawMetadata!, recipeId)
+        var supplyNames = current is null
+            ? ExtractSupplyNames(recipe.RawMetadata!, recipe.Id)
             : current.IngredientLines.Select(line => line.Shopping.Name).Where(name => !string.IsNullOrWhiteSpace(name)).ToList();
         if (supplyNames.Count == 0)
         {
-            logger.LogDebug("CategorizeIngredients: recipe {RecipeId} has no supply[] entries — skipping", recipeId);
-            return;
+            logger.LogDebug("CategorizeIngredients: recipe {RecipeId} has no supply[] entries — skipping", recipe.Id);
+            return null;
         }
 
-        // 2. Normalize each name.
+        return supplyNames;
+    }
+
+    private async Task<List<string>> FindUncachedNamesAsync(List<string> supplyNames, Guid recipeId, CancellationToken ct)
+    {
         var normalizedNames = supplyNames
             .Select(IngredientNormalizer.Normalize)
             .Where(n => !string.IsNullOrEmpty(n))
@@ -142,9 +180,8 @@ public class CategorizeIngredientsProcessor(
             .ToList();
 
         if (normalizedNames.Count == 0)
-            return;
+            return [];
 
-        // 3. Check ingredient_categories for existing entries (cache hit → skip).
         var existingKeys = await db.IngredientCategories
             .Where(ic => normalizedNames.Contains(ic.NormalizedKey))
             .Select(ic => ic.NormalizedKey)
@@ -158,22 +195,20 @@ public class CategorizeIngredientsProcessor(
             recipeId, normalizedNames.Count, cachedSet.Count, uncachedNames.Count);
 
         if (uncachedNames.Count == 0)
-        {
             logger.LogDebug("CategorizeIngredients: all ingredients for recipe {RecipeId} are already cached — no LLM call needed", recipeId);
-            return;
-        }
 
-        // 4. Send uncached names to LLM in a single batch call.
-        var llmResults = await CallLlmAsync(uncachedNames, ct);
-        if (llmResults is null || llmResults.Count == 0)
-        {
-            logger.LogWarning("CategorizeIngredients: LLM returned no results for recipe {RecipeId}", recipeId);
-            return;
-        }
+        return uncachedNames;
+    }
 
-        // 5. Validate each returned section and upsert valid results.
+    private async Task UpsertCategoriesAsync(
+        List<LlmCategoryResult> llmResults,
+        List<string> uncachedNames,
+        Guid recipeId,
+        CancellationToken ct)
+    {
+        var uncachedSet = new HashSet<string>(uncachedNames, StringComparer.Ordinal);
         var now = clock.UtcNow;
-        int upserted = 0;
+        var upserted = 0;
 
         foreach (var result in llmResults)
         {
@@ -181,14 +216,13 @@ public class CategorizeIngredientsProcessor(
             var sectionString = result.Section;
 
             if (string.IsNullOrWhiteSpace(normalizedKey) || string.IsNullOrWhiteSpace(sectionString)
-                || !uncachedNames.Contains(normalizedKey, StringComparer.Ordinal))
+                || !uncachedSet.Contains(normalizedKey))
             {
                 logger.LogWarning(
                     "CategorizeIngredients: LLM returned an unrequested key or missing section — discarding");
                 continue;
             }
 
-            // Validate section string maps to a known GrocerySection enum value.
             if (!SectionStringToEnum.TryGetValue(sectionString, out var grocerySection))
             {
                 logger.LogWarning(
@@ -197,10 +231,8 @@ public class CategorizeIngredientsProcessor(
                 continue;
             }
 
-            // Map enum back to canonical DB string.
             var canonicalSection = SectionEnumToString[grocerySection];
 
-            // Upsert into ingredient_categories with source='llm'.
             var existing = await db.IngredientCategories.FindAsync([normalizedKey], ct);
             if (existing is not null)
             {
@@ -256,10 +288,7 @@ public class CategorizeIngredientsProcessor(
             sections = LlmSections
         };
 
-        var requestJson = JsonSerializer.Serialize(requestPayload, new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        });
+        var requestJson = JsonSerializer.Serialize(requestPayload, CamelCaseJson);
 
         var prompt = $"""
             You are a grocery categorization assistant. Given a list of ingredient names and a list of grocery store sections, assign each ingredient to exactly one section.
@@ -278,23 +307,9 @@ public class CategorizeIngredientsProcessor(
         try
         {
             var response = await chatClient.GetResponseAsync(prompt, cancellationToken: ct);
-            var responseText = response.Text?.Trim() ?? string.Empty;
+            var responseText = StripMarkdownCodeFence(response.Text?.Trim() ?? string.Empty);
 
-            // Strip markdown code fences if present.
-            if (responseText.StartsWith("```"))
-            {
-                var firstNewline = responseText.IndexOf('\n');
-                var lastFence = responseText.LastIndexOf("```");
-                if (firstNewline >= 0 && lastFence > firstNewline)
-                    responseText = responseText[(firstNewline + 1)..lastFence].Trim();
-            }
-
-            var results = JsonSerializer.Deserialize<List<LlmCategoryResult>>(responseText, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true,
-            });
-
-            return results;
+            return JsonSerializer.Deserialize<List<LlmCategoryResult>>(responseText, CaseInsensitiveJson);
         }
         catch (Exception ex)
         {
@@ -302,6 +317,18 @@ public class CategorizeIngredientsProcessor(
             logger.LogError(ex, "CategorizeIngredients: LLM call failed — ingredients will fall back to AisleMapper at recompute time");
             return null;
         }
+    }
+
+    private static string StripMarkdownCodeFence(string responseText)
+    {
+        if (!responseText.StartsWith("```"))
+            return responseText;
+
+        var firstNewline = responseText.IndexOf('\n');
+        var lastFence = responseText.LastIndexOf("```");
+        return firstNewline >= 0 && lastFence > firstNewline
+            ? responseText[(firstNewline + 1)..lastFence].Trim()
+            : responseText;
     }
 
     /// <summary>

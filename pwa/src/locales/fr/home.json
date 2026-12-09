@@ -90,7 +90,11 @@
     "moveFirstSlot": "Déplace au premier créneau libre",
     "moveTomorrow": "Déplacer à demain",
     "preparingRecipe": "Préparation de la recette…",
-    "saveForNextWeek": "Garder pour la semaine prochaine"
+    "saveForNextWeek": "Garder pour la semaine prochaine",
+    "planUpdatedForTonight": "Le plan de ce soir est mis à jour.",
+    "droppedTonightConfirmation": "Le repas de ce soir a été retiré du planning.",
+    "movedToTomorrowConfirmation": "{{recipe}} déplacé à demain.",
+    "movedToTomorrowFallback": "Le repas de ce soir a été déplacé à demain."
   },
   "discovery": {
     "menuIsIn": "Le menu est prêt !",

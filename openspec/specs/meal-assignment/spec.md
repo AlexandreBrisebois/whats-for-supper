@@ -459,7 +459,7 @@ A nonterminal recipe card SHALL provide an explicit `aria-expanded` inline discl
 
 ### Requirement: Find first-open placement after deployment-local today
 
-Without an explicit day, recipe detail SHALL suggest the first ordinary empty supper on or after authoritative deployment-local today, including with a historical reference Monday: Tonight first, then future dates in order. Non-cooking, Cooked, AwaitingConsensus and recipe-backed days SHALL be skipped. The date SHALL be shown before saving. Scanning SHALL stop after 520 relative weeks; missing or failed schedule data SHALL block recommendation rather than imply emptiness.
+Without an explicit day, recipe detail SHALL suggest the first ordinary empty supper on or after authoritative deployment-local today (Tonight first, then future dates in order). Non-cooking, Cooked, AwaitingConsensus, and recipe-backed days SHALL be skipped. The date SHALL be shown before saving. Scanning SHALL stop after at most 12 relative weeks (clamping larger requested limits to 12); missing or failed schedule data SHALL block recommendation rather than imply emptiness.
 
 #### Scenario: Next date is non-cooking
 
@@ -473,7 +473,7 @@ Without an explicit day, recipe detail SHALL suggest the first ordinary empty su
 
 #### Scenario: Scan finds no target
 
-- **WHEN** all 520 inspected relative weeks contain no eligible returned date
+- **WHEN** all 12 inspected relative weeks contain no eligible returned date
 - **THEN** no target is offered, no assignment is submitted and a visible Choose day alternative is available
 
 #### Scenario: Tonight is genuinely empty

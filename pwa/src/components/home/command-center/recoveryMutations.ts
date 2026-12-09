@@ -13,9 +13,9 @@ import {
 import { emptyPlan, headlineDish, mealPlan, type NotCookingPlan } from '@/lib/planner/supperPlan';
 import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
 import { useUiStore } from '@/store/uiStore';
-import { t } from '@/locales';
-import { ROUTES } from '@/lib/constants/routes';
+import { t, tWithVars } from '@/locales';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
+import { buildTodaySearchUrl } from './homeNavigation';
 import { getMondayBasedDayIndex, type RecoveryFlowState } from './types';
 
 export async function runPlannedSearchNavigation(params: {
@@ -52,14 +52,8 @@ export async function runPlannedSearchNavigation(params: {
     });
     return;
   }
-  const searchParams = new URLSearchParams({
-    focus: 'search',
-    addToDay: String(calendarDayIndex(actionContext)),
-    weekOffset: '0',
-    referenceWeekStartDate: actionContext.referenceWeekStartDate,
-  });
   onSuccess();
-  router.push(`/recipes?${searchParams}`);
+  router.push(buildTodaySearchUrl(actionContext));
 }
 
 export async function executeRecoveryDisposition(params: {
@@ -70,7 +64,6 @@ export async function executeRecoveryDisposition(params: {
   recoveryFlow: RecoveryFlowState;
   tomorrowSourceRef: MutableRefObject<PlannerSlot | null>;
   sync: WeekState['syncToday'];
-  router: ReturnType<typeof useRouter>;
   setRecoveryFlow: (next: RecoveryFlowState) => void;
 }): Promise<void> {
   const {
@@ -81,7 +74,6 @@ export async function executeRecoveryDisposition(params: {
     recoveryFlow,
     tomorrowSourceRef,
     sync,
-    router,
     setRecoveryFlow,
   } = params;
   const todayStr = context.today;
@@ -112,7 +104,7 @@ export async function executeRecoveryDisposition(params: {
         status: 3,
       });
     }
-    sync();
+    await sync();
   };
 
   if (action === 'tomorrow') {
@@ -131,20 +123,22 @@ export async function executeRecoveryDisposition(params: {
     const moveResult = await moveTomorrow(tomorrowSourceRef.current, activeNonCookingPayload);
     if (activeNonCooking) applyConfirmedNonCooking(activeNonCooking);
     if (moveResult.refreshComplete !== false) {
-      const confirmation = formatTomorrowMoveConfirmation(
-        actionRecipe.name ?? '',
-        todayStr,
-        moveResult.destinationDate
-      );
-      if (confirmation) {
-        useUiStore.getState().addToast({ type: 'success', message: confirmation });
-      }
+      const recipeName = actionRecipe.name?.trim();
+      const confirmation =
+        formatTomorrowMoveConfirmation(
+          actionRecipe.name ?? '',
+          todayStr,
+          moveResult.destinationDate
+        ) ??
+        (recipeName
+          ? tWithVars('home.movedToTomorrowConfirmation', '{{recipe}} moved to tomorrow.', {
+              recipe: recipeName,
+            })
+          : t('home.movedToTomorrowFallback', 'Moved tonight’s meal to tomorrow.'));
+      useUiStore.getState().addToast({ type: 'success', message: confirmation });
     }
     setRecoveryFlow({ kind: 'closed' });
     await refreshCurrentWeekAndSync(activeNonCooking);
-    router.push(
-      `${ROUTES.PLANNER}?weekOffset=0&referenceWeekStartDate=${context.referenceWeekStartDate}`
-    );
   } else if (action === 'next_week') {
     if (!actionRecipe?.id) {
       setRecoveryFlow({ kind: 'closed' });
@@ -177,10 +171,13 @@ export async function executeRecoveryDisposition(params: {
       // Reset today's slot so the user can re-plan after dropping
       useWeekStore.getState().applySlotUpdate({ date: todayStr, plan: emptyPlan(), status: 0 });
     }
+    useUiStore.getState().addToast({
+      type: 'success',
+      message: activeNonCooking
+        ? t('home.planUpdatedForTonight', 'Tonight’s plan is updated.')
+        : t('home.droppedTonightConfirmation', 'Removed tonight’s meal from the plan.'),
+    });
     setRecoveryFlow({ kind: 'closed' });
     await refreshCurrentWeekAndSync(activeNonCooking);
-    router.push(
-      `${ROUTES.PLANNER}?weekOffset=0&referenceWeekStartDate=${context.referenceWeekStartDate}`
-    );
   }
 }

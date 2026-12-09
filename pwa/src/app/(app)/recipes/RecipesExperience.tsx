@@ -32,7 +32,6 @@ function RecipesContent() {
   const searchParams = useSearchParams();
   const [isTrashOpen, setIsTrashOpen] = useState(false);
 
-  const recipesViewportRef = useRef<HTMLDivElement | null>(null);
   const listScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const listSentinelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -67,7 +66,6 @@ function RecipesContent() {
     setSearchIndex: search.setSearchIndex,
     loadMoreSearch: search.loadMoreSearch,
     bumpStackRenderVersion: search.bumpStackRenderVersion,
-    recipesViewportRef,
     listScrollContainerRef,
     listSentinelRef,
   });
@@ -79,9 +77,8 @@ function RecipesContent() {
 
   return (
     <div
-      ref={recipesViewportRef}
       data-testid="browse-all-stack-container"
-      className="relative flex h-[calc(100dvh-7.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-col bg-cream overflow-x-hidden overflow-y-auto"
+      className="relative flex flex-1 min-h-0 flex-col bg-cream overflow-x-hidden overflow-y-auto"
     >
       <BackgroundBlobs />
 

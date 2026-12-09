@@ -149,11 +149,25 @@ export interface CreateHostingOccasionInput {
     familyMemberId: string;
     dietaryRestrictions?: string | null;
   }>;
+  displaced?: MoveHostingDateDisplacedInput | null;
   mutationId?: string;
 }
 
+function toMoveHostingDisplacedDto(displaced: MoveHostingDateDisplacedInput) {
+  return {
+    action: displaced.action,
+    ...(displaced.expectedPlanToken !== undefined
+      ? { expectedPlanToken: displaced.expectedPlanToken }
+      : {}),
+    ...(displaced.cookedDisposition !== undefined
+      ? { cookedDisposition: displaced.cookedDisposition }
+      : {}),
+  };
+}
+
 export async function createHostingOccasion(
-  input: CreateHostingOccasionInput
+  input: CreateHostingOccasionInput,
+  referenceWeekStartDate?: string | null
 ): Promise<HostingOverviewDto> {
   const parsedDate = DateOnly.parse(input.supperDate);
   if (!parsedDate) {
@@ -180,9 +194,16 @@ export async function createHostingOccasion(
             dietaryRestrictions: m.dietaryRestrictions ?? null,
           }))
         : null,
+    ...(input.displaced ? { displaced: toMoveHostingDisplacedDto(input.displaced) } : {}),
     mutationId: (input.mutationId ?? newHostingMutationId()) as Guid,
   };
-  const response = await apiClient.api.hosting.post(body);
+  const parsedReference = referenceWeekStartDate
+    ? DateOnly.parse(referenceWeekStartDate)
+    : undefined;
+  const response = await apiClient.api.hosting.post(
+    body,
+    parsedReference ? { queryParameters: { referenceWeekStartDate: parsedReference } } : undefined
+  );
   if (!response?.data) {
     throw new Error('Empty hosting create response');
   }
@@ -562,19 +583,7 @@ export async function moveHostingDate(
     ...(input.cookedDisposition !== undefined
       ? { cookedDisposition: input.cookedDisposition }
       : {}),
-    ...(input.displaced
-      ? {
-          displaced: {
-            action: input.displaced.action,
-            ...(input.displaced.expectedPlanToken !== undefined
-              ? { expectedPlanToken: input.displaced.expectedPlanToken }
-              : {}),
-            ...(input.displaced.cookedDisposition !== undefined
-              ? { cookedDisposition: input.displaced.cookedDisposition }
-              : {}),
-          },
-        }
-      : {}),
+    ...(input.displaced ? { displaced: toMoveHostingDisplacedDto(input.displaced) } : {}),
     mutationId: (input.mutationId ?? newHostingMutationId()) as Guid,
   };
 

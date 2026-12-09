@@ -16,6 +16,7 @@ export interface SetupGuestRow {
   localId: string;
   participantId?: string;
   name: string;
+  hasVoted?: boolean;
   dietaryRestrictions: string;
   savedDietaryRestrictions: string;
   dietaryRestrictionsFrom: string | null;

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1900" viewBox="0 0 1440 1900" role="img" aria-labelledby="suite-title suite-desc">
   <title id="suite-title">Planner Multi-Dish Day Card Suite (Family Cookbook Era 3)</title>
-  <desc id="suite-desc">Era 3 visual design revision for PlannerDayCard multi-dish expansion: Tier 2 opaque white card with 1px chrome-line border. Collapsed shows headline dish + day-level Swap/DragHandle + with... disclosure. Expanded replaces the repeated header with a compact N dishes · Hide bar (+ Swap, day drag hidden), 40x40 recipe thumbnails, 3px garden-fill Slot 1 accent without a Primary pill, 48x48 Trash2 + 250ms DragHandle per dish, a bottom dashed + Add a dish / Ajouter un plat row, 320px French reflow, read-only past days (Today remains editable), PlanningPivotSheet Add a dish entry point, and High Contrast AAA verification.</desc>
+  <desc id="suite-desc">Era 3 visual design revision for PlannerDayCard multi-dish expansion: Tier 2 opaque white card with 1px chrome-line border. Collapsed shows headline dish + day-level Swap/DragHandle + with... disclosure (open hosting cards omit Swap/change-recipe-button and keep only DragHandle; tapping opens HostingOverviewSheet). Expanded replaces the repeated header with a compact N dishes · Hide bar (+ Swap, day drag hidden), 40x40 recipe thumbnails, 3px garden-fill Slot 1 accent without a Primary pill, 48x48 Trash2 + 250ms DragHandle per dish, a bottom dashed + Add a dish / Ajouter un plat row, 320px French reflow, read-only past days (Today remains editable), PlanningPivotSheet Add a dish entry point, and High Contrast AAA verification.</desc>
 
   <defs>
     <filter id="softShadow" x="-8%" y="-8%" width="116%" height="124%">
@@ -260,9 +260,9 @@
       <circle cx="14" cy="14" r="14" fill="#B85542"/>
       <text x="14" y="18.5" font-size="12" font-weight="700" fill="#FDFCF0" text-anchor="middle">2</text>
       <text x="40" y="18" font-size="14" font-weight="700" fill="#28231F" class="heading">One Grabber Mode at a Time</text>
-      <text x="40" y="38" font-size="12.5" font-weight="400" fill="#6E645B">Collapsed = day-level ⋮⋮ (move day).</text>
+      <text x="40" y="38" font-size="12.5" font-weight="400" fill="#6E645B">Collapsed = day-level ⋮⋮ (open hosting omits ⇄).</text>
       <text x="40" y="55" font-size="12.5" font-weight="400" fill="#6E645B">Expanded = dish-level ⋮⋮ only (reorder dishes).</text>
-      <text x="40" y="72" font-size="12.5" font-weight="400" fill="#6E645B">Same DragHandle (HOLD_MS=250, SLOP_PX=8).</text>
+      <text x="40" y="72" font-size="12.5" font-weight="400" fill="#6E645B">Chosen hosting &amp; meals keep ⇄ + ⋮⋮ (HOLD=250ms).</text>
     </g>
 
     <!-- Spec Item 3 -->

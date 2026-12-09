@@ -570,17 +570,12 @@ describe('RecipesPage', () => {
       expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
     });
 
-    it.each(['route', 'chooser'])('preserves an explicit historical %s date', async (origin) => {
+    it('preserves an explicit historical route date', async () => {
       rollover();
-      if (origin === 'route')
-        mocks.setSearchParams(open + '&addToDay=0&weekOffset=0&referenceWeekStartDate=2026-05-04');
+      mocks.setSearchParams(open + '&addToDay=0&weekOffset=0&referenceWeekStartDate=2026-05-04');
       await act(async () => {
         render(<UnifiedRecipesPage />);
       });
-      if (origin === 'chooser') {
-        fireEvent.click(await screen.findByTestId('action-change-day'));
-        fireEvent.click(await screen.findByTestId('planning-day-0'));
-      }
       await waitFor(() =>
         expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4')
       );
@@ -593,6 +588,30 @@ describe('RecipesPage', () => {
           '2026-05-04',
           true
         )
+      );
+    });
+
+    it('disables past empty chooser days while preserving an explicit historical occupied chooser date', async () => {
+      rollover();
+      const emptyView = await act(async () => render(<UnifiedRecipesPage />));
+      fireEvent.click(await screen.findByTestId('action-change-day'));
+      expect(await screen.findByTestId('planning-day-0')).toBeDisabled();
+      expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 5');
+      emptyView.unmount();
+
+      mocks.getSchedule.mockResolvedValue({
+        ...base,
+        days: base.days.map((day: any, i: number) =>
+          i === 0 ? { ...day, removalToken: 'occupied' } : day
+        ),
+      });
+      await act(async () => {
+        render(<UnifiedRecipesPage />);
+      });
+      fireEvent.click(await screen.findByTestId('action-change-day'));
+      fireEvent.click(await screen.findByTestId('planning-day-0'));
+      await waitFor(() =>
+        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4')
       );
     });
 

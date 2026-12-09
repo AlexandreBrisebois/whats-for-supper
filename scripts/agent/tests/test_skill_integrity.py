@@ -161,7 +161,7 @@ class SkillIntegrityTests(unittest.TestCase):
         di_file = ROOT / "api/src/RecipeApi/Infrastructure/DependencyInjection/WorkflowServiceCollectionExtensions.cs"
         self.assertIn("DemoBypassProcessorNames", di_file.read_text(encoding="utf-8"))
 
-        snapshot_file = ROOT / "api/src/RecipeApi/Services/RecoverySnapshotService.cs"
+        snapshot_file = ROOT / "api/src/RecipeApi/Services/Recovery/RecoveryDemoBaselineCoordinator.cs"
         self.assertIn("CurrentDemoDispositions", snapshot_file.read_text(encoding="utf-8"))
 
         db_skill = (ROOT / ".agents/skills/database/SKILL.md").read_text(encoding="utf-8")
@@ -222,6 +222,52 @@ class SkillIntegrityTests(unittest.TestCase):
                  contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(check_svgs.main([str(unindexed)]), 1)
                 self.assertEqual(check_svgs.main([str(small_pill)]), 1)
+
+                # Default run includes 01..04-*.svg foundational boards
+                bad_foundational = designs_dir.parent / "01-foundations-roles-and-type.svg"
+                bad_foundational.write_text(
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'
+                    '<text x="10" y="20" font-size="10" fill="#28231F">tiny</text>'
+                    "</svg>\n",
+                    encoding="utf-8",
+                )
+                self.assertEqual(check_svgs.main([]), 1)
+
+                # --strict-caps fails when a legacy cap exceeds actual error count
+                clean_svg = designs_dir / "clean-suite.svg"
+                clean_svg.write_text(
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'
+                    '<rect x="10" y="10" width="120" height="48" rx="24" fill="#FFFFFF" />'
+                    "</svg>\n",
+                    encoding="utf-8",
+                )
+                with mock.patch.dict(check_svgs.LEGACY_SVG_ERROR_CAPS, {"clean-suite.svg": 2}):
+                    self.assertEqual(check_svgs.main(["--strict-caps", str(clean_svg)]), 1)
+
+    def test_check_stale_boards_detects_owned_changes(self):
+        spec = importlib.util.spec_from_file_location("check_stale_boards", SCRIPTS_DESIGN / "check_stale_boards.py")
+        stale_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(stale_mod)
+        board_map = {
+            "docs/design/visual-language/designs/cooks-mode-suite.svg": [
+                "pwa/src/components/planner/CooksMode.tsx",
+                "pwa/src/components/planner/cooks-mode/**",
+            ]
+        }
+        flagged = stale_mod.find_affected_boards(
+            ["pwa/src/components/planner/cooks-mode/CooksModeHeroHeader.tsx"],
+            board_map,
+        )
+        self.assertIn("docs/design/visual-language/designs/cooks-mode-suite.svg", flagged)
+
+        cleared = stale_mod.find_affected_boards(
+            [
+                "pwa/src/components/planner/cooks-mode/CooksModeHeroHeader.tsx",
+                "docs/design/visual-language/designs/cooks-mode-suite.svg",
+            ],
+            board_map,
+        )
+        self.assertEqual(cleared, {})
 
 
 if __name__ == "__main__":

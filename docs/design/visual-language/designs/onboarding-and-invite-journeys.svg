@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="820" viewBox="0 0 920 820" role="img" aria-labelledby="title desc">
+<title id="title">Onboarding and Invite User Journeys (Era 3)</title><desc id="desc">Cold-start passphrase entry, invite link resolution, member selection/creation, and switch-member flows.</desc>
+<style>text { font-family: Inter, "DejaVu Sans", sans-serif; } .heading { font-family: Outfit, Inter, "DejaVu Sans", sans-serif; }</style>
+<rect x="0" y="0" width="920" height="820" fill="#FDFCF0"/>
+<text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Onboarding &amp; Invite Journeys</text>
+<rect x="688" y="26" width="200" height="24" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="788" y="42.2" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Cold Start · Zero Dead Ends</text>
+<text x="32" y="82" font-size="30" fill="#28231F" font-weight="700" class="heading">Onboarding &amp; Invite: Cold-Start Flows</text>
+<text x="32" y="110" font-size="15" fill="#6E645B" font-weight="400">Entry via /welcome passphrase, Demo prefill, or /invite link through /onboarding into /home.</text>
+<line x1="32" y1="128" x2="888" y2="128" stroke="#E5DFD7" stroke-width="1"/>
+
+<!-- Row 1: Cold Start via /welcome -->
+<text x="32" y="164" font-size="17" fill="#28231F" font-weight="700" class="heading">1 · Cold Start via Passphrase (/welcome → /onboarding → /home)</text>
+<rect x="32" y="180" width="260" height="128" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="50" y="210" font-size="14" fill="#28231F" font-weight="700">1. /welcome</text>
+<text x="50" y="234" font-size="12" fill="#6E645B" font-weight="400">Enter family passphrase</text>
+<text x="50" y="252" font-size="12" fill="#6E645B" font-weight="400">(or Demo prefill + DemoDialog)</text>
+<text x="50" y="276" font-size="12" fill="#A44A37" font-weight="600">Wrong passphrase → inline alert</text>
+
+<line x1="292" y1="244" x2="328" y2="244" stroke="#9B9085" stroke-width="2"/>
+<rect x="328" y="180" width="276" height="128" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="346" y="210" font-size="14" fill="#28231F" font-weight="700">2. /onboarding (Who are you?)</text>
+<text x="346" y="234" font-size="12" fill="#6E645B" font-weight="400">Pick existing member, rename inline,</text>
+<text x="346" y="252" font-size="12" fill="#6E645B" font-weight="400">or Add Member (e.g. Alex)</text>
+<text x="346" y="276" font-size="12" fill="#4E6E52" font-weight="600">Sets member cookie + store</text>
+
+<line x1="604" y1="244" x2="640" y2="244" stroke="#9B9085" stroke-width="2"/>
+<rect x="640" y="180" width="248" height="128" rx="18" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="658" y="210" font-size="14" fill="#4E6E52" font-weight="700">3. /home</text>
+<text x="658" y="234" font-size="12" fill="#28231F" font-weight="400">Authenticated household view</text>
+<text x="658" y="252" font-size="12" fill="#28231F" font-weight="400">Profile Switch Member returns</text>
+<text x="658" y="276" font-size="12" fill="#4E6E52" font-weight="600">to /onboarding in Switch mode</text>
+
+<!-- Row 2: Invite Link Flow -->
+<text x="32" y="364" font-size="17" fill="#28231F" font-weight="700" class="heading">2 · Direct Invite Link (/invite?secret=...&amp;memberId=...)</text>
+<rect x="32" y="380" width="260" height="148" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="50" y="410" font-size="14" fill="#28231F" font-weight="700">1. Open /invite</text>
+<text x="50" y="434" font-size="12" fill="#6E645B" font-weight="400">Reads secret + optional memberId</text>
+<text x="50" y="452" font-size="12" fill="#6E645B" font-weight="400">Shows Joining your family...</text>
+<text x="50" y="476" font-size="12" fill="#4E6E52" font-weight="600">Auto-validates via API</text>
+
+<line x1="292" y1="430" x2="328" y2="412" stroke="#4E6E52" stroke-width="2"/>
+<rect x="328" y="380" width="560" height="68" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="346" y="408" font-size="13.5" fill="#4E6E52" font-weight="700">Valid secret → sets hearth cookie</text>
+<text x="346" y="430" font-size="12" fill="#28231F" font-weight="400">With memberId → straight to /home · Without memberId → middleware routes to /onboarding</text>
+
+<line x1="292" y1="478" x2="328" y2="496" stroke="#A44A37" stroke-width="2"/>
+<rect x="328" y="460" width="560" height="68" rx="16" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="346" y="488" font-size="13.5" fill="#A44A37" font-weight="700">Missing / expired / invalid secret → Invalid invite link</text>
+<text x="346" y="510" font-size="12" fill="#28231F" font-weight="400">Recovery link: Go to welcome (/welcome) — zero dead ends.</text>
+
+<!-- Row 3: Root Landing -->
+<rect x="32" y="568" width="856" height="84" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="52" y="598" font-size="14" fill="#28231F" font-weight="700">Root / (LandingPage)</text>
+<text x="52" y="622" font-size="12.5" fill="#6E645B" font-weight="400">Displays What’s for Supper? + Get Started → /onboarding (unauthenticated middleware redirects to /welcome).</text>
+
+<text x="32" y="776" font-size="13" fill="#6E645B" font-weight="400">Companion suite: onboarding-and-invite-suite.svg · Guarded by task design:check and task design:stale.</text>
+</svg>

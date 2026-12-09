@@ -5,88 +5,11 @@ import type { AddOrReplacePrimary } from '@/components/recipes/addOrReplace';
 import type { AssignmentRecipe, PlannerSlot } from './slotAssignment';
 import type { SupperDish } from './supperPlan';
 
-export type HostingOverlayState =
-  | { kind: 'none' }
-  | {
-      kind: 'setup';
-      supperDate: string | null;
-      occasionId: string | null;
-      displacedSlot?: PlannerSlot | null;
-    }
-  | {
-      kind: 'overview';
-      occasionId: string;
-      initialOverview?: HostingOverviewDto | null;
-      inviteParticipant?: HostingParticipantDto | null;
-    }
-  | {
-      kind: 'changeDish';
-      occasionId: string;
-      occasionTitle: string;
-      currentRecipeId?: string | null;
-      returnToOverview?: boolean;
-    }
-  | {
-      kind: 'findDate';
-      occasionId: string;
-      occasionTitle: string;
-      currentDate: string;
-      initialTargetDate?: string | null;
-      returnToOverview?: boolean;
-    }
-  | {
-      kind: 'cancel';
-      occasionId: string;
-      overview?: HostingOverviewDto | null;
-      title?: string;
-      status?: 'open' | 'chosen';
-      supperDate?: string | null;
-      headcount?: number;
-      dishes?: SupperDish[];
-      chosenRecipe?: { id: string; name: string; image?: string | null } | null;
-    };
-
-type HostingOverviewOpenListener = (occasionId: string) => void;
-const hostingOverviewOpenListeners = new Set<HostingOverviewOpenListener>();
-
-export function subscribeHostingOverviewRequest(listener: HostingOverviewOpenListener): () => void {
-  hostingOverviewOpenListeners.add(listener);
-  return () => {
-    hostingOverviewOpenListeners.delete(listener);
-  };
-}
-
-export function requestHostingOverview(occasionId: string): boolean {
-  if (!occasionId || hostingOverviewOpenListeners.size === 0) return false;
-  for (const listener of hostingOverviewOpenListeners) {
-    listener(occasionId);
-  }
-  return true;
-}
-
 export interface HostingFindDateRequest {
   occasionId: string;
   occasionTitle: string;
   currentDate: string;
   targetDate?: string | null;
-}
-
-type HostingFindDateListener = (request: HostingFindDateRequest) => void;
-const hostingFindDateListeners = new Set<HostingFindDateListener>();
-
-export function subscribeHostingFindDateRequest(listener: HostingFindDateListener): () => void {
-  hostingFindDateListeners.add(listener);
-  return () => {
-    hostingFindDateListeners.delete(listener);
-  };
-}
-
-export function requestHostingFindDate(request: HostingFindDateRequest): boolean {
-  if (!request.occasionId || hostingFindDateListeners.size === 0) return false;
-  for (const listener of hostingFindDateListeners) {
-    listener(request);
-  }
-  return true;
 }
 
 export type NonCookingTarget = {
@@ -95,6 +18,7 @@ export type NonCookingTarget = {
   referenceWeekStartDate?: string;
   plan?: NonCookingPlanDto | null;
   existing: boolean;
+  dayIndex?: number;
   fromPivotDayIndex?: number;
 };
 
@@ -136,6 +60,44 @@ export type PlannerOverlay =
       alreadyInMeal: boolean;
       submitting?: boolean;
       error?: string | null;
+    }
+  | {
+      kind: 'hostingSetup';
+      supperDate: string | null;
+      occasionId: string | null;
+      displacedSlot?: PlannerSlot | null;
+    }
+  | {
+      kind: 'hostingOverview';
+      occasionId: string;
+      initialOverview?: HostingOverviewDto | null;
+      inviteParticipant?: HostingParticipantDto | null;
+    }
+  | {
+      kind: 'hostingChangeDish';
+      occasionId: string;
+      occasionTitle: string;
+      currentRecipeId?: string | null;
+      returnToOverview?: boolean;
+    }
+  | {
+      kind: 'hostingFindDate';
+      occasionId: string;
+      occasionTitle: string;
+      currentDate: string;
+      initialTargetDate?: string | null;
+      returnToOverview?: boolean;
+    }
+  | {
+      kind: 'hostingCancel';
+      occasionId: string;
+      overview?: HostingOverviewDto | null;
+      title?: string;
+      status?: 'open' | 'chosen';
+      supperDate?: string | null;
+      headcount?: number;
+      dishes?: SupperDish[];
+      chosenRecipe?: { id: string; name: string; image?: string | null } | null;
     };
 
 export type PlannerOverlayAction =
@@ -158,6 +120,45 @@ export type PlannerOverlayAction =
       alreadyInMeal: boolean;
     }
   | { type: 'setAddOrReplaceStatus'; submitting?: boolean; error?: string | null }
+  | {
+      type: 'openHostingSetup';
+      supperDate: string | null;
+      occasionId: string | null;
+      displacedSlot?: PlannerSlot | null;
+    }
+  | {
+      type: 'openHostingOverview';
+      occasionId: string;
+      initialOverview?: HostingOverviewDto | null;
+      inviteParticipant?: HostingParticipantDto | null;
+    }
+  | { type: 'setHostingInviteParticipant'; inviteParticipant: HostingParticipantDto | null }
+  | {
+      type: 'openHostingChangeDish';
+      occasionId: string;
+      occasionTitle: string;
+      currentRecipeId?: string | null;
+      returnToOverview?: boolean;
+    }
+  | {
+      type: 'openHostingFindDate';
+      occasionId: string;
+      occasionTitle: string;
+      currentDate: string;
+      initialTargetDate?: string | null;
+      returnToOverview?: boolean;
+    }
+  | {
+      type: 'openHostingCancel';
+      occasionId: string;
+      overview?: HostingOverviewDto | null;
+      title?: string;
+      status?: 'open' | 'chosen';
+      supperDate?: string | null;
+      headcount?: number;
+      dishes?: SupperDish[];
+      chosenRecipe?: { id: string; name: string; image?: string | null } | null;
+    }
   | { type: 'close' }
   | { type: 'closeIfCurrent'; isCurrent: (overlay: PlannerOverlay) => boolean };
 
@@ -221,6 +222,53 @@ export function plannerOverlayReducer(
             ...(action.error !== undefined ? { error: action.error } : {}),
           }
         : state;
+    case 'openHostingSetup':
+      return {
+        kind: 'hostingSetup',
+        supperDate: action.supperDate,
+        occasionId: action.occasionId,
+        displacedSlot: action.displacedSlot,
+      };
+    case 'openHostingOverview':
+      return {
+        kind: 'hostingOverview',
+        occasionId: action.occasionId,
+        initialOverview: action.initialOverview,
+        inviteParticipant: action.inviteParticipant,
+      };
+    case 'setHostingInviteParticipant':
+      return state.kind === 'hostingOverview'
+        ? { ...state, inviteParticipant: action.inviteParticipant }
+        : state;
+    case 'openHostingChangeDish':
+      return {
+        kind: 'hostingChangeDish',
+        occasionId: action.occasionId,
+        occasionTitle: action.occasionTitle,
+        currentRecipeId: action.currentRecipeId,
+        returnToOverview: action.returnToOverview,
+      };
+    case 'openHostingFindDate':
+      return {
+        kind: 'hostingFindDate',
+        occasionId: action.occasionId,
+        occasionTitle: action.occasionTitle,
+        currentDate: action.currentDate,
+        initialTargetDate: action.initialTargetDate,
+        returnToOverview: action.returnToOverview,
+      };
+    case 'openHostingCancel':
+      return {
+        kind: 'hostingCancel',
+        occasionId: action.occasionId,
+        overview: action.overview,
+        title: action.title,
+        status: action.status,
+        supperDate: action.supperDate,
+        headcount: action.headcount,
+        dishes: action.dishes,
+        chosenRecipe: action.chosenRecipe,
+      };
     case 'close':
       if (state.kind === 'cookedDefer' && state.submitting) return state;
       return state.kind === 'none' ? state : closedOverlay;
@@ -264,6 +312,22 @@ export function usePlannerOverlay() {
         }),
       setAddOrReplaceStatus: (status: { submitting?: boolean; error?: string | null }) =>
         dispatch({ type: 'setAddOrReplaceStatus', ...status }),
+      openHostingSetup: (params: Omit<Extract<PlannerOverlay, { kind: 'hostingSetup' }>, 'kind'>) =>
+        dispatch({ type: 'openHostingSetup', ...params }),
+      openHostingOverview: (
+        params: Omit<Extract<PlannerOverlay, { kind: 'hostingOverview' }>, 'kind'>
+      ) => dispatch({ type: 'openHostingOverview', ...params }),
+      setHostingInviteParticipant: (inviteParticipant: HostingParticipantDto | null) =>
+        dispatch({ type: 'setHostingInviteParticipant', inviteParticipant }),
+      openHostingChangeDish: (
+        params: Omit<Extract<PlannerOverlay, { kind: 'hostingChangeDish' }>, 'kind'>
+      ) => dispatch({ type: 'openHostingChangeDish', ...params }),
+      openHostingFindDate: (
+        params: Omit<Extract<PlannerOverlay, { kind: 'hostingFindDate' }>, 'kind'>
+      ) => dispatch({ type: 'openHostingFindDate', ...params }),
+      openHostingCancel: (
+        params: Omit<Extract<PlannerOverlay, { kind: 'hostingCancel' }>, 'kind'>
+      ) => dispatch({ type: 'openHostingCancel', ...params }),
       close: () => dispatch({ type: 'close' }),
       closeIfCurrent: (isCurrent: (overlay: PlannerOverlay) => boolean) =>
         dispatch({ type: 'closeIfCurrent', isCurrent }),

@@ -1,3 +1,4 @@
+import { useMemo, useReducer } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -47,7 +48,7 @@ vi.mock('@/store/weekStore', () => ({
 
 import { renderHook } from '@testing-library/react';
 import { setLocale } from '@/locales';
-import type { PlannerOverlay } from '@/lib/planner/plannerOverlay';
+import { plannerOverlayReducer, type PlannerOverlay } from '@/lib/planner/plannerOverlay';
 import {
   PlannerOverlays,
   type PlannerOverlayControllerProp,
@@ -55,22 +56,46 @@ import {
 } from './PlannerOverlays';
 import { usePlannerReplacementActions } from './usePlannerReplacementActions';
 
-function makeOverlayController(
-  overlay: PlannerOverlay,
-  closeOverlay = vi.fn()
-): PlannerOverlayControllerProp {
-  return {
-    overlay,
-    openQuickFind: vi.fn(),
-    openNonCooking: vi.fn(),
-    backToPivot: vi.fn(),
-    setCookedDeferSubmitting: vi.fn(),
-    openChooseDay: vi.fn(),
-    openReplaceRecovery: vi.fn(),
-    setAddOrReplaceStatus: vi.fn(),
-    close: closeOverlay,
-    closeIfCurrent: vi.fn(),
-  };
+function StatefulPlannerOverlays({
+  initialOverlay,
+  onCloseSpy,
+  ...props
+}: Omit<React.ComponentProps<typeof PlannerOverlays>, 'overlayController'> & {
+  initialOverlay: PlannerOverlay;
+  onCloseSpy?: () => void;
+}) {
+  const [overlay, dispatch] = useReducer(plannerOverlayReducer, initialOverlay);
+  const overlayController: PlannerOverlayControllerProp = useMemo(
+    () => ({
+      overlay,
+      openPivot: (dayIndex) => dispatch({ type: 'openPivot', dayIndex }),
+      openQuickFind: (dayIndex) => dispatch({ type: 'openQuickFind', dayIndex }),
+      openNonCooking: (target) => dispatch({ type: 'openNonCooking', target }),
+      backToPivot: () => dispatch({ type: 'backToPivot' }),
+      setCookedDeferSubmitting: (submitting) =>
+        dispatch({ type: 'setCookedDeferSubmitting', submitting }),
+      openChooseDay: (recipe, reference, weekOffset) =>
+        dispatch({ type: 'openChooseDay', recipe, reference, weekOffset }),
+      openReplaceRecovery: (slot, recipe) =>
+        dispatch({ type: 'openReplaceRecovery', slot, recipe }),
+      setAddOrReplaceStatus: (status) => dispatch({ type: 'setAddOrReplaceStatus', ...status }),
+      openHostingSetup: (params) => dispatch({ type: 'openHostingSetup', ...params }),
+      openHostingOverview: (params) => dispatch({ type: 'openHostingOverview', ...params }),
+      setHostingInviteParticipant: (inviteParticipant) =>
+        dispatch({ type: 'setHostingInviteParticipant', inviteParticipant }),
+      openHostingChangeDish: (params) => dispatch({ type: 'openHostingChangeDish', ...params }),
+      openHostingFindDate: (params) => dispatch({ type: 'openHostingFindDate', ...params }),
+      openHostingCancel: (params) => dispatch({ type: 'openHostingCancel', ...params }),
+      close: () => {
+        onCloseSpy?.();
+        dispatch({ type: 'close' });
+      },
+      closeIfCurrent: (isCurrent) => dispatch({ type: 'closeIfCurrent', isCurrent }),
+    }),
+    [overlay, onCloseSpy]
+  );
+
+  return <PlannerOverlays overlayController={overlayController} {...props} />;
 }
 
 function makeSlotActions(): PlannerOverlaySlotActionsProp {
@@ -89,8 +114,9 @@ function makeSlotActions(): PlannerOverlaySlotActionsProp {
 function renderOverlays(day: Record<string, unknown>, weekOffset = 0) {
   const closeOverlay = vi.fn();
   const rendered = render(
-    <PlannerOverlays
-      overlayController={makeOverlayController({ kind: 'pivot', dayIndex: 0 }, closeOverlay)}
+    <StatefulPlannerOverlays
+      initialOverlay={{ kind: 'pivot', dayIndex: 0 }}
+      onCloseSpy={closeOverlay}
       slotActions={makeSlotActions()}
       currentWeekOffset={weekOffset}
       referenceWeekStartDate="2026-12-14"
@@ -126,14 +152,14 @@ describe('PlannerOverlays hosting seam', () => {
   });
 
   it("offers We're hosting on empty non-past dates and opens HostingSetupSheet", () => {
-    const { closeOverlay } = renderOverlays({
+    renderOverlays({
       date: '2026-12-19',
       plan: { kind: 'empty' },
     });
 
     const hostingBtn = screen.getByTestId('pivot-hosting');
     fireEvent.click(hostingBtn);
-    expect(closeOverlay).toHaveBeenCalled();
+    expect(screen.queryByTestId('pivot-hosting')).toBeNull();
     expect(screen.getByTestId('hosting-setup-sheet')).toBeInTheDocument();
   });
 
@@ -181,7 +207,7 @@ describe('PlannerOverlays hosting seam', () => {
   });
 
   it("offers We're hosting on unprepared occupied future days and opens HostingSetupSheet with displaced meal prompt", async () => {
-    const { closeOverlay } = renderOverlays({
+    renderOverlays({
       date: '2026-12-19',
       removalToken: 'tok-1',
       plan: {
@@ -192,7 +218,7 @@ describe('PlannerOverlays hosting seam', () => {
 
     const hostingBtn = screen.getByTestId('pivot-hosting');
     fireEvent.click(hostingBtn);
-    expect(closeOverlay).toHaveBeenCalled();
+    expect(screen.queryByTestId('pivot-hosting')).toBeNull();
     expect(await screen.findByTestId('hosting-setup-sheet')).toBeInTheDocument();
     expect(await screen.findByTestId('hosting-setup-displaced')).toHaveTextContent(
       /Homemade Lasagna/
@@ -348,8 +374,8 @@ describe('PlannerOverlays hosting seam', () => {
 
   it('hides Replace in Planner AddOrReplaceSheet for Chosen hosting slots and routes Open/Chosen hosting slots in usePlannerReplacementActions', async () => {
     render(
-      <PlannerOverlays
-        overlayController={makeOverlayController({
+      <StatefulPlannerOverlays
+        initialOverlay={{
           kind: 'addOrReplace',
           slot: {
             weekOffset: 0,
@@ -376,7 +402,7 @@ describe('PlannerOverlays hosting seam', () => {
           recipe: { id: 'r-side', name: 'Tiramisu', image: '' },
           primary: 'add',
           alreadyInMeal: false,
-        })}
+        }}
         slotActions={makeSlotActions()}
         currentWeekOffset={0}
         referenceWeekStartDate="2026-12-14"

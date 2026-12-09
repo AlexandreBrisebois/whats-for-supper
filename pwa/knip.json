@@ -5,10 +5,9 @@
     "public/pdf-share.test.mjs",
     "public/sw.js",
     "scripts/fix-kiota-imports.js",
-    "scripts/generate-splash.mjs",
-    "e2e/fixtures/profile-local/app/**/*.{ts,tsx}"
+    "scripts/generate-splash.mjs"
   ],
-  "ignore": ["src/lib/api/generated/**", "coverage/**"],
+  "ignore": ["src/lib/api/generated/**"],
   "ignoreIssues": {
     "src/components/ui/SolarLoader.tsx": ["duplicates"]
   },

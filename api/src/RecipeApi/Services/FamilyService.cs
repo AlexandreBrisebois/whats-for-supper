@@ -2,12 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Family;
 
 namespace RecipeApi.Services;
 
-public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar calendar,
-    SupperProjectionInvalidation projectionInvalidation, ISupperProjectionPublisher projectionPublisher, VotingSession votingSession,
-    IScheduleEventPublisher publisher, ScheduleReadService scheduleRead, ILogger<FamilyService> logger)
+public class FamilyService
 {
     public const string BrowseViewModeStack = "stack";
     public const string BrowseViewModeList = "list";
@@ -18,62 +17,107 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
     public const string ContrastModeStandard = "standard";
     public const string ContrastModeHigh = "high";
 
+    private readonly IClock _clock;
+    private readonly RecipeDbContext _db;
+    private readonly DeploymentCalendar _calendar;
+    private readonly SupperProjectionInvalidation _projectionInvalidation;
+    private readonly ISupperProjectionPublisher _projectionPublisher;
+    private readonly VotingSession _votingSession;
+    private readonly IScheduleEventPublisher _publisher;
+    private readonly ScheduleReadService _scheduleRead;
+    private readonly ILogger<FamilyService> _logger;
+
+    [ActivatorUtilitiesConstructor]
+    public FamilyService(
+        IClock clock,
+        RecipeDbContext db,
+        DeploymentCalendar calendar,
+        ISupperProjectionPublisher projectionPublisher,
+        VotingSession votingSession,
+        IScheduleEventPublisher publisher,
+        ScheduleReadService scheduleRead,
+        ILogger<FamilyService> logger)
+        : this(
+            clock,
+            db,
+            calendar,
+            new SupperProjectionInvalidation(db, clock, calendar),
+            projectionPublisher,
+            votingSession,
+            publisher,
+            scheduleRead,
+            logger)
+    {
+    }
+
+    public FamilyService(
+        IClock clock,
+        RecipeDbContext db,
+        DeploymentCalendar calendar,
+        SupperProjectionInvalidation projectionInvalidation,
+        ISupperProjectionPublisher projectionPublisher,
+        VotingSession votingSession,
+        IScheduleEventPublisher publisher,
+        ScheduleReadService scheduleRead,
+        ILogger<FamilyService> logger)
+    {
+        _clock = clock;
+        _db = db;
+        _calendar = calendar;
+        _projectionInvalidation = projectionInvalidation;
+        _projectionPublisher = projectionPublisher;
+        _votingSession = votingSession;
+        _publisher = publisher;
+        _scheduleRead = scheduleRead;
+        _logger = logger;
+    }
+
     public async Task<List<FamilyMember>> GetAllFamilyMembers()
     {
-        return await db.FamilyMembers
+        return await _db.FamilyMembers
             .OrderBy(m => m.Name)
             .ToListAsync();
     }
 
     public async Task<FamilyMember> CreateFamilyMember(string name)
     {
-        var trimmed = name.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-            throw new ArgumentException("Family member name must not be empty.");
+        var trimmed = ValidateNonEmptyName(name);
 
         FamilyMember member;
         bool automatic;
         IReadOnlyList<DateOnly> weeks;
-        await using (var transaction = await SupperServingsService.BeginAsync(db, CancellationToken.None))
+        await using (var transaction = await SupperServingsService.BeginAsync(_db, CancellationToken.None))
         {
-            var before = await SupperServingsService.ReadUsualAsync(db, CancellationToken.None);
+            var before = await SupperServingsService.ReadUsualAsync(_db, CancellationToken.None);
             automatic = before.Source == "family";
             var normalized = trimmed.ToLowerInvariant();
-            var exists = await db.FamilyMembers.AnyAsync(m => m.Name.Trim().ToLower() == normalized);
+            var exists = await _db.FamilyMembers.AnyAsync(m => m.Name.Trim().ToLower() == normalized);
             if (exists) throw new DuplicateFamilyMemberException("A family member with this name already exists.");
-            member = new FamilyMember { Name = trimmed, CreatedAt = clock.UtcNow, UpdatedAt = clock.UtcNow };
-            db.FamilyMembers.Add(member);
-            try { await db.SaveChangesAsync(); }
+
+            member = new FamilyMember { Name = trimmed, CreatedAt = _clock.UtcNow, UpdatedAt = _clock.UtcNow };
+            _db.FamilyMembers.Add(member);
+            try { await _db.SaveChangesAsync(); }
             catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
             { throw new DuplicateFamilyMemberException("A family member with this name already exists."); }
-            weeks = await EnlistMembershipChangeAsync(before);
+
+            weeks = await FamilyMembershipProjectionSync.EnlistMembershipChangeAsync(
+                _db, _clock, _calendar, _projectionInvalidation, before);
             if (transaction is not null) await transaction.CommitAsync();
         }
         // Both notifications observe a committed/disposed transaction. Portions publish first.
-        if (automatic) await projectionPublisher.PublishAsync(weeks);
-        await votingSession.RefreshAfterMutationAsync();
+        if (automatic) await _projectionPublisher.PublishAsync(weeks);
+        await _votingSession.RefreshAfterMutationAsync();
         return member;
-    }
-
-    private static bool IsUniqueConstraintViolation(DbUpdateException ex)
-    {
-        return ex.InnerException is Npgsql.PostgresException { SqlState: "23505" }
-            || ex.InnerException?.Message.Contains("UNIQUE constraint failed") == true
-            || ex.InnerException?.Message.Contains("duplicate key value") == true;
     }
 
     public async Task<FamilyMember> UpdateFamilyMember(Guid id, string name)
     {
-        var trimmed = name.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-            throw new ArgumentException("Family member name must not be empty.");
-
-        var member = await db.FamilyMembers.FindAsync(id)
-            ?? throw new KeyNotFoundException($"Family member {id} not found.");
+        var trimmed = ValidateNonEmptyName(name);
+        var member = await FindMemberOrThrowAsync(id);
 
         member.Name = trimmed;
-        member.UpdatedAt = clock.UtcNow;
-        await db.SaveChangesAsync();
+        member.UpdatedAt = _clock.UtcNow;
+        await _db.SaveChangesAsync();
         return member;
     }
 
@@ -85,58 +129,18 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
         string? contrastMode = null,
         string? browseSortMode = null)
     {
-        var member = await db.FamilyMembers.FindAsync(id)
-            ?? throw new KeyNotFoundException($"Family member {id} not found.");
+        var member = await FindMemberOrThrowAsync(id);
 
-        if (!string.IsNullOrEmpty(browseViewMode))
-        {
-            var normalizedMode = browseViewMode.Trim().ToLowerInvariant();
-            if (normalizedMode is not (BrowseViewModeStack or BrowseViewModeList))
-                throw new ArgumentException("browseViewMode must be stack or list.");
-            member.BrowseViewMode = normalizedMode;
-        }
+        FamilyMemberPreferenceValidator.Apply(
+            member,
+            browseViewMode,
+            preferredLanguage,
+            cookingViewMode,
+            contrastMode,
+            browseSortMode);
 
-        if (!string.IsNullOrEmpty(preferredLanguage))
-        {
-            var normalizedLang = preferredLanguage.Trim().ToLowerInvariant();
-            if (normalizedLang is not ("en" or "fr"))
-                throw new ArgumentException("preferredLanguage must be en or fr.");
-            member.PreferredLanguage = normalizedLang;
-        }
-
-        if (!string.IsNullOrEmpty(cookingViewMode))
-        {
-            var normalizedCookingView = cookingViewMode.Trim().ToLowerInvariant();
-            if (normalizedCookingView is not (CookingViewModeStepByStep or CookingViewModeAllSteps))
-                throw new ArgumentException("cookingViewMode must be step-by-step or all-steps.");
-            member.CookingViewMode = normalizedCookingView;
-        }
-
-        if (!string.IsNullOrEmpty(contrastMode))
-        {
-            var normalizedContrastMode = contrastMode.Trim().ToLowerInvariant();
-            if (normalizedContrastMode is not (ContrastModeStandard or ContrastModeHigh))
-                throw new ArgumentException("contrastMode must be standard or high.");
-            member.ContrastMode = normalizedContrastMode;
-        }
-
-        if (!string.IsNullOrEmpty(browseSortMode))
-        {
-            var normalizedSortMode = browseSortMode.Trim().ToLowerInvariant();
-            if (normalizedSortMode is not (BrowseSortModeAlphabetical or BrowseSortModeSmart))
-                throw new ArgumentException("browseSortMode must be alphabetical or smart.");
-            member.BrowseSortMode = normalizedSortMode;
-        }
-
-        if (string.IsNullOrEmpty(browseViewMode)
-            && string.IsNullOrEmpty(preferredLanguage)
-            && string.IsNullOrEmpty(cookingViewMode)
-            && string.IsNullOrEmpty(contrastMode)
-            && string.IsNullOrEmpty(browseSortMode))
-            throw new ArgumentException("At least one preference must be supplied.");
-
-        member.UpdatedAt = clock.UtcNow;
-        await db.SaveChangesAsync();
+        member.UpdatedAt = _clock.UtcNow;
+        await _db.SaveChangesAsync();
         return member;
     }
 
@@ -145,80 +149,25 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
         bool automatic;
         IReadOnlyList<DateOnly> weeks;
         long? hostingRevision = null;
-        var affectedHosting = new List<(Guid OccasionId, DateOnly SupperDate, int OccasionVersion)>();
+        List<AffectedHostingOccasion> affectedHosting;
 
-        await using (var transaction = await SupperServingsService.BeginAsync(db, CancellationToken.None))
+        await using (var transaction = await SupperServingsService.BeginAsync(_db, CancellationToken.None))
         {
-            var activeOccasions = db.Database.IsRelational()
-                ? await db.HostingOccasions
-                    .FromSql($"SELECT * FROM hosting_occasions WHERE status <> 'cancelled' ORDER BY id FOR UPDATE")
-                    .ToListAsync()
-                : await db.HostingOccasions
-                    .Where(h => h.Status != "cancelled")
-                    .OrderBy(h => h.Id)
-                    .ToListAsync();
-
-            var before = await SupperServingsService.ReadUsualAsync(db, CancellationToken.None);
+            var activeOccasions = await FamilyMemberHostingCleanup.LoadActiveOccasionsForUpdateAsync(_db);
+            var before = await SupperServingsService.ReadUsualAsync(_db, CancellationToken.None);
             automatic = before.Source == "family";
-            var member = await db.FamilyMembers.FindAsync(id)
-                ?? throw new KeyNotFoundException($"Family member {id} not found.");
-            db.FamilyMembers.Remove(member);
-            await db.SaveChangesAsync();
 
-            var now = clock.UtcNow;
-            var today = calendar.Capture(now).Today;
-            var liveMembers = await db.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id);
+            var member = await FindMemberOrThrowAsync(id);
+            _db.FamilyMembers.Remove(member);
+            await _db.SaveChangesAsync();
 
-            foreach (var occasion in activeOccasions)
-            {
-                var doc = HostingProjection.ParseDocument(occasion.Document);
-                var matching = doc.Participants.Where(p => p.FamilyMemberId == id).ToList();
-                if (matching.Count == 0) continue;
+            var now = _clock.UtcNow;
+            var today = _calendar.Capture(now).Today;
+            affectedHosting = await FamilyMemberHostingCleanup.CleanupDeletedMemberAsync(
+                _db, activeOccasions, id, now, today);
 
-                var removedIds = matching.Select(p => p.Id).ToHashSet();
-                doc.Participants.RemoveAll(p => removedIds.Contains(p.Id));
-                foreach (var pid in removedIds)
-                    doc.Votes.Remove(pid);
-
-                var tokens = await db.HostingGuestTokens
-                    .Where(t => t.OccasionId == occasion.Id && removedIds.Contains(t.ParticipantId))
-                    .ToListAsync();
-                if (tokens.Count > 0)
-                    db.HostingGuestTokens.RemoveRange(tokens);
-
-                occasion.Version++;
-                occasion.UpdatedAt = now;
-                occasion.Document = HostingProjection.SerializeDocument(doc);
-
-                if (occasion.SupperDate >= today)
-                {
-                    var headcount = Math.Max(1, doc.Participants.Count(p => HostingProjection.IsLiveIncludedParticipant(p, liveMembers)));
-                    var serving = await db.SupperServings.SingleOrDefaultAsync(s => s.Date == occasion.SupperDate);
-                    if (serving is null)
-                    {
-                        db.SupperServings.Add(new SupperServing
-                        {
-                            Date = occasion.SupperDate,
-                            OverrideServings = headcount,
-                            Version = Guid.NewGuid(),
-                            CreatedAt = now,
-                            UpdatedAt = now,
-                        });
-                    }
-                    else
-                    {
-                        serving.OverrideServings = headcount;
-                        serving.Version = Guid.NewGuid();
-                        serving.UpdatedAt = now;
-                    }
-                    affectedHosting.Add((occasion.Id, occasion.SupperDate, occasion.Version));
-                }
-            }
-
-            if (activeOccasions.Count > 0)
-                await db.SaveChangesAsync();
-
-            weeks = await EnlistMembershipChangeAsync(before);
+            weeks = await FamilyMembershipProjectionSync.EnlistMembershipChangeAsync(
+                _db, _clock, _calendar, _projectionInvalidation, before);
 
             if (affectedHosting.Count > 0)
             {
@@ -227,61 +176,37 @@ public class FamilyService(IClock clock, RecipeDbContext db, DeploymentCalendar 
                     .Distinct()
                     .Order()
                     .ToArray();
-                await projectionInvalidation.EnlistWeeksAsync(hostingWeeks, CancellationToken.None);
-                hostingRevision = await ScheduleRevisionClock.BumpAsync(db, CancellationToken.None);
+                await _projectionInvalidation.EnlistWeeksAsync(hostingWeeks, CancellationToken.None);
+                hostingRevision = await ScheduleRevisionClock.BumpAsync(_db, CancellationToken.None);
             }
 
             if (transaction is not null) await transaction.CommitAsync();
         }
 
-        if (automatic) await projectionPublisher.PublishAsync(weeks);
+        if (automatic) await _projectionPublisher.PublishAsync(weeks);
 
-        if (affectedHosting.Count > 0 && publisher is not null)
-        {
-            foreach (var (occasionId, supperDate, occasionVersion) in affectedHosting)
-            {
-                try
-                {
-                    await publisher.PublishHostingUpdatedAsync(
-                        occasionId,
-                        supperDate,
-                        DeploymentCalendar.Monday(supperDate),
-                        hostingRevision,
-                        occasionVersion);
-                }
-                catch (Exception ex)
-                {
-                    logger?.LogWarning(ex, "Member delete committed; failed to broadcast hosting_updated for {OccasionId}", occasionId);
-                }
-            }
+        await FamilyMemberHostingCleanup.PublishAffectedHostingAsync(
+            affectedHosting, hostingRevision, _publisher, _scheduleRead, _calendar, _clock, _logger);
 
-            if (scheduleRead is not null)
-            {
-                foreach (var monday in affectedHosting.Select(h => DeploymentCalendar.Monday(h.SupperDate)).Distinct().Order())
-                {
-                    try
-                    {
-                        var currentMonday = calendar.Capture(clock.UtcNow).CurrentWeekStartDate;
-                        var weekOffset = (monday.DayNumber - currentMonday.DayNumber) / 7;
-                        var schedule = await scheduleRead.GetScheduleAsync(weekOffset);
-                        await publisher.PublishWeekUpdatedWithoutVotingRefreshAsync(schedule);
-                    }
-                    catch (Exception ex)
-                    {
-                        logger?.LogWarning(ex, "Member delete committed; failed to broadcast week_updated for {WeekStart}", monday);
-                    }
-                }
-            }
-        }
-
-        await votingSession.RefreshAfterMutationAsync();
+        await _votingSession.RefreshAfterMutationAsync();
     }
 
-    private async Task<IReadOnlyList<DateOnly>> EnlistMembershipChangeAsync(SupperServingsService.UsualSnapshot before)
+    private async Task<FamilyMember> FindMemberOrThrowAsync(Guid id) =>
+        await _db.FamilyMembers.FindAsync(id)
+            ?? throw new KeyNotFoundException($"Family member {id} not found.");
+
+    private static string ValidateNonEmptyName(string name)
     {
-        if (before.Source != "family") return [];
-        var after = await SupperServingsService.ReadUsualAsync(db, CancellationToken.None);
-        var weeks = await SupperServingsService.MaterializeInheritedAsync(db, clock, calendar, after.Count, CancellationToken.None);
-        return await projectionInvalidation.EnlistWeeksAsync(weeks, CancellationToken.None);
+        var trimmed = name.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            throw new ArgumentException("Family member name must not be empty.");
+        return trimmed;
+    }
+
+    private static bool IsUniqueConstraintViolation(DbUpdateException ex)
+    {
+        return ex.InnerException is Npgsql.PostgresException { SqlState: "23505" }
+            || ex.InnerException?.Message.Contains("UNIQUE constraint failed") == true
+            || ex.InnerException?.Message.Contains("duplicate key value") == true;
     }
 }

@@ -2,7 +2,10 @@ using Microsoft.Extensions.AI;
 using RecipeApi.Data;
 using RecipeApi.Services;
 using RecipeApi.Services.Agents;
+using RecipeApi.Services.Categorization;
 using RecipeApi.Services.Processors;
+using RecipeApi.Services.Recipes;
+using RecipeApi.Services.Workflow;
 using RecipeApi.Workflow;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
@@ -70,7 +73,12 @@ public static class WorkflowServiceCollectionExtensions
         services.AddScoped<IWorkflowProcessor, RecipeHeroAgent>();
         services.AddScoped<IWorkflowProcessor, SyncRecipeProcessor>();
         services.AddScoped<IWorkflowProcessor, CategorizeIngredientsProcessor>();
-        services.AddScoped<IWorkflowProcessor, CategorizeRecipeProcessor>();
+        services.AddScoped<IWorkflowProcessor>(sp => new CategorizeRecipeProcessor(
+            sp.GetRequiredService<RecipeDbContext>(),
+            sp.GetRequiredService<RecipeCategorizer>(),
+            sp.GetRequiredService<RecipeInfoSyncService>(),
+            sp.GetRequiredService<IScheduleEventPublisher>(),
+            sp.GetRequiredService<ILogger<CategorizeRecipeProcessor>>()));
         services.AddScoped<IWorkflowProcessor, ClassifyRecipeVegetarianProcessor>();
         services.AddScoped<IWorkflowProcessor, BackfillVegetarianClassificationProcessor>();
         services.AddScoped<IWorkflowProcessor, BackfillRecipeCategorizationProcessor>();
@@ -100,6 +108,10 @@ public static class WorkflowServiceCollectionExtensions
         services.AddHostedService<DreamingWorkflowSeederHostedService>();
         services.AddHostedService<RecipeSearchFilterBackfillHostedService>();
         services.AddHostedService<DemoWorkflowSeederHostedService>();
+        services.AddSingleton<WorkflowFailureNotifier>();
+        services.AddSingleton<WorkflowCompletionReconciler>();
+        services.AddSingleton<WorkflowZombieReaper>();
+        services.AddSingleton<WorkflowTaskExecutor>();
         services.AddHostedService<WorkflowWorker>();
         services.Configure<WorkflowRetryOptions>(configuration.GetSection("WorkflowRetry"));
         return services;

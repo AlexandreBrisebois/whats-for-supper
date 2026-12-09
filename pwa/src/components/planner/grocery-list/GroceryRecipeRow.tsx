@@ -96,37 +96,36 @@ export function GroceryRecipeRow({
           ) : (
             <Circle size={20} className="text-icon-affordance flex-shrink-0" aria-hidden="true" />
           )}
-          <span
-            className={cn('min-w-0 flex-1 transition-all', isChecked && 'line-through opacity-60')}
-          >
-            <span
-              data-testid="grocery-item-label"
-              className={cn(
-                'block break-words font-medium transition-all',
-                isChecked && 'line-through opacity-60'
-              )}
-            >
-              {key}
-            </span>
-            {quantityHint && (
+          <span className="min-w-0 flex-1">
+            <span className={cn('block transition-all', isChecked && 'line-through opacity-60')}>
               <span
-                data-testid="grocery-item-quantity-hint"
-                className={cn(
-                  'mt-1 block text-sm font-normal',
-                  item.quantityComplete === false ? 'text-ink-body' : 'text-ink-muted'
-                )}
+                data-testid="grocery-item-label"
+                className="block break-words font-medium transition-all"
               >
-                {quantityHint}
+                {key}
+              </span>
+              {quantityHint && (
+                <span
+                  data-testid="grocery-item-quantity-hint"
+                  className={cn(
+                    'mt-1 block text-sm font-normal',
+                    item.quantityComplete === false ? 'text-ink-body' : 'text-ink-muted'
+                  )}
+                >
+                  {quantityHint}
+                </span>
+              )}
+            </span>
+            {hasError && (
+              <span
+                data-testid="grocery-item-error"
+                className="mt-1 flex items-center gap-1 text-xs font-medium text-hearth-ink"
+              >
+                <AlertCircle size={12} className="shrink-0" aria-hidden="true" />
+                <span>{t('grocery.toggleSaveError', "Couldn't save · Tap to retry")}</span>
               </span>
             )}
           </span>
-          {hasError && (
-            <AlertCircle
-              size={12}
-              className="text-hearth-ink flex-shrink-0 ml-1"
-              data-testid="grocery-item-error"
-            />
-          )}
         </button>
 
         <div

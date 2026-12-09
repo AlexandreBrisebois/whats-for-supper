@@ -3,36 +3,16 @@
 import { motion } from 'framer-motion';
 import { RefreshCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { PassThePhone } from '@/components/discovery/PassThePhone';
 import { t, tWithVars } from '@/locales';
-
-interface MemberSummary {
-  id: string;
-  name: string;
-}
 
 interface DiscoveryEmptyStateProps {
   matchCount: number;
-  showPassThePhone: boolean;
-  currentMember: MemberSummary | null;
-  otherMembers: MemberSummary[];
-  pendingCurtainTarget: MemberSummary | null;
-  onSelectHandoffTarget: (target: MemberSummary) => void;
-  onCancelHandoffTarget: () => void;
-  onConfirmHandoff: (target: MemberSummary) => Promise<void>;
   ownsRound: boolean;
   onNudgeFamily: () => void;
 }
 
 export function DiscoveryEmptyState({
   matchCount,
-  showPassThePhone,
-  currentMember,
-  otherMembers,
-  pendingCurtainTarget,
-  onSelectHandoffTarget,
-  onCancelHandoffTarget,
-  onConfirmHandoff,
   ownsRound,
   onNudgeFamily,
 }: DiscoveryEmptyStateProps) {
@@ -83,16 +63,6 @@ export function DiscoveryEmptyState({
           >
             {t('discovery.captureNew', 'Capture a New Recipe')}
           </button>
-        )}
-        {showPassThePhone && currentMember && (
-          <PassThePhone
-            currentMember={currentMember}
-            otherMembers={otherMembers}
-            pendingTarget={pendingCurtainTarget}
-            onSelectTarget={onSelectHandoffTarget}
-            onCancelTarget={onCancelHandoffTarget}
-            onConfirmHandoff={onConfirmHandoff}
-          />
         )}
         {ownsRound && (
           <button

@@ -335,7 +335,7 @@
   <rect x="40" y="1948" width="668" height="1000" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
   <rect x="60" y="1964" width="397" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
   <text x="258.5" y="1981.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">host §2A · HostingSetupSheet — plain form, no links</text>
-  <text x="688" y="1981.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Save opens the Overview</text>
+  <text x="688" y="1981.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Save / Done -&gt; Overview</text>
   <rect x="60" y="2004" width="380" height="924" rx="26" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
   <text x="78" y="2031" font-size="13" font-weight="700" fill="#A44A37" text-anchor="start">We're hosting</text>
   <text x="78" y="2047" font-size="12" font-weight="500" fill="#6E645B" text-anchor="start">Sat, Dec 19</text>
@@ -418,21 +418,22 @@
   <text x="474" y="2302" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Guest: 'Enter a name (1-60</text>
   <text x="474" y="2320" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  characters)' or '&lt;Name&gt; is</text>
   <text x="474" y="2338" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  already on the list'</text>
-  <text x="474" y="2358" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Saving… disables Save while busy</text>
-  <text x="474" y="2378" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Save -&gt; HostingOverviewSheet</text>
-  <text x="474" y="2396" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  (§3A)</text>
-  <text x="474" y="2416" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Chosen (§3D Edit): dishes</text>
-  <text x="474" y="2434" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  read-only; family, guests and</text>
-  <text x="474" y="2452" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  dietary restrictions editable</text>
-  <text x="474" y="2472" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Family uses the same grouped</text>
-  <text x="474" y="2490" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  checkbox list as Bring back guests</text>
-  <text x="474" y="2510" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• + Add a dish saves first (even</text>
-  <text x="474" y="2528" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  if Name is blank), then opens</text>
-  <text x="474" y="2546" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Recipes search (add-dish mode)</text>
-  <text x="474" y="2564" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  from planner-multi-dish-card</text>
-  <text x="474" y="2584" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Dishes keep the order added;</text>
-  <text x="474" y="2602" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  trash removes one (48×48 target)</text>
-  <text x="474" y="2622" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Chosen: no trash / + Add a dish</text>
+  <text x="474" y="2358" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Create: Saving… disables Save;</text>
+  <text x="474" y="2378" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Save -&gt; HostingOverviewSheet (§3A)</text>
+  <text x="474" y="2396" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Edit: reversible fields save</text>
+  <text x="474" y="2416" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  immediately + status + Done;</text>
+  <text x="474" y="2434" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  voted guest removal confirms inline</text>
+  <text x="474" y="2452" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Chosen (§3D Edit): dishes</text>
+  <text x="474" y="2470" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  read-only; participants editable</text>
+  <text x="474" y="2490" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Family uses the same grouped</text>
+  <text x="474" y="2508" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  checkbox list as Bring back guests</text>
+  <text x="474" y="2528" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• + Add a dish saves first (even</text>
+  <text x="474" y="2546" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  if Name is blank), then opens</text>
+  <text x="474" y="2564" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  Recipes search (add-dish mode)</text>
+  <text x="474" y="2582" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  from planner-multi-dish-card</text>
+  <text x="474" y="2602" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Dishes keep the order added;</text>
+  <text x="474" y="2620" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">  trash removes one (48×48 target)</text>
+  <text x="474" y="2640" font-size="12" font-weight="400" fill="#28231F" text-anchor="start">• Chosen: no trash / + Add a dish</text>
   <text x="474" y="2764" font-size="12" font-weight="600" fill="#6E645B" text-anchor="start">Trash on a dish with votes</text>
   <rect x="470" y="2772" width="206" height="124" rx="16" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.5"/>
   <text x="482" y="2796" font-size="13" font-weight="800" fill="#28231F" text-anchor="start" class="heading">Remove Lemon Berry Tart?</text>

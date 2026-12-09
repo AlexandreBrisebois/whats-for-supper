@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SolarLoader } from '@/components/ui/SolarLoader';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -47,17 +47,26 @@ export function CooksMode({
 
   const [activeRecipe, setActiveRecipe] = useState<CooksModeRecipeSummary>(initialRecipe);
   const [prevInitialRecipeId, setPrevInitialRecipeId] = useState(initialRecipe.id);
-  if (initialRecipe.id !== prevInitialRecipeId) {
-    setPrevInitialRecipeId(initialRecipe.id);
-    setActiveRecipe(initialRecipe);
-  }
-
   const [gatheredByRecipe, setGatheredByRecipe] = useState<Record<string, Record<string, boolean>>>(
     {}
   );
   const gathered = gatheredByRecipe[activeRecipe.id] ?? {};
   const [isEditing, setIsEditing] = useState(false);
   const [showDishesSheet, setShowDishesSheet] = useState(false);
+
+  if (initialRecipe.id !== prevInitialRecipeId) {
+    setPrevInitialRecipeId(initialRecipe.id);
+    setActiveRecipe(initialRecipe);
+    setIsEditing(false);
+  }
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
 
   const supperDishes: SupperDish[] = useAssignedSupperDishes(ingredientContext, propDishes);
 
@@ -193,7 +202,6 @@ export function CooksMode({
         showDetailId={completion.showDetailId}
         supperDishCount={supperDishes.length}
         onOpenDishes={() => setShowDishesSheet(true)}
-        onOpenDetails={() => completion.setShowDetailId(activeRecipe.id)}
         onChooseCookingView={navigation.chooseCookingView}
         onOpenOriginals={() => completion.setShowOriginals(true)}
         onOpenReport={(reason) => completion.setReportContext(reason)}
@@ -207,7 +215,6 @@ export function CooksMode({
           currentStep={projectionState.currentStep}
           stepsCount={projectionState.steps.length}
           singlePageCooking={navigation.singlePageCooking}
-          isVegetarian={activeRecipe.isVegetarian}
           stackedLayout={stackedLayout}
           focusedEdit={focusedEdit}
         />
@@ -256,7 +263,16 @@ export function CooksMode({
               ) : navigation.isPrepStep ? (
                 <CooksModeIngredientsPrep
                   ingredients={projectionState.ingredients}
+                  fallbackIngredients={projectionState.fallbackIngredients}
                   gathered={gathered}
+                  projectionLoading={Boolean(
+                    ingredientContext &&
+                    !projectionState.projection &&
+                    !projectionState.projectionError
+                  )}
+                  projectionError={projectionState.projectionError}
+                  onRetryProjection={projectionState.retryProjection}
+                  onOpenDetails={() => completion.setShowDetailId(activeRecipe.id)}
                   onToggleIngredient={(ing) =>
                     setGatheredByRecipe((prev) => ({
                       ...prev,
@@ -314,6 +330,7 @@ export function CooksMode({
           preparationReview={completion.preparationReview}
           ingredientContext={ingredientContext}
           projection={projectionState.projection}
+          projectionError={projectionState.projectionError}
           onRetryViewSave={navigation.retrySaveCookingView}
           onPrevOrIngredients={
             navigation.singlePageCooking ? navigation.openIngredients : navigation.prevStep

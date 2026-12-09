@@ -90,7 +90,11 @@
     "moveFirstSlot": "Moves to the first open slot",
     "moveTomorrow": "Move to Tomorrow",
     "preparingRecipe": "Preparing recipe…",
-    "saveForNextWeek": "Save for Next Week"
+    "saveForNextWeek": "Save for Next Week",
+    "planUpdatedForTonight": "Tonight’s plan is updated.",
+    "droppedTonightConfirmation": "Removed tonight’s meal from the plan.",
+    "movedToTomorrowConfirmation": "{{recipe}} moved to tomorrow.",
+    "movedToTomorrowFallback": "Moved tonight’s meal to tomorrow."
   },
   "discovery": {
     "menuIsIn": "Menu's in!",

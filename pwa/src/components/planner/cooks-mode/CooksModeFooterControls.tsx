@@ -22,6 +22,7 @@ export interface CooksModeFooterControlsProps {
   preparationReview: PreparationReviewState;
   ingredientContext?: IngredientContext;
   projection?: IngredientProjection;
+  projectionError?: boolean;
   onRetryViewSave: () => void;
   onPrevOrIngredients: () => void;
   onNextOrComplete: () => void;
@@ -44,10 +45,15 @@ export function CooksModeFooterControls({
   preparationReview,
   ingredientContext,
   projection,
+  projectionError,
   onRetryViewSave,
   onPrevOrIngredients,
   onNextOrComplete,
 }: CooksModeFooterControlsProps) {
+  const waitingForAssignedProjection = Boolean(
+    isCompletionAction && ingredientContext?.context === 'assigned' && !projection
+  );
+
   return (
     <>
       {currentViewSaveState === 'failed' && selectedMemberName && (
@@ -91,11 +97,8 @@ export function CooksModeFooterControls({
         {!((projection?.preparation || projection?.dishPreparation) && isCompletionAction) && (
           <Button
             variant="primary"
-            disabled={
-              isCompleting ||
-              !!preparationReview ||
-              (ingredientContext?.context === 'assigned' && !projection)
-            }
+            disabled={isCompleting || !!preparationReview || waitingForAssignedProjection}
+            aria-busy={waitingForAssignedProjection && !projectionError ? true : undefined}
             onClick={onNextOrComplete}
             data-testid="cooks-mode-step-next"
             aria-label={

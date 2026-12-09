@@ -47,7 +47,7 @@ Terms used below:
 
 ### Requirement: Create a hosting occasion on an unplanned Planner date
 
-An authorized household member SHALL be able to create a `We're hosting` occasion on a non-past civil date that has no assigned recipe, no non-cooking plan and no other occasion. Titles SHALL be optional trimmed strings of up to 80 Unicode scalar values; when left blank, the display falls back to `We're hosting`. Any household member SHALL be able to create, edit, pick the winner for, move or cancel an occasion; there is no host-only role.
+An authorized household member SHALL be able to create a `We're hosting` occasion on a non-past civil date with no other occasion. When the date holds a recipe or non-cooking plan, `POST /api/hosting` SHALL reject with `409 DATE_OCCUPIED` (if `displaced` is omitted or `expectedPlanToken` is stale) or atomically resolve the displaced slot (`tomorrow`, `next_week`, or `drop`, with optional `referenceWeekStartDate`).
 
 Design: host §1A, host §2A.
 
@@ -56,6 +56,10 @@ Design: host §1A, host §2A.
 - **WHEN** a household member opens `+ Plan supper` on an empty future Saturday, chooses `We're hosting`, enters `Grandma's Birthday` and saves
 - **THEN** an Open occasion exists for that date with no recipe assigned and no weekly voting round created
 - **AND** the Overview (host §3A) opens for the new occasion
+
+### Requirement: Normalize hosting titles and allow any household member to manage occasions
+
+Titles SHALL be optional trimmed strings of up to 80 Unicode scalar values; when left blank, the display falls back to `We're hosting`. Any household member SHALL be able to create, edit, pick the winner for, move or cancel an occasion; there is no host-only role.
 
 #### Scenario: Save hosting with a blank name
 

@@ -3,17 +3,8 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { Guid } from '@microsoft/kiota-abstractions';
 import { prepareSupper } from '@/lib/api/supper-servings';
 import { CalendarUnavailableError } from '@/lib/deployment-calendar';
-import {
-  getIngredientProjection,
-  resolveRecipeImportIssue,
-  saveRecipeImportIssue,
-} from '@/lib/api/recipes';
-import type {
-  IngredientContext,
-  Recipe,
-  RecipeImportIssueDraft,
-  RecipeImportIssueReason,
-} from '@/lib/api/recipes';
+import { getIngredientProjection } from '@/lib/api/recipes';
+import type { IngredientContext, Recipe } from '@/lib/api/recipes';
 import type { IngredientProjection, PrepareSupperRequest } from '@/lib/api/generated/models';
 import { planDishes, type SupperDish } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
@@ -25,6 +16,9 @@ import type {
   QuantityGenerationControls,
   QuantityNoticeState,
 } from './types';
+import { useCooksModeImportIssues } from './useCooksModeImportIssues';
+
+class PreparationReviewError extends Error {}
 
 export interface UseCooksModeCompletionAndIssuesOptions {
   recipeId: string;
@@ -105,14 +99,22 @@ export function useCooksModeCompletionAndIssues({
     preparationReviewRef.current = preparationReview;
   }, [preparationReview]);
 
-  const [showDetailId, setShowDetailId] = useState<string | null>(null);
-  const [showOriginals, setShowOriginals] = useState(false);
-  const [reportPending, setReportPending] = useState(false);
-  const [reportContext, setReportContext] = useState<RecipeImportIssueReason | null>(null);
+  const importIssues = useCooksModeImportIssues({
+    recipeId,
+    contentKey,
+    recipeDetails,
+    setRecipeDetails,
+    setQuantityNotice,
+    setReimportAcknowledgement,
+    generationControls,
+  });
+
+  const celebrationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [prevRecipeId, setPrevRecipeId] = useState(recipeId);
   if (recipeId !== prevRecipeId) {
     setPrevRecipeId(recipeId);
+    setShowCelebration(false);
     setIsCompleting(false);
     setCompletionError(null);
     setCheckingPreparation(false);
@@ -123,6 +125,12 @@ export function useCooksModeCompletionAndIssues({
   useEffect(() => {
     completionInFlight.current = false;
     uncertainPreparation.current = null;
+    return () => {
+      if (celebrationTimerRef.current !== null) {
+        clearTimeout(celebrationTimerRef.current);
+        celebrationTimerRef.current = null;
+      }
+    };
   }, [recipeId]);
 
   const clearQuantitiesPreparationReview = () => {
@@ -232,7 +240,7 @@ export function useCooksModeCompletionAndIssues({
             !displayed.preparationServingVersion ||
             quantitiesAvailable)
         )
-          throw new Error(
+          throw new PreparationReviewError(
             t(
               'cook.reviewPreparation',
               'Review the current supper and quantities before preparing it.'
@@ -254,7 +262,7 @@ export function useCooksModeCompletionAndIssues({
               : null;
           if (!confirmedDish && !confirmedSupper) {
             setPreparationReview('required');
-            throw new Error(
+            throw new PreparationReviewError(
               t(
                 'cook.preparationUnconfirmed',
                 'Preparation could not be confirmed. Review this supper before trying again.'
@@ -333,7 +341,11 @@ export function useCooksModeCompletionAndIssues({
         }
       } else await useWeekStore.getState().markCooked(recipeId);
       setShowCelebration(true);
-      setTimeout(() => {
+      if (celebrationTimerRef.current !== null) {
+        clearTimeout(celebrationTimerRef.current);
+      }
+      celebrationTimerRef.current = setTimeout(() => {
+        celebrationTimerRef.current = null;
         onCooked?.();
         onClose();
       }, 600);
@@ -341,56 +353,10 @@ export function useCooksModeCompletionAndIssues({
       completionInFlight.current = false;
       setIsCompleting(false);
       setCompletionError(
-        error instanceof CalendarUnavailableError
+        error instanceof CalendarUnavailableError || error instanceof PreparationReviewError
           ? error.message
           : t('cook.completionFailed', 'Could not save cooking completion. Please try again.')
       );
-    }
-  };
-
-  const applyReportRecipe = (updated: Recipe) => {
-    // A report owns quality metadata, not the active content snapshot.
-    setRecipeDetails(
-      (current) =>
-        current && {
-          ...current,
-          importIssue: updated.importIssue,
-          canReimport: updated.canReimport,
-          isReady: updated.isReady,
-        }
-    );
-    const displayedRevision =
-      generationControls.getAppliedProjection()?.contentRevision ?? recipeDetails?.contentRevision;
-    if (updated.contentRevision && updated.contentRevision !== displayedRevision) {
-      // Retire reads started before this content hint, including a pending refresh.
-      generationControls.bumpGeneration();
-      setQuantityNotice({ key: contentKey, error: false, available: true });
-    }
-  };
-
-  const handleSaveImportIssue = async (draft: RecipeImportIssueDraft) => {
-    if (!recipeDetails) return;
-    setReportPending(true);
-    try {
-      const submission = await saveRecipeImportIssue(recipeDetails.id, draft);
-      applyReportRecipe(submission.recipe);
-      if (submission.reimportLaunchFailed) throw new Error('Re-import launch failed');
-      setReportContext(null);
-      setReimportAcknowledgement(submission.reimportStarted);
-    } finally {
-      setReportPending(false);
-    }
-  };
-
-  const handleResolveImportIssue = async () => {
-    if (!recipeDetails) return;
-    setReportPending(true);
-    try {
-      const updated = await resolveRecipeImportIssue(recipeDetails.id);
-      applyReportRecipe(updated);
-      setReportContext(null);
-    } finally {
-      setReportPending(false);
     }
   };
 
@@ -406,14 +372,6 @@ export function useCooksModeCompletionAndIssues({
     reviewPreparation,
     finishCooking,
     clearQuantitiesPreparationReview,
-    showDetailId,
-    setShowDetailId,
-    showOriginals,
-    setShowOriginals,
-    reportPending,
-    reportContext,
-    setReportContext,
-    handleSaveImportIssue,
-    handleResolveImportIssue,
+    ...importIssues,
   };
 }

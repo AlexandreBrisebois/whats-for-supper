@@ -31,7 +31,8 @@ For Single Responsibility (SRP) placement checks while building (OpenSpec `desig
 backlog contention audits, use [modularity-review.md](modularity-review.md) alongside
 `task agent:modularity`.
 For post-session harness retrospectives and instruction pruning, use [retro.md](retro.md).
-For standalone Everyday Household UX critique when explicitly requested, use [mere-designer.md](mere-designer.md).
+For building a Dual-Audience Work Plan (human decisions + agent-ready slice briefs + kickoff prompts), use [work-plan.md](work-plan.md).
+For standalone Everyday Household UX critique when explicitly requested, use [busy-review.md](busy-review.md).
 These are sequential read-only passes the current agent can perform itself.
 Self-review is not an independent review or a substitute for required verification.
 Fixes remain a separate implementation step within the authorized task; after

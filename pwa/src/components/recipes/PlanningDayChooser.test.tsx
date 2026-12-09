@@ -489,4 +489,122 @@ describe('PlanningDayChooser', () => {
     expect(openRow).toHaveTextContent("Add to Grandma's Birthday's vote");
     expect(openRow).not.toHaveTextContent('Manage occasion');
   });
+
+  it('disables past empty days while keeping past planned days interactive and renders a single 2-zone cue per row', async () => {
+    mocks.getSchedule.mockResolvedValueOnce({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-05-06',
+        capturedAtUtc: '2026-05-06T12:00:00Z',
+        currentWeekStartDate: '2026-05-04',
+        referenceWeekStartDate: '2026-05-04',
+        nextDayAtUtc: '2026-05-07T00:00:00Z',
+      },
+      days: [
+        // Past empty day -> disabled
+        {
+          date: '2026-05-04',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        // Past planned day -> clickable for review
+        {
+          date: '2026-05-05',
+          status: 2,
+          occurrenceId: 'occ-past',
+          removalToken: 'tok-past',
+          plan: {
+            kind: 'meal',
+            dishes: [{ role: 'main', recipe: { id: 'r-past', name: 'Past Stew', image: '' } }],
+          },
+        },
+        // Today editable meal
+        {
+          date: '2026-05-06',
+          status: 0,
+          occurrenceId: 'occ-today',
+          removalToken: 'tok-today',
+          plan: {
+            kind: 'meal',
+            dishes: [{ role: 'main', recipe: { id: 'r-curry', name: 'Curry', image: '' } }],
+          },
+        },
+        // Future empty
+        {
+          date: '2026-05-07',
+          status: 0,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        // Future voting
+        {
+          date: '2026-05-08',
+          status: 4,
+          occurrenceId: null,
+          removalToken: null,
+          plan: { kind: 'empty' },
+        },
+        // Future already in meal
+        {
+          date: '2026-05-09',
+          status: 0,
+          occurrenceId: 'occ-dup',
+          removalToken: 'tok-dup',
+          plan: {
+            kind: 'meal',
+            dishes: [{ role: 'main', recipe: { id: 'r-selected', name: 'Selected', image: '' } }],
+          },
+        },
+        // Future non-cooking
+        {
+          date: '2026-05-10',
+          status: 3,
+          occurrenceId: 'occ-nc',
+          removalToken: 'tok-nc',
+          plan: { kind: 'notCooking', notCooking: { kind: 'order_in', customLabel: null } },
+        },
+      ],
+    });
+
+    const onSelect = vi.fn();
+    render(
+      <PlanningDayChooser
+        reference="2026-05-04"
+        weekOffset={0}
+        selectedRecipeId="r-selected"
+        onSelect={onSelect}
+        onClose={vi.fn()}
+      />
+    );
+
+    const pastEmpty = await screen.findByTestId('planning-day-0');
+    expect(pastEmpty).toBeDisabled();
+    expect(pastEmpty).toHaveTextContent('Past');
+    expect(pastEmpty).toHaveTextContent('No supper planned');
+    fireEvent.click(pastEmpty);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    const pastPlanned = screen.getByTestId('planning-day-1');
+    expect(pastPlanned).toBeEnabled();
+    expect(pastPlanned).toHaveTextContent('Review plan');
+    fireEvent.click(pastPlanned);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+
+    // Every row has at most one 2-zone cue element inside the header line
+    for (let i = 0; i < 7; i++) {
+      const row = screen.getByTestId(`planning-day-${i}`);
+      const cues = row.querySelectorAll('[data-testid="planning-day-cue"]');
+      expect(cues).toHaveLength(1);
+    }
+    expect(screen.getByTestId('planning-day-2')).toHaveTextContent('Tap to add as side or replace');
+    expect(screen.getByTestId('planning-day-3')).toHaveTextContent('Plan');
+    expect(screen.getByTestId('planning-day-4')).toHaveTextContent('Open vote in Planner');
+    expect(screen.getByTestId('planning-day-5')).toHaveTextContent(
+      'Already in this supper · Open in Planner'
+    );
+    expect(screen.getByTestId('planning-day-6')).toHaveTextContent('Replace plan');
+  });
 });

@@ -108,9 +108,7 @@ test.describe('Home Command Center — Pivots & Recovery', () => {
     await expect(page.getByTestId('recovery-dialog-title')).not.toBeVisible();
   });
 
-  test('"Take Out → Drop Tonight" marks tonight ordered in and navigates to planner', async ({
-    page,
-  }) => {
+  test('"Take Out → Drop Tonight" marks tonight ordered in and stays on Home', async ({ page }) => {
     const monday = currentMonday();
     const today = toDateStr(monday);
     if (!today) throw new Error('Expected today date string');
@@ -215,10 +213,8 @@ test.describe('Home Command Center — Pivots & Recovery', () => {
     expect(validateBody).toMatchObject({ status: 3 });
     await expect(page.getByTestId('recovery-dialog-title')).not.toBeVisible();
 
-    await expect(page).toHaveURL(/\/planner/);
-    const tonightCard = page.locator(`[data-date="${today}"]`);
-    await expect(tonightCard).toBeVisible({ timeout: 10_000 });
-    await expect(tonightCard.getByTestId('ordered-in-indicator')).toBeVisible();
+    await expect(page).toHaveURL(/\/home/);
+    await expect(page.getByTestId('tonight-menu-card')).not.toBeVisible();
   });
 
   test('Take Out with no recipe writes status:3, hides pivot card, and stays hidden after reload', async ({

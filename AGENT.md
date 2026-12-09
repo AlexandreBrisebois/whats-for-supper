@@ -38,5 +38,6 @@ Load only the adapter for the active host. A model name does not select a host.
 | ------------------------ | ---------------------------------------------------------- | ---------------------------------------------- |
 | Codex                    | [AGENTS.md](AGENTS.md)                                     | [Codex adapter](.agents/adapters/codex.md)     |
 | Gemini CLI / Antigravity | [GEMINI.md](GEMINI.md)                                     | [Gemini adapter](.agents/adapters/gemini.md)   |
+| Claude Code              | [CLAUDE.md](CLAUDE.md)                                     | [Claude adapter](.agents/adapters/claude.md)   |
 | GitHub Copilot           | [Repository instructions](.github/copilot-instructions.md) | [Copilot adapter](.agents/adapters/copilot.md) |
 | Kiro                     | [Steering](.kiro/steering.md)                              | Mechanics in the steering shim                 |

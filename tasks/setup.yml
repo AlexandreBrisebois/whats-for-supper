@@ -79,7 +79,7 @@ tasks:
   deps:check:
     desc: "📦 Report available updates for api, api-tests, pwa, python, tools (no writes). Usage: task deps:check -- [--major] [--only pwa,api]"
     preconditions:
-      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+      - sh: test -f "{{.PYTHON}}"
         msg: "Python venv not found. Run: task init:python"
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/deps_update.py check {{.CLI_ARGS}}'
@@ -87,7 +87,7 @@ tasks:
   deps:update:
     desc: "⬆️  Update dependencies in every project, then validate. Usage: task deps:update -- [--major] [--only pwa,api] [--no-validate] [--allow-dirty]"
     preconditions:
-      - sh: test -f "{{.ROOT_DIR}}/.venv/bin/python"
+      - sh: test -f "{{.PYTHON}}"
         msg: "Python venv not found. Run: task init:python"
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/deps_update.py update {{.CLI_ARGS}}'
@@ -165,9 +165,10 @@ tasks:
       - pre-commit run --hook-stage pre-commit
 
   check:contracts:
-    desc: "Static route, DTO/schema and mock checks; no live API required"
+    desc: "Static route, DTO/schema, mock GUID and API ↔ Spec ↔ Mock parity checks; no live API required"
     cmds:
       - task: agent:drift:routes
+      - task: agent:reconcile
       - task: agent:drift:schemas
       - task: agent:drift:mocks
 

@@ -44,12 +44,14 @@ for (const [locale, device, width, height] of [
       await page.addInitScript(() => localStorage.setItem('wfs:mode-info:demo:dismissed', 'true'));
       await page.setViewportSize({ width, height });
       await page.goto('/recipes?focus=search');
-      await expect(page.getByTestId('recipe-search-input')).toBeVisible();
-      await page.getByTestId('recipe-search-input').fill('old visitor search');
+      const searchInput = page.getByTestId('recipe-search-input');
+      await expect(searchInput).toHaveCount(1);
+      await expect(searchInput).toBeVisible();
+      await searchInput.fill('old visitor search');
       generation = MOCK_IDS.MEMBER_ALEX;
       // The mock stream closes and EventSource reconnects, covering a missed reset event.
       await expect(page.getByTestId('demo-reset-notice')).toBeVisible({ timeout: 15000 });
-      await expect(page.getByTestId('recipe-search-input')).toHaveCount(0);
+      await expect(searchInput).toHaveCount(0);
       const action = page.getByTestId('demo-reset-continue');
       await expect(action).toBeFocused();
       await expect(action).toHaveText(
@@ -58,8 +60,9 @@ for (const [locale, device, width, height] of [
       const box = await action.boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);
       await action.click();
-      await expect(page.getByTestId('recipe-search-input')).toBeVisible();
-      await expect(page.getByTestId('recipe-search-input')).toHaveValue('');
+      await expect(searchInput).toHaveCount(1);
+      await expect(searchInput).toBeVisible();
+      await expect(searchInput).toHaveValue('');
       expect(await page.evaluate(() => localStorage.getItem('wfs:mode-info:demo:dismissed'))).toBe(
         'true'
       );

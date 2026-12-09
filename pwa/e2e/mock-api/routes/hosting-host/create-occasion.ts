@@ -1,6 +1,11 @@
 import { MOCK_IDS } from '../../../../src/testing/mock-ids';
 import type { MockCommonContext, MockHostingOccasion, MockHostingParticipant } from '../../context';
 import type { HostingHelpers } from '../../hosting-helpers';
+import {
+  computeAffectedWeekOffsets,
+  parseDisplacedInput,
+  planDisplacedSupperMove,
+} from './move-date-helpers';
 import { respondError, respondInvalidMutationId, respondOverview } from './responses';
 
 export async function registerCreateOccasionRoute(
@@ -10,10 +15,26 @@ export async function registerCreateOccasionRoute(
   const { page } = ctx;
 
   // 3. POST /api/hosting
-  await page.route('**/api/hosting', async (route) => {
+  await page.route('**/api/hosting*', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
+    const url = new URL(route.request().url());
+    const segments = hosting.hostingRelSegments(url.href);
+    if (segments.length !== 3 || segments[2] !== 'hosting') return route.fallback();
     if (!(await hosting.hasHouseholdAuth(route))) return hosting.rejectUnauthorized(route);
     if (!hosting.checkHostingDemoGeneration(route)) return hosting.rejectStaleDemoGeneration(route);
+
+    const hasExplicitRef = url.searchParams.has('referenceWeekStartDate');
+    const refFromQuery = ctx.readReference(url);
+    if (hasExplicitRef && !refFromQuery) {
+      return respondError(
+        ctx,
+        route,
+        400,
+        'INVALID_REFERENCE_DATE',
+        'referenceWeekStartDate must be a yyyy-MM-dd Monday.'
+      );
+    }
+    const refMonday = refFromQuery ?? ctx.scheduleCalendar.referenceWeekStartDate;
 
     const body = route.request().postDataJSON() as {
       supperDate?: unknown;
@@ -21,6 +42,7 @@ export async function registerCreateOccasionRoute(
       excludedFamilyMemberIds?: unknown;
       guests?: unknown;
       memberDietaryRestrictions?: unknown;
+      displaced?: unknown;
       mutationId?: unknown;
     } | null;
 
@@ -47,6 +69,31 @@ export async function registerCreateOccasionRoute(
       body.supperDate < ctx.scheduleCalendar.today
     ) {
       return respondError(ctx, route, 400, 'INVALID_SUPPER_DATE', 'Choose today or a future date.');
+    }
+
+    const parsedDisplaced = parseDisplacedInput(body.displaced);
+    if (!parsedDisplaced.ok) {
+      return respondError(
+        ctx,
+        route,
+        parsedDisplaced.error.status,
+        parsedDisplaced.error.code,
+        parsedDisplaced.error.message
+      );
+    }
+    const displacedInput = parsedDisplaced.value;
+    if (
+      displacedInput &&
+      displacedInput.cookedDisposition != null &&
+      displacedInput.action !== 'next_week'
+    ) {
+      return respondError(
+        ctx,
+        route,
+        400,
+        'INVALID_COOKED_DISPOSITION',
+        'cookedDisposition is only supported for next_week.'
+      );
     }
 
     if (body.title != null && typeof body.title !== 'string') {
@@ -206,8 +253,65 @@ export async function registerCreateOccasionRoute(
         'There is already a hosting occasion on this date.'
       );
     }
-    if (ctx.scheduleEntries.has(body.supperDate)) {
-      return respondError(ctx, route, 409, 'DATE_OCCUPIED', 'This date already has a supper plan.');
+
+    const targetEntry = ctx.scheduleEntries.get(body.supperDate);
+    const targetOccupied = Boolean(targetEntry && targetEntry.plan?.kind !== 'empty');
+    if (targetOccupied) {
+      if (
+        !displacedInput ||
+        (displacedInput.expectedPlanToken != null &&
+          ctx.removalToken(body.supperDate, targetEntry!) !== displacedInput.expectedPlanToken)
+      ) {
+        return respondError(
+          ctx,
+          route,
+          409,
+          'DATE_OCCUPIED',
+          !displacedInput
+            ? 'This date already has a supper plan.'
+            : 'The plan on that date changed. Refresh and try again.'
+        );
+      }
+    } else if (displacedInput?.expectedPlanToken != null) {
+      return respondError(
+        ctx,
+        route,
+        409,
+        'DATE_OCCUPIED',
+        'The plan on that date changed. Refresh and try again.'
+      );
+    }
+
+    const displacedPlan = planDisplacedSupperMove(
+      ctx,
+      null,
+      body.supperDate,
+      targetOccupied,
+      targetEntry,
+      displacedInput
+    );
+    if (!displacedPlan.ok) {
+      return respondError(
+        ctx,
+        route,
+        displacedPlan.error.status,
+        displacedPlan.error.code,
+        displacedPlan.error.message
+      );
+    }
+    const { changedDates, pendingTomorrow, pendingNextWeek } = displacedPlan.plan;
+
+    if (targetOccupied) {
+      ctx.scheduleEntries.delete(body.supperDate);
+      if (pendingTomorrow) {
+        for (const step of [...pendingTomorrow.movableChain].reverse()) {
+          ctx.scheduleEntries.set(step.toDate, step.entry);
+          ctx.scheduleEntries.delete(step.fromDate);
+        }
+        ctx.scheduleEntries.set(pendingTomorrow.landingDate, pendingTomorrow.displacedEntry);
+      } else if (pendingNextWeek) {
+        ctx.scheduleEntries.set(pendingNextWeek.destDate, pendingNextWeek.movedEntry);
+      }
     }
 
     const occasion: MockHostingOccasion = {
@@ -226,10 +330,31 @@ export async function registerCreateOccasionRoute(
     ctx.hostingOccasions.set(occasion.id, occasion);
     hosting.syncHostingScheduleEntry(occasion);
     hosting.syncOccasionPortions(occasion);
+    const changedDateList = [...changedDates];
+    if (targetOccupied) {
+      ctx.servingMock.calendarChanged(changedDateList, refMonday);
+    }
     ctx.scheduleRevision++;
     ctx.hostingMutationOutcomes.set(mutationKey, occasion.id);
 
     await respondOverview(ctx, route, hosting, occasion, actingMemberId, 201);
     await hosting.emitHostingUpdated(occasion, true);
+    if (targetOccupied) {
+      const affectedWeekOffsets = computeAffectedWeekOffsets(ctx, changedDateList, refMonday);
+      const defaultWeekOffset = Math.round(
+        (Date.parse(`${ctx.mondayOf(occasion.supperDate)}T00:00:00Z`) -
+          Date.parse(`${ctx.scheduleCalendar.referenceWeekStartDate}T00:00:00Z`)) /
+          (7 * 86400000)
+      );
+      for (const offset of affectedWeekOffsets) {
+        if (
+          refMonday === ctx.scheduleCalendar.referenceWeekStartDate &&
+          offset === defaultWeekOffset
+        ) {
+          continue;
+        }
+        await ctx.emitSchedule(offset, refMonday);
+      }
+    }
   });
 }

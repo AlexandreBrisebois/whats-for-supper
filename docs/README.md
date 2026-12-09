@@ -11,4 +11,5 @@ The repository separates specifications, contracts, and documentation by role:
   - [`architecture.md`](architecture.md), [`feature-flags.md`](feature-flags.md), [`dependency-versions.md`](dependency-versions.md) — system architecture, feature-flag lifecycle, and dependency compatibility.
   - [`generated/`](generated/feature-map.md) — generated [`feature-map.md`](generated/feature-map.md) and [`route-map.md`](generated/route-map.md) cross-references.
   - [`design/`](design/visual-language-reference.md) — North Star creative direction, designer identity, visual language reference, SVG boards, and design suites.
+  - [`design/plans/`](design/plans/ux-quality-ratchet-plan.md) — prioritized UX & quality work plan (post–quality ratchet).
   - [`archive/`](archive/visual-language-session-history.md) — historical visual-language session history, archived SVG boards, and early inspiration mockups (`archive/mockups/`).
