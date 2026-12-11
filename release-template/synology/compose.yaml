@@ -2,7 +2,7 @@
 # Select an overlay through COMPOSE_FILE in .env (see .env.example).
 services:
   traefik:
-    image: traefik:v3.7.19
+    image: traefik:v3.8.0
     restart: unless-stopped
     command:
       - --entrypoints.web.address=:80
