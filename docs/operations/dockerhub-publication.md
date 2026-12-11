@@ -14,7 +14,13 @@ Run `task tag` from `main` to create the next stable annotated trigger tag. Run 
 task tag -- --package-bump patch|minor|major
 ```
 
-The command fetches remote state, prints the target tag and commit, and asks for confirmation before creating and pushing the tag. It never builds or publishes an image directly.
+The command fetches remote state, prints the target tag and commit, checks CI, and asks for confirmation before creating and pushing the tag. It never builds or publishes an image directly.
+
+### CI must be green first
+
+Push the commit and wait for CI before running `task tag`. The command refuses unless that exact commit has a successful push run of `ci.yml` on the matching channel: a run on `main` for a stable tag, or on a non-`main` branch for a beta. It says whether the run is missing, still running or did not succeed. A pull request run does not count.
+
+It reads this from the public GitHub API without a token. If GitHub cannot be reached, rate-limits the request, or `origin` is not a GitHub repository, it refuses to tag. There is no override flag. The check applies only to `task tag`; a tag pushed by hand is still validated by the publication workflow.
 
 ## What the tag publishes
 

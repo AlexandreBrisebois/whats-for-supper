@@ -45,6 +45,19 @@ jobs:
       - name: Validate capability specs and changes
         run: openspec validate --all --strict --no-interactive
 
+  linked-versions:
+    # Runs on every change: a Dependabot bump of one copy must fail its own pull request.
+    name: Versions — linked copies agree
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: ./.github/actions/setup-python-tooling
+      - name: Check linked versions and update coverage
+        run: python3 -B -m unittest scripts.agent.tests.test_linked_versions
+
   changes:
     name: Determine affected validation
     runs-on: ubuntu-latest
@@ -67,7 +80,7 @@ jobs:
         env:
           FULL_VALIDATION: ${{ inputs.full-validation }}
           EVENT_NAME: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          REF: ${{ github.ref }}
         run: |
           set -euo pipefail
           if [ "$FULL_VALIDATION" = 'true' ] || { [ "$EVENT_NAME" != 'pull_request' ] && [ "$EVENT_NAME" != 'push' ]; }; then
@@ -75,10 +88,13 @@ jobs:
             export FULL_VALIDATION=true
           elif [ "$EVENT_NAME" = 'pull_request' ]; then
             files="$(git diff --no-renames --name-only "${{ github.event.pull_request.base.sha }}" HEAD)"
-          elif [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -Eq '^0+$'; then
-            files="$(git diff --no-renames --name-only "$BEFORE" HEAD)"
           else
-            files="$(git diff-tree --no-commit-id --name-only -r HEAD)"
+            # Never diff against the previous push: its run may have been cancelled or failed.
+            files="$(node scripts/ci/push-changes.cjs "$REF")"
+            if [ -z "$files" ]; then
+              files='all files selected'
+              export FULL_VALIDATION=true
+            fi
           fi
           matches() { printf '%s\n' "$files" | grep -Eq "$1"; }
           selected() {
@@ -132,7 +148,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: pgvector/pgvector@sha256:9d9c930220cb9bf2f956d10a8f909cf9973d9672ca0278aef2c1e6facccad2e0
+        image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
         env:
           POSTGRES_USER: recipe_app
           POSTGRES_PASSWORD: ci_password
@@ -233,10 +249,10 @@ jobs:
 
   pwa-e2e:
     name: PWA — E2E (${{ matrix.suite }})
-    needs: [changes, pwa-build, pwa-validate, contract-integrity]
+    needs: [changes, pwa-build, contract-integrity]
     if: >-
       !cancelled() && needs.changes.outputs.pwa == 'true' &&
-      needs.pwa-build.result == 'success' && needs.pwa-validate.result == 'success' &&
+      needs.pwa-build.result == 'success' &&
       (needs.contract-integrity.result == 'success' || needs.contract-integrity.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -318,16 +334,15 @@ jobs:
   pwa-e2e-gate:
     # Keep the original required-check name stable across the matrix transition.
     name: PWA — build & E2E
-    needs: [changes, pwa-build, pwa-e2e, pwa-e2e-report]
+    needs: [changes, pwa-build, pwa-e2e]
     if: ${{ !cancelled() && needs.changes.outputs.pwa == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Require the build, every suite and merged report
+      - name: Require the build and every suite
         env:
           BUILD: ${{ needs.pwa-build.result }}
           SUITES: ${{ needs.pwa-e2e.result }}
-          REPORT: ${{ needs.pwa-e2e-report.result }}
-        run: test "$BUILD" = success && test "$SUITES" = success && test "$REPORT" = success
+        run: test "$BUILD" = success && test "$SUITES" = success
 
   docker-smoke:
     name: Database & container changes — smoke

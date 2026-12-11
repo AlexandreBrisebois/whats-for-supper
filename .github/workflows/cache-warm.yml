@@ -1,0 +1,61 @@
+# Release tags cannot read each other's caches, only the default branch's. This
+# builds the release images on main so tag builds start warm. It publishes nothing.
+name: Warm release build cache
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'pwa/**'
+      - '.github/workflows/cache-warm.yml'
+      - '.github/workflows/container-candidate.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cache-warm
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    name: Containers — warm cache (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      # Inputs and cache scopes must stay identical to container-candidate.yml.
+      - name: Warm api cache
+        uses: docker/build-push-action@v7
+        with:
+          context: ./api
+          target: production
+          platforms: linux/${{ matrix.arch }}
+          cache-from: type=gha,scope=api-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=api-${{ matrix.arch }}
+      - name: Warm pwa cache
+        uses: docker/build-push-action@v7
+        with:
+          context: ./pwa
+          target: production
+          platforms: linux/${{ matrix.arch }}
+          cache-from: type=gha,scope=pwa-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=pwa-${{ matrix.arch }}
+          build-args: WFS_RELEASE_CHANNEL=stable
+      - name: Warm migration cache
+        uses: docker/build-push-action@v7
+        with:
+          context: ./api/database
+          platforms: linux/${{ matrix.arch }}
+          cache-from: type=gha,scope=migration-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=migration-${{ matrix.arch }}

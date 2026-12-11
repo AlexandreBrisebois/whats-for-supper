@@ -35,6 +35,30 @@ class PipelineTests(unittest.TestCase):
         self.assertFalse(any('npm run build' in s.get('run', '')
                              for s in jobs['pwa-e2e']['steps']))
 
+    def test_e2e_waits_for_build_and_contracts_but_not_pwa_validate(self):
+        jobs = yaml.safe_load((ROOT / '.github/workflows/validate.yml').read_text())['jobs']
+        job = jobs['pwa-e2e']
+        self.assertEqual(job['needs'], ['changes', 'pwa-build', 'contract-integrity'])
+        self.assertNotIn('pwa-validate', job['if'])
+        self.assertIn("needs.pwa-build.result == 'success'", job['if'])
+        self.assertIn("needs.contract-integrity.result == 'success'", job['if'])
+        # Lint, typecheck and unit failures must still fail the run on their own.
+        self.assertNotIn('continue-on-error', jobs['pwa-validate'])
+
+    def test_codeql_runs_alongside_validation(self):
+        job = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['codeql']
+        self.assertNotIn('needs', job)
+        self.assertEqual(job['if'], "github.event_name == 'pull_request' || github.ref == 'refs/heads/main'")
+
+    def test_pwa_gate_keeps_its_name_and_does_not_wait_for_the_report(self):
+        jobs = yaml.safe_load((ROOT / '.github/workflows/validate.yml').read_text())['jobs']
+        gate = jobs['pwa-e2e-gate']
+        self.assertEqual(gate['name'], 'PWA — build & E2E')
+        self.assertEqual(gate['needs'], ['changes', 'pwa-build', 'pwa-e2e'])
+        self.assertEqual(gate['steps'][0]['run'], 'test "$BUILD" = success && test "$SUITES" = success')
+        self.assertEqual(jobs['pwa-e2e-report']['needs'], 'pwa-e2e')
+        self.assertIn('playwright-report', str(jobs['pwa-e2e-report']['steps']))
+
     def test_database_smoke_is_single_arch_and_packaging_is_release_only(self):
         jobs = yaml.safe_load((ROOT / '.github/workflows/validate.yml').read_text())['jobs']
         self.assertNotIn('strategy', jobs['docker-smoke'])
@@ -73,6 +97,56 @@ class PipelineTests(unittest.TestCase):
         for path in ['pwa/Dockerfile', 'pwa/src/app/manifest.json/**',
                      'pwa/src/lib/server/release-channel*', 'pwa/src/app/layout.tsx']:
             self.assertIn(path, text)
+
+
+class CacheWarmTests(unittest.TestCase):
+    """Releases can only reuse layers that main wrote with the same inputs and scopes."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = (ROOT / '.github/workflows/cache-warm.yml').read_text()
+        cls.workflow = yaml.safe_load(cls.text)
+        cls.job = cls.workflow['jobs']['warm']
+        candidate = yaml.safe_load((ROOT / '.github/workflows/container-candidate.yml').read_text())
+        cls.candidate = candidate['jobs']['build-smoke']
+
+    @staticmethod
+    def builds(job):
+        return [step['with'] for step in job['steps']
+                if step.get('uses', '').startswith('docker/build-push-action@')]
+
+    def test_runs_only_for_main_pushes_that_touch_image_inputs(self):
+        # PyYAML reads the "on" key as boolean True.
+        self.assertEqual(['push'], list(self.workflow[True]))
+        push = self.workflow[True]['push']
+        self.assertEqual(['main'], push['branches'])
+        contexts = {build['context'].removeprefix('./') + '/**' for build in self.builds(self.candidate)}
+        covered = set(push['paths'])
+        for context in contexts:
+            self.assertTrue(context in covered or context.split('/')[0] + '/**' in covered, context)
+        self.assertIn('.github/workflows/cache-warm.yml', covered)
+        self.assertIn('.github/workflows/container-candidate.yml', covered)
+
+    def test_uses_the_release_architectures_inputs_and_cache_scopes(self):
+        self.assertEqual(self.candidate['strategy']['matrix'], self.job['strategy']['matrix'])
+        self.assertEqual(self.candidate['runs-on'], self.job['runs-on'])
+        expected = self.builds(self.candidate)
+        actual = self.builds(self.job)
+        self.assertEqual(3, len(actual))
+        for release, warm in zip(expected, actual):
+            with self.subTest(context=release['context']):
+                for key in ('context', 'target', 'platforms', 'cache-from', 'cache-to'):
+                    self.assertEqual(release.get(key), warm.get(key), key)
+        # A main build is the stable channel.
+        self.assertEqual('WFS_RELEASE_CHANNEL=stable', actual[1]['build-args'])
+
+    def test_publishes_nothing_and_needs_no_credentials(self):
+        self.assertEqual({'contents': 'read'}, self.workflow['permissions'])
+        for forbidden in ('secrets.', 'docker/login-action', 'upload-artifact', 'docker push'):
+            self.assertNotIn(forbidden, self.text)
+        for build in self.builds(self.job):
+            for key in ('push', 'load', 'outputs', 'tags'):
+                self.assertNotIn(key, build)
 
 
 def helper():

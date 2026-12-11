@@ -2,9 +2,14 @@
 """Preflight and create immutable Docker Hub release trigger tags."""
 
 import argparse
+import http.client
+import importlib.util
+import json
+from pathlib import Path
 import re
 import subprocess
 import sys
+import urllib.request
 
 
 VERSION_RE = re.compile(
@@ -12,6 +17,19 @@ VERSION_RE = re.compile(
     r"(?:-beta\.(?P<beta>[1-9][0-9]*))?$"
 )
 TRIGGER_PREFIX = "dockerhub/v"
+ORIGIN_RE = re.compile(r"github\.com[:/](?P<repository>[^/]+/[^/]+?)(?:\.git)?/?$")
+CANDIDATE_PATH = Path(__file__).resolve().parents[1] / "ci/image-candidate.py"
+
+
+def load_eligible():
+    # The publish workflow decides run reuse with this rule; the tag gate must agree.
+    spec = importlib.util.spec_from_file_location("image_candidate", CANDIDATE_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.eligible
+
+
+eligible = load_eligible()
 
 
 class ReleasePreflightError(RuntimeError):
@@ -163,6 +181,46 @@ def remote_tags():
     return tags
 
 
+def github_repository(origin_url):
+    match = ORIGIN_RE.search(origin_url)
+    if not match:
+        raise ReleasePreflightError("Could not check CI: origin is not a GitHub repository.")
+    return match["repository"]
+
+
+def fetch_runs(repository, commit):
+    # Anonymous read of a public repository: no token is needed, stored or printed.
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repository}/actions/workflows/ci.yml/runs"
+        f"?head_sha={commit}&event=push&per_page=100",
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "release-preflight"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)["workflow_runs"]
+
+
+def require_green_run(repository, commit, channel):
+    try:
+        runs = fetch_runs(repository, commit)
+    except (OSError, http.client.HTTPException, ValueError, KeyError) as error:
+        raise ReleasePreflightError(f"Could not check CI on GitHub, so refusing to tag: {error!r}") from error
+
+    if any(eligible(run, commit, channel, repository) for run in runs):
+        return
+    # Same identity rules, ignoring the outcome, to say why the commit is not releasable.
+    matching = [run for run in runs
+                if eligible({**run, "status": "completed", "conclusion": "success"},
+                            commit, channel, repository)]
+    if not matching:
+        raise ReleasePreflightError(
+            f"No CI run for this commit on the {channel} channel. Push the branch and wait for CI."
+        )
+    if any(run.get("status") != "completed" for run in matching):
+        raise ReleasePreflightError("CI is still running for this commit. Tag after it succeeds.")
+    outcomes = ", ".join(sorted({str(run.get("conclusion")) for run in matching}))
+    raise ReleasePreflightError(f"CI did not succeed for this commit ({outcomes}).")
+
+
 def create_tag(kind, package_bump=None, beta_bump=False, beta_number=None):
     if kind not in {"auto", "beta"} and (package_bump is not None or beta_bump or beta_number is not None):
         raise ValueError("Beta version controls are only valid for beta releases.")
@@ -192,6 +250,7 @@ def create_tag(kind, package_bump=None, beta_bump=False, beta_number=None):
     commit = git_output("rev-parse", "HEAD")
     print(f"Docker Hub tag: {tag}")
     print(f"Commit:         {commit}")
+    require_green_run(github_repository(git_output("remote", "get-url", "origin")), commit, kind)
 
     if not sys.stdin.isatty():
         raise ReleasePreflightError("Interactive confirmation is required; refusing to create a tag.")
@@ -199,7 +258,7 @@ def create_tag(kind, package_bump=None, beta_bump=False, beta_number=None):
         print("No tag created.")
         return
 
-    git_run("tag", "-a", tag, "-m", f"Docker Hub release {version}", "HEAD")
+    git_run("tag", "-a", tag, "-m", f"Docker Hub release {version}", commit)
     git_run("push", "origin", tag)
     print(f"Created and pushed {tag}.")
 

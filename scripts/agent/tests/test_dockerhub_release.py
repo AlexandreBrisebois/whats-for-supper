@@ -150,6 +150,103 @@ class DockerHubReleaseHelperTests(unittest.TestCase):
         self.assertIn('"{{.PYTHON}}" -B scripts/agent/dockerhub_release.py auto {{.CLI_ARGS}}', cmds)
 
 
+class TagRequiresGreenRunTests(unittest.TestCase):
+    SHA = "a" * 40
+    REPOSITORY = "owner/repository"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.release = load_helper()
+
+    def run_info(self, **changes):
+        return {"head_sha": self.SHA, "event": "push", "status": "completed",
+                "conclusion": "success", "head_branch": "main",
+                "head_repository": {"full_name": self.REPOSITORY}, **changes}
+
+    def require(self, runs, channel="stable"):
+        with patch.object(self.release, "fetch_runs", return_value=runs) as fetch:
+            self.release.require_green_run(self.REPOSITORY, self.SHA, channel)
+        fetch.assert_called_once_with(self.REPOSITORY, self.SHA)
+
+    def assert_refused(self, runs, message, channel="stable"):
+        with self.assertRaisesRegex(self.release.ReleasePreflightError, message):
+            self.require(runs, channel)
+
+    def test_successful_push_run_on_the_matching_channel_is_accepted(self):
+        self.require([self.run_info(conclusion="failure"), self.run_info()])
+        self.require([self.run_info(head_branch="feature/x")], channel="beta")
+
+    def test_missing_run_is_refused(self):
+        for runs in ([], [self.run_info(head_branch="feature/x")], [self.run_info(head_sha="b" * 40)],
+                     [self.run_info(event="pull_request")],
+                     [self.run_info(head_repository={"full_name": "fork/repository"})]):
+            with self.subTest(runs=runs):
+                self.assert_refused(runs, "No CI run")
+
+    def test_running_run_is_refused(self):
+        for status in ("queued", "in_progress"):
+            with self.subTest(status=status):
+                self.assert_refused([self.run_info(status=status, conclusion=None)], "still running")
+
+    def test_failed_and_cancelled_runs_are_refused(self):
+        for conclusion in ("failure", "cancelled", "timed_out"):
+            with self.subTest(conclusion=conclusion):
+                self.assert_refused([self.run_info(conclusion=conclusion)], "did not succeed")
+
+    def test_unreachable_or_unreadable_github_is_refused(self):
+        import io
+        import urllib.error
+        for failure in (urllib.error.URLError("offline"), TimeoutError(),
+                        urllib.error.HTTPError("u", 403, "rate limited", {}, None)):
+            with self.subTest(failure=failure), patch("urllib.request.urlopen", side_effect=failure):
+                with self.assertRaisesRegex(self.release.ReleasePreflightError, "Could not check CI"):
+                    self.release.require_green_run(self.REPOSITORY, self.SHA, "stable")
+        for body in (b"not json", b"{}"):
+            with self.subTest(body=body), patch("urllib.request.urlopen", return_value=io.BytesIO(body)):
+                with self.assertRaisesRegex(self.release.ReleasePreflightError, "Could not check CI"):
+                    self.release.require_green_run(self.REPOSITORY, self.SHA, "stable")
+
+    def test_repository_comes_from_the_origin_url(self):
+        for url in ("git@github.com:owner/repository.git", "https://github.com/owner/repository",
+                    "ssh://git@github.com/owner/repository.git"):
+            with self.subTest(url=url):
+                self.assertEqual(self.REPOSITORY, self.release.github_repository(url))
+        with self.assertRaises(self.release.ReleasePreflightError):
+            self.release.github_repository("https://example.com/owner/repository.git")
+
+    def create_tag(self, runs):
+        outputs = {("status", "--porcelain", "--untracked-files=all"): "",
+                   ("branch", "--show-current"): "main",
+                   ("tag", "--list", "dockerhub/v*"): "",
+                   ("rev-parse", "HEAD"): self.SHA,
+                   ("remote", "get-url", "origin"): "git@github.com:owner/repository.git"}
+        with (
+            patch.object(self.release, "git_run") as git_run,
+            patch.object(self.release, "git_output", side_effect=lambda *args: outputs[args]),
+            patch.object(self.release, "remote_tags", return_value=set()),
+            patch.object(self.release, "fetch_runs", return_value=runs),
+            patch.object(self.release.sys.stdin, "isatty", return_value=True),
+            patch("builtins.input", return_value="y") as prompt,
+            patch("builtins.print"),
+        ):
+            try:
+                self.release.create_tag("stable")
+            finally:
+                self.git_calls = [call.args for call in git_run.call_args_list]
+                self.prompted = prompt.called
+
+    def test_refusal_happens_before_the_prompt_and_creates_nothing(self):
+        with self.assertRaises(self.release.ReleasePreflightError):
+            self.create_tag([])
+        self.assertFalse(self.prompted)
+        self.assertFalse([call for call in self.git_calls if call[0] in {"tag", "push"}])
+
+    def test_the_checked_commit_is_the_one_tagged(self):
+        self.create_tag([self.run_info()])
+        self.assertIn(("tag", "-a", "dockerhub/v0.1.0", "-m", "Docker Hub release 0.1.0", self.SHA),
+                      self.git_calls)
+
+
 class DockerHubWorkflowContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

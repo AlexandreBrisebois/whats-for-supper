@@ -1,3 +1,6 @@
+# Minor and patch updates share one pull request per ecosystem; majors stay separate.
+# Groups cover version updates only, so security updates are never delayed by them.
+# Files Dependabot cannot read are listed in docs/dependency-versions.md.
 version: 2
 updates:
   # .NET (api)
@@ -6,6 +9,10 @@ updates:
     schedule:
       interval: "daily"
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   # Node.js (pwa)
   - package-ecosystem: "npm"
@@ -13,6 +20,10 @@ updates:
     schedule:
       interval: "daily"
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     # eslint-config-next's current parser/plugin set is incompatible with ESLint 10.
     ignore:
       - dependency-name: "eslint"
@@ -24,3 +35,80 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # Dockerfile base images
+  - package-ecosystem: "docker"
+    directories:
+      - "/api"
+      - "/api/database"
+      - "/pwa"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # A Postgres or pgvector major needs a data migration plan.
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "pgvector/pgvector"
+        update-types: ["version-update:semver-major"]
+
+  # Compose images. Dependabot only reads files with "compose" in their name,
+  # so nothing under docker/compose/ can be listed here.
+  - package-ecosystem: "docker-compose"
+    directories:
+      - "/release-template/synology"
+      - "/release-template/synology/cloudflared"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # A Postgres or pgvector major needs a data migration plan.
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "pgvector/pgvector"
+        update-types: ["version-update:semver-major"]
+
+  # .NET SDK (global.json)
+  - package-ecosystem: "dotnet-sdk"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # Python tooling
+  - package-ecosystem: "pip"
+    directory: "/scripts"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # pre-commit hooks (all hooks are local today; this covers remote ones when added)
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

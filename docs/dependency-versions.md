@@ -23,6 +23,32 @@ The .NET stack uses GA runtime/SDK builds in containers and CI (`11.0.0-resolute
 - **Database & migrations**: PostgreSQL **18** — the database image uses `pgvector/pgvector:0.8.7-pg18-trixie`, and the migration image (`api/database/Dockerfile`) uses `postgres:18.7-trixie` and `sqldef/psqldef:3.11.30`.
 - **Edge & deployment**: `traefik:v3.7.19` and `cloudflare/cloudflared:2026.11.1` are pinned in the Compose stack and Synology release template. `aws-lambda-adapter:1.1.0` is pinned for the demo Lambda stage in `api/Dockerfile`.
 
+## Automated updates
+
+`.github/dependabot.yml` covers NuGet, npm, GitHub Actions, the three Dockerfiles, the Synology Compose files, the .NET SDK, pip and pre-commit. Minor and patch updates arrive as one pull request per ecosystem and majors arrive separately. Security updates are not grouped. ESLint, `postgres` and `pgvector/pgvector` majors are ignored; a Postgres or pgvector major needs a data migration plan. OpenSpec is installed unpinned, so it is current at each install.
+
+`scripts/agent/tests/test_linked_versions.py` runs on every pull request and fails when linked copies disagree, so a Dependabot pull request that bumps only one copy stays red until the others are updated on the same branch.
+
+## Manual bumps
+
+| Linked version | Dependabot bumps | Update by hand |
+| --- | --- | --- |
+| Node **26.13.1** | `pwa/Dockerfile` | `.nvmrc` |
+| npm **11.21.1** | nothing | `pwa/package.json` (`packageManager`, `engines`), `pwa/Dockerfile`, `.github/actions/setup-pwa`, `tasks/setup.yml`, `scripts/ci/production-browser.cjs` |
+| .NET SDK **11.0.100** | `global.json`, `api/Dockerfile` | `.github/actions/setup-api`, `.github/workflows/codeql.yml` |
+| Task **3.54.0** | nothing | both installs in `.github/workflows/validate.yml` |
+| pgvector image | `release-template/synology/compose.yaml` | `docker/compose/infrastructure.yml`; tag **and digest** of the CI service in `validate.yml` |
+| Postgres major | nothing (ignored) | `docker/compose/infrastructure.yml`, `api/database/Dockerfile`, and the files above |
+| Traefik | `release-template/synology/compose.yaml` | `docker/compose/infrastructure.yml` |
+| cloudflared | `release-template/synology/compose.tunnel.yaml`, `cloudflared/compose.yaml` | `docker/compose/production-overrides.yml` |
+
+Also not automated, and not checked by the test:
+
+- `docker/compose/` images (Dependabot does not read those filenames), including `alpine` in `ci-overrides.yml`, and the floating tags in the older `docker/docker-compose.*.yml` files.
+- `.config/dotnet-tools.json` (Kiota), `aws-lambda-adapter` in `api/Dockerfile`, and the PDFium notice downloads there.
+
+`global.json` still names the **11.0.100 release candidate** while CI and containers use the GA SDK. The test compares only the numeric version.
+
 ## Verification note
 
 A successful restore or install alone does not establish runtime compatibility: API/PostgreSQL tests, browser tests, generated-client parity (`task gen:client:check`), and the container smoke gate remain required before publication to `main`.
