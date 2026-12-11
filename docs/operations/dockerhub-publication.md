@@ -14,11 +14,13 @@ Run `task tag` from `main` to create the next stable annotated trigger tag. Run 
 task tag -- --package-bump patch|minor|major
 ```
 
-The command fetches remote state, prints the target tag and commit, checks CI, and asks for confirmation before creating and pushing the tag. It never builds or publishes an image directly.
+The command fetches remote state, prints the target tag and commit, and asks for confirmation. It then waits for CI and creates and pushes the tag only if it succeeds. It never builds or publishes an image directly.
 
 ### CI must be green first
 
-Push the commit and wait for CI before running `task tag`. The command refuses unless that exact commit has a successful push run of `ci.yml` on the matching channel: a run on `main` for a stable tag, or on a non-`main` branch for a beta. It says whether the run is missing, still running or did not succeed. A pull request run does not count.
+Push the commit before running `task tag`. The tag is created only when that exact commit has a successful push run of `ci.yml` on the matching channel: a run on `main` for a stable tag, or on a non-`main` branch for a beta. A pull request run does not count.
+
+If the run has already succeeded, the tag is created right after you confirm. Otherwise the command checks once a minute and tags on success without asking again. On failure it stops and prints the failed jobs, steps and error annotations, plus the log lines leading up to each error when the GitHub CLI (`gh`) is installed and signed in. It gives up if no run appears within 5 minutes or CI has not finished after 60. Ctrl+C stops it without tagging.
 
 It reads this from the public GitHub API without a token. If GitHub cannot be reached, rate-limits the request, or `origin` is not a GitHub repository, it refuses to tag. There is no override flag. The check applies only to `task tag`; a tag pushed by hand is still validated by the publication workflow.
 

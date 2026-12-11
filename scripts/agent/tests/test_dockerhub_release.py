@@ -1,4 +1,5 @@
 import importlib.util
+import subprocess
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -163,48 +164,42 @@ class TagRequiresGreenRunTests(unittest.TestCase):
                 "conclusion": "success", "head_branch": "main",
                 "head_repository": {"full_name": self.REPOSITORY}, **changes}
 
-    def require(self, runs, channel="stable"):
-        with patch.object(self.release, "fetch_runs", return_value=runs) as fetch:
-            self.release.require_green_run(self.REPOSITORY, self.SHA, channel)
-        fetch.assert_called_once_with(self.REPOSITORY, self.SHA)
+    def state(self, runs, channel="stable"):
+        return self.release.ci_state(runs, self.REPOSITORY, self.SHA, channel)[0]
 
-    def assert_refused(self, runs, message, channel="stable"):
-        with self.assertRaisesRegex(self.release.ReleasePreflightError, message):
-            self.require(runs, channel)
+    def test_successful_push_run_on_the_matching_channel_is_green(self):
+        self.assertEqual("green", self.state([self.run_info(conclusion="failure"), self.run_info()]))
+        self.assertEqual("green", self.state([self.run_info(head_branch="feature/x")], "beta"))
 
-    def test_successful_push_run_on_the_matching_channel_is_accepted(self):
-        self.require([self.run_info(conclusion="failure"), self.run_info()])
-        self.require([self.run_info(head_branch="feature/x")], channel="beta")
-
-    def test_missing_run_is_refused(self):
+    def test_runs_for_another_commit_event_branch_or_fork_do_not_count(self):
         for runs in ([], [self.run_info(head_branch="feature/x")], [self.run_info(head_sha="b" * 40)],
                      [self.run_info(event="pull_request")],
                      [self.run_info(head_repository={"full_name": "fork/repository"})]):
             with self.subTest(runs=runs):
-                self.assert_refused(runs, "No CI run")
+                self.assertEqual("missing", self.state(runs))
 
-    def test_running_run_is_refused(self):
+    def test_unfinished_and_unsuccessful_runs_are_not_green(self):
         for status in ("queued", "in_progress"):
             with self.subTest(status=status):
-                self.assert_refused([self.run_info(status=status, conclusion=None)], "still running")
-
-    def test_failed_and_cancelled_runs_are_refused(self):
+                self.assertEqual("running", self.state([self.run_info(status=status, conclusion=None)]))
         for conclusion in ("failure", "cancelled", "timed_out"):
             with self.subTest(conclusion=conclusion):
-                self.assert_refused([self.run_info(conclusion=conclusion)], "did not succeed")
+                self.assertEqual("failed", self.state([self.run_info(conclusion=conclusion)]))
 
     def test_unreachable_or_unreadable_github_is_refused(self):
         import io
         import urllib.error
-        for failure in (urllib.error.URLError("offline"), TimeoutError(),
-                        urllib.error.HTTPError("u", 403, "rate limited", {}, None)):
-            with self.subTest(failure=failure), patch("urllib.request.urlopen", side_effect=failure):
+        failures = [urllib.error.URLError("offline"), TimeoutError(),
+                    urllib.error.HTTPError("u", 403, "rate limited", {}, None)]
+        bodies = [b"not json", b"{}"]
+        for failure in failures + bodies:
+            behaviour = ({"side_effect": lambda *a, **k: io.BytesIO(failure)} if isinstance(failure, bytes)
+                         else {"side_effect": failure})
+            with self.subTest(failure=failure), patch("urllib.request.urlopen", **behaviour), \
+                    patch("builtins.print"):
                 with self.assertRaisesRegex(self.release.ReleasePreflightError, "Could not check CI"):
-                    self.release.require_green_run(self.REPOSITORY, self.SHA, "stable")
-        for body in (b"not json", b"{}"):
-            with self.subTest(body=body), patch("urllib.request.urlopen", return_value=io.BytesIO(body)):
-                with self.assertRaisesRegex(self.release.ReleasePreflightError, "Could not check CI"):
-                    self.release.require_green_run(self.REPOSITORY, self.SHA, "stable")
+                    self.release.wait_for_green_run(
+                        self.REPOSITORY, self.SHA, "stable", sleep=lambda _: None, clock=lambda: 0)
 
     def test_repository_comes_from_the_origin_url(self):
         for url in ("git@github.com:owner/repository.git", "https://github.com/owner/repository",
@@ -214,37 +209,156 @@ class TagRequiresGreenRunTests(unittest.TestCase):
         with self.assertRaises(self.release.ReleasePreflightError):
             self.release.github_repository("https://example.com/owner/repository.git")
 
-    def create_tag(self, runs):
+class TagWaitTests(unittest.TestCase):
+    SHA = "a" * 40
+    REPOSITORY = "owner/repository"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.release = load_helper()
+
+    def run_info(self, **changes):
+        return {"id": 7, "html_url": "https://github.com/owner/repository/actions/runs/7",
+                "head_sha": self.SHA, "event": "push", "status": "completed",
+                "conclusion": "success", "head_branch": "main",
+                "head_repository": {"full_name": self.REPOSITORY}, **changes}
+
+    def running(self):
+        return self.run_info(status="in_progress", conclusion=None)
+
+    def wait(self, *responses):
+        """Replay one fetch result per poll against a clock that only sleeping advances."""
+        now = [0]
+        self.sleeps = []
+
+        def sleep(seconds):
+            self.sleeps.append(seconds)
+            now[0] += seconds
+
+        replies = list(responses)
+
+        def fetch(*_):
+            reply = replies.pop(0) if len(replies) > 1 else replies[0]
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+
+        with patch.object(self.release, "fetch_runs", side_effect=fetch), patch("builtins.print"):
+            self.release.wait_for_green_run(
+                self.REPOSITORY, self.SHA, "stable", sleep=sleep, clock=lambda: now[0])
+
+    def test_waits_through_a_missing_then_running_run_until_it_succeeds(self):
+        self.wait([], [self.running()], [self.running()], [self.run_info()])
+        self.assertEqual([60, 60, 60], self.sleeps)
+
+    def test_a_failed_run_stops_the_wait_with_the_failure_details(self):
+        with patch.object(self.release, "failure_report", return_value="job X: boom") as report:
+            with self.assertRaisesRegex(self.release.ReleasePreflightError, "(?s)failure.*job X: boom"):
+                self.wait([self.running()], [self.run_info(conclusion="failure")])
+        report.assert_called_once_with(self.REPOSITORY, [self.run_info(conclusion="failure")])
+
+    def test_gives_up_when_no_run_ever_appears(self):
+        with self.assertRaisesRegex(self.release.ReleasePreflightError, "No CI run"):
+            self.wait([])
+        self.assertEqual(self.release.MISSING_RUN_SECONDS, sum(self.sleeps))
+
+    def test_gives_up_on_a_run_that_never_finishes(self):
+        with self.assertRaisesRegex(self.release.ReleasePreflightError, "still running after"):
+            self.wait([self.running()])
+        self.assertEqual(self.release.WAIT_TIMEOUT_SECONDS, sum(self.sleeps))
+
+    def test_tolerates_a_brief_outage_but_not_a_lasting_one(self):
+        self.wait(TimeoutError(), TimeoutError(), [self.run_info()])
+        with self.assertRaisesRegex(self.release.ReleasePreflightError, "Could not check CI"):
+            self.wait(TimeoutError())
+        self.assertEqual(self.release.MAX_FETCH_ERRORS - 1, len(self.sleeps))
+
+    def test_failure_report_names_the_job_step_error_and_log(self):
+        replies = {
+            "actions/runs/7/jobs?per_page=100": {"jobs": [
+                {"id": 1, "name": "API tests", "conclusion": "success", "steps": []},
+                {"id": 2, "name": "PWA lint", "conclusion": "failure",
+                 "html_url": "https://example/job/2",
+                 "steps": [{"name": "Install", "conclusion": "success"},
+                           {"name": "Run lint", "conclusion": "failure"}]}]},
+            "check-runs/2/annotations": [
+                {"annotation_level": "warning", "message": "old node"},
+                {"annotation_level": "failure", "message": "Unexpected any"}],
+        }
+        log = subprocess.CompletedProcess([], 0, stdout="line 1\nerror TS2345\n", stderr="")
+        with patch.object(self.release, "github_json", side_effect=lambda repo, path: replies[path]), \
+                patch.object(self.release.subprocess, "run", return_value=log):
+            report = self.release.failure_report(self.REPOSITORY, [self.run_info(conclusion="failure")])
+        for expected in ("actions/runs/7", "PWA lint", "Run lint", "Unexpected any", "error TS2345"):
+            self.assertIn(expected, report)
+        for unwanted in ("API tests", "old node", "Install"):
+            self.assertNotIn(unwanted, report)
+
+    def test_log_excerpt_ends_at_each_error_and_drops_the_cleanup_after_it(self):
+        stamp = "2026-01-01T00:00:00.0000000Z "
+        log = "".join(f"{job}\tUNKNOWN STEP\t{stamp}{text}\n" for job, text in (
+            [("lint", f"setup {n}") for n in range(50)]
+            + [("lint", "the real reason"), ("lint", "##[error]exit 1"), ("lint", "Post job cleanup.")]
+            + [("build", "missing SDK"), ("build", "##[error]exit 155"), ("build", "git version")]))
+        excerpt = "\n".join(self.release.log_excerpt(log))
+        for expected in ("lint", "the real reason", "##[error]exit 1", "build", "missing SDK"):
+            self.assertIn(expected, excerpt)
+        for unwanted in ("Post job cleanup", "git version", "setup 0\n", "UNKNOWN STEP", stamp):
+            self.assertNotIn(unwanted, excerpt)
+
+    def test_log_excerpt_falls_back_to_the_end_of_an_unmarked_log(self):
+        self.assertEqual(["a", "b"], self.release.log_excerpt("a\nb\n"))
+
+    def test_failure_report_survives_missing_details(self):
+        with patch.object(self.release, "github_json", side_effect=TimeoutError()), \
+                patch.object(self.release.subprocess, "run", side_effect=FileNotFoundError()):
+            report = self.release.failure_report(self.REPOSITORY, [self.run_info(conclusion="failure")])
+        self.assertIn("actions/runs/7", report)
+
+    def create_tag(self, remote=(set(), set()), answer="y", ci=None):
         outputs = {("status", "--porcelain", "--untracked-files=all"): "",
                    ("branch", "--show-current"): "main",
                    ("tag", "--list", "dockerhub/v*"): "",
                    ("rev-parse", "HEAD"): self.SHA,
                    ("remote", "get-url", "origin"): "git@github.com:owner/repository.git"}
+        events = []
         with (
-            patch.object(self.release, "git_run") as git_run,
+            patch.object(self.release, "git_run",
+                         side_effect=lambda *a: events.append(a[0])),
             patch.object(self.release, "git_output", side_effect=lambda *args: outputs[args]),
-            patch.object(self.release, "remote_tags", return_value=set()),
-            patch.object(self.release, "fetch_runs", return_value=runs),
+            patch.object(self.release, "remote_tags", side_effect=list(remote)),
+            patch.object(self.release, "wait_for_green_run",
+                         side_effect=ci or (lambda *a: events.append(("wait", *a)))),
             patch.object(self.release.sys.stdin, "isatty", return_value=True),
-            patch("builtins.input", return_value="y") as prompt,
+            patch("builtins.input", side_effect=lambda *_: events.append("prompt") or answer),
             patch("builtins.print"),
         ):
             try:
                 self.release.create_tag("stable")
             finally:
-                self.git_calls = [call.args for call in git_run.call_args_list]
-                self.prompted = prompt.called
+                self.events = [e for e in events if e not in {"fetch", "merge-base"}]
 
-    def test_refusal_happens_before_the_prompt_and_creates_nothing(self):
+    def test_confirms_first_then_waits_and_tags_the_checked_commit(self):
+        self.create_tag()
+        waited = ("wait", self.REPOSITORY, self.SHA, "stable")
+        self.assertEqual(["prompt", waited, "tag", "push"], self.events)
+
+    def test_declining_does_not_wait(self):
+        self.create_tag(answer="n")
+        self.assertEqual(["prompt"], self.events)
+
+    def test_a_tag_taken_while_waiting_is_not_reused(self):
+        with self.assertRaisesRegex(self.release.ReleasePreflightError, "already exists"):
+            self.create_tag(remote=(set(), {"dockerhub/v0.1.0"}))
+        self.assertEqual(["prompt", ("wait", self.REPOSITORY, self.SHA, "stable")], self.events)
+
+    def test_a_failed_wait_creates_no_tag(self):
+        def fail(*_):
+            raise self.release.ReleasePreflightError("CI did not succeed")
+
         with self.assertRaises(self.release.ReleasePreflightError):
-            self.create_tag([])
-        self.assertFalse(self.prompted)
-        self.assertFalse([call for call in self.git_calls if call[0] in {"tag", "push"}])
-
-    def test_the_checked_commit_is_the_one_tagged(self):
-        self.create_tag([self.run_info()])
-        self.assertIn(("tag", "-a", "dockerhub/v0.1.0", "-m", "Docker Hub release 0.1.0", self.SHA),
-                      self.git_calls)
+            self.create_tag(ci=fail)
+        self.assertEqual(["prompt"], self.events)
 
 
 class DockerHubWorkflowContractTests(unittest.TestCase):

@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 
 
@@ -19,6 +20,13 @@ VERSION_RE = re.compile(
 TRIGGER_PREFIX = "dockerhub/v"
 ORIGIN_RE = re.compile(r"github\.com[:/](?P<repository>[^/]+/[^/]+?)(?:\.git)?/?$")
 CANDIDATE_PATH = Path(__file__).resolve().parents[1] / "ci/image-candidate.py"
+# Anonymous GitHub reads are limited to 60 an hour, so a wait polls once a minute.
+POLL_SECONDS = 60
+MISSING_RUN_SECONDS = 5 * 60
+WAIT_TIMEOUT_SECONDS = 60 * 60
+MAX_FETCH_ERRORS = 5
+LOG_CONTEXT_LINES = 20
+FETCH_FAILURES = (OSError, http.client.HTTPException, ValueError, KeyError)
 
 
 def load_eligible():
@@ -188,37 +196,133 @@ def github_repository(origin_url):
     return match["repository"]
 
 
-def fetch_runs(repository, commit):
+def github_json(repository, path):
     # Anonymous read of a public repository: no token is needed, stored or printed.
     request = urllib.request.Request(
-        f"https://api.github.com/repos/{repository}/actions/workflows/ci.yml/runs"
-        f"?head_sha={commit}&event=push&per_page=100",
+        f"https://api.github.com/repos/{repository}/{path}",
         headers={"Accept": "application/vnd.github+json", "User-Agent": "release-preflight"},
     )
     with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)["workflow_runs"]
+        return json.load(response)
 
 
-def require_green_run(repository, commit, channel):
-    try:
-        runs = fetch_runs(repository, commit)
-    except (OSError, http.client.HTTPException, ValueError, KeyError) as error:
-        raise ReleasePreflightError(f"Could not check CI on GitHub, so refusing to tag: {error!r}") from error
+def fetch_runs(repository, commit):
+    return github_json(
+        repository, f"actions/workflows/ci.yml/runs?head_sha={commit}&event=push&per_page=100"
+    )["workflow_runs"]
 
-    if any(eligible(run, commit, channel, repository) for run in runs):
-        return
-    # Same identity rules, ignoring the outcome, to say why the commit is not releasable.
+
+def ci_state(runs, repository, commit, channel):
+    """Return ("green" | "missing" | "running" | "failed", the runs for this commit and channel)."""
+    # Same identity rules as eligible(), ignoring the outcome, to say why it is not releasable.
     matching = [run for run in runs
                 if eligible({**run, "status": "completed", "conclusion": "success"},
                             commit, channel, repository)]
+    if any(eligible(run, commit, channel, repository) for run in runs):
+        return "green", matching
     if not matching:
-        raise ReleasePreflightError(
-            f"No CI run for this commit on the {channel} channel. Push the branch and wait for CI."
-        )
+        return "missing", matching
     if any(run.get("status") != "completed" for run in matching):
-        raise ReleasePreflightError("CI is still running for this commit. Tag after it succeeds.")
-    outcomes = ", ".join(sorted({str(run.get("conclusion")) for run in matching}))
-    raise ReleasePreflightError(f"CI did not succeed for this commit ({outcomes}).")
+        return "running", matching
+    return "failed", matching
+
+
+def missing_message(channel):
+    return f"No CI run for this commit on the {channel} channel. Push the branch and wait for CI."
+
+
+def failed_message(runs):
+    outcomes = ", ".join(sorted({str(run.get("conclusion")) for run in runs}))
+    return f"CI did not succeed for this commit ({outcomes})."
+
+
+def job_errors(repository, run):
+    lines = []
+    for job in github_json(repository, f"actions/runs/{run['id']}/jobs?per_page=100")["jobs"]:
+        if job.get("conclusion") in {"success", "skipped", None}:
+            continue
+        lines.append(f"  Job {job['name']}: {job['conclusion']} {job.get('html_url', '')}".rstrip())
+        lines += [f"    Step: {step['name']}" for step in job.get("steps", [])
+                  if step.get("conclusion") == "failure"]
+        lines += [f"    Error: {note['message']}"
+                  for note in github_json(repository, f"check-runs/{job['id']}/annotations")
+                  if note.get("annotation_level") == "failure"]
+    return lines
+
+
+def log_excerpt(log):
+    """The lines leading up to each error; what follows an error is runner cleanup."""
+    jobs = {}
+    for line in log.splitlines():
+        job, _, rest = line.partition("\t")
+        text = rest.partition("\t")[2] if rest else job
+        jobs.setdefault(job if rest else "", []).append(re.sub(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ", "", text))
+    excerpt = []
+    for job, lines in jobs.items():
+        for index, line in enumerate(lines):
+            if "##[error]" in line:
+                excerpt += [f"[{job}]"] if job else []
+                excerpt += lines[max(0, index - LOG_CONTEXT_LINES):index + 1]
+    return excerpt or [line for lines in jobs.values() for line in lines][-LOG_CONTEXT_LINES:]
+
+
+def failed_log(repository, run_id):
+    # Job logs need a signed-in reader, so borrow the GitHub CLI when it is available.
+    try:
+        log = subprocess.run(
+            ["gh", "run", "view", str(run_id), "--repo", repository, "--log-failed"],
+            check=True, capture_output=True, text=True, errors="replace", timeout=120,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return log_excerpt(log)
+
+
+def failure_report(repository, runs):
+    """Best effort: a detail that cannot be read must not hide the failure itself."""
+    lines = []
+    for run in runs:
+        lines.append(f"Run: {run.get('html_url', run.get('id'))}")
+        try:
+            lines += job_errors(repository, run)
+        except FETCH_FAILURES:
+            lines.append("  Job details could not be read from GitHub.")
+        excerpt = failed_log(repository, run.get("id"))
+        if excerpt:
+            lines += ["  From the failed log:", *(f"    {line}" for line in excerpt)]
+        else:
+            lines.append(f"  For the log: gh run view {run.get('id')} --log-failed")
+    return "\n".join(lines)
+
+
+def wait_for_green_run(repository, commit, channel, sleep=time.sleep, clock=time.monotonic):
+    started = clock()
+    errors = 0
+    while True:
+        try:
+            state, matching = ci_state(fetch_runs(repository, commit), repository, commit, channel)
+            errors = 0
+        except FETCH_FAILURES as error:
+            errors += 1
+            if errors >= MAX_FETCH_ERRORS:
+                raise ReleasePreflightError(
+                    f"Could not check CI on GitHub, so refusing to tag: {error!r}"
+                ) from error
+            state = "unreachable"
+        waited = clock() - started
+        if state == "green":
+            print("CI succeeded.", flush=True)
+            return
+        if state == "failed":
+            raise ReleasePreflightError(
+                f"{failed_message(matching)}\n{failure_report(repository, matching)}"
+            )
+        if state == "missing" and waited >= MISSING_RUN_SECONDS:
+            raise ReleasePreflightError(missing_message(channel))
+        if waited >= WAIT_TIMEOUT_SECONDS:
+            raise ReleasePreflightError(f"CI is still running after {int(waited // 60)} minutes; not tagging.")
+        print(f"Waiting for CI ({state}, {int(waited // 60)} min elapsed)...", flush=True)
+        sleep(POLL_SECONDS)
 
 
 def create_tag(kind, package_bump=None, beta_bump=False, beta_number=None):
@@ -250,13 +354,17 @@ def create_tag(kind, package_bump=None, beta_bump=False, beta_number=None):
     commit = git_output("rev-parse", "HEAD")
     print(f"Docker Hub tag: {tag}")
     print(f"Commit:         {commit}")
-    require_green_run(github_repository(git_output("remote", "get-url", "origin")), commit, kind)
+    repository = github_repository(git_output("remote", "get-url", "origin"))
 
     if not sys.stdin.isatty():
         raise ReleasePreflightError("Interactive confirmation is required; refusing to create a tag.")
-    if input("Create and push this annotated tag? [y/N] ").strip().lower() not in {"y", "yes"}:
+    if input("Create and push this annotated tag once CI succeeds? [y/N] ").strip().lower() not in {"y", "yes"}:
         print("No tag created.")
         return
+
+    wait_for_green_run(repository, commit, kind)
+    # Someone else may have released while this waited.
+    assert_target_absent(tag, set(git_output("tag", "--list", "dockerhub/v*").splitlines()), remote_tags())
 
     git_run("tag", "-a", tag, "-m", f"Docker Hub release {version}", commit)
     git_run("push", "origin", tag)
@@ -288,6 +396,9 @@ def main():
     except (ReleasePreflightError, ValueError, subprocess.CalledProcessError) as error:
         print(f"Docker Hub release preflight failed: {error}", file=sys.stderr)
         raise SystemExit(1) from error
+    except KeyboardInterrupt:
+        print("\nStopped. No tag created.", file=sys.stderr)
+        raise SystemExit(130) from None
 
 
 if __name__ == "__main__":
