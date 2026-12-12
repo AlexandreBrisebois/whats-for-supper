@@ -10,11 +10,10 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
-public partial class PlanLaterPostgresTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime, IDisposable
+public class PlanLaterPostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = $"wfs_planlater_test_{Guid.NewGuid():N}";
     private NpgsqlConnection admin = null!;

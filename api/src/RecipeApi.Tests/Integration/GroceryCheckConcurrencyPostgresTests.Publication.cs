@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -5,7 +6,6 @@ using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Services;
 using Xunit;
-using PostgresTheory = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresTheoryAttribute;
 
 namespace RecipeApi.Tests.Integration;
 

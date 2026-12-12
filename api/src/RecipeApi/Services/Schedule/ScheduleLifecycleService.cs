@@ -64,9 +64,7 @@ public class ScheduleLifecycleService(
         // guarded preparation. Keep typed non-cooking validation's existing Serializable policy.
         await using var transaction = dto.NonCooking is null
             ? await SupperServingsService.BeginAsync(dbContext, CancellationToken.None)
-            : dbContext.Database.IsRelational()
-                ? await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable)
-                : null;
+            : await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         async Task CommitPrimaryAsync()
         {
             if (transaction is null) return;
@@ -242,7 +240,7 @@ public class ScheduleLifecycleService(
     private async Task<SupperPlanDto> BuildHostingPlanAsync(HostingOccasion occasion, CalendarEvent? entry, CancellationToken ct = default)
     {
         var liveMembers = await dbContext.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
-        var liveRecipeIds = await dbContext.Recipes.AsNoTracking().Select(r => r.Id).ToHashSetAsync(ct);
+        var liveRecipeIds = await HostingProjection.LiveRecipeIdsAsync(dbContext, [occasion], ct);
         return HostingProjection.ToPlanDto(occasion, entry, liveMembers, liveRecipeIds);
     }
 }

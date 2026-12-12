@@ -10,9 +10,9 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
+public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeDetailPlanning_EmptyDatedTargetPersistsAndReadsGroceries()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -36,7 +36,7 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeDetailPlanning_CompetingGuardedSavesKeepOneWinnerAndSundayUnchanged()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -61,7 +61,7 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeDetailPlanning_FutureSourceSpilloverThenRejectedReplacementConservesOccurrenceAndGroceries()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -123,7 +123,7 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
         return token.GetString();
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeDetailPlanning_RemovalTokensTrackPersistedSupperAndRejectEveryChangedState()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -170,7 +170,7 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeDetailPlanning_GuardedTakeOutRemovalCommitsOnceAndKeepsOtherMealSlotsAndRecipe()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -201,7 +201,7 @@ public partial class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeDetailPlanning_GuardedRemovalReadsPersistedStateInAnExistingPostgresContext()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

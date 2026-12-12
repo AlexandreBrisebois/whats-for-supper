@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using RecipeApi.Data;
@@ -198,7 +199,7 @@ public class RecipeImportReportPersistenceTests
     }
 
     private static ControlledContext CreateContext() => new(new DbContextOptionsBuilder<RecipeDbContext>()
-        .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        .UseTestDatabase(Guid.NewGuid().ToString()).Options);
 
     private static async Task<(Recipe Recipe, FamilyMember Member)> SeedAsync(RecipeDbContext db)
     {

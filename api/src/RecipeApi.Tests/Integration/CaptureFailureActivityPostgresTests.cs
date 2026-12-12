@@ -11,7 +11,6 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -36,7 +35,7 @@ public sealed class CaptureFailureActivityPostgresTests : IAsyncLifetime, IDispo
 
         await using var sql = new NpgsqlConnection(_connection);
         await sql.OpenAsync();
-        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(FindSchemaSqlPath()));
+        await PostgresScript.ApplySchemaAsync(sql);
     }
 
     public async Task DisposeAsync()
@@ -421,14 +420,6 @@ public sealed class CaptureFailureActivityPostgresTests : IAsyncLifetime, IDispo
         Assert.Equal("preparing", item.GetProperty("stage").GetString());
         Assert.Equal("extract_recipe", item.GetProperty("stepName").GetString());
         Assert.Equal("Extracting recipe", item.GetProperty("stepLabel").GetString());
-    }
-
-    private static string FindSchemaSqlPath()
-    {
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql")))
-            root = root.Parent;
-        return Path.Combine(root?.FullName ?? throw new DirectoryNotFoundException("schema.sql not found."), "database", "schema.sql");
     }
 
     private sealed class SqlCommandRecorder : DbCommandInterceptor

@@ -22,7 +22,7 @@ public sealed class FoodVocabularyOverrideInventoryTests
     internal static async Task CheckAsync(string scenario, Action<DbContextOptionsBuilder<RecipeDbContext>>? configure = null)
     {
         var options = new DbContextOptionsBuilder<RecipeDbContext>();
-        if (configure is null) options.UseInMemoryDatabase(Guid.NewGuid().ToString());
+        if (configure is null) options.UseTestDatabase(Guid.NewGuid().ToString());
         else configure(options);
         await using var db = new RecipeDbContext(options.Options);
         var storage = new InMemoryStorageProvider();

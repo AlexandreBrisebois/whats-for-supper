@@ -25,8 +25,8 @@ internal static class FoodVocabularyPublicationCoordinator
         await using var lease = await boundary.EnterAsync(RecoveryAccess.Publish, ct);
         await using var presentationLock = await FoodVocabularyPresentationCoordinator.EnterPresentationLockAsync(db, write: true, ct);
         _ = recipes.Root;
-        await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
-        if (db.Database.IsNpgsql()) await db.Database.ExecuteSqlRawAsync("LOCK TABLE family_settings IN SHARE ROW EXCLUSIVE MODE", ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("LOCK TABLE family_settings IN SHARE ROW EXCLUSIVE MODE", ct);
         var member = await db.FamilySettings.SingleOrDefaultAsync(x => x.Key == FoodVocabularyMembershipCodec.SettingKey, ct);
         // The lock serializes writers, not EF's existing identity-map values.
         // Refresh only this owned row; unrelated pending entities remain intact.
@@ -77,8 +77,8 @@ internal static class FoodVocabularyPublicationCoordinator
         // The first transaction may have committed; use a fresh transaction for
         // head+retained outcome. Recovery Publish excludes concurrent writers.
         if (transaction is not null) await transaction.DisposeAsync();
-        await using var commit = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
-        if (db.Database.IsNpgsql()) await db.Database.ExecuteSqlRawAsync("LOCK TABLE family_settings IN SHARE ROW EXCLUSIVE MODE", ct);
+        await using var commit = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("LOCK TABLE family_settings IN SHARE ROW EXCLUSIVE MODE", ct);
         state = state with
         {
             ActiveRevision = reference.Revision,

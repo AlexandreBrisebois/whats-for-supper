@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -40,7 +41,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
 
         var dbName = $"Http429ExplorationTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         var rateLimitEx = new HttpRequestException("Rate limited", null, HttpStatusCode.TooManyRequests);
         services.AddScoped<IWorkflowProcessor>(sp =>
@@ -151,7 +152,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
 
         var dbName = $"MessageBased429ExplorationTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         var highDemandEx = new Exception("This model is currently experiencing high demand");
         services.AddScoped<IWorkflowProcessor>(sp =>
@@ -247,7 +248,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
 
         var dbName = $"Proactive429Test_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         // First task will hit 429
         var rateLimitEx = new HttpRequestException("Rate limited", null, HttpStatusCode.TooManyRequests);
@@ -399,7 +400,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
 
         var dbName = $"Http429SecondRetryTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         var rateLimitEx = new HttpRequestException("Rate limited", null, HttpStatusCode.TooManyRequests);
         services.AddScoped<IWorkflowProcessor>(sp =>
@@ -504,7 +505,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
 
         var dbName = $"MessageBased429NumericTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         var numericEx = new Exception("Error 429: quota exceeded");
         services.AddScoped<IWorkflowProcessor>(sp =>
@@ -608,7 +609,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
 
         var dbName = $"Http429ExhaustedRetriesTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         var rateLimitEx = new HttpRequestException("Rate limited", null, HttpStatusCode.TooManyRequests);
         services.AddScoped<IWorkflowProcessor>(sp =>

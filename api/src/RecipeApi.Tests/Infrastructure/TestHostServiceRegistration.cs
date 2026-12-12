@@ -96,13 +96,23 @@ internal static class TestHostServiceRegistration
             .AddRecipeServices(builder.Configuration)
             .AddScheduleAndGroceryServices()
             .AddSearchServices(
-                builder.Configuration,
-                registerPostgresRepositories: options.ConfigurationOverrides.GetValueOrDefault("Tests:PostgresConnectionString") is not null);
+                builder.Configuration);
 
         var mockEmbedding = new Mock<IEmbeddingProvider>();
         mockEmbedding.Setup(e => e.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new float[1536]);
         builder.Services.AddSingleton<IEmbeddingProvider>(mockEmbedding.Object);
+
+        // The stub embedding is meaningless, so search is keyword-only unless a test brings its own
+        // database and vectors or asks for semantic retrieval.
+        builder.Services.AddSingleton(new RecipeSearchRolloutOptions
+        {
+            Semantic = new RecipeSemanticSearchOptions
+            {
+                Enabled = builder.Configuration.GetValue<bool?>("WFS_ENABLE_SEMANTIC_RETRIEVAL")
+                    ?? builder.Configuration["Tests:PostgresConnectionString"] is not null
+            }
+        });
 
         // The default stub inspects prompts and returns shape-correct payloads for each test path.
         if (options.ChatClient is not null)
@@ -152,9 +162,7 @@ internal static class TestHostServiceRegistration
             }
             else
             {
-                opts.UseInMemoryDatabase(options.DbName)
-                    .ConfigureWarnings(warnings => warnings.Ignore(
-                        Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning));
+                opts.UseTestDatabase(options.DbName);
             }
         });
 
@@ -174,6 +182,7 @@ internal static class TestHostServiceRegistration
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        // Cloned databases already carry schema.sql; suites that bring an empty database still need the model.
         await db.Database.EnsureCreatedAsync();
 
         // Seed with the same supplied clock as application creation owners.

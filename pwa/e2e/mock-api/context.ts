@@ -624,6 +624,7 @@ export async function createMockCommonContext(
       smartDefaults: ReturnType<typeof ctx.readSmartDefaults> | null;
       pendingDiscoveryMemberIds: string[];
     } => {
+      const consensusThreshold = Math.floor(familyMembers.length / 2) + 1;
       if (!ctx.activeRoundWeek)
         return {
           incarnationId: MOCK_IDS.MEMBER_TEST,
@@ -636,6 +637,7 @@ export async function createMockCommonContext(
           candidateCount: null,
           smartDefaults: null,
           pendingDiscoveryMemberIds: [],
+          consensusThreshold,
         };
       const offset = Math.round(
         (Date.parse(ctx.activeRoundWeek) - Date.parse(scheduleCalendar.referenceWeekStartDate)) /
@@ -659,6 +661,7 @@ export async function createMockCommonContext(
         candidateCount,
         smartDefaults,
         pendingDiscoveryMemberIds: ctx.computePendingDiscoveryMemberIds(phase),
+        consensusThreshold,
       };
     },
 

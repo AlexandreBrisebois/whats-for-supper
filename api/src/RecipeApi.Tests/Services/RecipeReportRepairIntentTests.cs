@@ -1,5 +1,5 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RecipeApi.Services.Ai;
@@ -145,8 +145,7 @@ public sealed class RecipeReportRepairIntentTests
         public static async Task<Fixture> Create(Action<DbContextOptionsBuilder<RecipeDbContext>>? configure = null)
         {
             var builder = new DbContextOptionsBuilder<RecipeDbContext>();
-            if (configure is null) builder.UseInMemoryDatabase(Guid.NewGuid().ToString())
-                .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning));
+            if (configure is null) builder.UseTestDatabase(Guid.NewGuid().ToString());
             else configure(builder);
             var options = builder.Options;
             var fixture = new Fixture { Db = new ObservingContext(options), Options = options, RecipeId = Guid.NewGuid(), MemberId = Guid.NewGuid() };

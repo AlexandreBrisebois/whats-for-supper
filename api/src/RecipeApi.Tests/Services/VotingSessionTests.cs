@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
@@ -89,6 +90,36 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         Assert.Empty(_db.VotingRoundStates);
         Assert.Empty(_db.WeeklyPlans);
         Assert.Single(_db.RecipeVotes);
+    }
+
+    private async Task AddMembersUpToAsync(int familySize)
+    {
+        for (var i = await _db.FamilyMembers.CountAsync(); i < familySize; i++)
+            _db.FamilyMembers.Add(new FamilyMember { Id = Guid.NewGuid(), Name = $"Relative {i}" });
+        await _db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UnownedSessionReportsTheRequiredLikeCount()
+    {
+        await AddMembersUpToAsync(4);
+        var result = await _session.ReadAsync();
+        Assert.Equal("unowned", result.Phase);
+        Assert.Equal(3, result.ConsensusThreshold);
+    }
+
+    [Fact]
+    public async Task OwnedSessionFollowsFamilySizeChanges()
+    {
+        await AddMembersUpToAsync(4);
+        await SeedAsync();
+        await _voting.OpenVotingAsync(1);
+        var four = await _session.ReadAsync();
+        Assert.Equal(3, four.ConsensusThreshold);
+        await AddMembersUpToAsync(5);
+        Assert.Equal(3, (await _session.ReadAsync()).ConsensusThreshold);
+        await AddMembersUpToAsync(6);
+        Assert.Equal(4, (await _session.ReadAsync()).ConsensusThreshold);
     }
 
     [Fact]
@@ -360,7 +391,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
 
         _db.FamilyMembers.Add(maya);
         _db.Recipes.AddRange(supperRecipe, lunchOnlyRecipe, alreadyPlannedRecipe);
-        _db.DiscoveryRecipes.AddRange(
+        _db.AddDiscoverable(
             new DiscoveryRecipe { Id = supperRecipe.Id, MealTypes = ["Supper"], SupperSuitable = true },
             new DiscoveryRecipe { Id = lunchOnlyRecipe.Id, MealTypes = ["Lunch"], SupperSuitable = false },
             new DiscoveryRecipe { Id = alreadyPlannedRecipe.Id, MealTypes = ["Supper"], SupperSuitable = true });
@@ -440,7 +471,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             IsReady = true,
         };
         _db.Recipes.AddRange(breakfastRecipe, explicitNonSupperRecipe);
-        _db.DiscoveryRecipes.AddRange(
+        _db.AddDiscoverable(
             new DiscoveryRecipe
             {
                 Id = breakfastRecipe.Id,
@@ -478,7 +509,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         };
         _db.FamilyMembers.Add(otherMember);
         _db.Recipes.Add(unvotedRecipe);
-        _db.DiscoveryRecipes.Add(new DiscoveryRecipe
+        _db.AddDiscoverable(new DiscoveryRecipe
         {
             Id = unvotedRecipe.Id,
             MealTypes = ["Dessert"],
@@ -531,7 +562,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             IsReady = true,
         };
         _db.Recipes.Add(lunchOnlyRecipe);
-        _db.DiscoveryRecipes.Add(new DiscoveryRecipe
+        _db.AddDiscoverable(new DiscoveryRecipe
         {
             Id = lunchOnlyRecipe.Id,
             MealTypes = ["Lunch"],
@@ -559,7 +590,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             IsReady = true,
         };
         _db.Recipes.Add(unvotedSupper);
-        _db.DiscoveryRecipes.Add(new DiscoveryRecipe
+        _db.AddDiscoverable(new DiscoveryRecipe
         {
             Id = unvotedSupper.Id,
             MealTypes = ["Supper"],

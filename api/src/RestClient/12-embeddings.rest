@@ -34,8 +34,8 @@
 # Do not share the key, full vector, or full request/response export.
 #
 # Source:
-# https://github.com/AlexandreBrisebois/whats-for-supper/blob/e84a2d786d900b7757b43a0bf61606ba249be442/api/src/RecipeApi/Services/GeminiEmbeddingProvider.cs
-# https://github.com/AlexandreBrisebois/whats-for-supper/blob/e84a2d786d900b7757b43a0bf61606ba249be442/api/src/RecipeApi/Services/RecipeSearchService.cs
+# https://github.com/AlexandreBrisebois/whats-for-supper/blob/e84a2d786d900b7757b43a0bf61606ba249be442/api/src/RecipeApi/Services/Ai/GeminiEmbeddingProvider.cs
+# https://github.com/AlexandreBrisebois/whats-for-supper/blob/e84a2d786d900b7757b43a0bf61606ba249be442/api/src/RecipeApi/Services/Search/RecipeSearchService.cs
 # https://github.com/AlexandreBrisebois/whats-for-supper/blob/e84a2d786d900b7757b43a0bf61606ba249be442/api/src/RecipeApi/Program.cs
 
 ### Direct query embedding: poultry (provider request only)

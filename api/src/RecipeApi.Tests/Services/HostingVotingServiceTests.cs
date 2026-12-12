@@ -373,7 +373,7 @@ public class HostingVotingServiceTests
     }
 
     private static HostingVotingService CreateVotingService(IServiceProvider sp) =>
-        new(ActivatorUtilities.CreateInstance<HostingSharedContext>(sp));
+        new(ActivatorUtilities.CreateInstance<HostingSharedContext>(sp, ActivatorUtilities.CreateInstance<HostingCommitNotifier>(sp)));
 
     private static async Task<(Guid OccasionId, Guid MemberId, Guid ParticipantId, Guid R1, Guid R2, Guid R3)>
         SeedHostingScenarioAsync(TestWebApplicationFactory factory)

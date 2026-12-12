@@ -18,7 +18,7 @@ internal sealed record RecipeSearchRetrievalResult(
 public sealed class RecipeSearchRetrievalService(
     RecipeDbContext db,
     IEmbeddingProvider? embeddingProvider,
-    RecipeLexicalSearchRepository? lexicalRepository,
+    RecipeLexicalSearchRepository lexicalRepository,
     RecipeSemanticSearchRepository? semanticRepository,
     RecipeSearchRolloutOptions? rolloutOptions,
     DemoModeOptions? demoMode)
@@ -151,18 +151,6 @@ public sealed class RecipeSearchRetrievalService(
         Guid[]? gotoRecipeIds = null,
         bool prioritizeMultiTermMatches = true)
     {
-        if (lexicalRepository is null)
-        {
-            if (db.Database.IsRelational())
-                throw new InvalidOperationException("Database lexical retrieval must be registered.");
-
-            // The integration factory uses EF's in-memory provider, which cannot execute
-            // PostgreSQL's trigram query. This branch is deliberately unavailable to
-            // relational serving and keeps the public endpoint testable there.
-            var recipes = await recipesQuery.ToListAsync(ct);
-            return RecipeSearchRanking.BuildInMemoryTestCandidates(recipes, query, prioritizeMultiTermMatches).Take(LexicalCandidateLimit).ToList();
-        }
-
         var databaseCandidates = await lexicalRepository.SearchAsync(query, filters ?? new RecipeSearchFiltersDto(), LexicalCandidateLimit, excludedRecipeId, ct, gotoRecipeIds, prioritizeMultiTermMatches);
         var candidateIds = databaseCandidates.Select(candidate => candidate.RecipeId).ToArray();
         var recipesById = candidateIds.Length == 0
@@ -174,7 +162,7 @@ public sealed class RecipeSearchRetrievalService(
             .Select(candidate => new RankedRecipe(
                 recipesById[candidate.RecipeId],
                 candidate.Score,
-                [new RecipeSearchReasonDto { Source = "name-match", Label = "Matches your search" }],
+                RecipeSearchRanking.BuildLexicalReasons(recipesById[candidate.RecipeId], query),
                 new Dictionary<string, double> { ["retrieval.lexical.raw"] = candidate.Score }))
             .ToList();
     }

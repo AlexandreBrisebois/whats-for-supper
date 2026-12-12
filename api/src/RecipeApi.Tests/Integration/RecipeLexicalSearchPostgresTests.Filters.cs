@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Dto;
 using RecipeApi.Models;
 using RecipeApi.Services;
@@ -242,15 +243,6 @@ public partial class RecipeLexicalSearchPostgresTests
         {
             Texts.Add(text);
             return Task.FromResult(UnitVector(text.Contains("fish", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
-        }
-    }
-
-    private sealed class PostgresTheoryAttribute : TheoryAttribute
-    {
-        public PostgresTheoryAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable)))
-                Skip = $"Set {ConnectionVariable} to run isolated PostgreSQL filter verification.";
         }
     }
 }

@@ -22,8 +22,7 @@ import yaml
 import test_ops
 
 ROOT = Path(__file__).resolve().parents[2]
-# Live browser and receiver fixtures remain separate, explicitly enabled qualifications.
-POSTGRES_FILTER = 'FullyQualifiedName~PostgresTests&FullyQualifiedName!~LiveBrowser_'
+POSTGRES_FILTER = 'FullyQualifiedName~PostgresTests'
 
 
 class Unavailable(Exception):
@@ -119,7 +118,7 @@ def linux_command(stack, runtime, directory, args, postgres_container):
 
 
 @contextmanager
-def database_environment(metadata, network=None):
+def database_environment(metadata, network=None, storage=('--tmpfs', '/var/lib/postgresql'), server=()):
     env = dict(os.environ)
     configured = env.get('WFS_TEST_POSTGRES_CONNECTION', '').strip()
     if configured:
@@ -146,7 +145,7 @@ def database_environment(metadata, network=None):
                  '--env', 'POSTGRES_PASSWORD',
                  *(['--env', 'POSTGRES_INITDB_ARGS'] if network else []),
                  '--env', 'POSTGRES_USER=wfs_test', '--env', 'POSTGRES_DB=postgres',
-                 '--tmpfs', '/var/lib/postgresql', image], env=docker_env, timeout=60)
+                 *storage, image, *server], env=docker_env, timeout=60)
         metadata['image_id'] = command(['docker', 'inspect', '--format', '{{.Image}}', name])
         host, port = '127.0.0.1', 5432
         if not network:
@@ -165,7 +164,8 @@ def database_environment(metadata, network=None):
         yield env
     finally:
         # Never reset a Compose project, shared container, or development volume.
-        command(['docker', 'rm', '--force', name])
+        # Only a tmpfs-less caller leaves an anonymous data volume behind.
+        command(['docker', 'rm', '--force', *([] if storage else ['--volumes']), name])
         metadata['removed'] = True
 
 

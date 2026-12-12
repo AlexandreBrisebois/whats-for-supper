@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -21,7 +22,7 @@ public sealed class RecipeShareBundleServiceTests
     private static RecipeDbContext CreateDb()
     {
         var options = new DbContextOptionsBuilder<RecipeDbContext>()
-            .UseInMemoryDatabase($"ShareBundleTests_{Guid.NewGuid():N}")
+            .UseTestDatabase($"ShareBundleTests_{Guid.NewGuid():N}")
             .Options;
         return new RecipeDbContext(options);
     }
@@ -247,6 +248,8 @@ public sealed class RecipeShareBundleServiceTests
         var store = new InMemoryRecipeStore();
         var existingId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
+        db.FamilyMembers.Add(new FamilyMember { Id = memberId, Name = "Importer" });
+        await db.SaveChangesAsync();
         db.Recipes.Add(new Recipe
         {
             Id = existingId,
@@ -282,6 +285,8 @@ public sealed class RecipeShareBundleServiceTests
 
         var service = CreateService(db, store, orchestrator.Object);
         var memberId = Guid.NewGuid();
+        db.FamilyMembers.Add(new FamilyMember { Id = memberId, Name = "Importer" });
+        await db.SaveChangesAsync();
 
         var withMealTypes = CreateValidBundle(mealTypes: ["dinner"]);
         await service.ImportRecipeShareBundle(withMealTypes, memberId);

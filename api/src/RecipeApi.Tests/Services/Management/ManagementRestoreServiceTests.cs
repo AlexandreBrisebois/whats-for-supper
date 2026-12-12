@@ -150,6 +150,8 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
         var missingEntryId = Guid.NewGuid();
         var participantId = Guid.NewGuid();
 
+        // A token can only outlive its occasion's schedule entry, so the occasion row already exists.
+        _db.HostingOccasions.Add(new HostingOccasion { Id = occasionId, SupperDate = new DateOnly(2026, 12, 10) });
         _db.HostingGuestTokens.Add(new HostingGuestToken
         {
             TokenSha256 = "stale-hash",

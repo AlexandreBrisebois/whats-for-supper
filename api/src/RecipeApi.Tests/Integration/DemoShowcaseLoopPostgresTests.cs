@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
-using PostgresTheory = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresTheoryAttribute;
 using Npgsql;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
@@ -19,7 +18,6 @@ using RecipeApi.Services.Processors;
 using RecipeApi.Workflow;
 using Microsoft.Extensions.AI;
 using Moq;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -42,9 +40,7 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
             connection = settings.ConnectionString;
             await using var sql = new NpgsqlConnection(connection);
             await sql.OpenAsync();
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+            await PostgresScript.ApplySchemaAsync(sql);
             app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
             {
                 ["Tests:PostgresConnectionString"] = connection,
@@ -760,5 +756,4 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         public Task ReachedAsync(string name, CancellationToken ct)
             => name == point ? Task.FromException(new IOException("Synthetic interruption")) : Task.CompletedTask;
     }
-
 }

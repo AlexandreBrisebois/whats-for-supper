@@ -7,7 +7,6 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -35,10 +34,7 @@ public sealed class BootstrapPostgresTests : IAsyncLifetime, IDisposable
 
             await using var sql = new NpgsqlConnection(_connection);
             await sql.OpenAsync();
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql")))
-                root = root.Parent;
-            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+            await PostgresScript.ApplySchemaAsync(sql);
 
             _app = await TestWebApplicationFactory.CreateWithAuthAsync(
                 clock: new DeploymentCalendarIntegrationTests.CalendarClock(),

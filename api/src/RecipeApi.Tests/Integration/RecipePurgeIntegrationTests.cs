@@ -161,11 +161,8 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var pendingJobs = await db.WorkflowInstances
-            .Where(w => w.Parameters != null
-                        && w.Parameters.Contains(recipe.Id.ToString())
-                        && w.Status == WorkflowStatus.Pending)
-            .ToListAsync();
+        var pendingJobs = (await db.WorkflowInstances.Where(w => w.Status == WorkflowStatus.Pending).ToListAsync())
+            .Where(w => w.Parameters?.Contains(recipe.Id.ToString()) == true);
         Assert.Empty(pendingJobs);
     }
 

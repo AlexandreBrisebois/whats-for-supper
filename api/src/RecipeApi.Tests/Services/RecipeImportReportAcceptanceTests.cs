@@ -1,11 +1,10 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Services;
@@ -22,7 +21,7 @@ public sealed class RecipeImportReportAcceptanceTests
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         var acceptedElsewhere = Guid.NewGuid();
-        var attemptAt = DateTimeOffset.UtcNow;
+        var attemptAt = DatabaseSeeds.Now();
         var orchestrator = new Mock<IWorkflowOrchestrator>();
         orchestrator.Setup(x => x.TriggerReportAsync(It.IsAny<Guid>(), recipe.Id, "url-import",
                 It.IsAny<Dictionary<string, string>>()))
@@ -57,9 +56,8 @@ public sealed class RecipeImportReportAcceptanceTests
     public async Task LaunchCommit_AlreadyContainsReportAssociation_EvenWhenAcknowledgementIsLost(bool loseAcknowledgement)
     {
         var options = new DbContextOptionsBuilder<RecipeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
-        await using var db = new ObservingContext(options);
+            .UseTestDatabase(Guid.NewGuid().ToString()).Options;
+        await using var db = new LaunchObservingContext(options);
         var member = new FamilyMember { Id = Guid.NewGuid(), Name = "Synthetic member" };
         var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Synthetic recipe", SourceUrl = "https://example.invalid/recipe" };
         db.FamilyMembers.Add(member);
@@ -105,22 +103,5 @@ public sealed class RecipeImportReportAcceptanceTests
             new() { Reasons = ["ingredients"], Note = "Retain original feedback" });
         Assert.Equal(response.ImportId, replay.ImportId);
         Assert.Single(await readback.WorkflowInstances.ToListAsync());
-    }
-
-    private sealed class ObservingContext(DbContextOptions<RecipeDbContext> options) : RecipeDbContext(options)
-    {
-        public Func<Task>? AfterLaunchSave { get; set; }
-
-        public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            var launch = ChangeTracker.Entries<WorkflowInstance>().Any(x => x.State == EntityState.Added);
-            var count = await base.SaveChangesAsync(cancellationToken);
-            if (launch && AfterLaunchSave is { } callback)
-            {
-                AfterLaunchSave = null;
-                await callback();
-            }
-            return count;
-        }
     }
 }

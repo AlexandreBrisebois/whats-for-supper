@@ -1,14 +1,15 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Services;
+using RecipeApi.Infrastructure.Errors;
 
 namespace RecipeApi.Controllers;
 
 [ApiController]
 [Route("api/hosting")]
+[HostingExceptionFilter]
 public sealed class HostingController(HostingService hostingService) : ControllerBase
 {
     [ProducesResponseType(typeof(HostingSetupDefaultsDto), StatusCodes.Status200OK)]
@@ -42,13 +43,8 @@ public sealed class HostingController(HostingService hostingService) : Controlle
             return ErrorResponse(StatusCodes.Status400BadRequest, "INVALID_REFERENCE_DATE", "referenceWeekStartDate must be a yyyy-MM-dd Monday.");
         }
 
-        try
-        {
-            var (overview, _) = await hostingService.CreateOccasionAsync(dto, familyMemberId, GetConnectionId(), reference, ct);
-            return CreatedAtAction(nameof(GetOverview), new { id = overview.Id }, overview);
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        var (overview, _) = await hostingService.CreateOccasionAsync(dto, familyMemberId, GetConnectionId(), reference, ct);
+        return CreatedAtAction(nameof(GetOverview), new { id = overview.Id }, overview);
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -59,11 +55,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.GetOverviewAsync(id, familyMemberId, ct));
-        }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
+        return Ok(await hostingService.GetOverviewAsync(id, familyMemberId, ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -77,13 +69,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.PatchOccasionAsync(id, dto, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.PatchOccasionAsync(id, dto, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -97,13 +83,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.AddCandidateAsync(id, dto, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.AddCandidateAsync(id, dto, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -117,12 +97,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.RemoveCandidateAsync(id, recipeId, mutationId, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.RemoveCandidateAsync(id, recipeId, mutationId, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -136,13 +111,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.AddParticipantAsync(id, dto, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.AddParticipantAsync(id, dto, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -156,12 +125,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.RemoveParticipantAsync(id, pid, mutationId, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.RemoveParticipantAsync(id, pid, mutationId, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -176,13 +140,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.UpdateParticipantDietaryRestrictionsAsync(id, pid, dto, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.UpdateParticipantDietaryRestrictionsAsync(id, pid, dto, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingParticipantVotesDto), StatusCodes.Status200OK)]
@@ -197,11 +155,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         if (participantId is null || participantId == Guid.Empty)
             return ErrorResponse(StatusCodes.Status400BadRequest, "INVALID_PARTICIPANT", "participantId is required.");
 
-        try
-        {
-            return Ok(await hostingService.GetParticipantVotesAsync(id, participantId.Value, ct));
-        }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
+        return Ok(await hostingService.GetParticipantVotesAsync(id, participantId.Value, ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -215,13 +169,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.CastHouseholdVoteAsync(id, dto, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.CastHouseholdVoteAsync(id, dto, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -235,13 +183,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.ChooseWinnerAsync(id, dto, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.ChooseWinnerAsync(id, dto, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -255,13 +197,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.ChangeDishAsync(id, dto, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.ChangeDishAsync(id, dto, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(MoveHostingDateResultDto), StatusCodes.Status200OK)]
@@ -283,13 +219,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
             return ErrorResponse(StatusCodes.Status400BadRequest, "INVALID_REFERENCE_DATE", "referenceWeekStartDate must be a yyyy-MM-dd Monday.");
         }
 
-        try
-        {
-            return Ok(await hostingService.MoveDateAsync(id, dto, reference, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.MoveDateAsync(id, dto, reference, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingOverviewDto), StatusCodes.Status200OK)]
@@ -303,13 +233,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.CancelOccasionAsync(id, dto, familyMemberId, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
+        return Ok(await hostingService.CancelOccasionAsync(id, dto, familyMemberId, GetConnectionId(), ct));
     }
 
     [ProducesResponseType(typeof(HostingParticipantLinkDto), StatusCodes.Status200OK)]
@@ -323,14 +247,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [FromBody] IssueHostingLinkDto dto,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.IssueParticipantLinkAsync(id, pid, dto, GetConnectionId(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
-        catch (HostingSecretUnavailableException ex) { return ErrorResponse(StatusCodes.Status503ServiceUnavailable, "SECRET_NOT_CONFIGURED", ex.Message); }
+        return Ok(await hostingService.IssueParticipantLinkAsync(id, pid, dto, GetConnectionId(), ct));
     }
 
     [AllowAnonymous]
@@ -342,11 +259,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         if (GetGrantHeader() is not null)
             return ErrorResponse(StatusCodes.Status403Forbidden, "FORBIDDEN_FOR_GRANT", "Borrowed turns cannot read the invitation.");
 
-        try
-        {
-            return Ok(await hostingService.GetGuestViewAsync(token, ct));
-        }
-        catch (HostingSecretUnavailableException ex) { return ErrorResponse(StatusCodes.Status503ServiceUnavailable, "SECRET_NOT_CONFIGURED", ex.Message); }
+        return Ok(await hostingService.GetGuestViewAsync(token, ct));
     }
 
     [AllowAnonymous]
@@ -364,16 +277,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [FromBody] HostingGuestVoteDto dto,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.CastGuestVoteAsync(token, recipeId, dto, GetGrantHeader(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingForbiddenException ex) { return ErrorResponse(StatusCodes.Status403Forbidden, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
-        catch (HostingGoneException ex) { return ErrorResponse(StatusCodes.Status410Gone, ex.Code, ex.Message); }
-        catch (HostingSecretUnavailableException ex) { return ErrorResponse(StatusCodes.Status503ServiceUnavailable, "SECRET_NOT_CONFIGURED", ex.Message); }
+        return Ok(await hostingService.CastGuestVoteAsync(token, recipeId, dto, GetGrantHeader(), ct));
     }
 
     [AllowAnonymous]
@@ -389,15 +293,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [FromBody] UpdateHostingDietaryRestrictionsDto dto,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.UpdateGuestDietaryRestrictionsAsync(token, dto, GetGrantHeader(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingForbiddenException ex) { return ErrorResponse(StatusCodes.Status403Forbidden, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
-        catch (HostingGoneException ex) { return ErrorResponse(StatusCodes.Status410Gone, ex.Code, ex.Message); }
-        catch (HostingSecretUnavailableException ex) { return ErrorResponse(StatusCodes.Status503ServiceUnavailable, "SECRET_NOT_CONFIGURED", ex.Message); }
+        return Ok(await hostingService.UpdateGuestDietaryRestrictionsAsync(token, dto, GetGrantHeader(), ct));
     }
 
     [AllowAnonymous]
@@ -414,16 +310,7 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [FromBody] HostingHandoffRequestDto dto,
         CancellationToken ct)
     {
-        try
-        {
-            return Ok(await hostingService.IssueHandoffGrantAsync(token, dto, GetGrantHeader(), ct));
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingForbiddenException ex) { return ErrorResponse(StatusCodes.Status403Forbidden, ex.Code, ex.Message); }
-        catch (HostingNotFoundException ex) { return ErrorResponse(StatusCodes.Status404NotFound, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
-        catch (HostingGoneException ex) { return ErrorResponse(StatusCodes.Status410Gone, ex.Code, ex.Message); }
-        catch (HostingSecretUnavailableException ex) { return ErrorResponse(StatusCodes.Status503ServiceUnavailable, "SECRET_NOT_CONFIGURED", ex.Message); }
+        return Ok(await hostingService.IssueHandoffGrantAsync(token, dto, GetGrantHeader(), ct));
     }
 
     [AllowAnonymous]
@@ -440,34 +327,12 @@ public sealed class HostingController(HostingService hostingService) : Controlle
         [FromBody] HostingPlusOneRequestDto dto,
         CancellationToken ct)
     {
-        try
-        {
-            var result = await hostingService.CreatePlusOneAsync(token, dto, GetGrantHeader(), ct);
-            return StatusCode(StatusCodes.Status201Created, result);
-        }
-        catch (HostingValidationException ex) { return ErrorResponse(StatusCodes.Status400BadRequest, ex.Code, ex.Message); }
-        catch (HostingForbiddenException ex) { return ErrorResponse(StatusCodes.Status403Forbidden, ex.Code, ex.Message); }
-        catch (HostingConflictException ex) { return ConflictResponse(ex); }
-        catch (HostingGoneException ex) { return ErrorResponse(StatusCodes.Status410Gone, ex.Code, ex.Message); }
-        catch (HostingTooManyRequestsException ex)
-        {
-            Response.Headers.RetryAfter = ex.RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
-            return ErrorResponse(StatusCodes.Status429TooManyRequests, ex.Code, ex.Message);
-        }
-        catch (HostingSecretUnavailableException ex) { return ErrorResponse(StatusCodes.Status503ServiceUnavailable, "SECRET_NOT_CONFIGURED", ex.Message); }
+        var result = await hostingService.CreatePlusOneAsync(token, dto, GetGrantHeader(), ct);
+        return StatusCode(StatusCodes.Status201Created, result);
     }
 
     private ObjectResult ErrorResponse(int statusCode, string code, string message) =>
         StatusCode(statusCode, new HostingErrorDto(statusCode, code, message));
-
-    private ConflictObjectResult ConflictResponse(HostingConflictException ex) =>
-        Conflict(new HostingErrorDto(
-            StatusCodes.Status409Conflict,
-            ex.Code,
-            ex.Message,
-            ex.CurrentStatus,
-            ex.OccasionId,
-            ex.OccasionTitle));
 
     private string? GetConnectionId() => Request.Headers["X-SSE-Connection-ID"].FirstOrDefault();
 

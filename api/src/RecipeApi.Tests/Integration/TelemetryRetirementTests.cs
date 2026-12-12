@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
@@ -90,7 +91,7 @@ public class TelemetryRetirementTests
                     services.RemoveAll<RecipeDbContext>();
                     services.RemoveAll<DbContextOptions<RecipeDbContext>>();
                     services.RemoveAll<IDbContextOptionsConfiguration<RecipeDbContext>>();
-                    services.AddDbContext<RecipeDbContext>(options => options.UseInMemoryDatabase("retirement-" + Guid.NewGuid()));
+                    services.AddDbContext<RecipeDbContext>(options => options.UseTestDatabase("retirement-" + Guid.NewGuid()));
                     services.AddSingleton<ILogEventSink>(sink);
                 });
             }))

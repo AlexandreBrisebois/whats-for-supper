@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,13 +7,12 @@ using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Services;
 using Xunit;
-using PostgresTheory = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresTheoryAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
 public sealed partial class GroceryCheckConcurrencyPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task CancellationWhileWaitingDoesNotReleaseAnotherOperationsGate()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -83,7 +83,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task CommittedCheckSurvivesPublicationResponseLossAndHostRestart()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>

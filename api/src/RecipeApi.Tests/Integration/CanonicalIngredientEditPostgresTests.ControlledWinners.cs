@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -11,10 +12,10 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed partial class CanonicalIngredientEditPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task CookingStepScalingPostgres_ConcurrentWinner_IngredientIsQualifiedDeterministically() => ControlledWinner(false);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task CookingStepScalingPostgres_ConcurrentWinner_InstructionIsQualifiedDeterministically() => ControlledWinner(true);
 
     private async Task ControlledWinner(bool instructionWins)

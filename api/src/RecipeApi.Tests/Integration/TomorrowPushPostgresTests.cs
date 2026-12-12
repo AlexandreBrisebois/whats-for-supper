@@ -11,7 +11,7 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
+public class TomorrowPushPostgresTests(ITestOutputHelper output)
 {
     internal static readonly DateOnly Sunday = new(2026, 10, 11);
     internal static readonly Guid Selected = Guid.Parse("660e8400-e29b-41d4-a716-446655440011");
@@ -22,7 +22,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
     };
     internal const string MoveUrl = "/api/schedule/move?referenceWeekStartDate=2026-10-05";
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TomorrowPush_SundayConservesEveryOccurrenceAcrossFourWeeks()
     {
         await WithDatabase(async settings => {
@@ -64,7 +64,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TomorrowPush_ConflictsLeaveAllPersistedContentUnchanged()
     {
         foreach (var position in new[] { 0, 1, 7, 14, -1, -2 })
@@ -86,7 +86,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TomorrowPush_ConstraintFailureRollsBackIntermediateDateUpdates()
     {
         await WithDatabase(async settings => {
@@ -103,7 +103,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TomorrowPush_ConcurrentDuplicateMovesOnlyOnce()
     {
         await WithDatabase(async settings => {
@@ -123,7 +123,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TomorrowPush_OrderInAndLegacySkippedSourceKeepOneRecipeAndSourceDetails()
     {
         foreach (var legacy in new[] { false, true })
@@ -156,7 +156,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TomorrowPush_SourceNonCookingCommitsAtomicallyInPostgres()
     {
         await WithDatabase(async settings => {
@@ -183,7 +183,7 @@ public partial class TomorrowPushPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TomorrowPush_GroceryFailureReportsCommittedAndStillRefreshesLaterWeeks()
     {
         await WithDatabase(async settings => {

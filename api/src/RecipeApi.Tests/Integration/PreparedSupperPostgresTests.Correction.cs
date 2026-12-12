@@ -12,10 +12,10 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class PreparedSupperPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task PreparedSupper_CanonicalCorrection_RecordedSixUsesCurrentContentAndBasis() => CurrentPreparedContent(configured: true);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task PreparedSupper_CanonicalCorrection_OriginalRemainsNullAfterDefaultAndRosterChanges() => CurrentPreparedContent(configured: false);
 
     internal static async Task<JsonElement> SeedCanonicalPreparation(TestWebApplicationFactory app, bool configured)

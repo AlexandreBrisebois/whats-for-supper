@@ -16,7 +16,7 @@ namespace RecipeApi.Tests.Integration;
 
 public class RecipeServingsPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_ManualEditingAndRecoveryKeepAuthoritativeCount()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -70,7 +70,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_FreshSnapshotRestoresAfterAdditiveUpgradeWithUnchangedPreflight()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -97,7 +97,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_SharedDiscoveryDtoReadsThePersistedCount()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -117,7 +117,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_FreshPopulatedAndRepeatedSchemaConstraint()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -154,7 +154,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_ProviderBoundaryThroughPostgresToHttpDetail()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -178,5 +178,4 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         var start = schema.IndexOf("CREATE OR REPLACE VIEW vw_discovery_recipes AS", StringComparison.Ordinal);
         return schema[start..(schema.IndexOf(';', start) + 1)];
     }
-
 }

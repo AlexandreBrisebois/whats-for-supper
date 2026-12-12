@@ -18,7 +18,7 @@ namespace RecipeApi.Tests.Integration;
 // Isolated disposable databases only; the supplied connection is used to create/drop them.
 public class NonCookingPostgresTests
 {
-    [NonCookingPostgresTheory]
+    [PostgresTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task InstallAndCompatibility_PersistLabelsLockSwapAndRejectInvalidRows(bool upgrade)
@@ -175,17 +175,9 @@ public class NonCookingPostgresTests
         }
     }
 
-    public sealed class NonCookingPostgresFactAttribute : FactAttribute
+    public sealed class PostgresTheoryAttribute : TheoryAttribute
     {
-        public NonCookingPostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
-                Skip = "Set WFS_TEST_POSTGRES_CONNECTION to an isolated PostgreSQL test admin connection.";
-        }
-    }
-    public sealed class NonCookingPostgresTheoryAttribute : TheoryAttribute
-    {
-        public NonCookingPostgresTheoryAttribute()
+        public PostgresTheoryAttribute()
         {
             if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
                 Skip = "Set WFS_TEST_POSTGRES_CONNECTION to an isolated PostgreSQL test admin connection.";

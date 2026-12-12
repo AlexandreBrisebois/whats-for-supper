@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -49,7 +50,7 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
         return content;
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task GuardedEdit_ReordersSavedRowsMapsNewIdsAndRejectsStaleAtomicPayload()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -123,7 +124,7 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task CanonicalOwner_FencesLegacySqlAndBackfillAndHonorsExplicitEmpty()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -150,7 +151,7 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task ConcurrentEdits_OneCurrentRevisionCommitsWithoutChangingSavedIdentitiesOnReinspection()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -180,5 +181,4 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
             Assert.Equal(1, await db.StructuredRecipeOperations.CountAsync());
         });
     }
-
 }

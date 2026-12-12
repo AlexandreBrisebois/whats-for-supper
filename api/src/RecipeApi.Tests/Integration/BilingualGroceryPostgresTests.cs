@@ -86,7 +86,7 @@ public sealed class BilingualGroceryPostgresTests(ITestOutputHelper output)
         return await scope.ServiceProvider.GetRequiredService<RecipeDbContext>().WeeklyPlans.AsNoTracking().SingleAsync(x => x.WeekStartDate == Monday);
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task FoodCategoryCorrection_RevisionRaceKeepsOneWinnerPrivateAliasesAndExtraOccurrence() => WithHousehold(async factory =>
     {
         var en = await SeedMapped(factory, "onion"); var fr = await SeedMapped(factory, "oignon");

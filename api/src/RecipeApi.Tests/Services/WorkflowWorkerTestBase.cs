@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,7 +54,7 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
         // In-memory database for testing — use a constant name so all DbContext instances
         // created from this service provider use the SAME shared in-memory database store
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(_dbName));
+            opts.UseTestDatabase(_dbName));
 
         // Register mock processors
         services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("ExtractRecipe", _executedProcessorNames));

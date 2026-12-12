@@ -96,7 +96,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
         return seeded;
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task MixedContentAndHouseholdFeedbackCommitAtomicallyWithExistingRotationRules()
     {
         await WithEditor(async (factory, before) =>
@@ -144,7 +144,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task BasisOnlyEditUsesTheSameCanonicalGuardAndPreservesOriginalRowsAndSource()
     {
         await WithEditor(async (factory, before) =>
@@ -170,7 +170,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task MixedIncompleteBaselineKeepsItsCheckWhileAnUnrelatedKnownIncreaseResets()
     {
         await WithEditor(async (factory, before) =>
@@ -226,7 +226,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task FullEditor_SaveReturnsAuthoritativeOriginalAndDatedProjectionWithoutChangingSauceOrSource()
     {
         await WithEditor(async (factory, before) =>
@@ -280,7 +280,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task StaleAndMissingContentGuardRejectEveryEditorFieldAndOldFullPayload()
     {
         await WithEditor(async (factory, before) =>
@@ -312,7 +312,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
             Assert.NotEqual("Must not save", saved.Description);
         });
     }
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SavedIngredientAndOccurrence_ContinueCheckedRowAcrossIncompatibleUnitsWithoutRebaselining()
     {
         await WithEditor(async (factory, before) =>

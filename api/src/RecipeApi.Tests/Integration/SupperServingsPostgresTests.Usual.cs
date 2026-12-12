@@ -14,7 +14,7 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class SupperServingsPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_AutomaticAndExplicitSameNumber_MemberVersionAndPersistence()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -61,7 +61,7 @@ public partial class SupperServingsPostgresTests
         Assert.Equal(5, (await Read(client)).GetProperty("defaultServings").GetInt32());
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_AutomaticMembershipSnapshotsOnlyEditableInheritedDates_AndRefreshesGroceries()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -93,7 +93,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_ExactRecoveryAuditsFormerlyCurrentObsoleteDerivation()
     {
         await WithLifecycle(async (app, root) => {
@@ -107,7 +107,7 @@ public partial class SupperServingsPostgresTests
             Assert.NotNull(plan.ServingRefreshWorkflowId); Assert.Null(await db.FamilySettings.SingleOrDefaultAsync(x => x.Key == SupperServingsService.DefaultKey));
         });
     }
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_ActivationStartupSeam_PostgresAuditIsDurableAndIdempotent()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -134,7 +134,7 @@ public partial class SupperServingsPostgresTests
         db.ChangeTracker.Clear(); Assert.Equal(job, (await db.WeeklyPlans.SingleAsync()).ServingRefreshWorkflowId); Assert.Equal(rowVersion, (await db.SupperServings.SingleAsync(x => x.Date == Wednesday)).Version);
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_MembershipAndPreparationGuardEachOthersCapturedInputs()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -160,7 +160,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_MemberMutationSerializesWithConcurrentDefaultBatch()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -201,7 +201,7 @@ public partial class SupperServingsPostgresTests
         }
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_AutomaticRosterFailureIsAnError_ExplicitChoiceDoesNotDependOnRosterRead()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -229,5 +229,4 @@ public partial class SupperServingsPostgresTests
             return ValueTask.FromResult(result);
         }
     }
-
 }

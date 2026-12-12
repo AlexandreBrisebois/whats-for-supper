@@ -47,7 +47,7 @@ public partial class SupperServingsPostgresTests
         foreach (var monday in mondays) await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(monday, default);
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SupperServings_MovementAcceptance_SundayChainKeepsDateCountsAndExactFourWeekTotals() =>
         WithMovementAcceptance(async (app, db, client) => {
             var recipe = AcceptanceRecipe("Sunday chain"); db.Recipes.Add(recipe); db.FamilySettings.Add(AcceptanceDefault());
@@ -88,7 +88,7 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(2, (await db.Recipes.SingleAsync()).Servings);
         });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_MovementAcceptance_FullNextWeekSpillsToActualDateOverrideOrDefault() {
         foreach (var targetCount in new int?[] { 8, null })
             await WithMovementAcceptance(async (app, db, client) => {
@@ -111,7 +111,7 @@ public partial class SupperServingsPostgresTests
             });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SupperServings_MovementAcceptance_OccupiedSwapUsesBothDestinationCounts() =>
         WithMovementAcceptance(async (app, db, client) => {
             var first = AcceptanceRecipe("First"); var second = AcceptanceRecipe("Second", 100); db.Recipes.AddRange(first, second);
@@ -130,7 +130,7 @@ public partial class SupperServingsPostgresTests
             }
         });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SupperServings_MovementAcceptance_MoveFourToSixUnchecksKnownIncreaseWithoutCountEdit() =>
         WithMovementAcceptance(async (app, db, client) => {
             var recipe = AcceptanceRecipe("Move larger"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
@@ -144,7 +144,7 @@ public partial class SupperServingsPostgresTests
             await AcceptanceCheck(client); await AcceptanceRecompute(app, AcceptanceMonday); Assert.True(GroceryTestRows.Checked(await AcceptanceSchedule(client),"pasta"));
         });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SupperServings_MovementAcceptance_NewAssignmentAddsSeparateScaledOccurrenceAndUnchecks() =>
         WithMovementAcceptance(async (app, db, client) => {
             var recipe = AcceptanceRecipe("Assigned twice"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
@@ -158,7 +158,7 @@ public partial class SupperServingsPostgresTests
             await AcceptanceRecompute(app, AcceptanceMonday); Assert.Equal(1000, AcceptancePasta(await AcceptanceSchedule(client)));
         });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SupperServings_MovementAcceptance_ConcurrentCountBatchesHaveOneWinnerWithoutPartialDefault() =>
         WithMovementAcceptance(async (app, db, client) => {
             var recipe = AcceptanceRecipe("Batch race"); db.Recipes.Add(recipe); db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Date = Wednesday.AddDays(2), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
@@ -175,7 +175,7 @@ public partial class SupperServingsPostgresTests
             var after = await AcceptanceSchedule(client); Assert.Equal(firstWon ? 900 : 1500, AcceptancePasta(after)); Assert.Equal("current", after.GetProperty("groceryRefresh").GetProperty("status").GetString());
         });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_MovementAcceptance_ScaledIncreaseOrdersActualCheckBeforeAndAfterAndPreservesExtra() {
         foreach (var checkAfter in new[] { false, true }) {
             var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

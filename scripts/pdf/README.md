@@ -8,10 +8,9 @@ On an isolated Linux host with Docker, Python Pillow, DejaVu fonts and qpdf:
 python3 -B scripts/pdf/qualify.py prepare --directory /tmp/wfs-pdf-fixtures
 docker build --target production -t wfs-pdf-qualification:local api
 python3 -B scripts/pdf/qualify.py run --directory /tmp/wfs-pdf-fixtures --image wfs-pdf-qualification:local
-WFS_NATIVE_PDF_FIXTURES=/tmp/wfs-pdf-fixtures dotnet test api/src/RecipeApi.Tests/RecipeApi.Tests.csproj --filter FullyQualifiedName~PdfNativeRendererTests
 ```
 
-The manual `pdf-preview-validation.yml` workflow performs these checks without deployment/secrets. It uploads fixture PDFs, ordered PNGs, timings/output/dimensions, sampled cgroup peak memory and the candidate profile. Native subprocess tests check timeout kill/reap, attempt cleanup and subsequent work. The harness imposes a 512 MiB container memory ceiling and a one-CPU evaluation constraint; the API's native-child RSS guard is sampled, with a separate parent timeout. Do not confuse these two limits or host/docker-client RSS with native/container memory.
+No CI workflow runs these checks; run the commands above when the renderer, its limits or the image's native dependencies change. They upload nothing and need no deployment or secrets. The harness imposes a 512 MiB container memory ceiling and a one-CPU evaluation constraint; the API's native-child RSS guard is sampled, with a separate parent timeout. Do not confuse these two limits or host/docker-client RSS with native/container memory.
 
 Fixture cases: text, scanned, bilingual French/English, cover plus recipe, ten pages, eleven pages, pathological dimensions, corrupt bytes, encrypted PDF with an empty user password, and multiple recipes (unsupported: no detector or splitting). Originals are hashed before/after. PNG count/order/dimensions are automated. Inspect quantity fractions, accents, units, temperatures, step order and the cover case on a phone. Record actual extraction accuracy using the normal recipe workflow separately; synthetic pixel assertions cannot establish it.
 

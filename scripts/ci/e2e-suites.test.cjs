@@ -1,25 +1,23 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { suites, live, selectSuite, validateInventory, inventory } = require('./e2e-suites.cjs');
+const { suites, selectSuite, validateInventory, inventory } = require('./e2e-suites.cjs');
 
 test('ordinary package editor belongs to recipes', () => {
   assert.ok(suites.recipes.includes('structured-package'));
   assert.ok(selectSuite('recipes', inventory()).includes('**/structured-package.spec.ts'));
-  assert.ok(!live.includes('structured-package-live'));
 });
 
 test('retirement coverage removes legacy telemetry producer qualifications', () => {
   for (const name of ['telemetry-opening', 'telemetry-navigation', 'telemetry-errors', 'telemetry-retirement']) {
     assert.ok(Object.values(suites).every(files => !files.includes(name)));
   }
-  assert.ok(live.every(name => !name.startsWith('telemetry-')));
 });
 
-test('every current spec belongs to exactly one suite or explicit live qualification', () => {
+test('every current spec belongs to exactly one suite', () => {
   validateInventory(inventory());
   const selected = Object.keys(suites).flatMap(name => selectSuite(name, inventory()));
   assert.equal(new Set(selected).size, selected.length);
-  assert.equal(selected.length + live.length, inventory().length);
+  assert.equal(selected.length, inventory().length);
 });
 test('dated portions and recipe-detail acceptance have explicit capability owners', () => {
   for (const name of [
@@ -48,14 +46,12 @@ test('unknown, newly added and removed files fail closed', () => {
 test('explicit filtered production feedback uses the complete mocked inventory', () => {
   const selected = selectSuite('all', inventory());
   assert.equal(selected.length, Object.values(suites).flat().length);
-  assert.ok(selected.every(name => !name.endsWith('-live.spec.ts')));
 });
 
 
-test('refinement browser specs retain capability ownership and separate live qualification', () => {
+test('refinement browser specs retain capability ownership', () => {
   assert.ok(suites.recipes.includes('recipe-ingredient-preview'));
   assert.ok(suites.planning.includes('supper-servings'));
   assert.ok(suites.planning.includes('grocery'));
-  assert.ok(live.includes('deployment-calendar-live'));
   validateInventory(inventory());
 });

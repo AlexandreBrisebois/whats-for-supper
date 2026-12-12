@@ -63,7 +63,7 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
                 targetOccasion.Document = HostingProjection.SerializeDocument(doc);
                 await txDb.SaveChangesAsync(ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
                 if (mutationId is { } saveMid && saveMid != Guid.Empty)
                 {
                     await HostingSharedContext.RecordOutcomeAsync(txDb, saveMid, targetOccasion.Id, inputHash, built, now, ct);
@@ -76,7 +76,7 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return overview;
@@ -142,7 +142,7 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
                 targetOccasion.Document = HostingProjection.SerializeDocument(doc);
                 await txDb.SaveChangesAsync(ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
                 await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, targetOccasion.Id, inputHash, built, now, ct);
 
                 updatedOccasion = targetOccasion;
@@ -152,7 +152,7 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return overview;
@@ -215,7 +215,7 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
                 var liveMembers = await txDb.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
                 await ctx.SyncHeadcountServingsAndEnlistAsync(txDb, doc, liveMembers, targetOccasion.SupperDate, now, ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
                 await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, targetOccasion.Id, inputHash, built, now, ct);
 
                 updatedOccasion = targetOccasion;
@@ -225,8 +225,8 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+            await ctx.Notifier.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return overview;
@@ -282,7 +282,7 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
 
                 await ctx.ProjectionInvalidation.EnlistWeeksAsync([DeploymentCalendar.Monday(targetOccasion.SupperDate)], ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
                 await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, targetOccasion.Id, inputHash, built, now, ct);
 
                 updatedOccasion = targetOccasion;
@@ -292,8 +292,8 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+            await ctx.Notifier.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return overview;
@@ -341,7 +341,7 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
                     targetOccasion.Document = HostingProjection.SerializeDocument(doc);
                 }
 
-                var built = await ctx.BuildOverviewAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, targetOccasion, activeFamilyMemberId, ct);
                 await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, targetOccasion.Id, inputHash, built, now, ct);
 
                 updatedOccasion = targetOccasion;
@@ -351,7 +351,7 @@ public sealed class HostingVotingService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return overview;

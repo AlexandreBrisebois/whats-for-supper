@@ -80,10 +80,8 @@ public class RecipeControllerTests : IAsyncLifetime
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var workflow = await db.WorkflowInstances
-                .FirstOrDefaultAsync(w => w.WorkflowId == "recipe-import" &&
-                                          w.Parameters != null &&
-                                          w.Parameters.Contains(recipeId.ToString()));
+            var workflow = (await db.WorkflowInstances.Where(w => w.WorkflowId == "recipe-import").ToListAsync())
+                .FirstOrDefault(w => w.Parameters?.Contains(recipeId.ToString()) == true);
             Assert.NotNull(workflow);
         }
     }

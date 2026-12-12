@@ -348,13 +348,6 @@ describe('RecipeStackCard — no voting indicators', () => {
     render(<RecipeStackCard {...defaultProps} />);
     expect(screen.queryByText('MATCH!')).toBeNull();
   });
-
-  it('does NOT render hasFamilyInterest ring (no ring-sage class)', () => {
-    render(<RecipeStackCard {...defaultProps} isFront={false} />);
-    // The component has no hasFamilyInterest prop — verify no ring-sage class exists
-    const container = screen.getByTestId('stack-card-recipe-123');
-    expect(container.innerHTML).not.toContain('ring-sage');
-  });
 });
 
 // Raw-duration consumers retain the same units as Home.

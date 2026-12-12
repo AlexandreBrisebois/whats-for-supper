@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-public partial class TonightReplacementPostgresTests(ITestOutputHelper output)
+public class TonightReplacementPostgresTests(ITestOutputHelper output)
 {
     internal static readonly Guid Original = TomorrowPushPostgresTests.Selected;
     internal static readonly Guid Replacement = TomorrowPushPostgresTests.Other;
@@ -18,7 +19,7 @@ public partial class TonightReplacementPostgresTests(ITestOutputHelper output)
         weekOffset = 0, dayIndex = index, recipeId = recipe ?? Replacement, requireEmpty = true,
     };
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TonightReplacement_MoveThenGuardedSavePreservesEveryOccurrence()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -38,7 +39,7 @@ public partial class TonightReplacementPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TonightReplacement_GuardedOccupiedSundayDoesNotDisplaceOrPublish()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -53,7 +54,7 @@ public partial class TonightReplacementPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TonightReplacement_GuardValidatesTargetsAndLeavesOtherMealSlots()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -80,7 +81,7 @@ public partial class TonightReplacementPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TonightReplacement_GuardRejectsAllExistingContentAndConcurrentSave()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

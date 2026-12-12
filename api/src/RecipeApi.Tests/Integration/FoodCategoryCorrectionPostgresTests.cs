@@ -7,7 +7,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class FoodCategoryCorrectionPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Compatibility_CreatesRetainedOverrideStoreIdempotentlyAndRejectsIncompleteReferences() => new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
     {
         await using var connection = new NpgsqlConnection(settings.ConnectionString);

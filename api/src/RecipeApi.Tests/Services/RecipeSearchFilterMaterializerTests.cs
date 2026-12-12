@@ -16,6 +16,13 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
+    private Guid AddVoter()
+    {
+        var id = Guid.NewGuid();
+        _db.AddMembers(id);
+        return id;
+    }
+
     [Fact]
     public async Task MaterializeAsync_UsesOnlyEligibleStoredCuisines_AndSeparatesRecipeFacts()
     {
@@ -25,9 +32,9 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
         await AddRecipeAsync("Deleted", deleted: true);
         await AddRecipeAsync(null);
         _db.RecipeVotes.AddRange(
-            new RecipeVote { RecipeId = italian.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like },
-            new RecipeVote { RecipeId = italian.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like },
-            new RecipeVote { RecipeId = japanese.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Dislike });
+            new RecipeVote { RecipeId = italian.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Like },
+            new RecipeVote { RecipeId = italian.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Like },
+            new RecipeVote { RecipeId = japanese.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Dislike });
         _db.CalendarEvents.AddRange(
             Cooked(italian.Id, DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-90)),
             Cooked(italian.Id, DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-2)),
@@ -54,8 +61,8 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
         var recent = await AddRecipeAsync("Recent");
         var old = await AddRecipeAsync("Old");
         _db.RecipeVotes.AddRange(
-            new RecipeVote { RecipeId = recent.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like },
-            new RecipeVote { RecipeId = old.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like });
+            new RecipeVote { RecipeId = recent.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Like },
+            new RecipeVote { RecipeId = old.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Like });
         _db.CalendarEvents.AddRange(
             Cooked(recent.Id, DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-1)),
             Cooked(old.Id, DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-60)));

@@ -91,6 +91,6 @@ and [Kiota guidance](https://learn.microsoft.com/en-us/openapi/kiota/using).
   under `pwa/src/lib/api/`. Scoped guest calls use [hosting-guest.ts](../../../pwa/src/lib/api/hosting-guest.ts)
   without household `HEARTH_SECRET`.
 - **Evidence limits:** `TestHostServiceRegistration` shares `Add*Services()` DI modules
-  with `Program.cs` while swapping outer ports (`EF InMemory`, stub AI, mocked orchestrator).
-  Static checks, mocked E2E, and InMemory TestServer checks never substitute for live API
+  with `Program.cs` while swapping outer ports (stub AI, mocked orchestrator).
+  Static checks, mocked E2E, and stubbed TestServer checks never substitute for live API
   or PostgreSQL verification ([dotnet-dev](../dotnet-dev/SKILL.md), [database](../database/SKILL.md)).

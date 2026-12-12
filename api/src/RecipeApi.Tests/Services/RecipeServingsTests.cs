@@ -36,7 +36,7 @@ public class RecipeServingsTests
         using var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", content);
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         db.ChangeTracker.Clear(); var saved = await db.Recipes.FindAsync(recipe.Id);
-        Assert.Equal(expected, saved!.Servings); Assert.Equal(recipe.RawMetadata, saved.RawMetadata); Assert.Equal(recipe.Ingredients, saved.Ingredients);
+        Assert.Equal(expected, saved!.Servings); DatabaseSeeds.AssertSameJson(recipe.RawMetadata, saved.RawMetadata); DatabaseSeeds.AssertSameJson(recipe.Ingredients, saved.Ingredients);
         using var detailDoc = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{recipe.Id}"));
         var detail = detailDoc.RootElement.GetProperty("recipe");
         Assert.Equal(expected, detail.GetProperty("servings").ValueKind == JsonValueKind.Null ? (int?)null : detail.GetProperty("servings").GetInt32());

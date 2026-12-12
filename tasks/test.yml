@@ -17,16 +17,14 @@ tasks:
       - echo "✓ All tests passed!"
 
   test:api:
-    desc: "Test API (unit + integration)"
-    dir: api
+    desc: "Test API (unit + integration) against a temporary PostgreSQL; needs Docker"
     cmds:
-      - dotnet test src/RecipeApi.Tests/RecipeApi.Tests.csproj {{.CLI_ARGS}}
+      - '"{{.PYTHON}}" -B scripts/agent/api_tests.py {{.CLI_ARGS}}'
 
   test:api:coverage:
     desc: "🧪 Run API tests with coverage report (Coverlet)"
-    dir: api
     cmds:
-      - dotnet test src/RecipeApi.Tests/RecipeApi.Tests.csproj --collect:"XPlat Code Coverage" {{.CLI_ARGS}}
+      - '"{{.PYTHON}}" -B scripts/agent/api_tests.py --collect:"XPlat Code Coverage" {{.CLI_ARGS}}'
 
   test:database:
     desc: "Run real PostgreSQL tests using an isolated local database; no API/PWA deployment"

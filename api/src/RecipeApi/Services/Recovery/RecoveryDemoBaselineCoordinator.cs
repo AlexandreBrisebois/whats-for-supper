@@ -70,11 +70,10 @@ internal static class RecoveryDemoBaselineCoordinator
 
     private static string DemoSelectionPath(string root) => Path.Combine(root, "current");
 
-    internal static async Task<RecoveryResult> CaptureDemoAsync(RecoverySnapshotService service, RecipeDbContext db,
+    internal static async Task<RecoveryResult> CaptureDemoAsync(RecoverySnapshotService service,
         RecipesRootResolver recipes, DataRootResolver data, DemoModeOptions demoPolicy, CancellationToken ct)
     {
         demoPolicy.EnsureManagementAvailable();
-        if (!db.Database.IsNpgsql()) throw new InvalidOperationException("Demo baseline publication requires PostgreSQL.");
         var root = ResolveDemoBaselineRoot(data, recipes);
         // Persist coordination before taking the first capture lease, including private preparation mode.
         Directory.CreateDirectory(recipes.BaseRoot);
@@ -117,10 +116,9 @@ internal static class RecoveryDemoBaselineCoordinator
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    internal static Task<RecoveryResult> RestoreDemoAsync(RecoverySnapshotService service, RecipeDbContext db,
+    internal static Task<RecoveryResult> RestoreDemoAsync(RecoverySnapshotService service,
         RecipesRootResolver recipes, DataRootResolver data, Guid? workflowInstanceId, CancellationToken ct)
     {
-        if (!db.Database.IsNpgsql()) throw new InvalidOperationException("Demo baseline publication requires PostgreSQL.");
         var root = ResolveDemoBaselineRoot(data, recipes);
         var selection = DemoSelectionPath(root);
         RecoverySnapshotService.RejectLinks(selection);

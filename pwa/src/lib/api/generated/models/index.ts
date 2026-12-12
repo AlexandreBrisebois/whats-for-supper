@@ -8239,6 +8239,9 @@ export function deserializeIntoVotingSessionSnapshot(
     candidateCount: (n) => {
       votingSessionSnapshot.candidateCount = n.getNumberValue();
     },
+    consensusThreshold: (n) => {
+      votingSessionSnapshot.consensusThreshold = n.getNumberValue();
+    },
     coveredSlots: (n) => {
       votingSessionSnapshot.coveredSlots = n.getNumberValue();
     },
@@ -16464,6 +16467,7 @@ export function serializeVotingSessionSnapshot(
     return;
   }
   writer.writeNumberValue('candidateCount', votingSessionSnapshot.candidateCount);
+  writer.writeNumberValue('consensusThreshold', votingSessionSnapshot.consensusThreshold);
   writer.writeNumberValue('coveredSlots', votingSessionSnapshot.coveredSlots);
   writer.writeGuidValue('incarnationId', votingSessionSnapshot.incarnationId);
   writer.writeCollectionOfPrimitiveValues<Guid>(
@@ -17059,6 +17063,10 @@ export interface VotingSessionSnapshot extends AdditionalDataHolder, Parsable {
    * Distinct consensus candidates excluding selected recipes.
    */
   candidateCount?: number | null;
+  /**
+   * Likes a recipe needs to be a match (more than half of stored family members). Present in every phase.
+   */
+  consensusThreshold?: number | null;
   /**
    * The coveredSlots property
    */

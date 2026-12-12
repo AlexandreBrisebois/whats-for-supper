@@ -7,7 +7,7 @@ namespace RecipeApi.Tests.Services;
 public class VotingSessionSnapshotTests
 {
     private const string Unowned = """
-        {"incarnationId":"00000000-0000-4000-8000-000000000001","revision":1,"roundId":null,"weekStartDate":null,"phase":"unowned","requiredSlots":null,"coveredSlots":null,"candidateCount":null,"smartDefaults":null,"pendingDiscoveryMemberIds":[]}
+        {"incarnationId":"00000000-0000-4000-8000-000000000001","revision":1,"roundId":null,"weekStartDate":null,"phase":"unowned","requiredSlots":null,"coveredSlots":null,"candidateCount":null,"smartDefaults":null,"pendingDiscoveryMemberIds":[],"consensusThreshold":3}
         """;
 
     [Fact]

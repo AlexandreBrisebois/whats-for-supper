@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,7 +58,7 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
         };
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task Preview_Postgres_LegacyAlignmentMatchesDatedCookingAndGroceryContributions()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -88,5 +89,4 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
             Assert.Equal(787.5, prepared.RootElement.GetProperty("lines")[2].GetProperty("quantity").GetDouble());
         });
     }
-
 }

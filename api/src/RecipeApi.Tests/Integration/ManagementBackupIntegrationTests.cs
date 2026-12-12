@@ -193,6 +193,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(recipeId, raw, null, null, Guid.NewGuid(), "source");
         var webJson = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
 
+        _db.AddMembers(missingMemberId);
         _db.Recipes.Add(new Recipe
         {
             Id = recipeId,

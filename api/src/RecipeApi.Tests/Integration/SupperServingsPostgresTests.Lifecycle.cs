@@ -31,7 +31,7 @@ public partial class SupperServingsPostgresTests
     private static int? Portions(FamilySetting? setting) => setting?.Value.GetProperty("servings").ValueKind == JsonValueKind.Number ? setting.Value.GetProperty("servings").GetInt32() : null;
     private static FamilySetting Usual(int? count) => new() { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = count, version = Guid.NewGuid() }) };
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_OrdinaryExportMergePreservesFactsDestinationDatesAndOriginalRecipeBasis()
     {
         await WithLifecycle(async (app, root) => {
@@ -60,7 +60,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_InvalidPresentArtifactNeverPartiallyAppliesDefaultOrDates()
     {
         await WithLifecycle(async (app, root) => {
@@ -74,7 +74,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_ExactRecoveryIncludesRequiredDatesAndReplacesDestinationMembership()
     {
         await WithLifecycle(async (app, root) => {
@@ -86,7 +86,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_LegacyMergeRequeuesRestoredGroceryCacheWithoutChangingServingIntent()
     {
         await WithLifecycle(async (app, root) => {
@@ -100,7 +100,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_ExactPendingSnapshotRequeuesAfterOldWorkFenceAndFreshSnapshotDoesNot()
     {
         await WithLifecycle(async (app, root) => {

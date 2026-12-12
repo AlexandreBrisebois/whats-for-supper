@@ -1,5 +1,5 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
@@ -29,8 +29,7 @@ public class DemoRecurrenceTests
         services.AddSingleton<IStorageProvider>(storage);
         services.AddSingleton<DemoModeOptions>();
         services.AddSingleton<CronScheduleCalculator>();
-        services.AddDbContext<RecipeDbContext>(options => options.UseInMemoryDatabase(name)
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
+        services.AddDbContext<RecipeDbContext>(options => options.UseTestDatabase(name));
         services.AddScoped<WorkflowRepository>();
         services.AddScoped<IWorkflowOrchestrator, WorkflowOrchestrator>();
         services.AddScoped<DemoWorkflowSeeder>();

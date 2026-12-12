@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,7 +42,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
 
         var dbName = $"ArgumentExceptionPreservationTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         // Message deliberately contains no "429" or "high demand" text
         var argEx = new ArgumentException("bad input");
@@ -154,7 +155,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
 
         var dbName = $"FatalPublishesRecipeFailedTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
         services.AddScoped<RecipeImportReportService>();
         services.AddSingleton<IClock>(_clock);
 
@@ -330,7 +331,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
 
         var dbName = $"TransientNoPublishTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         // Transient exception — retries remaining (RetryCount=0 < MaxRetries=3)
         services.AddScoped<IWorkflowProcessor>(sp =>
@@ -442,7 +443,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
 
         var dbName = $"ExhaustedRetriesTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         var transientEx = new TransientWorkflowException("Persistent failure");
         services.AddScoped<IWorkflowProcessor>(sp =>
@@ -528,7 +529,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         var executed = new List<string>();
         var services = new ServiceCollection();
         var dbName = $"UncapturedTaskTest_{Guid.NewGuid():N}";
-        services.AddDbContext<RecipeDbContext>(opts => opts.UseInMemoryDatabase(dbName));
+        services.AddDbContext<RecipeDbContext>(opts => opts.UseTestDatabase(dbName));
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddScoped<IWorkflowProcessor>(_ => new MockWorkflowProcessor("MockNoCapture", executed));
         services.AddLogging();

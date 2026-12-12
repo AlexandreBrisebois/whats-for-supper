@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -99,7 +100,7 @@ public class FeatureFlagServiceTests
     private static RecipeDbContext CreateDb()
     {
         var options = new DbContextOptionsBuilder<RecipeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .Options;
         return new RecipeDbContext(options);
     }

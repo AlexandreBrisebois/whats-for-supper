@@ -37,7 +37,7 @@ public class ExtractRecipeProcessorTests : IDisposable
         mockSection.Setup(s => s.GetSection(It.IsAny<string>())).Returns(mockSection.Object);
 
         var dbOptions = new DbContextOptionsBuilder<RecipeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseTestDatabase(Guid.NewGuid().ToString())
             .Options;
         _db = new RecipeDbContext(dbOptions);
         _db.Recipes.Add(new Recipe { Id = _recipeId, Name = "Pending" });

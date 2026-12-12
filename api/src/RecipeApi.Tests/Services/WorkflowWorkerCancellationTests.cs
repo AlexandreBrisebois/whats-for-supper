@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,7 +50,7 @@ public class WorkflowWorkerCancellationTests
             })
             .Build();
         services.AddSingleton<IConfiguration>(config);
-        services.AddDbContext<RecipeDbContext>(opts => opts.UseInMemoryDatabase(dbName));
+        services.AddDbContext<RecipeDbContext>(opts => opts.UseTestDatabase(dbName));
         services.AddScoped<IWorkflowProcessor>(_ => new CancellingProcessor(started, workerCts));
         services.AddLogging();
 
@@ -122,7 +123,7 @@ public class WorkflowWorkerCancellationTests
             })
             .Build();
         services.AddSingleton<IConfiguration>(config);
-        services.AddDbContext<RecipeDbContext>(opts => opts.UseInMemoryDatabase(dbName));
+        services.AddDbContext<RecipeDbContext>(opts => opts.UseTestDatabase(dbName));
         services.AddLogging();
 
         using var provider = services.BuildServiceProvider();

@@ -29,7 +29,7 @@ function resolvePwaPort() {
 
 function environment(suite, ownedBaseUrl) {
   const env = { ...process.env, ...settings };
-  for (const key of ['BASE_URL', 'WFS_E2E_SUITE', 'WFS_PUSH_E2E_SUITES', 'CALENDAR_API_URL', 'TONIGHT_API_URL', 'TOMORROW_API_URL', 'NODE_ENV', 'NEXT_PUBLIC_ENVIRONMENT']) delete env[key];
+  for (const key of ['BASE_URL', 'WFS_E2E_SUITE', 'WFS_PUSH_E2E_SUITES', 'NODE_ENV', 'NEXT_PUBLIC_ENVIRONMENT']) delete env[key];
   if (suite) env.WFS_E2E_SUITE = suite;
   if (ownedBaseUrl) env.BASE_URL = ownedBaseUrl;
   return env;

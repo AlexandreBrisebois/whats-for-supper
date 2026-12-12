@@ -28,7 +28,7 @@ internal sealed class ManagementMaintenanceService(
         var instanceCount = 0;
         foreach (var candidate in instances)
         {
-            await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
             try
             {
                 var instance = await WorkflowLifecycle.LoadLockedAsync(db, candidate.Id, ct);
@@ -121,9 +121,7 @@ internal sealed class ManagementMaintenanceService(
 
         var now = clock.UtcNow;
         var cutoff = now.AddDays(-retentionDays);
-        await using var transaction = db.Database.IsRelational()
-            ? await db.Database.BeginTransactionAsync(ct)
-            : null;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         var operationId = Guid.NewGuid();
         var attempted = new HashSet<Guid>();
@@ -131,8 +129,7 @@ internal sealed class ManagementMaintenanceService(
         {
             // Drain terminal writers before observing final command/result facts.
             // Keep the same bounded batch and completion-clock policy.
-            if (db.Database.IsNpgsql())
-                await db.Database.ExecuteSqlRawAsync("LOCK TABLE maintenance_commands IN SHARE ROW EXCLUSIVE MODE", ct);
+            await db.Database.ExecuteSqlRawAsync("LOCK TABLE maintenance_commands IN SHARE ROW EXCLUSIVE MODE", ct);
             // Legacy terminal rows and recovery-invalidated rows from older releases did
             // not always have a completion time. Start their retention clock now rather
             // than treating an old creation time as evidence that they are safe to erase.
@@ -147,7 +144,7 @@ internal sealed class ManagementMaintenanceService(
             foreach (var command in missingCompletionTimes)
             {
                 attempted.Add(command.Id);
-                if (db.Database.IsRelational()) await db.Entry(command).ReloadAsync(ct);
+                await db.Entry(command).ReloadAsync(ct);
                 if (command.Status is not ("completed" or "skipped") || command.CompletedAt is not null) continue;
                 await MaintenanceCommandLifecycle.RetainAsync(db, command, "retention-started", operationId, now, ct);
                 command.CompletedAt = now;
@@ -166,7 +163,7 @@ internal sealed class ManagementMaintenanceService(
             foreach (var command in expired)
             {
                 attempted.Add(command.Id);
-                if (db.Database.IsRelational()) await db.Entry(command).ReloadAsync(ct);
+                await db.Entry(command).ReloadAsync(ct);
                 if (command.Status is not ("completed" or "skipped") || command.CompletedAt is null || command.CompletedAt > cutoff) continue;
                 await MaintenanceCommandLifecycle.RetainAsync(db, command, "pruned", operationId, now, ct);
                 db.MaintenanceCommands.Remove(command);

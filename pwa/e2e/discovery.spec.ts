@@ -32,7 +32,7 @@ test.describe('Discovery Flow', () => {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // This exercises browser/store delivery only. The real PostgreSQL/SSE boundary
-    // is covered separately by VotingSessionPostgresTests and the live suite.
+    // is covered separately by VotingSessionPostgresTests.
     const otherContext = await browser.newContext();
     await otherContext.addCookies(await page.context().cookies());
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
@@ -250,6 +250,40 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('planner-nudge-dialog')).toHaveCount(0);
     await expect(page.getByTestId('discovery-nudge-family')).toBeFocused();
   });
+
+  // Four members need three likes, so the card must already have two before this one.
+  for (const { otherLikes, primary } of [
+    { otherLikes: 2, primary: 'Go to Planner' },
+    { otherLikes: 1, primary: 'Capture a New Recipe' },
+  ]) {
+    test(`liking a card with ${otherLikes} of 4 likes leads to ${primary}`, async ({ page }) => {
+      await page.route(
+        (url) => url.pathname === '/api/discovery',
+        (route) =>
+          route.fulfill({
+            json: {
+              data: [
+                builders.recipe({
+                  id: MOCK_IDS.RECIPE_LASAGNA,
+                  name: 'Majority candidate',
+                  voteCount: otherLikes,
+                }),
+              ],
+            },
+          })
+      );
+      await page.route(
+        (url) => url.pathname === '/api/discovery/session',
+        (route) =>
+          route.fulfill({ json: { data: builders.votingSession({ consensusThreshold: 3 }) } })
+      );
+
+      await page.goto('/discovery');
+      await page.getByTestId('like-button').click();
+
+      await expect(page.getByTestId('discovery-empty-primary')).toHaveAccessibleName(primary);
+    });
+  }
 
   test('presents and votes for the first server-ranked recipe', async ({ page }) => {
     const voteIds: string[] = [];
@@ -495,8 +529,5 @@ test.describe('Discovery Flow', () => {
     const cards = page.getByTestId('discovery-card');
     await expect(cards.nth(0)).toContainText('Mock Gourmet Discovery');
     await expect(cards.nth(1)).toContainText('Mock Chicken Delight');
-
-    // Visual branch is neutralized: no vote-specific ring should exist.
-    await expect(page.getByTestId('discovery-card-interest-ring')).toHaveCount(0);
   });
 });

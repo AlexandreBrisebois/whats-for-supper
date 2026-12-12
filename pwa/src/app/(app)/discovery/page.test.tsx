@@ -342,7 +342,7 @@ describe('DiscoveryPage card order', () => {
   });
 
   it('keeps Capture directly available when local matches make Planner the empty-feed destination', async () => {
-    mocks.getDiscoveryStack.mockResolvedValue([{ ...ORDERED_RECIPES[0], hasFamilyInterest: true }]);
+    mocks.getDiscoveryStack.mockResolvedValue([{ ...ORDERED_RECIPES[0], voteCount: 2 }]);
     mocks.getVotingSession.mockResolvedValue({
       incarnationId: MOCK_IDS.MEMBER_TEST,
       revision: 1,
@@ -352,6 +352,7 @@ describe('DiscoveryPage card order', () => {
       requiredSlots: 3,
       coveredSlots: 1,
       candidateCount: 1,
+      consensusThreshold: 3,
       smartDefaults: { weekStartDate: '2026-05-04', preSelectedRecipes: [] },
     });
     render(<DiscoveryPage />);
@@ -586,7 +587,7 @@ describe('DiscoveryPage card order', () => {
       mocks.familyState.selectedFamilyMemberId = id;
     });
     mocks.getDiscoveryStack
-      .mockResolvedValueOnce([{ ...ORDERED_RECIPES[0], hasFamilyInterest: true }])
+      .mockResolvedValueOnce([{ ...ORDERED_RECIPES[0], voteCount: 2 }])
       .mockResolvedValue([]);
     mocks.getVotingSession.mockResolvedValue({
       incarnationId: MOCK_IDS.MEMBER_TEST,
@@ -597,6 +598,7 @@ describe('DiscoveryPage card order', () => {
       requiredSlots: 3,
       coveredSlots: 1,
       candidateCount: 1,
+      consensusThreshold: 3,
       smartDefaults: { weekStartDate: '2026-05-04', preSelectedRecipes: [] },
     });
 

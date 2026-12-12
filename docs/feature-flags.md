@@ -15,7 +15,7 @@ and each feature's owning capability. API contracts belong in
 
 ## Current resolution model
 
-The [registry and service](../api/src/RecipeApi/Services/FeatureFlagService.cs)
+The [registry and service](../api/src/RecipeApi/Services/Management/FeatureFlagService.cs)
 own definitions and effective enablement. Every definition records a stable key,
 environment-variable name, owner, display name, description, introduction date
 and graduation criterion.

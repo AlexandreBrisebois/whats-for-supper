@@ -12,7 +12,6 @@ using RecipeApi.Services;
 using RecipeApi.Services.Management;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -35,10 +34,7 @@ public sealed class MaintenanceCommandPruningPostgresTests : IAsyncLifetime, IDi
             await using (var schema = new NpgsqlConnection(connection.ConnectionString))
             {
                 await schema.OpenAsync();
-                var root = new DirectoryInfo(AppContext.BaseDirectory);
-                while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "api", "database"))) root = root.Parent;
-                var sql = await File.ReadAllTextAsync(Path.Combine(root!.FullName, "api", "database", "schema.sql"));
-                await PostgresScript.ExecuteAsync(schema, sql);
+                await PostgresScript.ApplySchemaAsync(schema);
             }
 
             factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>

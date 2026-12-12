@@ -117,7 +117,7 @@ public sealed class HostingGuestAccessService(HostingSharedContext ctx)
 
         if (stampedChanged && updatedOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, null, updatedOccasion.Version, includeWeekUpdated: false, excludeConnectionId);
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, null, updatedOccasion.Version, includeWeekUpdated: false, excludeConnectionId);
         }
 
         return linkDto;
@@ -228,7 +228,7 @@ public sealed class HostingGuestAccessService(HostingSharedContext ctx)
 
                 if (transitionedFirstOpen)
                 {
-                    await ctx.PublishHostingAndWeekAsync(occasion.Id, occasion.SupperDate, null, occasion.Version, includeWeekUpdated: false, excludeConnectionId: null);
+                    await ctx.Notifier.PublishHostingAndWeekAsync(occasion.Id, occasion.SupperDate, null, occasion.Version, includeWeekUpdated: false, excludeConnectionId: null);
                 }
             }
             else
@@ -350,7 +350,7 @@ public sealed class HostingGuestAccessService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId: null);
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId: null);
         }
 
         return result;
@@ -451,7 +451,7 @@ public sealed class HostingGuestAccessService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, null, updatedOccasion.Version, includeWeekUpdated: false, excludeConnectionId: null);
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, null, updatedOccasion.Version, includeWeekUpdated: false, excludeConnectionId: null);
         }
 
         return result;
@@ -704,7 +704,7 @@ public sealed class HostingGuestAccessService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId: null);
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId: null);
         }
 
         return grantDto;

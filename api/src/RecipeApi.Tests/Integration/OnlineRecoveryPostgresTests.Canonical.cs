@@ -8,7 +8,6 @@ using RecipeApi.Dto;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 

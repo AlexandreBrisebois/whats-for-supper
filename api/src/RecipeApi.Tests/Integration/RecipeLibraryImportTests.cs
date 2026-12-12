@@ -97,7 +97,7 @@ public class RecipeLibraryImportTests
                 NormalizedKey = "red lentils",
                 GrocerySection = "Pantry",
                 Confidence = 0.99,
-                Source = "ai",
+                Source = "llm",
                 CreatedAt = DateTimeOffset.UtcNow
             });
 
@@ -114,7 +114,7 @@ public class RecipeLibraryImportTests
                 EmbeddingModel = GeminiEmbeddingProvider.ResolveModelId(),
                 EmbeddingFingerprint = fp,
                 SourceFingerprint = fp,
-                EmbeddingJson = "[0.25,0.5,0.75]",
+                EmbeddingJson = DatabaseSeeds.EmbeddingJson(0.25f, 0.5f, 0.75f),
                 SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion,
                 LastIndexedAt = DateTimeOffset.UtcNow
             });

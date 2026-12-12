@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Infrastructure;
 using System.Net;
 using System.Text.Json;
@@ -12,7 +13,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed partial class CanonicalIngredientEditPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task FlaggedIncompleteRecipe_SearchOriginalCorrectionAndReopenPreserveFeedback()
     {
         await WithEditor(async (factory, before) =>

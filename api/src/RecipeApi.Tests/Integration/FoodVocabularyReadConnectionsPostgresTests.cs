@@ -15,7 +15,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task NoHeadActiveCapture_UsesOnePhysicalEfConnectionForCompleteReferenceInventory() => WithDatabase(async (services, counter) =>
     {
         var db = services.GetRequiredService<RecipeDbContext>();
@@ -27,7 +27,7 @@ public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper
         Assert.Equal(ConnectionState.Closed, db.Database.GetDbConnection().State);
     });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task NoHeadPresentationCapture_UsesOnePhysicalEfConnectionAcrossNestedActiveCapture() => WithDatabase(async (services, counter) =>
     {
         var db = services.GetRequiredService<RecipeDbContext>(); counter.Reset();
@@ -39,7 +39,7 @@ public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper
         Assert.Equal(ConnectionState.Closed, db.Database.GetDbConnection().State);
     });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task CapturedRead_PreservesCallerOpenConnectionAndTransactionOwnership() => WithDatabase(async (services, counter) =>
     {
         var db = services.GetRequiredService<RecipeDbContext>(); var store = services.GetRequiredService<FoodVocabularyStore>();
@@ -60,7 +60,7 @@ public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper
         Assert.Equal(ConnectionState.Closed, db.Database.GetDbConnection().State);
     });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task RejectedNoHeadReference_ClosesOnlyOwnedConnectionAndPreservesOriginalFacts() => WithDatabase(async (services, counter) =>
     {
         var db = services.GetRequiredService<RecipeDbContext>(); var at = DateTimeOffset.UtcNow;
@@ -88,7 +88,7 @@ public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper
         Assert.Equal(ConnectionState.Closed, db.Database.GetDbConnection().State);
     });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task GroceryResponsePresentation_RetainsOnePhysicalConnectionAcrossItsCompleteRead() => WithDatabase(async (services, counter) =>
     {
         var db = services.GetRequiredService<RecipeDbContext>(); counter.Reset();
@@ -100,7 +100,7 @@ public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper
         Assert.Equal(ConnectionState.Closed, db.Database.GetDbConnection().State);
     });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task GroceryResponsePresentation_PreservesCallerConnectionAndTransaction() => WithDatabase(async (services, counter) =>
     {
         var db = services.GetRequiredService<RecipeDbContext>();
@@ -118,7 +118,7 @@ public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper
         finally { await db.Database.CloseConnectionAsync(); }
     });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task GroceryResponsePresentation_ClosesOwnedConnectionWhenStrictAuthorityRejects() => WithDatabase(async (services, counter) =>
     {
         var db = services.GetRequiredService<RecipeDbContext>(); var at = DateTimeOffset.UtcNow;

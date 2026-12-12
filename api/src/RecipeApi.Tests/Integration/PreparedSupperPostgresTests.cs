@@ -107,7 +107,7 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
     }
     private static Task<TestWebApplicationFactory> Factory(string? connection = null, DeploymentCalendarIntegrationTests.CalendarClock? clock = null, bool localRecipeStore = false) => TestWebApplicationFactory.CreateWithAuthAsync(clock ?? new() { UtcNow = Tuesday }, new() { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = connection, ["Tests:LocalRecipeStore"] = localRecipeStore ? "true" : null });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_AtomicPostgresTracer_FrozenSixHistoryAndExactRetry()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => { await using var app = await Factory(settings.ConnectionString); await Tracer(app); });
@@ -143,10 +143,9 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
         await db.SaveChangesAsync();
         ((DeploymentCalendarIntegrationTests.CalendarClock)scope.ServiceProvider.GetRequiredService<IClock>()).UtcNow = Tuesday.AddDays(2);
         Assert.Equal(prepared.GetRawText(), (await Prepare(client, request)).GetProperty("preparation").GetRawText());
-
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_ChangedCountSourceOrRecreatedOccurrenceConflictsWithoutMutation()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -167,7 +166,7 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_UnrelatedEditsDoNotConflict_AndUnconfiguredContextDoesNotAcquireLaterDefault()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

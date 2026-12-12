@@ -1,6 +1,6 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using RecipeApi.Data;
@@ -15,8 +15,7 @@ namespace RecipeApi.Tests.Services;
 public class NonCookingScheduleTests : IDisposable
 {
     private readonly RecipeDbContext _db = new(new DbContextOptionsBuilder<RecipeDbContext>()
-        .UseInMemoryDatabase(Guid.NewGuid().ToString())
-        .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options);
+        .UseTestDatabase(Guid.NewGuid().ToString()).Options);
     private readonly ScheduleService _service;
     private readonly ScheduleMovementService _movement;
     private readonly ScheduleAssignmentService _assignment;

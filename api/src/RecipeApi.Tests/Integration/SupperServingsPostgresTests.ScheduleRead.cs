@@ -22,7 +22,7 @@ public partial class SupperServingsPostgresTests
         ExactQuantity = new("scalar", new(amount.ToString(), "1")), RowId = ScheduleReadRow, RowVersion = "1", WeekStartDate = new(2026,10,12), DemandIdentity = "snapshot-fixture"
     }});
     private static readonly Guid ScheduleReadRound = Guid.Parse("660e8400-e29b-41d4-a716-446655440601");
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_ScheduleReadCannotMixCalendarAndGroceryCommits()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -68,7 +68,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_ScheduleReadDoesNotPublishOldTrackedEntities()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -95,7 +95,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_CurrentScheduleReadReusesOuterTransactionAndStillRollsExtras()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

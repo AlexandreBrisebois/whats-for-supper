@@ -158,6 +158,6 @@ dotnet test
 
 - `api/src/RecipeApi/Models/CalendarEvent.cs` - Add VoteCount field
 - `api/src/RecipeApi/Dto/ScheduleDays.cs` - Add VoteCount to ScheduleRecipeDto
-- `api/src/RecipeApi/Services/ScheduleService.cs` - Modify LockScheduleAsync and GetScheduleAsync
-- `api/src/RecipeApi/Services/DiscoveryService.cs` - Enhance filtering (future)
+- `api/src/RecipeApi/Services/Schedule/ScheduleService.cs` - Modify LockScheduleAsync and GetScheduleAsync
+- `api/src/RecipeApi/Services/Family/DiscoveryService.cs` - Enhance filtering (future)
 - `api/Migrations/` - Create migration for VoteCount column

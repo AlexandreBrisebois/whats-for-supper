@@ -319,13 +319,10 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             CalendarEventStatus.Planned,
             (lasagna, "main", 0),
             (caesar, "side", 1)));
-        db.DiscoveryRecipes.AddRange(
+        db.AddDiscoverable(
             new DiscoveryRecipe { Id = lasagna.Id, Name = lasagna.Name, MealTypes = lasagna.MealTypes, SupperSuitable = true, Ingredients = "[]" },
             new DiscoveryRecipe { Id = caesar.Id, Name = caesar.Name, MealTypes = caesar.MealTypes, SupperSuitable = true, Ingredients = "[]" },
             new DiscoveryRecipe { Id = curry.Id, Name = curry.Name, MealTypes = curry.MealTypes, SupperSuitable = true, Ingredients = "[]" });
-        db.RecipeMatches.AddRange(
-            new RecipeMatch { RecipeId = caesar.Id, LikeCount = 3 },
-            new RecipeMatch { RecipeId = curry.Id, LikeCount = 2 });
         foreach (var m in members)
         {
             db.RecipeVotes.AddRange(

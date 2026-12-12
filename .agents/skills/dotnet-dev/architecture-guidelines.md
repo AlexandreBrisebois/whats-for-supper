@@ -18,9 +18,9 @@ Inspect DI ownership in [Program.cs](../../../api/src/RecipeApi/Program.cs) and
 `api/src/RecipeApi/Infrastructure/DependencyInjection/`. Never capture a scoped
 `RecipeDbContext` in a singleton or share one context across concurrent operations;
 await its operations and dispose owned scopes explicitly.
-[GroceryCheckCoordinator.cs](../../../api/src/RecipeApi/Services/GroceryCheckCoordinator.cs)
+[GroceryCheckCoordinator.cs](../../../api/src/RecipeApi/Services/Grocery/GroceryCheckCoordinator.cs)
 creates a fresh async scope per processed operation, and
-[WorkflowWorker.cs](../../../api/src/RecipeApi/Services/WorkflowWorker.cs) creates
+[WorkflowWorker.cs](../../../api/src/RecipeApi/Services/Workflow/WorkflowWorker.cs) creates
 separate execution scopes for parallel background tasks.
 
 Reuse registered `IHttpClientFactory` clients (`Program.cs`) and inspect handler
@@ -37,11 +37,11 @@ transactions, isolation, and locking remain in [database](../database/SKILL.md).
   binds `X-Family-Member-Id`, and [DemoAiActionAttribute.cs](../../../api/src/RecipeApi/Infrastructure/DemoAiActionAttribute.cs)
   / [DemoManagementActionAttribute.cs](../../../api/src/RecipeApi/Infrastructure/DemoManagementActionAttribute.cs)
   enforce Demo Mode boundaries (`412` on stale generation).
-- **Civil calendar:** Use `IClock` + [DeploymentCalendar.cs](../../../api/src/RecipeApi/Services/DeploymentCalendar.cs)
+- **Civil calendar:** Use `IClock` + [DeploymentCalendar.cs](../../../api/src/RecipeApi/Services/Infrastructure/DeploymentCalendar.cs)
   for deployment-local dates, week boundaries, and expiry checks.
 - **Write coordinators & post-commit SSE:** Route concurrent aggregate mutations
-  through [GroceryCheckCoordinator.cs](../../../api/src/RecipeApi/Services/GroceryCheckCoordinator.cs),
-  [HostingWriteCoordinator.cs](../../../api/src/RecipeApi/Services/HostingWriteCoordinator.cs),
+  through [GroceryCheckCoordinator.cs](../../../api/src/RecipeApi/Services/Grocery/GroceryCheckCoordinator.cs),
+  [HostingWriteCoordinator.cs](../../../api/src/RecipeApi/Services/Hosting/HostingWriteCoordinator.cs),
   `VotingBoundary`, `RecoveryBoundary`, and `ScheduleRevisionClock`. Publish SSE
   projections (`IScheduleEventPublisher` / `SupperProjectionPublisher`) after commit
   rather than spawning unawaited background work that touches request-scoped services.

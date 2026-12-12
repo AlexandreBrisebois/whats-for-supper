@@ -50,7 +50,7 @@ public sealed class RecipeShareBundleService
         // Keep the committed facts and selected media under the same recipe
         // coordination used by publication/delivery. Reads neither resume pending
         // work nor use a potentially older entity already tracked by this context.
-        await using var transaction = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync() : null;
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         if (transaction is not null)
             await _db.Database.ExecuteSqlAsync($"SELECT id FROM recipes WHERE id = {id} FOR SHARE");
         var recipe = await _db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id)
@@ -73,6 +73,9 @@ public sealed class RecipeShareBundleService
     public async Task<RecipeDto> ImportRecipeShareBundle(RecipeShareBundleDto bundle, Guid familyMemberId)
     {
         RecipeShareBundleSerializer.ValidateBundle(bundle);
+        // Checked before any file is written, so a stale identity leaves nothing behind.
+        if (!await _db.FamilyMembers.AnyAsync(member => member.Id == familyMemberId))
+            throw new InvalidOperationException("The selected family member no longer exists.");
 
         var now = _clock.UtcNow;
         var recipeId = bundle.Info.RecipeId ?? Guid.NewGuid();

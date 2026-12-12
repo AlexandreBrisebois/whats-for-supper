@@ -18,7 +18,7 @@ namespace RecipeApi.Tests.Integration;
 
 public class RecipeServingsBackfillPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task TriggerAndRepeatBackfill_PreserveKnownUnknownDeletedAndOriginalContent()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -59,7 +59,7 @@ public class RecipeServingsBackfillPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task InterruptedBoundedBackfill_ResumesCommittedProgressAndQueuesKeysetContinuation()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -87,7 +87,7 @@ public class RecipeServingsBackfillPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task ConcurrentSourceAndKnownCountChanges_RejectStaleProjection()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -117,7 +117,7 @@ public class RecipeServingsBackfillPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task ConcurrentManualHttpCorrection_IsNotReplacedByBackfill()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

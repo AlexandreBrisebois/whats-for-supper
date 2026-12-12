@@ -1,15 +1,10 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using RecipeApi.Data;
-using RecipeApi.Dto;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
@@ -23,7 +18,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
     private static readonly Guid SelectedId = Guid.Parse("660e8400-e29b-41d4-a716-446655440011");
     private static readonly Guid SentinelId = Guid.Parse("660e8400-e29b-41d4-a716-446655440010");
 
-    [CalendarPostgresFact]
+    [PostgresFact]
     public async Task DeferRecipe_DefaultExplicitSpilloverAndRolloverPreserveRelationalState()
     {
         // Omitted target retains reference-next week even for future sources; explicit targets
@@ -99,7 +94,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [CalendarPostgresFact]
+    [PostgresFact]
     public async Task DeferRecipe_HttpQueryMovesFutureSourceToOffsetTwoAndRereadsBothWeeks()
     {
         await WithDatabase(async settings =>
@@ -149,7 +144,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [CalendarPostgresFact]
+    [PostgresFact]
     public async Task HttpAssignment_PersistsDeploymentSundayAndCorrectWeeklyGroceries()
     {
         await WithDatabase(async settings =>
@@ -177,7 +172,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [CalendarPostgresFact]
+    [PostgresFact]
     public async Task GroceryPublication_UsesThePinnedAbsoluteMonday()
     {
         await WithDatabase(async settings =>
@@ -230,7 +225,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
         throw new InvalidOperationException("Stream ended before " + expected);
     }
 
-    [CalendarPostgresFact]
+    [PostgresFact]
     public async Task OverdueCutoff_PreservesSundayUntilDeploymentMidnightAndExistingHistory()
     {
         await WithDatabase(async settings =>
@@ -265,7 +260,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [CalendarPostgresFact]
+    [PostgresFact]
     public async Task Completion_PreservesViewedIdentityAndExactUtcInstant()
     {
         await WithDatabase(async settings =>
@@ -289,165 +284,11 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [CalendarLiveFact]
-    public async Task LiveBrowser_UsesRealApiPostgresAndGeneratedClient()
-    {
-        await WithDatabase(async settings =>
-        {
-            var pwaUrl = $"http://127.0.0.1:{FreePort()}";
-            await using var factory = await CreateFactory(settings, pwaUrl);
-            await Seed(factory);
-            var root = RepositoryRoot();
-            var pwa = new ProcessStartInfo("node") { WorkingDirectory = Path.Combine(root, "pwa"), RedirectStandardOutput = true, RedirectStandardError = true };
-            foreach (var arg in new[] { "node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", new Uri(pwaUrl).Port.ToString() }) pwa.ArgumentList.Add(arg);
-            ConfigureEnvironment(pwa, factory.HttpAddress);
-            using var server = Process.Start(pwa)!;
-            server.OutputDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
-            server.ErrorDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
-            server.BeginOutputReadLine(); server.BeginErrorReadLine();
-            try
-            {
-                using var probe = new HttpClient();
-                var ready = false;
-                for (var attempt = 0; attempt < 60; attempt++)
-                {
-                    try { ready = (await probe.GetAsync(pwaUrl + "/welcome")).IsSuccessStatusCode; }
-                    catch (HttpRequestException) { }
-                    if (ready || server.HasExited) break;
-                    await Task.Delay(500);
-                }
-                Assert.True(ready, "Task-owned PWA failed to start.");
-                output.WriteLine($"API {factory.HttpAddress}; PWA {pwaUrl}; DB {settings.Database}; clock 2026-10-12T01:30Z; zone America/Toronto");
-                var acceptance = new ProcessStartInfo("task") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in new[] { "test:e2e", "--", "deployment-calendar-live.spec.ts" }) acceptance.ArgumentList.Add(arg);
-                ConfigureEnvironment(acceptance, factory.HttpAddress);
-                using var browser = Process.Start(acceptance)!;
-                var stdout = browser.StandardOutput.ReadToEndAsync();
-                var stderr = browser.StandardError.ReadToEndAsync();
-                try
-                {
-                    await browser.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(3));
-                    output.WriteLine(await stdout); output.WriteLine(await stderr);
-                    Assert.Equal(0, browser.ExitCode);
-                    using var databaseScope = factory.Services.CreateScope();
-                    var persisted = databaseScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                    Assert.Equal(DateTimeOffset.Parse("2026-10-12T01:30:00Z"), (await persisted.Recipes.FindAsync(SelectedId))!.LastCookedDate);
-                    Assert.Equal(DateTimeOffset.Parse("2026-10-12T01:30:00Z"), (await persisted.Recipes.FindAsync(SentinelId))!.LastCookedDate);
-                }
-                finally
-                {
-                    if (!browser.HasExited) browser.Kill(entireProcessTree: true);
-                    await browser.WaitForExitAsync();
-                }
-            }
-            finally
-            {
-                if (!server.HasExited) server.Kill(entireProcessTree: true);
-                await server.WaitForExitAsync();
-            }
-        });
-    }
-
-    internal static void ConfigureEnvironment(ProcessStartInfo process, string apiUrl)
-    {
-        process.Environment["BASE_URL"] = apiUrl;
-        process.Environment["CALENDAR_API_URL"] = apiUrl;
-        process.Environment["API_INTERNAL_URL"] = apiUrl;
-        process.Environment["NEXT_PUBLIC_API_BASE_URL"] = "";
-        process.Environment["HEARTH_SECRET"] = TestWebApplicationFactory.TestSecret;
-        process.Environment["NEXT_PUBLIC_ENVIRONMENT"] = "test";
-        process.Environment["TZ"] = "UTC";
-    }
-
-    internal static Task<TestWebApplicationFactory> CreateFactory(NpgsqlConnectionStringBuilder settings, string? browserOrigin = null, DeploymentCalendarIntegrationTests.CalendarClock? clock = null)
-    {
-        var calendarClock = clock ?? new DeploymentCalendarIntegrationTests.CalendarClock();
-        var calendarAvailable = 1;
-        TaskCompletionSource? completionRelease = null;
-        var completionHeld = 0;
-        ScheduleDays? delayedSnapshot = null;
-        return TestWebApplicationFactory.CreateWithAuthAsync(calendarClock, new()
+    internal static Task<TestWebApplicationFactory> CreateFactory(NpgsqlConnectionStringBuilder settings, DeploymentCalendarIntegrationTests.CalendarClock? clock = null) =>
+        TestWebApplicationFactory.CreateWithAuthAsync(clock ?? new DeploymentCalendarIntegrationTests.CalendarClock(), new()
         {
             ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = settings.ConnectionString,
-            ["Tests:HttpUrl"] = browserOrigin is null ? null : "http://127.0.0.1:0",
-        }, browserOrigin is null ? null : app =>
-        {
-            app.Use(async (context, next) =>
-            {
-                if (context.Request.Method == "GET" && context.Request.Path == "/api/schedule" && Volatile.Read(ref calendarAvailable) == 0)
-                {
-                    context.Response.StatusCode = 503;
-                    await context.Response.WriteAsJsonAsync(new { message = "Calendar temporarily unavailable" });
-                    return;
-                }
-                var gate = completionRelease;
-                if (gate is not null && context.Request.Method == "POST" && context.Request.Path.Value!.EndsWith("/validate", StringComparison.Ordinal))
-                {
-                    var original = context.Response.Body;
-                    await using var buffer = new MemoryStream();
-                    context.Response.Body = buffer;
-                    try
-                    {
-                        await next(context);
-                        Interlocked.Exchange(ref completionHeld, 1);
-                        await gate.Task.WaitAsync(context.RequestAborted);
-                        buffer.Position = 0;
-                        await buffer.CopyToAsync(original, context.RequestAborted);
-                    }
-                    finally { context.Response.Body = original; }
-                    return;
-                }
-                await next(context);
-            });
-            app.MapPost("/_test/calendar/availability", (JsonElement body) =>
-            {
-                Interlocked.Exchange(ref calendarAvailable, body.GetProperty("available").GetBoolean() ? 1 : 0);
-                return Results.Ok();
-            }).RequireAuthorization();
-            app.MapPost("/_test/calendar/instant", (JsonElement body) =>
-            {
-                calendarClock.UtcNow = body.GetProperty("instant").GetDateTimeOffset();
-                return Results.Ok();
-            }).RequireAuthorization();
-            app.MapPost("/_test/calendar/completion-gate", (JsonElement body) =>
-            {
-                if (body.GetProperty("hold").GetBoolean())
-                {
-                    Interlocked.Exchange(ref completionHeld, 0);
-                    completionRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                }
-                else { completionRelease?.TrySetResult(); completionRelease = null; }
-                return Results.Ok();
-            }).RequireAuthorization();
-            app.MapGet("/_test/calendar/completion-gate", () => Results.Ok(new { held = Volatile.Read(ref completionHeld) == 1 })).RequireAuthorization();
-            app.MapPost("/_test/calendar/snapshot", async (JsonElement body, ScheduleService schedule, IScheduleEventPublisher publisher) =>
-            {
-                if (body.GetProperty("capture").GetBoolean()) delayedSnapshot = await schedule.GetScheduleAsync(0);
-                else if (delayedSnapshot is not null) await publisher.PublishWeekUpdatedAsync(delayedSnapshot);
-                return Results.Ok();
-            }).RequireAuthorization();
-            app.MapFallback("{**path}", async context =>
-            {
-            // Same-origin test gateway mirrors deployment routing without modifying the PWA client.
-            try
-            {
-            using var client = new HttpClient();
-            using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method),
-                browserOrigin + context.Request.Path + context.Request.QueryString);
-            if (context.Request.ContentLength > 0) request.Content = new StreamContent(context.Request.Body);
-            foreach (var header in context.Request.Headers)
-                if (!string.Equals(header.Key, "Host", StringComparison.OrdinalIgnoreCase))
-                    request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
-            context.Response.StatusCode = (int)response.StatusCode;
-            foreach (var header in response.Headers.Concat(response.Content.Headers)) context.Response.Headers[header.Key] = header.Value.ToArray();
-            context.Response.Headers.Remove("transfer-encoding");
-            await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
-            }
-            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { }
-            });
         });
-    }
 
     private static async Task Seed(TestWebApplicationFactory factory)
     {
@@ -521,21 +362,5 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-
-    public class CalendarPostgresFactAttribute : FactAttribute
-    {
-        public CalendarPostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
-                Skip = "Requires an isolated PostgreSQL admin connection.";
-        }
-    }
-    public sealed class CalendarLiveFactAttribute : CalendarPostgresFactAttribute
-    {
-        public CalendarLiveFactAttribute()
-        {
-            if (Environment.GetEnvironmentVariable("WFS_CALENDAR_LIVE") != "1") Skip = "Set WFS_CALENDAR_LIVE=1 to launch isolated real API/PWA browser acceptance.";
-        }
     }
 }

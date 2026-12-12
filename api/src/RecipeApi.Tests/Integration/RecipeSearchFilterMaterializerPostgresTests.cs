@@ -89,13 +89,4 @@ public class RecipeSearchFilterMaterializerPostgresTests : IAsyncLifetime, IDisp
     {
         public DateTimeOffset UtcNow => now;
     }
-
-    private sealed class PostgresFactAttribute : FactAttribute
-    {
-        public PostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable)))
-                Skip = $"Set {ConnectionVariable} to run isolated PostgreSQL filter materialization verification.";
-        }
-    }
 }

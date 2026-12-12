@@ -23,7 +23,7 @@ public static class SearchServiceCollectionExtensions
         services.AddScoped<RecipeSearchRetrievalService>(sp => new RecipeSearchRetrievalService(
             sp.GetRequiredService<RecipeDbContext>(),
             sp.GetService<IEmbeddingProvider>(),
-            sp.GetService<RecipeLexicalSearchRepository>(),
+            sp.GetRequiredService<RecipeLexicalSearchRepository>(),
             sp.GetService<RecipeSemanticSearchRepository>(),
             sp.GetService<RecipeSearchRolloutOptions>(),
             sp.GetService<DemoModeOptions>()));

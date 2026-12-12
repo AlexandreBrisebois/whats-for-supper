@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +10,7 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class PreparedSupperPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_CalendarMerge_PostgresRoundTripRepeatLegacyAndMalformedBatch()
     {
         foreach (var scenario in new[] { "roundtrip", "partial", "count", "null" })
@@ -21,7 +22,7 @@ public partial class PreparedSupperPostgresTests
             });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_MetadataAssociation_PostgresReplacementDeferralSwapAndSunday()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -84,7 +85,7 @@ public partial class PreparedSupperPostgresTests
         }
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_MoveDefer_CookedDisposition_PostgresResetAndPreserve()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

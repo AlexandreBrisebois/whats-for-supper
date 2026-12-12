@@ -6,13 +6,13 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class RecipeSynthesisCanonicalPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task GeneratedRecipe_RealDescribePublicationFollowupsReadDemandAndProtectedReplay() => WithPostgres("valid");
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task MalformedGeneratedRecipe_RetainsHonestEmptyFallbackThroughFollowups() => WithPostgres("malformed");
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task UnnamedGeneratedRecipe_RetainsHonestEmptyFallbackThroughFollowups() => WithPostgres("missing-name");
 
     private Task WithPostgres(string mode) => new TomorrowPushPostgresTests(output).WithDatabase(async settings =>

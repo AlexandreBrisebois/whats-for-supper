@@ -8,7 +8,6 @@ BEGIN;
 -- a fabricated execution-time baseline after earlier source writes.
 ALTER TABLE IF EXISTS workflow_instances ADD COLUMN IF NOT EXISTS recipe_publication_capture jsonb;
 
-
 CREATE TABLE IF NOT EXISTS supper_servings (
     date date PRIMARY KEY,
     override_servings integer,

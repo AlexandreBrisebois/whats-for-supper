@@ -64,7 +64,7 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
             DocumentText = content.DocumentText,
             SearchMetadata = content.SearchMetadata,
             IndexStatus = "ready",
-            EmbeddingJson = """[0.1,0.2,0.3]""",
+            EmbeddingJson = DatabaseSeeds.EmbeddingJson(0.1f, 0.2f, 0.3f),
             EmbeddingModel = "text-embedding-3-small",
             EmbeddingStatus = "ready",
             EmbeddingFingerprint = fingerprint,

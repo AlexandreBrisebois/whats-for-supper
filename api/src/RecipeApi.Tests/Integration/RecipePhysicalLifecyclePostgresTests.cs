@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Data.Common;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,7 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
 
     public void Dispose() => Environment.SetEnvironmentVariable("ELEVATED_ACTIONS_PIN", initialPin);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Purge_RetainsIndependentOriginalJournalsAndPhysicalReceiptBeforeCascade() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {
@@ -71,7 +72,7 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             duplicate.CommandText = "INSERT INTO recipe_physical_deletions SELECT gen_random_uuid(), operation_id, kind, payload, payload_hash, recipe_hash, files_removed, created_at, files_delivered_at, completed_at FROM recipe_physical_deletions";
             Assert.Equal("23505", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => duplicate.ExecuteNonQueryAsync())).SqlState);
         });
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task FailedDatabaseRemoval_RetainsPendingIntentAndRejectsNewFilesOnOriginalRetry() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {
@@ -119,9 +120,7 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             Assert.False(Directory.Exists(directory));
         });
 
-
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task LostCommitAcknowledgements_ReconcileOriginalIntentDeliveryAndRemovalIndependently()
     {
         foreach (var phase in new[] { 1, 2, 3 })
@@ -160,8 +159,7 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             });
     }
 
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task OriginalIntent_RejectsLaterHumanReportWithoutRecapturingOrDeletingFiles() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {
@@ -208,7 +206,7 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             finally { Environment.SetEnvironmentVariable("ELEVATED_ACTIONS_PIN", null); }
         });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task PendingPhysicalIntent_BlocksSnapshotAndExactStoragePublication() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {
@@ -240,8 +238,7 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             finally { if (Directory.Exists(backup)) Directory.Delete(backup, true); }
         });
 
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task FinalRollbackAfterSave_ReloadsDetachedRecipeAndDependenciesBeforeUnrelatedSave() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {

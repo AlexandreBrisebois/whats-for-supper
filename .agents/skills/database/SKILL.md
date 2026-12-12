@@ -26,6 +26,9 @@ When evolving schema or settings:
 - Classify any new `family_settings` key or table in `RecoveryDemoBaselineCoordinator` (`RecoveryDemoBaselineCoordinator.CurrentDemoDispositions` / `NormalizeDemoRows`).
 - Preserve historical replay records (`WorkflowProcessorHistory` / `RecipePublicationFields`) when retiring columns or workflows.
 
+Edit `api/database/schema.d/` and `api/database/compatibility.d/`, then run `task db:bundle`;
+`schema.sql` and `compatibility.sql` are generated from them (see `api/database/README.md`).
+
 ## Select evidence and versions
 
 Start with the affected requirement under `openspec/specs/`, then its regression
@@ -90,7 +93,7 @@ fallback to reset when migration fails. Report the failure and continue only saf
 authorized work. Do not overwrite approved DDL to match incidental live drift.
 
 Verify clean-install and existing-data paths when applicable. Assert persisted
-rows and constraints as well as API behavior. In-memory tests and static SQL/EF
+rows and constraints as well as API behavior. Tests on a fresh schema and static SQL/EF
 comparison do not establish live PostgreSQL parity. Record unavailable DB checks
 as blocked. Select PostgreSQL feedback through the shared
 [database runner guidance](../../core/execution-harness.md#effects-blockers-and-supporting-commands),

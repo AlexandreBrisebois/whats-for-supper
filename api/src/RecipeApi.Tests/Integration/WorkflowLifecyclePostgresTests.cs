@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using System.Data.Common;
@@ -16,22 +17,22 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class WorkflowLifecyclePostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Clear_RetainsOriginalTaskFactsAndEveryChildOccurrence() =>
         Run(x => WorkflowLifecycleTests.CheckClear(x));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task RetiredImportIdentity_CannotBeAcceptedAgain() => Run(x => WorkflowLifecycleTests.CheckAdmission(x));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Prune_RetainsTerminalFactsAndLeavesActiveWork() => new TomorrowPushPostgresTests(output).WithDatabase(settings =>
         WorkflowLifecycleTests.CheckPrune(() => TomorrowPushPostgresTests.CreateFactory(settings)));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task LegacyMaintenance_RetainsWorkflowFacts() => new TomorrowPushPostgresTests(output).WithDatabase(settings =>
         WorkflowLifecycleTests.CheckMaintenance(() => TomorrowPushPostgresTests.CreateFactory(settings)));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Clear_RetentionFailureRollsBackEveryFactAndCannotResurrectOnLaterSave() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {
@@ -68,10 +69,10 @@ public sealed class WorkflowLifecyclePostgresTests(ITestOutputHelper output)
     private Task Run(Func<Action<DbContextOptionsBuilder<RecipeDbContext>>, Task> action) =>
         new TomorrowPushPostgresTests(output).WithDatabase(settings => action(builder => builder.UseNpgsql(settings.ConnectionString)));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Prune_RetentionFailureCannotBeReappliedByLaterSave() => CheckFailedRemoval(false);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Maintenance_RetentionFailureCannotBeReappliedByFailureReporting() => CheckFailedRemoval(true);
 
     private Task CheckFailedRemoval(bool maintenance) => new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -102,7 +103,7 @@ public sealed class WorkflowLifecyclePostgresTests(ITestOutputHelper output)
         Assert.Empty(await db.WorkflowLifecycleRecords.ToArrayAsync());
     });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Clear_LostAcknowledgementRetainsOneOriginalRemovalWithoutCompensation() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {
@@ -135,7 +136,7 @@ public sealed class WorkflowLifecyclePostgresTests(ITestOutputHelper output)
         }
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Clear_DrainsTaskWritesAndRetainsTheFinalObservedOccurrence() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {
@@ -163,7 +164,7 @@ public sealed class WorkflowLifecyclePostgresTests(ITestOutputHelper output)
             Assert.True(JsonElement.DeepEquals(expectedResult.RootElement, retainedResult.RootElement));
         });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Clear_ConcurrentOriginalAdmissionCannotRecreateTheRetiredIdentity() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {

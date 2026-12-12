@@ -23,7 +23,9 @@ public class ScheduleGapFillService(
             .Select(d => d.RecipeId)
             .ToHashSetAsync();
 
+        var requiredLikes = FamilyMatchRule.RequiredLikes(await dbContext.FamilyMembers.CountAsync());
         var results = await dbContext.RecipeMatches
+            .Where(m => m.LikeCount >= requiredLikes)
             .Join(dbContext.Recipes, m => m.RecipeId, r => r.Id, (m, r) => new { Match = m, Recipe = r })
             .Where(x => !assignedIds.Contains(x.Recipe.Id) && x.Recipe.IsReady && !x.Recipe.CookedSuppressed)
             .OrderBy(x => x.Recipe.LastCookedDate == null ? 0 : 1)

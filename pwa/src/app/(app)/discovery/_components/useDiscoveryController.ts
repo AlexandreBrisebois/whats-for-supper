@@ -156,7 +156,9 @@ export function useDiscoveryController() {
       const updatedRecipes = currentStack.filter((r) => r.id !== recipeId);
       store.setStack(updatedRecipes);
 
-      if (recipe?.hasFamilyInterest) {
+      // Count a match only when this like gives the recipe a majority. The server owns the number.
+      const requiredLikes = store.session?.consensusThreshold;
+      if (recipe && requiredLikes != null && recipe.voteCount + 1 >= requiredLikes) {
         setMatchCount((prev) => prev + 1);
       }
 

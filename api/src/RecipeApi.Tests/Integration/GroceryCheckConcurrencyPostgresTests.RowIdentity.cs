@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -39,7 +40,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
         await db.SaveChangesAsync();
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task WaterBucketsHaveIndependentPersistedIdentitiesAndGuardedConcurrentWrites()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -106,7 +107,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SeparateReplicasAndRestartRetainDifferentRowWritesAndReplaySavedOutcome()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>

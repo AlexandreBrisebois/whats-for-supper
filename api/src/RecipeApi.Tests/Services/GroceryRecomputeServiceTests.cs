@@ -357,14 +357,23 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
                 list.Select(s => (s.name, s.quantity?.ToString("G17", System.Globalization.CultureInfo.InvariantCulture), s.unitText)),
                 basis),
         });
-        var eventId = Guid.NewGuid();
-        _db.CalendarEvents.Add(new CalendarEvent
+        // One supper per date: a second recipe on the same night is another dish of it.
+        var supper = await _db.CalendarEvents.Include(e => e.Dishes).SingleOrDefaultAsync(e => e.Date == date);
+        if (supper is null)
         {
-            Id = eventId,
-            Date = date,
-            Status = CalendarEventStatus.Planned,
-            Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = recipeId, Role = "main", Position = 0 }],
-        });
+            var eventId = Guid.NewGuid();
+            _db.CalendarEvents.Add(new CalendarEvent
+            {
+                Id = eventId,
+                Date = date,
+                Status = CalendarEventStatus.Planned,
+                Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = recipeId, Role = "main", Position = 0 }],
+            });
+        }
+        else
+        {
+            supper.Dishes.Add(new SupperDish { OccurrenceId = Guid.NewGuid(), RecipeId = recipeId, Role = "side", Position = (short)supper.Dishes.Count });
+        }
         await _db.SaveChangesAsync();
         return recipeId;
     }
@@ -728,8 +737,8 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         Assert.Equal("active_legacy_list", error.Code);
         _db.ChangeTracker.Clear();
         var plan = await GetWeeklyPlanAsync(monday);
-        Assert.Equal(items, plan.GroceryItems);
-        Assert.Equal(checks, plan.GroceryState);
+        DatabaseSeeds.AssertSameJson(items, plan.GroceryItems);
+        DatabaseSeeds.AssertSameJson(checks, plan.GroceryState);
         publisher.Verify(p => p.PublishGroceryRowsUpdatedAsync(It.IsAny<int>(), It.IsAny<GroceryMutationResult>(), It.IsAny<string?>()), Times.Never);
     }
 

@@ -109,7 +109,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.Equal(409, conflictBody.GetProperty("status").GetInt32());
         Assert.False(conflictBody.TryGetProperty("data", out _));
         Assert.False(string.IsNullOrWhiteSpace(conflictBody.GetProperty("message").GetString()));
-        Assert.Equal(recipeId, _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date.ToString("yyyy-MM-dd") == date).HeadlineRecipeId());
+        Assert.Equal(recipeId, _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture)).HeadlineRecipeId());
     }
 
     [Theory]
@@ -524,6 +524,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         // Act: Add votes incrementally and verify count increases
         var member1 = Guid.NewGuid();
         var member2 = Guid.NewGuid();
+        _db.AddMembers(member1, member2);
 
         var vote1 = new RecipeVote { RecipeId = recipeId, FamilyMemberId = member1, Vote = VoteType.Like };
         _db.RecipeVotes.Add(vote1);
@@ -898,6 +899,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
 
         // Act: Add votes
         var member1 = Guid.NewGuid();
+        _db.AddMembers(member1);
         _db.RecipeVotes.Add(
             new RecipeVote { RecipeId = recipeId, FamilyMemberId = member1, Vote = VoteType.Like }
         );
@@ -948,6 +950,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         // Step 2: Add votes
         var member1 = Guid.NewGuid();
         var member2 = Guid.NewGuid();
+        _db.AddMembers(member1, member2);
         _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipeId, FamilyMemberId = member1, Vote = VoteType.Like });
         _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipeId, FamilyMemberId = member2, Vote = VoteType.Like });
         await _db.SaveChangesAsync();

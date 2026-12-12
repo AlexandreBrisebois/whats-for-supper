@@ -228,9 +228,8 @@ internal sealed class ManagementArtifactRestoreService(
 
     public async Task MergeGroceryExtraBackupAsync(GroceryExtraBackup backup, CancellationToken ct)
     {
-        await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
-        if (db.Database.IsNpgsql())
-            await db.Database.ExecuteSqlRawAsync("LOCK TABLE grocery_extra_occurrences IN SHARE ROW EXCLUSIVE MODE", ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("LOCK TABLE grocery_extra_occurrences IN SHARE ROW EXCLUSIVE MODE", ct);
         var representedIds = backup.Occurrences.Select(row => row.Id).ToHashSet();
         var destination = await db.GroceryExtraOccurrences.AsNoTracking().ToListAsync(ct);
         ValidateGroceryExtraHistory(destination.Where(row => !representedIds.Contains(row.Id))

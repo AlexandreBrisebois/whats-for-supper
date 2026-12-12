@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -24,7 +25,7 @@ public class PdfConversionProcessorTests
         }
     }
 
-    private static RecipeDbContext Db() => new(new DbContextOptionsBuilder<RecipeDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private static RecipeDbContext Db() => new(new DbContextOptionsBuilder<RecipeDbContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
     private static WorkflowTask TaskFor(Guid id) => new() { TaskId = Guid.NewGuid(), Payload = JsonSerializer.Serialize(new { recipeId = id }) };
 
     private static (LocalRecipeStore Store, string TempDir) CreateStore()

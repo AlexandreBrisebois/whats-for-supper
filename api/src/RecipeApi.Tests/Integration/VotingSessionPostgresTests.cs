@@ -1,7 +1,4 @@
 using System.Net;
-using System.Diagnostics;
-using System.Collections.Concurrent;
-using Microsoft.AspNetCore.Builder;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
@@ -15,7 +12,6 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -363,137 +359,6 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
     {
         using var json = JsonDocument.Parse(await client.GetStringAsync("/api/discovery/session"));
         return json.RootElement.GetProperty("data").Clone();
-    }
-
-    [DeploymentCalendarPostgresTests.CalendarLiveFact]
-    public async Task LiveBrowser_TwoMembersConvergeReconnectAndReopenAgainstRealPostgres()
-    {
-        var pwaUrl = $"http://127.0.0.1:{DeploymentCalendarPostgresTests.FreePort()}";
-        var streams = new ConcurrentDictionary<Guid, HttpContext>();
-        var streamsOnline = 1;
-        await using var app = await TestWebApplicationFactory.CreateWithAuthAsync(new TestClock(), new()
-        {
-            ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = connection,
-            ["Tests:HttpUrl"] = "http://127.0.0.1:0"
-        }, application =>
-        {
-            application.Use(async (context, next) =>
-            {
-                if (context.Request.Path != "/api/stream") { await next(context); return; }
-                if (Volatile.Read(ref streamsOnline) == 0) { context.Response.StatusCode = 503; return; }
-                var id = Guid.NewGuid();
-                streams[id] = context;
-                try { await next(context); }
-                finally { streams.TryRemove(id, out _); }
-            });
-            application.MapPost("/_test/voting/stream", (JsonElement body) =>
-            {
-                var online = body.GetProperty("online").GetBoolean();
-                Interlocked.Exchange(ref streamsOnline, online ? 1 : 0);
-                if (!online) foreach (var context in streams.Values) context.Abort();
-                return Results.Ok();
-            }).ExcludeFromDescription().RequireAuthorization();
-            // Same-origin test gateway mirrors deployment routing; API routes terminate at this host.
-            application.MapFallback("{**path}", async context =>
-            {
-                try
-                {
-                    using var gateway = new HttpClient();
-                    using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method), pwaUrl + context.Request.Path + context.Request.QueryString);
-                    using var requestContent = context.Request.ContentLength > 0 ? new StreamContent(context.Request.Body) : null;
-                    if (requestContent is not null) request.Content = requestContent;
-                    foreach (var header in context.Request.Headers)
-                        if (!string.Equals(header.Key, "Host", StringComparison.OrdinalIgnoreCase))
-                            request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
-                    using var response = await gateway.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
-                    context.Response.StatusCode = (int)response.StatusCode;
-                    foreach (var header in response.Headers.Concat(response.Content.Headers)) context.Response.Headers[header.Key] = header.Value.ToArray();
-                    context.Response.Headers.Remove("transfer-encoding");
-                    await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
-                }
-                catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { }
-            });
-        });
-        var (members, recipes) = await Seed(app.DefaultFamilyMemberId);
-        using var client = app.CreateAuthenticatedClient();
-        await Open(client);
-        foreach (var recipe in recipes.Take(3)) await Vote(client, members[0], recipe.Id);
-        Assert.Equal(4, await db.CalendarEvents.CountAsync());
-        Assert.Empty(await db.WeeklyHouseholdInterests.ToListAsync());
-
-        var root = DeploymentCalendarPostgresTests.RepositoryRoot();
-        var start = new ProcessStartInfo("node")
-        {
-            WorkingDirectory = Path.Combine(root, "pwa"), RedirectStandardOutput = true, RedirectStandardError = true
-        };
-        foreach (var arg in new[] { "node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", new Uri(pwaUrl).Port.ToString() }) start.ArgumentList.Add(arg);
-        DeploymentCalendarPostgresTests.ConfigureEnvironment(start, app.HttpAddress);
-        using var server = Process.Start(start)!;
-        server.OutputDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
-        server.ErrorDataReceived += (_, e) => { if (e.Data is not null) output.WriteLine(e.Data); };
-        server.BeginOutputReadLine();
-        server.BeginErrorReadLine();
-        try
-        {
-            using var probe = new HttpClient();
-            var ready = false;
-            for (var attempt = 0; attempt < 60; attempt++)
-            {
-                try
-                {
-                    using var probeResponse = await probe.GetAsync(pwaUrl + "/welcome");
-                    ready = probeResponse.IsSuccessStatusCode;
-                }
-                catch (HttpRequestException) { }
-                if (ready || server.HasExited) break;
-                await Task.Delay(500);
-            }
-            Assert.True(ready, "Task-owned PWA failed to start.");
-            var acceptance = new ProcessStartInfo("task") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-            foreach (var arg in new[] { "test:e2e:reuse-server", "--", "voting-session-live.spec.ts" }) acceptance.ArgumentList.Add(arg);
-            DeploymentCalendarPostgresTests.ConfigureEnvironment(acceptance, app.HttpAddress);
-            acceptance.Environment["VOTING_LIVE_MEMBERS"] = string.Join(',', members);
-            output.WriteLine($"Isolated API {app.HttpAddress}; PWA {pwaUrl}; PostgreSQL {database}; clock 2026-10-12T12:00Z");
-            var progressPath = Path.Combine(Path.GetTempPath(), $"wfs-voting-browser-progress-{Guid.NewGuid():N}.log");
-            await File.WriteAllTextAsync(progressPath, "");
-            using var browser = Process.Start(acceptance)!;
-            var stdout = ReadProgress(browser.StandardOutput, progressPath);
-            var stderr = browser.StandardError.ReadToEndAsync();
-            try
-            {
-                await browser.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(3));
-                output.WriteLine(await stdout);
-                output.WriteLine(await stderr);
-                Assert.Equal(0, browser.ExitCode);
-                db.ChangeTracker.Clear();
-                Assert.Equal(6, await db.CalendarEvents.CountAsync());
-                Assert.Equal(2, await db.CalendarEvents.CountAsync(e => e.Dishes.Any()));
-                Assert.Equal(4, await db.CalendarEvents.CountAsync(e => e.NonCookingKind == "eating_out"));
-                Assert.Equal(4, await db.WeeklyHouseholdInterests.CountAsync());
-                Assert.Equal(3, await db.WeeklyHouseholdInterests.CountAsync(e => e.Selected));
-                Assert.Equal(2, await db.RecipeVotes.CountAsync());
-                Assert.Equal("converged", (await Session(client)).GetProperty("phase").GetString());
-                Assert.Equal(WeeklyPlanStatus.VotingOpen, (await db.WeeklyPlans.SingleAsync()).Status);
-            }
-            finally
-            {
-                if (!browser.HasExited) { browser.Kill(entireProcessTree: true); await browser.WaitForExitAsync(); }
-                try { await stdout; } catch { }
-                try { File.Delete(progressPath); } catch { }
-            }
-        }
-        finally { if (!server.HasExited) { server.Kill(entireProcessTree: true); await server.WaitForExitAsync(); } }
-    }
-
-    private static async Task<string> ReadProgress(StreamReader reader, string path)
-    {
-        var text = new StringBuilder();
-        while (await reader.ReadLineAsync() is { } line)
-        {
-            text.AppendLine(line);
-            await File.AppendAllTextAsync(path, line + Environment.NewLine);
-        }
-        return text.ToString();
     }
 
     private sealed class TestClock : IClock

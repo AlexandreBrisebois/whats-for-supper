@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -103,7 +104,11 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         var worker1Task = _worker.StartAsync(cts1.Token);
         var worker2Task = _worker.StartAsync(cts2.Token);
 
-        await Task.Delay(1500);
+        // Wait for the work rather than a fixed delay: a loaded database server is slower.
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (DateTime.UtcNow < deadline && await _db.WorkflowTasks.CountAsync(t => t.Status == TaskStatus.Completed) < 5)
+            await Task.Delay(100);
+        await Task.Delay(300); // leave room for a duplicate execution to surface
         cts1.Cancel();
         cts2.Cancel();
 
@@ -140,7 +145,7 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
 
         var dbName = $"ThrottleTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(dbName));
+            opts.UseTestDatabase(dbName));
 
         var tracker = new ConcurrencyTrackingProcessor("ExtractRecipe");
         services.AddSingleton<IWorkflowProcessor>(tracker);
@@ -267,7 +272,7 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         // use the SAME shared in-memory database store
         var transientTestDbName = $"TransientErrorTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(transientTestDbName));
+            opts.UseTestDatabase(transientTestDbName));
 
         var transientEx = new TransientWorkflowException("Temporary network error");
         services.AddScoped<IWorkflowProcessor>(sp =>
@@ -382,7 +387,7 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         // use the SAME shared in-memory database store
         var fatalTestDbName = $"FatalErrorTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
-            opts.UseInMemoryDatabase(fatalTestDbName));
+            opts.UseTestDatabase(fatalTestDbName));
 
         services.AddScoped<IWorkflowProcessor>(sp =>
             new ThrowingWorkflowProcessor("ExtractRecipe", new DivideByZeroException("Calculation error")));

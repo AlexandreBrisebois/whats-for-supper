@@ -13,7 +13,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed partial class CanonicalIngredientEditPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task OrdinaryDeclaredPackage_ClearOneSizePreservesCheckedOtherSizeAcrossFollowingSave()
     {
         await WithEditor(async (factory, before) =>

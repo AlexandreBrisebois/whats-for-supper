@@ -1,13 +1,12 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
 using Moq;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Services;
@@ -20,7 +19,7 @@ public sealed class WorkflowLifecycleTests
     internal static async Task CheckClear(Action<DbContextOptionsBuilder<RecipeDbContext>>? configure = null)
     {
         var builder = new DbContextOptionsBuilder<RecipeDbContext>();
-        if (configure is null) builder.UseInMemoryDatabase(Guid.NewGuid().ToString()).ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning));
+        if (configure is null) builder.UseTestDatabase(Guid.NewGuid().ToString());
         else configure(builder);
         await using var db = new RecipeDbContext(builder.Options);
         var now = DateTimeOffset.UtcNow;
@@ -85,7 +84,7 @@ public sealed class WorkflowLifecycleTests
     internal static async Task CheckAdmission(Action<DbContextOptionsBuilder<RecipeDbContext>>? configure = null)
     {
         var builder = new DbContextOptionsBuilder<RecipeDbContext>();
-        if (configure is null) builder.UseInMemoryDatabase(Guid.NewGuid().ToString()).ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning));
+        if (configure is null) builder.UseTestDatabase(Guid.NewGuid().ToString());
         else configure(builder);
         await using var db = new RecipeDbContext(builder.Options);
         var id = Guid.NewGuid(); var recipeId = Guid.NewGuid();

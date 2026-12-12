@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class PreparedSupperPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_History_PostgresActualUtcMaxLegacyFallbackAndRollover()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -51,7 +52,7 @@ public partial class PreparedSupperPostgresTests
         db.ChangeTracker.Clear(); Assert.Null((await db.Recipes.FindAsync(recipe))!.LastCookedDate);
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_MovesWholeOccurrenceRetainFrozenContextAndTomorrowStillRejectsCooked()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

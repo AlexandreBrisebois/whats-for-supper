@@ -14,7 +14,6 @@ using System.Text.Json;
 using RecipeApi.Dto;
 using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Services.Processors;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 

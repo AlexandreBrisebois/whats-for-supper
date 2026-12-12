@@ -26,11 +26,10 @@ internal sealed class ManagementBackupService(
         Func<string, CancellationToken, bool, Task> exportInterestAsync)
     {
         await using var snapshotTransaction = await VotingBoundary.BeginAsync(db);
-        if (db.Database.IsRelational())
-            // EXCLUSIVE also drains cooperating FOR UPDATE/SHARE file publishers.
-            // SHARE alone excludes SQL updates but still permits their row-lock phase.
-            // Ordinary SELECT reads remain available during this existing backup boundary.
-            await db.Database.ExecuteSqlRawAsync("LOCK TABLE recipes IN EXCLUSIVE MODE");
+        // EXCLUSIVE also drains cooperating FOR UPDATE/SHARE file publishers.
+        // SHARE alone excludes SQL updates but still permits their row-lock phase.
+        // Ordinary SELECT reads remain available during this existing backup boundary.
+        await db.Database.ExecuteSqlRawAsync("LOCK TABLE recipes IN EXCLUSIVE MODE");
         if (await db.RecipePhysicalDeletions.AsNoTracking().AnyAsync(x => x.CompletedAt == null))
             throw new RecoveryBusyException("Complete or reconcile pending recipe physical retirement before backing up live recipe files.");
 

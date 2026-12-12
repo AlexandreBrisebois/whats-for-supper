@@ -87,8 +87,7 @@ internal sealed class WorkflowChildIntentCoordinator(
         if (parent.TaskId == Guid.Empty || parent.InstanceId == Guid.Empty
             || parent.ProcessorName is not ("StartWorkflow" or "QueueRecipeSearchIndex"))
             throw new InvalidDataException("Child acceptance requires a saved dispatch task.");
-        if (dbContext.Database.IsNpgsql())
-            await dbContext.Database.ExecuteSqlAsync($"SELECT task_id FROM workflow_tasks WHERE task_id = {parent.TaskId} FOR UPDATE", ct);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT task_id FROM workflow_tasks WHERE task_id = {parent.TaskId} FOR UPDATE", ct);
         var instance = await dbContext.WorkflowInstances.AsNoTracking().Include(x => x.Tasks)
             .SingleOrDefaultAsync(x => x.Id == parent.InstanceId, ct)
             ?? throw new InvalidDataException("Child parent is missing.");

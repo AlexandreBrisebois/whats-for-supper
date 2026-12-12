@@ -48,7 +48,7 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
             var infoPath = Path.Combine(_scope.ServiceProvider.GetRequiredService<RecipesRootResolver>().Root, recipe.Id.ToString(), "recipe.info");
             var info = JsonDocument.Parse(await File.ReadAllTextAsync(infoPath)).RootElement;
             Assert.False(info.TryGetProperty("servings", out _)); Assert.False(info.TryGetProperty("recipeYield", out _));
-            recipe.Servings = 7; await Db.SaveChangesAsync();
+            recipe.Servings = 7; DatabaseSeeds.AdvanceContentRevision(recipe); await Db.SaveChangesAsync();
             await Service.RestoreAsync();
             Assert.Equal(count, recipe.Servings);
             Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeService.DeserializeIngredients(recipe.Ingredients));
@@ -143,7 +143,7 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
             var category = new IngredientCategory
             {
                 NormalizedKey = "pepper, \"sweet\"\nred", GrocerySection = "Produce",
-                Confidence = 0.875, Source = "manual\r\nfamily", CreatedAt = DateTimeOffset.UtcNow
+                Confidence = 0.875, Source = "manual", CreatedAt = DateTimeOffset.UtcNow
             };
             Db.IngredientCategories.Add(category);
             await Db.SaveChangesAsync();

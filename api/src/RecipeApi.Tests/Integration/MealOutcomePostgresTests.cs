@@ -6,8 +6,6 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
-using PostgresTheory = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresTheoryAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -154,5 +152,4 @@ public class MealOutcomePostgresTests : IAsyncLifetime, IDisposable
     {
         public DateTimeOffset UtcNow => new(2026, 10, 14, 12, 0, 0, TimeSpan.Zero);
     }
-
 }

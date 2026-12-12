@@ -148,7 +148,7 @@ Available for data mining queries
 
 - `api/src/RecipeApi/Models/CalendarEvent.cs` - Added VoteCount property
 - `api/src/RecipeApi/Dto/ScheduleDays.cs` - Added VoteCount to ScheduleRecipeDto
-- `api/src/RecipeApi/Services/ScheduleService.cs` - Updated GetScheduleAsync and LockScheduleAsync
+- `api/src/RecipeApi/Services/Schedule/ScheduleService.cs` - Updated GetScheduleAsync and LockScheduleAsync
 - `api/Migrations/20260423160000_AddVoteCountToCalendarEvent.cs` - New migration
 - `api/Migrations/20260423160000_AddVoteCountToCalendarEvent.Designer.cs` - Migration designer
 - `api/Migrations/RecipeDbContextModelSnapshot.cs` - Updated snapshot

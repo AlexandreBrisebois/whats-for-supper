@@ -99,7 +99,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
         return JsonSerializer.SerializeToElement(source, source.GetType(), Json);
     }
 
-    [RecipeImportReportPostgresTests.PostgresTheory]
+    [PostgresTheory]
     [InlineData("en")]
     [InlineData("fr")]
     public Task ReviewedRelease_OrdinaryPublicationPersistsExactMappingsAndCapturedAdoptionInputs(string locale) =>

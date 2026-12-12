@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,7 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class SupperServingsPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_UnknownCheckedBaselineSurvivesKnownDemandReadsRecomputeAndRecovery()
     {
         await WithLifecycle(async (app, root) => {
@@ -52,7 +53,7 @@ public partial class SupperServingsPostgresTests
             db.ChangeTracker.Clear(); Assert.True((await db.GroceryExtraOccurrences.SingleAsync()).Checked); Assert.Equal(2,(await db.Recipes.SingleAsync()).Servings);
         });
     }
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_ResetSummary_InputCycleIsDistinctAndNonResetUpdateRetiresNotice()
     {
         await WithLifecycle(async (app, root) => {
@@ -88,5 +89,4 @@ public partial class SupperServingsPostgresTests
             Assert.False(GroceryTestRows.Checked(await db.WeeklyPlans.SingleAsync(),"pasta"));
         });
     }
-
 }

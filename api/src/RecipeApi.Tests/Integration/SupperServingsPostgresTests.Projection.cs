@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +31,7 @@ public partial class SupperServingsPostgresTests
     private static string BuildProjectionCanonical(int? basis, params RecipeIngredientLineDto[] lines) =>
         JsonSerializer.Serialize(new StructuredRecipeContent(2, Guid.NewGuid().ToString("N"), "source-v1", basis, lines, []), ProjectionWebJson);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Projection_ProposedDateUsesSavedFourThenSixWithoutWrites()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -75,7 +76,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Projection_ValidatesContextAndCapturedOccurrence()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -109,7 +110,7 @@ public partial class SupperServingsPostgresTests
             Assert.Empty(await db.SupperServings.ToListAsync()); Assert.Empty(await db.WeeklyPlans.ToListAsync());
         });
     }
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Projection_GroceriesShareCoherenceAndExposeIncompleteKnownSubtotal()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -138,5 +139,4 @@ public partial class SupperServingsPostgresTests
             Assert.False(sauce.GetProperty("quantityComplete").GetBoolean());
         });
     }
-
 }

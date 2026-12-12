@@ -200,9 +200,15 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
     public async Task Restore_ReIncludes_Recipe_In_Active_Surfaces()
     {
         var recipe = await SeedRecipeAsync("Restored Chickpea Stew");
-
         await _client.DeleteAsync($"/api/recipes/{recipe.Id}");
         await _client.PostAsync($"/api/recipes/{recipe.Id}/restore", null);
+        // Deletion drops the search document and indexing republishes it in the background.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            db.IndexForSearch(await db.Recipes.SingleAsync(r => r.Id == recipe.Id));
+            await db.SaveChangesAsync();
+        }
 
         var listResponse = await _client.GetAsync("/api/recipes");
         Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);

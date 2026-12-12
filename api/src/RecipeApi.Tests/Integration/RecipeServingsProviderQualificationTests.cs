@@ -96,7 +96,7 @@ public class RecipeServingsProviderQualificationTests(ITestOutputHelper output)
         }
     }
 
-    public sealed class ProviderFactAttribute : DeploymentCalendarPostgresTests.CalendarPostgresFactAttribute
+    public sealed class ProviderFactAttribute : PostgresFactAttribute
     {
         public ProviderFactAttribute()
         {

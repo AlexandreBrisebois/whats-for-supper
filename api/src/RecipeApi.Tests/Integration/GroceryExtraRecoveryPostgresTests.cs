@@ -11,7 +11,6 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -36,9 +35,7 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
             settings.Database = database;
             await using var sql = new NpgsqlConnection(settings.ConnectionString);
             await sql.OpenAsync();
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+            await PostgresScript.ApplySchemaAsync(sql);
             app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
             {
                 ["Tests:PostgresConnectionString"] = settings.ConnectionString,

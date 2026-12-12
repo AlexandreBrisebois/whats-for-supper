@@ -4,14 +4,12 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
-using PostgresTheory = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresTheoryAttribute;
 using Npgsql;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -35,9 +33,7 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
             connection = settings.ConnectionString;
             await using var sql = new NpgsqlConnection(connection);
             await sql.OpenAsync();
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+            await PostgresScript.ApplySchemaAsync(sql);
             app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
             {
                 ["Tests:PostgresConnectionString"] = connection,
@@ -222,7 +218,6 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
         Assert.Equal(originalName, (await db.FamilyMembers.SingleAsync()).Name);
     }
 
-
     [PostgresFact]
     public async Task IndependentCopy_RestoresFreshDatabaseAndRoot_WithOriginalRootUnavailable()
     {
@@ -247,9 +242,7 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
             await using (var sql = new NpgsqlConnection(targetConnection))
             {
                 await sql.OpenAsync();
-                var root = new DirectoryInfo(AppContext.BaseDirectory);
-                while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-                await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+                await PostgresScript.ApplySchemaAsync(sql);
             }
             await using var target = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
             {
@@ -306,7 +299,6 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
         Assert.Equal(app.DefaultFamilyMemberId, (await db.FamilyMembers.SingleAsync()).Id);
         Assert.Null(scope.ServiceProvider.GetRequiredService<RecipesRootResolver>().Generation);
     }
-
 
     [PostgresTheory]
     [InlineData(false)]
@@ -392,7 +384,6 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
         Assert.Single(Directory.GetDirectories(backup));
         Assert.True(File.Exists(Path.Combine(backup, previous.SnapshotId!.Value.ToString("N"), "manifest.json")));
     }
-
 
     [PostgresTheory]
     [InlineData("foreign-key")]
@@ -601,5 +592,4 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
     {
         public DateTimeOffset UtcNow => now;
     }
-
 }

@@ -66,14 +66,13 @@ vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (path: string) => path,
 }));
 
-const makeRecipe = (id: string, hasFamilyInterest = false) => ({
+const makeRecipe = (id: string, voteCount = 0) => ({
   id,
   name: `Recipe ${id}`,
   description: 'Desc',
   imageUrl: '',
   totalTime: 'PT20M',
-  voteCount: hasFamilyInterest ? 1 : 0,
-  hasFamilyInterest,
+  voteCount,
 });
 
 const collectingSession = {
@@ -85,6 +84,7 @@ const collectingSession = {
   requiredSlots: 5,
   coveredSlots: 1,
   candidateCount: 5,
+  consensusThreshold: 3,
   smartDefaults: { weekStartDate: '2026-10-12' as any, preSelectedRecipes: [] },
 };
 
@@ -140,10 +140,51 @@ describe('useDiscoveryController', () => {
     expect(mocks.submitVote).toHaveBeenNthCalledWith(2, 'r2', 2);
   });
 
+  it.each([
+    { name: '3 of 4 is a match', others: 2, threshold: 3, matches: 1 },
+    { name: '2 of 4 is not a match', others: 1, threshold: 3, matches: 0 },
+    { name: '1 of 1 is a match', others: 0, threshold: 1, matches: 1 },
+    { name: 'an unknown threshold is never a match', others: 2, threshold: null, matches: 0 },
+  ])('counts a local match only for a majority: $name', async ({ others, threshold, matches }) => {
+    const session = { ...collectingSession, consensusThreshold: threshold };
+    useDiscoveryStore.setState({ session });
+    mocks.getVotingSession.mockResolvedValue(session);
+    mocks.getDiscoveryStack.mockResolvedValue([
+      { ...makeRecipe('r1'), voteCount: others },
+      makeRecipe('r2'),
+    ]);
+
+    const { result } = renderHook(() => useDiscoveryController());
+    await waitFor(() => expect(result.current.recipes).toHaveLength(2));
+    act(() => {
+      result.current.handleSwipeRight('r1');
+    });
+
+    expect(result.current.matchCount).toBe(matches);
+  });
+
+  it('uses a like count that rose while the card was loaded', async () => {
+    mocks.getDiscoveryStack.mockResolvedValue([
+      { ...makeRecipe('r1'), voteCount: 1 },
+      makeRecipe('r2'),
+    ]);
+
+    const { result } = renderHook(() => useDiscoveryController());
+    await waitFor(() => expect(result.current.recipes).toHaveLength(2));
+    act(() => {
+      useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'r1', voteCount: 2 });
+    });
+    act(() => {
+      result.current.handleSwipeRight('r1');
+    });
+
+    expect(result.current.matchCount).toBe(1);
+  });
+
   it('resets local turn state and reloads stack on member switch', async () => {
-    const r1 = makeRecipe('r1', true);
-    const r2 = makeRecipe('r2', false);
-    const r3 = makeRecipe('r3', false);
+    const r1 = makeRecipe('r1', 2);
+    const r2 = makeRecipe('r2');
+    const r3 = makeRecipe('r3');
     mocks.getDiscoveryStack.mockResolvedValueOnce([r1, r2]).mockResolvedValueOnce([r3]);
 
     const { result, rerender } = renderHook(() => useDiscoveryController());

@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -96,7 +97,7 @@ public sealed class FoodVocabularyPresentationEpochTests
     private sealed class Fixture : IAsyncDisposable, IDisposable
     {
         private readonly string directory = Path.Combine(Path.GetTempPath(), "wfs-presentation-epoch-" + Guid.NewGuid().ToString("N"));
-        public RecipeDbContext Db { get; } = new(new DbContextOptionsBuilder<RecipeDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        public RecipeDbContext Db { get; } = new(new DbContextOptionsBuilder<RecipeDbContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
         public RecipesRootResolver Roots { get; }
         public FoodVocabularyStore Store { get; }
         public Fixture()

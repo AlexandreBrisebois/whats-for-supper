@@ -10,7 +10,6 @@ using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 using Xunit.Abstractions;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -207,9 +206,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
             await using (var sql = new NpgsqlConnection(settings.ConnectionString))
             {
                 await sql.OpenAsync();
-                var root = new DirectoryInfo(AppContext.BaseDirectory);
-                while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-                await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+                await PostgresScript.ApplySchemaAsync(sql);
             }
 
             await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(

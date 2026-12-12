@@ -12,7 +12,7 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class SupperServingsPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_GroceryChecksKeepCapturedWeekAcrossSundayForBothPatchBodies()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

@@ -137,7 +137,7 @@ public sealed class HostingParticipantService(HostingSharedContext ctx)
                 occasion.Document = HostingProjection.SerializeDocument(doc);
                 await ctx.SyncHeadcountServingsAndEnlistAsync(txDb, doc, liveMembers, occasion.SupperDate, now, ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, occasion, activeFamilyMemberId, ct);
                 txDb.HostingMutationOutcomes.Add(new HostingMutationOutcome
                 {
                     Id = dto.MutationId,
@@ -156,8 +156,8 @@ public sealed class HostingParticipantService(HostingSharedContext ctx)
         if (!replay && updatedOccasion is not null)
         {
             if (string.Equals(updatedOccasion.Status, "chosen", StringComparison.Ordinal))
-                await ctx.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+                await ctx.Notifier.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return overview;
@@ -240,7 +240,7 @@ public sealed class HostingParticipantService(HostingSharedContext ctx)
                 occasion.Document = HostingProjection.SerializeDocument(doc);
                 await ctx.SyncHeadcountServingsAndEnlistAsync(txDb, doc, liveMembers, occasion.SupperDate, now, ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, occasion, activeFamilyMemberId, ct);
                 if (mutationId is { } saveMid && saveMid != Guid.Empty)
                 {
                     txDb.HostingMutationOutcomes.Add(new HostingMutationOutcome
@@ -262,8 +262,8 @@ public sealed class HostingParticipantService(HostingSharedContext ctx)
         if (!replay && updatedOccasion is not null)
         {
             if (string.Equals(updatedOccasion.Status, "chosen", StringComparison.Ordinal))
-                await ctx.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+                await ctx.Notifier.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return overview;
@@ -332,7 +332,7 @@ public sealed class HostingParticipantService(HostingSharedContext ctx)
                 occasion.Document = HostingProjection.SerializeDocument(doc);
                 await txDb.SaveChangesAsync(ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, occasion, activeFamilyMemberId, ct);
                 txDb.HostingMutationOutcomes.Add(new HostingMutationOutcome
                 {
                     Id = dto.MutationId,
@@ -350,7 +350,7 @@ public sealed class HostingParticipantService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, null, updatedOccasion.Version, includeWeekUpdated: false, excludeConnectionId);
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, null, updatedOccasion.Version, includeWeekUpdated: false, excludeConnectionId);
         }
 
         return overview;

@@ -490,7 +490,7 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
         .Select(result => result.Id)
         .ToArray();
 
-    private async Task<Recipe> SeedReadyDocumentAsync(string name, string ingredients, bool ready = true, bool deleted = false, float[]? embedding = null, string embeddingModel = "task4", string? embeddingVersion = "v1", string? embeddingFingerprint = null, string embeddingStatus = "ready")
+    private async Task<Recipe> SeedReadyDocumentAsync(string name, string ingredients, bool ready = true, bool deleted = false, float[]? embedding = null, string embeddingModel = "task4", string? embeddingVersion = "v1", string? embeddingFingerprint = null, string embeddingStatus = "ready", string? notes = null)
     {
         var recipe = new Recipe
         {
@@ -498,6 +498,7 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
             Name = name,
             Description = name,
             Ingredients = ingredients,
+            Notes = notes,
             IsReady = ready,
             IsDiscoverable = true,
             DeletedAt = deleted ? DateTimeOffset.UtcNow : null,
@@ -585,14 +586,5 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
         var vector = new float[1536];
         vector[dimension] = 1;
         return vector;
-    }
-
-    private sealed class PostgresFactAttribute : FactAttribute
-    {
-        public PostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable)))
-                Skip = $"Set {ConnectionVariable} to run isolated PostgreSQL lexical verification.";
-        }
     }
 }

@@ -229,7 +229,7 @@ export async function mockSseWithRecipeReady(
 /**
  * Mocks the SSE stream to emit a `vote_updated` event after the initial
  * `connected` snapshot. Use this to simulate a family member voting on a
- * discovery recipe — triggers `hasFamilyInterest` update and re-ranking in
+ * discovery recipe — triggers like-count update and re-ranking in
  * `discoveryStore.applyVoteUpdate`.
  *
  * @param page      - Playwright Page instance

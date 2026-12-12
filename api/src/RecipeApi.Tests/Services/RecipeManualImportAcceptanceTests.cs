@@ -1,12 +1,11 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Moq;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Services;
@@ -20,9 +19,8 @@ public sealed class RecipeManualImportAcceptanceTests
     public async Task ManualImport_CommitsReportAssociationWithChild_AndReconcilesLostAcknowledgement(bool loseAcknowledgement, bool advanceReport)
     {
         var options = new DbContextOptionsBuilder<RecipeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
-        await using var db = new ObservingContext(options);
+            .UseTestDatabase(Guid.NewGuid().ToString()).Options;
+        await using var db = new LaunchObservingContext(options);
         var recipe = new Recipe { Id = Guid.NewGuid(), SourceUrl = "https://example.invalid/original" };
         var report = new RecipeImportReport
         {
@@ -89,7 +87,7 @@ public sealed class RecipeManualImportAcceptanceTests
         var recipe = new Recipe { Id = Guid.NewGuid(), ImageCount = 1 };
         db.Recipes.Add(recipe);
         var oldAttempt = Guid.NewGuid();
-        var oldTime = DateTimeOffset.UtcNow.AddDays(-1);
+        var oldTime = DatabaseSeeds.Now().AddDays(-1);
         if (reasons is not null)
             db.RecipeImportReports.Add(new RecipeImportReport
             {
@@ -164,21 +162,5 @@ public sealed class RecipeManualImportAcceptanceTests
 
         Assert.Single(await db.WorkflowInstances.AsNoTracking().ToListAsync());
         Assert.Empty(await db.RecipeImportReports.ToListAsync());
-    }
-
-    private sealed class ObservingContext(DbContextOptions<RecipeDbContext> options) : RecipeDbContext(options)
-    {
-        public Func<Task>? AfterLaunchSave { get; set; }
-        public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            var launch = ChangeTracker.Entries<WorkflowInstance>().Any(x => x.State == EntityState.Added);
-            var count = await base.SaveChangesAsync(cancellationToken);
-            if (launch && AfterLaunchSave is { } callback)
-            {
-                AfterLaunchSave = null;
-                await callback();
-            }
-            return count;
-        }
     }
 }

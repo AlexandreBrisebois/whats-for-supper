@@ -66,7 +66,7 @@ When writing or updating Playwright specs or mocks, follow
 [locators and stability](../nextjs-qa/locators-and-stability.md). Whenever adding,
 renaming, or removing a `pwa/e2e/*.spec.ts` file, update
 [e2e-suites.cjs](../../../scripts/ci/e2e-suites.cjs) (`tonight`, `planning`, `recipes`,
-`household`, or `*-live.spec.ts`), or `task test:agent` and CI fail closed.
+or `household`), or `task test:agent` and CI fail closed.
 
 ## Asynchronous component tests
 

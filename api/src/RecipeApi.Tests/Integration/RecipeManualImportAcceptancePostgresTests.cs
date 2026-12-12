@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -12,13 +13,13 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class RecipeManualImportAcceptancePostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task LaunchCommit_ExposesManualWorkflowAndReportTogether() => CheckAsync("commit");
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task LostCommitAcknowledgement_RereadsManualWorkflowWithoutDeletingChild() => CheckAsync("lost-ack");
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task FailedCommit_RollsBackManualChildAndAttemptButRetainsReport() => CheckAsync("rollback");
 
     private async Task CheckAsync(string mode)

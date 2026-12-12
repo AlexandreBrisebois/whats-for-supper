@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,7 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class SupperServingsPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_CurrentCookedWithoutReceipt_AllowsCorrectionAndKeepsOccurrence()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -42,7 +43,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_EffectiveIdentityIgnoresOtherDatesAndInstructionMetadata()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -69,7 +70,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_CommitsDurableFutureRefreshAndStaleTextBeforeWorker()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -119,7 +120,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_ConcurrentCountAndBasisEditsKeepLatestInputsAndDurableWork()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -139,7 +140,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_RefreshEnqueueFailureRollsBackRecipeAndFreshness()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -157,7 +158,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_LinkedPublicationSyncUsesSameDurableRefreshOwner()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -180,7 +181,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_FutureCookedKeepsPortionsAndRefreshesChangedRecipeBasis()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -200,7 +201,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_OnlySupperUsesDatedPortionsAlongsideOriginalOtherMeals()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -215,7 +216,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_OtherMealOriginalAmountsIgnoreSupperCountsAndBasisButRefreshCurrentText()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -234,7 +235,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_LegacyRecipeBackedSkippedKeepsOriginalAmountsWithDormantCount()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -255,7 +256,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Correction_LegacyRecipeBackedSkippedSourceChangeEnlistsRefresh()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -270,10 +271,10 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SupperServings_Correction_EmptyDefaultPublishesReadInvalidationWithoutDerivedWork() => EmptyProjectionHint(false);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SupperServings_Correction_UnassignedRecipePublishesReadInvalidationWithoutDerivedWork() => EmptyProjectionHint(true);
 
     private async Task EmptyProjectionHint(bool correctRecipe)
@@ -306,11 +307,11 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SupperServings_CurrentCookedInherited_ResetPersistsAndFreezesAgainstLaterDefaults() =>
         AssertCurrentCookedInheritedCorrection(null);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SupperServings_CurrentCookedInherited_NumericCorrectionPersistsAndFreezesAgainstLaterDefaults() =>
         AssertCurrentCookedInheritedCorrection(4);
 
