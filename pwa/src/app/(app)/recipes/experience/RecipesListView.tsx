@@ -63,7 +63,6 @@ export function RecipesListView({
             className="group flex flex-col justify-start items-stretch overflow-hidden rounded-lg bg-white/95 text-left shadow-sm border border-charcoal/8 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body focus:ring-2 focus:ring-ochre focus:ring-offset-2"
           >
             <div className="relative aspect-[4/3] bg-sage/10 overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getImageUrl(searchActive ? recipe.imageUrl : `/api/recipes/${recipe.id}/hero`)}
                 alt=""

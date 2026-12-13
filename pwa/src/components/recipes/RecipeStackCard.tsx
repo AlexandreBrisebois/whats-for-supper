@@ -251,7 +251,6 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
           aria-hidden={!isFront}
           className={`relative h-[clamp(192px,35vh,320px)] shrink-0 w-full overflow-hidden ${stackIndex > 1 ? 'invisible' : ''}`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={getImageUrl(imageUrl)}
             alt={isFront ? name : ''}

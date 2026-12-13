@@ -157,7 +157,6 @@ function SwipeDishCard({
           }`}
         >
           {showImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={heroSrc}
               alt={dish.title}

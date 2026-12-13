@@ -274,7 +274,6 @@ export function PlannerDayDishDrawer({
               >
                 {showImage ? (
                   <div className="relative h-[40px] w-[40px] shrink-0 overflow-hidden rounded-xl bg-charcoal-50">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={getImageUrl(dish.recipe.image)}
                       alt=""

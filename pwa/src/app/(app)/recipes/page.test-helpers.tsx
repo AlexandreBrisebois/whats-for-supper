@@ -102,7 +102,6 @@ vi.mock('@/lib/api/hosting', async (importOriginal) => {
 
 vi.mock('next/image', () => ({
   default: ({ src, alt, ...props }: React.ImgHTMLAttributes<HTMLImageElement>) => (
-    // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt={alt} {...props} />
   ),
 }));

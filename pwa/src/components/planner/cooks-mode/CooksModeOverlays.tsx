@@ -69,7 +69,6 @@ function DishThumbnail({ image }: { image?: string | null }) {
   return (
     <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-cream text-garden-ink">
       {showImage && src ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={src}
           alt=""

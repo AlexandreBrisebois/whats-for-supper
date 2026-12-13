@@ -84,7 +84,6 @@ export function BundleImportReview({
         className="overflow-hidden rounded-[2rem] border border-chrome-line bg-white shadow-sm"
       >
         {hero?.base64 && (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={`data:${hero.mimeType};base64,${hero.base64}`}
             alt={

@@ -36,7 +36,6 @@ export function TonightRecipeImage({
         className
       )}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imageRef}
         src={getImageUrl(imageUrl)}

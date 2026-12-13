@@ -196,7 +196,6 @@ export function QuickFindModal({
                     <div className="rounded-[2rem] bg-white border border-chrome-line overflow-hidden shadow-card">
                       {currentRecipe.image && (
                         <div className="relative aspect-[16/10] w-full overflow-hidden">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={getImageUrl(currentRecipe.image)}
                             alt={currentRecipe.name}

@@ -248,7 +248,6 @@ function RecipeMealBody({
             isWide ? 'h-10 w-10' : 'h-12 w-12'
           )}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={getImageUrl(recipe.image)}
             alt={recipe.name || 'Recipe'}

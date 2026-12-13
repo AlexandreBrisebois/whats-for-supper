@@ -23,6 +23,11 @@ const eslintConfig = [
     },
   },
   {
+    rules: {
+      '@next/next/no-img-element': 'off',
+    },
+  },
+  {
     files: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.test.ts', '**/*.test.tsx', 'e2e/**/*.ts'],
     rules: {
       'react/display-name': 'off',

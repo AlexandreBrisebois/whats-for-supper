@@ -70,11 +70,9 @@ WORKDIR /src
 ENV DOTNET_EnableWriteXorExecute=0
 COPY RecipeApi.csproj ./
 COPY Directory.Build.props packages.lock.json ./
-RUN --mount=type=cache,target=/root/.nuget/packages \
-    dotnet restore RecipeApi.csproj --locked-mode
+RUN dotnet restore RecipeApi.csproj --locked-mode
 COPY . .
-RUN --mount=type=cache,target=/root/.nuget/packages \
-    dotnet publish RecipeApi.csproj \
+RUN dotnet publish RecipeApi.csproj \
     --configuration Release \
     --no-restore \
     --output /app/publish \
@@ -82,8 +80,7 @@ RUN --mount=type=cache,target=/root/.nuget/packages \
 
 # Preserve the notices shipped with the pinned wrapper/native dependencies.
 COPY licenses/ /app/publish/licenses/
-RUN --mount=type=cache,target=/root/.nuget/packages \
-    mkdir -p /app/publish/licenses/nuget && \
+RUN mkdir -p /app/publish/licenses/nuget && \
     find /root/.nuget/packages/pdftoimage /root/.nuget/packages/bblanchon.pdfium.linux \
          /root/.nuget/packages/skiasharp /root/.nuget/packages/skiasharp.nativeassets.linux.nodependencies \
          -type f \( -iname '*license*' -o -iname '*notice*' -o -iname '*copying*' \) \

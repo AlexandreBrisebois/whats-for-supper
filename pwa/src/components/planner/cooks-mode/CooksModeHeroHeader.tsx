@@ -61,7 +61,6 @@ export function CooksModeHeroHeader({
         className="relative col-start-1 row-start-1 min-h-34 overflow-hidden md:absolute md:inset-0"
       >
         {initialRecipe.image && failedPhoto !== initialRecipe.image ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={getImageUrl(initialRecipe.image)}
             onError={() => setFailedPhoto(initialRecipe.image)}

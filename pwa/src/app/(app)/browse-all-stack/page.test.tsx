@@ -54,7 +54,6 @@ vi.mock('next/image', () => ({
     sizes: _sizes,
     ...props
   }: React.ImgHTMLAttributes<HTMLImageElement> & { fill?: boolean; sizes?: string }) => (
-    // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt={alt} {...props} />
   ),
 }));

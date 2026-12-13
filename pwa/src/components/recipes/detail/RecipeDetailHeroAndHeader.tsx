@@ -83,7 +83,6 @@ export function RecipeDetailHeroAndHeader({
         className={`relative mb-6 overflow-hidden rounded-3xl bg-charcoal/5 ${recipe.imageUrl && failedHero !== recipe.imageUrl ? 'h-56 md:h-72' : 'h-40'}`}
       >
         {recipe.imageUrl && failedHero !== recipe.imageUrl ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={getImageUrl(recipe.imageUrl)}
             onError={() => onFailedHero(recipe.imageUrl ?? '')}

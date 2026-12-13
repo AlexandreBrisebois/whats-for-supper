@@ -271,7 +271,6 @@ export function PhotoCaptureSection({
                     className={`relative h-full w-full overflow-hidden rounded-2xl shadow-sm ring-2 transition-all active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${idx === selectedDishPhotoIndex ? 'ring-hearth-fill scale-105 motion-reduce:scale-100 z-10 shadow-lg' : 'ring-chrome-line'}`}
                   >
                     {photoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={photoUrl}
                         alt={tWithVars(

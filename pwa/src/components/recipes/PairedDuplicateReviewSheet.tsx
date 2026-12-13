@@ -168,7 +168,6 @@ function PairedDuplicateReviewSheetContent({
           <>
             <div className="relative h-28 w-full overflow-hidden rounded-xl bg-charcoal-100">
               {recipe.imageUrl && !recipe.imageUrl.includes('placeholder') ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={getImageUrl(recipe.imageUrl)}
                   alt={recipe.name}

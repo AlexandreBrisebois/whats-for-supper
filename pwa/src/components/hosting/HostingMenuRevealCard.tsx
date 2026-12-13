@@ -109,7 +109,6 @@ export function HostingMenuRevealCard({
       <article className="w-full min-w-0 overflow-hidden rounded-[2rem] border border-chrome-line bg-white shadow-card">
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-charcoal-100">
           {showImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={heroSrc}
               alt={menu.title}
@@ -232,7 +231,6 @@ export function HostingMenuRevealCard({
                       <div className="flex items-center gap-3">
                         {showDishImage ? (
                           <div className="h-[40px] w-[40px] shrink-0 overflow-hidden rounded-xl border border-chrome-line bg-charcoal-100">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={dishHero}
                               alt=""

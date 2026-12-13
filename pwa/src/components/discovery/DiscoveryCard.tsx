@@ -136,7 +136,6 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
           data-testid="discovery-card-image"
           className={`relative w-full overflow-hidden ${trimmedDescription ? 'h-[58%]' : 'h-[62%]'}`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={getImageUrl(imageUrl)}
             alt={name}
