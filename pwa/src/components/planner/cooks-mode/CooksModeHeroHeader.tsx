@@ -192,11 +192,11 @@ export function CooksModeHeroHeader({
   return (
     <div
       data-testid="cooks-mode-hero"
-      className={`relative grid w-full shrink-0 grid-cols-1 grid-rows-[minmax(6.75rem,auto)_auto] border-b border-charcoal/5 md:flex md:h-full md:w-[40%] md:flex-col md:border-b-0 md:border-r ${isEditing ? 'max-md:hidden' : ''}`}
+      className={`relative grid w-full shrink-0 grid-cols-1 grid-rows-[minmax(9.25rem,auto)_auto] border-b border-charcoal/5 md:flex md:h-full md:w-[40%] md:flex-col md:border-b-0 md:border-r ${isEditing ? 'max-md:hidden' : ''}`}
     >
       <div
         data-testid="cooks-mode-photo"
-        className="relative col-start-1 row-start-1 min-h-26 overflow-hidden md:absolute md:inset-0"
+        className="relative col-start-1 row-start-1 min-h-36 overflow-hidden md:absolute md:inset-0"
       >
         {initialRecipe.image && failedPhoto !== initialRecipe.image ? (
           <img

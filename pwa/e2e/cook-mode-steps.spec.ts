@@ -699,6 +699,21 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
 
       await page.getByTestId('cooks-mode-step-next').click();
       await expect(page.getByTestId('cooks-mode-ingredients-peek')).toBeVisible();
+      for (const testId of [
+        'cooks-mode-step-prev',
+        'cooks-mode-ingredients-peek',
+        'cooks-mode-step-next',
+      ]) {
+        const box = await page.getByTestId(testId).boundingBox();
+        expect(box?.width ?? 0).toBeGreaterThanOrEqual(48);
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
+      }
+      const prevIconBox = await page
+        .getByTestId('cooks-mode-step-prev')
+        .locator('svg')
+        .boundingBox();
+      expect(prevIconBox?.width ?? 0).toBeGreaterThanOrEqual(16);
+      expect(prevIconBox?.height ?? 0).toBeGreaterThanOrEqual(16);
       await assertCookbookVisualA11y(page, {
         rootSelector: '[data-testid="cooks-mode-overlay"]',
         contrastLevel: 'aa',
@@ -707,6 +722,23 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
         rootSelector: '[data-testid="cooks-mode-overlay"]',
         contrastLevel: 'aaa',
       });
+
+      await page.getByTestId('cooks-mode-ingredients-peek').click();
+      const sheet = page.getByTestId('cooks-mode-ingredients-sheet');
+      await expect(sheet).toBeVisible();
+      const closeBtn = sheet.getByRole('button', {
+        name: /^(Close|Fermer)$/,
+      });
+      const closeBox = await closeBtn.boundingBox();
+      const firstIngredientBox = await sheet.getByTestId('ingredient-toggle').first().boundingBox();
+      expect(closeBox).not.toBeNull();
+      expect(firstIngredientBox).not.toBeNull();
+      expect((closeBox?.y ?? 0) + (closeBox?.height ?? 0)).toBeLessThanOrEqual(
+        firstIngredientBox?.y ?? 0
+      );
+      await closeBtn.click();
+      await expect(sheet).toHaveCount(0);
+
       await page.getByTestId('close-cooks-mode').click();
     }
   });

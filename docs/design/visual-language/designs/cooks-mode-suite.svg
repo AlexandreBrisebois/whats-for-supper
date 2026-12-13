@@ -105,13 +105,13 @@
 <line x1="352" y1="556" x2="888" y2="556" stroke="#E5DFD7" stroke-width="1"/>
 <text x="372" y="600" font-size="12.5" fill="#6E645B" font-weight="500">No Prep wall on md+ · both panes scroll independently</text>
 <rect x="692" y="570" width="176" height="48" rx="14" fill="#B85542"/>
-<text x="780" y="599" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">Cooked</text>
+<text x="780" y="599" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">✓ Cooked</text>
 
 <!-- Panel 2: Mobile Active Steps & Thumb-Zone Footer (< md) -->
 <text x="32" y="672" font-size="17" fill="#28231F" font-weight="700" class="heading">2 · Mobile Steps &amp; Peek Trigger (&lt; md)</text>
 <rect x="32" y="688" width="416" height="512" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
 
-<!-- Slim mobile hero photo (~108px) -->
+<!-- Slim mobile hero photo (~148px) -->
 <rect x="48" y="704" width="384" height="108" rx="18" fill="#3D3630"/>
 <rect x="60" y="712" width="132" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
 <text x="126" y="741" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">View Original</text>
@@ -152,18 +152,19 @@
 <line x1="32" y1="1044" x2="448" y2="1044" stroke="#E5DFD7" stroke-width="1"/>
 <text x="48" y="1064" font-size="12" fill="#6E645B" font-weight="600">All steps footer (opens Ingredients peek sheet):</text>
 <rect x="48" y="1074" width="184" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="140" y="1103" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">Ingredients · 2/6</text>
+<path d="M3 17l2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8" transform="translate(76 1088) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="150" y="1103" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">Ingredients</text>
 <rect x="244" y="1074" width="188" height="48" rx="14" fill="#B85542"/>
-<text x="338" y="1103" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">Cooked</text>
+<text x="338" y="1103" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">✓ Cooked</text>
 
 <!-- Mobile Footer: Step-by-Step 320px FR-safe -->
 <text x="48" y="1142" font-size="12" fill="#6E645B" font-weight="600">Step-by-step footer (320px EN/FR safe):</text>
-<rect x="48" y="1148" width="48" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="72" y="1178" font-size="18" fill="#28231F" font-weight="700" text-anchor="middle">‹</text>
-<rect x="104" y="1148" width="176" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="192" y="1177" font-size="13.5" fill="#28231F" font-weight="600" text-anchor="middle">Ingredients · 2/6</text>
-<rect x="288" y="1148" width="144" height="48" rx="14" fill="#B85542"/>
-<text x="360" y="1177" font-size="14.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">Next ›</text>
+<rect x="48" y="1148" width="160" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="128" y="1177" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">‹ Back</text>
+<rect x="216" y="1148" width="48" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M3 17l2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8" transform="translate(230 1162) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="272" y="1148" width="160" height="48" rx="14" fill="#B85542"/>
+<text x="352" y="1177" font-size="14.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">Next ›</text>
 
 <!-- Panel 3: Mobile Peekable Ingredients Bottom Sheet (< md) -->
 <text x="472" y="672" font-size="17" fill="#28231F" font-weight="700" class="heading">3 · Mobile Ingredients Peek Sheet</text>

@@ -319,9 +319,9 @@ describe('CooksMode', () => {
 
     expect(await screen.findByText('2 pound boneless, skinless chicken breasts')).toBeVisible();
     expect(screen.getByTestId('cooks-mode-hero')).toHaveClass(
-      'grid-rows-[minmax(6.75rem,auto)_auto]'
+      'grid-rows-[minmax(9.25rem,auto)_auto]'
     );
-    expect(screen.getByTestId('cooks-mode-photo')).toHaveClass('min-h-26');
+    expect(screen.getByTestId('cooks-mode-photo')).toHaveClass('min-h-36');
     expect(screen.queryByTestId('cooking-context-chip')).toBeNull();
     expect(screen.queryByTestId('cooks-mode-step-indicator')).toBeNull();
     expect(screen.queryByText(/Check off your ingredients/i)).toBeNull();
@@ -554,7 +554,8 @@ describe('CooksMode', () => {
     await screen.findByTestId('all-steps-recipe-list');
 
     const peekTrigger = screen.getByTestId('cooks-mode-ingredients-peek');
-    expect(peekTrigger).toHaveTextContent('Ingredients · 1/2');
+    expect(peekTrigger).toHaveTextContent('Ingredients');
+    expect(peekTrigger).not.toHaveTextContent('1/2');
     peekTrigger.focus();
     fireEvent.click(peekTrigger);
 
@@ -572,7 +573,13 @@ describe('CooksMode', () => {
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     expect(screen.getByTestId('cooks-mode-step-text')).toHaveTextContent('Cook pasta.');
 
+    const stepPrev = screen.getByTestId('cooks-mode-step-prev');
+    expect(stepPrev).toBeEnabled();
+    expect(stepPrev).toHaveTextContent('Back');
+
     const stepPeek = screen.getByTestId('cooks-mode-ingredients-peek');
+    expect(stepPeek).toHaveTextContent('');
+    expect(stepPeek).toHaveAccessibleName('Ingredients');
     stepPeek.focus();
     fireEvent.click(stepPeek);
     const stepDialog = await screen.findByRole('dialog');

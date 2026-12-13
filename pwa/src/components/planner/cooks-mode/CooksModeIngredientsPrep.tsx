@@ -117,6 +117,7 @@ export interface CooksModeIngredientsPrepProps {
   onOpenDetails?: () => void;
   onToggleIngredient: (key: string) => void;
   spreadColumn?: boolean;
+  hideHeader?: boolean;
 }
 
 export function CooksModeIngredientsPrep({
@@ -133,6 +134,7 @@ export function CooksModeIngredientsPrep({
   onOpenDetails,
   onToggleIngredient,
   spreadColumn = false,
+  hideHeader = false,
 }: CooksModeIngredientsPrepProps) {
   const [showOriginalFallback, setShowOriginalFallback] = useState(false);
 
@@ -146,25 +148,27 @@ export function CooksModeIngredientsPrep({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-heading text-2xl font-bold leading-tight text-ink-body md:text-3xl">
-          <span>{t('cook.ingredients', 'Ingredients')}</span>
-          {displayedServings != null ? (
-            <span
-              data-testid="cooking-portion-context"
-              className={`font-semibold ${showOriginalAmounts ? 'text-hearth-ink' : 'text-ink-muted'}`}
-            >
-              ·{' '}
-              {tWithVars('recipes.portionCount', '{{count}} portions', {
-                count: displayedServings,
-              })}
-            </span>
-          ) : hasIngredientContext ? (
-            <span data-testid="cooking-portion-context" className="sr-only" />
-          ) : null}
-        </h3>
-        {amountsPill}
-      </div>
+      {!hideHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-heading text-2xl font-bold leading-tight text-ink-body md:text-3xl">
+            <span>{t('cook.ingredients', 'Ingredients')}</span>
+            {displayedServings != null ? (
+              <span
+                data-testid="cooking-portion-context"
+                className={`font-semibold ${showOriginalAmounts ? 'text-hearth-ink' : 'text-ink-muted'}`}
+              >
+                ·{' '}
+                {tWithVars('recipes.portionCount', '{{count}} portions', {
+                  count: displayedServings,
+                })}
+              </span>
+            ) : hasIngredientContext ? (
+              <span data-testid="cooking-portion-context" className="sr-only" />
+            ) : null}
+          </h3>
+          {amountsPill}
+        </div>
+      )}
 
       {activeIngredients.length > 0 ? (
         <div className="space-y-6">
@@ -207,8 +211,10 @@ export function CooksModeIngredientsPrep({
           <div className="flex items-center gap-2 text-garden-ink">
             <CheckCircle2 size={16} />
             <span className="text-sm font-semibold">
-              {activeIngredients.filter(({ key }) => gathered[key]).length} of{' '}
-              {activeIngredients.length} ready
+              {tWithVars('cook.ingredientsReady', '{{ready}} of {{total}} ready', {
+                ready: activeIngredients.filter(({ key }) => gathered[key]).length,
+                total: activeIngredients.length,
+              })}
             </span>
           </div>
 

@@ -183,7 +183,7 @@
     "showingOriginalAmounts": "Showing original recipe amounts (unscaled).",
     "letsCook": "Let's Cook",
     "ingredients": "Ingredients",
-    "ingredientsCount": "Ingredients · {{ready}}/{{total}}",
+    "ingredientsReady": "{{ready}} of {{total}} ready",
     "resumeSteps": "Resume steps",
     "back": "Back",
     "cooked": "Cooked",

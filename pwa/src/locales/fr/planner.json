@@ -183,7 +183,7 @@
     "showingOriginalAmounts": "Quantités d’origine de la recette affichées (non ajustées).",
     "letsCook": "On cuisine",
     "ingredients": "Ingrédients",
-    "ingredientsCount": "Ingrédients · {{ready}}/{{total}}",
+    "ingredientsReady": "{{ready}} sur {{total}} prêts",
     "resumeSteps": "Reprendre les étapes",
     "back": "Retour",
     "cooked": "Cuisiné",

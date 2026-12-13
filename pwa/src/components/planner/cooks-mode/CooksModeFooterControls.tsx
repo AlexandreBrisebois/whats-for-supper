@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { ChevronLeft, ChevronRight, ListChecks } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { IngredientProjection } from '@/lib/api/generated/models';
 import type { IngredientContext } from '@/lib/api/recipes';
@@ -51,8 +51,6 @@ export function CooksModeFooterControls({
   ingredientContext,
   projection,
   projectionError,
-  readyCount,
-  totalIngredients,
   ingredientsTriggerRef,
   onOpenIngredientsSheet,
   onRetryViewSave,
@@ -64,11 +62,23 @@ export function CooksModeFooterControls({
   );
   const showMobilePeek = stackedLayout && hasInstructions && !isPrepStep && !isEditing;
   const showBackButton = hasInstructions && !singlePageEnabled && !isPrepStep;
+  const compactStepFooter = showBackButton && showMobilePeek;
   const backDisabled = stackedLayout ? currentStep === 0 : currentStep <= 1;
-  const peekLabel = tWithVars('cook.ingredientsCount', 'Ingredients · {{ready}}/{{total}}', {
-    ready: readyCount,
-    total: totalIngredients,
-  });
+  const peekLabel = t('cook.ingredients', 'Ingredients');
+  const nextLabel = isCompletionAction
+    ? checkingPreparation
+      ? t('cook.checkPreparation', 'Check preparation')
+      : t('cook.cooked', 'Cooked')
+    : isResumingSteps
+      ? t('cook.resumeSteps', 'Resume steps')
+      : isPrepStep
+        ? t('cook.letsCook', "Let's Cook")
+        : t('cook.next', 'Next');
+  const nextAriaLabel = isCompletionAction
+    ? checkingPreparation
+      ? t('cook.checkPreparation', 'Check preparation')
+      : t('cook.markCooked', 'Mark recipe as cooked')
+    : undefined;
 
   return (
     <>
@@ -97,21 +107,28 @@ export function CooksModeFooterControls({
         className={`px-3 sm:px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 flex flex-nowrap items-center gap-2 sm:gap-3 bg-white border-t border-chrome-line shrink-0 ${isEditing ? 'max-md:hidden' : ''}`}
       >
         {showBackButton && (
-          <Button
-            variant="secondary"
+          <button
+            type="button"
             disabled={backDisabled}
             onClick={onPrevOrIngredients}
             data-testid="cooks-mode-step-prev"
-            aria-label={stackedLayout ? t('cook.back', 'Back') : undefined}
             className={
-              stackedLayout
-                ? 'h-12 w-12 shrink-0 rounded-xl border-chrome-line bg-white p-0 text-ink-body'
-                : 'h-auto min-h-12 min-w-0 flex-auto whitespace-normal rounded-xl py-2 text-base font-semibold text-ink-body border-chrome-line flex items-center justify-center space-x-2 transition-all bg-white'
+              compactStepFooter
+                ? 'inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl border border-chrome-line bg-white px-3 py-2 text-sm font-semibold text-ink-body transition hover:bg-charcoal-50 active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50 sm:text-base'
+                : 'inline-flex h-auto min-h-12 min-w-0 flex-auto items-center justify-center space-x-2 whitespace-normal rounded-2xl border border-chrome-line bg-white px-6 py-2 text-base font-semibold text-ink-body transition-all hover:bg-terracotta-50 active:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50'
             }
           >
-            <ChevronLeft size={22} aria-hidden="true" />
-            {!stackedLayout && <span>{t('cook.back', 'Back')}</span>}
-          </Button>
+            <ChevronLeft
+              size={compactStepFooter ? 18 : 22}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            {compactStepFooter ? (
+              <span className="truncate">{t('cook.back', 'Back')}</span>
+            ) : (
+              <span>{t('cook.back', 'Back')}</span>
+            )}
+          </button>
         )}
         {showMobilePeek && (
           <button
@@ -119,45 +136,44 @@ export function CooksModeFooterControls({
             type="button"
             data-testid="cooks-mode-ingredients-peek"
             onClick={onOpenIngredientsSheet}
-            className="inline-flex h-auto min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-chrome-line bg-cream px-2.5 py-2 text-sm font-semibold text-ink-body transition hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+            aria-label={compactStepFooter ? peekLabel : undefined}
+            title={compactStepFooter ? peekLabel : undefined}
+            className={
+              compactStepFooter
+                ? 'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-chrome-line bg-white text-ink-body transition hover:bg-charcoal-50 active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body'
+                : 'inline-flex h-auto min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-chrome-line bg-white px-2.5 py-2 text-sm font-semibold text-ink-body transition hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body'
+            }
           >
-            <ListChecks size={16} aria-hidden="true" className="shrink-0 text-garden-ink" />
-            <span className="truncate">{peekLabel}</span>
+            <ListChecks size={20} aria-hidden="true" className="shrink-0 text-ink-body" />
+            {!compactStepFooter && <span className="truncate">{peekLabel}</span>}
           </button>
         )}
         {!((projection?.preparation || projection?.dishPreparation) && isCompletionAction) && (
-          <Button
-            variant="primary"
+          <button
+            type="button"
             disabled={isCompleting || !!preparationReview || waitingForAssignedProjection}
             aria-busy={waitingForAssignedProjection && !projectionError ? true : undefined}
             onClick={onNextOrComplete}
             data-testid="cooks-mode-step-next"
-            aria-label={
-              isCompletionAction
-                ? checkingPreparation
-                  ? t('cook.checkPreparation', 'Check preparation')
-                  : t('cook.markCooked', 'Mark recipe as cooked')
-                : undefined
+            aria-label={nextAriaLabel}
+            className={
+              compactStepFooter
+                ? 'inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl bg-hearth-fill px-3 py-2 text-center text-sm font-bold leading-tight whitespace-normal text-cream-100 shadow-sm transition-all hover:bg-hearth-fill-hover active:bg-hearth-fill-active active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50 sm:text-base'
+                : 'inline-flex h-auto min-h-12 min-w-0 flex-auto items-center justify-center gap-1.5 whitespace-normal rounded-2xl bg-hearth-fill px-5 py-2 text-lg font-bold text-cream-100 shadow-sm transition-all hover:bg-hearth-fill-hover active:bg-hearth-fill-active active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50'
             }
-            className={`h-auto min-h-12 rounded-xl py-2 font-bold shadow-sm flex items-center justify-center gap-1.5 transition-all ${
-              stackedLayout && !isPrepStep
-                ? 'shrink-0 px-4 text-base'
-                : 'min-w-0 flex-auto whitespace-normal px-5 text-lg'
-            }`}
           >
-            <span>
-              {isCompletionAction
-                ? checkingPreparation
-                  ? t('cook.checkPreparation', 'Check preparation')
-                  : t('cook.cooked', 'Cooked')
-                : isResumingSteps
-                  ? t('cook.resumeSteps', 'Resume steps')
-                  : isPrepStep
-                    ? t('cook.letsCook', "Let's Cook")
-                    : t('cook.next', 'Next')}
-            </span>
-            {!isCompletionAction && <ChevronRight size={20} aria-hidden="true" />}
-          </Button>
+            {isCompletionAction && !checkingPreparation && (
+              <Check size={18} strokeWidth={2.5} aria-hidden="true" className="shrink-0" />
+            )}
+            <span>{nextLabel}</span>
+            {!isCompletionAction && (
+              <ChevronRight
+                size={compactStepFooter ? 18 : 20}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+            )}
+          </button>
         )}
       </div>
     </>

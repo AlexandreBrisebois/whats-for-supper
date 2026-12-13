@@ -362,7 +362,12 @@ describe('CooksMode', () => {
     expect(screen.getByTestId('cooks-mode-step-next')).toHaveAccessibleName(
       'Mark recipe as cooked'
     );
-    expect(screen.getByTestId('cooks-mode-step-next').querySelector('svg')).toBeNull();
+    expect(
+      screen.getByTestId('cooks-mode-step-next').querySelector('.lucide-check')
+    ).not.toBeNull();
+    expect(
+      screen.getByTestId('cooks-mode-step-next').querySelector('.lucide-chevron-right')
+    ).toBeNull();
     const scroll = screen.getByTestId('cooks-mode-instructions');
     const row = screen.getByTestId('single-page-step-2');
     vi.spyOn(scroll, 'getBoundingClientRect').mockReturnValue({ top: 0 } as DOMRect);
@@ -420,7 +425,12 @@ describe('CooksMode', () => {
     expect(screen.getByTestId('cooks-mode-step-next')).toHaveAccessibleName(
       'Mark recipe as cooked'
     );
-    expect(screen.getByTestId('cooks-mode-step-next').querySelector('svg')).toBeNull();
+    expect(
+      screen.getByTestId('cooks-mode-step-next').querySelector('.lucide-check')
+    ).not.toBeNull();
+    expect(
+      screen.getByTestId('cooks-mode-step-next').querySelector('.lucide-chevron-right')
+    ).toBeNull();
     fireEvent.click(screen.getByTestId('cooks-mode-step-prev'));
     expect(screen.getByTestId('cooks-mode-step-text')).toHaveTextContent('Boil water');
     expect(screen.queryByTestId('all-steps-recipe-list')).not.toBeInTheDocument();
@@ -505,7 +515,8 @@ describe('CooksMode', () => {
     expect(screen.queryByTestId('cooks-mode-report-duplicate')).toBeNull();
     fireEvent.click(reportAction);
 
-    expect(screen.getByRole('button', { name: 'Ingredients' })).toHaveAttribute(
+    const reviewDialog = screen.getByRole('dialog', { name: 'Report issue' });
+    expect(within(reviewDialog).getByRole('button', { name: 'Ingredients' })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
@@ -577,7 +588,8 @@ describe('CooksMode', () => {
     fireEvent.click(reportAction);
 
     expect(screen.queryByTestId('recipe-detail-sheet')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Ingredients' })).toHaveAttribute(
+    const reviewDialog = screen.getByRole('dialog', { name: 'Review issue' });
+    expect(within(reviewDialog).getByRole('button', { name: 'Ingredients' })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
