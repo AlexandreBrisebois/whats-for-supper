@@ -97,7 +97,8 @@ public partial class RecipeLexicalSearchPostgresTests
         };
         var request = new RecipeSearchRequestDto
         {
-            Query = "  ", Preferences = new() { Concepts = [" fish ", ""] },
+            Query = "  ",
+            Preferences = new() { Concepts = [" fish ", ""] },
             Filters = new() { Cuisines = ["Japanese"], MealTypes = ["Supper"] }
         };
         var response = await CreateFilterService(provider, enabled: failure != "disabled").SearchAsync(request);
@@ -147,7 +148,9 @@ public partial class RecipeLexicalSearchPostgresTests
         var service = CreateFilterService(null);
         var request = new RecipeSearchRequestDto
         {
-            Query = query, Limit = 1, Filters = new() { Cuisines = ["Japanese"], MealTypes = ["Supper"] }
+            Query = query,
+            Limit = 1,
+            Filters = new() { Cuisines = ["Japanese"], MealTypes = ["Supper"] }
         };
         var first = await service.SearchAsync(request);
         Assert.NotNull(first.NextCursor);

@@ -163,8 +163,15 @@ public partial class OnlineRecoveryPostgresTests
         Directory.CreateDirectory(roots.BaseRoot);
         var operation = Guid.NewGuid(); var candidate = new string('a', 40);
         var marker = Path.Combine(roots.BaseRoot, ".maintenance-hold.json");
-        await File.WriteAllTextAsync(marker, JsonSerializer.Serialize(new { version = 1, operationId = operation,
-            candidate, createdAt = DateTimeOffset.UtcNow, apiImage = "sha256:" + new string('c', 64), databaseContainer = new string('d', 64) }));
+        await File.WriteAllTextAsync(marker, JsonSerializer.Serialize(new
+        {
+            version = 1,
+            operationId = operation,
+            candidate,
+            createdAt = DateTimeOffset.UtcNow,
+            apiImage = "sha256:" + new string('c', 64),
+            databaseContainer = new string('d', 64)
+        }));
         return (operation, candidate, marker, Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(marker))));
     }
 }

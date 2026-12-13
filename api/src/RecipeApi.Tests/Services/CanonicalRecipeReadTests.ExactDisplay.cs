@@ -11,15 +11,22 @@ public sealed partial class CanonicalRecipeReadTests
     private static RecipeIngredientLineDto ExactDisplayLine(string description, string? amount,
         string? unit = "cup", string scaling = "proportional", string? shoppingName = null) => new()
         {
-            Id = Guid.NewGuid(), Description = description,
-            Amount = amount is null ? null : QuantityMath.Parse(amount), AmountText = amount,
-            Unit = unit is null ? null : new(unit, null), Scaling = scaling, Package = null,
-            Shopping = new(shoppingName ?? description, null, null), Provenance = new("human", null, ["amount", "unit"])
+            Id = Guid.NewGuid(),
+            Description = description,
+            Amount = amount is null ? null : QuantityMath.Parse(amount),
+            AmountText = amount,
+            Unit = unit is null ? null : new(unit, null),
+            Scaling = scaling,
+            Package = null,
+            Shopping = new(shoppingName ?? description, null, null),
+            Provenance = new("human", null, ["amount", "unit"])
         };
 
     private static Recipe ExactDisplayRecipe(int? basis, params RecipeIngredientLineDto[] rows) => new()
     {
-        Id = Guid.NewGuid(), Servings = basis, Ingredients = "[]",
+        Id = Guid.NewGuid(),
+        Servings = basis,
+        Ingredients = "[]",
         RawMetadata = """{"recipeIngredient":["77 tsp obsolete"],"supply":[{"name":"obsolete","quantity":77,"unitText":"tsp"}]}""",
         StructuredContent = JsonSerializer.Serialize(new StructuredRecipeContent(2, "saved-content", "saved-source", basis, rows,
             [new(Guid.NewGuid(), "Original steps", [new(Guid.NewGuid(), "Cook for 20 minutes at 180 °C in a 20 cm pan.", "saved-text", [])])]))

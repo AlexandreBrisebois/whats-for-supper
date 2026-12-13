@@ -8,6 +8,7 @@ Before overlapping test or service runs, assign distinct task-owned ports, datab
 
 - **Preview impact**: `task verify:plan -- <paths>` prints JSON selection, `e2e_impact`, and excluded scope without running checks or writing evidence. Recompute after edits.
 - **Focused red/green feedback**:
+  - `task test:api:unit -- --filter <expr>` (pure C# unit tests directly without Docker/PostgreSQL; `task test:api` remains unchanged for `task verify`)
   - `task test:api -- --filter <expr>` (C# unit/integration; `PostgresTests` only when `WFS_TEST_POSTGRES_CONNECTION` is set)
   - `task test:database -- --filter <expr>` (PostgreSQL integration; omit `--filter` for full suite)
   - `task test:unit -- <file-rel-to-pwa>` (Vitest)

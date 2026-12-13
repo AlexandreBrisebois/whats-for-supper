@@ -15,14 +15,19 @@ public class TonightReplacementPostgresTests(ITestOutputHelper output)
     internal static readonly Guid Original = TomorrowPushPostgresTests.Selected;
     internal static readonly Guid Replacement = TomorrowPushPostgresTests.Other;
     internal const string AssignUrl = "/api/schedule/assign?referenceWeekStartDate=2026-10-05";
-    internal static object Assignment(int index = 6, Guid? recipe = null) => new {
-        weekOffset = 0, dayIndex = index, recipeId = recipe ?? Replacement, requireEmpty = true,
+    internal static object Assignment(int index = 6, Guid? recipe = null) => new
+    {
+        weekOffset = 0,
+        dayIndex = index,
+        recipeId = recipe ?? Replacement,
+        requireEmpty = true,
     };
 
     [PostgresFact]
     public async Task TonightReplacement_MoveThenGuardedSavePreservesEveryOccurrence()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await TomorrowPushPostgresTests.Seed(factory);
             using var client = factory.CreateAuthenticatedClient();
@@ -42,7 +47,8 @@ public class TonightReplacementPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task TonightReplacement_GuardedOccupiedSundayDoesNotDisplaceOrPublish()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await TomorrowPushPostgresTests.Seed(factory);
             using var scope = factory.Services.CreateScope();
@@ -57,7 +63,8 @@ public class TonightReplacementPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task TonightReplacement_GuardValidatesTargetsAndLeavesOtherMealSlots()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await TomorrowPushPostgresTests.Seed(factory);
             using var scope = factory.Services.CreateScope();
@@ -84,13 +91,15 @@ public class TonightReplacementPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task TonightReplacement_GuardRejectsAllExistingContentAndConcurrentSave()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await TomorrowPushPostgresTests.Seed(factory);
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             using var client = factory.CreateAuthenticatedClient();
-            foreach (var status in Enum.GetValues<CalendarEventStatus>()) {
+            foreach (var status in Enum.GetValues<CalendarEventStatus>())
+            {
                 db.ChangeTracker.Clear();
                 var source = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0);
                 source.Status = status;
@@ -113,7 +122,8 @@ public class TonightReplacementPostgresTests(ITestOutputHelper output)
     internal static async Task<string> Snapshot(RecipeDbContext db)
     {
         db.ChangeTracker.Clear();
-        return JsonSerializer.Serialize(new {
+        return JsonSerializer.Serialize(new
+        {
             Events = await db.CalendarEvents.AsNoTracking().OrderBy(e => e.Id).Select(e => new { e.Id, e.Date, Dishes = e.Dishes.OrderBy(d => d.Position).Select(d => new { d.RecipeId, d.Role, d.Position }).ToList(), e.Status, e.MealSlot, e.VoteCount, e.CandidateIds, e.NonCookingKind, e.NonCookingLabel }).ToListAsync(),
             Plans = await db.WeeklyPlans.AsNoTracking().OrderBy(e => e.Id).ToListAsync(),
         });

@@ -140,7 +140,10 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                 .Count(x => x.GetProperty("shopping").GetProperty("foodId").ValueKind == JsonValueKind.String));
             output.WriteLine("BILINGUAL_ADOPTION " + JsonSerializer.Serialize(new
             {
-                locale, before, after, installed,
+                locale,
+                before,
+                after,
+                installed,
                 source = new { recipe.Id, recipe.RawMetadata, recipe.StructuredContent, recipe.FoodMappingEvidence, recipe.SourceUrl },
                 vocabularyFiles = JsonSerializer.Deserialize<JsonElement>(VocabularyFiles(services)),
                 sourceSnapshotKind = "actual-disposable-postgresql-and-local-files",

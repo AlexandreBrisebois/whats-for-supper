@@ -14,7 +14,8 @@ public partial class PreparedSupperPostgresTests
     public async Task PreparedSupper_CalendarMerge_PostgresRoundTripRepeatLegacyAndMalformedBatch()
     {
         foreach (var scenario in new[] { "roundtrip", "partial", "count", "null" })
-            await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+            await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+            {
                 await using var app = await Factory(settings.ConnectionString, localRecipeStore: scenario == "roundtrip");
                 if (scenario == "roundtrip") await PreparedCalendarMergeTests.RoundTrip(app);
                 else if (scenario == "null") await PreparedCalendarMergeTests.LegacyNull(app);
@@ -25,10 +26,13 @@ public partial class PreparedSupperPostgresTests
     [PostgresFact]
     public async Task PreparedSupper_MetadataAssociation_PostgresReplacementDeferralSwapAndSunday()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
-            foreach (var operation in new[] { "replace", "defer", "swap", "sunday" }) {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
+            foreach (var operation in new[] { "replace", "defer", "swap", "sunday" })
+            {
                 await using var app = await Factory(settings.ConnectionString);
-                using (var clean = app.Services.CreateScope()) {
+                using (var clean = app.Services.CreateScope())
+                {
                     var db = clean.ServiceProvider.GetRequiredService<RecipeDbContext>();
                     db.CalendarEvents.RemoveRange(db.CalendarEvents); db.SupperServings.RemoveRange(db.SupperServings);
                     db.FamilySettings.RemoveRange(db.FamilySettings); db.WeeklyPlans.RemoveRange(db.WeeklyPlans);
@@ -52,30 +56,45 @@ public partial class PreparedSupperPostgresTests
             response = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, sourceDate = "2026-10-16", recipeId = recipe, intent = "defer", targetWeekOffset = 1 });
         else if (operation == "swap")
             response = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, fromIndex = 4, toIndex = 1, recipeId = recipe });
-        else if (operation == "sunday") {
+        else if (operation == "sunday")
+        {
             entry.Date = Friday.AddDays(2);
-            var target = new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(3), Dishes = SupperDishTestHelpers.SingleDish(otherRecipeId, preparedOn: entry.PreparedOn, preparedAtUtc: entry.PreparedAtUtc), Status = CalendarEventStatus.Cooked,
-                PreparedOn = entry.PreparedOn, PreparedAtUtc = entry.PreparedAtUtc, PreparedServings = 3, PreparedOriginalServings = 1,
-                PreparationPlanToken = entry.PreparationPlanToken, PreparationServingVersion = entry.PreparationServingVersion };
+            var target = new CalendarEvent
+            {
+                Id = Guid.NewGuid(),
+                Date = Friday.AddDays(3),
+                Dishes = SupperDishTestHelpers.SingleDish(otherRecipeId, preparedOn: entry.PreparedOn, preparedAtUtc: entry.PreparedAtUtc),
+                Status = CalendarEventStatus.Cooked,
+                PreparedOn = entry.PreparedOn,
+                PreparedAtUtc = entry.PreparedAtUtc,
+                PreparedServings = 3,
+                PreparedOriginalServings = 1,
+                PreparationPlanToken = entry.PreparationPlanToken,
+                PreparationServingVersion = entry.PreparationServingVersion
+            };
             db.CalendarEvents.Add(target); (await db.Recipes.FindAsync(otherRecipeId))!.LastCookedDate = Tuesday; await db.SaveChangesAsync();
             response = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, dayIndex = 6, recipeId = otherRecipeId });
         }
         else response = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, dayIndex = 4, recipeId = otherRecipeId });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode); db.ChangeTracker.Clear();
         var saved = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Id == id);
-        if (operation == "swap") {
+        if (operation == "swap")
+        {
             Assert.Equal(otherRecipeId, saved.HeadlineRecipeId()); Assert.Null(saved.PreparedAtUtc);
             var destination = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Id == other.Id);
             Assert.Equal(recipe, destination.HeadlineRecipeId()); Assert.Equal(CalendarEventStatus.Cooked, destination.Status);
             Assert.Equal(Tuesday, destination.PreparedAtUtc); Assert.Equal(6, destination.PreparedServings);
             Assert.Equal(receipt.GetProperty("preparation").GetProperty("planToken").GetString(), destination.PreparationPlanToken);
             Assert.Equal(Tuesday, (await db.Recipes.FindAsync(recipe))!.LastCookedDate);
-        } else {
+        }
+        else
+        {
             Assert.Equal(CalendarEventStatus.Planned, saved.Status);
             Assert.Null(saved.PreparedAtUtc); Assert.Null(saved.PreparedOn); Assert.Null(saved.PreparedServings);
             Assert.Null(saved.PreparedOriginalServings); Assert.Null(saved.PreparationPlanToken); Assert.Null(saved.PreparationServingVersion);
             Assert.Null((await db.Recipes.FindAsync(recipe))!.LastCookedDate);
-            if (operation == "sunday") {
+            if (operation == "sunday")
+            {
                 var monday = await db.CalendarEvents.Include(x => x.Dishes).SingleAsync(x => x.Date == Friday.AddDays(3));
                 Assert.Equal(recipe, monday.HeadlineRecipeId()); Assert.Equal(CalendarEventStatus.Planned, monday.Status); Assert.Null(monday.PreparedAtUtc);
                 Assert.Null((await db.Recipes.FindAsync(otherRecipeId))!.LastCookedDate);
@@ -86,10 +105,13 @@ public partial class PreparedSupperPostgresTests
     [PostgresFact]
     public async Task PreparedSupper_MoveDefer_CookedDisposition_PostgresResetAndPreserve()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
-            foreach (var disposition in new string?[] { null, "reset", "preserve" }) {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
+            foreach (var disposition in new string?[] { null, "reset", "preserve" })
+            {
                 await using var app = await Factory(settings.ConnectionString);
-                using (var clean = app.Services.CreateScope()) {
+                using (var clean = app.Services.CreateScope())
+                {
                     var db = clean.ServiceProvider.GetRequiredService<RecipeDbContext>();
                     db.CalendarEvents.RemoveRange(db.CalendarEvents); db.SupperServings.RemoveRange(db.SupperServings);
                     db.FamilySettings.RemoveRange(db.FamilySettings); db.WeeklyPlans.RemoveRange(db.WeeklyPlans);

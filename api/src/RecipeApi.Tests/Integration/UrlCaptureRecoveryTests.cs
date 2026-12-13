@@ -64,7 +64,8 @@ public class UrlCaptureRecoveryTests
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
         {
-            ["Tests:RealWorkflowOrchestrator"] = "true", ["Tests:LocalRecipeStore"] = "true"
+            ["Tests:RealWorkflowOrchestrator"] = "true",
+            ["Tests:LocalRecipeStore"] = "true"
         });
         using var scope = factory.Services.CreateScope();
         await WriteWorkflowAsync(scope.ServiceProvider);
@@ -115,7 +116,8 @@ public sealed class UrlCaptureRecoveryPostgresTests
             await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
             {
                 ["Tests:PostgresConnectionString"] = settings.ConnectionString,
-                ["Tests:RealWorkflowOrchestrator"] = "true", ["Tests:LocalRecipeStore"] = "true"
+                ["Tests:RealWorkflowOrchestrator"] = "true",
+                ["Tests:LocalRecipeStore"] = "true"
             });
             using var client = factory.CreateClient();
             client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());

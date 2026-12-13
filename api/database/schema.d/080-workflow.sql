@@ -1,4 +1,3 @@
--- Independent observations; never cascade with execution rows or backfill old attempts.
 CREATE TABLE workflow_processor_attempts (
     id uuid PRIMARY KEY,
     task_id uuid NOT NULL,

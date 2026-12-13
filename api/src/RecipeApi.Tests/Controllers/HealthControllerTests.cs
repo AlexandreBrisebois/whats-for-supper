@@ -13,7 +13,7 @@ public class HealthControllerTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _factory = await TestWebApplicationFactory.CreateAsync();
-        _client  = _factory.CreateClient();
+        _client = _factory.CreateClient();
     }
 
     public async Task DisposeAsync()
@@ -42,14 +42,14 @@ public class HealthControllerTests : IAsyncLifetime
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
 
-        Assert.True(doc.RootElement.TryGetProperty("status",    out _), "missing 'status'");
+        Assert.True(doc.RootElement.TryGetProperty("status", out _), "missing 'status'");
         Assert.True(doc.RootElement.TryGetProperty("timestamp", out _), "missing 'timestamp'");
-        Assert.True(doc.RootElement.TryGetProperty("checks",    out var checks), "missing 'checks'");
-        Assert.True(doc.RootElement.TryGetProperty("demoMode",  out var demoMode), "missing 'demoMode'");
+        Assert.True(doc.RootElement.TryGetProperty("checks", out var checks), "missing 'checks'");
+        Assert.True(doc.RootElement.TryGetProperty("demoMode", out var demoMode), "missing 'demoMode'");
         Assert.False(demoMode.GetBoolean());
 
         Assert.True(checks.TryGetProperty("database", out _), "missing 'checks.database'");
-        Assert.True(checks.TryGetProperty("schema",   out _), "missing 'checks.schema'");
+        Assert.True(checks.TryGetProperty("schema", out _), "missing 'checks.schema'");
     }
 
     [Fact]

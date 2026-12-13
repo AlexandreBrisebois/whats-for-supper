@@ -85,7 +85,11 @@ public class RecipeSearchDocumentBuilderTests
     private static Recipe Recipe(string ingredients) => new()
     {
         Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-        Name = " Lemon  Pasta ", Description = " Bright pasta ", Notes = " Serve warm ",
-        CuisineType = " Italian ", Ingredients = ingredients, TotalTime = "PT1H5M"
+        Name = " Lemon  Pasta ",
+        Description = " Bright pasta ",
+        Notes = " Serve warm ",
+        CuisineType = " Italian ",
+        Ingredients = ingredients,
+        TotalTime = "PT1H5M"
     };
 }

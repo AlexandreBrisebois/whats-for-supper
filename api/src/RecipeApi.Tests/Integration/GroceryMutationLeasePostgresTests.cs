@@ -45,19 +45,30 @@ public sealed class GroceryMutationLeasePostgresTests(Xunit.Abstractions.ITestOu
             var rowId = Guid.Parse("05000000-0000-4000-8000-000000000021");
             var row = new GroceryLineItemDto("Onion", "onion", "Produce", null, null, [])
             {
-                RowId = rowId.ToString("D"), RowVersion = "1", WeekStartDate = week, DemandIdentity = "snapshot-wait-demand"
+                RowId = rowId.ToString("D"),
+                RowVersion = "1",
+                WeekStartDate = week,
+                DemandIdentity = "snapshot-wait-demand"
             };
             db.WeeklyPlans.Add(new WeeklyPlan
             {
-                WeekStartDate = week, GroceryListVersion = "1", GroceryItems = JsonSerializer.Serialize(new[] { row }),
-                GroceryState = "{}", GroceryCheckedDemandBaselines = "{}", GroceryDemandEvidence = "{}"
+                WeekStartDate = week,
+                GroceryListVersion = "1",
+                GroceryItems = JsonSerializer.Serialize(new[] { row }),
+                GroceryState = "{}",
+                GroceryCheckedDemandBaselines = "{}",
+                GroceryDemandEvidence = "{}"
             });
             await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient();
             var request = client.PatchAsJsonAsync("/api/schedule/0/grocery/item", new
             {
-                rowId, weekStartDate = week, expectedRowVersion = "1", @checked = true,
-                clientMutationId = Guid.NewGuid(), expectedPresentationEpoch = Guid.Empty
+                rowId,
+                weekStartDate = week,
+                expectedRowVersion = "1",
+                @checked = true,
+                clientMutationId = Guid.NewGuid(),
+                expectedPresentationEpoch = Guid.Empty
             });
             Task<IAsyncDisposable>? snapshot = null;
             try

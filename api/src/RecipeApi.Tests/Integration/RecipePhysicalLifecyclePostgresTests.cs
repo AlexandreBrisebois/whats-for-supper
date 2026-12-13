@@ -30,12 +30,31 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var root = scope.ServiceProvider.GetRequiredService<RecipesRootResolver>();
-            var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Disposable retired recipe", Notes = "private original",
-                Rating = RecipeRating.Love, DeletedAt = DateTimeOffset.UtcNow, CreatedAt = DateTimeOffset.UtcNow };
-            var publication = new RecipeFilePublication { RecipeId = recipe.Id, OperationId = Guid.NewGuid(),
-                Payload = "{\"original\":\"pending, not a receipt\"}", InputHash = "original-input", ResultHash = "original-result", Delivered = false };
-            var canonical = new StructuredRecipeOperation { RecipeId = recipe.Id, OperationId = Guid.NewGuid(),
-                InputHash = "original-canonical", Result = "{\"humanClear\":null}" };
+            var recipe = new Recipe
+            {
+                Id = Guid.NewGuid(),
+                Name = "Disposable retired recipe",
+                Notes = "private original",
+                Rating = RecipeRating.Love,
+                DeletedAt = DateTimeOffset.UtcNow,
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+            var publication = new RecipeFilePublication
+            {
+                RecipeId = recipe.Id,
+                OperationId = Guid.NewGuid(),
+                Payload = "{\"original\":\"pending, not a receipt\"}",
+                InputHash = "original-input",
+                ResultHash = "original-result",
+                Delivered = false
+            };
+            var canonical = new StructuredRecipeOperation
+            {
+                RecipeId = recipe.Id,
+                OperationId = Guid.NewGuid(),
+                InputHash = "original-canonical",
+                Result = "{\"humanClear\":null}"
+            };
             db.Recipes.Add(recipe); db.RecipeFilePublications.Add(publication); db.StructuredRecipeOperations.Add(canonical);
             await db.SaveChangesAsync();
             var directory = Path.Combine(root.Root, recipe.Id.ToString());
@@ -79,7 +98,8 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
         {
             await using var factory = await RecipeApi.Tests.Infrastructure.TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
             {
-                ["Tests:PostgresConnectionString"] = settings.ConnectionString, ["Tests:LocalRecipeStore"] = "true"
+                ["Tests:PostgresConnectionString"] = settings.ConnectionString,
+                ["Tests:LocalRecipeStore"] = "true"
             });
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -212,7 +232,9 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             {
                 await using var factory = await RecipeApi.Tests.Infrastructure.TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
                 {
-                    ["Tests:PostgresConnectionString"] = settings.ConnectionString, ["Tests:LocalRecipeStore"] = "true", ["Recovery:BackupRoot"] = backup
+                    ["Tests:PostgresConnectionString"] = settings.ConnectionString,
+                    ["Tests:LocalRecipeStore"] = "true",
+                    ["Recovery:BackupRoot"] = backup
                 });
                 using var scope = factory.Services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();

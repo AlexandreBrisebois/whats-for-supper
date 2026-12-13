@@ -106,9 +106,12 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
         { ["Tests:PostgresConnectionString"] = _connection.ConnectionString });
         using var client = factory.CreateClient();
-        using var payload = System.Net.Http.Json.JsonContent.Create(new GoToListDto { Items =
+        using var payload = System.Net.Http.Json.JsonContent.Create(new GoToListDto
+        {
+            Items =
         [ new() { RecipeId = member.Id }, new() { RecipeId = hidden.Id }, new() { RecipeId = pending.Id },
-          new() { RecipeId = deleted.Id }, new() { RecipeId = Guid.NewGuid() } ] });
+          new() { RecipeId = deleted.Id }, new() { RecipeId = Guid.NewGuid() } ]
+        });
         using var saved = await client.PutAsync("/api/goto", payload);
         saved.EnsureSuccessStatusCode();
         foreach (var discovery in new[] { false, true })

@@ -20,17 +20,23 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task RecipeServings_ManualEditingAndRecoveryKeepAuthoritativeCount()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             var backup = Path.Combine(Path.GetTempPath(), "wfs-edit-recovery-" + Guid.NewGuid().ToString("N"));
-            try {
-                await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new() {
-                    ["Tests:PostgresConnectionString"] = settings.ConnectionString, ["Tests:LocalRecipeStore"] = "true", ["Recovery:BackupRoot"] = backup,
+            try
+            {
+                await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
+                {
+                    ["Tests:PostgresConnectionString"] = settings.ConnectionString,
+                    ["Tests:LocalRecipeStore"] = "true",
+                    ["Recovery:BackupRoot"] = backup,
                 });
                 using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 var recipes = new[] { new Recipe { Name = "Known", Servings = 4, IsSynthesized = true }, new Recipe { Name = "Unknown", Servings = null, IsSynthesized = true } };
                 foreach (var row in recipes) { row.RawMetadata = "{\"recipeYield\":\"4 portions\"}"; row.Ingredients = "[\"510 g beef\",\"340 g pasta\"]"; }
                 db.Recipes.AddRange(recipes); await db.SaveChangesAsync(); using var client = factory.CreateAuthenticatedClient();
-                foreach (var row in recipes) {
+                foreach (var row in recipes)
+                {
                     using var emptyContent = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
                     using var emptyPatch = await client.PatchAsync($"/api/recipes/{row.Id}", emptyContent);
                     Assert.Equal(HttpStatusCode.OK, emptyPatch.StatusCode);
@@ -38,13 +44,14 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                     var original = originalDoc.RootElement.GetProperty("recipe").GetProperty("servings");
                     Assert.Equal(row.Servings, original.ValueKind == JsonValueKind.Null ? (int?)null : original.GetInt32());
                 }
-                foreach (var (row, count) in recipes.Zip(new[] {3, 2})) {
+                foreach (var (row, count) in recipes.Zip(new[] { 3, 2 }))
+                {
                     using var countContent = new StringContent($"{{\"servings\":{count}}}", System.Text.Encoding.UTF8, "application/json");
                     using var response = await client.PatchAsync($"/api/recipes/{row.Id}", countContent); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
                     using var noopContent = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
                     using var noopPatch = await client.PatchAsync($"/api/recipes/{row.Id}", noopContent);
                     Assert.Equal(HttpStatusCode.OK, noopPatch.StatusCode);
-                    foreach (var invalid in new[] {"null", "0", "-1", "1.5", "2147483648", "\"3\"", "true"})
+                    foreach (var invalid in new[] { "null", "0", "-1", "1.5", "2147483648", "\"3\"", "true" })
                     {
                         using var invalidContent = new StringContent("{\"servings\":" + invalid + "}", System.Text.Encoding.UTF8, "application/json");
                         using var invalidPatch = await client.PatchAsync($"/api/recipes/{row.Id}", invalidContent);
@@ -55,10 +62,12 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                 db.ChangeTracker.Clear(); var management = scope.ServiceProvider.GetRequiredService<ManagementService>();
                 await management.BackupAsync();
                 var snapshot = await scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>().CaptureAsync(CancellationToken.None);
-                for (var attempt = 0; attempt < 2; attempt++) {
+                for (var attempt = 0; attempt < 2; attempt++)
+                {
                     await db.Database.ExecuteSqlRawAsync("UPDATE recipes SET servings=7"); db.ChangeTracker.Clear();
                     Assert.Equal(0, (await management.RestoreAsync()).Errors);
-                    foreach (var row in recipes) {
+                    foreach (var row in recipes)
+                    {
                         await RecipeServingsTests.Sync(db, scope.ServiceProvider.GetRequiredService<IStorageProvider>(), new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = row.Id }) });
                         var saved = await db.Recipes.SingleAsync(r => r.Id == row.Id); Assert.Equal(row.Id == recipes[0].Id ? 3 : 2, saved.Servings); Assert.Equal(RecipeMapper.DeserializeIngredients(row.Ingredients), RecipeMapper.DeserializeIngredients(saved.Ingredients));
                         var info = JsonSerializer.Serialize(await scope.ServiceProvider.GetRequiredService<IRecipeStore>().ReadInfoAsync(row.Id), JsonDefaults.CamelCase); Assert.DoesNotContain("servings", info); Assert.DoesNotContain("recipeYield", info);
@@ -67,18 +76,24 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                     Assert.Equal(HttpStatusCode.OK, restoreResponse.StatusCode);
                     db.ChangeTracker.Clear(); Assert.Equal(3, (await db.Recipes.SingleAsync(r => r.Id == recipes[0].Id)).Servings); Assert.Equal(2, (await db.Recipes.SingleAsync(r => r.Id == recipes[1].Id)).Servings);
                 }
-            } finally { if (Directory.Exists(backup)) Directory.Delete(backup, true); }
+            }
+            finally { if (Directory.Exists(backup)) Directory.Delete(backup, true); }
         });
     }
 
     [PostgresFact]
     public async Task RecipeServings_FreshSnapshotRestoresAfterAdditiveUpgradeWithUnchangedPreflight()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             var backup = Path.Combine(Path.GetTempPath(), "wfs-servings-schema-" + Guid.NewGuid().ToString("N"));
-            try {
-                await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new() {
-                    ["Tests:PostgresConnectionString"] = settings.ConnectionString, ["Tests:LocalRecipeStore"] = "true", ["Recovery:BackupRoot"] = backup,
+            try
+            {
+                await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
+                {
+                    ["Tests:PostgresConnectionString"] = settings.ConnectionString,
+                    ["Tests:LocalRecipeStore"] = "true",
+                    ["Recovery:BackupRoot"] = backup,
                 });
                 using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 var known = new Recipe { Name = "Known", Servings = 4, RawMetadata = "{\"recipeYield\":\"2 portions\"}" };
@@ -94,14 +109,16 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                 db.ChangeTracker.Clear();
                 Assert.Equal(4, (await db.Recipes.SingleAsync(r => r.Id == known.Id)).Servings);
                 Assert.Null((await db.Recipes.SingleAsync(r => r.Id == unknown.Id)).Servings);
-            } finally { if (Directory.Exists(backup)) Directory.Delete(backup, true); }
+            }
+            finally { if (Directory.Exists(backup)) Directory.Delete(backup, true); }
         });
     }
 
     [PostgresFact]
     public async Task RecipeServings_SharedDiscoveryDtoReadsThePersistedCount()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var known = new Recipe { Name = "Known", Servings = 4, IsReady = true, IsDiscoverable = true };
@@ -121,7 +138,8 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task RecipeServings_FreshPopulatedAndRepeatedSchemaConstraint()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var connection = new NpgsqlConnection(settings.ConnectionString);
             await connection.OpenAsync();
             await using var hasColumnCmd = new NpgsqlCommand("SELECT count(*) FROM information_schema.columns WHERE table_name='recipes' AND column_name='servings'", connection);
@@ -129,7 +147,8 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
             Assert.Equal(1L, hasColumn);
             async Task RejectNonPositive()
             {
-                foreach (var count in new[] { 0, -1 }) {
+                foreach (var count in new[] { 0, -1 })
+                {
                     await using var cmd = new NpgsqlCommand("INSERT INTO recipes (id,rating,is_discoverable,servings) VALUES (@id,0,false,@servings)", connection);
                     cmd.Parameters.AddWithValue("id", Guid.NewGuid());
                     cmd.Parameters.AddWithValue("servings", count);
@@ -141,7 +160,8 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
             await using (var setupCmd = new NpgsqlCommand("INSERT INTO recipes (id,rating,is_discoverable,is_ready,ingredients) VALUES ('11111111-1111-1111-1111-111111111111',0,true,true,'[\"340 g pasta\"]'); DROP VIEW vw_discovery_recipes; ALTER TABLE recipes DROP COLUMN servings", connection))
                 await setupCmd.ExecuteNonQueryAsync();
             var compatibility = await File.ReadAllTextAsync(Path.Combine(TomorrowPushPostgresTests.Root(), "api/database/compatibility.sql"));
-            for (var attempt = 0; attempt < 2; attempt++) {
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
                 await PostgresScript.ExecuteAsync(connection, compatibility);
                 await PostgresScript.ExecuteAsync(connection, DiscoveryViewDdl());
                 await using (var viewCmd = new NpgsqlCommand("SELECT servings FROM vw_discovery_recipes WHERE id='11111111-1111-1111-1111-111111111111'", connection))
@@ -158,7 +178,8 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task RecipeServings_ProviderBoundaryThroughPostgresToHttpDetail()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();

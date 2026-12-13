@@ -276,7 +276,9 @@ public class RecipeImportLifecycleTests
         var storage = new InMemoryStorageProvider();
         await new RecipeRepository(storage).SaveInfoAsync(new RecipeInfo
         {
-            Id = recipe.Id, SourceUrl = recipe.SourceUrl, ImageCount = recipe.ImageCount
+            Id = recipe.Id,
+            SourceUrl = recipe.SourceUrl,
+            ImageCount = recipe.ImageCount
         }, default);
         var workflowId = recipe.SourceUrl is null ? "recipe-import" : "url-import";
         await storage.SaveAsync("workflows", workflowId + ".yaml", """
@@ -340,15 +342,15 @@ public class RecipeImportLifecycleTests
         string workflowId,
         Guid recipeId,
         DateTimeOffset createdAt) => new()
-    {
-        Id = Guid.NewGuid(),
-        WorkflowId = workflowId,
-        Status = WorkflowStatus.Processing,
-        Parameters = JsonSerializer.Serialize(new Dictionary<string, string>
         {
-            ["recipeId"] = recipeId.ToString()
-        }),
-        CreatedAt = createdAt,
-        UpdatedAt = createdAt
-    };
+            Id = Guid.NewGuid(),
+            WorkflowId = workflowId,
+            Status = WorkflowStatus.Processing,
+            Parameters = JsonSerializer.Serialize(new Dictionary<string, string>
+            {
+                ["recipeId"] = recipeId.ToString()
+            }),
+            CreatedAt = createdAt,
+            UpdatedAt = createdAt
+        };
 }

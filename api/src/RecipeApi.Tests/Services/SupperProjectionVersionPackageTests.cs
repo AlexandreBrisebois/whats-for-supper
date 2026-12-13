@@ -16,11 +16,26 @@ public sealed class SupperProjectionVersionPackageTests
     private static string Hash<T>(T value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value))));
     private static Recipe Source(RecipePackageDto? package = null)
     {
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Tomatoes", Servings = 4, Ingredients = "[\"2 cans tomatoes\"]",
-            RawMetadata = "{\"recipeIngredient\":[\"2 cans tomatoes\"],\"supply\":[{\"name\":\"tomatoes\",\"quantity\":2,\"unitText\":\"cans\"}]}" };
-        var row = new RecipeIngredientLineDto { Id = Guid.NewGuid(), Description = "tomatoes", Amount = QuantityMath.Parse("2"),
-            AmountText = "2", Unit = new("cans", null), Scaling = "proportional", Package = package,
-            Shopping = new("tomatoes", null, null), Provenance = new("human", "source", []) };
+        var recipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Tomatoes",
+            Servings = 4,
+            Ingredients = "[\"2 cans tomatoes\"]",
+            RawMetadata = "{\"recipeIngredient\":[\"2 cans tomatoes\"],\"supply\":[{\"name\":\"tomatoes\",\"quantity\":2,\"unitText\":\"cans\"}]}"
+        };
+        var row = new RecipeIngredientLineDto
+        {
+            Id = Guid.NewGuid(),
+            Description = "tomatoes",
+            Amount = QuantityMath.Parse("2"),
+            AmountText = "2",
+            Unit = new("cans", null),
+            Scaling = "proportional",
+            Package = package,
+            Shopping = new("tomatoes", null, null),
+            Provenance = new("human", "source", [])
+        };
         recipe.StructuredContent = JsonSerializer.Serialize(new StructuredRecipeContent(2, "content", "source", 4, [row], []), Json);
         return recipe;
     }
@@ -28,9 +43,14 @@ public sealed class SupperProjectionVersionPackageTests
         new(QuantityMath.Parse("400")!, new("g", "saved-capacity-definition")), "net");
 
     private static string OldIngredientVersion(Recipe recipe, IReadOnlyList<IngredientProjectionLineDto> lines) =>
-        Hash(new { RecipeId = recipe.Id, Basis = recipe.Servings, Target = 8,
+        Hash(new
+        {
+            RecipeId = recipe.Id,
+            Basis = recipe.Servings,
+            Target = 8,
             Lines = lines.Select(line => new { line.OriginalText, line.Name, line.Quantity, line.UnitText, line.Status, line.Issues }),
-            GroceryOperands = lines.Select(line => line.GroceryObservation) });
+            GroceryOperands = lines.Select(line => line.GroceryObservation)
+        });
 
     private static (string Preview, string Dated, string Week) Versions(Recipe recipe, IReadOnlyList<IngredientProjectionLineDto> lines, Guid occurrence)
     {
@@ -58,7 +78,8 @@ public sealed class SupperProjectionVersionPackageTests
     }
 
     [Theory]
-    [InlineData(false)][InlineData(true)]
+    [InlineData(false)]
+    [InlineData(true)]
     public void DerivedDisplayTextOnlyChangesNeverChangeSemanticPreviewDatedOrWeekVersion(bool packaged)
     {
         var recipe = Source(packaged ? Package() : null); var lines = SupperIngredientProjection.Read(recipe, 8); var occurrence = Guid.NewGuid();
@@ -68,8 +89,14 @@ public sealed class SupperProjectionVersionPackageTests
     }
 
     [Theory]
-    [InlineData("clearCountDefinition")][InlineData("clearCapacityDefinition")][InlineData("capacity")]
-    [InlineData("capacityRange")][InlineData("capacityUnit")][InlineData("countLabel")][InlineData("basis")][InlineData("clearPackage")]
+    [InlineData("clearCountDefinition")]
+    [InlineData("clearCapacityDefinition")]
+    [InlineData("capacity")]
+    [InlineData("capacityRange")]
+    [InlineData("capacityUnit")]
+    [InlineData("countLabel")]
+    [InlineData("basis")]
+    [InlineData("clearPackage")]
     public void FullLiteralPackageOperandsChangePreviewDatedAndWeekEvenWhenCaptionStaysTheSame(string change)
     {
         var package = Package(); var recipe = Source(package); var lines = SupperIngredientProjection.Read(recipe, 8); var occurrence = Guid.NewGuid();

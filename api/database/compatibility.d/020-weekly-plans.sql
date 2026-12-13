@@ -11,10 +11,7 @@ CREATE TABLE IF NOT EXISTS supper_servings (
 
 DO $$ BEGIN
 IF to_regclass('public.weekly_plans') IS NOT NULL THEN
--- Empty means no acknowledged baseline; never infer one from current demand.
 ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS grocery_checked_demand_baselines jsonb NOT NULL DEFAULT jsonb_build_object();
--- Observation membership is not saved ingredient-row lineage. Missing historical
--- evidence remains unknown and is never reconstructed from disclosure recipe IDs.
 ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS grocery_demand_evidence jsonb NOT NULL DEFAULT jsonb_build_object();
 ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS serving_input_version text;
 ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS serving_applied_version text;
@@ -24,7 +21,6 @@ ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS grocery_reset_summary_version 
 END IF;
 END $$;
 
--- Add the nullable projection before application rollout; data backfill is explicit.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN

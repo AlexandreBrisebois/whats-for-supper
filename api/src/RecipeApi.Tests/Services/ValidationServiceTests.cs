@@ -52,8 +52,8 @@ public class ValidationServiceTests
 
     [Theory]
     [InlineData(-2, 3)]
-    [InlineData(3,  3)]
-    [InlineData(5,  3)]
+    [InlineData(3, 3)]
+    [InlineData(5, 3)]
     public void ValidateFinishedDishImageIndex_Rejects_Out_Of_Range(int index, int imageCount)
     {
         Assert.Throws<ArgumentException>(() => _sut.ValidateFinishedDishImageIndex(index, imageCount));
@@ -61,8 +61,8 @@ public class ValidationServiceTests
 
     [Theory]
     [InlineData(-1, 3)]
-    [InlineData(0,  3)]
-    [InlineData(2,  3)]
+    [InlineData(0, 3)]
+    [InlineData(2, 3)]
     public void ValidateFinishedDishImageIndex_Accepts_Valid_Index(int index, int imageCount)
     {
         _sut.ValidateFinishedDishImageIndex(index, imageCount);

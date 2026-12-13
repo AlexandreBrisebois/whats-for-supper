@@ -73,14 +73,14 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
     {
         var recipe = BuildRecipe();
         await SeedDocumentAsync(recipe);
-        
+
 
         var embeddingProvider = new FakeEmbeddingProvider();
         var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, embeddingProvider, null, new NullSearchTelemetry());
 
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
-        var task = new WorkflowTask 
-        { 
+        var task = new WorkflowTask
+        {
             Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = fingerprint })
         };
         await service.ExecuteAsync(task, CancellationToken.None);
@@ -99,15 +99,15 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
     {
         var recipe = BuildRecipe();
         await SeedDocumentAsync(recipe);
-        
+
 
         var embeddingProvider = new FakeEmbeddingProvider();
         var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, embeddingProvider, null, new NullSearchTelemetry());
 
         var staleFingerprint = "0000000000000000000000000000000000000000000000000000000000000000";
-        var task = new WorkflowTask 
-        { 
-            Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = staleFingerprint } )
+        var task = new WorkflowTask
+        {
+            Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = staleFingerprint })
         };
         await service.ExecuteAsync(task, CancellationToken.None);
 
@@ -121,17 +121,17 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
     {
         var recipe = BuildRecipe();
         await SeedDocumentAsync(recipe);
-        
+
 
         var failingProvider = new FailingEmbeddingProvider();
         var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, failingProvider, null, new NullSearchTelemetry());
 
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
-        var task = new WorkflowTask 
-        { 
+        var task = new WorkflowTask
+        {
             Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = fingerprint })
         };
-        
+
         await Assert.ThrowsAnyAsync<Exception>(() => service.ExecuteAsync(task, CancellationToken.None));
         var doc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         Assert.Equal("ready", doc!.IndexStatus);
@@ -157,14 +157,14 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
             UpdatedAt = DateTimeOffset.UtcNow
         };
         await SeedDocumentAsync(recipe);
-        
+
 
         var embeddingProvider = new FakeEmbeddingProvider();
         var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, embeddingProvider, null, new NullSearchTelemetry());
 
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
-        var task = new WorkflowTask 
-        { 
+        var task = new WorkflowTask
+        {
             Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = fingerprint })
         };
         await service.ExecuteAsync(task, CancellationToken.None);
@@ -182,14 +182,14 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         var recipe = BuildRecipe();
         recipe.DeletedAt = DateTimeOffset.UtcNow;
         await SeedDocumentAsync(recipe);
-        
+
 
         var embeddingProvider = new FakeEmbeddingProvider();
         var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, embeddingProvider, null, new NullSearchTelemetry());
 
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
-        var task = new WorkflowTask 
-        { 
+        var task = new WorkflowTask
+        {
             Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = fingerprint })
         };
         await service.ExecuteAsync(task, CancellationToken.None);

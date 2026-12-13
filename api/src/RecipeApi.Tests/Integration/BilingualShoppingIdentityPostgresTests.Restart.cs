@@ -111,8 +111,13 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                             ExpectedContentRevision = saved.Content.ContentRevision,
                             IngredientLines = JsonSerializer.SerializeToElement(saved.Content.IngredientLines.Select((line, index) => new RecipeIngredientLineInput
                             {
-                                Id = line.Id, Description = line.Description, Amount = line.Amount, AmountText = line.AmountText,
-                                Unit = line.Unit, Scaling = line.Scaling, Package = line.Package,
+                                Id = line.Id,
+                                Description = line.Description,
+                                Amount = line.Amount,
+                                AmountText = line.AmountText,
+                                Unit = line.Unit,
+                                Scaling = line.Scaling,
+                                Package = line.Package,
                                 Shopping = index == 1 ? new(line.Shopping.Name, null, null) : line.Shopping
                             }), Json)
                         });
@@ -168,9 +173,13 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                     Assert.Empty(network.Invocations);
                     output.WriteLine("BILINGUAL_RESTART " + JsonSerializer.Serialize(new
                     {
-                        id, reference = captured.Reference, canonicalSha256 = FoodVocabularyDefinitions.Sha256(Encoding.UTF8.GetBytes(canonical)),
+                        id,
+                        reference = captured.Reference,
+                        canonicalSha256 = FoodVocabularyDefinitions.Sha256(Encoding.UTF8.GetBytes(canonical)),
                         evidenceSha256 = FoodVocabularyDefinitions.Sha256(Encoding.UTF8.GetBytes(evidence)),
-                        vocabularyFiles = JsonSerializer.Deserialize<JsonElement>(files), providerCalls = provider.Invocations.Count, networkCalls = network.Invocations.Count
+                        vocabularyFiles = JsonSerializer.Deserialize<JsonElement>(files),
+                        providerCalls = provider.Invocations.Count,
+                        networkCalls = network.Invocations.Count
                     }, Json));
                 }
                 await VerifyProgramRestartsAsync(settings.ConnectionString, root, id, canonical, evidence, files, membership);

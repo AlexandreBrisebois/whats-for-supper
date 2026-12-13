@@ -27,14 +27,27 @@ public sealed partial class CanonicalRecipeReadTests
     [Fact]
     public void ExactProjection_ScalesCanonicalOriginalsWithoutReplayingSourceOrChangingThem()
     {
-        RecipeIngredientLineDto Line(string description, string? amount, string scaling = "proportional") => new() {
-            Id = Guid.NewGuid(), Description = description, Amount = amount is null ? null : QuantityMath.Parse(amount),
-            AmountText = amount, Unit = new("cup", null), Scaling = scaling, Package = null,
-            Shopping = new(description, null, null), Provenance = new("human", null, ["amount"]) };
+        RecipeIngredientLineDto Line(string description, string? amount, string scaling = "proportional") => new()
+        {
+            Id = Guid.NewGuid(),
+            Description = description,
+            Amount = amount is null ? null : QuantityMath.Parse(amount),
+            AmountText = amount,
+            Unit = new("cup", null),
+            Scaling = scaling,
+            Package = null,
+            Shopping = new(description, null, null),
+            Provenance = new("human", null, ["amount"])
+        };
         var content = new StructuredRecipeContent(2, "saved-content", "saved-source", 3,
             [Line("flour", "⅓"), Line("oil", "2–3"), Line("herbs", null), Line("fixed", "1", "fixed")], []);
-        var recipe = new Recipe { Servings = 3, StructuredContent = JsonSerializer.Serialize(content), Ingredients = "[]",
-            RawMetadata = """{"recipeIngredient":["9 cup stale"],"supply":[{"name":"stale","quantity":9,"unitText":"cup"}]}""" };
+        var recipe = new Recipe
+        {
+            Servings = 3,
+            StructuredContent = JsonSerializer.Serialize(content),
+            Ingredients = "[]",
+            RawMetadata = """{"recipeIngredient":["9 cup stale"],"supply":[{"name":"stale","quantity":9,"unitText":"cup"}]}"""
+        };
         var before = JsonSerializer.Serialize(recipe);
         var projected = SupperIngredientProjection.Read(recipe, 5);
         Assert.Equal(QuantityMath.Parse("5/9"), projected[0].GroceryObservation.Quantity);

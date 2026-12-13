@@ -106,8 +106,11 @@ public sealed class RecipeReportRepairIntentTests
         await using var fixture = await Fixture.Create(configure);
         fixture.Db.RecipeImportReports.Add(new RecipeImportReport
         {
-            RecipeId = fixture.RecipeId, Reasons = ["ingredients"], Note = "Original feedback",
-            CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
+            RecipeId = fixture.RecipeId,
+            Reasons = ["ingredients"],
+            Note = "Original feedback",
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
         });
         await fixture.Db.SaveChangesAsync();
         Assert.True((await fixture.Submit()).ReimportLaunchFailed);

@@ -84,8 +84,12 @@ public class ManagementServiceTests : IAsyncLifetime
         await _recipeStore.SaveSourcePdfAsync(id, new MemoryStream([1, 2, 3]));
         await _recipeStore.WriteInfoAsync(new RecipeInfo
         {
-            Id = id, AddedBy = _factory.DefaultFamilyMemberId, Rating = RecipeRating.Love,
-            Notes = "less salt", FinishedDishImageIndex = -1, ImageCount = 0
+            Id = id,
+            AddedBy = _factory.DefaultFamilyMemberId,
+            Rating = RecipeRating.Love,
+            Notes = "less salt",
+            FinishedDishImageIndex = -1,
+            ImageCount = 0
         });
         await _service.RestoreAsync();
         var restored = await _db.Recipes.SingleAsync(r => r.Id == id);
@@ -694,17 +698,25 @@ public class ManagementServiceTests : IAsyncLifetime
         };
         instance.Tasks.Add(new WorkflowTask
         {
-            TaskId = Guid.NewGuid(), InstanceId = instance.Id, TaskName = "prune-maintenance-commands",
-            ProcessorName = "PruneMaintenanceCommands", Status = TaskStatus.Completed,
+            TaskId = Guid.NewGuid(),
+            InstanceId = instance.Id,
+            TaskName = "prune-maintenance-commands",
+            ProcessorName = "PruneMaintenanceCommands",
+            Status = TaskStatus.Completed,
             Result = JsonSerializer.Serialize(new MaintenanceCommandPruneResult(7, 2, now.AddDays(-30)), JsonDefaults.CamelCase),
-            CreatedAt = now, UpdatedAt = now
+            CreatedAt = now,
+            UpdatedAt = now
         });
         instance.Tasks.Add(new WorkflowTask
         {
-            TaskId = Guid.NewGuid(), InstanceId = instance.Id, TaskName = "rollover-grocery-extras",
-            ProcessorName = "RolloverGroceryExtras", Status = TaskStatus.Completed,
+            TaskId = Guid.NewGuid(),
+            InstanceId = instance.Id,
+            TaskName = "rollover-grocery-extras",
+            ProcessorName = "RolloverGroceryExtras",
+            Status = TaskStatus.Completed,
             Result = JsonSerializer.Serialize(new GroceryExtraRolloverResult(0, default, false, "DbUpdateException"), JsonDefaults.CamelCase),
-            CreatedAt = now, UpdatedAt = now
+            CreatedAt = now,
+            UpdatedAt = now
         });
         _db.WorkflowInstances.Add(instance);
         await _db.SaveChangesAsync();

@@ -39,10 +39,15 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         var second = new FamilyMember { Id = Guid.NewGuid(), Name = "Second member" };
         _db.FamilyMembers.Add(second);
         for (var i = 0; i < 4; i++)
-            _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday.AddDays(i),
-                Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" });
+            _db.CalendarEvents.Add(new CalendarEvent
+            {
+                Id = Guid.NewGuid(),
+                Date = monday.AddDays(i),
+                Status = CalendarEventStatus.Skipped,
+                NonCookingKind = "eating_out"
+            });
         var recipes = Enumerable.Range(0, 3).Select(i => new Recipe
-            { Id = Guid.NewGuid(), Name = $"Candidate {i}", IsDiscoverable = true }).ToArray();
+        { Id = Guid.NewGuid(), Name = $"Candidate {i}", IsDiscoverable = true }).ToArray();
         _db.Recipes.AddRange(recipes);
         await _db.SaveChangesAsync();
         _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _familyMemberId.ToString());
@@ -94,10 +99,10 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         var content = await response.Content.ReadAsStringAsync();
         var json = JsonDocument.Parse(content);
         var recipes = json.RootElement.GetProperty("data").Deserialize<RecipeDto[]>(new JsonSerializerOptions
-        { 
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase 
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         });
-        
+
         Assert.NotNull(recipes);
     }
 
@@ -122,10 +127,10 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         var content = await response.Content.ReadAsStringAsync();
         var json = JsonDocument.Parse(content);
         var recipes = json.RootElement.GetProperty("data").Deserialize<RecipeDto[]>(new JsonSerializerOptions
-        { 
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase 
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         });
-        
+
         Assert.NotNull(recipes);
         Assert.Single(recipes);
         Assert.Equal(recipeId, recipes[0].Id);
@@ -151,11 +156,11 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync();
         var json = JsonDocument.Parse(content);
-        var recipes = json.RootElement.GetProperty("data").Deserialize<Recipe[]>(new JsonSerializerOptions 
-        { 
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase 
+        var recipes = json.RootElement.GetProperty("data").Deserialize<Recipe[]>(new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         });
-        
+
         Assert.NotNull(recipes);
     }
 
@@ -179,18 +184,18 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync();
         var json = JsonDocument.Parse(content);
-        var recipes = json.RootElement.GetProperty("data").Deserialize<Recipe[]>(new JsonSerializerOptions 
-        { 
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase 
+        var recipes = json.RootElement.GetProperty("data").Deserialize<Recipe[]>(new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         });
-        
+
         Assert.NotNull(recipes);
     }
 
     [Fact]
     public async Task GetDiscoveryStack_CuisineParameterContract_MatchesOpenAPISpec()
     {
-        
+
         _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _familyMemberId.ToString());
         var response = await _client.GetAsync("/api/discovery?cuisine=Italian");
 

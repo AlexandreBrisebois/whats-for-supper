@@ -18,5 +18,3 @@ public sealed record GroceryMutationResult(
     [JsonPropertyName("presentationVersion")] public string PresentationVersion { get; init; } = "0";
     [JsonPropertyName("presentationEpoch")] public Guid PresentationEpoch { get; init; }
 }
-
-public sealed record GroceryMutationReceipt(string InputHash, GroceryMutationResult Outcome);

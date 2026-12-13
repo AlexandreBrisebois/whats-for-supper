@@ -96,7 +96,8 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         recipe.StructuredContent = BuildCanonicalContent([("eggs", "2", "piece")], 2, recipe.StructuredContent);
         _db.CalendarEvents.AddRange(new CalendarEvent { Date = TestMonday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(id) }, new CalendarEvent { Date = TestMonday.AddDays(2), Status = CalendarEventStatus.Skipped });
         await _db.SaveChangesAsync();
-        for (var run = 0; run < 2; run++) {
+        for (var run = 0; run < 2; run++)
+        {
             await _service.RecomputeForWeekAsync(TestMonday, default);
             _db.ChangeTracker.Clear();
             var item = Assert.Single(await GetGroceryItemsAsync(TestMonday));
@@ -164,7 +165,8 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     {
         var id = await SeedRecipeWithSupplyAsync(TestMonday, [("pasta", 200, "g")]);
         await _service.RecomputeForWeekAsync(TestMonday, default);
-        async Task Change(double quantity, bool check = false) {
+        async Task Change(double quantity, bool check = false)
+        {
             _db.ChangeTracker.Clear();
             var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);
             recipe.RawMetadata = BuildRawMetadata([("pasta", quantity, "g")]);
@@ -636,13 +638,15 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         _db.Recipes.AddRange(
             new Recipe
             {
-                Id = firstRecipeId, Name = "First",
+                Id = firstRecipeId,
+                Name = "First",
                 RawMetadata = BuildRawMetadata([("huile d’olive", 1.0, "cup"), ("zucchini(s)", 1.0, "pcs")]),
                 StructuredContent = BuildCanonicalContent([("huile d’olive", "1", "cup"), ("zucchini(s)", "1", "pcs")])
             },
             new Recipe
             {
-                Id = secondRecipeId, Name = "Second",
+                Id = secondRecipeId,
+                Name = "Second",
                 RawMetadata = BuildRawMetadata([("huile d'olive", 2.0, "cup"), ("zucchinis", 2.0, "pcs")]),
                 StructuredContent = BuildCanonicalContent([("huile d'olive", "2", "cup"), ("zucchinis", "2", "pcs")])
             });
@@ -783,16 +787,16 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         Assert.Equal("g", potato.UnitText);
     }
 
-        [Fact]
-        public async Task RecomputeForWeekAsync_RequiredQuantityShape_ExtractsQuantityAndUnit()
+    [Fact]
+    public async Task RecomputeForWeekAsync_RequiredQuantityShape_ExtractsQuantityAndUnit()
+    {
+        var recipeId = Guid.NewGuid();
+        _db.Recipes.Add(new Recipe
         {
-                var recipeId = Guid.NewGuid();
-                _db.Recipes.Add(new Recipe
-                {
-                        Id = recipeId,
-                        Name = "SchemaOrg Recipe",
-                        RawMetadata =
-                                """
+            Id = recipeId,
+            Name = "SchemaOrg Recipe",
+            RawMetadata =
+                        """
                                 {
                                     "recipeIngredient": ["garlic cloves"],
                                     "supply": [
@@ -806,24 +810,24 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
                                     ]
                                 }
                                 """,
-                        StructuredContent = BuildCanonicalContent([("garlic cloves", "4", "piece")]),
-                });
-                _db.CalendarEvents.Add(new CalendarEvent
-                {
-                        Id = Guid.NewGuid(),
-                        Dishes = SupperDishTestHelpers.SingleDish(recipeId),
-                        Date = TestMonday,
-                        Status = CalendarEventStatus.Planned,
-                });
-                await _db.SaveChangesAsync();
+            StructuredContent = BuildCanonicalContent([("garlic cloves", "4", "piece")]),
+        });
+        _db.CalendarEvents.Add(new CalendarEvent
+        {
+            Id = Guid.NewGuid(),
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
+            Date = TestMonday,
+            Status = CalendarEventStatus.Planned,
+        });
+        await _db.SaveChangesAsync();
 
-                await _service.RecomputeForWeekAsync(TestMonday, CancellationToken.None);
+        await _service.RecomputeForWeekAsync(TestMonday, CancellationToken.None);
 
-                var items = await GetGroceryItemsAsync(TestMonday);
-                var garlic = items.Single(i => i.NormalizedKey!.Contains("garlic"));
-                Assert.Equal(4.0, garlic.Quantity);
-                Assert.Equal("piece", garlic.UnitText);
-        }
+        var items = await GetGroceryItemsAsync(TestMonday);
+        var garlic = items.Single(i => i.NormalizedKey!.Contains("garlic"));
+        Assert.Equal(4.0, garlic.Quantity);
+        Assert.Equal("piece", garlic.UnitText);
+    }
 
     [Fact]
     public async Task RecomputeForWeekAsync_UnknownUnit_KeptAsSeparateBucket()

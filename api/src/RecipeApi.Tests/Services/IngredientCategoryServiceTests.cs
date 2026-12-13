@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using RecipeApi.Data;
+using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
@@ -24,15 +25,13 @@ public class IngredientCategoryServiceTests : IAsyncLifetime
         _scope = _factory.Services.CreateScope();
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
 
-#pragma warning disable CS8625
         _recomputeMock = new Mock<GroceryRecomputeService>(
             _db,
             _scope.ServiceProvider.GetRequiredService<IClock>(),
             _scope.ServiceProvider.GetRequiredService<DeploymentCalendar>(),
             _scope.ServiceProvider.GetRequiredService<GroceryCheckCoordinator>(),
             _scope.ServiceProvider.GetRequiredService<GroceryWeekPlanReconciler>(),
-            null)
-#pragma warning restore CS8625
+            Mock.Of<IScheduleEventPublisher>())
         {
             CallBase = false
         };

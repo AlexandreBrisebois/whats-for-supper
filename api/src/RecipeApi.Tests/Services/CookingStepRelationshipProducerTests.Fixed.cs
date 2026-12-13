@@ -67,8 +67,12 @@ public sealed partial class CookingStepRelationshipProducerTests
         if (change == "unknownBasis") original = original with { Servings = null };
         var before = CookingStepRelationshipProducer.Discover(original);
         var binding = Assert.Single(before.InstructionSections[0].Steps[0].Bindings);
-        var changed = before with { ContentRevision = "after", IngredientLines = [before.IngredientLines[0] with
-            { Amount = QuantityMath.Parse(total), AmountText = total }] };
+        var changed = before with
+        {
+            ContentRevision = "after",
+            IngredientLines = [before.IngredientLines[0] with
+            { Amount = QuantityMath.Parse(total), AmountText = total }]
+        };
         var result = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, changed), before);
         var retained = Assert.Single(result.InstructionSections[0].Steps[0].Bindings);
         Assert.Equal(binding.GetProperty("id").GetGuid(), retained.GetProperty("id").GetGuid());
@@ -148,9 +152,12 @@ public sealed partial class CookingStepRelationshipProducerTests
         var steps = fault == "repeat" ? new[] { step, new RecipeInstructionStepDto(Guid.NewGuid(), "Use oil later.", "other", []) }
             : fault == "conditional" ? [step, new(Guid.NewGuid(), "If needed, stir.", "other", [])]
             : fault == "duplicateStep" ? [step, step] : [step];
-        content = content with { IngredientLines = fault == "duplicateRow" ? [row, row with { Id = Guid.NewGuid() }]
+        content = content with
+        {
+            IngredientLines = fault == "duplicateRow" ? [row, row with { Id = Guid.NewGuid() }]
             : fault == "duplicateId" ? [row, row with { Description = "butter" }] : [row],
-            InstructionSections = [content.InstructionSections[0] with { Steps = steps }] };
+            InstructionSections = [content.InstructionSections[0] with { Steps = steps }]
+        };
         var result = CookingStepRelationshipProducer.Discover(content);
         Assert.All(result.InstructionSections[0].Steps, item => Assert.Empty(item.Bindings));
     }
@@ -181,8 +188,11 @@ public sealed partial class CookingStepRelationshipProducerTests
         if (fault == "span") proof["span"]!["start"] = 0;
         if (fault == "grouped") proof["payload"]!["allocationGroup"] = JsonSerializer.SerializeToNode(new { id = Guid.NewGuid(), exhaustive = true, bindingIds = new[] { proof["id"]!.GetValue<Guid>() } });
         if (fault == "extra") proof["payload"]!["extra"] = true;
-        var forged = original with { InstructionSections = [original.InstructionSections[0] with
-            { Steps = [step with { Bindings = [JsonSerializer.SerializeToElement(proof)] }] }] };
+        var forged = original with
+        {
+            InstructionSections = [original.InstructionSections[0] with
+            { Steps = [step with { Bindings = [JsonSerializer.SerializeToElement(proof)] }] }]
+        };
         Assert.Throws<InvalidDataException>(() => CookingStepRelationshipProducer.ValidateFresh(forged));
     }
 
@@ -190,16 +200,31 @@ public sealed partial class CookingStepRelationshipProducerTests
     public void FixedStepSaveAndClearPreserveIndependentWholeProof()
     {
         var content = FixedUse();
-        var sauce = content.IngredientLines[0] with { Id = Guid.NewGuid(), Description = "sauce", Amount = QuantityMath.Parse("100"),
-            AmountText = "100", Unit = new("ml", null), Shopping = new("sauce", null, null) };
-        content = content with { IngredientLines = [content.IngredientLines[0], sauce], InstructionSections = [content.InstructionSections[0] with
-            { Steps = [content.InstructionSections[0].Steps[0], new(Guid.NewGuid(), "Add all 100 ml sauce.", "sauce-text", [])] }] };
+        var sauce = content.IngredientLines[0] with
+        {
+            Id = Guid.NewGuid(),
+            Description = "sauce",
+            Amount = QuantityMath.Parse("100"),
+            AmountText = "100",
+            Unit = new("ml", null),
+            Shopping = new("sauce", null, null)
+        };
+        content = content with
+        {
+            IngredientLines = [content.IngredientLines[0], sauce],
+            InstructionSections = [content.InstructionSections[0] with
+            { Steps = [content.InstructionSections[0].Steps[0], new(Guid.NewGuid(), "Add all 100 ml sauce.", "sauce-text", [])] }]
+        };
         var before = CookingStepRelationshipProducer.Discover(content);
         var steps = before.InstructionSections[0].Steps;
         var fixedId = Assert.Single(steps[0].Bindings).GetProperty("id").GetGuid();
         var sauceId = Assert.Single(steps[1].Bindings).GetProperty("id").GetGuid();
-        var changed = before with { ContentRevision = "edited", InstructionSections = [before.InstructionSections[0] with
-            { Steps = [steps[0] with { Text = steps[0].Text.Replace("1 tbsp", "1/2 tbsp"), TextRevision = "changed" }, steps[1]] }] };
+        var changed = before with
+        {
+            ContentRevision = "edited",
+            InstructionSections = [before.InstructionSections[0] with
+            { Steps = [steps[0] with { Text = steps[0].Text.Replace("1 tbsp", "1/2 tbsp"), TextRevision = "changed" }, steps[1]] }]
+        };
         var result = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, changed), before);
         Assert.NotEqual(fixedId, Assert.Single(result.InstructionSections[0].Steps[0].Bindings).GetProperty("id").GetGuid());
         Assert.Equal(sauceId, Assert.Single(result.InstructionSections[0].Steps[1].Bindings).GetProperty("id").GetGuid());
@@ -217,8 +242,12 @@ public sealed partial class CookingStepRelationshipProducerTests
         var before = CookingStepRelationshipProducer.Discover(FixedUse("Use 1 tbsp oil."));
         var step = before.InstructionSections[0].Steps[0];
         var oldId = Assert.Single(step.Bindings).GetProperty("id").GetGuid();
-        var changed = before with { ContentRevision = "fixed", InstructionSections = [before.InstructionSections[0] with
-            { Steps = [step with { Text = FixedUse().InstructionSections[0].Steps[0].Text, TextRevision = "fixed-text" }] }] };
+        var changed = before with
+        {
+            ContentRevision = "fixed",
+            InstructionSections = [before.InstructionSections[0] with
+            { Steps = [step with { Text = FixedUse().InstructionSections[0].Steps[0].Text, TextRevision = "fixed-text" }] }]
+        };
         var result = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, changed), before);
         var binding = Assert.Single(result.InstructionSections[0].Steps[0].Bindings);
         Assert.Equal("fixed", binding.GetProperty("role").GetString());
@@ -227,8 +256,11 @@ public sealed partial class CookingStepRelationshipProducerTests
 
         var foreign = JsonNode.Parse(binding.GetRawText())!;
         foreign["payload"]!.AsObject().Remove("relationshipEvidence");
-        var unowned = result with { InstructionSections = [result.InstructionSections[0] with
-            { Steps = [result.InstructionSections[0].Steps[0] with { Bindings = [JsonSerializer.SerializeToElement(foreign)] }] }] };
+        var unowned = result with
+        {
+            InstructionSections = [result.InstructionSections[0] with
+            { Steps = [result.InstructionSections[0].Steps[0] with { Bindings = [JsonSerializer.SerializeToElement(foreign)] }] }]
+        };
         var unrelated = unowned with { ContentRevision = "unrelated" };
         var retained = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(unowned, unrelated), unowned);
         var retainedProof = Assert.Single(retained.InstructionSections[0].Steps[0].Bindings);

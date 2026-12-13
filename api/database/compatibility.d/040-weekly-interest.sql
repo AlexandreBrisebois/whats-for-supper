@@ -1,5 +1,3 @@
--- Additive weekly-interest/rotation upgrade. No historical preference backfill;
--- a legacy false flag has unknown provenance, never inferred Human intent.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN

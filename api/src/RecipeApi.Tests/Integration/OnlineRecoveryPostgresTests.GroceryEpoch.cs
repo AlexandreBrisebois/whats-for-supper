@@ -32,13 +32,19 @@ public partial class OnlineRecoveryPostgresTests
         var rowKey = rowId.ToString("D");
         var row = new GroceryLineItemDto("Onion", "onion", "Produce", null, null, [])
         {
-            RowId = rowKey, RowVersion = "1", WeekStartDate = week, DemandIdentity = "retained-recovery-demand"
+            RowId = rowKey,
+            RowVersion = "1",
+            WeekStartDate = week,
+            DemandIdentity = "retained-recovery-demand"
         };
         db.WeeklyPlans.Add(new WeeklyPlan
         {
-            WeekStartDate = week, GroceryListVersion = "1", GroceryItems = JsonSerializer.Serialize(new[] { row }),
+            WeekStartDate = week,
+            GroceryListVersion = "1",
+            GroceryItems = JsonSerializer.Serialize(new[] { row }),
             GroceryState = JsonSerializer.Serialize(new Dictionary<string, bool> { [rowKey] = false }),
-            GroceryCheckedDemandBaselines = "{}", GroceryDemandEvidence = "{}"
+            GroceryCheckedDemandBaselines = "{}",
+            GroceryDemandEvidence = "{}"
         });
         await db.SaveChangesAsync();
         var route = bulk ? "/api/schedule/0/grocery" : "/api/schedule/0/grocery/item";
@@ -46,7 +52,9 @@ public partial class OnlineRecoveryPostgresTests
         {
             var body = new Dictionary<string, object?>
             {
-                ["weekStartDate"] = week, ["clientMutationId"] = mutation, ["expectedPresentationEpoch"] = epoch
+                ["weekStartDate"] = week,
+                ["clientMutationId"] = mutation,
+                ["expectedPresentationEpoch"] = epoch
             };
             if (bulk)
             {

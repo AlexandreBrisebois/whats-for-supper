@@ -64,11 +64,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
@@ -172,11 +168,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var recipeId = Guid.NewGuid();
@@ -331,11 +323,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var recipeId = Guid.NewGuid();
@@ -428,11 +416,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         });
         using var testWorker = new WorkflowWorker(_clock, scopeFactory, loggerFactory.CreateLogger<WorkflowWorker>(), new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object), retryOpts);
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance

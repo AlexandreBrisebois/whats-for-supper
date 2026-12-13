@@ -18,7 +18,9 @@ public class DemoRecurrenceTests
         var name = "demo-recurrence-" + Guid.NewGuid().ToString("N");
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["DEMO_MODE"] = "true", ["DEMO_RESTORE_CRON_UTC"] = "0 3 * * *", ["Demo:ReconcileSeconds"] = "1"
+            ["DEMO_MODE"] = "true",
+            ["DEMO_RESTORE_CRON_UTC"] = "0 3 * * *",
+            ["Demo:ReconcileSeconds"] = "1"
         }).Build();
         var storage = new InMemoryStorageProvider();
         await storage.SaveAsync("workflows", "demo-restore.yaml", "name: demo-restore\nparameters: []\ntasks:\n  - name: restore\n    processor: RestoreDemoState\n");

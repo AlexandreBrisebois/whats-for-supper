@@ -19,8 +19,14 @@ public partial class OnlineRecoveryPostgresTests
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Exact original", Servings = null,
-            Ingredients = """["⅓ cup flour"]""", RawMetadata = """{"recipeIngredient":["⅓ cup flour"],"supply":[{"name":"flour","unitText":"cup","quantity":0.33}]}""" };
+        var recipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Exact original",
+            Servings = null,
+            Ingredients = """["⅓ cup flour"]""",
+            RawMetadata = """{"recipeIngredient":["⅓ cup flour"],"supply":[{"name":"flour","unitText":"cup","quantity":0.33}]}"""
+        };
         var (initialContent, _) = StructuredRecipeContentStore.FromSchemaOrg(
             recipe.Id, recipe.RawMetadata, recipe.SourceUrl, authority: null, origin: "unknown",
             explicitServings: recipe.Servings, overrideIngredientTexts: ["⅓ cup flour"]);
@@ -33,9 +39,11 @@ public partial class OnlineRecoveryPostgresTests
         var firstInput = new UpdateRecipeDto { ExpectedContentRevision = initialContent.ContentRevision, Name = "Exact original edited" };
         var edited = await store.EditAsync(recipe.Id, source, operation, firstInput);
         var snapshot = await services.GetRequiredService<RecoverySnapshotService>().CaptureAsync(default);
-        await store.EditAsync(recipe.Id, source, Guid.NewGuid(), new UpdateRecipeDto {
+        await store.EditAsync(recipe.Id, source, Guid.NewGuid(), new UpdateRecipeDto
+        {
             ExpectedContentRevision = edited.Content.ContentRevision,
-            IngredientLines = JsonSerializer.SerializeToElement(Array.Empty<object>()) });
+            IngredientLines = JsonSerializer.SerializeToElement(Array.Empty<object>())
+        });
         await db.StructuredRecipeOperations.ExecuteDeleteAsync();
         using var client = app.CreateAuthenticatedClient();
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null)).StatusCode);

@@ -22,7 +22,8 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests(ITestOutputHelp
     private static Task<TestWebApplicationFactory> Factory(string connection, Action<IServiceCollection>? configure = null) =>
         TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock(), new()
         {
-            ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = connection,
+            ["Calendar:TimeZone"] = "America/Toronto",
+            ["Tests:PostgresConnectionString"] = connection,
         }, configureServices: configure);
 
     private static async Task SeedPlan(TestWebApplicationFactory factory, string state = "{\"unrelated\":true}")

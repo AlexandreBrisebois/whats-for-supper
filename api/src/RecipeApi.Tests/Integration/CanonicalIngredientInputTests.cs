@@ -53,7 +53,9 @@ public class CanonicalIngredientInputTests
         using var client = factory.CreateClient();
         var response = await client.PatchAsJsonAsync($"/api/recipes/{recipe.Id}", new
         {
-            name = "Must not save", expectedContentRevision = "not-activated", ingredientLines = new[] { row }
+            name = "Must not save",
+            expectedContentRevision = "not-activated",
+            ingredientLines = new[] { row }
         });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         db.ChangeTracker.Clear();
@@ -86,8 +88,13 @@ public class CanonicalIngredientInputTests
 
     private static Dictionary<string, object?> Line() => new()
     {
-        ["clientId"] = "new-row", ["description"] = "pasta", ["amount"] = new { kind = "scalar", value = new { n = "1", d = "1" } },
-        ["amountText"] = "1", ["unit"] = new { text = "cup", definitionId = (string?)null }, ["scaling"] = "proportional",
-        ["package"] = null, ["shopping"] = new { name = "pasta", foodId = (Guid?)null, mappingRevision = (string?)null }
+        ["clientId"] = "new-row",
+        ["description"] = "pasta",
+        ["amount"] = new { kind = "scalar", value = new { n = "1", d = "1" } },
+        ["amountText"] = "1",
+        ["unit"] = new { text = "cup", definitionId = (string?)null },
+        ["scaling"] = "proportional",
+        ["package"] = null,
+        ["shopping"] = new { name = "pasta", foodId = (Guid?)null, mappingRevision = (string?)null }
     };
 }

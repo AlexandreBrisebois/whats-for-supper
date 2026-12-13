@@ -171,7 +171,10 @@ public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime, IDispo
         var member = new FamilyMember { Id = Guid.NewGuid(), Name = "Synthetic member" };
         var recipe = new Recipe
         {
-            Id = Guid.NewGuid(), Name = "Synthetic recipe", SourceUrl = "https://example.invalid/private", AddedBy = member.Id
+            Id = Guid.NewGuid(),
+            Name = "Synthetic recipe",
+            SourceUrl = "https://example.invalid/private",
+            AddedBy = member.Id
         };
         _db.FamilyMembers.Add(member);
         _db.Recipes.Add(recipe);

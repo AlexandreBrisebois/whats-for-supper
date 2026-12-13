@@ -108,8 +108,17 @@ public partial class DemoShowcaseLoopPostgresTests
     private static HouseholdFoodOverride ProtectedClear()
     {
         var at = DateTimeOffset.Parse("2026-11-13T16:00:00Z");
-        return new() { Id = Guid.NewGuid(), Revision = "original-opaque", FallbackKey = "onion", ShoppingName = null,
-            ProtectedFields = ["shoppingName"], PresentationSequence = "1", CreatedAt = at, UpdatedAt = at };
+        return new()
+        {
+            Id = Guid.NewGuid(),
+            Revision = "original-opaque",
+            FallbackKey = "onion",
+            ShoppingName = null,
+            ProtectedFields = ["shoppingName"],
+            PresentationSequence = "1",
+            CreatedAt = at,
+            UpdatedAt = at
+        };
     }
 
     private sealed class AddOverrideAtStage(Func<Task> mutation) : IRecoveryCheckpoint

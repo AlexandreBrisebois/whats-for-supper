@@ -20,9 +20,14 @@ public sealed partial class RecipeShareCanonicalTests
         var bundle = new
         {
             version = "1.0",
-            recipe = new { name = "Shared pasta", ingredients = new[] { "200 g pasta", "salt to taste" },
+            recipe = new
+            {
+                name = "Shared pasta",
+                ingredients = new[] { "200 g pasta", "salt to taste" },
                 instructions = new[] { new { name = "Cook", itemListElement = new[] { new { text = "Cook 200 g pasta for 10 minutes." } } } },
-                sourceUrl = "https://example.test/shared", isSynthesized = false },
+                sourceUrl = "https://example.test/shared",
+                isSynthesized = false
+            },
             info = new { bundleSource = "wfs-share", recipeId = id, exportedAtUtc = DateTimeOffset.UtcNow },
             originals = Array.Empty<object>()
         };

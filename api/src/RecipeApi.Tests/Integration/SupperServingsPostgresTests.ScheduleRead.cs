@@ -25,13 +25,15 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_ScheduleReadCannotMixCalendarAndGroceryCommits()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             var race = new BetweenScheduleQueries();
             await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock(),
                 new() { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = settings.ConnectionString },
                 configureServices: services => services.AddDbContext<RecipeDbContext>(options => options.AddInterceptors(race)));
             await SeedScheduleRead(factory);
-            race.Commit = async () => {
+            race.Commit = async () =>
+            {
                 using var writer = factory.Services.CreateScope();
                 var db = writer.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 await using var tx = await db.Database.BeginTransactionAsync();
@@ -39,7 +41,7 @@ public partial class SupperServingsPostgresTests
                 (await db.Recipes.SingleAsync()).Name = "New recipe";
                 var plan = await db.WeeklyPlans.SingleAsync();
                 plan.GroceryItems = ScheduleReadItems(600);
-                plan.GroceryState = JsonSerializer.Serialize(new Dictionary<string,bool>{[ScheduleReadRow]=false});
+                plan.GroceryState = JsonSerializer.Serialize(new Dictionary<string, bool> { [ScheduleReadRow] = false });
                 plan.ServingInputVersion = "new"; plan.ServingRefreshStatus = "updating";
                 (await db.VotingRoundStates.SingleAsync()).RoundId = Guid.NewGuid();
                 (await db.GroceryExtraOccurrences.SingleAsync()).Checked = true;
@@ -71,18 +73,20 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_ScheduleReadDoesNotPublishOldTrackedEntities()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await SeedScheduleRead(factory);
             using var reader = factory.Services.CreateScope();
             var tracked = reader.ServiceProvider.GetRequiredService<RecipeDbContext>();
             await tracked.CalendarEvents.Include(x => x.Dishes).ThenInclude(d => d.Recipe).LoadAsync();
             await tracked.WeeklyPlans.LoadAsync();
-            using (var writer = factory.Services.CreateScope()) {
+            using (var writer = factory.Services.CreateScope())
+            {
                 var db = writer.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 (await db.CalendarEvents.SingleAsync()).VoteCount = 9;
                 (await db.Recipes.SingleAsync()).Name = "New recipe";
-                (await db.WeeklyPlans.SingleAsync()).GroceryState = JsonSerializer.Serialize(new Dictionary<string,bool>{[ScheduleReadRow]=false});
+                (await db.WeeklyPlans.SingleAsync()).GroceryState = JsonSerializer.Serialize(new Dictionary<string, bool> { [ScheduleReadRow] = false });
                 await db.SaveChangesAsync();
             }
             var fresh = await reader.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, new(2026, 10, 12));
@@ -97,7 +101,8 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_CurrentScheduleReadReusesOuterTransactionAndStillRollsExtras()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             var publisher = new Mock<IScheduleEventPublisher>();
             var clock = new DeploymentCalendarIntegrationTests.CalendarClock();
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
@@ -113,7 +118,8 @@ public partial class SupperServingsPostgresTests
                 scope.ServiceProvider.GetRequiredService<HistoricalInterestService>(),
                 scope.ServiceProvider.GetRequiredService<SupperProjectionInvalidation>(),
                 new ScheduleReadService(db, clock, calendar, scope.ServiceProvider.GetRequiredService<GroceryExtraService>(), rollover, null));
-            await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead)) {
+            await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead))
+            {
                 var snapshot = await service.Read.GetScheduleAsync(0, current);
                 Assert.Same(tx, db.Database.CurrentTransaction);
                 Assert.Equal(current, Assert.Single(snapshot.GroceryExtras!).OccurrenceWeekStartDate);
@@ -136,7 +142,7 @@ public partial class SupperServingsPostgresTests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = CorrectionRecipe(); recipe.Name = "Old recipe"; db.Recipes.Add(recipe);
         db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), VoteCount = 2 });
-        db.WeeklyPlans.Add(new WeeklyPlan { WeekStartDate = new(2026, 10, 12), GroceryItems = ScheduleReadItems(200), GroceryState = JsonSerializer.Serialize(new Dictionary<string,bool>{[ScheduleReadRow]=true}), ServingInputVersion = "old", ServingAppliedVersion = "old" });
+        db.WeeklyPlans.Add(new WeeklyPlan { WeekStartDate = new(2026, 10, 12), GroceryItems = ScheduleReadItems(200), GroceryState = JsonSerializer.Serialize(new Dictionary<string, bool> { [ScheduleReadRow] = true }), ServingInputVersion = "old", ServingAppliedVersion = "old" });
         var round = await db.VotingRoundStates.SingleOrDefaultAsync();
         if (round is null) { round = new VotingRoundState(); db.VotingRoundStates.Add(round); }
         round.RoundId = ScheduleReadRound; round.WeekStartDate = new(2026, 10, 12);

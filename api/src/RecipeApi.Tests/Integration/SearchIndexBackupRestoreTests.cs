@@ -288,8 +288,8 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         Assert.Equal("ready", restored.IndexStatus);
 
         var staleFingerprint = "0000000000000000000000000000000000000000000000000000000000000000";
-        var task = new WorkflowTask 
-        { 
+        var task = new WorkflowTask
+        {
             Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = staleFingerprint })
         };
         await _workflow.ExecuteAsync(task, CancellationToken.None);

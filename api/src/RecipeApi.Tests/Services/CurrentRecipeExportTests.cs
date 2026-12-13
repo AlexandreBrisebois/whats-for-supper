@@ -24,10 +24,15 @@ public sealed class CurrentRecipeExportTests
 
     private static RecipeIngredientLineDto Line(string description, string? amount, string? unit) => new()
     {
-        Id = Guid.NewGuid(), Description = description,
-        Amount = amount is null ? null : QuantityMath.Parse(amount), AmountText = amount,
-        Unit = unit is null ? null : new(unit, null), Scaling = "proportional", Package = null,
-        Shopping = new(description, null, null), Provenance = new("unknown", "evidence:retained", ["amount", "description"])
+        Id = Guid.NewGuid(),
+        Description = description,
+        Amount = amount is null ? null : QuantityMath.Parse(amount),
+        AmountText = amount,
+        Unit = unit is null ? null : new(unit, null),
+        Scaling = "proportional",
+        Package = null,
+        Shopping = new(description, null, null),
+        Provenance = new("unknown", "evidence:retained", ["amount", "description"])
     };
 
     private static JsonObject ContentNode(StructuredRecipeContent? content = null)
@@ -39,11 +44,15 @@ public sealed class CurrentRecipeExportTests
         var step = content["instructionSections"]![0]!["steps"]![0]!;
         step["bindings"] = new JsonArray(new JsonObject
         {
-            ["id"] = Guid.NewGuid(), ["ingredientLineId"] = content["ingredientLines"]![0]!["id"]!.DeepClone(),
-            ["stepId"] = step["id"]!.DeepClone(), ["validatedContentRevision"] = content["contentRevision"]!.DeepClone(),
+            ["id"] = Guid.NewGuid(),
+            ["ingredientLineId"] = content["ingredientLines"]![0]!["id"]!.DeepClone(),
+            ["stepId"] = step["id"]!.DeepClone(),
+            ["validatedContentRevision"] = content["contentRevision"]!.DeepClone(),
             ["validatedTextRevision"] = step["textRevision"]!.DeepClone(),
             ["span"] = new JsonObject { ["start"] = 4, ["end"] = 6, ["expectedText"] = "🥣" },
-            ["role"] = "mention", ["payload"] = new JsonObject(), ["status"] = "valid"
+            ["role"] = "mention",
+            ["payload"] = new JsonObject(),
+            ["status"] = "valid"
         });
         return content;
     }

@@ -80,7 +80,8 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
         var other = new Recipe { Name = "Tuesday soup", Ingredients = "[]" };
         db.Recipes.AddRange(recipe, other);
         db.CalendarEvents.AddRange(new CalendarEvent { Id = Guid.NewGuid(), Date = Friday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(-2), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(-3), Dishes = SupperDishTestHelpers.SingleDish(other.Id), Status = CalendarEventStatus.Locked });
-        if (configured) {
+        if (configured)
+        {
             db.FamilySettings.Add(new FamilySetting { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });
             db.SupperServings.Add(new SupperServing { Date = Friday, OverrideServings = 6, InheritedServings = 4, CreatedAt = Tuesday, UpdatedAt = Tuesday });
         }
@@ -94,9 +95,13 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
         var day = schedule.GetProperty("days")[4];
         var id = day.GetProperty("occurrenceId").GetGuid();
         var projection = await Projection(client, recipe, id);
-        return new() { ["expectedOccurrenceId"] = id, ["recipeId"] = recipe,
+        return new()
+        {
+            ["expectedOccurrenceId"] = id,
+            ["recipeId"] = recipe,
             ["expectedPlanToken"] = projection.TryGetProperty("preparationPlanToken", out var token) ? token.GetString()! : day.GetProperty("removalToken").GetString()!,
-            ["expectedServingVersion"] = projection.TryGetProperty("preparationServingVersion", out var version) ? version.GetString()! : projection.GetProperty("version").GetString()! };
+            ["expectedServingVersion"] = projection.TryGetProperty("preparationServingVersion", out var version) ? version.GetString()! : projection.GetProperty("version").GetString()!
+        };
     }
     private static async Task<JsonElement> Projection(HttpClient client, Guid recipe, Guid occurrence) => JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{recipe}/ingredient-projection?supperDate=2026-10-16&context=assigned&occurrenceId={occurrence}")).RootElement.Clone();
     private static async Task<JsonElement> Prepare(HttpClient client, Dictionary<string, object> request)
@@ -147,7 +152,8 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task PreparedSupper_ChangedCountSourceOrRecreatedOccurrenceConflictsWithoutMutation()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var app = await Factory(settings.ConnectionString); var recipe = await Seed(app); using var client = app.CreateAuthenticatedClient();
             var captured = await Capture(client, recipe);
             using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -168,7 +174,8 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task PreparedSupper_UnrelatedEditsDoNotConflict_AndUnconfiguredContextDoesNotAcquireLaterDefault()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var app = await Factory(settings.ConnectionString); var recipe = await Seed(app, false);
             using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             db.FamilyMembers.RemoveRange(await db.FamilyMembers.ToListAsync()); await db.SaveChangesAsync();

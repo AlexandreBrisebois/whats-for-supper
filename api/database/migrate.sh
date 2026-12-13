@@ -7,8 +7,6 @@ db_host="${POSTGRES_HOST:-postgres}"
 db_user="${POSTGRES_USER:-recipe_app}"
 db_name="${POSTGRES_DB:-recipe_app_db}"
 
-# pg_trgm is additive. The GIN index must be built outside the compatibility
-# transaction so populated installations do not take a table-writing lock.
 psql \
     --host "$db_host" \
     --username "$db_user" \

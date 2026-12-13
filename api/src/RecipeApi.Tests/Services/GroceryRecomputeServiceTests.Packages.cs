@@ -18,9 +18,18 @@ public partial class GroceryRecomputeServiceTests
     {
         var id = await SeedRecipeWithSupplyAsync(date, [], basis: 4);
         var recipe = await _db.Recipes.SingleAsync(value => value.Id == id);
-        var row = new RecipeIngredientLineDto { Id = Guid.NewGuid(), Description = "tomatoes", Amount = QuantityMath.Parse("2"),
-            AmountText = "2", Unit = new("cans", null), Scaling = "proportional", Package = package,
-            Shopping = new("tomatoes", null, null), Provenance = new("human", "source", ["package"]) };
+        var row = new RecipeIngredientLineDto
+        {
+            Id = Guid.NewGuid(),
+            Description = "tomatoes",
+            Amount = QuantityMath.Parse("2"),
+            AmountText = "2",
+            Unit = new("cans", null),
+            Scaling = "proportional",
+            Package = package,
+            Shopping = new("tomatoes", null, null),
+            Provenance = new("human", "source", ["package"])
+        };
         recipe.StructuredContent = JsonSerializer.Serialize(new StructuredRecipeContent(2, "before", "source", 4, [row], []), PackageJson);
         await _db.SaveChangesAsync();
         return id;
@@ -31,22 +40,36 @@ public partial class GroceryRecomputeServiceTests
         _db.ChangeTracker.Clear();
         var recipe = await _db.Recipes.SingleAsync(value => value.Id == id);
         var content = StructuredRecipeContentStore.Read(recipe)!;
-        recipe.StructuredContent = JsonSerializer.Serialize(content with { ContentRevision = Guid.NewGuid().ToString(), IngredientLines =
-            [content.IngredientLines[0] with { Package = package, Amount = QuantityMath.Parse(count), AmountText = count }] }, PackageJson);
+        recipe.StructuredContent = JsonSerializer.Serialize(content with
+        {
+            ContentRevision = Guid.NewGuid().ToString(),
+            IngredientLines =
+            [content.IngredientLines[0] with { Package = package, Amount = QuantityMath.Parse(count), AmountText = count }]
+        }, PackageJson);
         await _db.SaveChangesAsync();
         await _service.RecomputeForWeekAsync(TestMonday, default);
         _db.ChangeTracker.Clear();
     }
 
     [Theory]
-    [InlineData("capacity")][InlineData("drained")][InlineData("unspecified")][InlineData("unpackaged")]
-    [InlineData("countLabel")][InlineData("capacityUnit")]
+    [InlineData("capacity")]
+    [InlineData("drained")]
+    [InlineData("unspecified")]
+    [InlineData("unpackaged")]
+    [InlineData("countLabel")]
+    [InlineData("capacityUnit")]
     public async Task DeclaredPackagesDifferentPurchaseFactsNeverMergeIntoOneCount(string difference)
     {
         var first = DeclaredPackage();
-        var second = difference switch { "capacity" => DeclaredPackage("800"), "drained" => DeclaredPackage(basis: "drained"),
-            "unspecified" => DeclaredPackage(basis: "unspecified"), "countLabel" => DeclaredPackage(countUnit: "boxes"),
-            "capacityUnit" => DeclaredPackage(capacityUnit: "ml"), _ => null };
+        var second = difference switch
+        {
+            "capacity" => DeclaredPackage("800"),
+            "drained" => DeclaredPackage(basis: "drained"),
+            "unspecified" => DeclaredPackage(basis: "unspecified"),
+            "countLabel" => DeclaredPackage(countUnit: "boxes"),
+            "capacityUnit" => DeclaredPackage(capacityUnit: "ml"),
+            _ => null
+        };
         await SeedDeclaredPackage(TestMonday, first);
         await SeedDeclaredPackage(TestMonday.AddDays(1), second);
         await _service.RecomputeForWeekAsync(TestMonday, default);
@@ -175,8 +198,11 @@ public partial class GroceryRecomputeServiceTests
     }
 
     [Theory]
-    [InlineData("clear")][InlineData("capacity")][InlineData("basis")]
-    [InlineData("countDefinition")][InlineData("capacityDefinition")]
+    [InlineData("clear")]
+    [InlineData("capacity")]
+    [InlineData("basis")]
+    [InlineData("countDefinition")]
+    [InlineData("capacityDefinition")]
     public async Task DeclaredPackageMeaningChangeRetiresOnlySelectedSameOccurrencePurchase(string change)
     {
         var original = DeclaredPackage() with
@@ -258,8 +284,13 @@ public partial class GroceryRecomputeServiceTests
     }
 
     [Theory]
-    [InlineData("missingContributors")][InlineData("invalidPurchase")][InlineData("duplicateContributors")]
-    [InlineData("malformedIdentity")][InlineData("unknownIdentity")][InlineData("malformedPackage")][InlineData("incompletePackage")]
+    [InlineData("missingContributors")]
+    [InlineData("invalidPurchase")]
+    [InlineData("duplicateContributors")]
+    [InlineData("malformedIdentity")]
+    [InlineData("unknownIdentity")]
+    [InlineData("malformedPackage")]
+    [InlineData("incompletePackage")]
     public async Task DeclaredPackageUnprovenPredecessorRetainsConservativeLegacyEdges(string evidence)
     {
         var (recipe, selected) = await SeedSameOccurrencePackages();
@@ -299,7 +330,9 @@ public partial class GroceryRecomputeServiceTests
     }
 
     [Theory]
-    [InlineData("emptyAmount")][InlineData("unknownAmountKind")][InlineData("unsupportedBasis")]
+    [InlineData("emptyAmount")]
+    [InlineData("unknownAmountKind")]
+    [InlineData("unsupportedBasis")]
     public async Task DeclaredPackageUnknownCapacityOrBasisCannotPreserveMalformedPredecessorCheck(string shape)
     {
         var (recipe, selected) = await SeedSameOccurrencePackages();

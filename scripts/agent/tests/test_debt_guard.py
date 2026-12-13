@@ -52,6 +52,14 @@ class DebtGuardTests(unittest.TestCase):
         })
         self.assertEqual(len(violations), 4)
 
+    def test_reports_csharp_pragma_warning_disable(self):
+        violations = self.check({
+            "api/src/A.cs": "#pragma warning disable CS8625\nclass A {}\n",
+            "api/src/B.cs": "class B {}\n",
+        })
+        self.assertEqual(len(violations), 1)
+        self.assertIn("api/src/A.cs:1:", violations[0])
+
 
 if __name__ == "__main__":
     unittest.main()

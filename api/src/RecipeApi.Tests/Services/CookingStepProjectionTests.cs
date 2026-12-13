@@ -10,9 +10,18 @@ public sealed class CookingStepProjectionTests
     private static readonly Guid RowId = Guid.Parse("10000000-0000-4000-8000-000000000001");
     private static readonly Guid StepId = Guid.Parse("10000000-0000-4000-8000-000000000002");
     private static JsonElement Use(int start, int end, string expected, string revision = "content", object? payload = null) =>
-        JsonSerializer.SerializeToElement(new { id = Guid.NewGuid(), ingredientLineId = RowId, stepId = StepId,
-            validatedContentRevision = revision, validatedTextRevision = "text", span = new { start, end, expectedText = expected },
-            role = "whole", payload, status = "validated" });
+        JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(),
+            ingredientLineId = RowId,
+            stepId = StepId,
+            validatedContentRevision = revision,
+            validatedTextRevision = "text",
+            span = new { start, end, expectedText = expected },
+            role = "whole",
+            payload,
+            status = "validated"
+        });
     private static StructuredRecipeContent Content(string text, params JsonElement[] uses) => new(2, "content", "source", 4,
         [new RecipeIngredientLineDto { Id = RowId, Description = "pasta", Amount = QuantityMath.Parse("200"),
             AmountText = "200", Unit = new("g", null), Scaling = "proportional", Package = null,
@@ -66,9 +75,18 @@ public sealed class CookingStepProjectionTests
             "outside" => new { start = 20, end = 99, expectedText = "100 g" },
             _ => new { start = 20, end = 25, expectedText = "100 g" }
         };
-        var fraction = JsonSerializer.SerializeToElement(new { id = Guid.NewGuid(), ingredientLineId = RowId, stepId = StepId,
-            validatedContentRevision = "content", validatedTextRevision = "text", span = new { start = 4, end = 8, expectedText = "half" },
-            role = "fraction", payload = new { fraction = new { n = "1", d = "2" }, annotationSpan = annotation }, status = "validated" });
+        var fraction = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(),
+            ingredientLineId = RowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 4, end = 8, expectedText = "half" },
+            role = "fraction",
+            payload = new { fraction = new { n = "1", d = "2" }, annotationSpan = annotation },
+            status = "validated"
+        });
         var content = Content(text, fraction);
         if (fault == "otherUse") content = Content(text, fraction, Use(20, 25, "100 g", payload: new { }));
         var projected = CookingStepProjection.Read(content, 6);
@@ -82,9 +100,18 @@ public sealed class CookingStepProjectionTests
     public void InvalidNeighboringFractionPayloadCannotBreakIndependentProjection(string payload)
     {
         const string text = "Use half the pasta (100 g).";
-        var invalid = JsonSerializer.SerializeToElement(new { id = Guid.NewGuid(), ingredientLineId = RowId, stepId = StepId,
-            validatedContentRevision = "content", validatedTextRevision = "text", span = new { start = 4, end = 8, expectedText = "half" },
-            role = "fraction", payload = JsonSerializer.Deserialize<JsonElement>(payload), status = "validated" });
+        var invalid = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(),
+            ingredientLineId = RowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 4, end = 8, expectedText = "half" },
+            role = "fraction",
+            payload = JsonSerializer.Deserialize<JsonElement>(payload),
+            status = "validated"
+        });
         var result = CookingStepProjection.Read(Content(text, invalid, Use(20, 25, "100 g", payload: new { })), 6);
         Assert.Equal("Use half the pasta (300 g).", result.Sections[0].Steps[0].Text);
         Assert.Equal(1, result.ValidatedUses);
@@ -136,8 +163,11 @@ public sealed class CookingStepProjectionTests
     {
         var fixedBinding = JsonSerializer.SerializeToElement(new
         {
-            id = Guid.NewGuid(), ingredientLineId = RowId, stepId = StepId,
-            validatedContentRevision = "content", validatedTextRevision = "text",
+            id = Guid.NewGuid(),
+            ingredientLineId = RowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
             span = new { start = 4, end = 10, expectedText = "125 ml" },
             role = "fixed",
             payload = new { amount = QuantityMath.Parse("125"), unit = new RecipeUnitDto("ml", null) },

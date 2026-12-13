@@ -37,7 +37,8 @@ public class DeploymentCalendarStreamTests
             });
             db.WeeklyPlans.Add(new WeeklyPlan
             {
-                WeekStartDate = new DateOnly(2026, 10, 5), GroceryState = "{}",
+                WeekStartDate = new DateOnly(2026, 10, 5),
+                GroceryState = "{}",
                 GroceryItems = "[]",
             });
             await db.SaveChangesAsync();

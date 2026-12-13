@@ -25,9 +25,16 @@ public sealed class RecipeShareDeclaredBasisTests
         using var response = await client.PostAsJsonAsync("/api/recipes/import-bundle", new
         {
             version = "1.0",
-            recipe = new { name = "Shared declared portions", servings = 4, ingredients = new[] { "200 g pasta" },
-                instructions = new[] { new { name = "Cook", itemListElement = new[] { new { text = "Cook the pasta." } } } }, isSynthesized = false },
-            info = new { bundleSource = "wfs-share", recipeId = id, exportedAtUtc = DateTimeOffset.UtcNow }, originals = Array.Empty<object>()
+            recipe = new
+            {
+                name = "Shared declared portions",
+                servings = 4,
+                ingredients = new[] { "200 g pasta" },
+                instructions = new[] { new { name = "Cook", itemListElement = new[] { new { text = "Cook the pasta." } } } },
+                isSynthesized = false
+            },
+            info = new { bundleSource = "wfs-share", recipeId = id, exportedAtUtc = DateTimeOffset.UtcNow },
+            originals = Array.Empty<object>()
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         using var scope = factory.Services.CreateScope();
@@ -61,9 +68,16 @@ public sealed class RecipeShareDeclaredBasisTests
         using var response = await client.PostAsJsonAsync("/api/recipes/import-bundle", new
         {
             version = "1.0",
-            recipe = new { name = "Invalid declared portions", servings, ingredients = new[] { "200 g pasta" },
-                instructions = new[] { new { name = "Cook", itemListElement = new[] { new { text = "Cook the pasta." } } } }, isSynthesized = false },
-            info = new { bundleSource = "wfs-share", recipeId = id, exportedAtUtc = DateTimeOffset.UtcNow }, originals = Array.Empty<object>()
+            recipe = new
+            {
+                name = "Invalid declared portions",
+                servings,
+                ingredients = new[] { "200 g pasta" },
+                instructions = new[] { new { name = "Cook", itemListElement = new[] { new { text = "Cook the pasta." } } } },
+                isSynthesized = false
+            },
+            info = new { bundleSource = "wfs-share", recipeId = id, exportedAtUtc = DateTimeOffset.UtcNow },
+            originals = Array.Empty<object>()
         });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var scope = factory.Services.CreateScope();

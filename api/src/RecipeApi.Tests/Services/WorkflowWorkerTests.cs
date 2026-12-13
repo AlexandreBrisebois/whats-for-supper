@@ -90,23 +90,23 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         }
         await AcceptLaunchAsync(_db);
 
+        var allExecuted = ExpectExecutionsAsync(5);
         using var cts1 = new CancellationTokenSource();
         using var cts2 = new CancellationTokenSource();
 
         var worker1Task = _worker.StartAsync(cts1.Token);
         var worker2Task = _worker.StartAsync(cts2.Token);
 
+        await allExecuted.WaitAsync(TimeSpan.FromSeconds(20));
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline && await _db.WorkflowTasks.CountAsync(t => t.Status == TaskStatus.Completed) < 5)
-            await Task.Delay(100);
-        await Task.Delay(300);
+            await Task.Yield();
         cts1.Cancel();
         cts2.Cancel();
 
         try { await worker1Task; } catch (OperationCanceledException) { }
         try { await worker2Task; } catch (OperationCanceledException) { }
-
-        await Task.Delay(200);
+        await _worker.StopAsync(CancellationToken.None);
 
         var processedTasks = await _db.WorkflowTasks
             .Where(t => t.Status == TaskStatus.Completed)
@@ -136,7 +136,7 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         services.AddDbContext<RecipeDbContext>(opts =>
             opts.UseTestDatabase(dbName));
 
-        var tracker = new ConcurrencyTrackingProcessor("ExtractRecipe");
+        var tracker = new ConcurrencyTrackingProcessor("ExtractRecipe", expectedExecutions: 3);
         services.AddSingleton<IWorkflowProcessor>(tracker);
         services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
 
@@ -183,12 +183,20 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
 
         using var cts = new CancellationTokenSource();
         var workerTask = testWorker.StartAsync(cts.Token);
-        await Task.Delay(1500);
+        await tracker.AllCompleted.WaitAsync(TimeSpan.FromSeconds(15));
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < deadline)
+        {
+            using var pollScope = serviceProvider.CreateScope();
+            var pollDb = pollScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            if (await pollDb.WorkflowTasks.CountAsync(t => t.ProcessorName == "ExtractRecipe" && t.Status == TaskStatus.Completed) == 3)
+                break;
+            await Task.Yield();
+        }
         cts.Cancel();
 
         try { await workerTask; } catch (OperationCanceledException) { }
-
-        await Task.Delay(200);
+        await testWorker.StopAsync(CancellationToken.None);
 
         using var queryScope = serviceProvider.CreateScope();
         var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -220,11 +228,9 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         _db.WorkflowTasks.Add(task);
         await AcceptLaunchAsync(_db);
 
-        var workerTask = _worker.StartAsync(_cts.Token);
-        await Task.Delay(300);
-        _cts.Cancel();
-
-        try { await workerTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(_worker);
+        var processed = await _worker.ProcessPendingTasksAsync(_cts.Token);
+        Assert.Equal(0, processed);
 
         var updatedTask = await _db.WorkflowTasks.FirstAsync();
         Assert.Equal(TaskStatus.Pending, updatedTask.Status);
@@ -275,11 +281,7 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
@@ -377,11 +379,7 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
@@ -676,15 +674,18 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         Assert.Equal(TaskStatus.Pending, updatedD.Status);
     }
 
-    private sealed class ConcurrencyTrackingProcessor(string processorName) : IWorkflowProcessor
+    private sealed class ConcurrencyTrackingProcessor(string processorName, int expectedExecutions) : IWorkflowProcessor
     {
         private int _activeCount;
         private int _maxConcurrent;
         private int _totalExecutions;
+        private int _completedExecutions;
+        private readonly TaskCompletionSource<bool> _allCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public string ProcessorName => processorName;
         public int MaxConcurrent => Volatile.Read(ref _maxConcurrent);
         public int TotalExecutions => Volatile.Read(ref _totalExecutions);
+        public Task AllCompleted => _allCompleted.Task;
 
         public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
         {
@@ -699,12 +700,14 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
 
             try
             {
-                await Task.Delay(150, ct);
+                await Task.Yield();
                 return new { Message = $"Executed {processorName}" };
             }
             finally
             {
                 Interlocked.Decrement(ref _activeCount);
+                if (Interlocked.Increment(ref _completedExecutions) >= expectedExecutions)
+                    _allCompleted.TrySetResult(true);
             }
         }
     }

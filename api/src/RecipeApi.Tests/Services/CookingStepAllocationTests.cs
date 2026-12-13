@@ -27,9 +27,18 @@ public sealed partial class CookingStepAllocationTests
                 role = "absolute", payload = new { amount, unit }, status = "validated"
             })]);
         }).ToArray();
-        var row = new RecipeIngredientLineDto { Id = rowId, Description = splitOil ? "oil" : "pasta",
-            Amount = QuantityMath.Parse(splitOil ? "2" : "200"), AmountText = null, Package = null, Unit = unit, Scaling = "proportional",
-            Shopping = new(splitOil ? "oil" : "pasta", null, null), Provenance = new("human", null, []) };
+        var row = new RecipeIngredientLineDto
+        {
+            Id = rowId,
+            Description = splitOil ? "oil" : "pasta",
+            Amount = QuantityMath.Parse(splitOil ? "2" : "200"),
+            AmountText = null,
+            Package = null,
+            Unit = unit,
+            Scaling = "proportional",
+            Shopping = new(splitOil ? "oil" : "pasta", null, null),
+            Provenance = new("human", null, [])
+        };
         var before = new StructuredRecipeContent(2, "before", "source", 4, [row], [new(Guid.NewGuid(), null, steps)]);
         var after = splitOil ? before : CookingStepProjection.Revalidate(before, before with
         { ContentRevision = "after", IngredientLines = [row with { Amount = QuantityMath.Parse("250") }] });
@@ -60,10 +69,18 @@ public sealed partial class CookingStepAllocationTests
     [InlineData("duplicate", 0)]
     public void ExhaustiveGroupsRequireCompleteCompatibleExactProof(string fault, int valid)
     {
-        var row = new RecipeIngredientLineDto { Id = Guid.NewGuid(), Description = "oil",
-            Amount = QuantityMath.Parse("2"), AmountText = null, Package = null,
-            Unit = new("tbsp", null), Scaling = "proportional", Shopping = new("oil", null, null),
-            Provenance = new("human", null, []) };
+        var row = new RecipeIngredientLineDto
+        {
+            Id = Guid.NewGuid(),
+            Description = "oil",
+            Amount = QuantityMath.Parse("2"),
+            AmountText = null,
+            Package = null,
+            Unit = new("tbsp", null),
+            Scaling = "proportional",
+            Shopping = new("oil", null, null),
+            Provenance = new("human", null, [])
+        };
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
         var group = Guid.NewGuid();
         var steps = ids.Select((id, index) =>
@@ -84,18 +101,34 @@ public sealed partial class CookingStepAllocationTests
             })]);
         }).ToArray();
         var before = new StructuredRecipeContent(2, "before", "source", 4, [row], [new(Guid.NewGuid(), null, steps)]);
-        var content = fault == "reduced" ? CookingStepProjection.Revalidate(before, before with {
-            ContentRevision = "after", IngredientLines = [row with { Amount = QuantityMath.Parse("1") }] }) : before;
-        if (fault is "halvesCorrected" or "halfAndAbsoluteCorrected") content = CookingStepProjection.Revalidate(before, before with {
-            ContentRevision = "after", IngredientLines = [row with { Amount = QuantityMath.Parse("3") }] });
+        var content = fault == "reduced" ? CookingStepProjection.Revalidate(before, before with
+        {
+            ContentRevision = "after",
+            IngredientLines = [row with { Amount = QuantityMath.Parse("1") }]
+        }) : before;
+        if (fault is "halvesCorrected" or "halfAndAbsoluteCorrected") content = CookingStepProjection.Revalidate(before, before with
+        {
+            ContentRevision = "after",
+            IngredientLines = [row with { Amount = QuantityMath.Parse("3") }]
+        });
         if (fault == "missing") content = content with { InstructionSections = [content.InstructionSections[0] with { Steps = [steps[0]] }] };
         if (fault == "range") content = content with { IngredientLines = [row with { Amount = QuantityMath.Parse("2–3") }] };
         if (fault == "underallocated") content = content with { IngredientLines = [row with { Amount = QuantityMath.Parse("3") }] };
-        if (fault == "ungrouped") content = content with { IngredientLines = [row with { Amount = QuantityMath.Parse("1") }],
-            InstructionSections = content.InstructionSections.Select(section => section with { Steps = section.Steps.Select(step => step with {
-                Bindings = step.Bindings.Select(raw => { var node = System.Text.Json.Nodes.JsonNode.Parse(raw.GetRawText())!;
-                    node["payload"]!.AsObject().Remove("allocationGroup"); return JsonSerializer.SerializeToElement(node); }).ToArray()
-            }).ToArray() }).ToArray() };
+        if (fault == "ungrouped") content = content with
+        {
+            IngredientLines = [row with { Amount = QuantityMath.Parse("1") }],
+            InstructionSections = content.InstructionSections.Select(section => section with
+            {
+                Steps = section.Steps.Select(step => step with
+                {
+                    Bindings = step.Bindings.Select(raw =>
+                    {
+                        var node = System.Text.Json.Nodes.JsonNode.Parse(raw.GetRawText())!;
+                        node["payload"]!.AsObject().Remove("allocationGroup"); return JsonSerializer.SerializeToElement(node);
+                    }).ToArray()
+                }).ToArray()
+            }).ToArray()
+        };
         var result = CookingStepProjection.Read(content, 8);
         Assert.Equal(valid, result.ValidatedUses);
         Assert.Equal(fault == "missing" ? 1 : 2 - valid, result.UncertainUses);
@@ -130,21 +163,43 @@ public sealed partial class CookingStepAllocationTests
     [InlineData("overflow", 0)]
     public void RelativeFractionRetainsWordingAndRevalidatesAgainstCurrentTotal(string fault, int valid)
     {
-        var row = new RecipeIngredientLineDto { Id = Guid.NewGuid(), Description = "pasta",
-            Amount = QuantityMath.Parse("200"), AmountText = "200", Package = null,
-            Unit = new("g", null), Scaling = fault == "fixed" ? "fixed" : "proportional",
-            Shopping = new("pasta", null, null), Provenance = new("human", null, []) };
+        var row = new RecipeIngredientLineDto
+        {
+            Id = Guid.NewGuid(),
+            Description = "pasta",
+            Amount = QuantityMath.Parse("200"),
+            AmountText = "200",
+            Package = null,
+            Unit = new("g", null),
+            Scaling = fault == "fixed" ? "fixed" : "proportional",
+            Shopping = new("pasta", null, null),
+            Provenance = new("human", null, [])
+        };
         var stepId = Guid.NewGuid();
-        var fraction = JsonSerializer.Deserialize<JsonElement>(fault switch {
-            "zero" => "{\"n\":\"0\",\"d\":\"1\"}", "one" => "{\"n\":\"1\",\"d\":\"1\"}",
-            "denominatorZero" => "{\"n\":\"1\",\"d\":\"0\"}", "negative" => "{\"n\":\"-1\",\"d\":\"2\"}",
-            "aboveOne" => "{\"n\":\"3\",\"d\":\"2\"}", "notNormalized" => "{\"n\":\"2\",\"d\":\"4\"}",
-            "numberToken" => "{\"n\":1,\"d\":2}", "large" => "{\"n\":\"1\",\"d\":\"99999999999999999999999999999999999999\"}",
-            "missing" => "null", _ => "{\"n\":\"1\",\"d\":\"2\"}" });
-        var raw = JsonSerializer.SerializeToElement(new {
-            id = Guid.NewGuid(), ingredientLineId = row.Id, stepId, validatedContentRevision = "before",
+        var fraction = JsonSerializer.Deserialize<JsonElement>(fault switch
+        {
+            "zero" => "{\"n\":\"0\",\"d\":\"1\"}",
+            "one" => "{\"n\":\"1\",\"d\":\"1\"}",
+            "denominatorZero" => "{\"n\":\"1\",\"d\":\"0\"}",
+            "negative" => "{\"n\":\"-1\",\"d\":\"2\"}",
+            "aboveOne" => "{\"n\":\"3\",\"d\":\"2\"}",
+            "notNormalized" => "{\"n\":\"2\",\"d\":\"4\"}",
+            "numberToken" => "{\"n\":1,\"d\":2}",
+            "large" => "{\"n\":\"1\",\"d\":\"99999999999999999999999999999999999999\"}",
+            "missing" => "null",
+            _ => "{\"n\":\"1\",\"d\":\"2\"}"
+        });
+        var raw = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(),
+            ingredientLineId = row.Id,
+            stepId,
+            validatedContentRevision = "before",
             validatedTextRevision = fault == "stale" ? "old" : "text",
-            span = new { start = 4, end = 8, expectedText = "half" }, role = "fraction", payload = new { fraction }, status = "validated"
+            span = new { start = 4, end = 8, expectedText = "half" },
+            role = "fraction",
+            payload = new { fraction },
+            status = "validated"
         });
         var step = new RecipeInstructionStepDto(stepId, "Add half the pasta; cook 20 minutes at 180 °C.", "text", [raw]);
         if (fault == "overlap") step = step with { Bindings = [raw, JsonSerializer.SerializeToElement(new { id = Guid.NewGuid(), span = new { start = 4, end = 8 } })] };
@@ -153,10 +208,13 @@ public sealed partial class CookingStepAllocationTests
         if (fault == "unknownTotal") before = before with { IngredientLines = [row with { Amount = null, AmountText = null }] };
         if (fault == "overflow") before = before with { IngredientLines = [row with { Amount = QuantityMath.Parse("99999999999999999999999999999999999999") }] };
         var after = fault is "corrected" or "unitChanged" or "sourceChanged" or "wordingChanged"
-            ? CookingStepProjection.Revalidate(before, before with { ContentRevision = "after",
+            ? CookingStepProjection.Revalidate(before, before with
+            {
+                ContentRevision = "after",
                 SourceRevision = fault == "sourceChanged" ? "new-source" : "source",
                 IngredientLines = [row with { Amount = QuantityMath.Parse("250"), AmountText = "250", Unit = fault == "unitChanged" ? new("cup", null) : row.Unit }],
-                InstructionSections = [before.InstructionSections[0] with { Steps = [step with { Text = fault == "wordingChanged" ? "Add half the pasta, gently." : step.Text }] }] }) : before;
+                InstructionSections = [before.InstructionSections[0] with { Steps = [step with { Text = fault == "wordingChanged" ? "Add half the pasta, gently." : step.Text }] }]
+            }) : before;
         var result = CookingStepProjection.Read(after, 6);
         Assert.Equal(valid, result.ValidatedUses);
         Assert.Equal((fault == "overlap" ? 2 : 1) - valid, result.UncertainUses);
@@ -186,14 +244,23 @@ public sealed partial class CookingStepAllocationTests
     [InlineData("overflow", 1, "remaining")]
     public void RemainderRequiresClosedOrderedCompatibleProof(string fault, int valid, string rendered)
     {
-        var row = new RecipeIngredientLineDto { Id = Guid.NewGuid(), Description = "oil",
-            Amount = QuantityMath.Parse("2"), AmountText = null, Package = null,
-            Unit = new("tbsp", null), Scaling = fault == "fixed" ? "fixed" : "proportional",
-            Shopping = new("oil", null, null), Provenance = new("human", null, []) };
+        var row = new RecipeIngredientLineDto
+        {
+            Id = Guid.NewGuid(),
+            Description = "oil",
+            Amount = QuantityMath.Parse("2"),
+            AmountText = null,
+            Package = null,
+            Unit = new("tbsp", null),
+            Scaling = fault == "fixed" ? "fixed" : "proportional",
+            Shopping = new("oil", null, null),
+            Provenance = new("human", null, [])
+        };
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
         var groupId = Guid.NewGuid();
         var group = new { id = groupId, exhaustive = fault != "alternative", bindingIds = ids };
-        var steps = ids.Select((id, index) => {
+        var steps = ids.Select((id, index) =>
+        {
             var stepId = Guid.NewGuid(); var relative = index == 0 && fault == "fractionRange";
             var expectedText = index == 1 ? "remaining" : relative ? "half" : "1 tbsp";
             var text = $"Use {expectedText} oil; cook 20 minutes at 180 °C.";
@@ -212,8 +279,11 @@ public sealed partial class CookingStepAllocationTests
         if (fault is "fractionRange" or "scalarRange") before = before with { IngredientLines = [row with { Amount = QuantityMath.Parse("2–3") }] };
         if (fault == "unknown") before = before with { IngredientLines = [row with { Amount = null }] };
         if (fault == "overflow") before = before with { IngredientLines = [row with { Amount = QuantityMath.Parse("99999999999999999999999999999999999999") }] };
-        var after = fault is "corrected" or "reduced" or "zero" ? CookingStepProjection.Revalidate(before, before with {
-            ContentRevision = "after", IngredientLines = [row with { Amount = QuantityMath.Parse(fault == "corrected" ? "3" : fault == "zero" ? "1" : "1/2") }] }) : before;
+        var after = fault is "corrected" or "reduced" or "zero" ? CookingStepProjection.Revalidate(before, before with
+        {
+            ContentRevision = "after",
+            IngredientLines = [row with { Amount = QuantityMath.Parse(fault == "corrected" ? "3" : fault == "zero" ? "1" : "1/2") }]
+        }) : before;
         var result = CookingStepProjection.Read(after, 8);
         Assert.Equal(valid, result.ValidatedUses); Assert.Equal(2 - valid, result.UncertainUses);
         Assert.Equal($"Use {rendered} oil; cook 20 minutes at 180 °C.", result.Sections[0].Steps[1].Text);
@@ -245,24 +315,63 @@ public sealed partial class CookingStepAllocationTests
     [InlineData("overflow", 0)]
     public void PerItemScalesOnlySeparatelyProvenCount(string fault, int valid)
     {
-        var countRow = new RecipeIngredientLineDto { Id = Guid.NewGuid(), Description = "pieces",
+        var countRow = new RecipeIngredientLineDto
+        {
+            Id = Guid.NewGuid(),
+            Description = "pieces",
             Amount = QuantityMath.Parse(fault == "range" ? "4–6" : fault == "overflow" ? "99999999999999999999999999999999999999" : "4"),
-            AmountText = null, Unit = new("pieces", null), Package = null,
-            Scaling = fault == "fixedCount" ? "fixed" : "proportional", Shopping = new("pieces", null, null), Provenance = new("human", null, []) };
-        var doseRow = countRow with { Id = Guid.NewGuid(), Description = "oil", Amount = QuantityMath.Parse("2"),
-            Unit = new("tsp", null), Scaling = "proportional", Shopping = new("oil", null, null) };
+            AmountText = null,
+            Unit = new("pieces", null),
+            Package = null,
+            Scaling = fault == "fixedCount" ? "fixed" : "proportional",
+            Shopping = new("pieces", null, null),
+            Provenance = new("human", null, [])
+        };
+        var doseRow = countRow with
+        {
+            Id = Guid.NewGuid(),
+            Description = "oil",
+            Amount = QuantityMath.Parse("2"),
+            Unit = new("tsp", null),
+            Scaling = "proportional",
+            Shopping = new("oil", null, null)
+        };
         var stepId = Guid.NewGuid(); var countId = Guid.NewGuid(); var doseId = Guid.NewGuid();
         const string text = "Spread 1/2 tsp on each of 4 pieces from a 400 g package; cook 20 minutes at 180 °C in a 20 cm pan.";
-        var count = JsonSerializer.SerializeToElement(new { id = countId, ingredientLineId = countRow.Id, stepId,
-            validatedContentRevision = "before", validatedTextRevision = fault == "stale" ? "old" : "text",
-            span = new { start = 26, end = 34, expectedText = "4 pieces" }, role = "whole", payload = new { }, status = "validated" });
-        var dose = JsonSerializer.SerializeToElement(new { id = doseId, ingredientLineId = doseRow.Id, stepId,
-            validatedContentRevision = "before", validatedTextRevision = "text",
-            span = new { start = 7, end = 14, expectedText = "1/2 tsp" }, role = "perItem",
-            payload = new { dose = new { amount = QuantityMath.Parse(fault == "badDose" ? "1–2" : "1/2"),
-                unit = new RecipeUnitDto(fault == "unit" ? "tbsp" : "tsp", null) },
-                countBindingId = fault == "missing" ? Guid.NewGuid() : fault == "cycle" ? doseId : countId }, status = "validated" });
-        if (fault == "grouped") {
+        var count = JsonSerializer.SerializeToElement(new
+        {
+            id = countId,
+            ingredientLineId = countRow.Id,
+            stepId,
+            validatedContentRevision = "before",
+            validatedTextRevision = fault == "stale" ? "old" : "text",
+            span = new { start = 26, end = 34, expectedText = "4 pieces" },
+            role = "whole",
+            payload = new { },
+            status = "validated"
+        });
+        var dose = JsonSerializer.SerializeToElement(new
+        {
+            id = doseId,
+            ingredientLineId = doseRow.Id,
+            stepId,
+            validatedContentRevision = "before",
+            validatedTextRevision = "text",
+            span = new { start = 7, end = 14, expectedText = "1/2 tsp" },
+            role = "perItem",
+            payload = new
+            {
+                dose = new
+                {
+                    amount = QuantityMath.Parse(fault == "badDose" ? "1–2" : "1/2"),
+                    unit = new RecipeUnitDto(fault == "unit" ? "tbsp" : "tsp", null)
+                },
+                countBindingId = fault == "missing" ? Guid.NewGuid() : fault == "cycle" ? doseId : countId
+            },
+            status = "validated"
+        });
+        if (fault == "grouped")
+        {
             var node = System.Text.Json.Nodes.JsonNode.Parse(count.GetRawText())!;
             node["payload"]!["allocationGroup"] = JsonSerializer.SerializeToNode(new { id = Guid.NewGuid(), exhaustive = true, bindingIds = new[] { countId } });
             count = JsonSerializer.SerializeToElement(node);
@@ -271,20 +380,27 @@ public sealed partial class CookingStepAllocationTests
             [count, dose, JsonSerializer.SerializeToElement(new { id = Guid.NewGuid(), span = new { start = 26, end = 34 } })] : [count, dose]);
         var before = new StructuredRecipeContent(2, "before", "source", fault == "unknownBasis" ? null : 4,
             [countRow, doseRow], [new(Guid.NewGuid(), null, [step])]);
-        if (fault == "duplicateDoseAcrossSteps") {
+        if (fault == "duplicateDoseAcrossSteps")
+        {
             var extraId = Guid.NewGuid();
             var node = System.Text.Json.Nodes.JsonNode.Parse(dose.GetRawText())!;
             node["stepId"] = extraId.ToString();
-            before = before with { InstructionSections = [before.InstructionSections[0] with {
-                Steps = [step, new(extraId, text, "text", [JsonSerializer.SerializeToElement(node)])] }] };
+            before = before with
+            {
+                InstructionSections = [before.InstructionSections[0] with {
+                Steps = [step, new(extraId, text, "text", [JsonSerializer.SerializeToElement(node)])] }]
+            };
         }
         var after = fault is "correctedCount" or "correctedDoseTotal" or "countUnitChanged" or "countTextChanged" or "sourceChanged" ?
-            CookingStepProjection.Revalidate(before, before with { ContentRevision = "after",
+            CookingStepProjection.Revalidate(before, before with
+            {
+                ContentRevision = "after",
                 SourceRevision = fault == "sourceChanged" ? "new" : "source",
                 IngredientLines = [countRow with { Amount = QuantityMath.Parse(fault == "correctedCount" ? "6" : "4"),
                     Unit = fault == "countUnitChanged" ? new("g", null) : countRow.Unit },
                     doseRow with { Amount = QuantityMath.Parse(fault == "correctedDoseTotal" ? "3" : "2") }],
-                InstructionSections = [before.InstructionSections[0] with { Steps = [step with { Text = fault == "countTextChanged" ? text + " Changed." : text }] }] }) : before;
+                InstructionSections = [before.InstructionSections[0] with { Steps = [step with { Text = fault == "countTextChanged" ? text + " Changed." : text }] }]
+            }) : before;
         var result = CookingStepProjection.Read(after, fault == "original" ? null : 8);
         Assert.Equal(valid, result.ValidatedUses);
         Assert.Equal(after.InstructionSections.SelectMany(x => x.Steps).Sum(x => x.Bindings.Count) - valid, result.UncertainUses);

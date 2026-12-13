@@ -39,10 +39,21 @@ public sealed class WorkflowLifecyclePostgresTests(ITestOutputHelper output)
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Disposable placeholder" };
-            var workflow = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "url-import", Status = WorkflowStatus.Paused,
-                Parameters = System.Text.Json.JsonSerializer.Serialize(new { recipeId = recipe.Id }) };
-            workflow.Tasks.Add(new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = workflow.Id,
-                TaskName = "failed", ProcessorName = "ExtractRecipe", Status = RecipeApi.Models.TaskStatus.Failed });
+            var workflow = new WorkflowInstance
+            {
+                Id = Guid.NewGuid(),
+                WorkflowId = "url-import",
+                Status = WorkflowStatus.Paused,
+                Parameters = System.Text.Json.JsonSerializer.Serialize(new { recipeId = recipe.Id })
+            };
+            workflow.Tasks.Add(new WorkflowTask
+            {
+                TaskId = Guid.NewGuid(),
+                InstanceId = workflow.Id,
+                TaskName = "failed",
+                ProcessorName = "ExtractRecipe",
+                Status = RecipeApi.Models.TaskStatus.Failed
+            });
             db.Recipes.Add(recipe); db.WorkflowInstances.Add(workflow); await db.SaveChangesAsync();
             await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION fail_retirement() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic retention failure'; END $$; CREATE TRIGGER fail_retirement BEFORE INSERT ON workflow_lifecycle_records FOR EACH ROW EXECUTE FUNCTION fail_retirement()");
             await Assert.ThrowsAsync<DbUpdateException>(() => scope.ServiceProvider.GetRequiredService<CaptureFailureService>().ClearAsync(workflow.Id));
@@ -80,14 +91,32 @@ public sealed class WorkflowLifecyclePostgresTests(ITestOutputHelper output)
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var now = scope.ServiceProvider.GetRequiredService<IClock>().UtcNow;
-        var workflow = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "url-import", Status = maintenance ? WorkflowStatus.Paused : WorkflowStatus.Failed,
-            CreatedAt = now.AddDays(-10), UpdatedAt = now.AddDays(-8) };
-        workflow.Tasks.Add(new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = workflow.Id, TaskName = "failed", ProcessorName = "ExtractRecipe",
-            Status = RecipeApi.Models.TaskStatus.Failed, CreatedAt = workflow.CreatedAt, UpdatedAt = workflow.UpdatedAt });
+        var workflow = new WorkflowInstance
+        {
+            Id = Guid.NewGuid(),
+            WorkflowId = "url-import",
+            Status = maintenance ? WorkflowStatus.Paused : WorkflowStatus.Failed,
+            CreatedAt = now.AddDays(-10),
+            UpdatedAt = now.AddDays(-8)
+        };
+        workflow.Tasks.Add(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = workflow.Id,
+            TaskName = "failed",
+            ProcessorName = "ExtractRecipe",
+            Status = RecipeApi.Models.TaskStatus.Failed,
+            CreatedAt = workflow.CreatedAt,
+            UpdatedAt = workflow.UpdatedAt
+        });
         db.WorkflowInstances.Add(workflow);
-        if (maintenance) db.MaintenanceCommands.Add(new MaintenanceCommand { Id = Guid.NewGuid(), Status = "pending",
+        if (maintenance) db.MaintenanceCommands.Add(new MaintenanceCommand
+        {
+            Id = Guid.NewGuid(),
+            Status = "pending",
             CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
-            Payload = JsonSerializer.Serialize(new { workflowInstanceId = workflow.Id }) });
+            Payload = JsonSerializer.Serialize(new { workflowInstanceId = workflow.Id })
+        });
         await db.SaveChangesAsync();
         await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION fail_retirement() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic retention failure'; END $$; CREATE TRIGGER fail_retirement BEFORE INSERT ON workflow_lifecycle_records FOR EACH ROW EXECUTE FUNCTION fail_retirement()");
         var service = scope.ServiceProvider.GetRequiredService<ManagementService>();
@@ -142,8 +171,15 @@ public sealed class WorkflowLifecyclePostgresTests(ITestOutputHelper output)
             var options = new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(settings.ConnectionString).Options;
             await using var writer = new RecipeDbContext(options);
             var workflow = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "url-import", Status = WorkflowStatus.Paused };
-            var task = new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = workflow.Id, TaskName = "failed", ProcessorName = "ExtractRecipe",
-                Result = "{\"observed\":1}", Status = RecipeApi.Models.TaskStatus.Failed };
+            var task = new WorkflowTask
+            {
+                TaskId = Guid.NewGuid(),
+                InstanceId = workflow.Id,
+                TaskName = "failed",
+                ProcessorName = "ExtractRecipe",
+                Result = "{\"observed\":1}",
+                Status = RecipeApi.Models.TaskStatus.Failed
+            };
             workflow.Tasks.Add(task); writer.WorkflowInstances.Add(workflow); await writer.SaveChangesAsync();
             await using var transaction = await writer.Database.BeginTransactionAsync();
             await writer.Database.ExecuteSqlAsync($"SELECT task_id FROM workflow_tasks WHERE task_id = {task.TaskId} FOR UPDATE");

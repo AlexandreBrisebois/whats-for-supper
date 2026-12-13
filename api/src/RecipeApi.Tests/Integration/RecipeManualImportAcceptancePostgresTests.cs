@@ -37,8 +37,11 @@ public sealed class RecipeManualImportAcceptancePostgresTests(ITestOutputHelper 
             db.Recipes.Add(recipe);
             db.RecipeImportReports.Add(new RecipeImportReport
             {
-                RecipeId = recipe.Id, Reasons = ["ingredients"], Note = "Original feedback",
-                LastError = "Original failure", ReimportedAt = originalTime
+                RecipeId = recipe.Id,
+                Reasons = ["ingredients"],
+                Note = "Original feedback",
+                LastError = "Original failure",
+                ReimportedAt = originalTime
             });
             await db.SaveChangesAsync();
             var storage = new InMemoryStorageProvider();

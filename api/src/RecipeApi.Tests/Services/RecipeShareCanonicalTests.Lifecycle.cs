@@ -29,9 +29,14 @@ public sealed partial class RecipeShareCanonicalTests
         var bundle = new
         {
             version = "1.0",
-            recipe = new { name = "Shared pasta", ingredients = new[] { "200 g pasta", "salt to taste" },
+            recipe = new
+            {
+                name = "Shared pasta",
+                ingredients = new[] { "200 g pasta", "salt to taste" },
                 instructions = new[] { new { name = "Cook", itemListElement = new[] { new { text = "Cook the pasta for 10 minutes." } } } },
-                sourceUrl = "https://example.test/shared", isSynthesized = false },
+                sourceUrl = "https://example.test/shared",
+                isSynthesized = false
+            },
             info = new { bundleSource = "wfs-share", recipeId = id, exportedAtUtc = DateTimeOffset.UtcNow },
             hero = new { mimeType = "image/webp", base64 = Convert.ToBase64String([1, 2, 3]) },
             originals = new[] { new { mimeType = "image/png", base64 = Convert.ToBase64String([4, 5, 6]) } }
@@ -53,14 +58,17 @@ public sealed partial class RecipeShareCanonicalTests
 
         object Edit(StructuredRecipeContent baseline, bool clear) => new
         {
-            expectedContentRevision = baseline.ContentRevision, servings = 4,
+            expectedContentRevision = baseline.ContentRevision,
+            servings = 4,
             ingredientLines = baseline.IngredientLines.Select((line, index) => new
             {
-                id = line.Id, description = index == 0 ? "pasta" : line.Description,
+                id = line.Id,
+                description = index == 0 ? "pasta" : line.Description,
                 amount = index == 0 && !clear ? QuantityMath.Parse("250") : null,
                 amountText = index == 0 && !clear ? "250" : null,
                 unit = index == 0 ? new RecipeUnitDto("g", null) : null,
-                scaling = line.Scaling, package = line.Package,
+                scaling = line.Scaling,
+                package = line.Package,
                 shopping = index == 0 ? new RecipeShoppingAssociationDto("pasta", null, null) : line.Shopping
             }).ToArray()
         };
@@ -79,7 +87,9 @@ public sealed partial class RecipeShareCanonicalTests
         var portions = (await client.GetFromJsonAsync<JsonElement>($"/api/schedule/servings?weekOffset=0&referenceWeekStartDate={week}")).GetProperty("data");
         using var chosen = await client.PutAsJsonAsync("/api/schedule/servings", new
         {
-            referenceWeekStartDate = week, weekOffset = 0, expectedVersion = portions.GetProperty("version").GetString(),
+            referenceWeekStartDate = week,
+            weekOffset = 0,
+            expectedVersion = portions.GetProperty("version").GetString(),
             days = new[] { new { date = week, servings = 8 } }
         });
         Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);

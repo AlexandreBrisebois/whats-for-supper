@@ -1,11 +1,7 @@
--- Task 3: extension installation is transactional and idempotent. The matching
--- GIN index is created by migrate.sh in its separate resumable concurrent step.
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 BEGIN;
 
--- Private launch evidence; existing tasks remain unqualified rather than acquire
--- a fabricated execution-time baseline after earlier source writes.
 ALTER TABLE IF EXISTS workflow_instances ADD COLUMN IF NOT EXISTS recipe_publication_capture jsonb;
 
 CREATE TABLE IF NOT EXISTS supper_servings (
@@ -21,10 +17,7 @@ CREATE TABLE IF NOT EXISTS supper_servings (
 
 DO $$ BEGIN
 IF to_regclass('public.weekly_plans') IS NOT NULL THEN
--- Empty means no acknowledged baseline; never infer one from current demand.
 ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS grocery_checked_demand_baselines jsonb NOT NULL DEFAULT jsonb_build_object();
--- Observation membership is not saved ingredient-row lineage. Missing historical
--- evidence remains unknown and is never reconstructed from disclosure recipe IDs.
 ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS grocery_demand_evidence jsonb NOT NULL DEFAULT jsonb_build_object();
 ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS serving_input_version text;
 ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS serving_applied_version text;
@@ -34,7 +27,6 @@ ALTER TABLE weekly_plans ADD COLUMN IF NOT EXISTS grocery_reset_summary_version 
 END IF;
 END $$;
 
--- Add the nullable projection before application rollout; data backfill is explicit.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN
@@ -66,14 +58,10 @@ CREATE TABLE IF NOT EXISTS grocery_extra_occurrences (
     CONSTRAINT grocery_extra_occurrences_version CHECK (version >= 1),
     CONSTRAINT grocery_extra_occurrences_section CHECK (grocery_section IN ('Produce','Meat','Seafood','Dairy & Eggs','Frozen','Bakery','Pantry','Beverages','Deli','Grocery'))
 );
--- Retain original request spelling for new idempotent creates. Legacy rows and
--- legacy ordinary artifacts lack this fact; do not invent a pre-rename value.
 ALTER TABLE grocery_extra_occurrences ADD COLUMN IF NOT EXISTS creation_name text;
 CREATE INDEX IF NOT EXISTS idx_grocery_extra_occurrences_week ON grocery_extra_occurrences (week_start_date);
 CREATE INDEX IF NOT EXISTS idx_grocery_extra_occurrences_normalized ON grocery_extra_occurrences (normalized_key);
 
--- Additive weekly-interest/rotation upgrade. No historical preference backfill;
--- a legacy false flag has unknown provenance, never inferred Human intent.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN
@@ -109,14 +97,11 @@ BEGIN
 END
 $$;
 
--- Optional non-cooking metadata preserves all existing calendar rows.
 DO $$
 BEGIN
     IF to_regclass('public.calendar_events') IS NOT NULL THEN
         ALTER TABLE calendar_events ADD COLUMN IF NOT EXISTS non_cooking_kind text;
         ALTER TABLE calendar_events ADD COLUMN IF NOT EXISTS non_cooking_label text;
-        -- Widen preset notes once; retain and validate existing rows. Accept the
-        -- previous constraint marker while moving it to a sqldef-supported column.
         IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'
             AND conrelid = 'calendar_events'::regclass
             AND (
@@ -132,15 +117,11 @@ BEGIN
             ALTER TABLE calendar_events ADD CONSTRAINT calendar_events_non_cooking_check CHECK ((non_cooking_kind IS NULL AND non_cooking_label IS NULL) OR (non_cooking_kind IS NOT NULL AND status = 3 AND ((non_cooking_kind IN ('order_in', 'eating_out') AND (non_cooking_label IS NULL OR (char_length(btrim(non_cooking_label)) >= 1 AND char_length(btrim(non_cooking_label)) <= 80))) OR (non_cooking_kind = 'mystery' AND non_cooking_label IS NULL) OR (non_cooking_kind = 'custom' AND non_cooking_label IS NOT NULL AND char_length(btrim(non_cooking_label)) >= 1 AND char_length(btrim(non_cooking_label)) <= 80))));
         END IF;
         COMMENT ON COLUMN calendar_events.non_cooking_label IS 'wfs-non-cooking-optional-notes-v1';
-        -- sqldef 3.11.23 exports constraint comments but panics when diffing them.
         COMMENT ON CONSTRAINT calendar_events_non_cooking_check ON calendar_events IS NULL;
     END IF;
 END
 $$;
 
--- Compatibility runs before sqldef. A fresh installation receives this table
--- from schema.sql after family_members is created; existing installations can
--- safely receive it here.
 DO $$
 BEGIN
     IF to_regclass('public.family_members') IS NOT NULL THEN
@@ -164,8 +145,6 @@ BEGIN
             updated_at timestamptz DEFAULT now() NOT NULL,
             PRIMARY KEY (member_id, flag_key)
         );
-        -- These previews graduated to unconditional production behavior. Remove
-        -- only their obsolete member choices; the reusable override store remains.
         DELETE FROM feature_flag_overrides
         WHERE flag_key = 'planner-hold-to-move'
            OR flag_key = 'preview-pdf-recipe-import'
@@ -175,8 +154,6 @@ BEGIN
 END
 $$;
 
--- Vegetarian classification is a nullable recipe fact. Existing rows without a
--- classifier version were legacy defaults, not confirmed non-vegetarian recipes.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN
@@ -217,8 +194,6 @@ CREATE TABLE IF NOT EXISTS recipe_search_filter_state (
     cuisine_payload jsonb NOT NULL
 );
 
--- Compatibility runs before sqldef applies schema.sql. Existing installations
--- already have recipes; fresh installs receive this table from schema.sql.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN
@@ -235,9 +210,6 @@ BEGIN
 END
 $$;
 
--- Task 2 search sidecar lifecycle is additive. Existing vectors have no
--- trustworthy content fingerprint and are deliberately made semantically
--- ineligible until reconciliation rebuilds them.
 DO $$
 BEGIN
     IF to_regclass('public.recipe_search_documents') IS NOT NULL THEN
@@ -310,9 +282,6 @@ BEGIN
 END
 $$;
 
--- Phase 3 dietary separation is intentionally irreversible: these stores contain
--- retired nutritional interpretation only. The dependency order keeps the
--- discovery view valid while psqldef reconciles the final schema.
 DROP VIEW IF EXISTS public.vw_discovery_recipes;
 DROP TABLE IF EXISTS public.health_events;
 DROP TABLE IF EXISTS public.health_recipe_profiles;
@@ -343,9 +312,6 @@ BEGIN
 END
 $$;
 
--- Retire recipes.category: backfill empty/null meal_types from valid category values
--- (mapping 'Dinner' case-insensitively to 'Supper') before dropping the legacy
--- discovery index, rebuilding vw_discovery_recipes, and dropping the column.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN
@@ -397,7 +363,6 @@ $$;
 
 COMMIT;
 
--- Additive explicit preparation metadata; legacy Cooked rows deliberately remain null.
 ALTER TABLE IF EXISTS calendar_events ADD COLUMN IF NOT EXISTS prepared_on date;
 ALTER TABLE IF EXISTS calendar_events ADD COLUMN IF NOT EXISTS prepared_at_utc timestamp with time zone;
 ALTER TABLE IF EXISTS calendar_events ADD COLUMN IF NOT EXISTS prepared_servings integer;
@@ -405,12 +370,10 @@ ALTER TABLE IF EXISTS calendar_events ADD COLUMN IF NOT EXISTS prepared_original
 ALTER TABLE IF EXISTS calendar_events ADD COLUMN IF NOT EXISTS preparation_plan_token text;
 ALTER TABLE IF EXISTS calendar_events ADD COLUMN IF NOT EXISTS preparation_serving_version text;
 
--- Additive storage for structured recipe content and edit operations.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN
         ALTER TABLE recipes ADD COLUMN IF NOT EXISTS canonical_content jsonb;
-        -- Additive evidence storage; no mapping adoption or existing-row rewrite.
         ALTER TABLE recipes ADD COLUMN IF NOT EXISTS food_mapping_evidence jsonb;
         CREATE TABLE IF NOT EXISTS canonical_recipe_operations (
             recipe_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
@@ -420,7 +383,6 @@ BEGIN
             created_at timestamptz NOT NULL,
             PRIMARY KEY (recipe_id, operation_id)
         );
-        -- Original authority is nullable; historical operations remain unqualified.
         ALTER TABLE canonical_recipe_operations ADD COLUMN IF NOT EXISTS original_request text;
         CREATE TABLE IF NOT EXISTS recipe_file_publications (
             recipe_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
@@ -435,8 +397,6 @@ BEGIN
     END IF;
 END $$;
 
--- Prevent legacy semantic writers (including raw SQL jobs) from replacing
--- structured recipe content without a new coherent content revision.
 CREATE OR REPLACE FUNCTION guard_canonical_recipe_content() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.canonical_content IS NOT NULL AND (
@@ -461,7 +421,6 @@ BEGIN
     END IF;
 END $$;
 
--- Original report repair commands are retained independently of mutable reports.
 CREATE TABLE IF NOT EXISTS recipe_repair_intents (
     id uuid PRIMARY KEY,
     recipe_id uuid NOT NULL,
@@ -471,8 +430,6 @@ CREATE TABLE IF NOT EXISTS recipe_repair_intents (
 );
 ALTER TABLE IF EXISTS recipe_import_reports ADD COLUMN IF NOT EXISTS repair_intent_id uuid;
 
--- Retained original child commands; intentionally independent of prunable history.
--- Independent observations; never cascade with execution rows or backfill old attempts.
 CREATE TABLE IF NOT EXISTS workflow_processor_attempts (
     id uuid PRIMARY KEY,
     task_id uuid NOT NULL,
@@ -525,7 +482,6 @@ CREATE TABLE IF NOT EXISTS workflow_child_intents (
 ALTER TABLE IF EXISTS workflow_tasks ADD COLUMN IF NOT EXISTS child_launch_intent_id uuid;
 ALTER TABLE IF EXISTS workflow_tasks ADD COLUMN IF NOT EXISTS reset_intent_id uuid;
 
--- Independent inert history survives workflow/task pruning and recipe cleanup.
 CREATE TABLE IF NOT EXISTS workflow_lifecycle_records (
     id uuid PRIMARY KEY,
     operation_id uuid NOT NULL,
@@ -535,7 +491,6 @@ CREATE TABLE IF NOT EXISTS workflow_lifecycle_records (
     created_at timestamptz NOT NULL
 );
 
--- Independent terminal command history; never executable recovery authority.
 CREATE TABLE IF NOT EXISTS maintenance_command_lifecycle_records (
     id uuid NOT NULL,
     operation_id uuid NOT NULL,
@@ -546,7 +501,6 @@ CREATE TABLE IF NOT EXISTS maintenance_command_lifecycle_records (
     PRIMARY KEY (id, disposition)
 );
 
--- Independent physical intent precedes files; delivery and database removal have separate receipts.
 CREATE TABLE IF NOT EXISTS recipe_physical_deletions (
     recipe_id uuid PRIMARY KEY,
     operation_id uuid NOT NULL,
@@ -563,7 +517,6 @@ CREATE TABLE IF NOT EXISTS recipe_physical_deletions (
 
 CREATE UNIQUE INDEX IF NOT EXISTS recipe_physical_deletions_operation_id_idx ON recipe_physical_deletions(operation_id);
 
--- Retained private food decisions; no existing categories or extras are moved.
 CREATE TABLE IF NOT EXISTS household_food_overrides (
     id uuid PRIMARY KEY,
     revision text NOT NULL,
@@ -595,7 +548,6 @@ CREATE TABLE IF NOT EXISTS schedule_revision_state (
 );
 INSERT INTO schedule_revision_state (id, revision) VALUES (1, 0) ON CONFLICT DO NOTHING;
 
--- Multi-dish supper storage, idempotent backfill while recipe_id exists, pre-drop guard, and retirement of calendar_events.recipe_id.
 DO $$
 BEGIN
     IF to_regclass('public.calendar_events') IS NOT NULL AND to_regclass('public.recipes') IS NOT NULL THEN
@@ -615,13 +567,11 @@ BEGIN
             SELECT 1 FROM information_schema.columns
             WHERE table_schema = 'public' AND table_name = 'calendar_events' AND column_name = 'recipe_id'
         ) THEN
-            -- Remove stale dishes when calendar_events.recipe_id became NULL.
             DELETE FROM supper_dishes sd
             USING calendar_events ce
             WHERE sd.occurrence_id = ce.id
               AND ce.recipe_id IS NULL;
 
-            -- Reconcile headline (position = 0) when missing or when calendar_events.recipe_id changed during a pre-dish rollback.
             DELETE FROM supper_dishes sd
             USING calendar_events ce
             WHERE sd.occurrence_id = ce.id
@@ -657,7 +607,6 @@ BEGIN
                 prepared_on = COALESCE(supper_dishes.prepared_on, EXCLUDED.prepared_on),
                 prepared_at_utc = COALESCE(supper_dishes.prepared_at_utc, EXCLUDED.prepared_at_utc);
 
-            -- Sync explicit preparation pair onto matching dish if pre-dish code completed it while dish row existed.
             UPDATE supper_dishes sd
             SET prepared_on = ce.prepared_on,
                 prepared_at_utc = ce.prepared_at_utc

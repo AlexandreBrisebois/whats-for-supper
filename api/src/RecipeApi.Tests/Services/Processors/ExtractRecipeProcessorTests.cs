@@ -27,7 +27,7 @@ public class ExtractRecipeProcessorTests : IDisposable
         _chatClientMock = new Mock<IChatClient>();
         _storage = new InMemoryStorageProvider();
         _recipeRepository = new RecipeRepository(_storage);
-        
+
         var promptRepositoryMock = new Mock<IPromptRepository>();
         promptRepositoryMock.Setup(p => p.GetPrompt(It.IsAny<PromptType>())).Returns("Extract prompt");
 

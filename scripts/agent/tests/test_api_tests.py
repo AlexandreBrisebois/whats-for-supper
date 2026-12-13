@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import api_tests
@@ -30,6 +31,25 @@ class ApiTestSelectionTests(unittest.TestCase):
             self.assertIn('database-behavior', finish.checks_for([path]))
         self.assertNotIn('database-behavior',
                          finish.checks_for(['api/src/RecipeApi.Tests/Services/FamilyServiceTests.cs']))
+
+    def test_no_db_runs_dotnet_test_directly_without_docker(self):
+        with (
+            mock.patch.dict(api_tests.os.environ, {}, clear=True),
+            mock.patch.object(api_tests.database_tests, 'database_environment') as db_env,
+            mock.patch.object(api_tests.subprocess, 'call', return_value=0) as call,
+        ):
+            rc = api_tests.run(['--no-db', '--filter', 'FullyQualifiedName~QuantityMathTests'])
+
+        self.assertEqual(rc, 0)
+        db_env.assert_not_called()
+        call.assert_called_once_with(
+            [
+                'dotnet', 'test', 'api/src/RecipeApi.Tests/RecipeApi.Tests.csproj',
+                '--filter', f'(FullyQualifiedName~QuantityMathTests)&({api_tests.EXCLUDE})',
+                *STRICT,
+            ],
+            cwd=api_tests.database_tests.ROOT,
+        )
 
 
 if __name__ == '__main__':

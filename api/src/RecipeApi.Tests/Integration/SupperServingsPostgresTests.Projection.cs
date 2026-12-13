@@ -102,7 +102,7 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(1, result.GetProperty("targetServings").GetInt32());
             Assert.Equal(0.5, result.GetProperty("factor").GetDouble());
             db.CalendarEvents.Remove(occurrence);
-            var recreated = new CalendarEvent {Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id)};
+            var recreated = new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) };
             db.CalendarEvents.Add(recreated); await db.SaveChangesAsync();
             Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync(path + $"?supperDate=2026-10-14&context=assigned&occurrenceId={occurrence.Id}")).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path + $"?supperDate=2026-10-14&context=assigned&occurrenceId={recreated.Id}")).StatusCode);

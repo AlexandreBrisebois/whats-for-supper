@@ -19,7 +19,7 @@ public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
     private HttpClient _client = null!;
     private IServiceScope _scope = null!;
     private RecipeDbContext _db = null!;
-    
+
     public async Task InitializeAsync()
     {
         _factory = await TestWebApplicationFactory.CreateAsync();

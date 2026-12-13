@@ -15,7 +15,7 @@ public class RecipeRestoreTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _factory = await TestWebApplicationFactory.CreateAsync();
-        _client  = _factory.CreateClient();
+        _client = _factory.CreateClient();
     }
 
     public async Task DisposeAsync()

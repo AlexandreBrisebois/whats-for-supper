@@ -12,18 +12,32 @@ public sealed class StructuredPackageProjectionTests
     private static (Recipe Recipe, RecipeIngredientLineDto Row) Source(string? count = "2", string capacity = "400",
         string? unit = "cans", int? basis = 4, string scaling = "proportional", bool package = true)
     {
-        var row = new RecipeIngredientLineDto { Id = Guid.NewGuid(), Description = "tomatoes",
-            Amount = count is null ? null : QuantityMath.Parse(count), AmountText = count,
-            Unit = unit is null ? null : new(unit, null), Scaling = scaling,
+        var row = new RecipeIngredientLineDto
+        {
+            Id = Guid.NewGuid(),
+            Description = "tomatoes",
+            Amount = count is null ? null : QuantityMath.Parse(count),
+            AmountText = count,
+            Unit = unit is null ? null : new(unit, null),
+            Scaling = scaling,
             Package = package ? new(new("cans", null), new(QuantityMath.Parse(capacity)!, new("g", null)), "net") : null,
-            Shopping = new("tomatoes", null, null), Provenance = new("human", "retained-source", ["package"]) };
+            Shopping = new("tomatoes", null, null),
+            Provenance = new("human", "retained-source", ["package"])
+        };
         var content = new StructuredRecipeContent(2, "content", "source", basis, [row], []);
-        return (new Recipe { Servings = basis, StructuredContent = JsonSerializer.Serialize(content, Json),
-            Ingredients = "[\"original source tomatoes\"]", RawMetadata = "{\"recipeIngredient\":[\"original source tomatoes\"]}" }, row);
+        return (new Recipe
+        {
+            Servings = basis,
+            StructuredContent = JsonSerializer.Serialize(content, Json),
+            Ingredients = "[\"original source tomatoes\"]",
+            RawMetadata = "{\"recipeIngredient\":[\"original source tomatoes\"]}"
+        }, row);
     }
 
     [Theory]
-    [InlineData("400")][InlineData("350–450")][InlineData("0")]
+    [InlineData("400")]
+    [InlineData("350–450")]
+    [InlineData("0")]
     public void PackageProjectionUsesScaledExactCountAndFixedCapacityWhileOriginalRetainsItsCount(string capacity)
     {
         var (recipe, row) = Source(capacity: capacity); var before = JsonSerializer.Serialize(recipe, Json);
@@ -40,7 +54,9 @@ public sealed class StructuredPackageProjectionTests
     }
 
     [Theory]
-    [InlineData("1/3", "1/2", "1/2")][InlineData("2–3", "3–9/2", "3–4 1/2")][InlineData("0", "0", "0")]
+    [InlineData("1/3", "1/2", "1/2")]
+    [InlineData("2–3", "3–9/2", "3–4 1/2")]
+    [InlineData("0", "0", "0")]
     public void PackageProjectionKeepsFractionRangeAndZeroCountsExactWithoutPurchaseRounding(string count, string projected, string display)
     {
         var (recipe, _) = Source(count);
@@ -61,7 +77,9 @@ public sealed class StructuredPackageProjectionTests
     }
 
     [Theory]
-    [InlineData("unknownCount")][InlineData("missingBasis")][InlineData("fixed")]
+    [InlineData("unknownCount")]
+    [InlineData("missingBasis")]
+    [InlineData("fixed")]
     public void PackageProjectionUnknownContextsFallBackToOriginalAndFixedCountsStayFixed(string context)
     {
         var (recipe, _) = Source(count: context == "unknownCount" ? null : "2", basis: context == "missingBasis" ? null : 4,
@@ -91,9 +109,18 @@ public sealed class StructuredPackageProjectionTests
         var content = StructuredRecipeContentStore.Read(recipe)!;
         var stepId = Guid.NewGuid();
         const string text = "Add all 2 cans tomatoes from 400 g cans.";
-        var binding = JsonSerializer.SerializeToElement(new { id = Guid.NewGuid(), ingredientLineId = row.Id, stepId,
-            validatedContentRevision = content.ContentRevision, validatedTextRevision = "text",
-            span = new { start = 8, end = 14, expectedText = "2 cans" }, role = "whole", payload = new { }, status = "validated" });
+        var binding = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(),
+            ingredientLineId = row.Id,
+            stepId,
+            validatedContentRevision = content.ContentRevision,
+            validatedTextRevision = "text",
+            span = new { start = 8, end = 14, expectedText = "2 cans" },
+            role = "whole",
+            payload = new { },
+            status = "validated"
+        });
         content = content with { InstructionSections = [new(Guid.NewGuid(), null, [new(stepId, text, "text", [binding])])] };
         var projected = CookingStepProjection.Read(content, 8);
         Assert.Equal(1, projected.ValidatedUses);

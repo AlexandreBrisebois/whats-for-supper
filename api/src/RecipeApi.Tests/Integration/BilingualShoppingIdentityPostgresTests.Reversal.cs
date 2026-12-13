@@ -48,7 +48,10 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
             Assert.Equal(outcome, await vocabulary.PublishReviewedAsync(reversalBytes, adopted.NewHead, operation, "local-bounded-reversal-review"));
             output.WriteLine("BILINGUAL_REVERSAL " + JsonSerializer.Serialize(new
             {
-                before, after, outcome, operation,
+                before,
+                after,
+                outcome,
+                operation,
                 acceptedBytesBase64 = Convert.ToBase64String(reversalBytes),
                 reference = new FoodVocabularyReference(revision, FoodVocabularyDefinitions.Sha256(reversalBytes)),
                 savedRecipeId = imported.Id,

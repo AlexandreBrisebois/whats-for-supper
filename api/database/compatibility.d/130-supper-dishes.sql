@@ -4,7 +4,6 @@ CREATE TABLE IF NOT EXISTS schedule_revision_state (
 );
 INSERT INTO schedule_revision_state (id, revision) VALUES (1, 0) ON CONFLICT DO NOTHING;
 
--- Multi-dish supper storage, idempotent backfill while recipe_id exists, pre-drop guard, and retirement of calendar_events.recipe_id.
 DO $$
 BEGIN
     IF to_regclass('public.calendar_events') IS NOT NULL AND to_regclass('public.recipes') IS NOT NULL THEN
@@ -24,13 +23,11 @@ BEGIN
             SELECT 1 FROM information_schema.columns
             WHERE table_schema = 'public' AND table_name = 'calendar_events' AND column_name = 'recipe_id'
         ) THEN
-            -- Remove stale dishes when calendar_events.recipe_id became NULL.
             DELETE FROM supper_dishes sd
             USING calendar_events ce
             WHERE sd.occurrence_id = ce.id
               AND ce.recipe_id IS NULL;
 
-            -- Reconcile headline (position = 0) when missing or when calendar_events.recipe_id changed during a pre-dish rollback.
             DELETE FROM supper_dishes sd
             USING calendar_events ce
             WHERE sd.occurrence_id = ce.id
@@ -66,7 +63,6 @@ BEGIN
                 prepared_on = COALESCE(supper_dishes.prepared_on, EXCLUDED.prepared_on),
                 prepared_at_utc = COALESCE(supper_dishes.prepared_at_utc, EXCLUDED.prepared_at_utc);
 
-            -- Sync explicit preparation pair onto matching dish if pre-dish code completed it while dish row existed.
             UPDATE supper_dishes sd
             SET prepared_on = ce.prepared_on,
                 prepared_at_utc = ce.prepared_at_utc

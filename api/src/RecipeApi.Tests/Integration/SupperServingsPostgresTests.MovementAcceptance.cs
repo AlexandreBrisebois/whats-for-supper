@@ -22,7 +22,8 @@ public partial class SupperServingsPostgresTests
 
     private Task WithMovementAcceptance(Func<TestWebApplicationFactory, RecipeDbContext, HttpClient, Task> check,
         Action<IServiceCollection>? services = null, Action<WebApplication>? application = null) =>
-        new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             var clock = new DeploymentCalendarIntegrationTests.CalendarClock { UtcNow = DateTimeOffset.Parse("2026-10-12T12:00:00Z") };
             await using var app = await TestWebApplicationFactory.CreateWithAuthAsync(clock,
                 new() { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = settings.ConnectionString },
@@ -32,8 +33,11 @@ public partial class SupperServingsPostgresTests
             await check(app, scope.ServiceProvider.GetRequiredService<RecipeDbContext>(), client);
         });
 
-    private static Recipe AcceptanceRecipe(string name, int amount = 200) => new() {
-        Name = name, Servings = 2, Ingredients = JsonSerializer.Serialize(new[] { $"{amount} g pasta" }),
+    private static Recipe AcceptanceRecipe(string name, int amount = 200) => new()
+    {
+        Name = name,
+        Servings = 2,
+        Ingredients = JsonSerializer.Serialize(new[] { $"{amount} g pasta" }),
         RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { $"{amount} g pasta" }, supply = new[] { new { name = "pasta", quantity = amount, unitText = "g" } } }),
         StructuredContent = BuildCanonicalContent([("pasta", amount.ToString(), "g")], 2),
     };
@@ -42,14 +46,16 @@ public partial class SupperServingsPostgresTests
         JsonDocument.Parse(await client.GetStringAsync($"/api/schedule?weekOffset={offset}&{AcceptanceReference}")).RootElement.GetProperty("data").Clone();
     private static double AcceptancePasta(JsonElement schedule) => schedule.GetProperty("groceryItems").EnumerateArray().Where(x => x.GetProperty("normalizedKey").GetString() == "pasta").Sum(x => x.GetProperty("quantity").ExactScalar());
     private static async Task AcceptanceCheck(HttpClient client) => await GroceryTestRows.CheckAsync(client, AcceptanceMonday);
-    private static async Task AcceptanceRecompute(TestWebApplicationFactory app, params DateOnly[] mondays) {
+    private static async Task AcceptanceRecompute(TestWebApplicationFactory app, params DateOnly[] mondays)
+    {
         using var scope = app.Services.CreateScope();
         foreach (var monday in mondays) await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(monday, default);
     }
 
     [PostgresFact]
     public Task SupperServings_MovementAcceptance_SundayChainKeepsDateCountsAndExactFourWeekTotals() =>
-        WithMovementAcceptance(async (app, db, client) => {
+        WithMovementAcceptance(async (app, db, client) =>
+        {
             var recipe = AcceptanceRecipe("Sunday chain"); db.Recipes.Add(recipe); db.FamilySettings.Add(AcceptanceDefault());
             var sunday = AcceptanceMonday.AddDays(6);
             var chain = Enumerable.Range(0, 15).Select(i => new CalendarEvent { Date = sunday.AddDays(i), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), VoteCount = i }).ToArray();
@@ -71,7 +77,8 @@ public partial class SupperServingsPostgresTests
             Assert.True(result.GetProperty("refreshComplete").GetBoolean());
             Assert.Equal(4, result.GetProperty("affectedWeekStartDates").GetArrayLength());
             db.ChangeTracker.Clear();
-            foreach (var before in original) {
+            foreach (var before in original)
+            {
                 var after = await db.CalendarEvents.SingleAsync(x => x.Id == before.Id);
                 Assert.Equal(before.Date.AddDays(1), after.Date); Assert.Equal(before.VoteCount, after.VoteCount);
                 Assert.Equal(4, (await db.SupperServings.SingleAsync(x => x.Date == after.Date)).InheritedServings);
@@ -81,7 +88,8 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(legacySkipped.Date, (await db.CalendarEvents.SingleAsync(x => x.Id == legacySkipped.Id)).Date);
             Assert.Equal(17, await db.CalendarEvents.CountAsync());
             var expected = new[] { 0d, 3000d, 2600d, 900d };
-            for (var offset = 0; offset < expected.Length; offset++) {
+            for (var offset = 0; offset < expected.Length; offset++)
+            {
                 var current = await AcceptanceSchedule(client, offset);
                 Assert.Equal(expected[offset], AcceptancePasta(current)); Assert.Equal("current", current.GetProperty("groceryRefresh").GetProperty("status").GetString());
             }
@@ -89,9 +97,11 @@ public partial class SupperServingsPostgresTests
         });
 
     [PostgresFact]
-    public async Task SupperServings_MovementAcceptance_FullNextWeekSpillsToActualDateOverrideOrDefault() {
+    public async Task SupperServings_MovementAcceptance_FullNextWeekSpillsToActualDateOverrideOrDefault()
+    {
         foreach (var targetCount in new int?[] { 8, null })
-            await WithMovementAcceptance(async (app, db, client) => {
+            await WithMovementAcceptance(async (app, db, client) =>
+            {
                 var recipe = AcceptanceRecipe("Spillover"); db.Recipes.Add(recipe); db.FamilySettings.Add(AcceptanceDefault());
                 db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
                 for (var i = 0; i < 7; i++) db.CalendarEvents.Add(new CalendarEvent { Date = AcceptanceMonday.AddDays(7 + i), Status = CalendarEventStatus.Skipped });
@@ -113,7 +123,8 @@ public partial class SupperServingsPostgresTests
 
     [PostgresFact]
     public Task SupperServings_MovementAcceptance_OccupiedSwapUsesBothDestinationCounts() =>
-        WithMovementAcceptance(async (app, db, client) => {
+        WithMovementAcceptance(async (app, db, client) =>
+        {
             var first = AcceptanceRecipe("First"); var second = AcceptanceRecipe("Second", 100); db.Recipes.AddRange(first, second);
             db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(first.Id), VoteCount = 3 }, new CalendarEvent { Date = Wednesday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(second.Id), VoteCount = 5 });
             db.SupperServings.AddRange(new SupperServing { Date = Wednesday, OverrideServings = 4 }, new SupperServing { Date = Wednesday.AddDays(1), OverrideServings = 6 });
@@ -124,7 +135,8 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(second.Id, left.HeadlineRecipeId()); Assert.Equal(5, left.VoteCount); Assert.Equal(first.Id, right.HeadlineRecipeId()); Assert.Equal(3, right.VoteCount);
             Assert.Equal(new[] { 4, 6 }, await db.SupperServings.OrderBy(x => x.Date).Select(x => x.OverrideServings!.Value).ToArrayAsync());
             Assert.Equal(800, AcceptancePasta(await AcceptanceSchedule(client)));
-            foreach (var (entry, amount) in new[] { (left, 200d), (right, 600d) }) {
+            foreach (var (entry, amount) in new[] { (left, 200d), (right, 600d) })
+            {
                 var projection = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{entry.HeadlineRecipeId()}/ingredient-projection?supperDate={entry.Date:yyyy-MM-dd}&context=assigned&occurrenceId={entry.Id}"));
                 Assert.Equal(amount, projection.RootElement.GetProperty("lines")[0].GetProperty("quantity").GetDouble());
             }
@@ -132,35 +144,38 @@ public partial class SupperServingsPostgresTests
 
     [PostgresFact]
     public Task SupperServings_MovementAcceptance_MoveFourToSixUnchecksKnownIncreaseWithoutCountEdit() =>
-        WithMovementAcceptance(async (app, db, client) => {
+        WithMovementAcceptance(async (app, db, client) =>
+        {
             var recipe = AcceptanceRecipe("Move larger"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             db.SupperServings.AddRange(new SupperServing { Date = Wednesday, OverrideServings = 4 }, new SupperServing { Date = Wednesday.AddDays(1), OverrideServings = 6 });
             await db.SaveChangesAsync(); await AcceptanceRecompute(app, AcceptanceMonday);
             await AcceptanceCheck(client);
             Assert.Equal(400, AcceptancePasta(await AcceptanceSchedule(client)));
             (await client.PostAsJsonAsync($"/api/schedule/move?{AcceptanceReference}", new { weekOffset = 0, recipeId = recipe.Id, fromIndex = 2, toIndex = 3, intent = "tomorrow" })).EnsureSuccessStatusCode();
-            var current = await AcceptanceSchedule(client); Assert.Equal(600, AcceptancePasta(current)); Assert.False(GroceryTestRows.Checked(current,"pasta"));
+            var current = await AcceptanceSchedule(client); Assert.Equal(600, AcceptancePasta(current)); Assert.False(GroceryTestRows.Checked(current, "pasta"));
             db.ChangeTracker.Clear(); Assert.Equal(new[] { 4, 6 }, await db.SupperServings.OrderBy(x => x.Date).Select(x => x.OverrideServings!.Value).ToArrayAsync());
-            await AcceptanceCheck(client); await AcceptanceRecompute(app, AcceptanceMonday); Assert.True(GroceryTestRows.Checked(await AcceptanceSchedule(client),"pasta"));
+            await AcceptanceCheck(client); await AcceptanceRecompute(app, AcceptanceMonday); Assert.True(GroceryTestRows.Checked(await AcceptanceSchedule(client), "pasta"));
         });
 
     [PostgresFact]
     public Task SupperServings_MovementAcceptance_NewAssignmentAddsSeparateScaledOccurrenceAndUnchecks() =>
-        WithMovementAcceptance(async (app, db, client) => {
+        WithMovementAcceptance(async (app, db, client) =>
+        {
             var recipe = AcceptanceRecipe("Assigned twice"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             db.SupperServings.AddRange(new SupperServing { Date = Wednesday, OverrideServings = 4 }, new SupperServing { Date = Wednesday.AddDays(2), OverrideServings = 6 });
             await db.SaveChangesAsync(); await AcceptanceRecompute(app, AcceptanceMonday);
             await AcceptanceCheck(client);
             Assert.Equal(400, AcceptancePasta(await AcceptanceSchedule(client)));
             (await client.PostAsJsonAsync($"/api/schedule/assign?{AcceptanceReference}", new { weekOffset = 0, dayIndex = 4, recipeId = recipe.Id, requireEmpty = true })).EnsureSuccessStatusCode();
-            var current = await AcceptanceSchedule(client); Assert.Equal(1000, AcceptancePasta(current)); Assert.False(GroceryTestRows.Checked(current,"pasta"));
+            var current = await AcceptanceSchedule(client); Assert.Equal(1000, AcceptancePasta(current)); Assert.False(GroceryTestRows.Checked(current, "pasta"));
             db.ChangeTracker.Clear(); Assert.Equal(2, await db.CalendarEvents.CountAsync(x => x.Dishes.Any(d => d.RecipeId == recipe.Id))); Assert.Equal(new[] { 4, 6 }, await db.SupperServings.OrderBy(x => x.Date).Select(x => x.OverrideServings!.Value).ToArrayAsync());
             await AcceptanceRecompute(app, AcceptanceMonday); Assert.Equal(1000, AcceptancePasta(await AcceptanceSchedule(client)));
         });
 
     [PostgresFact]
     public Task SupperServings_MovementAcceptance_ConcurrentCountBatchesHaveOneWinnerWithoutPartialDefault() =>
-        WithMovementAcceptance(async (app, db, client) => {
+        WithMovementAcceptance(async (app, db, client) =>
+        {
             var recipe = AcceptanceRecipe("Batch race"); db.Recipes.Add(recipe); db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Date = Wednesday.AddDays(2), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             await db.SaveChangesAsync(); await AcceptanceRecompute(app, AcceptanceMonday); var before = await Read(client);
             using var other = app.CreateAuthenticatedClient();
@@ -176,14 +191,17 @@ public partial class SupperServingsPostgresTests
         });
 
     [PostgresFact]
-    public async Task SupperServings_MovementAcceptance_ScaledIncreaseOrdersActualCheckBeforeAndAfterAndPreservesExtra() {
-        foreach (var checkAfter in new[] { false, true }) {
+    public async Task SupperServings_MovementAcceptance_ScaledIncreaseOrdersActualCheckBeforeAndAfterAndPreservesExtra()
+    {
+        foreach (var checkAfter in new[] { false, true })
+        {
             var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var checkEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); var armed = false; var publications = 0;
             var publisher = new Mock<IScheduleEventPublisher>();
             publisher.Setup(x => x.PublishGroceryRowsUpdatedAsync(It.IsAny<int>(), It.IsAny<GroceryMutationResult>(), It.IsAny<string?>()))
                 .Returns(async () => { if (armed && Interlocked.Increment(ref publications) == 1) { entered.TrySetResult(); await release.Task.WaitAsync(TimeSpan.FromSeconds(15)); } });
-            await WithMovementAcceptance(async (app, db, client) => {
+            await WithMovementAcceptance(async (app, db, client) =>
+            {
                 var recipe = AcceptanceRecipe("Ordered checks"); db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
                 db.SupperServings.Add(new SupperServing { Date = Wednesday, OverrideServings = 4 }); await db.SaveChangesAsync(); await AcceptanceRecompute(app, AcceptanceMonday);
                 await AcceptanceCheck(client);
@@ -195,13 +213,14 @@ public partial class SupperServingsPostgresTests
                 Task later = checkAfter ? AcceptanceCheck(client) : AcceptanceRecompute(app, AcceptanceMonday);
                 if (checkAfter) await checkEntered.Task.WaitAsync(TimeSpan.FromSeconds(15));
                 Assert.False(later.IsCompleted);
-                var during = await AcceptanceSchedule(client); Assert.Equal(checkAfter ? 600 : 400, AcceptancePasta(during)); Assert.Equal(!checkAfter, GroceryTestRows.Checked(during,"pasta"));
+                var during = await AcceptanceSchedule(client); Assert.Equal(checkAfter ? 600 : 400, AcceptancePasta(during)); Assert.Equal(!checkAfter, GroceryTestRows.Checked(during, "pasta"));
                 release.TrySetResult(); await Task.WhenAll(first, later).WaitAsync(TimeSpan.FromSeconds(15));
-                var after = await AcceptanceSchedule(client); Assert.Equal(600, AcceptancePasta(after)); Assert.Equal(checkAfter, GroceryTestRows.Checked(after,"pasta"));
+                var after = await AcceptanceSchedule(client); Assert.Equal(600, AcceptancePasta(after)); Assert.Equal(checkAfter, GroceryTestRows.Checked(after, "pasta"));
                 await AcceptanceCheck(client); await AcceptanceRecompute(app, AcceptanceMonday);
-                Assert.True(GroceryTestRows.Checked(await AcceptanceSchedule(client),"pasta"));
+                Assert.True(GroceryTestRows.Checked(await AcceptanceSchedule(client), "pasta"));
                 db.ChangeTracker.Clear(); var retained = await db.GroceryExtraOccurrences.SingleAsync(); Assert.Equal(extraId, retained.Id); Assert.Equal("Coffee", retained.Name); Assert.True(retained.Checked); Assert.Equal(1, retained.Version);
-            }, services: s => s.AddSingleton(publisher.Object), application: app => app.Use(async (context, next) => {
+            }, services: s => s.AddSingleton(publisher.Object), application: app => app.Use(async (context, next) =>
+            {
                 if (armed && context.Request.Path.Value?.EndsWith("/grocery/item", StringComparison.Ordinal) == true) checkEntered.TrySetResult(); await next(context);
             }));
         }

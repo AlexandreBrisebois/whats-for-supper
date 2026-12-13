@@ -1,4 +1,3 @@
--- Independent inert history survives workflow/task pruning and recipe cleanup.
 CREATE TABLE workflow_lifecycle_records (
     id uuid PRIMARY KEY,
     operation_id uuid NOT NULL,
@@ -8,7 +7,6 @@ CREATE TABLE workflow_lifecycle_records (
     created_at timestamptz NOT NULL
 );
 
--- Independent terminal command history; never executable recovery authority.
 CREATE TABLE maintenance_command_lifecycle_records (
     id uuid NOT NULL,
     operation_id uuid NOT NULL,
@@ -19,7 +17,6 @@ CREATE TABLE maintenance_command_lifecycle_records (
     PRIMARY KEY (id, disposition)
 );
 
--- Independent physical intent precedes files; delivery and database removal have separate receipts.
 CREATE TABLE recipe_physical_deletions (
     recipe_id uuid PRIMARY KEY,
     operation_id uuid NOT NULL,

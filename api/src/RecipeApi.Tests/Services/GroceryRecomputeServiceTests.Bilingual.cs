@@ -27,14 +27,29 @@ public partial class GroceryRecomputeServiceTests
     private async Task<Guid> SeedQualifiedFood(DateOnly date, string name, string amount = "1", string unit = "g", RecipePackageDto? package = null)
     {
         var id = await SeedRecipeWithSupplyAsync(date, [], basis: 4);
-        var source = JsonSerializer.Serialize(new { recipeIngredient = new[] { amount + " " + unit + " " + name },
-            supply = new[] { new { name, requiredQuantity = new { value = double.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), unitText = unit } } } });
+        var source = JsonSerializer.Serialize(new
+        {
+            recipeIngredient = new[] { amount + " " + unit + " " + name },
+            supply = new[] { new { name, requiredQuantity = new { value = double.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), unitText = unit } } }
+        });
         var revision = "source-" + id.ToString("N");
-        var line = new RecipeIngredientLineDto { Id = Guid.NewGuid(), Description = name, AmountText = amount,
-            Amount = QuantityMath.Parse(amount), Unit = new(unit, null), Scaling = "proportional", Package = package,
-            Shopping = new(name, null, null), Provenance = new("source", revision, []) };
-        source = JsonSerializer.Serialize(new { recipeIngredient = new[] { StructuredRecipeContentStore.Render(line) },
-            supply = new[] { new { name, requiredQuantity = new { value = double.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), unitText = unit } } } });
+        var line = new RecipeIngredientLineDto
+        {
+            Id = Guid.NewGuid(),
+            Description = name,
+            AmountText = amount,
+            Amount = QuantityMath.Parse(amount),
+            Unit = new(unit, null),
+            Scaling = "proportional",
+            Package = package,
+            Shopping = new(name, null, null),
+            Provenance = new("source", revision, [])
+        };
+        source = JsonSerializer.Serialize(new
+        {
+            recipeIngredient = new[] { StructuredRecipeContentStore.Render(line) },
+            supply = new[] { new { name, requiredQuantity = new { value = double.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), unitText = unit } } }
+        });
         var content = new StructuredRecipeContent(2, "content-" + id.ToString("N"), revision, 4, [line], []);
         var authority = await _scope.ServiceProvider.GetRequiredService<FoodVocabularyStore>().CaptureAuthorityAsync(null);
         var mapped = FoodMappingQualification.Prepare(new(id, content, source), authority, Guid.NewGuid());
@@ -370,15 +385,26 @@ public partial class GroceryRecomputeServiceTests
             var current = StructuredRecipeContentStore.Read(recipe)!;
             var line = current.IngredientLines[0];
             return (await _scope.ServiceProvider.GetRequiredService<StructuredRecipeContentStore>().EditAsync(id, current.SourceRevision, Guid.NewGuid(), new()
-            { ExpectedContentRevision = current.ContentRevision, IngredientLines = JsonSerializer.SerializeToElement(new[] { new
+            {
+                ExpectedContentRevision = current.ContentRevision,
+                IngredientLines = JsonSerializer.SerializeToElement(new[] { new
                 { id = line.Id, description = line.Description, amount = line.Amount, amountText = line.AmountText, unit = line.Unit, scaling = line.Scaling, package = line.Package,
-                    shopping = new RecipeShoppingAssociationDto(name, clear ? null : line.Shopping.FoodId, clear ? null : line.Shopping.MappingRevision) } }, PackageJson) })).Content;
+                    shopping = new RecipeShoppingAssociationDto(name, clear ? null : line.Shopping.FoodId, clear ? null : line.Shopping.MappingRevision) } }, PackageJson)
+            })).Content;
         }
         await EditShopping("onion, diced", false);
         await EditShopping("onion, diced", true);
         _db.HouseholdFoodOverrides.Add(new HouseholdFoodOverride
-        { Id = Guid.NewGuid(), Revision = "opaque-fallback-override", FallbackKey = IngredientNormalizer.Normalize("onion, diced"), ShoppingName = "Household default",
-            ProtectedFields = ["shoppingName"], PresentationSequence = "1", CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
+        {
+            Id = Guid.NewGuid(),
+            Revision = "opaque-fallback-override",
+            FallbackKey = IngredientNormalizer.Normalize("onion, diced"),
+            ShoppingName = "Household default",
+            ProtectedFields = ["shoppingName"],
+            PresentationSequence = "1",
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
         await _db.SaveChangesAsync();
         await _service.RecomputeForWeekAsync(TestMonday, default);
         var row = Assert.Single((await _scope.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, TestMonday)).GroceryItems!);

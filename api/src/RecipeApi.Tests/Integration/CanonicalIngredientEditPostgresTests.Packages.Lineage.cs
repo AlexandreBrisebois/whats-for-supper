@@ -94,9 +94,11 @@ public sealed partial class CanonicalIngredientEditPostgresTests
                     row => row.GetProperty("rowId").GetString() == rowId);
                 using var response = await client.PatchAsJsonAsync($"/api/schedule/0/grocery/item?referenceWeekStartDate={monday:yyyy-MM-dd}", new
                 {
-                    rowId, weekStartDate = monday.ToString("yyyy-MM-dd"),
+                    rowId,
+                    weekStartDate = monday.ToString("yyyy-MM-dd"),
                     expectedRowVersion = row.GetProperty("rowVersion").GetString(),
-                    @checked = true, clientMutationId = Guid.NewGuid()
+                    @checked = true,
+                    clientMutationId = Guid.NewGuid()
                 });
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             }
@@ -115,8 +117,18 @@ public sealed partial class CanonicalIngredientEditPostgresTests
             var cleared = await Read();
             var nextSmall = Assert.Single(cleared.Rows, row => row.NormalizedKey == "tomato" && !HasCapacity(row, "800"));
             var nextLarge = Assert.Single(cleared.Rows, row => HasCapacity(row, "800"));
-            output.WriteLine(JsonSerializer.Serialize(new { phase = "clear400", before = checkedState.Plan, after = cleared.Plan,
-                smallId, largeId, occurrence, old800 = large, current800 = nextLarge, current400 = nextSmall }, Json));
+            output.WriteLine(JsonSerializer.Serialize(new
+            {
+                phase = "clear400",
+                before = checkedState.Plan,
+                after = cleared.Plan,
+                smallId,
+                largeId,
+                occurrence,
+                old800 = large,
+                current800 = nextLarge,
+                current400 = nextSmall
+            }, Json));
             Assert.NotEqual(small.RowId, nextSmall.RowId);
             Assert.NotEqual(small.DemandIdentity, nextSmall.DemandIdentity);
             using (var identity = JsonDocument.Parse(nextSmall.DemandIdentity!))
@@ -182,8 +194,12 @@ public sealed partial class CanonicalIngredientEditPostgresTests
 
     private static RecipeIngredientLineInput DeclaredPackageRow(string clientId, string capacity = "400", string basis = "net") => new()
     {
-        ClientId = clientId, Description = "tomatoes", Amount = QuantityMath.Parse("2"), AmountText = "2",
-        Unit = new("cans", null), Scaling = "proportional",
+        ClientId = clientId,
+        Description = "tomatoes",
+        Amount = QuantityMath.Parse("2"),
+        AmountText = "2",
+        Unit = new("cans", null),
+        Scaling = "proportional",
         Package = new(new("cans", null), new(QuantityMath.Parse(capacity)!, new("g", null)), basis),
         Shopping = new("tomatoes", null, null)
     };
@@ -209,7 +225,8 @@ public sealed partial class CanonicalIngredientEditPostgresTests
         using var client = factory.CreateAuthenticatedClient();
         using var response = await client.PatchAsJsonAsync($"/api/recipes/{Id}", new
         {
-            expectedContentRevision = current.ContentRevision, ingredientLines = rows
+            expectedContentRevision = current.ContentRevision,
+            ingredientLines = rows
         });
         Assert.True(response.StatusCode == HttpStatusCode.OK,
             $"Expected ordinary package Save HTTP200, got {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");

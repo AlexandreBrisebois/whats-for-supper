@@ -302,6 +302,7 @@ public sealed class CategorizeRecipeProcessorTests
         var updated = await db.Recipes.FindAsync(recipe.Id);
         Assert.NotNull(updated);
         Assert.Equal("Italian", updated!.CuisineType);
+        Assert.NotNull(updated.MealTypes);
         Assert.Equal(["Supper"], updated.MealTypes);
         Assert.True(updated.IsVegetarian);
         Assert.False(updated.IsDiscoverable);

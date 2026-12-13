@@ -90,7 +90,8 @@ public class WorkflowProcessorTests : IDisposable
         var processor = CreateProcessor(new() { ["DEMO_MODE"] = "false" });
         await processor.ExecuteAsync(new WorkflowTask
         {
-            InstanceId = Guid.NewGuid(), Payload = """{"workflowId":"demo-restore","schedule":{"cron":"0 3 * * *"}}"""
+            InstanceId = Guid.NewGuid(),
+            Payload = """{"workflowId":"demo-restore","schedule":{"cron":"0 3 * * *"}}"""
         }, CancellationToken.None);
         Assert.Empty(_db.WorkflowInstances);
     }
@@ -102,7 +103,8 @@ public class WorkflowProcessorTests : IDisposable
         var processor = CreateProcessor(new() { ["DEMO_MODE"] = "true" });
         var task = new WorkflowTask
         {
-            InstanceId = Guid.NewGuid(), Payload = """{"workflowId":"demo-restore","schedule":{"cron":"0 3 * * *"}}"""
+            InstanceId = Guid.NewGuid(),
+            Payload = """{"workflowId":"demo-restore","schedule":{"cron":"0 3 * * *"}}"""
         };
         await processor.ExecuteAsync(task, CancellationToken.None);
         await processor.ExecuteAsync(task, CancellationToken.None);

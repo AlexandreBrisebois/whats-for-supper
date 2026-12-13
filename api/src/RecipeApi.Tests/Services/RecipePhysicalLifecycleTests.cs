@@ -21,8 +21,14 @@ public sealed class RecipePhysicalLifecycleTests
         var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = false };
         var workflow = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "url-import", Status = WorkflowStatus.Paused };
         workflow.Tasks.Add(new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = workflow.Id, TaskName = "failed", ProcessorName = "ExtractRecipe", Status = RecipeApi.Models.TaskStatus.Failed });
-        var command = new MaintenanceCommand { Id = Guid.NewGuid(), CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
-            Status = "pending", Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id, workflowInstanceId = workflow.Id }), CreatedAt = DateTimeOffset.UtcNow };
+        var command = new MaintenanceCommand
+        {
+            Id = Guid.NewGuid(),
+            CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
+            Status = "pending",
+            Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id, workflowInstanceId = workflow.Id }),
+            CreatedAt = DateTimeOffset.UtcNow
+        };
         db.RecipeImportReports.Add(new RecipeImportReport { RecipeId = recipe.Id, LastWorkflowInstanceId = workflow.Id, Reasons = ["steps"], Note = "original report" });
         db.Recipes.Add(recipe); db.WorkflowInstances.Add(workflow); db.MaintenanceCommands.Add(command); await db.SaveChangesAsync();
         var root = scope.ServiceProvider.GetRequiredService<RecipesRootResolver>();
@@ -61,8 +67,13 @@ public sealed class RecipePhysicalLifecycleTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var original = new Recipe { Id = Guid.NewGuid() }; var other = new Recipe { Id = Guid.NewGuid() };
-        var command = new MaintenanceCommand { Id = Guid.NewGuid(), CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
-            Status = "pending", Payload = JsonSerializer.Serialize(new { recipeId = original.Id, reason = "original" }) };
+        var command = new MaintenanceCommand
+        {
+            Id = Guid.NewGuid(),
+            CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
+            Status = "pending",
+            Payload = JsonSerializer.Serialize(new { recipeId = original.Id, reason = "original" })
+        };
         db.Recipes.AddRange(original, other); db.MaintenanceCommands.Add(command); await db.SaveChangesAsync();
         var service = scope.ServiceProvider.GetRequiredService<ManagementService>();
         Assert.Equal(1, (await service.ProcessMaintenanceCommandsAsync()).Completed);
@@ -86,8 +97,13 @@ public sealed class RecipePhysicalLifecycleTests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = isReady, IsDiscoverable = isReady, Name = "Named", ImageCount = 1, Ingredients = "[\"salt\"]" };
         db.Recipes.Add(recipe);
-        db.MaintenanceCommands.Add(new MaintenanceCommand { Id = Guid.NewGuid(), CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
-            Status = "pending", Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id }) });
+        db.MaintenanceCommands.Add(new MaintenanceCommand
+        {
+            Id = Guid.NewGuid(),
+            CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
+            Status = "pending",
+            Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id })
+        });
         await db.SaveChangesAsync();
         var outcome = await scope.ServiceProvider.GetRequiredService<ManagementService>().ProcessMaintenanceCommandsAsync();
         if (isReady)

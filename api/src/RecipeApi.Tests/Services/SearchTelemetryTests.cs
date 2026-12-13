@@ -154,7 +154,7 @@ public class SearchTelemetryTests : IAsyncLifetime
 
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
         var task = new WorkflowTask { Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = fingerprint }) };
-        
+
         await Assert.ThrowsAnyAsync<Exception>(() => workflow.ExecuteAsync(task, CancellationToken.None));
 
         Assert.Contains(_telemetry.Events, e => e.Name == SearchTelemetryEvents.IndexJobFailed);
@@ -174,8 +174,8 @@ public class SearchTelemetryTests : IAsyncLifetime
         var workflow = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), db, new FakeEmbeddingProvider(), telemetry: _telemetry);
 
         var staleFingerprint = "0000000000000000000000000000000000000000000000000000000000000000";
-        var task = new WorkflowTask 
-        { 
+        var task = new WorkflowTask
+        {
             Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = staleFingerprint })
         };
         await workflow.ExecuteAsync(task, CancellationToken.None);

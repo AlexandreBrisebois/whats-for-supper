@@ -56,8 +56,11 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         _db.Recipes.Add(recipe);
         _db.WeeklyHouseholdInterests.Add(new WeeklyHouseholdInterest
         {
-            RecipeId = recipe.Id, WeekStartDate = new(2026, 10, 5), PositiveCount = 2,
-            CloseId = Guid.NewGuid(), CapturedAt = DateTimeOffset.UtcNow
+            RecipeId = recipe.Id,
+            WeekStartDate = new(2026, 10, 5),
+            PositiveCount = 2,
+            CloseId = Guid.NewGuid(),
+            CapturedAt = DateTimeOffset.UtcNow
         });
         await _db.SaveChangesAsync();
         await _management.BackupAsync();
@@ -97,7 +100,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         await _management.BackupAsync();
-        
+
         var store = _factory.Services.GetRequiredService<IRecipeStore>();
         Assert.True(await store.InfoExistsAsync(recipe.Id), $"recipe.info should have been written for a ready recipe, but was not found in store for {recipe.Id}");
     }
@@ -127,8 +130,15 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task HistoryBackup_PreservesUnavailableRecipeDependency_AndRotationIntent_OnRepeatedRestore()
     {
-        var recipe = new Recipe { Name = "Unavailable supper", DeletedAt = DateTimeOffset.UtcNow,
-            RotationHumanOff = true, RotationSource = "Human", CookedSuppressed = true, SupperSuitable = false };
+        var recipe = new Recipe
+        {
+            Name = "Unavailable supper",
+            DeletedAt = DateTimeOffset.UtcNow,
+            RotationHumanOff = true,
+            RotationSource = "Human",
+            CookedSuppressed = true,
+            SupperSuitable = false
+        };
         _db.Recipes.Add(recipe);
         _db.WeeklyHouseholdInterests.Add(new WeeklyHouseholdInterest
         { RecipeId = recipe.Id, WeekStartDate = new(2026, 10, 5), PositiveCount = 2, Selected = true });
@@ -159,8 +169,11 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
     {
         var entry = new CalendarEvent
         {
-            Id = Guid.NewGuid(), Date = new DateOnly(2026, 10, 12), Status = CalendarEventStatus.Skipped,
-            NonCookingKind = kind, NonCookingLabel = note
+            Id = Guid.NewGuid(),
+            Date = new DateOnly(2026, 10, 12),
+            Status = CalendarEventStatus.Skipped,
+            NonCookingKind = kind,
+            NonCookingLabel = note
         };
         _db.CalendarEvents.Add(entry);
         await _db.SaveChangesAsync();

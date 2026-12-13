@@ -1,4 +1,3 @@
--- Retained private food decisions; no existing categories or extras are moved.
 CREATE TABLE IF NOT EXISTS household_food_overrides (
     id uuid PRIMARY KEY,
     revision text NOT NULL,

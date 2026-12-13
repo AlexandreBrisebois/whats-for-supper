@@ -1,6 +1,3 @@
--- Phase 3 dietary separation is intentionally irreversible: these stores contain
--- retired nutritional interpretation only. The dependency order keeps the
--- discovery view valid while psqldef reconciles the final schema.
 DROP VIEW IF EXISTS public.vw_discovery_recipes;
 DROP TABLE IF EXISTS public.health_events;
 DROP TABLE IF EXISTS public.health_recipe_profiles;
@@ -31,9 +28,6 @@ BEGIN
 END
 $$;
 
--- Retire recipes.category: backfill empty/null meal_types from valid category values
--- (mapping 'Dinner' case-insensitively to 'Supper') before dropping the legacy
--- discovery index, rebuilding vw_discovery_recipes, and dropping the column.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN

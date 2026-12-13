@@ -16,7 +16,7 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _factory = await TestWebApplicationFactory.CreateAsync();
-        _client  = _factory.CreateClient();
+        _client = _factory.CreateClient();
     }
 
     public async Task DisposeAsync()
@@ -42,15 +42,15 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         var now = DateTimeOffset.UtcNow;
         return new Recipe
         {
-            Id             = Guid.NewGuid(),
-            AddedBy        = _factory.DefaultFamilyMemberId,
-            ImageCount     = 0,
-            IsReady        = true,
-            Rating         = rating,
+            Id = Guid.NewGuid(),
+            AddedBy = _factory.DefaultFamilyMemberId,
+            ImageCount = 0,
+            IsReady = true,
+            Rating = rating,
             LastCookedDate = lastCookedDate,
-            DeletedAt      = deletedAt,
-            CreatedAt      = now,
-            UpdatedAt      = now
+            DeletedAt = deletedAt,
+            CreatedAt = now,
+            UpdatedAt = now
         };
     }
 
@@ -70,11 +70,11 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var data = await GetSummaryDataAsync(response);
-        Assert.True(data.TryGetProperty("total",      out _), "missing 'total'");
+        Assert.True(data.TryGetProperty("total", out _), "missing 'total'");
         Assert.True(data.TryGetProperty("neverCooked", out _), "missing 'neverCooked'");
-        Assert.True(data.TryGetProperty("ratings",    out var ratings), "missing 'ratings'");
-        Assert.True(ratings.TryGetProperty("love",    out _), "missing 'ratings.love'");
-        Assert.True(ratings.TryGetProperty("like",    out _), "missing 'ratings.like'");
+        Assert.True(data.TryGetProperty("ratings", out var ratings), "missing 'ratings'");
+        Assert.True(ratings.TryGetProperty("love", out _), "missing 'ratings.love'");
+        Assert.True(ratings.TryGetProperty("like", out _), "missing 'ratings.like'");
         Assert.True(ratings.TryGetProperty("dislike", out _), "missing 'ratings.dislike'");
         Assert.True(ratings.TryGetProperty("unrated", out _), "missing 'ratings.unrated'");
     }
@@ -324,7 +324,7 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var data    = await GetSummaryDataAsync(response);
+        var data = await GetSummaryDataAsync(response);
         var ratings = data.GetProperty("ratings");
 
         Assert.Equal(4, data.GetProperty("total").GetInt32());
@@ -350,10 +350,10 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var data    = await GetSummaryDataAsync(response);
+        var data = await GetSummaryDataAsync(response);
         var ratings = data.GetProperty("ratings");
 
-        var total   = data.GetProperty("total").GetInt32();
+        var total = data.GetProperty("total").GetInt32();
         var ratingSum = ratings.GetProperty("love").GetInt32()
                       + ratings.GetProperty("like").GetInt32()
                       + ratings.GetProperty("dislike").GetInt32()

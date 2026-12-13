@@ -163,15 +163,22 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
     {
         var candidates = Enumerable.Range(1, 6).Select(i => new Recipe
         {
-            Id = Guid.Parse($"00000000-0000-0000-0000-{i:000000000000}"), Name = $"Candidate {i}",
-            MealTypes = ["Supper"], IsReady = true, IsDiscoverable = i >= 5
+            Id = Guid.Parse($"00000000-0000-0000-0000-{i:000000000000}"),
+            Name = $"Candidate {i}",
+            MealTypes = ["Supper"],
+            IsReady = true,
+            IsDiscoverable = i >= 5
         }).ToArray();
         db.Recipes.AddRange(candidates);
         db.RecipeVotes.AddRange(candidates.Take(2).Select(r => new RecipeVote { RecipeId = r.Id, FamilyMemberId = member, Vote = VoteType.Like }));
         db.WeeklyHouseholdInterests.AddRange(candidates.Take(4).Select(r => new WeeklyHouseholdInterest
         {
-            RecipeId = r.Id, WeekStartDate = new(2026, 10, 5), PositiveCount = 3, Selected = false,
-            CapturedAt = clock.UtcNow, CloseId = Guid.NewGuid()
+            RecipeId = r.Id,
+            WeekStartDate = new(2026, 10, 5),
+            PositiveCount = 3,
+            Selected = false,
+            CapturedAt = clock.UtcNow,
+            CloseId = Guid.NewGuid()
         }));
         await db.SaveChangesAsync();
         var results = await Schedule(db).GapFill.FillTheGapAsync();
@@ -184,46 +191,46 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
     public async Task ClockCooldown_FinalizedCivilDatesSurviveTimezoneAndWeekBoundaries()
     {
         foreach (var zone in new[] { "UTC", "America/Toronto" })
-        foreach (var monday in new[] { new DateOnly(2026, 10, 12), new DateOnly(2026, 11, 2), new DateOnly(2026, 3, 9) })
-        {
-            db.CalendarEvents.RemoveRange(db.CalendarEvents);
-            await db.SaveChangesAsync();
-            var calendarClock = new DeploymentCalendarIntegrationTests.CalendarClock
-            { UtcNow = new DateTimeOffset(monday.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero) };
-            var localCalendar = new DeploymentCalendar(new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?> { ["Calendar:TimeZone"] = zone })
-                .Build());
-            var cutoff = monday.AddDays(-28);
-            var rows = Enumerable.Range(-1, 3).Select(offset => new Recipe
-            { Name = $"{zone} {monday} {offset}", MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true }).ToArray();
-            db.Recipes.AddRange(rows);
-            for (var i = 0; i < rows.Length; i++)
-                db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(rows[i].Id), Date = cutoff.AddDays(i - 1), Status = CalendarEventStatus.Planned });
-            await db.SaveChangesAsync();
-            var schedule = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(db, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), new SupperProjectionInvalidation(db, calendarClock, localCalendar), new ScheduleReadService(db, calendarClock, localCalendar, null, null, null));
-            await schedule.Lifecycle.FinalizeOverdueMealsAsync();
-            for (var i = 0; i < rows.Length; i++)
+            foreach (var monday in new[] { new DateOnly(2026, 10, 12), new DateOnly(2026, 11, 2), new DateOnly(2026, 3, 9) })
             {
-                await db.Entry(rows[i]).ReloadAsync();
-                Assert.Equal(new DateTimeOffset(cutoff.AddDays(i - 1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), rows[i].LastCookedDate);
-                Assert.True(rows[i].IsDiscoverable);
+                db.CalendarEvents.RemoveRange(db.CalendarEvents);
+                await db.SaveChangesAsync();
+                var calendarClock = new DeploymentCalendarIntegrationTests.CalendarClock
+                { UtcNow = new DateTimeOffset(monday.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero) };
+                var localCalendar = new DeploymentCalendar(new ConfigurationBuilder()
+                    .AddInMemoryCollection(new Dictionary<string, string?> { ["Calendar:TimeZone"] = zone })
+                    .Build());
+                var cutoff = monday.AddDays(-28);
+                var rows = Enumerable.Range(-1, 3).Select(offset => new Recipe
+                { Name = $"{zone} {monday} {offset}", MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true }).ToArray();
+                db.Recipes.AddRange(rows);
+                for (var i = 0; i < rows.Length; i++)
+                    db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(rows[i].Id), Date = cutoff.AddDays(i - 1), Status = CalendarEventStatus.Planned });
+                await db.SaveChangesAsync();
+                var schedule = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(db, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), new SupperProjectionInvalidation(db, calendarClock, localCalendar), new ScheduleReadService(db, calendarClock, localCalendar, null, null, null));
+                await schedule.Lifecycle.FinalizeOverdueMealsAsync();
+                for (var i = 0; i < rows.Length; i++)
+                {
+                    await db.Entry(rows[i]).ReloadAsync();
+                    Assert.Equal(new DateTimeOffset(cutoff.AddDays(i - 1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), rows[i].LastCookedDate);
+                    Assert.True(rows[i].IsDiscoverable);
+                }
+                var processor = new ReconcileRecipeRotationProcessor(db, calendarClock, localCalendar,
+                    new(new ConfigurationBuilder().Build()), Mock.Of<IScheduleEventPublisher>(), NullLogger<ReconcileRecipeRotationProcessor>.Instance);
+                await processor.ExecuteAsync(new WorkflowTask(), default);
+                Assert.False(rows[0].CookedSuppressed);
+                Assert.True(rows[1].CookedSuppressed, $"Exact civil cutoff lost in {zone}, current Monday {monday}");
+                Assert.True(rows[2].CookedSuppressed);
+                rows[2].RotationHumanOff = true;
+                await db.SaveChangesAsync();
+                calendarClock.UtcNow = calendarClock.UtcNow.AddDays(7);
+                Assert.True(rows[1].CookedSuppressed);
+                await processor.ExecuteAsync(new WorkflowTask(), default);
+                Assert.False(rows[1].CookedSuppressed);
+                Assert.True(rows[1].IsDiscoverable);
+                Assert.False(rows[2].IsDiscoverable);
+                Assert.True(rows[2].RotationHumanOff);
             }
-            var processor = new ReconcileRecipeRotationProcessor(db, calendarClock, localCalendar,
-                new(new ConfigurationBuilder().Build()), Mock.Of<IScheduleEventPublisher>(), NullLogger<ReconcileRecipeRotationProcessor>.Instance);
-            await processor.ExecuteAsync(new WorkflowTask(), default);
-            Assert.False(rows[0].CookedSuppressed);
-            Assert.True(rows[1].CookedSuppressed, $"Exact civil cutoff lost in {zone}, current Monday {monday}");
-            Assert.True(rows[2].CookedSuppressed);
-            rows[2].RotationHumanOff = true;
-            await db.SaveChangesAsync();
-            calendarClock.UtcNow = calendarClock.UtcNow.AddDays(7);
-            Assert.True(rows[1].CookedSuppressed);
-            await processor.ExecuteAsync(new WorkflowTask(), default);
-            Assert.False(rows[1].CookedSuppressed);
-            Assert.True(rows[1].IsDiscoverable);
-            Assert.False(rows[2].IsDiscoverable);
-            Assert.True(rows[2].RotationHumanOff);
-        }
     }
 
     [PostgresFact]

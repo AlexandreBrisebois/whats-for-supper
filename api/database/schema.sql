@@ -68,7 +68,6 @@ CREATE TABLE recipes (
 
 COMMENT ON COLUMN recipes.is_vegetarian IS 'wfs-vegetarian-classification-nullable-v1';
 
--- Audit trail for guarded structured recipe edits.
 CREATE TABLE canonical_recipe_operations (
     recipe_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
     operation_id uuid NOT NULL,
@@ -174,7 +173,7 @@ CREATE TABLE schedule_revision_state (
 CREATE TABLE IF NOT EXISTS weekly_plans (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     week_start_date date UNIQUE NOT NULL,
-    status smallint NOT NULL DEFAULT 0, -- 0=Draft, 1=VotingOpen, 2=Locked
+    status smallint NOT NULL DEFAULT 0,
     voting_round_id uuid,
     last_closed_round_id uuid,
     requires_round_identity boolean NOT NULL DEFAULT false,
@@ -302,7 +301,6 @@ CREATE TABLE IF NOT EXISTS recipe_search_affinity_facts (
     generated_at timestamptz NOT NULL
 );
 
--- Independent observations; never cascade with execution rows or backfill old attempts.
 CREATE TABLE workflow_processor_attempts (
     id uuid PRIMARY KEY,
     task_id uuid NOT NULL,
@@ -408,7 +406,6 @@ CREATE TABLE ingredient_categories (
     normalized_key text PRIMARY KEY,
     grocery_section text NOT NULL,
     confidence float NOT NULL DEFAULT 1.0,
-    -- source values: 'llm' | 'manual' | 'keyword'
     source text NOT NULL DEFAULT 'llm',
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
@@ -471,8 +468,6 @@ CREATE TABLE recovery_publication (
     snapshot_id uuid NOT NULL
 );
 
--- Prevent legacy semantic writers (including raw SQL jobs) from replacing
--- structured recipe content without a new coherent content revision.
 CREATE OR REPLACE FUNCTION guard_canonical_recipe_content() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.canonical_content IS NOT NULL AND (
@@ -491,7 +486,6 @@ END $$;
 CREATE TRIGGER canonical_recipe_content_guard BEFORE UPDATE ON recipes
     FOR EACH ROW EXECUTE FUNCTION guard_canonical_recipe_content();
 
--- Independent inert history survives workflow/task pruning and recipe cleanup.
 CREATE TABLE workflow_lifecycle_records (
     id uuid PRIMARY KEY,
     operation_id uuid NOT NULL,
@@ -501,7 +495,6 @@ CREATE TABLE workflow_lifecycle_records (
     created_at timestamptz NOT NULL
 );
 
--- Independent terminal command history; never executable recovery authority.
 CREATE TABLE maintenance_command_lifecycle_records (
     id uuid NOT NULL,
     operation_id uuid NOT NULL,
@@ -512,7 +505,6 @@ CREATE TABLE maintenance_command_lifecycle_records (
     PRIMARY KEY (id, disposition)
 );
 
--- Independent physical intent precedes files; delivery and database removal have separate receipts.
 CREATE TABLE recipe_physical_deletions (
     recipe_id uuid PRIMARY KEY,
     operation_id uuid NOT NULL,

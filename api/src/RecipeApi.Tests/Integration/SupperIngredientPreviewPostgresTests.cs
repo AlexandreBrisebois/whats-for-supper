@@ -49,11 +49,17 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
             Line("sel", null),
             Line("poivre", null)
         };
-        return new Recipe {
-            Name = "Coquilles farcies au bœuf", IsReady = true, Servings = 4,
+        return new Recipe
+        {
+            Name = "Coquilles farcies au bœuf",
+            IsReady = true,
+            Servings = 4,
             Ingredients = JsonSerializer.Serialize(lines),
-            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = lines,
-                supply = names.Select((name, i) => new { name, requiredQuantity = new { value = amounts[i], unitText = units[i] } }) }),
+            RawMetadata = JsonSerializer.Serialize(new
+            {
+                recipeIngredient = lines,
+                supply = names.Select((name, i) => new { name, requiredQuantity = new { value = amounts[i], unitText = units[i] } })
+            }),
             StructuredContent = BuildCanonical(4, canonicalLines)
         };
     }
@@ -61,7 +67,8 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task Preview_Postgres_LegacyAlignmentMatchesDatedCookingAndGroceryContributions()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();

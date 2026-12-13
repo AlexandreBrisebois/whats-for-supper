@@ -23,7 +23,7 @@ public class RecipeControllerTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _factory = await TestWebApplicationFactory.CreateAsync();
-        _client  = _factory.CreateClient();
+        _client = _factory.CreateClient();
     }
 
     public async Task DisposeAsync()
@@ -154,10 +154,10 @@ public class RecipeControllerTests : IAsyncLifetime
 
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
-        Assert.True(doc.RootElement.TryGetProperty("recipes",    out var recipes),    "missing 'recipes'");
+        Assert.True(doc.RootElement.TryGetProperty("recipes", out var recipes), "missing 'recipes'");
         Assert.True(doc.RootElement.TryGetProperty("pagination", out var pagination), "missing 'pagination'");
         Assert.Equal(JsonValueKind.Array, recipes.ValueKind);
-        Assert.True(pagination.TryGetProperty("page",  out _));
+        Assert.True(pagination.TryGetProperty("page", out _));
         Assert.True(pagination.TryGetProperty("limit", out _));
         Assert.True(pagination.TryGetProperty("total", out _));
     }
@@ -265,10 +265,10 @@ public class RecipeControllerTests : IAsyncLifetime
         var recipes = doc.RootElement.GetProperty("recipes").EnumerateArray().ToList();
 
         var neverCookedIndex = recipes.FindIndex(r => r.GetProperty("id").GetGuid() == neverCookedId);
-        var cookedIndex       = recipes.FindIndex(r => r.GetProperty("id").GetGuid() == cookedId);
+        var cookedIndex = recipes.FindIndex(r => r.GetProperty("id").GetGuid() == cookedId);
 
         Assert.True(neverCookedIndex >= 0, "Never-cooked recipe not found in results");
-        Assert.True(cookedIndex >= 0,      "Cooked recipe not found in results");
+        Assert.True(cookedIndex >= 0, "Cooked recipe not found in results");
         Assert.True(neverCookedIndex < cookedIndex,
             $"Never-cooked recipe (index {neverCookedIndex}) should appear before cooked recipe (index {cookedIndex})");
     }
@@ -309,7 +309,7 @@ public class RecipeControllerTests : IAsyncLifetime
             db.Recipes.AddRange(active, deleted);
             await db.SaveChangesAsync();
 
-            activeId  = active.Id;
+            activeId = active.Id;
             deletedId = deleted.Id;
         }
 
@@ -322,7 +322,7 @@ public class RecipeControllerTests : IAsyncLifetime
         var recipes = doc.RootElement.GetProperty("recipes").EnumerateArray().ToList();
 
         var ids = recipes.Select(r => r.GetProperty("id").GetGuid()).ToHashSet();
-        Assert.Contains(activeId,  ids);
+        Assert.Contains(activeId, ids);
         Assert.DoesNotContain(deletedId, ids);
     }
 
@@ -363,7 +363,7 @@ public class RecipeControllerTests : IAsyncLifetime
             db.Recipes.AddRange(oldCooked, recentCooked);
             await db.SaveChangesAsync();
 
-            oldCookedId    = oldCooked.Id;
+            oldCookedId = oldCooked.Id;
             recentCookedId = recentCooked.Id;
         }
 
@@ -375,10 +375,10 @@ public class RecipeControllerTests : IAsyncLifetime
         using var doc = JsonDocument.Parse(json);
         var recipes = doc.RootElement.GetProperty("recipes").EnumerateArray().ToList();
 
-        var oldIndex    = recipes.FindIndex(r => r.GetProperty("id").GetGuid() == oldCookedId);
+        var oldIndex = recipes.FindIndex(r => r.GetProperty("id").GetGuid() == oldCookedId);
         var recentIndex = recipes.FindIndex(r => r.GetProperty("id").GetGuid() == recentCookedId);
 
-        Assert.True(oldIndex >= 0,    "Old-cooked recipe not found in results");
+        Assert.True(oldIndex >= 0, "Old-cooked recipe not found in results");
         Assert.True(recentIndex >= 0, "Recent-cooked recipe not found in results");
         Assert.True(oldIndex < recentIndex,
             $"Old-cooked recipe (index {oldIndex}) should appear before recently-cooked recipe (index {recentIndex})");
@@ -393,7 +393,7 @@ public class RecipeControllerTests : IAsyncLifetime
 
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
-        Assert.True(doc.RootElement.TryGetProperty("recipes",    out _), "missing 'recipes'");
+        Assert.True(doc.RootElement.TryGetProperty("recipes", out _), "missing 'recipes'");
         Assert.True(doc.RootElement.TryGetProperty("pagination", out _), "missing 'pagination'");
     }
 
@@ -407,10 +407,10 @@ public class RecipeControllerTests : IAsyncLifetime
 
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
-        Assert.True(doc.RootElement.TryGetProperty("recipes",    out var recipes),    "missing 'recipes'");
+        Assert.True(doc.RootElement.TryGetProperty("recipes", out var recipes), "missing 'recipes'");
         Assert.True(doc.RootElement.TryGetProperty("pagination", out var pagination), "missing 'pagination'");
         Assert.Equal(JsonValueKind.Array, recipes.ValueKind);
-        Assert.True(pagination.TryGetProperty("page",  out _));
+        Assert.True(pagination.TryGetProperty("page", out _));
         Assert.True(pagination.TryGetProperty("limit", out _));
         Assert.True(pagination.TryGetProperty("total", out _));
     }
@@ -590,13 +590,21 @@ public class RecipeControllerTests : IAsyncLifetime
             db.Recipes.AddRange(
                 new RecipeApi.Models.Recipe
                 {
-                    Id = Guid.NewGuid(), Name = null, AddedBy = _factory.DefaultFamilyMemberId,
-                    ImageCount = 1, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
+                    Id = Guid.NewGuid(),
+                    Name = null,
+                    AddedBy = _factory.DefaultFamilyMemberId,
+                    ImageCount = 1,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
                 },
                 new RecipeApi.Models.Recipe
                 {
-                    Id = Guid.NewGuid(), Name = null, AddedBy = _factory.DefaultFamilyMemberId,
-                    ImageCount = 1, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
+                    Id = Guid.NewGuid(),
+                    Name = null,
+                    AddedBy = _factory.DefaultFamilyMemberId,
+                    ImageCount = 1,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
                 }
             );
             await db.SaveChangesAsync();
@@ -626,13 +634,21 @@ public class RecipeControllerTests : IAsyncLifetime
             db.Recipes.AddRange(
                 new RecipeApi.Models.Recipe
                 {
-                    Id = Guid.NewGuid(), Name = "Already imported", AddedBy = _factory.DefaultFamilyMemberId,
-                    ImageCount = 1, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
+                    Id = Guid.NewGuid(),
+                    Name = "Already imported",
+                    AddedBy = _factory.DefaultFamilyMemberId,
+                    ImageCount = 1,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
                 },
                 new RecipeApi.Models.Recipe
                 {
-                    Id = Guid.NewGuid(), Name = null, AddedBy = _factory.DefaultFamilyMemberId,
-                    ImageCount = 1, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
+                    Id = Guid.NewGuid(),
+                    Name = null,
+                    AddedBy = _factory.DefaultFamilyMemberId,
+                    ImageCount = 1,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
                 }
             );
             await db.SaveChangesAsync();

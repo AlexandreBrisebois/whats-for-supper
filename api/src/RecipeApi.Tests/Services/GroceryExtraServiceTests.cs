@@ -108,7 +108,9 @@ public sealed class GroceryExtraServiceTests
         var service = Create(db, new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero));
         db.IngredientCategories.Add(new IngredientCategory
         {
-            NormalizedKey = "milk", GrocerySection = "Dairy & Eggs", Source = "manual"
+            NormalizedKey = "milk",
+            GrocerySection = "Dairy & Eggs",
+            Source = "manual"
         });
         await db.SaveChangesAsync();
         var id = Guid.NewGuid();
@@ -132,7 +134,9 @@ public sealed class GroceryExtraServiceTests
         var monday = new DateOnly(2026, 10, 19);
         db.IngredientCategories.Add(new IngredientCategory
         {
-            NormalizedKey = "milk", GrocerySection = "dairy & eggs", Source = "manual"
+            NormalizedKey = "milk",
+            GrocerySection = "dairy & eggs",
+            Source = "manual"
         });
         await db.SaveChangesAsync();
         var service = Create(db, new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero));

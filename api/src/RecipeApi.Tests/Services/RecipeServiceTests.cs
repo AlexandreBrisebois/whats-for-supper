@@ -17,7 +17,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
     public async Task InitializeAsync()
     {
         _factory = await TestWebApplicationFactory.CreateAsync();
-        _client  = _factory.CreateClient();
+        _client = _factory.CreateClient();
     }
 
     public async Task DisposeAsync()
@@ -220,9 +220,14 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
             var db = seedScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             db.Recipes.Add(new RecipeApi.Models.Recipe
             {
-                Id = recipeId, Name = "Notes persistence", Notes = "A", Rating = RecipeApi.Models.RecipeRating.Love,
-                AddedBy = _factory.DefaultFamilyMemberId, IsReady = true,
-                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
+                Id = recipeId,
+                Name = "Notes persistence",
+                Notes = "A",
+                Rating = RecipeApi.Models.RecipeRating.Love,
+                AddedBy = _factory.DefaultFamilyMemberId,
+                IsReady = true,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
             });
             await db.SaveChangesAsync();
         }
@@ -417,7 +422,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
         var info = doc.RootElement.GetProperty("info");
-        
+
         Assert.True(info.TryGetProperty("recipeId", out var recipeIdProp));
         Assert.Equal(recipeId, recipeIdProp.GetGuid());
     }

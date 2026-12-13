@@ -105,7 +105,6 @@ public class TelemetryRetirementTests
                     scope.ServiceProvider.GetRequiredService<ISearchTelemetry>().Emit("synthetic_search_diagnostic", new() { ["resultCount"] = 0 });
                 }
                 Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/health")).StatusCode);
-                await Task.Delay(1500);
             }
             Assert.Contains(sink.Events, e => e.RenderMessage().Contains("Synthetic ordinary diagnostic"));
             Assert.Contains(sink.Events, e => e.Level == LogEventLevel.Warning && e.RenderMessage().Contains("Synthetic ordinary warning"));

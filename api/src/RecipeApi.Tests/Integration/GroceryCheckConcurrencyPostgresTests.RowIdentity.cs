@@ -25,14 +25,21 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
         foreach (var (name, id, offset) in new[] { (tomatoLabel, TomatoRow, 0), ("Lettuce", LettuceRow, 1) })
         {
             var normalized = offset == 0 ? "tomato" : "lettuce";
-            var recipe = new Recipe { Name = name, Servings = 4, Ingredients = JsonSerializer.Serialize(new[] { normalized }),
+            var recipe = new Recipe
+            {
+                Name = name,
+                Servings = 4,
+                Ingredients = JsonSerializer.Serialize(new[] { normalized }),
                 RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { normalized }, supply = new[] { new { name = normalized, quantity = 1 } } }),
-                StructuredContent = BuildCanonicalContent([(normalized, "1", null)], 4) };
+                StructuredContent = BuildCanonicalContent([(normalized, "1", null)], 4)
+            };
             db.Recipes.Add(recipe);
             db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = Monday.AddDays(offset), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
             rows.Add(new(name, normalized, "Produce", 1, null, [recipe.Id], true)
             {
-                RowId = id, RowVersion = "1", WeekStartDate = Monday,
+                RowId = id,
+                RowVersion = "1",
+                WeekStartDate = Monday,
                 DemandIdentity = JsonSerializer.Serialize(new { fallback = normalized, bucket = "" }),
             });
         }
@@ -52,7 +59,8 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 var db = seed.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 db.WeeklyPlans.Add(new WeeklyPlan
                 {
-                    WeekStartDate = Monday.AddDays(-7), GroceryState = "{\"Water\":true}",
+                    WeekStartDate = Monday.AddDays(-7),
+                    GroceryState = "{\"Water\":true}",
                     GroceryItems = "[{\"displayName\":\"Water\",\"normalizedKey\":\"water\",\"section\":\"Grocery\",\"quantity\":2,\"unitText\":\"cup\",\"recipeIds\":[]}]",
                 });
                 var units = new[] { "g", "ml", "bottle" };
@@ -60,7 +68,9 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 {
                     var recipe = new Recipe
                     {
-                        Id = Guid.NewGuid(), Name = $"Water fixture {index}", Ingredients = "[\"Water\"]",
+                        Id = Guid.NewGuid(),
+                        Name = $"Water fixture {index}",
+                        Ingredients = "[\"Water\"]",
                         RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "Water" }, supply = new[] { new { name = "Water", unitText = units[index] } } }),
                         StructuredContent = BuildCanonicalContent([("Water", null, units[index])]),
                     };

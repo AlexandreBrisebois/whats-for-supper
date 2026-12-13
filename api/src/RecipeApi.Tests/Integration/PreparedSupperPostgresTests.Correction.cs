@@ -31,8 +31,11 @@ public partial class PreparedSupperPostgresTests
             if (!configured) db.FamilyMembers.RemoveRange(db.FamilyMembers);
             await db.SaveChangesAsync();
             db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = Friday, Dishes = SupperDishTestHelpers.SingleDish(recipe) });
-            if (configured) db.FamilySettings.Add(new FamilySetting { Key = SupperServingsService.DefaultKey,
-                Value = JsonSerializer.SerializeToElement(new { servings = 6, version = Guid.NewGuid() }) });
+            if (configured) db.FamilySettings.Add(new FamilySetting
+            {
+                Key = SupperServingsService.DefaultKey,
+                Value = JsonSerializer.SerializeToElement(new { servings = 6, version = Guid.NewGuid() })
+            });
             await db.SaveChangesAsync();
         }
         using var client = app.CreateAuthenticatedClient();
@@ -59,16 +62,32 @@ public partial class PreparedSupperPostgresTests
             var first = await Projection(client, recipeId, occurrenceId);
             Assert.Equal(configured ? 300 : 200, first.GetProperty("lines")[0].GetProperty("quantity").GetDouble());
             var state = (await client.GetFromJsonAsync<JsonElement>("/api/schedule/servings?referenceWeekStartDate=2026-10-12")).GetProperty("data");
-            var changedDefault = await client.PutAsJsonAsync("/api/schedule/servings", new {
-                referenceWeekStartDate = "2026-10-12", weekOffset = 0, expectedVersion = state.GetProperty("version").GetString(), defaultServings = 9, days = Array.Empty<object>() });
+            var changedDefault = await client.PutAsJsonAsync("/api/schedule/servings", new
+            {
+                referenceWeekStartDate = "2026-10-12",
+                weekOffset = 0,
+                expectedVersion = state.GetProperty("version").GetString(),
+                defaultServings = 9,
+                days = Array.Empty<object>()
+            });
             Assert.Equal(HttpStatusCode.OK, changedDefault.StatusCode);
             db.FamilyMembers.Add(new FamilyMember { Id = Guid.NewGuid(), Name = "Later household member" });
             await db.SaveChangesAsync();
-            var patch = await client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new {
+            var patch = await client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
+            {
                 expectedContentRevision = content.ContentRevision,
-                ingredientLines = content.IngredientLines.Select((row, i) => new {
-                    row.Id, row.Description, amount = i == 0 ? QuantityMath.Parse("250") : row.Amount,
-                    amountText = i == 0 ? "250" : row.AmountText, row.Unit, row.Scaling, row.Package, row.Shopping }).ToArray() });
+                ingredientLines = content.IngredientLines.Select((row, i) => new
+                {
+                    row.Id,
+                    row.Description,
+                    amount = i == 0 ? QuantityMath.Parse("250") : row.Amount,
+                    amountText = i == 0 ? "250" : row.AmountText,
+                    row.Unit,
+                    row.Scaling,
+                    row.Package,
+                    row.Shopping
+                }).ToArray()
+            });
             Assert.Equal(HttpStatusCode.OK, patch.StatusCode);
             var corrected = await Projection(client, recipeId, occurrenceId);
             Assert.NotEqual(first.GetProperty("contentRevision").GetString(), corrected.GetProperty("contentRevision").GetString());
@@ -80,9 +99,11 @@ public partial class PreparedSupperPostgresTests
             var detail = (await client.GetFromJsonAsync<JsonElement>($"/api/recipes/{recipeId}")).GetProperty("recipe");
             var section = content.InstructionSections[0]; var step = section.Steps[0];
             const string amended = "Add 200 g pasta from a 400 g package; cook 20 minutes at 180 °C. Stir gently.";
-            var stepEdit = await client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new {
+            var stepEdit = await client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
+            {
                 expectedContentRevision = detail.GetProperty("contentRevision").GetString(),
-                instructionSections = new[] { new { section.Id, section.Name, steps = new[] { new { step.Id, text = amended } } } } });
+                instructionSections = new[] { new { section.Id, section.Name, steps = new[] { new { step.Id, text = amended } } } }
+            });
             Assert.Equal(HttpStatusCode.OK, stepEdit.StatusCode);
             var final = await Projection(client, recipeId, occurrenceId);
             Assert.Contains("Stir gently.", final.GetProperty("instructionProjection").GetProperty("sections")[0].GetProperty("steps")[0].GetProperty("text").GetString());

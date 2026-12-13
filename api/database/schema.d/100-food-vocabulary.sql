@@ -2,7 +2,6 @@ CREATE TABLE ingredient_categories (
     normalized_key text PRIMARY KEY,
     grocery_section text NOT NULL,
     confidence float NOT NULL DEFAULT 1.0,
-    -- source values: 'llm' | 'manual' | 'keyword'
     source text NOT NULL DEFAULT 'llm',
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,

@@ -105,7 +105,9 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
         var eventId = Guid.NewGuid();
         _db.CalendarEvents.Add(new CalendarEvent
         {
-            Id = eventId, Date = DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-1), Status = CalendarEventStatus.Planned,
+            Id = eventId,
+            Date = DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-1),
+            Status = CalendarEventStatus.Planned,
             Dishes = [new SupperDish { OccurrenceId = eventId, RecipeId = recipe.Id, Role = "main", Position = 0 }]
         });
         await _db.SaveChangesAsync();
@@ -126,8 +128,13 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
     {
         var recipe = new Recipe
         {
-            Id = Guid.NewGuid(), Name = cuisine ?? "No cuisine", CuisineType = cuisine, IsReady = ready,
-            DeletedAt = deleted ? _clock.UtcNow : null, CreatedAt = _clock.UtcNow, UpdatedAt = _clock.UtcNow
+            Id = Guid.NewGuid(),
+            Name = cuisine ?? "No cuisine",
+            CuisineType = cuisine,
+            IsReady = ready,
+            DeletedAt = deleted ? _clock.UtcNow : null,
+            CreatedAt = _clock.UtcNow,
+            UpdatedAt = _clock.UtcNow
         };
         _db.Recipes.Add(recipe);
         await _db.SaveChangesAsync();
@@ -139,7 +146,9 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
         var id = Guid.NewGuid();
         return new()
         {
-            Id = id, Date = date, Status = CalendarEventStatus.Cooked,
+            Id = id,
+            Date = date,
+            Status = CalendarEventStatus.Cooked,
             Dishes = [new SupperDish { OccurrenceId = id, RecipeId = recipeId, Role = "main", Position = 0 }]
         };
     }

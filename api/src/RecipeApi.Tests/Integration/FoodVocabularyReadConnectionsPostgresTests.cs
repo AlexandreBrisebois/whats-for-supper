@@ -64,9 +64,19 @@ public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper
     public Task RejectedNoHeadReference_ClosesOnlyOwnedConnectionAndPreservesOriginalFacts() => WithDatabase(async (services, counter) =>
     {
         var db = services.GetRequiredService<RecipeDbContext>(); var at = DateTimeOffset.UtcNow;
-        db.HouseholdFoodOverrides.Add(new HouseholdFoodOverride { Id = Guid.NewGuid(), Revision = "opaque", FoodId = Guid.NewGuid(),
-            DictionaryRevision = "retained", DocumentRevision = "missing-document", DocumentSha256 = new('a', 64),
-            ProtectedFields = ["shoppingName"], PresentationSequence = "1", CreatedAt = at, UpdatedAt = at });
+        db.HouseholdFoodOverrides.Add(new HouseholdFoodOverride
+        {
+            Id = Guid.NewGuid(),
+            Revision = "opaque",
+            FoodId = Guid.NewGuid(),
+            DictionaryRevision = "retained",
+            DocumentRevision = "missing-document",
+            DocumentSha256 = new('a', 64),
+            ProtectedFields = ["shoppingName"],
+            PresentationSequence = "1",
+            CreatedAt = at,
+            UpdatedAt = at
+        });
         await db.SaveChangesAsync(); counter.Reset();
         await Assert.ThrowsAsync<InvalidDataException>(() => services.GetRequiredService<FoodVocabularyStore>().CapturePresentationAsync([]));
         Assert.Equal(1, counter.Opens);
@@ -122,9 +132,19 @@ public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper
     public Task GroceryResponsePresentation_ClosesOwnedConnectionWhenStrictAuthorityRejects() => WithDatabase(async (services, counter) =>
     {
         var db = services.GetRequiredService<RecipeDbContext>(); var at = DateTimeOffset.UtcNow;
-        db.HouseholdFoodOverrides.Add(new HouseholdFoodOverride { Id = Guid.NewGuid(), Revision = "opaque", FoodId = Guid.NewGuid(),
-            DictionaryRevision = "retained", DocumentRevision = "missing-document", DocumentSha256 = new('a', 64),
-            ProtectedFields = ["shoppingName"], PresentationSequence = "1", CreatedAt = at, UpdatedAt = at });
+        db.HouseholdFoodOverrides.Add(new HouseholdFoodOverride
+        {
+            Id = Guid.NewGuid(),
+            Revision = "opaque",
+            FoodId = Guid.NewGuid(),
+            DictionaryRevision = "retained",
+            DocumentRevision = "missing-document",
+            DocumentSha256 = new('a', 64),
+            ProtectedFields = ["shoppingName"],
+            PresentationSequence = "1",
+            CreatedAt = at,
+            UpdatedAt = at
+        });
         await db.SaveChangesAsync(); counter.Reset();
         await Assert.ThrowsAsync<InvalidDataException>(() => services.GetRequiredService<GroceryPresentationService>().DecorateAsync(
             new RecipeApi.Dto.GroceryMutationResult(DateTimeOffset.UtcNow, new DateOnly(2026, 5, 4), "1", [], [])));

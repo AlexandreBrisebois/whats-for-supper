@@ -22,23 +22,24 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_DefaultBatchPreservesExceptionsHistory_AndRefreshesOnlyAffectedMaterialisedWeeks()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = new Recipe { Name = "Original", Servings = 2, Ingredients = "[\"200 g pasta\"]", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) }; db.Recipes.Add(recipe);
             db.FamilySettings.Add(new() { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });
-            foreach (var date in new[] { new DateOnly(2026,10,10), Wednesday, new DateOnly(2026,10,15), new DateOnly(2026,10,21), new DateOnly(2026,10,28) })
+            foreach (var date in new[] { new DateOnly(2026, 10, 10), Wednesday, new DateOnly(2026, 10, 15), new DateOnly(2026, 10, 21), new DateOnly(2026, 10, 28) })
                 db.CalendarEvents.Add(new() { Date = date, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = date.Day == 15 ? CalendarEventStatus.Cooked : CalendarEventStatus.Planned });
-            db.SupperServings.AddRange(new SupperServing { Date = new(2026,10,10), InheritedServings = 3 }, new SupperServing { Date = new(2026,10,15), InheritedServings = 4 }, new SupperServing { Date = new(2026,10,28), OverrideServings = 8 });
+            db.SupperServings.AddRange(new SupperServing { Date = new(2026, 10, 10), InheritedServings = 3 }, new SupperServing { Date = new(2026, 10, 15), InheritedServings = 4 }, new SupperServing { Date = new(2026, 10, 28), OverrideServings = 8 });
             await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient();
             (await Put(client, await Read(client), 5, [new { date = "2026-10-14", servings = 6 }, new { date = "2026-10-17", servings = 2 }])).EnsureSuccessStatusCode();
             db.ChangeTracker.Clear();
-            Assert.Equal(5, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026,10,21))).InheritedServings);
-            Assert.Equal(3, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026,10,10))).InheritedServings);
-            Assert.Equal(4, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026,10,15))).InheritedServings);
-            Assert.Equal(8, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026,10,28))).OverrideServings);
-            Assert.Equal(new[] { new DateOnly(2026,10,12), new DateOnly(2026,10,19) }, await db.WeeklyPlans.OrderBy(x => x.WeekStartDate).Select(x => x.WeekStartDate).ToArrayAsync());
+            Assert.Equal(5, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026, 10, 21))).InheritedServings);
+            Assert.Equal(3, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026, 10, 10))).InheritedServings);
+            Assert.Equal(4, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026, 10, 15))).InheritedServings);
+            Assert.Equal(8, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026, 10, 28))).OverrideServings);
+            Assert.Equal(new[] { new DateOnly(2026, 10, 12), new DateOnly(2026, 10, 19) }, await db.WeeklyPlans.OrderBy(x => x.WeekStartDate).Select(x => x.WeekStartDate).ToArrayAsync());
             var saved = await Read(client);
             Assert.Equal(6, saved.GetProperty("days")[2].GetProperty("servings").GetInt32());
             (await Put(client, saved, null, [new { date = "2026-10-14", servings = (int?)null }], false)).EnsureSuccessStatusCode();
@@ -48,7 +49,7 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(1, unset.GetProperty("days")[2].GetProperty("servings").GetInt32());
             Assert.Equal("family", unset.GetProperty("defaultServingsSource").GetString());
             db.ChangeTracker.Clear();
-            Assert.Equal(1, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026,10,21))).InheritedServings);
+            Assert.Equal(1, (await db.SupperServings.SingleAsync(x => x.Date == new DateOnly(2026, 10, 21))).InheritedServings);
             Assert.Equal(4, unset.GetProperty("days")[3].GetProperty("servings").GetInt32());
             Assert.Equal(2, (await db.Recipes.SingleAsync()).Servings);
         });
@@ -57,10 +58,12 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_InvalidBatchConflictAndReadOnlyRejectWithoutAnyMutation()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var client = factory.CreateAuthenticatedClient(); var before = await Read(client);
-            foreach (var bad in new object[] { 0, -1, 1.5, "six", 2147483648L }) {
+            foreach (var bad in new object[] { 0, -1, 1.5, "six", 2147483648L })
+            {
                 Assert.Equal(HttpStatusCode.BadRequest, (await Put(client, before, 4, [new { date = "2026-10-14", servings = 6 }, new { date = "2026-10-17", servings = bad }])).StatusCode);
                 Assert.Equal(before.GetProperty("version").GetString(), (await Read(client)).GetProperty("version").GetString());
             }
@@ -76,7 +79,8 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_ReadCannotMixTwoCommittedBatches()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             var race = new BetweenServingQueries();
             await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock(),
                 new() { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = settings.ConnectionString },
@@ -96,7 +100,8 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_DateResetPersistsNull_CancelRetainsFive_EqualNumberInheritsLaterUsualAndGroceries()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -113,7 +118,8 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(before.GetProperty("version").GetString(), afterCancel.GetProperty("version").GetString());
             Assert.Equal(5, afterCancel.GetProperty("days")[2].GetProperty("overrideServings").GetInt32());
             db.ChangeTracker.Clear(); Assert.Equal(5, (await db.SupperServings.SingleAsync()).OverrideServings);
-            async Task AssertCurrentQuantity(double quantity) {
+            async Task AssertCurrentQuantity(double quantity)
+            {
                 db.ChangeTracker.Clear();
                 var processors = scope.ServiceProvider.GetServices<RecipeApi.Workflow.IWorkflowProcessor>();
                 foreach (var task in await db.WorkflowTasks.Where(x => x.ProcessorName == "RefreshSupperGroceries").ToListAsync())

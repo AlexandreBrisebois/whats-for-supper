@@ -12,7 +12,8 @@ public sealed class FamilyCreationPostgresTests
     public async Task Create_Duplicate_RejectsWith409_AndEnforcesUniquenessInPostgres()
     {
         var settings = new NpgsqlConnectionStringBuilder(
-            Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
+            Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION"))
+        { Pooling = false };
         var database = $"wfs_family_dupe_{Guid.NewGuid():N}";
         await using var admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();

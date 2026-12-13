@@ -1,4 +1,3 @@
--- Original report repair commands are retained independently of mutable reports.
 CREATE TABLE IF NOT EXISTS recipe_repair_intents (
     id uuid PRIMARY KEY,
     recipe_id uuid NOT NULL,
@@ -8,8 +7,6 @@ CREATE TABLE IF NOT EXISTS recipe_repair_intents (
 );
 ALTER TABLE IF EXISTS recipe_import_reports ADD COLUMN IF NOT EXISTS repair_intent_id uuid;
 
--- Retained original child commands; intentionally independent of prunable history.
--- Independent observations; never cascade with execution rows or backfill old attempts.
 CREATE TABLE IF NOT EXISTS workflow_processor_attempts (
     id uuid PRIMARY KEY,
     task_id uuid NOT NULL,
@@ -62,7 +59,6 @@ CREATE TABLE IF NOT EXISTS workflow_child_intents (
 ALTER TABLE IF EXISTS workflow_tasks ADD COLUMN IF NOT EXISTS child_launch_intent_id uuid;
 ALTER TABLE IF EXISTS workflow_tasks ADD COLUMN IF NOT EXISTS reset_intent_id uuid;
 
--- Independent inert history survives workflow/task pruning and recipe cleanup.
 CREATE TABLE IF NOT EXISTS workflow_lifecycle_records (
     id uuid PRIMARY KEY,
     operation_id uuid NOT NULL,
@@ -72,7 +68,6 @@ CREATE TABLE IF NOT EXISTS workflow_lifecycle_records (
     created_at timestamptz NOT NULL
 );
 
--- Independent terminal command history; never executable recovery authority.
 CREATE TABLE IF NOT EXISTS maintenance_command_lifecycle_records (
     id uuid NOT NULL,
     operation_id uuid NOT NULL,
@@ -83,7 +78,6 @@ CREATE TABLE IF NOT EXISTS maintenance_command_lifecycle_records (
     PRIMARY KEY (id, disposition)
 );
 
--- Independent physical intent precedes files; delivery and database removal have separate receipts.
 CREATE TABLE IF NOT EXISTS recipe_physical_deletions (
     recipe_id uuid PRIMARY KEY,
     operation_id uuid NOT NULL,

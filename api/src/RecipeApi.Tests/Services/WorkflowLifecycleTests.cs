@@ -22,17 +22,53 @@ public sealed class WorkflowLifecycleTests
         else configure(builder);
         await using var db = new RecipeDbContext(builder.Options);
         var now = DateTimeOffset.UtcNow;
-        var workflow = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "url-import", Status = WorkflowStatus.Paused,
-            Parameters = "{\"url\":\"https://example.test/original\"}", RecipePublicationCapture = "{\"original\":true}", CreatedAt = now, UpdatedAt = now };
-        var task = new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = workflow.Id, TaskName = "child",
-            ProcessorName = "StartWorkflow", Payload = "{\"original\":true}", Status = RecipeApi.Models.TaskStatus.Failed,
-            Result = "{\"accepted\":true}", ErrorMessage = "interrupted", StackTrace = "original trace", RetryCount = 3,
-            DependsOn = [], CreatedAt = now, UpdatedAt = now };
+        var workflow = new WorkflowInstance
+        {
+            Id = Guid.NewGuid(),
+            WorkflowId = "url-import",
+            Status = WorkflowStatus.Paused,
+            Parameters = "{\"url\":\"https://example.test/original\"}",
+            RecipePublicationCapture = "{\"original\":true}",
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        var task = new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = workflow.Id,
+            TaskName = "child",
+            ProcessorName = "StartWorkflow",
+            Payload = "{\"original\":true}",
+            Status = RecipeApi.Models.TaskStatus.Failed,
+            Result = "{\"accepted\":true}",
+            ErrorMessage = "interrupted",
+            StackTrace = "original trace",
+            RetryCount = 3,
+            DependsOn = [],
+            CreatedAt = now,
+            UpdatedAt = now
+        };
         workflow.Tasks.Add(task);
-        var prior = new WorkflowChildIntent { Id = Guid.NewGuid(), ParentTaskId = task.TaskId, Request = "{\"generation\":1}",
-            RequestHash = "old-request", Prepared = null, CreatedAt = now };
-        var selected = new WorkflowChildIntent { Id = Guid.NewGuid(), ParentTaskId = task.TaskId, Request = "{\"generation\":2}",
-            RequestHash = "new-request", Prepared = "{\"graph\":true}", PreparedHash = "prepared", AcceptedAt = now, CreatedAt = now };
+        var prior = new WorkflowChildIntent
+        {
+            Id = Guid.NewGuid(),
+            ParentTaskId = task.TaskId,
+            Request = "{\"generation\":1}",
+            RequestHash = "old-request",
+            Prepared = null,
+            CreatedAt = now
+        };
+        var selected = new WorkflowChildIntent
+        {
+            Id = Guid.NewGuid(),
+            ParentTaskId = task.TaskId,
+            Request = "{\"generation\":2}",
+            RequestHash = "new-request",
+            Prepared = "{\"graph\":true}",
+            PreparedHash = "prepared",
+            AcceptedAt = now,
+            CreatedAt = now
+        };
         task.ChildLaunchIntentId = selected.Id;
         db.WorkflowInstances.Add(workflow); db.WorkflowChildIntents.AddRange(prior, selected);
         db.RecipeRepairIntents.Add(new RecipeRepairIntent { Id = workflow.Id, RecipeId = Guid.NewGuid(), Payload = "{\"prepared\":null}", InputHash = "original", CreatedAt = now });
@@ -88,8 +124,15 @@ public sealed class WorkflowLifecycleTests
         await using var db = new RecipeDbContext(builder.Options);
         var id = Guid.NewGuid(); var recipeId = Guid.NewGuid();
         db.Recipes.Add(new Recipe { Id = recipeId, Name = "Original" });
-        db.WorkflowLifecycleRecords.Add(new WorkflowLifecycleRecord { Id = id, OperationId = Guid.NewGuid(),
-            Disposition = "cleared", Payload = "{\"version\":1}", PayloadHash = "retained", CreatedAt = DateTimeOffset.UtcNow });
+        db.WorkflowLifecycleRecords.Add(new WorkflowLifecycleRecord
+        {
+            Id = id,
+            OperationId = Guid.NewGuid(),
+            Disposition = "cleared",
+            Payload = "{\"version\":1}",
+            PayloadHash = "retained",
+            CreatedAt = DateTimeOffset.UtcNow
+        });
         await db.SaveChangesAsync();
         var storage = new InMemoryStorageProvider();
         await storage.SaveAsync("workflows", "url-import.yaml", """
@@ -118,12 +161,27 @@ public sealed class WorkflowLifecycleTests
         var now = scope.ServiceProvider.GetRequiredService<IClock>().UtcNow;
         foreach (var status in new[] { WorkflowStatus.Completed, WorkflowStatus.Failed, WorkflowStatus.Processing })
         {
-            var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = status.ToString(), Status = status,
-                RecipePublicationCapture = null, CreatedAt = now.AddDays(-10), UpdatedAt = now.AddDays(-8) };
-            instance.Tasks.Add(new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = instance.Id, TaskName = "original", ProcessorName = "NoOp",
-                Payload = null, Result = status == WorkflowStatus.Completed ? "{\"observed\":true}" : null,
+            var instance = new WorkflowInstance
+            {
+                Id = Guid.NewGuid(),
+                WorkflowId = status.ToString(),
+                Status = status,
+                RecipePublicationCapture = null,
+                CreatedAt = now.AddDays(-10),
+                UpdatedAt = now.AddDays(-8)
+            };
+            instance.Tasks.Add(new WorkflowTask
+            {
+                TaskId = Guid.NewGuid(),
+                InstanceId = instance.Id,
+                TaskName = "original",
+                ProcessorName = "NoOp",
+                Payload = null,
+                Result = status == WorkflowStatus.Completed ? "{\"observed\":true}" : null,
                 Status = status == WorkflowStatus.Completed ? RecipeApi.Models.TaskStatus.Completed : RecipeApi.Models.TaskStatus.Failed,
-                CreatedAt = instance.CreatedAt, UpdatedAt = instance.UpdatedAt });
+                CreatedAt = instance.CreatedAt,
+                UpdatedAt = instance.UpdatedAt
+            });
             db.WorkflowInstances.Add(instance);
         }
         await db.SaveChangesAsync();
@@ -153,10 +211,24 @@ public sealed class WorkflowLifecycleTests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var id = Guid.NewGuid();
         var workflow = new WorkflowInstance { Id = id, WorkflowId = "url-import", Status = WorkflowStatus.Paused };
-        workflow.Tasks.Add(new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = id, TaskName = "failed", ProcessorName = "ExtractRecipe",
-            Status = RecipeApi.Models.TaskStatus.Failed, ErrorMessage = "original failure", Payload = null, Result = null });
-        var command = new MaintenanceCommand { Id = Guid.NewGuid(), CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
-            Status = "pending", Payload = JsonSerializer.Serialize(new { workflowInstanceId = id }) };
+        workflow.Tasks.Add(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = id,
+            TaskName = "failed",
+            ProcessorName = "ExtractRecipe",
+            Status = RecipeApi.Models.TaskStatus.Failed,
+            ErrorMessage = "original failure",
+            Payload = null,
+            Result = null
+        });
+        var command = new MaintenanceCommand
+        {
+            Id = Guid.NewGuid(),
+            CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
+            Status = "pending",
+            Payload = JsonSerializer.Serialize(new { workflowInstanceId = id })
+        };
         db.WorkflowInstances.Add(workflow); db.MaintenanceCommands.Add(command); await db.SaveChangesAsync();
         Assert.Equal(1, (await scope.ServiceProvider.GetRequiredService<ManagementService>().ProcessMaintenanceCommandsAsync()).Completed);
         Assert.Empty(db.WorkflowInstances);

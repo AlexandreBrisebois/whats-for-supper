@@ -55,10 +55,15 @@ public class DemoManagementAccessTests
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = workflowId, Status = WorkflowStatus.Failed };
         var task = new WorkflowTask
         {
-            TaskId = Guid.NewGuid(), InstanceId = instance.Id, Instance = instance,
-            TaskName = "operation", ProcessorName = processor, Status = TaskStatus.Failed,
+            TaskId = Guid.NewGuid(),
+            InstanceId = instance.Id,
+            Instance = instance,
+            TaskName = "operation",
+            ProcessorName = processor,
+            Status = TaskStatus.Failed,
             Payload = processor == "StartWorkflow" ? "{\"workflowId\":\"demo-restore\"}" : "{}",
-            RetryCount = 3, ErrorMessage = "Original failure"
+            RetryCount = 3,
+            ErrorMessage = "Original failure"
         };
         db.WorkflowInstances.Add(instance);
         db.WorkflowTasks.Add(task);
@@ -102,10 +107,13 @@ public class DemoManagementAccessTests
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["DEMO_MODE"] = "true" });
         factory.WorkflowOrchestratorMock.Setup(o => o.GetDefinitionAsync("siblings"))
-            .ReturnsAsync(new WorkflowDefinition { Tasks = [
+            .ReturnsAsync(new WorkflowDefinition
+            {
+                Tasks = [
                 new() { Name = "safe", Processor = "StartWorkflow", Payload = new() { ["workflowId"] = "router", ["parameters"] = new Dictionary<string, string> { ["target"] = "safe" } } },
                 new() { Name = "unsafe", Processor = "StartWorkflow", Payload = new() { ["workflowId"] = "router", ["parameters"] = new Dictionary<string, string> { ["target"] = "demo-capture" } } }
-            ] });
+            ]
+            });
         factory.WorkflowOrchestratorMock.Setup(o => o.GetDefinitionAsync("router"))
             .ReturnsAsync(new WorkflowDefinition { Tasks = [new() { Name = "dispatch", Processor = "StartWorkflow", Payload = new() { ["workflowId"] = "{{target}}" } }] });
         using var client = factory.CreateClient();

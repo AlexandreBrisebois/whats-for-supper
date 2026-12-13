@@ -26,6 +26,9 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
     protected readonly CancellationTokenSource _cts;
     protected readonly List<string> _executedProcessorNames;
     protected readonly string _dbName = $"WorkflowWorkerTest_{Guid.NewGuid():N}";
+    private readonly object _executionLock = new();
+    private int _expectedExecutions;
+    private TaskCompletionSource<bool>? _executionTarget;
     private bool _disposed;
 
     protected WorkflowWorkerTestBase()
@@ -53,9 +56,9 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
         services.AddDbContext<RecipeDbContext>(opts =>
             opts.UseTestDatabase(_dbName));
 
-        services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("ExtractRecipe", _executedProcessorNames));
-        services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("GenerateHero", _executedProcessorNames));
-        services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("SyncRecipe", _executedProcessorNames));
+        services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("ExtractRecipe", _executedProcessorNames, RecordExecution));
+        services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("GenerateHero", _executedProcessorNames, RecordExecution));
+        services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("SyncRecipe", _executedProcessorNames, RecordExecution));
 
         services.AddSingleton<WorkflowRootResolver>();
         services.AddLogging(opts =>
@@ -122,6 +125,33 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
         }
     }
 
+    protected Task ExpectExecutionsAsync(int count)
+    {
+        lock (_executionLock)
+        {
+            _expectedExecutions = count;
+            _executionTarget = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (_executedProcessorNames.Count >= count)
+                _executionTarget.TrySetResult(true);
+            return _executionTarget.Task;
+        }
+    }
+
+    private void RecordExecution()
+    {
+        lock (_executionLock)
+        {
+            if (_executionTarget is not null && _executedProcessorNames.Count >= _expectedExecutions)
+                _executionTarget.TrySetResult(true);
+        }
+    }
+
+    protected static Task InitializeWorkerThrottlesAsync(WorkflowWorker worker) =>
+        (Task)typeof(WorkflowWorker).GetMethod(
+            "InitializeThrottles",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(worker, null)!;
+
     protected async Task AcceptLaunchAsync(RecipeDbContext db)
     {
         var instances = db.ChangeTracker.Entries<WorkflowInstance>()
@@ -143,26 +173,31 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
 
 }
 
-public class MockWorkflowProcessor(string processorName, List<string> executedNames) : IWorkflowProcessor
+public class MockWorkflowProcessor(string processorName, List<string> executedNames, Action? onExecuted = null) : IWorkflowProcessor
 {
+    private static readonly object ExecutionGate = new();
+
     public string ProcessorName => processorName;
 
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
-        await Task.Delay(100, ct);
-        executedNames.Add(processorName);
+        await Task.Yield();
+        lock (ExecutionGate)
+        {
+            executedNames.Add(processorName);
+        }
+        onExecuted?.Invoke();
         return new { Message = $"Executed {processorName}" };
     }
 }
 
-public class ThrowingWorkflowProcessor(string processorName, Exception toThrow, int delayMs = 0) : IWorkflowProcessor
+public class ThrowingWorkflowProcessor(string processorName, Exception toThrow) : IWorkflowProcessor
 {
     public string ProcessorName => processorName;
 
-    public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
+    public Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
-        if (delayMs > 0) await Task.Delay(delayMs, ct);
-        throw toThrow;
+        return Task.FromException<object?>(toThrow);
     }
 }
 

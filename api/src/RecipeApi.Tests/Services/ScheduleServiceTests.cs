@@ -23,19 +23,27 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         var monday = new DateOnly(2026, 10, 19);
         var selected = new Recipe { Id = Guid.NewGuid(), Name = "Selected consensus" };
         var recipes = Enumerable.Range(0, candidates).Select(i => new Recipe
-            { Id = Guid.NewGuid(), Name = $"Candidate {i}" }).ToArray();
+        { Id = Guid.NewGuid(), Name = $"Candidate {i}" }).ToArray();
         _db.Recipes.AddRange(recipes.Append(selected));
         foreach (var recipe in recipes.Append(selected))
-            _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id,
-                FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like });
+            _db.RecipeVotes.Add(new RecipeVote
+            {
+                RecipeId = recipe.Id,
+                FamilyMemberId = _factory.DefaultFamilyMemberId,
+                Vote = VoteType.Like
+            });
         var occupied = Enumerable.Range(0, 7 - required).ToHashSet();
         foreach (var day in occupied)
         {
             var eventId = Guid.NewGuid();
-            _db.CalendarEvents.Add(new CalendarEvent { Id = eventId, Date = monday.AddDays(day),
+            _db.CalendarEvents.Add(new CalendarEvent
+            {
+                Id = eventId,
+                Date = monday.AddDays(day),
                 Status = day == 0 ? CalendarEventStatus.Planned : CalendarEventStatus.Skipped,
                 NonCookingKind = day == 0 ? null : "eating_out",
-                Dishes = day == 0 ? [new SupperDish { OccurrenceId = eventId, RecipeId = selected.Id, Role = "main", Position = 0 }] : [] });
+                Dishes = day == 0 ? [new SupperDish { OccurrenceId = eventId, RecipeId = selected.Id, Role = "main", Position = 0 }] : []
+            });
         }
         if (required == 7) _db.RecipeVotes.Remove(_db.RecipeVotes.Local.Single(v => v.RecipeId == selected.Id));
         await _db.SaveChangesAsync();
@@ -66,12 +74,20 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         var candidate = new Recipe { Id = Guid.NewGuid(), Name = "New candidate" };
         _db.Recipes.AddRange(selected, candidate);
         foreach (var recipe in new[] { selected, candidate })
-            _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id,
-                FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like });
+            _db.RecipeVotes.Add(new RecipeVote
+            {
+                RecipeId = recipe.Id,
+                FamilyMemberId = _factory.DefaultFamilyMemberId,
+                Vote = VoteType.Like
+            });
         var selectedEventId = Guid.NewGuid();
-        _db.CalendarEvents.Add(new CalendarEvent { Id = selectedEventId, Date = monday,
+        _db.CalendarEvents.Add(new CalendarEvent
+        {
+            Id = selectedEventId,
+            Date = monday,
             Status = CalendarEventStatus.Planned,
-            Dishes = [new SupperDish { OccurrenceId = selectedEventId, RecipeId = selected.Id, Role = "main", Position = 0 }] });
+            Dishes = [new SupperDish { OccurrenceId = selectedEventId, RecipeId = selected.Id, Role = "main", Position = 0 }]
+        });
         await _db.SaveChangesAsync();
 
         var defaults = await _service.Read.GetSmartDefaultsAsync(1);
@@ -89,14 +105,23 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
     {
         var monday = new DateOnly(2026, 10, 19);
         for (var i = 0; i < 4; i++)
-            _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday.AddDays(i),
-                Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" });
+            _db.CalendarEvents.Add(new CalendarEvent
+            {
+                Id = Guid.NewGuid(),
+                Date = monday.AddDays(i),
+                Status = CalendarEventStatus.Skipped,
+                NonCookingKind = "eating_out"
+            });
         for (var i = 0; i < 3; i++)
         {
             var recipe = new Recipe { Id = Guid.NewGuid(), Name = $"Candidate {i}" };
             _db.Recipes.Add(recipe);
-            _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id,
-                FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like });
+            _db.RecipeVotes.Add(new RecipeVote
+            {
+                RecipeId = recipe.Id,
+                FamilyMemberId = _factory.DefaultFamilyMemberId,
+                Vote = VoteType.Like
+            });
         }
         await _db.SaveChangesAsync();
 
@@ -114,15 +139,24 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
     {
         var monday = new DateOnly(2026, 10, 19);
         for (var i = 0; i < 4; i++)
-            _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday.AddDays(i),
-                Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" });
+            _db.CalendarEvents.Add(new CalendarEvent
+            {
+                Id = Guid.NewGuid(),
+                Date = monday.AddDays(i),
+                Status = CalendarEventStatus.Skipped,
+                NonCookingKind = "eating_out"
+            });
         var recipes = Enumerable.Range(1, 5).Reverse().Select(i => new Recipe
-            { Id = new Guid(i, 0, 0, new byte[8]), Name = $"Tied {i}", LastCookedDate = null }).ToArray();
+        { Id = new Guid(i, 0, 0, new byte[8]), Name = $"Tied {i}", LastCookedDate = null }).ToArray();
         foreach (var recipe in recipes)
         {
             _db.Recipes.Add(recipe);
-            _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id,
-                FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like });
+            _db.RecipeVotes.Add(new RecipeVote
+            {
+                RecipeId = recipe.Id,
+                FamilyMemberId = _factory.DefaultFamilyMemberId,
+                Vote = VoteType.Like
+            });
             await _db.SaveChangesAsync();
         }
 
@@ -141,7 +175,7 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
     public async Task SmartDefaults_FourMembersStillRequireThreeLikes()
     {
         var others = Enumerable.Range(0, 3).Select(i => new FamilyMember
-            { Id = Guid.NewGuid(), Name = $"Member {i}" }).ToArray();
+        { Id = Guid.NewGuid(), Name = $"Member {i}" }).ToArray();
         _db.FamilyMembers.AddRange(others);
         var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Not yet consensus" };
         _db.Recipes.Add(recipe);
@@ -315,11 +349,19 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         var passed = new Recipe { Id = Guid.NewGuid(), Name = "Passed" };
         _db.Recipes.AddRange(selected, overlooked, passed);
         foreach (var recipe in new[] { selected, overlooked, passed })
-            _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id, FamilyMemberId = _factory.DefaultFamilyMemberId,
-                Vote = recipe == passed ? VoteType.Dislike : VoteType.Like });
+            _db.RecipeVotes.Add(new RecipeVote
+            {
+                RecipeId = recipe.Id,
+                FamilyMemberId = _factory.DefaultFamilyMemberId,
+                Vote = recipe == passed ? VoteType.Dislike : VoteType.Like
+            });
         var selectedEventId = Guid.NewGuid();
-        _db.CalendarEvents.Add(new CalendarEvent { Id = selectedEventId, Date = new(2026, 10, 12),
-            Dishes = [new SupperDish { OccurrenceId = selectedEventId, RecipeId = selected.Id, Role = "main", Position = 0 }] });
+        _db.CalendarEvents.Add(new CalendarEvent
+        {
+            Id = selectedEventId,
+            Date = new(2026, 10, 12),
+            Dishes = [new SupperDish { OccurrenceId = selectedEventId, RecipeId = selected.Id, Role = "main", Position = 0 }]
+        });
         await _db.SaveChangesAsync();
         await _voting.OpenVotingAsync(0);
         Assert.Equal(3, _db.RecipeVotes.Count());
@@ -344,7 +386,9 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         _db.Recipes.Add(recipe);
         _db.RecipeVotes.Add(new RecipeVote
         {
-            RecipeId = recipe.Id, FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like
+            RecipeId = recipe.Id,
+            FamilyMemberId = _factory.DefaultFamilyMemberId,
+            Vote = VoteType.Like
         });
         await _db.SaveChangesAsync();
 

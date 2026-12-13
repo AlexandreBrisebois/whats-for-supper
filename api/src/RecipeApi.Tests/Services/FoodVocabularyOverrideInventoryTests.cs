@@ -34,13 +34,19 @@ public sealed class FoodVocabularyOverrideInventoryTests
         var at = DateTimeOffset.Parse("2026-11-13T16:00:00Z");
         var row = new HouseholdFoodOverride
         {
-            Id = Guid.NewGuid(), Revision = "opaque-original", PresentationSequence = "9007199254740993",
+            Id = Guid.NewGuid(),
+            Revision = "opaque-original",
+            PresentationSequence = "9007199254740993",
             FoodId = food ? Guid.Parse("ac9818ee-4c30-4f91-a4ea-0aa4fc7265ee") : null,
             DictionaryRevision = food ? "fixture-three-anchor-v1" : null,
-            DocumentRevision = published?.NewHead.Revision, DocumentSha256 = published?.NewHead.Sha256,
-            FallbackKey = food ? null : "onion", ShoppingName = null,
+            DocumentRevision = published?.NewHead.Revision,
+            DocumentSha256 = published?.NewHead.Sha256,
+            FallbackKey = food ? null : "onion",
+            ShoppingName = null,
             GrocerySection = scenario == "malformed-fallback" ? "Pantry" : null,
-            ProtectedFields = ["shoppingName"], CreatedAt = at, UpdatedAt = at
+            ProtectedFields = ["shoppingName"],
+            CreatedAt = at,
+            UpdatedAt = at
         };
         db.HouseholdFoodOverrides.Add(row);
         await db.SaveChangesAsync();

@@ -17,8 +17,6 @@ CREATE TABLE recovery_publication (
     snapshot_id uuid NOT NULL
 );
 
--- Prevent legacy semantic writers (including raw SQL jobs) from replacing
--- structured recipe content without a new coherent content revision.
 CREATE OR REPLACE FUNCTION guard_canonical_recipe_content() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.canonical_content IS NOT NULL AND (

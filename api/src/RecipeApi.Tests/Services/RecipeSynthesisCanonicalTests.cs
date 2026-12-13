@@ -28,7 +28,7 @@ public sealed partial class RecipeSynthesisCanonicalTests
     {
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(
             new Integration.DeploymentCalendarIntegrationTests.CalendarClock { UtcNow = DateTimeOffset.Parse("2026-10-12T16:00:00Z") }, new()
-        { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:LocalRecipeStore"] = "true", ["Tests:RealWorkflowOrchestrator"] = "true" });
+            { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:LocalRecipeStore"] = "true", ["Tests:RealWorkflowOrchestrator"] = "true" });
         await QualifySynthesisAsync(factory, mode);
     }
 
@@ -132,7 +132,9 @@ public sealed partial class RecipeSynthesisCanonicalTests
             var portions = (await client.GetFromJsonAsync<JsonElement>($"/api/schedule/servings?weekOffset=0&referenceWeekStartDate={week}")).GetProperty("data");
             using var chosen = await client.PutAsJsonAsync("/api/schedule/servings", new
             {
-                referenceWeekStartDate = week, weekOffset = 0, expectedVersion = portions.GetProperty("version").GetString(),
+                referenceWeekStartDate = week,
+                weekOffset = 0,
+                expectedVersion = portions.GetProperty("version").GetString(),
                 days = new[] { new { date = week, servings = 8 } }
             });
             Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);
@@ -146,13 +148,18 @@ public sealed partial class RecipeSynthesisCanonicalTests
             Assert.Equal("1", pasta.GetProperty("quantity").GetProperty("value").GetProperty("d").GetString());
             using var cleared = await client.PatchAsJsonAsync($"/api/recipes/{id}", new
             {
-                expectedContentRevision = canonical.ContentRevision, servings = 4,
+                expectedContentRevision = canonical.ContentRevision,
+                servings = 4,
                 ingredientLines = canonical.IngredientLines.Select((line, index) => new
                 {
-                    id = line.Id, description = line.Description,
-                    amount = index == 0 ? null : line.Amount, amountText = index == 0 ? null : line.AmountText,
+                    id = line.Id,
+                    description = line.Description,
+                    amount = index == 0 ? null : line.Amount,
+                    amountText = index == 0 ? null : line.AmountText,
                     unit = line.Unit is null ? null : new RecipeUnitDto(line.Unit.Text, line.Unit.DefinitionId),
-                    scaling = line.Scaling, package = line.Package, shopping = line.Shopping
+                    scaling = line.Scaling,
+                    package = line.Package,
+                    shopping = line.Shopping
                 }).ToArray()
             });
             Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);

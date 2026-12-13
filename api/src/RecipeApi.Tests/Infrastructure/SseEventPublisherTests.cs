@@ -180,7 +180,8 @@ public class SseEventPublisherTests
         var workflow = Guid.NewGuid();
         var schedule = new ScheduleDays(0, false, 0, [],
             new RecipeApi.Services.DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())
-                .Capture(DateTimeOffset.Parse("2026-10-12T12:00:00Z")), new DateOnly(2026, 10, 12)) {
+                .Capture(DateTimeOffset.Parse("2026-10-12T12:00:00Z")), new DateOnly(2026, 10, 12))
+        {
             GroceryRefresh = new ServingGroceryRefreshDto(status, "pending-input", "old-applied", "old-reset", workflow),
         };
         await new SseEventPublisher(manager).PublishWeekUpdatedAsync(schedule);

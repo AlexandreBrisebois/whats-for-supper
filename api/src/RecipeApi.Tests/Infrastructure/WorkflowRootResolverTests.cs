@@ -37,10 +37,10 @@ public class WorkflowRootResolverTests : IDisposable
     {
         var expected = "/config/workflows";
         Environment.SetEnvironmentVariable("WORKFLOWS_ROOT", null);
-        
+
         var mockConfig = new Mock<IConfiguration>();
         mockConfig.Setup(c => c["WorkflowsRoot"]).Returns(expected);
-        
+
         var dataRoot = new DataRootResolver(mockConfig.Object);
         var resolver = new WorkflowRootResolver(dataRoot, mockConfig.Object);
 
@@ -53,11 +53,11 @@ public class WorkflowRootResolverTests : IDisposable
     public void Root_Returns_Default_When_Neither_Set()
     {
         Environment.SetEnvironmentVariable("WORKFLOWS_ROOT", null);
-        
+
         var mockConfig = new Mock<IConfiguration>();
         mockConfig.Setup(c => c["WorkflowsRoot"]).Returns((string?)null);
         mockConfig.Setup(c => c["DataRoot"]).Returns("/data");
-        
+
         var dataRoot = new DataRootResolver(mockConfig.Object);
         var resolver = new WorkflowRootResolver(dataRoot, mockConfig.Object);
 

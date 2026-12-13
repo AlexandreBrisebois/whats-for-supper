@@ -17,8 +17,15 @@ public sealed partial class CookingStepRelationshipProducerTests
     {
         var content = Content(text, countName, "4");
         var count = content.IngredientLines[0] with { Unit = new(countUnit, null) };
-        var dose = count with { Id = Guid.NewGuid(), Description = doseName, Amount = QuantityMath.Parse("2"),
-            AmountText = "2", Unit = new(doseUnit, null), Shopping = new(doseName, null, null) };
+        var dose = count with
+        {
+            Id = Guid.NewGuid(),
+            Description = doseName,
+            Amount = QuantityMath.Parse("2"),
+            AmountText = "2",
+            Unit = new(doseUnit, null),
+            Shopping = new(doseName, null, null)
+        };
         return content with { IngredientLines = [count, dose] };
     }
 
@@ -38,17 +45,38 @@ public sealed partial class CookingStepRelationshipProducerTests
         var count = content.IngredientLines[0]; var dose = content.IngredientLines[1];
         var countId = Guid.NewGuid(); var doseId = Guid.NewGuid();
         JsonElement Binding(Guid id, RecipeIngredientLineDto row, string role, string measurement, object payload) =>
-            JsonSerializer.SerializeToElement(new { id, ingredientLineId = row.Id, stepId = step.Id,
-                validatedContentRevision = content.ContentRevision, validatedTextRevision = step.TextRevision,
-                span = new { start = step.Text.IndexOf(measurement, StringComparison.Ordinal),
-                    end = step.Text.IndexOf(measurement, StringComparison.Ordinal) + measurement.Length, expectedText = measurement },
-                role, payload, status = "validated" });
-        object Evidence(string amount) => new { version = 1, rule = "explicit-per-item-clause", sourceRevision = content.SourceRevision,
-            originalAmount = QuantityMath.Parse(amount) };
+            JsonSerializer.SerializeToElement(new
+            {
+                id,
+                ingredientLineId = row.Id,
+                stepId = step.Id,
+                validatedContentRevision = content.ContentRevision,
+                validatedTextRevision = step.TextRevision,
+                span = new
+                {
+                    start = step.Text.IndexOf(measurement, StringComparison.Ordinal),
+                    end = step.Text.IndexOf(measurement, StringComparison.Ordinal) + measurement.Length,
+                    expectedText = measurement
+                },
+                role,
+                payload,
+                status = "validated"
+            });
+        object Evidence(string amount) => new
+        {
+            version = 1,
+            rule = "explicit-per-item-clause",
+            sourceRevision = content.SourceRevision,
+            originalAmount = QuantityMath.Parse(amount)
+        };
         return PerItemWithBindings(content,
             Binding(countId, count, "whole", "4 " + count.Unit!.Text, new { relationshipEvidence = Evidence("4") }),
-            Binding(doseId, dose, "perItem", "1/2 " + dose.Unit!.Text, new { relationshipEvidence = Evidence("1/2"),
-                dose = new { amount = QuantityMath.Parse("1/2"), unit = dose.Unit }, countBindingId = countId }));
+            Binding(doseId, dose, "perItem", "1/2 " + dose.Unit!.Text, new
+            {
+                relationshipEvidence = Evidence("1/2"),
+                dose = new { amount = QuantityMath.Parse("1/2"), unit = dose.Unit },
+                countBindingId = countId
+            }));
     }
 
     [Theory]
@@ -102,9 +130,13 @@ public sealed partial class CookingStepRelationshipProducerTests
     {
         var before = CookingStepRelationshipProducer.Discover(PerItemContent());
         Assert.Equal(2, PerItemStep(before).Bindings.Count);
-        var changed = before with { ContentRevision = "corrected", IngredientLines = [before.IngredientLines[0] with
+        var changed = before with
+        {
+            ContentRevision = "corrected",
+            IngredientLines = [before.IngredientLines[0] with
             { Amount = QuantityMath.Parse("6"), AmountText = "6" }, before.IngredientLines[1] with
-            { Amount = doseTotal is null ? null : QuantityMath.Parse(doseTotal), AmountText = doseTotal }] };
+            { Amount = doseTotal is null ? null : QuantityMath.Parse(doseTotal), AmountText = doseTotal }]
+        };
         var after = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, changed), before);
         Assert.Equal(2, PerItemStep(after).Bindings.Count);
         for (var index = 0; index < 2; index++)
@@ -118,8 +150,12 @@ public sealed partial class CookingStepRelationshipProducerTests
         Assert.Equal(doseTotal, after.IngredientLines[1].AmountText);
         var staleFresh = PerItemWithBindings(after);
         Assert.Empty(PerItemStep(CookingStepRelationshipProducer.Discover(staleFresh)).Bindings);
-        var edited = after with { ContentRevision = "edited", InstructionSections = [after.InstructionSections[0] with
-            { Steps = [PerItemStep(after) with { Text = PerItemEnglish.Replace("4 pieces", "6 pieces").Replace("1/2 tsp", "1/3 tsp"), TextRevision = "edited-text" }] }] };
+        var edited = after with
+        {
+            ContentRevision = "edited",
+            InstructionSections = [after.InstructionSections[0] with
+            { Steps = [PerItemStep(after) with { Text = PerItemEnglish.Replace("4 pieces", "6 pieces").Replace("1/2 tsp", "1/3 tsp"), TextRevision = "edited-text" }] }]
+        };
         var saved = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(after, edited), after);
         Assert.Equal(2, PerItemStep(saved).Bindings.Count);
         Assert.NotEqual(PerItemStep(after).Bindings[1].GetProperty("id").GetGuid(), PerItemStep(saved).Bindings[1].GetProperty("id").GetGuid());
@@ -137,9 +173,21 @@ public sealed partial class CookingStepRelationshipProducerTests
     }
 
     [Theory]
-    [InlineData("missing")][InlineData("self")][InlineData("role")][InlineData("row")][InlineData("revision")]
-    [InlineData("textRevision")][InlineData("source")][InlineData("rule")][InlineData("amount")][InlineData("unit")]
-    [InlineData("span")][InlineData("overlap")][InlineData("group")][InlineData("duplicate")][InlineData("reversed")]
+    [InlineData("missing")]
+    [InlineData("self")]
+    [InlineData("role")]
+    [InlineData("row")]
+    [InlineData("revision")]
+    [InlineData("textRevision")]
+    [InlineData("source")]
+    [InlineData("rule")]
+    [InlineData("amount")]
+    [InlineData("unit")]
+    [InlineData("span")]
+    [InlineData("overlap")]
+    [InlineData("group")]
+    [InlineData("duplicate")]
+    [InlineData("reversed")]
     public void PerItemProducerFreshValidationRejectsForgedGraph(string fault)
     {
         var submitted = PerItemSubmission(PerItemContent()); var bindings = PerItemStep(submitted).Bindings.ToArray();
@@ -191,8 +239,14 @@ public sealed partial class CookingStepRelationshipProducerTests
     }
 
     [Theory]
-    [InlineData("missingDose")][InlineData("duplicateId")][InlineData("duplicateDescription")]
-    [InlineData("duplicateStep")][InlineData("duplicateMention")][InlineData("unknownCount")][InlineData("countUnit")][InlineData("doseUnit")]
+    [InlineData("missingDose")]
+    [InlineData("duplicateId")]
+    [InlineData("duplicateDescription")]
+    [InlineData("duplicateStep")]
+    [InlineData("duplicateMention")]
+    [InlineData("unknownCount")]
+    [InlineData("countUnit")]
+    [InlineData("doseUnit")]
     public void PerItemProducerAmbiguousOrMissingFactsDoNotCreateGraph(string fault)
     {
         var original = PerItemContent(); var rows = original.IngredientLines.ToArray();
@@ -203,8 +257,11 @@ public sealed partial class CookingStepRelationshipProducerTests
         if (fault == "countUnit") rows[0] = rows[0] with { Unit = new("g", null) };
         if (fault == "doseUnit") rows[1] = rows[1] with { Unit = null };
         original = original with { IngredientLines = rows };
-        if (fault is "duplicateStep" or "duplicateMention") original = original with { InstructionSections = [original.InstructionSections[0] with
-            { Steps = [PerItemStep(original), PerItemStep(original) with { Id = fault == "duplicateStep" ? PerItemStep(original).Id : Guid.NewGuid() }] }] };
+        if (fault is "duplicateStep" or "duplicateMention") original = original with
+        {
+            InstructionSections = [original.InstructionSections[0] with
+            { Steps = [PerItemStep(original), PerItemStep(original) with { Id = fault == "duplicateStep" ? PerItemStep(original).Id : Guid.NewGuid() }] }]
+        };
         var result = CookingStepRelationshipProducer.Discover(original);
         Assert.All(result.InstructionSections.SelectMany(x => x.Steps), step => Assert.Empty(step.Bindings));
         Assert.Equal(rows, result.IngredientLines);
@@ -229,13 +286,23 @@ public sealed partial class CookingStepRelationshipProducerTests
     public void PerItemProducerDoesNotEraseIndependentRemainderAndFixedProof()
     {
         var before = PerItemContent();
-        var sauce = before.IngredientLines[1] with { Id = Guid.NewGuid(), Description = "sauce", Amount = QuantityMath.Parse("3"),
-            Unit = new("tbsp", null), Shopping = new("sauce", null, null) };
+        var sauce = before.IngredientLines[1] with
+        {
+            Id = Guid.NewGuid(),
+            Description = "sauce",
+            Amount = QuantityMath.Parse("3"),
+            Unit = new("tbsp", null),
+            Shopping = new("sauce", null, null)
+        };
         var butter = sauce with { Id = Guid.NewGuid(), Description = "butter", Shopping = new("butter", null, null) };
-        before = before with { IngredientLines = [.. before.IngredientLines, sauce, butter], InstructionSections = [before.InstructionSections[0] with
+        before = before with
+        {
+            IngredientLines = [.. before.IngredientLines, sauce, butter],
+            InstructionSections = [before.InstructionSections[0] with
             { Steps = [PerItemStep(before), new(Guid.NewGuid(), "Use 1 tbsp sauce.", "sauce-first", []),
                 new(Guid.NewGuid(), "Finally, use all the remaining sauce.", "sauce-final", []),
-                new(Guid.NewGuid(), "For any number of portions, use exactly 1 tbsp butter.", "butter-fixed", [])] }] };
+                new(Guid.NewGuid(), "For any number of portions, use exactly 1 tbsp butter.", "butter-fixed", [])] }]
+        };
         var result = CookingStepRelationshipProducer.Discover(before);
         Assert.Equal(new[] { 2, 1, 1, 1 }, result.InstructionSections[0].Steps.Select(step => step.Bindings.Count));
         Assert.Equal("remainder", Assert.Single(result.InstructionSections[0].Steps[2].Bindings).GetProperty("role").GetString());
@@ -246,7 +313,9 @@ public sealed partial class CookingStepRelationshipProducerTests
             saved.InstructionSections[0].Steps.SelectMany(x => x.Bindings).Select(x => x.GetProperty("id").GetGuid()));
     }
     [Theory]
-    [InlineData("duplicateCount")][InlineData("duplicateDose")][InlineData("duplicateIdentity")]
+    [InlineData("duplicateCount")]
+    [InlineData("duplicateDose")]
+    [InlineData("duplicateIdentity")]
     public void PerItemProducerDoesNotRepairAmbiguousOwnedGraphByInventingNewIdentities(string fault)
     {
         var before = PerItemSubmission(PerItemContent());
@@ -259,13 +328,19 @@ public sealed partial class CookingStepRelationshipProducerTests
     }
 
     [Theory]
-    [InlineData("range", 1)][InlineData("fixedCount", 1)][InlineData("unknownBasis", 0)]
+    [InlineData("range", 1)]
+    [InlineData("fixedCount", 1)]
+    [InlineData("unknownBasis", 0)]
     public void PerItemProducerKeepsSupportedIndependentCountContexts(string change, int validated)
     {
         var before = PerItemSubmission(PerItemContent());
-        var changed = before with { ContentRevision = "context", Servings = change == "unknownBasis" ? null : 4,
+        var changed = before with
+        {
+            ContentRevision = "context",
+            Servings = change == "unknownBasis" ? null : 4,
             IngredientLines = [before.IngredientLines[0] with
-                { Amount = QuantityMath.Parse(change == "range" ? "4–6" : "4"), Scaling = change == "fixedCount" ? "fixed" : "proportional" }, before.IngredientLines[1]] };
+                { Amount = QuantityMath.Parse(change == "range" ? "4–6" : "4"), Scaling = change == "fixedCount" ? "fixed" : "proportional" }, before.IngredientLines[1]]
+        };
         var result = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, changed), before);
         Assert.Equal(change == "unknownBasis" ? 2 : 1, PerItemStep(result).Bindings.Count);
         Assert.Equal("whole", PerItemStep(result).Bindings[0].GetProperty("role").GetString());
@@ -274,12 +349,16 @@ public sealed partial class CookingStepRelationshipProducerTests
     }
 
     [Theory]
-    [InlineData(null)][InlineData("0")]
+    [InlineData(null)]
+    [InlineData("0")]
     public void PerItemProducerFreshUnknownOrZeroDoseTotalDoesNotInventAnAllocationConstraint(string? total)
     {
         var original = PerItemContent();
-        original = original with { IngredientLines = [original.IngredientLines[0], original.IngredientLines[1] with
-            { Amount = total is null ? null : QuantityMath.Parse(total), AmountText = total }] };
+        original = original with
+        {
+            IngredientLines = [original.IngredientLines[0], original.IngredientLines[1] with
+            { Amount = total is null ? null : QuantityMath.Parse(total), AmountText = total }]
+        };
         var result = CookingStepRelationshipProducer.Discover(original);
         Assert.Equal(2, PerItemStep(result).Bindings.Count);
         Assert.Equal(2, CookingStepProjection.Read(result, 8).ValidatedUses);
@@ -288,46 +367,83 @@ public sealed partial class CookingStepRelationshipProducerTests
     }
 
     [Theory]
-    [InlineData("binding")][InlineData("payload")][InlineData("evidence")][InlineData("dose")]
+    [InlineData("binding")]
+    [InlineData("payload")]
+    [InlineData("evidence")]
+    [InlineData("dose")]
     public void PerItemProducerFreshValidationRejectsUnknownRawExtensions(string location)
     {
         var submitted = PerItemSubmission(PerItemContent()); var bindings = PerItemStep(submitted).Bindings.ToArray();
         bindings[1] = PerItemMutate(bindings[1], node =>
         {
-            var target = location switch { "binding" => node, "payload" => node["payload"]!.AsObject(),
-                "evidence" => node["payload"]!["relationshipEvidence"]!.AsObject(), _ => node["payload"]!["dose"]!.AsObject() };
+            var target = location switch
+            {
+                "binding" => node,
+                "payload" => node["payload"]!.AsObject(),
+                "evidence" => node["payload"]!["relationshipEvidence"]!.AsObject(),
+                _ => node["payload"]!["dose"]!.AsObject()
+            };
             target["unproved"] = true;
         });
         Assert.Throws<InvalidDataException>(() => CookingStepRelationshipProducer.ValidateFresh(PerItemWithBindings(submitted, bindings)));
     }
 
     [Theory]
-    [InlineData("tbsp")][InlineData(null)]
+    [InlineData("tbsp")]
+    [InlineData(null)]
     public void PerItemProducerUnsupportedDoseUnitKeepsCountAndOtherProofAcrossFollowingSave(string? unit)
     {
         var original = PerItemContent();
-        var sauce = original.IngredientLines[1] with { Id = Guid.NewGuid(), Description = "sauce", Amount = QuantityMath.Parse("3"),
-            Unit = new("tbsp", null), Shopping = new("sauce", null, null) };
+        var sauce = original.IngredientLines[1] with
+        {
+            Id = Guid.NewGuid(),
+            Description = "sauce",
+            Amount = QuantityMath.Parse("3"),
+            Unit = new("tbsp", null),
+            Shopping = new("sauce", null, null)
+        };
         var butter = sauce with { Id = Guid.NewGuid(), Description = "butter", Shopping = new("butter", null, null) };
-        var pasta = sauce with { Id = Guid.NewGuid(), Description = "pasta", Amount = QuantityMath.Parse("200"),
-            Unit = new("g", null), Shopping = new("pasta", null, null) };
-        original = original with { IngredientLines = [.. original.IngredientLines, sauce, butter, pasta], InstructionSections = [original.InstructionSections[0] with
+        var pasta = sauce with
+        {
+            Id = Guid.NewGuid(),
+            Description = "pasta",
+            Amount = QuantityMath.Parse("200"),
+            Unit = new("g", null),
+            Shopping = new("pasta", null, null)
+        };
+        original = original with
+        {
+            IngredientLines = [.. original.IngredientLines, sauce, butter, pasta],
+            InstructionSections = [original.InstructionSections[0] with
             { Steps = [PerItemStep(original), new(Guid.NewGuid(), "Use 1 tbsp sauce.", "sauce-first", []),
                 new(Guid.NewGuid(), "Finally, use all the remaining sauce.", "sauce-final", []),
                 new(Guid.NewGuid(), "For any number of portions, use exactly 1 tbsp butter.", "butter-fixed", []),
-                new(Guid.NewGuid(), "Add all 200 g pasta.", "pasta-whole", [])] }] };
+                new(Guid.NewGuid(), "Add all 200 g pasta.", "pasta-whole", [])] }]
+        };
         StructuredRecipeContent Save(StructuredRecipeContent before, StructuredRecipeContent next) =>
             CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, next), before);
         var before = CookingStepRelationshipProducer.Discover(original);
         Assert.Equal(new[] { 2, 1, 1, 1, 1 }, before.InstructionSections[0].Steps.Select(step => step.Bindings.Count));
-        before = Save(before, before with { ContentRevision = "count-six", IngredientLines = [before.IngredientLines[0] with
-            { Amount = QuantityMath.Parse("6"), AmountText = "6" }, .. before.IngredientLines.Skip(1)] });
-        before = Save(before, before with { ContentRevision = "current-six-step", InstructionSections = [before.InstructionSections[0] with
-            { Steps = [PerItemStep(before) with { Text = PerItemEnglish.Replace("4 pieces", "6 pieces").Replace("1/2 tsp", "1/3 tsp"), TextRevision = "current-six-text" }, .. before.InstructionSections[0].Steps.Skip(1)] }] });
+        before = Save(before, before with
+        {
+            ContentRevision = "count-six",
+            IngredientLines = [before.IngredientLines[0] with
+            { Amount = QuantityMath.Parse("6"), AmountText = "6" }, .. before.IngredientLines.Skip(1)]
+        });
+        before = Save(before, before with
+        {
+            ContentRevision = "current-six-step",
+            InstructionSections = [before.InstructionSections[0] with
+            { Steps = [PerItemStep(before) with { Text = PerItemEnglish.Replace("4 pieces", "6 pieces").Replace("1/2 tsp", "1/3 tsp"), TextRevision = "current-six-text" }, .. before.InstructionSections[0].Steps.Skip(1)] }]
+        });
         var expectedCountId = PerItemStep(before).Bindings[0].GetProperty("id").GetGuid();
         var independentIds = before.InstructionSections[0].Steps.Skip(1).SelectMany(step => step.Bindings).Select(binding => binding.GetProperty("id").GetGuid()).ToArray();
-        var changed = before with { ContentRevision = "dose-unit-change", IngredientLines = [before.IngredientLines[0], before.IngredientLines[1] with
-            { Unit = unit is null ? null : new(unit, null), Amount = null, AmountText = null }, .. before.IngredientLines.Skip(2)] };
+        var changed = before with
+        {
+            ContentRevision = "dose-unit-change",
+            IngredientLines = [before.IngredientLines[0], before.IngredientLines[1] with
+            { Unit = unit is null ? null : new(unit, null), Amount = null, AmountText = null }, .. before.IngredientLines.Skip(2)]
+        };
         var result = Save(before, changed);
         foreach (var revision in new[] { "dose-unit-change", "following-save" })
         {
@@ -342,37 +458,62 @@ public sealed partial class CookingStepRelationshipProducerTests
             Assert.Equal("For all 12 pieces of tofu, use exactly 1/3 tsp of oil on each piece.", CookingStepProjection.Read(result, 8).Sections[0].Steps[0].Text);
             Assert.Null(result.IngredientLines[1].Amount);
         }
-        var cleared = Save(result, result with { ContentRevision = "count-cleared", IngredientLines = [result.IngredientLines[0] with
-            { Amount = null, AmountText = null }, .. result.IngredientLines.Skip(1)] });
+        var cleared = Save(result, result with
+        {
+            ContentRevision = "count-cleared",
+            IngredientLines = [result.IngredientLines[0] with
+            { Amount = null, AmountText = null }, .. result.IngredientLines.Skip(1)]
+        });
         Assert.Empty(PerItemStep(cleared).Bindings);
         Assert.Equal(independentIds, cleared.InstructionSections[0].Steps.Skip(1).SelectMany(step => step.Bindings).Select(binding => binding.GetProperty("id").GetGuid()));
         Assert.Null(cleared.IngredientLines[0].Amount);
     }
 
     [Theory]
-    [InlineData("rename")][InlineData("delete")]
+    [InlineData("rename")]
+    [InlineData("delete")]
     public void PerItemProducerDoseRenameOrDeleteRetainsAuthoritativeUpstreamCountAcrossFollowingSave(string change)
     {
         var original = PerItemContent();
-        var sauce = original.IngredientLines[1] with { Id = Guid.NewGuid(), Description = "sauce", Amount = QuantityMath.Parse("3"),
-            Unit = new("tbsp", null), Shopping = new("sauce", null, null) };
+        var sauce = original.IngredientLines[1] with
+        {
+            Id = Guid.NewGuid(),
+            Description = "sauce",
+            Amount = QuantityMath.Parse("3"),
+            Unit = new("tbsp", null),
+            Shopping = new("sauce", null, null)
+        };
         var butter = sauce with { Id = Guid.NewGuid(), Description = "butter", Shopping = new("butter", null, null) };
-        var pasta = sauce with { Id = Guid.NewGuid(), Description = "pasta", Amount = QuantityMath.Parse("200"),
-            Unit = new("g", null), Shopping = new("pasta", null, null) };
-        original = original with { IngredientLines = [.. original.IngredientLines, sauce, butter, pasta], InstructionSections = [original.InstructionSections[0] with
+        var pasta = sauce with
+        {
+            Id = Guid.NewGuid(),
+            Description = "pasta",
+            Amount = QuantityMath.Parse("200"),
+            Unit = new("g", null),
+            Shopping = new("pasta", null, null)
+        };
+        original = original with
+        {
+            IngredientLines = [.. original.IngredientLines, sauce, butter, pasta],
+            InstructionSections = [original.InstructionSections[0] with
             { Steps = [PerItemStep(original), new(Guid.NewGuid(), "Use 1 tbsp sauce.", "sauce-first", []),
                 new(Guid.NewGuid(), "Finally, use all the remaining sauce.", "sauce-final", []),
                 new(Guid.NewGuid(), "For any number of portions, use exactly 1 tbsp butter.", "butter-fixed", []),
-                new(Guid.NewGuid(), "Add all 200 g pasta.", "pasta-whole", [])] }] };
+                new(Guid.NewGuid(), "Add all 200 g pasta.", "pasta-whole", [])] }]
+        };
         StructuredRecipeContent Save(StructuredRecipeContent before, StructuredRecipeContent next) =>
             CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, next), before);
         var before = CookingStepRelationshipProducer.Discover(original);
         Assert.Equal(new[] { 2, 1, 1, 1, 1 }, before.InstructionSections[0].Steps.Select(step => step.Bindings.Count));
         var countId = PerItemStep(before).Bindings[0].GetProperty("id").GetGuid();
         var otherIds = before.InstructionSections[0].Steps.Skip(1).SelectMany(step => step.Bindings).Select(binding => binding.GetProperty("id").GetGuid()).ToArray();
-        var changed = before with { ContentRevision = "dose-" + change, IngredientLines = change == "delete"
+        var changed = before with
+        {
+            ContentRevision = "dose-" + change,
+            IngredientLines = change == "delete"
             ? [before.IngredientLines[0], .. before.IngredientLines.Skip(2)]
-            : [before.IngredientLines[0], before.IngredientLines[1] with { Description = "olive oil", Shopping = new("olive oil", null, null) }, .. before.IngredientLines.Skip(2)] };
+            : [before.IngredientLines[0], before.IngredientLines[1] with { Description = "olive oil", Shopping = new("olive oil", null, null) }, .. before.IngredientLines.Skip(2)]
+        };
         var result = Save(before, changed);
         foreach (var revision in new[] { "dose-" + change, "following-save" })
         {
@@ -388,33 +529,46 @@ public sealed partial class CookingStepRelationshipProducerTests
         Assert.Empty(PerItemStep(CookingStepRelationshipProducer.Discover(fresh)).Bindings);
         foreach (var invalidation in new[] { "amount-clear", "source", "text" })
         {
-            var next = result with { ContentRevision = invalidation, SourceRevision = invalidation == "source" ? "new-source" : result.SourceRevision,
+            var next = result with
+            {
+                ContentRevision = invalidation,
+                SourceRevision = invalidation == "source" ? "new-source" : result.SourceRevision,
                 IngredientLines = invalidation == "amount-clear" ? [result.IngredientLines[0] with { Amount = null, AmountText = null }, .. result.IngredientLines.Skip(1)] : result.IngredientLines,
                 InstructionSections = invalidation == "text" ? [result.InstructionSections[0] with
-                    { Steps = [PerItemStep(result) with { Text = PerItemEnglish + " Changed.", TextRevision = "changed-text" }, .. result.InstructionSections[0].Steps.Skip(1)] }] : result.InstructionSections };
+                    { Steps = [PerItemStep(result) with { Text = PerItemEnglish + " Changed.", TextRevision = "changed-text" }, .. result.InstructionSections[0].Steps.Skip(1)] }] : result.InstructionSections
+            };
             Assert.Empty(PerItemStep(Save(result, next)).Bindings);
         }
     }
 
     [Theory]
-    [InlineData("same-save")][InlineData("later-save")]
+    [InlineData("same-save")]
+    [InlineData("later-save")]
     public void PerItemProducerCountCarryDoesNotLicenseFreshExhaustiveGroupForRenamedDose(string timing)
     {
         StructuredRecipeContent Save(StructuredRecipeContent before, StructuredRecipeContent next) =>
             CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, next), before);
         var before = CookingStepRelationshipProducer.Discover(PerItemContent());
         var countId = PerItemStep(before).Bindings[0].GetProperty("id").GetGuid();
-        var renamed = before with { ContentRevision = "renamed", IngredientLines = [before.IngredientLines[0], before.IngredientLines[1] with
-            { Description = "olive oil", Shopping = new("olive oil", null, null) }] };
+        var renamed = before with
+        {
+            ContentRevision = "renamed",
+            IngredientLines = [before.IngredientLines[0], before.IngredientLines[1] with
+            { Description = "olive oil", Shopping = new("olive oil", null, null) }]
+        };
         if (timing == "later-save")
         {
             before = Save(before, renamed);
             Assert.Equal(countId, Assert.Single(PerItemStep(before).Bindings).GetProperty("id").GetGuid());
             renamed = before;
         }
-        var candidate = renamed with { ContentRevision = "new-allocation", InstructionSections = [renamed.InstructionSections[0] with
+        var candidate = renamed with
+        {
+            ContentRevision = "new-allocation",
+            InstructionSections = [renamed.InstructionSections[0] with
             { Steps = [PerItemStep(renamed), new(Guid.NewGuid(), "Use 1 tsp olive oil.", "new-use", []),
-                new(Guid.NewGuid(), "Finally, use all the remaining olive oil.", "new-remainder", [])] }] };
+                new(Guid.NewGuid(), "Finally, use all the remaining olive oil.", "new-remainder", [])] }]
+        };
         var result = Save(before, candidate);
         foreach (var revision in new[] { "new-allocation", "following-save" })
         {

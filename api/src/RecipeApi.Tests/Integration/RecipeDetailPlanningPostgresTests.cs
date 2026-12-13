@@ -15,7 +15,8 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task RecipeDetailPlanning_EmptyDatedTargetPersistsAndReadsGroceries()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await TomorrowPushPostgresTests.Seed(factory);
             using var client = factory.CreateAuthenticatedClient();
@@ -30,8 +31,8 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
             Assert.Contains("potato", groceries, StringComparison.OrdinalIgnoreCase);
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            Assert.Equal(TomorrowPushPostgresTests.Other, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026,10,7) && e.MealSlot == 0)).HeadlineRecipeId());
-            Assert.NotNull((await db.WeeklyPlans.SingleAsync(p => p.WeekStartDate == new DateOnly(2026,10,5))).GroceryItems);
+            Assert.Equal(TomorrowPushPostgresTests.Other, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026, 10, 7) && e.MealSlot == 0)).HeadlineRecipeId());
+            Assert.NotNull((await db.WeeklyPlans.SingleAsync(p => p.WeekStartDate == new DateOnly(2026, 10, 5))).GroceryItems);
             output.WriteLine($"Persisted 2026-10-07 recipe {TomorrowPushPostgresTests.Other}; schedule groceries: {groceries}");
         });
     }
@@ -39,7 +40,8 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task RecipeDetailPlanning_CompetingGuardedSavesKeepOneWinnerAndSundayUnchanged()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await TomorrowPushPostgresTests.Seed(factory);
             using var first = factory.CreateAuthenticatedClient();
@@ -52,7 +54,7 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
             Assert.Equal(HttpStatusCode.Conflict, (await first.PostAsJsonAsync(TonightReplacementPostgresTests.AssignUrl, TonightReplacementPostgresTests.Assignment(6))).StatusCode);
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var winner = Assert.Single(await db.CalendarEvents.Include(e => e.Dishes).Where(e => e.Date == new DateOnly(2026,10,8) && e.MealSlot == 0).ToListAsync());
+            var winner = Assert.Single(await db.CalendarEvents.Include(e => e.Dishes).Where(e => e.Date == new DateOnly(2026, 10, 8) && e.MealSlot == 0).ToListAsync());
             Assert.Equal(TomorrowPushPostgresTests.Selected, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0)).HeadlineRecipeId());
             using var read = JsonDocument.Parse(await second.GetStringAsync("/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-05"));
             var data = read.RootElement.GetProperty("data");
@@ -64,17 +66,19 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task RecipeDetailPlanning_FutureSourceSpilloverThenRejectedReplacementConservesOccurrenceAndGroceries()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await TomorrowPushPostgresTests.Seed(factory);
             Guid occurrence;
-            using (var scope = factory.Services.CreateScope()) {
+            using (var scope = factory.Services.CreateScope())
+            {
                 var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                var original = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026,10,14) && e.MealSlot == 0);
+                var original = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026, 10, 14) && e.MealSlot == 0);
                 SupperDishTestHelpers.SetSingleDish(db, original, TomorrowPushPostgresTests.Selected);
                 original.VoteCount = 37;
                 occurrence = original.Id;
-                var nonCooking = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026,10,20) && e.MealSlot == 0);
+                var nonCooking = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026, 10, 20) && e.MealSlot == 0);
                 SupperDishTestHelpers.SetSingleDish(db, nonCooking, null);
                 nonCooking.Status = CalendarEventStatus.Skipped;
                 nonCooking.NonCookingKind = "eating_out";
@@ -95,19 +99,19 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
             using var check = factory.Services.CreateScope();
             var stored = check.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var conserved = await stored.CalendarEvents.AsNoTracking().Include(e => e.Dishes).SingleAsync(e => e.Id == occurrence);
-            Assert.Equal(new DateOnly(2026,10,26), conserved.Date);
+            Assert.Equal(new DateOnly(2026, 10, 26), conserved.Date);
             Assert.Equal(37, conserved.VoteCount);
             Assert.Equal(TomorrowPushPostgresTests.Selected, conserved.HeadlineRecipeId());
-            Assert.Equal("eating_out", (await stored.CalendarEvents.SingleAsync(e => e.Date == new DateOnly(2026,10,20))).NonCookingKind);
-            Assert.Equal(TomorrowPushPostgresTests.Other, (await stored.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026,10,14) && e.MealSlot == 0)).HeadlineRecipeId());
+            Assert.Equal("eating_out", (await stored.CalendarEvents.SingleAsync(e => e.Date == new DateOnly(2026, 10, 20))).NonCookingKind);
+            Assert.Equal(TomorrowPushPostgresTests.Other, (await stored.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == new DateOnly(2026, 10, 14) && e.MealSlot == 0)).HeadlineRecipeId());
             using var source = JsonDocument.Parse(await second.GetStringAsync("/api/schedule?weekOffset=1&referenceWeekStartDate=2026-10-05"));
             using var destination = JsonDocument.Parse(await second.GetStringAsync("/api/schedule?weekOffset=3&referenceWeekStartDate=2026-10-05"));
             Assert.Contains("potato", source.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText(), StringComparison.OrdinalIgnoreCase);
             Assert.Contains("carrot", destination.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText(), StringComparison.OrdinalIgnoreCase);
-            var sourcePlan = await stored.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == new DateOnly(2026,10,12));
+            var sourcePlan = await stored.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == new DateOnly(2026, 10, 12));
             using var groceryStateDoc = JsonDocument.Parse(sourcePlan.GroceryState);
-            Assert.DoesNotContain("carrot", groceryStateDoc.RootElement.EnumerateObject().Select(x=>x.Name));
-            Assert.All(groceryStateDoc.RootElement.EnumerateObject(), x=>Assert.True(Guid.TryParse(x.Name,out _)));
+            Assert.DoesNotContain("carrot", groceryStateDoc.RootElement.EnumerateObject().Select(x => x.Name));
+            Assert.All(groceryStateDoc.RootElement.EnumerateObject(), x => Assert.True(Guid.TryParse(x.Name, out _)));
             output.WriteLine($"Original occurrence {occurrence} conserved at 2026-10-26 with 37 votes; source competing winner {TomorrowPushPostgresTests.Other}; source groceries={source.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText()}; destination groceries={destination.RootElement.GetProperty("data").GetProperty("groceryItems").GetRawText()}");
         });
     }
@@ -126,13 +130,14 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task RecipeDetailPlanning_RemovalTokensTrackPersistedSupperAndRejectEveryChangedState()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await TomorrowPushPostgresTests.Seed(factory);
             using var client = factory.CreateAuthenticatedClient();
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            db.CalendarEvents.Add(new CalendarEvent { Date = new(2026,10,5), MealSlot = 1, Dishes = SupperDishTestHelpers.SingleDish(TomorrowPushPostgresTests.Other) });
+            db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 5), MealSlot = 1, Dishes = SupperDishTestHelpers.SingleDish(TomorrowPushPostgresTests.Other) });
             await db.SaveChangesAsync();
             Assert.Null(await RemovalToken(client, 0));
             var token = await RemovalToken(client);
@@ -147,7 +152,8 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
                 e => e.VoteCount = 87,
                 e => e.CandidateIds = [TomorrowPushPostgresTests.Other],
             ];
-            foreach (var change in changes) {
+            foreach (var change in changes)
+            {
                 change(source);
                 await db.SaveChangesAsync();
                 var before = await TonightReplacementPostgresTests.Snapshot(db);
@@ -172,7 +178,8 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task RecipeDetailPlanning_GuardedTakeOutRemovalCommitsOnceAndKeepsOtherMealSlotsAndRecipe()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await TomorrowPushPostgresTests.Seed(factory);
             using var scope = factory.Services.CreateScope();
@@ -203,7 +210,8 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task RecipeDetailPlanning_GuardedRemovalReadsPersistedStateInAnExistingPostgresContext()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await CheckTrackedRemoval(factory);
         });
@@ -215,9 +223,10 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
         using var firstScope = factory.Services.CreateScope();
         var service = firstScope.ServiceProvider.GetRequiredService<RecipeApi.Services.ScheduleReadService>();
         var assignment = firstScope.ServiceProvider.GetRequiredService<RecipeApi.Services.ScheduleAssignmentService>();
-        var read = await service.GetScheduleAsync(0, new DateOnly(2026,10,5));
+        var read = await service.GetScheduleAsync(0, new DateOnly(2026, 10, 5));
         var token = read.Days[6].RemovalToken;
-        using (var secondScope = factory.Services.CreateScope()) {
+        using (var secondScope = factory.Services.CreateScope())
+        {
             var db = secondScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var source = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0);
             SupperDishTestHelpers.SetSingleDish(db, source, TomorrowPushPostgresTests.Other);

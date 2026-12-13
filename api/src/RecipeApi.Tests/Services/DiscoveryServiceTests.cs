@@ -24,11 +24,20 @@ public class DiscoveryServiceTests
         var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Candidate" };
         ctx.FamilyMembers.Add(member);
         ctx.Recipes.Add(recipe);
-        ctx.WeeklyPlans.Add(new WeeklyPlan { WeekStartDate = monday,
-            Status = WeeklyPlanStatus.VotingOpen, VotingRoundId = Guid.NewGuid() });
+        ctx.WeeklyPlans.Add(new WeeklyPlan
+        {
+            WeekStartDate = monday,
+            Status = WeeklyPlanStatus.VotingOpen,
+            VotingRoundId = Guid.NewGuid()
+        });
         for (var i = 0; i < 4; i++)
-            ctx.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday.AddDays(i),
-                Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" });
+            ctx.CalendarEvents.Add(new CalendarEvent
+            {
+                Id = Guid.NewGuid(),
+                Date = monday.AddDays(i),
+                Status = CalendarEventStatus.Skipped,
+                NonCookingKind = "eating_out"
+            });
         await ctx.SaveChangesAsync();
 
         await service.SubmitVoteAsync(recipe.Id, member.Id, VoteType.Like);
@@ -102,7 +111,7 @@ public class DiscoveryServiceTests
     }
 
     private static DiscoveryService MakeService(RecipeDbContext ctx)
-        {
+    {
         var clock = new RecipeApi.Tests.Integration.DeploymentCalendarIntegrationTests.CalendarClock();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         return new(ctx, new Mock<IScheduleEventPublisher>().Object, clock, calendar,
@@ -118,7 +127,7 @@ public class DiscoveryServiceTests
 
         var recipe1 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Italian" };
         var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Italian" };
-        
+
         ctx.AddDiscoverable(
             new DiscoveryRecipe { Id = recipe1.Id, CuisineType = "Italian" },
             new DiscoveryRecipe { Id = recipe2.Id, CuisineType = "Italian" }
@@ -143,9 +152,9 @@ public class DiscoveryServiceTests
 
         var recipe1 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true };
         var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = false };
-        
+
         ctx.AddDiscoverable(new DiscoveryRecipe { Id = recipe1.Id });
-        
+
         await ctx.SaveChangesAsync();
 
         var results = await service.GetRecipesForDiscoveryAsync(memberId);

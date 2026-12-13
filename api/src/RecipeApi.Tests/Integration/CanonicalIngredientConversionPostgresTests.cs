@@ -61,19 +61,22 @@ public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output
             }
             foreach (var collection in new[] { "ingredientLines", "instructionSections" })
             {
-            var response = await client.PatchAsJsonAsync($"/api/recipes/{id}", new Dictionary<string, object?>
-            {
-                ["name"] = "Must not partially save", ["notes"] = "Must not partially save either",
-                ["servings"] = 7, ["expectedContentRevision"] = "not-activated", [collection] = Array.Empty<object>()
-            });
-            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-            using var error = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            Assert.Equal("recipe_content_conflict", error.RootElement.GetProperty("code").GetString());
-            Assert.True(error.RootElement.GetProperty("upgradeRequired").GetBoolean());
-            Assert.False(string.IsNullOrWhiteSpace(error.RootElement.GetProperty("currentContentRevision").GetString()));
-            using var afterScope = factory.Services.CreateScope();
-            Assert.Equal(before, JsonSerializer.Serialize(await afterScope.ServiceProvider.GetRequiredService<RecipeDbContext>()
-                .Recipes.AsNoTracking().SingleAsync(x => x.Id == id)));
+                var response = await client.PatchAsJsonAsync($"/api/recipes/{id}", new Dictionary<string, object?>
+                {
+                    ["name"] = "Must not partially save",
+                    ["notes"] = "Must not partially save either",
+                    ["servings"] = 7,
+                    ["expectedContentRevision"] = "not-activated",
+                    [collection] = Array.Empty<object>()
+                });
+                Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+                using var error = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                Assert.Equal("recipe_content_conflict", error.RootElement.GetProperty("code").GetString());
+                Assert.True(error.RootElement.GetProperty("upgradeRequired").GetBoolean());
+                Assert.False(string.IsNullOrWhiteSpace(error.RootElement.GetProperty("currentContentRevision").GetString()));
+                using var afterScope = factory.Services.CreateScope();
+                Assert.Equal(before, JsonSerializer.Serialize(await afterScope.ServiceProvider.GetRequiredService<RecipeDbContext>()
+                    .Recipes.AsNoTracking().SingleAsync(x => x.Id == id)));
             }
             factory.WorkflowOrchestratorMock.VerifyNoOtherCalls();
         });
@@ -98,9 +101,17 @@ public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output
             }
             using var client = factory.CreateAuthenticatedClient();
             var old = Assert.Single(converted.IngredientLines);
-            var line = new RecipeApi.Dto.RecipeIngredientLineInput { Id = old.Id, Description = old.Description,
-                Amount = QuantityMath.Parse("2"), AmountText = "2", Unit = new("cup", null),
-                Scaling = old.Scaling, Package = old.Package, Shopping = old.Shopping };
+            var line = new RecipeApi.Dto.RecipeIngredientLineInput
+            {
+                Id = old.Id,
+                Description = old.Description,
+                Amount = QuantityMath.Parse("2"),
+                AmountText = "2",
+                Unit = new("cup", null),
+                Scaling = old.Scaling,
+                Package = old.Package,
+                Shopping = old.Shopping
+            };
             var response = await client.PatchAsJsonAsync($"/api/recipes/{id}", new
             { expectedContentRevision = converted.ContentRevision, ingredientLines = new[] { line } });
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);

@@ -66,12 +66,18 @@ public class PlanLaterPostgresTests : IAsyncLifetime, IDisposable
         using var client = app.CreateAuthenticatedClient();
         var source = new Recipe
         {
-            Id = Guid.NewGuid(), Name = "Carrot supper", Ingredients = "[\"carrots\"]", IsReady = true,
+            Id = Guid.NewGuid(),
+            Name = "Carrot supper",
+            Ingredients = "[\"carrots\"]",
+            IsReady = true,
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("carrots", null, null)])
         };
         var target = new Recipe
         {
-            Id = Guid.NewGuid(), Name = "Onion supper", Ingredients = "[\"onions\"]", IsReady = true,
+            Id = Guid.NewGuid(),
+            Name = "Onion supper",
+            Ingredients = "[\"onions\"]",
+            IsReady = true,
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("onions", null, null)])
         };
         db.Recipes.AddRange(source, target);

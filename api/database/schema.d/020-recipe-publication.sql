@@ -1,4 +1,3 @@
--- Audit trail for guarded structured recipe edits.
 CREATE TABLE canonical_recipe_operations (
     recipe_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
     operation_id uuid NOT NULL,

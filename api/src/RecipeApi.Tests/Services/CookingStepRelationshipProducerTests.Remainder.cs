@@ -52,8 +52,11 @@ public sealed partial class CookingStepRelationshipProducerTests
         foreach (var (total, final, count) in new[] { ("3", "Finally, use all the remaining (4 tbsp) oil.", 2),
             ("1", "Finally, use all the remaining (0 tbsp) oil.", 2), ("1/2", "Finally, use all the remaining oil.", 0) })
         {
-            var changed = before with { ContentRevision = "corrected-" + total,
-                IngredientLines = [before.IngredientLines[0] with { Amount = QuantityMath.Parse(total), AmountText = total }] };
+            var changed = before with
+            {
+                ContentRevision = "corrected-" + total,
+                IngredientLines = [before.IngredientLines[0] with { Amount = QuantityMath.Parse(total), AmountText = total }]
+            };
             var result = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, changed), before);
             var projection = CookingStepProjection.Read(result, 8);
             Assert.Equal(count, projection.ValidatedUses);
@@ -105,7 +108,7 @@ public sealed partial class CookingStepRelationshipProducerTests
         var content = RemainderUses();
         var row = content.IngredientLines[0];
         var steps = content.InstructionSections[0].Steps.ToArray();
-        if (fault == "extra") steps = [..steps, new(Guid.NewGuid(), "Use oil later.", "extra", [])];
+        if (fault == "extra") steps = [.. steps, new(Guid.NewGuid(), "Use oil later.", "extra", [])];
         if (fault == "rangeTotal") row = row with { Amount = QuantityMath.Parse("2–3") };
         if (fault == "rangePrior") steps[0] = steps[0] with { Text = "Use 1–2 tbsp oil." };
         if (fault == "unknownTotal") row = row with { Amount = null };
@@ -114,10 +117,13 @@ public sealed partial class CookingStepRelationshipProducerTests
         if (fault == "missingPrior") steps = [steps[1]];
         if (fault == "reverse") steps = [steps[1], steps[0]];
         if (fault == "duplicateStep") steps[1] = steps[1] with { Id = steps[0].Id };
-        if (fault == "conditional") steps = [..steps, new(Guid.NewGuid(), "If needed, stir.", "extra", [])];
-        if (fault == "ambiguousPartial") steps = [..steps, new(Guid.NewGuid(), "Use the rest.", "extra", [])];
-        content = content with { IngredientLines = fault == "duplicateRow" ? [row, row with { Id = Guid.NewGuid() }] : [row],
-            InstructionSections = [content.InstructionSections[0] with { Steps = steps }] };
+        if (fault == "conditional") steps = [.. steps, new(Guid.NewGuid(), "If needed, stir.", "extra", [])];
+        if (fault == "ambiguousPartial") steps = [.. steps, new(Guid.NewGuid(), "Use the rest.", "extra", [])];
+        content = content with
+        {
+            IngredientLines = fault == "duplicateRow" ? [row, row with { Id = Guid.NewGuid() }] : [row],
+            InstructionSections = [content.InstructionSections[0] with { Steps = steps }]
+        };
         var result = CookingStepRelationshipProducer.Discover(content);
         Assert.All(result.InstructionSections[0].Steps, step => Assert.Empty(step.Bindings));
     }
@@ -126,16 +132,30 @@ public sealed partial class CookingStepRelationshipProducerTests
     public void RemainderStepEditsReplaceAffectedProofAndRetainUnrelatedRowIdentity()
     {
         var content = RemainderUses();
-        var sauce = content.IngredientLines[0] with { Id = Guid.NewGuid(), Description = "sauce", Amount = QuantityMath.Parse("100"),
-            AmountText = "100", Unit = new("ml", null), Shopping = new("sauce", null, null) };
-        content = content with { IngredientLines = [content.IngredientLines[0], sauce],
+        var sauce = content.IngredientLines[0] with
+        {
+            Id = Guid.NewGuid(),
+            Description = "sauce",
+            Amount = QuantityMath.Parse("100"),
+            AmountText = "100",
+            Unit = new("ml", null),
+            Shopping = new("sauce", null, null)
+        };
+        content = content with
+        {
+            IngredientLines = [content.IngredientLines[0], sauce],
             InstructionSections = [content.InstructionSections[0] with { Steps = [..content.InstructionSections[0].Steps,
-                new(Guid.NewGuid(), "Add all 100 ml sauce.", "sauce-text", [])] }] };
+                new(Guid.NewGuid(), "Add all 100 ml sauce.", "sauce-text", [])] }]
+        };
         var before = CookingStepRelationshipProducer.Discover(content);
         var steps = before.InstructionSections[0].Steps;
         var ids = steps.Select(step => Assert.Single(step.Bindings).GetProperty("id").GetGuid()).ToArray();
-        var edited = before with { ContentRevision = "final-edited", InstructionSections = [before.InstructionSections[0] with
-            { Steps = [steps[0], steps[1] with { Text = "Finally, add all the remaining oil.", TextRevision = "final-new" }, steps[2]] }] };
+        var edited = before with
+        {
+            ContentRevision = "final-edited",
+            InstructionSections = [before.InstructionSections[0] with
+            { Steps = [steps[0], steps[1] with { Text = "Finally, add all the remaining oil.", TextRevision = "final-new" }, steps[2]] }]
+        };
         var result = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(before, edited), before);
         var currentIds = result.InstructionSections[0].Steps.Select(step => Assert.Single(step.Bindings).GetProperty("id").GetGuid()).ToArray();
         Assert.Equal(ids[0], currentIds[0]);
@@ -144,8 +164,12 @@ public sealed partial class CookingStepRelationshipProducerTests
         Assert.Equal(new[] { "Use 2 tbsp oil.", "Finally, add all the remaining (2 tbsp) oil.", "Add all 200 ml sauce." },
             CookingStepProjection.Read(result, 8).Sections[0].Steps.Select(step => step.Text));
         CookingStepRelationshipProducer.ValidateFresh(result);
-        var priorEdited = result with { ContentRevision = "prior-edited", InstructionSections = [result.InstructionSections[0] with
-            { Steps = [result.InstructionSections[0].Steps[0] with { Text = "Use 1/2 tbsp oil.", TextRevision = "prior-new" }, result.InstructionSections[0].Steps[1], result.InstructionSections[0].Steps[2]] }] };
+        var priorEdited = result with
+        {
+            ContentRevision = "prior-edited",
+            InstructionSections = [result.InstructionSections[0] with
+            { Steps = [result.InstructionSections[0].Steps[0] with { Text = "Use 1/2 tbsp oil.", TextRevision = "prior-new" }, result.InstructionSections[0].Steps[1], result.InstructionSections[0].Steps[2]] }]
+        };
         var changed = CookingStepRelationshipProducer.Discover(CookingStepProjection.Revalidate(result, priorEdited), result);
         Assert.NotEqual(currentIds[0], Assert.Single(changed.InstructionSections[0].Steps[0].Bindings).GetProperty("id").GetGuid());
         Assert.NotEqual(currentIds[1], Assert.Single(changed.InstructionSections[0].Steps[1].Bindings).GetProperty("id").GetGuid());
@@ -233,8 +257,11 @@ public sealed partial class CookingStepRelationshipProducerTests
     public void UnnamedBranchCannotCertifyClosedRemainderSequence(string branch)
     {
         var original = RemainderUses();
-        var content = original with { InstructionSections = [original.InstructionSections[0] with
-            { Steps = [..original.InstructionSections[0].Steps, new(Guid.NewGuid(), branch, "branch", [])] }] };
+        var content = original with
+        {
+            InstructionSections = [original.InstructionSections[0] with
+            { Steps = [..original.InstructionSections[0].Steps, new(Guid.NewGuid(), branch, "branch", [])] }]
+        };
         var result = CookingStepRelationshipProducer.Discover(content);
         Assert.All(result.InstructionSections[0].Steps.Take(2), step => Assert.Empty(step.Bindings));
         Assert.Equal(0, CookingStepProjection.Read(result, 8).ValidatedUses);
@@ -251,8 +278,11 @@ public sealed partial class CookingStepRelationshipProducerTests
     public void AdditionalRemainderProcedureMustMatchClosedNeutralGrammar(string procedure, int validated)
     {
         var original = RemainderUses();
-        var content = original with { InstructionSections = [original.InstructionSections[0] with
-            { Steps = [..original.InstructionSections[0].Steps, new(Guid.NewGuid(), procedure, "procedure", [])] }] };
+        var content = original with
+        {
+            InstructionSections = [original.InstructionSections[0] with
+            { Steps = [..original.InstructionSections[0].Steps, new(Guid.NewGuid(), procedure, "procedure", [])] }]
+        };
         var result = CookingStepRelationshipProducer.Discover(content);
         Assert.Equal(validated, CookingStepProjection.Read(result, 8).ValidatedUses);
         Assert.Equal(procedure, CookingStepProjection.Read(result, 8).Sections[0].Steps[2].Text);
@@ -266,10 +296,21 @@ public sealed partial class CookingStepRelationshipProducerTests
     public void ClosedIndependentOtherRowClauseDoesNotInvalidateRemainder(string other)
     {
         var original = RemainderUses();
-        var sauce = original.IngredientLines[0] with { Id = Guid.NewGuid(), Description = "sauce", Amount = QuantityMath.Parse("100"),
-            AmountText = "100", Unit = new("ml", null), Shopping = new("sauce", null, null) };
-        var content = original with { IngredientLines = [original.IngredientLines[0], sauce], InstructionSections = [original.InstructionSections[0] with
-            { Steps = [..original.InstructionSections[0].Steps, new(Guid.NewGuid(), other, "other", [])] }] };
+        var sauce = original.IngredientLines[0] with
+        {
+            Id = Guid.NewGuid(),
+            Description = "sauce",
+            Amount = QuantityMath.Parse("100"),
+            AmountText = "100",
+            Unit = new("ml", null),
+            Shopping = new("sauce", null, null)
+        };
+        var content = original with
+        {
+            IngredientLines = [original.IngredientLines[0], sauce],
+            InstructionSections = [original.InstructionSections[0] with
+            { Steps = [..original.InstructionSections[0].Steps, new(Guid.NewGuid(), other, "other", [])] }]
+        };
         var result = CookingStepRelationshipProducer.Discover(content);
         Assert.Equal(3, CookingStepProjection.Read(result, 8).ValidatedUses);
         CookingStepRelationshipProducer.ValidateFresh(result);
@@ -293,10 +334,21 @@ public sealed partial class CookingStepRelationshipProducerTests
     public void ConditionalOtherRowDescriptionCannotCertifyIndependentRemainderContext(string description, string other)
     {
         var original = RemainderUses();
-        var row = original.IngredientLines[0] with { Id = Guid.NewGuid(), Description = description,
-            Amount = QuantityMath.Parse("100"), AmountText = "100", Unit = new("ml", null), Shopping = new(description, null, null) };
-        var content = original with { IngredientLines = [original.IngredientLines[0], row], InstructionSections = [original.InstructionSections[0] with
-            { Steps = [..original.InstructionSections[0].Steps, new(Guid.NewGuid(), other, "other", [])] }] };
+        var row = original.IngredientLines[0] with
+        {
+            Id = Guid.NewGuid(),
+            Description = description,
+            Amount = QuantityMath.Parse("100"),
+            AmountText = "100",
+            Unit = new("ml", null),
+            Shopping = new(description, null, null)
+        };
+        var content = original with
+        {
+            IngredientLines = [original.IngredientLines[0], row],
+            InstructionSections = [original.InstructionSections[0] with
+            { Steps = [..original.InstructionSections[0].Steps, new(Guid.NewGuid(), other, "other", [])] }]
+        };
         var result = CookingStepRelationshipProducer.Discover(content);
         Assert.All(result.InstructionSections[0].Steps.Take(2), step => Assert.Empty(step.Bindings));
     }

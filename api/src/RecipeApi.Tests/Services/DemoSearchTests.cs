@@ -84,19 +84,31 @@ public class DemoSearchTests
     {
         var recipe = new Recipe
         {
-            Id = Guid.NewGuid(), Name = name, IsReady = true, ImageCount = 1,
-            Ingredients = "[\"lentils\",\"tomato\"]", AddedBy = member,
-            CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
+            Id = Guid.NewGuid(),
+            Name = name,
+            IsReady = true,
+            ImageCount = 1,
+            Ingredients = "[\"lentils\",\"tomato\"]",
+            AddedBy = member,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
         };
         var content = new RecipeSearchDocumentBuilder().Build(recipe);
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
         db.Recipes.Add(recipe);
         db.RecipeSearchDocuments.Add(new RecipeSearchDocument
         {
-            RecipeId = recipe.Id, DocumentText = content.DocumentText, SearchMetadata = content.SearchMetadata,
-            SchemaVersion = content.SchemaVersion, SourceFingerprint = fingerprint, IndexStatus = "ready",
-            Embedding = DatabaseSeeds.Embedding(0.25f, -0.5f), EmbeddingFingerprint = fingerprint, EmbeddingModel = "synthetic",
-            EmbeddingVersion = "fixture-v1", EmbeddingStatus = "ready"
+            RecipeId = recipe.Id,
+            DocumentText = content.DocumentText,
+            SearchMetadata = content.SearchMetadata,
+            SchemaVersion = content.SchemaVersion,
+            SourceFingerprint = fingerprint,
+            IndexStatus = "ready",
+            Embedding = DatabaseSeeds.Embedding(0.25f, -0.5f),
+            EmbeddingFingerprint = fingerprint,
+            EmbeddingModel = "synthetic",
+            EmbeddingVersion = "fixture-v1",
+            EmbeddingStatus = "ready"
         });
         return recipe;
     }

@@ -23,8 +23,14 @@ public class ScheduleGapFillServiceTests
         var service = new ScheduleGapFillService(ctx, clock, calendar,
             TestHistoricalInterest.Create(ctx, clock, calendar));
 
-        var liked = new Recipe { Id = Guid.NewGuid(), Name = "Liked", IsReady = true, IsDiscoverable = true,
-            LastCookedDate = clock.UtcNow.AddDays(-1) };
+        var liked = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Liked",
+            IsReady = true,
+            IsDiscoverable = true,
+            LastCookedDate = clock.UtcNow.AddDays(-1)
+        };
         var neverCooked = new Recipe { Id = Guid.NewGuid(), Name = "Never cooked", IsReady = true, IsDiscoverable = true };
         ctx.Recipes.AddRange(liked, neverCooked);
         ctx.AddDiscoverable(

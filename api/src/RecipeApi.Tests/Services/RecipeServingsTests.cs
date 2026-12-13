@@ -44,7 +44,14 @@ public class RecipeServingsTests
     }
 
     [Theory]
-    [InlineData("null")][InlineData("0")][InlineData("-1")][InlineData("1.5")][InlineData("2147483648")][InlineData("\"3\"")][InlineData("true")][InlineData("{}")]
+    [InlineData("null")]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("1.5")]
+    [InlineData("2147483648")]
+    [InlineData("\"3\"")]
+    [InlineData("true")]
+    [InlineData("{}")]
     public async Task RecipeServings_InvalidHttpEditingIsAtomic(string supplied)
     {
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync();
@@ -106,7 +113,8 @@ public class RecipeServingsTests
         db.Recipes.Add(new Recipe { Id = id });
         await db.SaveChangesAsync();
         var task = await ProducerTask(db, id);
-        for (var attempt = 0; attempt < 2; attempt++) {
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
             await Sync(db, storage, task);
             var wire = JsonSerializer.SerializeToElement(RecipeMapper.MapToDto((await db.Recipes.FindAsync(id))!));
             Assert.True(wire.TryGetProperty("servings", out var count), "DTO must expose servings including unknown null.");
@@ -157,8 +165,14 @@ public class RecipeServingsTests
     internal static async Task<WorkflowTask> ProducerTask(RecipeDbContext db, Guid recipeId)
     {
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "recipe-import" };
-        var task = new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = instance.Id,
-            ProcessorName = "ExtractRecipe", TaskName = "extract_recipe", Payload = JsonSerializer.Serialize(new { recipeId }) };
+        var task = new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = instance.Id,
+            ProcessorName = "ExtractRecipe",
+            TaskName = "extract_recipe",
+            Payload = JsonSerializer.Serialize(new { recipeId })
+        };
         instance.Parameters = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipeId.ToString() });
         instance.Tasks.Add(task);
         db.WorkflowInstances.Add(instance);

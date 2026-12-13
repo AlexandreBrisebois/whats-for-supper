@@ -21,6 +21,11 @@ tasks:
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/api_tests.py {{.CLI_ARGS}}'
 
+  test:api:unit:
+    desc: "Test pure API unit tests without Docker/PostgreSQL (pass -- --filter <expr>)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/api_tests.py --no-db {{.CLI_ARGS}}'
+
   test:api:coverage:
     desc: "🧪 Run API tests with coverage report (Coverlet)"
     cmds:

@@ -237,7 +237,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                 UpdatedAt = now
             });
             await db.SaveChangesAsync();
-            
+
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");

@@ -9,7 +9,7 @@ public class HybridRecipeSearchFactVocabularyTests
     public void FactVocabulary_UsesExactIngredientsAndKnownDurations()
     {
         Assert.Equal("2026.09.26.1", HybridRecipeSearchBaselineFixture.Version);
-        Assert.Equal(["chicken", "salmon"], HybridRecipeSearchBaselineFixture.NormalizeIncludedIngredients("[\"  Salmon \", {\"name\":\"CHICKEN\",\"amount\":\"500 g\"}]") );
+        Assert.Equal(["chicken", "salmon"], HybridRecipeSearchBaselineFixture.NormalizeIncludedIngredients("[\"  Salmon \", {\"name\":\"CHICKEN\",\"amount\":\"500 g\"}]"));
         Assert.Empty(HybridRecipeSearchBaselineFixture.NormalizeIncludedIngredients("[{\"amount\":\"500 g\"}]"));
         Assert.Equal(90, HybridRecipeSearchBaselineFixture.ParseTotalTimeMinutes("PT1H30M"));
         Assert.Equal(65, HybridRecipeSearchBaselineFixture.ParseTotalTimeMinutes("PT1H5M"));

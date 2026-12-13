@@ -64,16 +64,29 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
             var store = Store(scope.ServiceProvider);
             var flour = initial.IngredientLines[0];
             var garlic = initial.IngredientLines[2];
-            object Existing(RecipeIngredientLineDto row, string description) => new {
-                id = row.Id, description, amount = row.Amount, amountText = row.AmountText, unit = row.Unit,
-                scaling = row.Scaling, package = row.Package, shopping = row.Shopping };
-            var input = new UpdateRecipeDto {
-                ExpectedContentRevision = initial.ContentRevision, Name = "Saved name", Notes = "Saved note", Servings = 4,
+            object Existing(RecipeIngredientLineDto row, string description) => new
+            {
+                id = row.Id,
+                description,
+                amount = row.Amount,
+                amountText = row.AmountText,
+                unit = row.Unit,
+                scaling = row.Scaling,
+                package = row.Package,
+                shopping = row.Shopping
+            };
+            var input = new UpdateRecipeDto
+            {
+                ExpectedContentRevision = initial.ContentRevision,
+                Name = "Saved name",
+                Notes = "Saved note",
+                Servings = 4,
                 IngredientLines = JsonSerializer.SerializeToElement(new object[] {
                     Existing(garlic, "garlic, peeled"), Existing(flour, "flour"),
                     new { clientId = "new-row", description = "oil", amount = (object?)null, amountText = (string?)null,
                         unit = new { text = "tsp", definitionId = (string?)null }, scaling = "proportional", package = (object?)null,
-                        shopping = new { name = "oil", foodId = (string?)null, mappingRevision = (string?)null } } }) };
+                        shopping = new { name = "oil", foodId = (string?)null, mappingRevision = (string?)null } } })
+            };
             var operation = Guid.NewGuid();
             var result = await store.EditAsync(Id, initial.SourceRevision, operation, input);
             Assert.Equal(new[] { garlic.Id, flour.Id, result.CreatedIds["new-row"] }, result.Content.IngredientLines.Select(x => x.Id));
@@ -140,8 +153,11 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
                 "UPDATE recipes SET servings=7 WHERE id={0}", "UPDATE recipes SET raw_metadata=NULL WHERE id={0}",
                 "UPDATE recipes SET source_url='https://stale.invalid' WHERE id={0}" })
                 await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlRawAsync(sql, Id));
-            var cleared = await store.EditAsync(Id, initial.SourceRevision, Guid.NewGuid(), new UpdateRecipeDto {
-                ExpectedContentRevision = initial.ContentRevision, IngredientLines = JsonSerializer.SerializeToElement(Array.Empty<object>()) });
+            var cleared = await store.EditAsync(Id, initial.SourceRevision, Guid.NewGuid(), new UpdateRecipeDto
+            {
+                ExpectedContentRevision = initial.ContentRevision,
+                IngredientLines = JsonSerializer.SerializeToElement(Array.Empty<object>())
+            });
             Assert.Empty(cleared.Content.IngredientLines);
             Assert.Empty(SupperIngredientProjection.Read(recipe, 8));
             Assert.NotNull(recipe.RawMetadata);
@@ -166,8 +182,12 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
                 using var writer = factory.Services.CreateScope();
                 try
                 {
-                    await Store(writer.ServiceProvider).EditAsync(Id, converted.SourceRevision, Guid.NewGuid(), new UpdateRecipeDto {
-                        ExpectedContentRevision = converted.ContentRevision, Name = "Winning edit", Servings = 3 });
+                    await Store(writer.ServiceProvider).EditAsync(Id, converted.SourceRevision, Guid.NewGuid(), new UpdateRecipeDto
+                    {
+                        ExpectedContentRevision = converted.ContentRevision,
+                        Name = "Winning edit",
+                        Servings = 3
+                    });
                     return true;
                 }
                 catch (RecipeContentConflictException) { return false; }

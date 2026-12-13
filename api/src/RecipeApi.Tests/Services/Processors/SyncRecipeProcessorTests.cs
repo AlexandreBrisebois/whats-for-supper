@@ -16,8 +16,15 @@ public class SyncRecipeProcessorTests
     {
         using var db = TestDbContextFactory.Create();
         var export = CurrentRecipeExportTests.Example();
-        var recipe = new Recipe { Id = export.RecipeId, Name = "Current human name", StructuredContent = JsonSerializer.Serialize(export.Content, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
-            RawMetadata = export.RawMetadata, Servings = export.Content.Servings, Ingredients = "[]" };
+        var recipe = new Recipe
+        {
+            Id = export.RecipeId,
+            Name = "Current human name",
+            StructuredContent = JsonSerializer.Serialize(export.Content, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+            RawMetadata = export.RawMetadata,
+            Servings = export.Content.Servings,
+            Ingredients = "[]"
+        };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         var storage = new InMemoryStorageProvider();

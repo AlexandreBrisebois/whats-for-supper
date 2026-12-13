@@ -68,14 +68,23 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     private async Task<Recipe[]> SeedAsync(int otherPlans = 6, int candidates = 1)
     {
         for (var i = 0; i < otherPlans; i++)
-            _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = _monday.AddDays(i),
-                Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" });
+            _db.CalendarEvents.Add(new CalendarEvent
+            {
+                Id = Guid.NewGuid(),
+                Date = _monday.AddDays(i),
+                Status = CalendarEventStatus.Skipped,
+                NonCookingKind = "eating_out"
+            });
         var recipes = Enumerable.Range(0, candidates).Select(i => new Recipe
-            { Id = Guid.NewGuid(), Name = $"Candidate {i}", LastCookedDate = DateTimeOffset.Parse("2026-10-01T00:00:00Z").AddDays(i) }).ToArray();
+        { Id = Guid.NewGuid(), Name = $"Candidate {i}", LastCookedDate = DateTimeOffset.Parse("2026-10-01T00:00:00Z").AddDays(i) }).ToArray();
         _db.Recipes.AddRange(recipes);
         foreach (var recipe in recipes)
-            _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id,
-                FamilyMemberId = _app.DefaultFamilyMemberId, Vote = VoteType.Like });
+            _db.RecipeVotes.Add(new RecipeVote
+            {
+                RecipeId = recipe.Id,
+                FamilyMemberId = _app.DefaultFamilyMemberId,
+                Vote = VoteType.Like
+            });
         await _db.SaveChangesAsync();
         return recipes;
     }
@@ -237,15 +246,24 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     public async Task TiedNeverCookedConsensusProjectsIdenticalPlacementAcrossReads()
     {
         for (var i = 0; i < 4; i++)
-            _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = _monday.AddDays(i),
-                Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" });
+            _db.CalendarEvents.Add(new CalendarEvent
+            {
+                Id = Guid.NewGuid(),
+                Date = _monday.AddDays(i),
+                Status = CalendarEventStatus.Skipped,
+                NonCookingKind = "eating_out"
+            });
         var recipes = Enumerable.Range(1, 5).Reverse().Select(i => new Recipe
-            { Id = new Guid(i, 0, 0, new byte[8]), Name = $"Tied {i}", LastCookedDate = null }).ToArray();
+        { Id = new Guid(i, 0, 0, new byte[8]), Name = $"Tied {i}", LastCookedDate = null }).ToArray();
         foreach (var recipe in recipes)
         {
             _db.Recipes.Add(recipe);
-            _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id,
-                FamilyMemberId = _app.DefaultFamilyMemberId, Vote = VoteType.Like });
+            _db.RecipeVotes.Add(new RecipeVote
+            {
+                RecipeId = recipe.Id,
+                FamilyMemberId = _app.DefaultFamilyMemberId,
+                Vote = VoteType.Like
+            });
             await _db.SaveChangesAsync();
         }
         await _voting.OpenVotingAsync(1);
@@ -337,7 +355,8 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             switch (mutation)
             {
                 case "remove": await _assignment.RemoveRecipeAsync(_monday); break;
-                case "other": await _scheduleLifecycle.ValidateDayAsync(_monday.AddDays(6).ToString("yyyy-MM-dd"),
+                case "other":
+                    await _scheduleLifecycle.ValidateDayAsync(_monday.AddDays(6).ToString("yyyy-MM-dd"),
                     new ValidationDto(3, NonCooking: new NonCookingPlanDto("eating_out", null))); break;
                 case "close": await _voting.LockScheduleAsync(1, votingRoundId: before.RoundId); break;
                 case "delete-member": await _scope.ServiceProvider.GetRequiredService<FamilyService>().DeleteFamilyMember(_app.DefaultFamilyMemberId); break;

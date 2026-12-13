@@ -18,9 +18,17 @@ public sealed class FoodVocabularyPresentationEpochTests
         await using var fixture = new Fixture();
         var firstGeneration = Guid.NewGuid(); fixture.SelectGeneration(firstGeneration);
         var published = await fixture.Publish();
-        var row = new HouseholdFoodOverride { Id = Guid.NewGuid(), Revision = "opaque-retained", FallbackKey = "onion",
-            ShoppingName = null, ProtectedFields = ["shoppingName"], PresentationSequence = "90",
-            CreatedAt = DateTimeOffset.Parse("2026-11-13T16:00:00Z"), UpdatedAt = DateTimeOffset.Parse("2026-11-13T16:00:00Z") };
+        var row = new HouseholdFoodOverride
+        {
+            Id = Guid.NewGuid(),
+            Revision = "opaque-retained",
+            FallbackKey = "onion",
+            ShoppingName = null,
+            ProtectedFields = ["shoppingName"],
+            PresentationSequence = "90",
+            CreatedAt = DateTimeOffset.Parse("2026-11-13T16:00:00Z"),
+            UpdatedAt = DateTimeOffset.Parse("2026-11-13T16:00:00Z")
+        };
         fixture.Db.HouseholdFoodOverrides.Add(row); await fixture.Db.SaveChangesAsync();
         var membership = (await fixture.Db.FamilySettings.AsNoTracking().SingleAsync()).Value.GetRawText();
         var before = await fixture.Store.CapturePresentationAsync([]);

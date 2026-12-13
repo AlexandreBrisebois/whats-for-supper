@@ -8,7 +8,6 @@
     <RootNamespace>RecipeApi</RootNamespace>
     <AssemblyName>RecipeApi</AssemblyName>
     <UserSecretsId>whats-for-supper-api-secrets</UserSecretsId>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <SuppressTfmSupportCheck>true</SuppressTfmSupportCheck>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <IncludeOpenAPIAnalyzers>true</IncludeOpenAPIAnalyzers>
@@ -16,37 +15,31 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
-  <!-- Disable optimizer in Debug so hot-reload / edit-and-continue work reliably. -->
   <PropertyGroup Condition="'$(Configuration)'=='Debug'">
     <Optimize>false</Optimize>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="PDFtoImage" Version="5.4.0" />
-    <!-- AI / Agents -->
-    <PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.1" />
-    <!-- Npgsql EF Core provider -->
+    <PackageReference Include="Microsoft.Agents.AI" Version="1.29.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
-    <!-- OpenAPI -->
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageReference Include="Microsoft.OpenApi" Version="3.11.1" />
-    <!-- Logging -->
-    <PackageReference Include="Serilog.AspNetCore" Version="11.0.0" />
-    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
-    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
     <PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" />
     <PackageReference Include="System.ClientModel" Version="1.17.0" />
-    <PackageReference Include="Google.GenAI" Version="2.3.0" />
-    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <PackageReference Include="Google.GenAI" Version="2.5.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.1" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="RecipeApi.Tests" />
   </ItemGroup>
 
-  <!-- Exclude test project files from the main build -->
   <ItemGroup>
     <Compile Remove="src/RecipeApi.Tests/**" />
     <Content Remove="src/RecipeApi.Tests/**" />

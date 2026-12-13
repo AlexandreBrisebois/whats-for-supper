@@ -46,10 +46,13 @@ def await_published_port(connection):
 
 
 def run(extra):
-    if not os.environ.get(CONNECTION, '').strip():
+    no_db = '--no-db' in extra
+    if no_db:
+        extra = [arg for arg in extra if arg != '--no-db']
+    if no_db or not os.environ.get(CONNECTION, '').strip():
         extra = without_postgres(extra)
     command = ['dotnet', 'test', 'api/src/RecipeApi.Tests/RecipeApi.Tests.csproj', *extra]
-    if os.environ.get(CONNECTION, '').strip() or os.environ.get(FIXTURE, '').strip():
+    if no_db or os.environ.get(CONNECTION, '').strip() or os.environ.get(FIXTURE, '').strip():
         return subprocess.call(command, cwd=database_tests.ROOT)
     # Disk-backed rather than tmpfs: the fixture keeps hundreds of small databases.
     with database_tests.database_environment({}, storage=(), server=('-c', 'max_connections=500', '-c', 'fsync=off')) as env:

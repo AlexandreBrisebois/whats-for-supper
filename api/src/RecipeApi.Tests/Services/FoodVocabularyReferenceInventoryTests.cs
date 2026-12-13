@@ -122,8 +122,13 @@ public sealed class FoodVocabularyReferenceInventoryTests
         var bytes = await File.ReadAllBytesAsync(Path.Combine(Integration.DeploymentCalendarPostgresTests.RepositoryRoot(),
             "api/src/RecipeApi.Tests/Fixtures/food-vocabulary-three-anchor-v1.json"));
         var installed = await vocabulary.PublishReviewedAsync(bytes, null, Guid.NewGuid(), "reference-owner-review");
-        var recipe = new Recipe { Id = Guid.NewGuid(), SourceUrl = "https://example.invalid/reference-owner",
-            Ingredients = "[\"10 g onion\"]", RawMetadata = "{\"recipeIngredient\":[\"10 g onion\"],\"recipeInstructions\":[{\"text\":\"Mix.\"}]}" };
+        var recipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            SourceUrl = "https://example.invalid/reference-owner",
+            Ingredients = "[\"10 g onion\"]",
+            RawMetadata = "{\"recipeIngredient\":[\"10 g onion\"],\"recipeInstructions\":[{\"text\":\"Mix.\"}]}"
+        };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         await new RecipeRepository(storage).SaveInfoAsync(new RecipeInfo { Id = recipe.Id, SourceUrl = recipe.SourceUrl }, default);
@@ -157,8 +162,14 @@ public sealed class FoodVocabularyReferenceInventoryTests
                 if (owner.StartsWith("maintenance", StringComparison.Ordinal))
                 {
                     await db.SaveChangesAsync();
-                    var command = new MaintenanceCommand { Id = retirementOperation, CommandType = "PruneWorkflows",
-                        Status = "completed", CreatedAt = clock.UtcNow, CompletedAt = clock.UtcNow };
+                    var command = new MaintenanceCommand
+                    {
+                        Id = retirementOperation,
+                        CommandType = "PruneWorkflows",
+                        Status = "completed",
+                        CreatedAt = clock.UtcNow,
+                        CompletedAt = clock.UtcNow
+                    };
                     await (Task)Method("MaintenanceCommandLifecycle", "RetainAsync").Invoke(null,
                         [db, command, "pruned", Guid.NewGuid(), clock.UtcNow, CancellationToken.None])!;
                     if (owner == "maintenance") db.WorkflowLifecycleRecords.Remove(await db.WorkflowLifecycleRecords.SingleAsync());
@@ -233,8 +244,14 @@ public sealed class FoodVocabularyReferenceInventoryTests
         {
             var origins = FoodVocabularyInventoryQualification.RequiredReferences(facts);
             if (owner == "maintenance") return;
-            var originKind = owner switch { "attempt" => "processor-attempt", "retirement" => "workflow-retirement",
-                "physical" => "physical-retirement", "maintenance-linked" => "workflow-retirement", _ => owner };
+            var originKind = owner switch
+            {
+                "attempt" => "processor-attempt",
+                "retirement" => "workflow-retirement",
+                "physical" => "physical-retirement",
+                "maintenance-linked" => "workflow-retirement",
+                _ => owner
+            };
             Assert.Contains(origins, x => x.Reference == installed.NewHead && x.OwnerKind == originKind);
         });
         if (owner == "maintenance") Assert.IsType<InvalidDataException>(inventoryFailure);

@@ -23,8 +23,11 @@ public sealed class RecipeManualImportAcceptanceTests
         var recipe = new Recipe { Id = Guid.NewGuid(), SourceUrl = "https://example.invalid/original" };
         var report = new RecipeImportReport
         {
-            RecipeId = recipe.Id, Reasons = ["ingredients"], Note = null,
-            Status = RecipeImportReportStatus.ReimportFailed, LastError = "Original error"
+            RecipeId = recipe.Id,
+            Reasons = ["ingredients"],
+            Note = null,
+            Status = RecipeImportReportStatus.ReimportFailed,
+            LastError = "Original error"
         };
         db.Recipes.Add(recipe);
         db.RecipeImportReports.Add(report);
@@ -90,9 +93,13 @@ public sealed class RecipeManualImportAcceptanceTests
         if (reasons is not null)
             db.RecipeImportReports.Add(new RecipeImportReport
             {
-                RecipeId = recipe.Id, Reasons = reasons.Split(','), Note = null,
-                LastWorkflowInstanceId = oldAttempt, LastAttemptAt = oldTime,
-                Status = RecipeImportReportStatus.ReimportFailed, LastError = "Original failure"
+                RecipeId = recipe.Id,
+                Reasons = reasons.Split(','),
+                Note = null,
+                LastWorkflowInstanceId = oldAttempt,
+                LastAttemptAt = oldTime,
+                Status = RecipeImportReportStatus.ReimportFailed,
+                LastError = "Original failure"
             });
         await db.SaveChangesAsync();
         var storage = new InMemoryStorageProvider();

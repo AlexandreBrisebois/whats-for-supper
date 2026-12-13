@@ -1,6 +1,3 @@
--- Compatibility runs before sqldef. A fresh installation receives this table
--- from schema.sql after family_members is created; existing installations can
--- safely receive it here.
 DO $$
 BEGIN
     IF to_regclass('public.family_members') IS NOT NULL THEN
@@ -24,8 +21,6 @@ BEGIN
             updated_at timestamptz DEFAULT now() NOT NULL,
             PRIMARY KEY (member_id, flag_key)
         );
-        -- These previews graduated to unconditional production behavior. Remove
-        -- only their obsolete member choices; the reusable override store remains.
         DELETE FROM feature_flag_overrides
         WHERE flag_key = 'planner-hold-to-move'
            OR flag_key = 'preview-pdf-recipe-import'

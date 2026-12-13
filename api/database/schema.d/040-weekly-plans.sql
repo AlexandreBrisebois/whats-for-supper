@@ -17,7 +17,7 @@ CREATE TABLE schedule_revision_state (
 CREATE TABLE IF NOT EXISTS weekly_plans (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     week_start_date date UNIQUE NOT NULL,
-    status smallint NOT NULL DEFAULT 0, -- 0=Draft, 1=VotingOpen, 2=Locked
+    status smallint NOT NULL DEFAULT 0,
     voting_round_id uuid,
     last_closed_round_id uuid,
     requires_round_identity boolean NOT NULL DEFAULT false,

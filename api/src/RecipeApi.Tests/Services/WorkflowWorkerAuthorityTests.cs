@@ -208,12 +208,30 @@ public sealed partial class WorkflowWorkerAuthorityTests
 
     private static string Snapshot(WorkflowTask task) => JsonSerializer.Serialize(new
     {
-        task.TaskId, task.InstanceId, task.TaskName, task.ProcessorName, task.Payload,
-        task.Status, task.DependsOn, task.RetryCount, task.ScheduledAt, task.ErrorMessage,
-        task.StackTrace, task.Result, task.CreatedAt, task.UpdatedAt,
-        Instance = new { task.Instance.Id, task.Instance.WorkflowId, task.Instance.Status,
-            task.Instance.Parameters, task.Instance.RecipePublicationCapture,
-            task.Instance.CreatedAt, task.Instance.UpdatedAt }
+        task.TaskId,
+        task.InstanceId,
+        task.TaskName,
+        task.ProcessorName,
+        task.Payload,
+        task.Status,
+        task.DependsOn,
+        task.RetryCount,
+        task.ScheduledAt,
+        task.ErrorMessage,
+        task.StackTrace,
+        task.Result,
+        task.CreatedAt,
+        task.UpdatedAt,
+        Instance = new
+        {
+            task.Instance.Id,
+            task.Instance.WorkflowId,
+            task.Instance.Status,
+            task.Instance.Parameters,
+            task.Instance.RecipePublicationCapture,
+            task.Instance.CreatedAt,
+            task.Instance.UpdatedAt
+        }
     });
 
     private sealed class Fixture : IAsyncDisposable
@@ -246,17 +264,28 @@ public sealed partial class WorkflowWorkerAuthorityTests
         {
             var instance = new WorkflowInstance
             {
-                Id = Guid.NewGuid(), WorkflowId = "authority-probe", Status = status,
+                Id = Guid.NewGuid(),
+                WorkflowId = "authority-probe",
+                Status = status,
                 Parameters = recipeId is { } id ? JsonSerializer.Serialize(new { recipeId = id.ToString() }) : "{}",
-                CreatedAt = Clock.UtcNow, UpdatedAt = Clock.UtcNow
+                CreatedAt = Clock.UtcNow,
+                UpdatedAt = Clock.UtcNow
             };
             var task = new WorkflowTask
             {
-                TaskId = Guid.NewGuid(), InstanceId = instance.Id, Instance = instance,
-                TaskName = "probe", ProcessorName = processor, Payload = "{}",
-                Status = TaskStatus.Pending, ScheduledAt = Clock.UtcNow.AddMinutes(-1),
-                CreatedAt = Clock.UtcNow, UpdatedAt = Clock.UtcNow,
-                ErrorMessage = "retained prior error", StackTrace = "retained stack", Result = "{\"prior\":true}"
+                TaskId = Guid.NewGuid(),
+                InstanceId = instance.Id,
+                Instance = instance,
+                TaskName = "probe",
+                ProcessorName = processor,
+                Payload = "{}",
+                Status = TaskStatus.Pending,
+                ScheduledAt = Clock.UtcNow.AddMinutes(-1),
+                CreatedAt = Clock.UtcNow,
+                UpdatedAt = Clock.UtcNow,
+                ErrorMessage = "retained prior error",
+                StackTrace = "retained stack",
+                Result = "{\"prior\":true}"
             };
             db.WorkflowTasks.Add(task);
             var storage = new InMemoryStorageProvider();

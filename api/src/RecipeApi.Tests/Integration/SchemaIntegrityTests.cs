@@ -32,7 +32,7 @@ public class SchemaIntegrityTests
         {
             throw new FileNotFoundException($"Could not find schema.sql at {schemaPath}");
         }
-        
+
         _schemaContent = File.ReadAllText(schemaPath);
 
         var compatibilityPath = Path.Combine(root, "api/database/compatibility.sql");

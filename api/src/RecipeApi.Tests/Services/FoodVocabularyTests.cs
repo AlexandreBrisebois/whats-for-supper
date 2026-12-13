@@ -109,17 +109,23 @@ public sealed class FoodVocabularyTests
         Assert.Equal("25 g onion", StructuredRecipeContentStore.Render(mapped.Export.Content.IngredientLines[0]));
         Assert.NotNull(mapped.Export.Content.IngredientLines[0].Shopping.FoodId);
         var row = mapped.Export.Content.IngredientLines[0];
-        var next = mapped.Export with { Content = mapped.Export.Content with
+        var next = mapped.Export with
         {
-            ContentRevision = "quantity-next",
-            IngredientLines = [row with { Amount = QuantityMath.Parse("50"), AmountText = "50" }]
-        } };
+            Content = mapped.Export.Content with
+            {
+                ContentRevision = "quantity-next",
+                IngredientLines = [row with { Amount = QuantityMath.Parse("50"), AmountText = "50" }]
+            }
+        };
         var carried = FoodMappingQualification.Prepare(next, authority, Guid.NewGuid(), mapped.Export.Content, mapped.Evidence);
         Assert.Equal(row.Shopping, carried.Export.Content.IngredientLines[0].Shopping);
         Assert.Equal(mapped.Decisions[0].DecidingOperationId, carried.Decisions[0].DecidingOperationId);
         Assert.Equal("quantity-next", carried.Decisions[0].ContentRevision);
-        var bad = mapped.Export with { Content = mapped.Export.Content with
-        { IngredientLines = [row with { Shopping = row.Shopping with { FoodId = Guid.NewGuid() } }] } };
+        var bad = mapped.Export with
+        {
+            Content = mapped.Export.Content with
+            { IngredientLines = [row with { Shopping = row.Shopping with { FoodId = Guid.NewGuid() } }] }
+        };
         Assert.Throws<InvalidDataException>(() => FoodMappingQualification.Validate(bad.Content, mapped.Evidence, authority, id));
     }
 
@@ -137,19 +143,25 @@ public sealed class FoodVocabularyTests
         var mapped = FoodMappingQualification.Prepare(source, authority, Guid.NewGuid());
         var original = clear ? mapped.Export : source;
         var line = original.Content.IngredientLines[0];
-        var changed = original with { Content = original.Content with
+        var changed = original with
         {
-            ContentRevision = "actual-name-decision",
-            IngredientLines = [line with { Shopping = new(clear ? line.Shopping.Name : "my private onion stash", null, null),
+            Content = original.Content with
+            {
+                ContentRevision = "actual-name-decision",
+                IngredientLines = [line with { Shopping = new(clear ? line.Shopping.Name : "my private onion stash", null, null),
                 Provenance = new("human", line.Provenance.SourceRef, ["shopping"]) }]
-        } };
+            }
+        };
         var decidingOperation = Guid.NewGuid();
         var decision = FoodMappingQualification.Prepare(changed, authority, decidingOperation,
             original.Content, clear ? mapped.Evidence : null);
         Assert.Equal(clear ? "protected_clear" : "explicit_private", Assert.Single(decision.Decisions).Kind);
         var changedLine = decision.Export.Content.IngredientLines[0];
-        var quantity = decision.Export with { Content = decision.Export.Content with
-        { ContentRevision = "quantity-following", IngredientLines = [changedLine with { Amount = QuantityMath.Parse("50"), AmountText = "50" }] } };
+        var quantity = decision.Export with
+        {
+            Content = decision.Export.Content with
+            { ContentRevision = "quantity-following", IngredientLines = [changedLine with { Amount = QuantityMath.Parse("50"), AmountText = "50" }] }
+        };
         var following = FoodMappingQualification.Prepare(quantity, authority, Guid.NewGuid(), decision.Export.Content, decision.Evidence);
         var retained = Assert.Single(following.Decisions);
         Assert.Equal(clear ? "protected_clear" : "explicit_private", retained.Kind);

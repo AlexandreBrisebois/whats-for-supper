@@ -255,9 +255,16 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
             new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipeId), Date = earlierDate, Status = CalendarEventStatus.Cooked },
             new CalendarEvent
             {
-                Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipeId), Date = cookedDate, Status = CalendarEventStatus.Cooked,
-                PreparedOn = cookedDate, PreparedAtUtc = preparedAt, PreparedServings = 4, PreparedOriginalServings = 2,
-                PreparationPlanToken = "token", PreparationServingVersion = new string('A', 64)
+                Id = Guid.NewGuid(),
+                Dishes = SupperDishTestHelpers.SingleDish(recipeId),
+                Date = cookedDate,
+                Status = CalendarEventStatus.Cooked,
+                PreparedOn = cookedDate,
+                PreparedAtUtc = preparedAt,
+                PreparedServings = 4,
+                PreparedOriginalServings = 2,
+                PreparationPlanToken = "token",
+                PreparationServingVersion = new string('A', 64)
             });
         await _db.SaveChangesAsync();
 
@@ -292,9 +299,16 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Chili", Ingredients = "[]", LastCookedDate = preparedAt });
         _db.CalendarEvents.Add(new CalendarEvent
         {
-            Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipeId), Date = cookedDate, Status = CalendarEventStatus.Cooked,
-            PreparedOn = cookedDate, PreparedAtUtc = preparedAt, PreparedServings = 6, PreparedOriginalServings = 4,
-            PreparationPlanToken = "tok-1", PreparationServingVersion = new string('B', 64)
+            Id = Guid.NewGuid(),
+            Dishes = SupperDishTestHelpers.SingleDish(recipeId),
+            Date = cookedDate,
+            Status = CalendarEventStatus.Cooked,
+            PreparedOn = cookedDate,
+            PreparedAtUtc = preparedAt,
+            PreparedServings = 6,
+            PreparedOriginalServings = 4,
+            PreparationPlanToken = "tok-1",
+            PreparationServingVersion = new string('B', 64)
         });
         await _db.SaveChangesAsync();
 
@@ -325,7 +339,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         _db.Recipes.Add(recipe);
         _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
         _db.CalendarEvents.AddRange(Enumerable.Range(0, 7).Select(i => new CalendarEvent
-            { Id = Guid.NewGuid(), Date = monday.AddDays(7 + i), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }));
+        { Id = Guid.NewGuid(), Date = monday.AddDays(7 + i), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }));
         await _db.SaveChangesAsync();
 
         var result = await _movement.MoveScheduleEventAsync(new MoveScheduleDto(
@@ -373,7 +387,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Curry", Ingredients = "[]" };
         _db.Recipes.Add(recipe);
         _db.CalendarEvents.Add(new CalendarEvent
-            { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.AwaitingConsensus });
+        { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.AwaitingConsensus });
         await _db.SaveChangesAsync();
 
         await Assert.ThrowsAsync<ArgumentException>(() => _movement.MoveScheduleEventAsync(
@@ -391,7 +405,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Guard Test", Ingredients = "[]" };
         _db.Recipes.Add(recipe);
         _db.CalendarEvents.Add(new CalendarEvent
-            { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Planned });
+        { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Planned });
         await _db.SaveChangesAsync();
 
         foreach (var invalid in new[]
@@ -422,7 +436,9 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         _db.Recipes.AddRange(liked, cooked, planned);
         _db.RecipeVotes.Add(new RecipeVote
         {
-            RecipeId = liked.Id, FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like
+            RecipeId = liked.Id,
+            FamilyMemberId = _factory.DefaultFamilyMemberId,
+            Vote = VoteType.Like
         });
         _db.CalendarEvents.AddRange(
             new CalendarEvent { Id = Guid.NewGuid(), Date = pastMonday, Dishes = SupperDishTestHelpers.SingleDish(cooked.Id), Status = CalendarEventStatus.Cooked },
@@ -489,7 +505,9 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         _db.Recipes.Add(liked);
         _db.RecipeVotes.Add(new RecipeVote
         {
-            RecipeId = liked.Id, FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like
+            RecipeId = liked.Id,
+            FamilyMemberId = _factory.DefaultFamilyMemberId,
+            Vote = VoteType.Like
         });
         await _db.SaveChangesAsync();
 

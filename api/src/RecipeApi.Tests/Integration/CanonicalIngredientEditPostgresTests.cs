@@ -80,12 +80,21 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
         var step = before.InstructionSections[0].Steps[0];
         var binding = JsonSerializer.SerializeToElement(new
         {
-            id = Guid.NewGuid(), ingredientLineId = before.IngredientLines[0].Id, stepId = step.Id,
-            validatedContentRevision = before.ContentRevision, validatedTextRevision = step.TextRevision,
-            span = new { start = 4, end = 9, expectedText = "200 g" }, role = "whole", payload = new { }, status = "validated"
+            id = Guid.NewGuid(),
+            ingredientLineId = before.IngredientLines[0].Id,
+            stepId = step.Id,
+            validatedContentRevision = before.ContentRevision,
+            validatedTextRevision = step.TextRevision,
+            span = new { start = 4, end = 9, expectedText = "200 g" },
+            role = "whole",
+            payload = new { },
+            status = "validated"
         });
-        var seeded = before with { InstructionSections = [before.InstructionSections[0] with
-            { Steps = [step with { Text = source, Bindings = [binding] }] }] };
+        var seeded = before with
+        {
+            InstructionSections = [before.InstructionSections[0] with
+            { Steps = [step with { Text = source, Bindings = [binding] }] }]
+        };
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();

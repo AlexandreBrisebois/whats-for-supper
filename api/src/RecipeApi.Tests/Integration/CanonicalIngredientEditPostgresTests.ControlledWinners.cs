@@ -29,11 +29,19 @@ public sealed partial class CanonicalIngredientEditPostgresTests
             using var instruction = factory.CreateAuthenticatedClient();
             (instructionWins ? ingredient : instruction).DefaultRequestHeaders.Add("X-Test-Controlled-Loser", "1");
             var section = before.InstructionSections[0];
-            object IngredientInput() => new { expectedContentRevision = before.ContentRevision, name = "Ingredient winner",
-                ingredientLines = new[] { Row(before.IngredientLines[0], "250"), Row(before.IngredientLines[1]) } };
-            object InstructionInput() => new { expectedContentRevision = before.ContentRevision, name = "Instruction winner",
+            object IngredientInput() => new
+            {
+                expectedContentRevision = before.ContentRevision,
+                name = "Ingredient winner",
+                ingredientLines = new[] { Row(before.IngredientLines[0], "250"), Row(before.IngredientLines[1]) }
+            };
+            object InstructionInput() => new
+            {
+                expectedContentRevision = before.ContentRevision,
+                name = "Instruction winner",
                 instructionSections = new[] { new { id = section.Id, name = section.Name,
-                    steps = section.Steps.Select(step => new { id = step.Id, text = "Stir gently." }).ToArray() } } };
+                    steps = section.Steps.Select(step => new { id = step.Id, text = "Stir gently." }).ToArray() } }
+            };
             var losing = (instructionWins ? ingredient : instruction).PatchAsJsonAsync($"/api/recipes/{Id}", instructionWins ? IngredientInput() : InstructionInput());
             await losingEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
             HttpResponseMessage winning;

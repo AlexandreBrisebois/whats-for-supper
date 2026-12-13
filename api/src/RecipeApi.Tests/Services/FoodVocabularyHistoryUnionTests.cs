@@ -11,11 +11,18 @@ public sealed class FoodVocabularyHistoryUnionTests
     private static byte[] Observe(bool completed, string payload = "{}")
     {
         var at = DateTimeOffset.Parse("2026-11-13T16:00:00Z");
-        var workflow = new WorkflowInstance { Id = WorkflowId, WorkflowId = "retained-work", Parameters = "{}",
-            Status = completed ? WorkflowStatus.Completed : WorkflowStatus.Pending, CreatedAt = at, UpdatedAt = completed ? at.AddSeconds(1) : at,
+        var workflow = new WorkflowInstance
+        {
+            Id = WorkflowId,
+            WorkflowId = "retained-work",
+            Parameters = "{}",
+            Status = completed ? WorkflowStatus.Completed : WorkflowStatus.Pending,
+            CreatedAt = at,
+            UpdatedAt = completed ? at.AddSeconds(1) : at,
             Tasks = [new WorkflowTask { TaskId = TaskId, InstanceId = WorkflowId, TaskName = "retained-task", ProcessorName = "RetainedProcessor",
                 Payload = payload, Status = completed ? RecipeApi.Models.TaskStatus.Completed : RecipeApi.Models.TaskStatus.Pending, DependsOn = [],
-                Result = completed ? "{\"receipt\":true}" : null, CreatedAt = at, UpdatedAt = completed ? at.AddSeconds(1) : at }] };
+                Result = completed ? "{\"receipt\":true}" : null, CreatedAt = at, UpdatedAt = completed ? at.AddSeconds(1) : at }]
+        };
         var facts = new FoodVocabularyInventoryFacts(new(null), [], [], [], new([workflow], [], [], [], [], [], [], [], [], [], []),
             new(FoodVocabularyOverrideCoverage.CapturedV1, []));
         return FoodVocabularyInventoryQualification.WriteHistoryObservations(facts, "snapshot", Guid.NewGuid(), null, null);

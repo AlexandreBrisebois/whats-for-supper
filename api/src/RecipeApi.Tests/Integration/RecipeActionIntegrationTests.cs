@@ -61,7 +61,7 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
         var response = await _client.PostAsync($"/api/recipes/{recipeId}/originals", content);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        
+
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var data = body.GetProperty("data");
         Assert.Equal(2, data.GetProperty("id").GetInt32());

@@ -113,12 +113,16 @@ public class CategorizeIngredientsProcessorTests : IDisposable
             }], []);
         _db.Recipes.Add(new Recipe
         {
-            Id = _recipeId, RawMetadata = BuildRawMetadata("stale"),
+            Id = _recipeId,
+            RawMetadata = BuildRawMetadata("stale"),
             StructuredContent = JsonSerializer.Serialize(current)
         });
         _db.IngredientCategories.Add(new IngredientCategory
         {
-            NormalizedKey = "fresh", GrocerySection = "Produce", Confidence = 0.99, Source = "llm"
+            NormalizedKey = "fresh",
+            GrocerySection = "Produce",
+            Confidence = 0.99,
+            Source = "llm"
         });
         await _db.SaveChangesAsync();
 

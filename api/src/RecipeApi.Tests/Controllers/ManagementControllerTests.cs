@@ -18,7 +18,7 @@ public class ManagementControllerTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _factory = await TestWebApplicationFactory.CreateAsync();
-        _client  = _factory.CreateClient();
+        _client = _factory.CreateClient();
     }
 
     public async Task DisposeAsync()
@@ -124,7 +124,8 @@ public class ManagementControllerTests : IAsyncLifetime
         Assert.Equal("NO_CONFIRMED_SUCCESSOR", doc.RootElement.GetProperty("demoRestoreSeederErrorCode").GetString());
         Assert.Equal("RECAPTURE_REQUIRED", doc.RootElement.GetProperty("demoSnapshotErrorCode").GetString());
         Assert.Equal(JsonValueKind.Null, doc.RootElement.GetProperty("demoNextRestoreAt").ValueKind);
-    }    [Fact]
+    }
+    [Fact]
     public async Task Backfill_search_does_not_return_acceptance_before_persisted_dispatch()
     {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

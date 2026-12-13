@@ -48,7 +48,9 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                 var url = $"http://127.0.0.1:{DeploymentCalendarPostgresTests.FreePort()}";
                 var start = new ProcessStartInfo("dotnet")
                 {
-                    WorkingDirectory = Path.GetDirectoryName(assembly)!, RedirectStandardOutput = true, RedirectStandardError = true
+                    WorkingDirectory = Path.GetDirectoryName(assembly)!,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
                 };
                 start.ArgumentList.Add(assembly);
                 start.ArgumentList.Add("--urls");
@@ -104,8 +106,12 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                     Assert.Equal(0, Volatile.Read(ref providerCalls));
                     output.WriteLine("BILINGUAL_PROGRAM_RESTART " + JsonSerializer.Serialize(new
                     {
-                        iteration, process.Id, assemblySha256 = FoodVocabularyDefinitions.Sha256(File.ReadAllBytes(assembly)),
-                        reference = BoundedVocabularyInput.Reference, providerCalls, vocabularyFiles = JsonSerializer.Deserialize<JsonElement>(currentFiles)
+                        iteration,
+                        process.Id,
+                        assemblySha256 = FoodVocabularyDefinitions.Sha256(File.ReadAllBytes(assembly)),
+                        reference = BoundedVocabularyInput.Reference,
+                        providerCalls,
+                        vocabularyFiles = JsonSerializer.Deserialize<JsonElement>(currentFiles)
                     }, Json));
                 }
                 finally

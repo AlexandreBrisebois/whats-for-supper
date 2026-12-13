@@ -59,16 +59,41 @@ public sealed class BilingualGroceryPostgresTests(ITestOutputHelper output)
         var db = services.GetRequiredService<RecipeDbContext>();
         var id = Guid.NewGuid();
         var revision = Guid.NewGuid().ToString("N");
-        var row = new RecipeIngredientLineDto { Id = Guid.NewGuid(), Description = name, Amount = QuantityMath.Parse(amount), AmountText = amount,
-            Unit = new(unit, null), Scaling = "proportional", Package = package, Shopping = new(name, null, null), Provenance = new("source", revision, []) };
-        var source = JsonSerializer.Serialize(new { name, recipeYield = "4 servings", recipeIngredient = new[] { StructuredRecipeContentStore.Render(row) },
-            supply = new[] { new { name, requiredQuantity = new { value = double.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), unitText = unit } } } }, Json);
+        var row = new RecipeIngredientLineDto
+        {
+            Id = Guid.NewGuid(),
+            Description = name,
+            Amount = QuantityMath.Parse(amount),
+            AmountText = amount,
+            Unit = new(unit, null),
+            Scaling = "proportional",
+            Package = package,
+            Shopping = new(name, null, null),
+            Provenance = new("source", revision, [])
+        };
+        var source = JsonSerializer.Serialize(new
+        {
+            name,
+            recipeYield = "4 servings",
+            recipeIngredient = new[] { StructuredRecipeContentStore.Render(row) },
+            supply = new[] { new { name, requiredQuantity = new { value = double.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), unitText = unit } } }
+        }, Json);
         var content = new StructuredRecipeContent(2, Guid.NewGuid().ToString("N"), revision, 4, [row], []);
         var mapped = FoodMappingQualification.Prepare(new(id, content, source), await services.GetRequiredService<FoodVocabularyStore>().CaptureAuthorityAsync(null), Guid.NewGuid());
         Assert.NotNull(Assert.Single(mapped.Export.Content.IngredientLines).Shopping.FoodId);
-        db.Recipes.Add(new() { Id = id, Name = name, Servings = 4, IsReady = true, StructuredContent = JsonSerializer.Serialize(mapped.Export.Content, Json),
-            FoodMappingEvidence = mapped.Evidence, RawMetadata = source, Ingredients = JsonSerializer.Serialize(new[] { StructuredRecipeContentStore.Render(row) }),
-            CreatedAt = services.GetRequiredService<IClock>().UtcNow, UpdatedAt = services.GetRequiredService<IClock>().UtcNow });
+        db.Recipes.Add(new()
+        {
+            Id = id,
+            Name = name,
+            Servings = 4,
+            IsReady = true,
+            StructuredContent = JsonSerializer.Serialize(mapped.Export.Content, Json),
+            FoodMappingEvidence = mapped.Evidence,
+            RawMetadata = source,
+            Ingredients = JsonSerializer.Serialize(new[] { StructuredRecipeContentStore.Render(row) }),
+            CreatedAt = services.GetRequiredService<IClock>().UtcNow,
+            UpdatedAt = services.GetRequiredService<IClock>().UtcNow
+        });
         await db.SaveChangesAsync();
         return id;
     }

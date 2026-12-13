@@ -70,14 +70,21 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         db.FamilyMembers.AddRange(members);
         var recipes = Enumerable.Range(1, 4).Select(i => new Recipe
         {
-            Id = Guid.NewGuid(), Name = $"Supper {i}", MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true
+            Id = Guid.NewGuid(),
+            Name = $"Supper {i}",
+            MealTypes = ["Supper"],
+            IsReady = true,
+            IsDiscoverable = true
         }).ToArray();
         db.Recipes.AddRange(recipes);
         var monday = new DateOnly(2026, 10, 19);
         var otherPlans = Enumerable.Range(0, 4).Select(i => new CalendarEvent
         {
-            Id = Guid.NewGuid(), Date = monday.AddDays(i), Status = CalendarEventStatus.Skipped,
-            NonCookingKind = "eating_out", NonCookingLabel = $"Other plan {i}"
+            Id = Guid.NewGuid(),
+            Date = monday.AddDays(i),
+            Status = CalendarEventStatus.Skipped,
+            NonCookingKind = "eating_out",
+            NonCookingLabel = $"Other plan {i}"
         }).ToArray();
         db.CalendarEvents.AddRange(otherPlans);
         await db.SaveChangesAsync();
@@ -232,16 +239,20 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         var first = suggestions[0];
         using (var assignResponse = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new
         {
-            weekOffset = 1, dayIndex = first.GetProperty("dayIndex").GetInt32(),
-            recipeId = first.GetProperty("recipeId").GetGuid(), requireEmpty = true
+            weekOffset = 1,
+            dayIndex = first.GetProperty("dayIndex").GetInt32(),
+            recipeId = first.GetProperty("recipeId").GetGuid(),
+            requireEmpty = true
         })) assignResponse.EnsureSuccessStatusCode();
         var blocked = suggestions[1];
         var blockedDate = new DateOnly(2026, 10, 19).AddDays(blocked.GetProperty("dayIndex").GetInt32());
         await AddOther(client, blockedDate.ToString("yyyy-MM-dd"));
         using var conflict = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-12", new
         {
-            weekOffset = 1, dayIndex = blocked.GetProperty("dayIndex").GetInt32(),
-            recipeId = blocked.GetProperty("recipeId").GetGuid(), requireEmpty = true
+            weekOffset = 1,
+            dayIndex = blocked.GetProperty("dayIndex").GetInt32(),
+            recipeId = blocked.GetProperty("recipeId").GetGuid(),
+            requireEmpty = true
         });
         Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
         db.ChangeTracker.Clear();
@@ -318,8 +329,11 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         db.FamilyMembers.AddRange(members);
         var recipes = Enumerable.Range(1, 4).Select(i => new Recipe
         {
-            Id = Guid.Parse($"78000000-0000-0000-0000-{i:000000000000}"), Name = $"Live supper {i}",
-            MealTypes = ["Supper"], IsReady = true, IsDiscoverable = true
+            Id = Guid.Parse($"78000000-0000-0000-0000-{i:000000000000}"),
+            Name = $"Live supper {i}",
+            MealTypes = ["Supper"],
+            IsReady = true,
+            IsDiscoverable = true
         }).ToArray();
         db.Recipes.AddRange(recipes);
         for (var i = 0; i < otherCount; i++)
@@ -346,7 +360,8 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
     {
         using var response = await client.PostAsJsonAsync($"/api/schedule/day/{date}/validate", new
         {
-            status = 3, nonCooking = new { kind = "eating_out", label = "Family outing" }
+            status = 3,
+            nonCooking = new { kind = "eating_out", label = "Family outing" }
         });
         response.EnsureSuccessStatusCode();
     }

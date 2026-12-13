@@ -311,7 +311,8 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         db.FamilySettings.Add(new FamilySetting
         {
-            Key = "family_goto", Value = JsonSerializer.SerializeToElement(new { items = new[] { new { recipeId = Guid.NewGuid(), description = "Missing synthetic recipe" } } })
+            Key = "family_goto",
+            Value = JsonSerializer.SerializeToElement(new { items = new[] { new { recipeId = Guid.NewGuid(), description = "Missing synthetic recipe" } } })
         });
         await db.SaveChangesAsync();
         await Assert.ThrowsAsync<InvalidDataException>(() => scope.ServiceProvider.GetRequiredService<ManagementService>().CaptureDemoStateAsync());
@@ -369,11 +370,14 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         var clock = new MutableClock();
         await using var visitor = await TestWebApplicationFactory.CreateWithAuthAsync(clock, new()
         {
-            ["Tests:PostgresConnectionString"] = connection, ["Tests:LocalRecipeStore"] = "true", ["Tests:RealWorkflowOrchestrator"] = "true",
+            ["Tests:PostgresConnectionString"] = connection,
+            ["Tests:LocalRecipeStore"] = "true",
+            ["Tests:RealWorkflowOrchestrator"] = "true",
             ["DataRoot"] = preparation.ServiceProvider.GetRequiredService<DataRootResolver>().Root,
             ["RecipesRoot"] = preparation.ServiceProvider.GetRequiredService<RecipesRootResolver>().BaseRoot,
             ["WorkflowsRoot"] = preparation.ServiceProvider.GetRequiredService<WorkflowRootResolver>().Root,
-            ["DEMO_MODE"] = "true", ["DEMO_RESTORE_CRON_UTC"] = "0 3 * * *"
+            ["DEMO_MODE"] = "true",
+            ["DEMO_RESTORE_CRON_UTC"] = "0 3 * * *"
         }, configureServices: services =>
         {
             RegisterManagement(services);
@@ -484,7 +488,9 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
     private Task<TestWebApplicationFactory> CreateVisitorAsync(IServiceScope preparation)
         => TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
         {
-            ["Tests:PostgresConnectionString"] = connection, ["Tests:LocalRecipeStore"] = "true", ["DEMO_MODE"] = "true",
+            ["Tests:PostgresConnectionString"] = connection,
+            ["Tests:LocalRecipeStore"] = "true",
+            ["DEMO_MODE"] = "true",
             ["DataRoot"] = preparation.ServiceProvider.GetRequiredService<DataRootResolver>().Root,
             ["RecipesRoot"] = preparation.ServiceProvider.GetRequiredService<RecipesRootResolver>().BaseRoot,
             ["WorkflowsRoot"] = preparation.ServiceProvider.GetRequiredService<WorkflowRootResolver>().Root
@@ -499,8 +505,16 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         await service.CaptureDemoStateAsync();
         var now = preparation.ServiceProvider.GetRequiredService<IClock>().UtcNow;
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "obsolete-import", Status = WorkflowStatus.Processing };
-        var task = new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = instance.Id, Instance = instance,
-            ProcessorName = "SyncRecipe", TaskName = "sync", Status = RecipeApi.Models.TaskStatus.Processing, UpdatedAt = now.AddMinutes(-30) };
+        var task = new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = instance.Id,
+            Instance = instance,
+            ProcessorName = "SyncRecipe",
+            TaskName = "sync",
+            Status = RecipeApi.Models.TaskStatus.Processing,
+            UpdatedAt = now.AddMinutes(-30)
+        };
         db.WorkflowTasks.Add(task);
         await db.SaveChangesAsync();
         var gate = new ReaperGate();
@@ -575,8 +589,13 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         await db.SaveChangesAsync();
         var service = scope.ServiceProvider.GetRequiredService<ManagementService>();
         await service.CaptureDemoStateAsync();
-        WorkflowInstance Reset() => new() { Id = Guid.NewGuid(), WorkflowId = "demo-restore", Status = WorkflowStatus.Processing,
-            Tasks = [new() { TaskId = Guid.NewGuid(), TaskName = "restore", ProcessorName = "RestoreDemoState", Status = RecipeApi.Models.TaskStatus.Processing }] };
+        WorkflowInstance Reset() => new()
+        {
+            Id = Guid.NewGuid(),
+            WorkflowId = "demo-restore",
+            Status = WorkflowStatus.Processing,
+            Tasks = [new() { TaskId = Guid.NewGuid(), TaskName = "restore", ProcessorName = "RestoreDemoState", Status = RecipeApi.Models.TaskStatus.Processing }]
+        };
         var first = Reset();
         var obsolete = Reset();
         db.WorkflowInstances.AddRange(first, obsolete);
@@ -604,9 +623,14 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
         string[] names = ["Lentil soup", "Bean rice", "Tomato pasta", "Chickpea stew", "Vegetable curry", "Potato bake", "Garden noodles"];
         var recipes = names.Select((name, index) => new Recipe
         {
-            Id = Guid.Parse($"b2a00000-0000-4000-8000-{index + 10:000000000000}"), Name = name,
-            IsReady = true, IsDiscoverable = true, SupperSuitable = true, MealTypes = ["Supper"],
-            Ingredients = "[\"1 cup lentils\"]", AddedBy = firstMember.Id,
+            Id = Guid.Parse($"b2a00000-0000-4000-8000-{index + 10:000000000000}"),
+            Name = name,
+            IsReady = true,
+            IsDiscoverable = true,
+            SupperSuitable = true,
+            MealTypes = ["Supper"],
+            Ingredients = "[\"1 cup lentils\"]",
+            AddedBy = firstMember.Id,
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("lentils", "1", "cup")])
         }).ToArray();
         db.Recipes.AddRange(recipes);
@@ -693,15 +717,22 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
             var facts = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var reset = new WorkflowInstance
             {
-                Id = Guid.NewGuid(), WorkflowId = "demo-restore", Status = WorkflowStatus.Processing,
+                Id = Guid.NewGuid(),
+                WorkflowId = "demo-restore",
+                Status = WorkflowStatus.Processing,
                 Parameters = JsonSerializer.Serialize(new Dictionary<string, string> { [DemoWorkflowSeeder.AutomaticParameter] = "true" }),
-                CreatedAt = clock.UtcNow, UpdatedAt = clock.UtcNow
+                CreatedAt = clock.UtcNow,
+                UpdatedAt = clock.UtcNow
             };
             reset.Tasks.Add(new WorkflowTask
             {
-                TaskId = Guid.NewGuid(), InstanceId = reset.Id, TaskName = "restore",
-                ProcessorName = "RestoreDemoState", Status = RecipeApi.Models.TaskStatus.Processing,
-                CreatedAt = clock.UtcNow, UpdatedAt = clock.UtcNow
+                TaskId = Guid.NewGuid(),
+                InstanceId = reset.Id,
+                TaskName = "restore",
+                ProcessorName = "RestoreDemoState",
+                Status = RecipeApi.Models.TaskStatus.Processing,
+                CreatedAt = clock.UtcNow,
+                UpdatedAt = clock.UtcNow
             });
             facts.WorkflowInstances.Add(reset);
             await facts.SaveChangesAsync();

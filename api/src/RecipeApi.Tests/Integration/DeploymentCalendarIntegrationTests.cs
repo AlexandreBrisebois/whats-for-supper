@@ -36,12 +36,16 @@ public class DeploymentCalendarIntegrationTests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var first = new Recipe
         {
-            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440101"), Name = "October 11", Ingredients = "[\"Carrot\"]",
+            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440101"),
+            Name = "October 11",
+            Ingredients = "[\"Carrot\"]",
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Carrot", null, null)])
         };
         var second = new Recipe
         {
-            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440102"), Name = "October 18", Ingredients = "[\"Potato\"]",
+            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440102"),
+            Name = "October 18",
+            Ingredients = "[\"Potato\"]",
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Potato", null, null)])
         };
         db.Recipes.AddRange(first, second);
@@ -75,12 +79,16 @@ public class DeploymentCalendarIntegrationTests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var selected = new Recipe
         {
-            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440101"), Name = "Selected", Ingredients = "[\"Carrot\"]",
+            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440101"),
+            Name = "Selected",
+            Ingredients = "[\"Carrot\"]",
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Carrot", null, null)])
         };
         var sentinel = new Recipe
         {
-            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440102"), Name = "Sentinel", Ingredients = "[\"Potato\"]",
+            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440102"),
+            Name = "Sentinel",
+            Ingredients = "[\"Potato\"]",
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Potato", null, null)])
         };
         db.Recipes.AddRange(selected, sentinel);
@@ -169,7 +177,8 @@ public class DeploymentCalendarIntegrationTests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = new Recipe
         {
-            Name = "Sunday", Ingredients = "[\"Carrot\"]",
+            Name = "Sunday",
+            Ingredients = "[\"Carrot\"]",
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Carrot", null, null)])
         };
         db.Recipes.Add(recipe);

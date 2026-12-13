@@ -47,8 +47,11 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
             async Task<JsonElement> Snapshot() => Data(await client.GetFromJsonAsync<JsonElement>("/api/schedule?weekOffset=0"));
             Task<HttpResponseMessage> Check(JsonElement row) => client.PatchAsJsonAsync("/api/schedule/0/grocery/item", new
             {
-                rowId = row.GetProperty("rowId").GetString(), weekStartDate = Monday.ToString("yyyy-MM-dd"),
-                expectedRowVersion = row.GetProperty("rowVersion").GetString(), @checked = true, clientMutationId = Guid.NewGuid()
+                rowId = row.GetProperty("rowId").GetString(),
+                weekStartDate = Monday.ToString("yyyy-MM-dd"),
+                expectedRowVersion = row.GetProperty("rowVersion").GetString(),
+                @checked = true,
+                clientMutationId = Guid.NewGuid()
             });
             await SetAmount(400);
             await Recompute();

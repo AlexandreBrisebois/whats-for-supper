@@ -40,7 +40,8 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
     {
         var recipe = new Recipe { Name = "Radiatore", IsSynthesized = true, IsReady = true, Servings = count, Ingredients = "[\"510 g beef\",\"340 g pasta\"]", RawMetadata = "{\"recipeYield\":\"4 portions\"}" };
         Db.Recipes.Add(recipe); await Db.SaveChangesAsync();
-        for (var attempt = 0; attempt < 2; attempt++) {
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
             await Service.BackupAsync();
             var json = JsonDocument.Parse((await Store.ReadRecipeJsonAsync(recipe.Id))!).RootElement;
             Assert.Equal("https://schema.org/", json.GetProperty("@context").GetString());
@@ -143,8 +144,11 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
             var category = new IngredientCategory
             {
-                NormalizedKey = "pepper, \"sweet\"\nred", GrocerySection = "Produce",
-                Confidence = 0.875, Source = "manual", CreatedAt = DateTimeOffset.UtcNow
+                NormalizedKey = "pepper, \"sweet\"\nred",
+                GrocerySection = "Produce",
+                Confidence = 0.875,
+                Source = "manual",
+                CreatedAt = DateTimeOffset.UtcNow
             };
             Db.IngredientCategories.Add(category);
             await Db.SaveChangesAsync();

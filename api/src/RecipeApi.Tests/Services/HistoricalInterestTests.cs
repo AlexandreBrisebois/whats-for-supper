@@ -18,7 +18,9 @@ public class HistoricalInterestTests
         db.Recipes.Add(new Recipe { Id = id, Name = "Interest" });
         db.WeeklyHouseholdInterests.AddRange(Enumerable.Range(0, 6).Select(i => new WeeklyHouseholdInterest
         {
-            RecipeId = id, WeekStartDate = new DateOnly(2026, 9, 7).AddDays(i * 7), PositiveCount = i + 1,
+            RecipeId = id,
+            WeekStartDate = new DateOnly(2026, 9, 7).AddDays(i * 7),
+            PositiveCount = i + 1,
             Selected = i == 2
         }));
         db.WeeklyPlans.Add(new WeeklyPlan { WeekStartDate = new(2026, 9, 28), Status = WeeklyPlanStatus.VotingOpen });

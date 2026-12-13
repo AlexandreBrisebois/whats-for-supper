@@ -86,7 +86,8 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
         var service = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>(); var snapshot = await service.CaptureAsync(CancellationToken.None);
         known.Servings = 2; unknown.Servings = 4; await db.SaveChangesAsync();
         using var client = app.CreateAuthenticatedClient();
-        for (var attempt = 0; attempt < 2; attempt++) {
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null)).StatusCode);
             db.ChangeTracker.Clear();
             Assert.Equal(count, (await db.Recipes.SingleAsync(r => r.Id == known.Id)).Servings);
@@ -246,7 +247,9 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
             }
             await using var target = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
             {
-                ["Tests:PostgresConnectionString"] = targetConnection, ["Tests:LocalRecipeStore"] = "true", ["Recovery:BackupRoot"] = backup
+                ["Tests:PostgresConnectionString"] = targetConnection,
+                ["Tests:LocalRecipeStore"] = "true",
+                ["Recovery:BackupRoot"] = backup
             });
             using var client = target.CreateAuthenticatedClient();
             var response = await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null);
@@ -428,7 +431,10 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
         member.BrowseViewMode = "list";
         var recipe = new Recipe
         {
-            Name = "Facts soup", IsReady = true, CuisineType = "French", Notes = "Family note",
+            Name = "Facts soup",
+            IsReady = true,
+            CuisineType = "French",
+            Notes = "Family note",
             Ingredients = "[\"water\"]",
             StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("water", null, null)])
         };

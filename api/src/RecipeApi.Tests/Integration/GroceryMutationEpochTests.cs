@@ -148,8 +148,15 @@ public sealed class GroceryMutationEpochTests
         Assert.Contains("wfs-test-", roots.BaseRoot, StringComparison.Ordinal);
         Directory.CreateDirectory(roots.BaseRoot);
         var marker = Path.Combine(roots.BaseRoot, ".maintenance-hold.json");
-        await File.WriteAllTextAsync(marker, JsonSerializer.Serialize(new { version = 1, operationId = Guid.NewGuid(),
-            candidate = new string('a', 40), createdAt = DateTimeOffset.UtcNow, apiImage = "sha256:" + new string('b', 64), databaseContainer = new string('c', 64) }));
+        await File.WriteAllTextAsync(marker, JsonSerializer.Serialize(new
+        {
+            version = 1,
+            operationId = Guid.NewGuid(),
+            candidate = new string('a', 40),
+            createdAt = DateTimeOffset.UtcNow,
+            apiImage = "sha256:" + new string('b', 64),
+            databaseContainer = new string('c', 64)
+        }));
         try
         {
             var before = await Observe(factory);
@@ -175,16 +182,25 @@ public sealed class GroceryMutationEpochTests
         using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var row = new GroceryLineItemDto("Onion", "onion", "Produce", null, null, [])
         { RowId = Row.ToString("D"), RowVersion = "1", WeekStartDate = Monday, DemandIdentity = "retained-demand" };
-        db.WeeklyPlans.Add(new WeeklyPlan { WeekStartDate = Monday, GroceryListVersion = "1", GroceryItems = JsonSerializer.Serialize(new[] { row }),
+        db.WeeklyPlans.Add(new WeeklyPlan
+        {
+            WeekStartDate = Monday,
+            GroceryListVersion = "1",
+            GroceryItems = JsonSerializer.Serialize(new[] { row }),
             GroceryState = JsonSerializer.Serialize(new Dictionary<string, bool> { [Row.ToString("D")] = false }),
-            GroceryCheckedDemandBaselines = "{}", GroceryDemandEvidence = "{}" });
+            GroceryCheckedDemandBaselines = "{}",
+            GroceryDemandEvidence = "{}"
+        });
         await db.SaveChangesAsync();
     }
     private static async Task<string> Observe(TestWebApplicationFactory factory)
     {
         using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        return JsonSerializer.Serialize(new { Plan = await db.WeeklyPlans.AsNoTracking().SingleAsync(),
-            Outcomes = await db.GroceryMutationOutcomes.AsNoTracking().OrderBy(x => x.Id).ToArrayAsync() });
+        return JsonSerializer.Serialize(new
+        {
+            Plan = await db.WeeklyPlans.AsNoTracking().SingleAsync(),
+            Outcomes = await db.GroceryMutationOutcomes.AsNoTracking().OrderBy(x => x.Id).ToArrayAsync()
+        });
     }
     private sealed class Clock : IClock { public DateTimeOffset UtcNow => DateTimeOffset.Parse("2026-11-13T18:00:00Z"); }
 }

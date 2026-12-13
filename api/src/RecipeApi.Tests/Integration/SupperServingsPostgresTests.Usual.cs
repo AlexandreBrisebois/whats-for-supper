@@ -17,7 +17,8 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_AutomaticAndExplicitSameNumber_MemberVersionAndPersistence()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await ExerciseUsualModes(factory);
         });
@@ -64,21 +65,22 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_AutomaticMembershipSnapshotsOnlyEditableInheritedDates_AndRefreshesGroceries()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             for (var i = await db.FamilyMembers.CountAsync(); i < 4; i++) db.FamilyMembers.Add(new() { Name = "Snapshot member " + i });
             var recipe = new Recipe { Name = "Pasta", Servings = 2, Ingredients = "[\"200 g pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) };
             db.Recipes.Add(recipe);
-            var past = new DateOnly(2026,10,10); var prepared = Wednesday.AddDays(1); var skipped = Wednesday.AddDays(2); var overridden = Wednesday.AddDays(3); var otherMeal = Wednesday.AddDays(4);
+            var past = new DateOnly(2026, 10, 10); var prepared = Wednesday.AddDays(1); var skipped = Wednesday.AddDays(2); var overridden = Wednesday.AddDays(3); var otherMeal = Wednesday.AddDays(4);
             db.CalendarEvents.AddRange(new CalendarEvent { Date = past, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) },
                 new CalendarEvent { Date = prepared, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), PreparedAtUtc = DateTimeOffset.Parse("2026-10-14T10:00:00Z"), PreparedServings = null },
                 new CalendarEvent { Date = skipped, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Skipped }, new CalendarEvent { Date = overridden, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) },
                 new CalendarEvent { Date = otherMeal, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), MealSlot = 1 });
-            foreach (var date in new[] {past, prepared, skipped}) db.SupperServings.Add(new() { Date = date, InheritedServings = null });
+            foreach (var date in new[] { past, prepared, skipped }) db.SupperServings.Add(new() { Date = date, InheritedServings = null });
             db.SupperServings.Add(new() { Date = overridden, OverrideServings = 8, InheritedServings = 3 });
             await db.SaveChangesAsync();
-            await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12), default);
+            await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026, 10, 12), default);
             var frozen = await db.SupperServings.AsNoTracking().ToDictionaryAsync(x => x.Date, x => new { x.InheritedServings, x.OverrideServings, x.Version, x.UpdatedAt });
             using var client = factory.CreateAuthenticatedClient(); var before = await Read(client);
             (await client.PostAsJsonAsync("/api/family", new { name = "Added snapshot member" })).EnsureSuccessStatusCode();
@@ -87,7 +89,7 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(5, (await db.SupperServings.SingleAsync(x => x.Date == Wednesday)).InheritedServings);
             foreach (var pair in frozen) { var row = await db.SupperServings.SingleAsync(x => x.Date == pair.Key); Assert.Equal(pair.Value.InheritedServings, row.InheritedServings); Assert.Equal(pair.Value.OverrideServings, row.OverrideServings); Assert.Equal(pair.Value.Version, row.Version); Assert.Equal(pair.Value.UpdatedAt, row.UpdatedAt); }
             var plan = await db.WeeklyPlans.SingleAsync(); Assert.Equal("updating", plan.ServingRefreshStatus); Assert.NotEqual(plan.ServingInputVersion, plan.ServingAppliedVersion);
-            await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026,10,12), default);
+            await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026, 10, 12), default);
             db.ChangeTracker.Clear(); plan = await db.WeeklyPlans.SingleAsync(); Assert.Equal(plan.ServingInputVersion, plan.ServingAppliedVersion);
             Assert.Contains("1900", plan.GroceryItems); Assert.Null((await db.CalendarEvents.SingleAsync(x => x.Date == prepared)).PreparedServings);
         });
@@ -96,11 +98,12 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_ExactRecoveryAuditsFormerlyCurrentObsoleteDerivation()
     {
-        await WithLifecycle(async (app, root) => {
+        await WithLifecycle(async (app, root) =>
+        {
             using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = new Recipe { Name = "Restored automatic", Servings = 2, Ingredients = "[\"200 g pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) };
             db.Recipes.Add(recipe); db.CalendarEvents.Add(new() { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
-            db.WeeklyPlans.Add(new() { WeekStartDate = new(2026,10,12), ServingInputVersion = "old-current-derivation", ServingAppliedVersion = "old-current-derivation", GroceryItems = "[]" }); await db.SaveChangesAsync();
+            db.WeeklyPlans.Add(new() { WeekStartDate = new(2026, 10, 12), ServingInputVersion = "old-current-derivation", ServingAppliedVersion = "old-current-derivation", GroceryItems = "[]" }); await db.SaveChangesAsync();
             var recovery = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>(); var snapshot = await recovery.CaptureAsync(default);
             await recovery.RestoreExactAsync(snapshot.SnapshotId!.Value, default); db.ChangeTracker.Clear();
             var plan = await db.WeeklyPlans.SingleAsync(); Assert.NotEqual("old-current-derivation", plan.ServingInputVersion); Assert.Equal("updating", plan.ServingRefreshStatus); Assert.NotEqual(plan.ServingInputVersion, plan.ServingAppliedVersion);
@@ -110,7 +113,8 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_ActivationStartupSeam_PostgresAuditIsDurableAndIdempotent()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             await ExerciseActivationAudit(factory);
         });
@@ -121,7 +125,7 @@ public partial class SupperServingsPostgresTests
         using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = new Recipe { Name = "Activation", Servings = 2, Ingredients = "[\"200 g pasta\"]", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) }; db.Recipes.Add(recipe);
         db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }, new CalendarEvent { Date = Wednesday.AddDays(7), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
-        db.WeeklyPlans.Add(new() { WeekStartDate = new(2026,10,12), ServingInputVersion = "old-current", ServingAppliedVersion = "old-current" }); await db.SaveChangesAsync();
+        db.WeeklyPlans.Add(new() { WeekStartDate = new(2026, 10, 12), ServingInputVersion = "old-current", ServingAppliedVersion = "old-current" }); await db.SaveChangesAsync();
         var owner = scope.ServiceProvider.GetRequiredService<SupperProjectionInvalidation>();
         var boundary = scope.ServiceProvider.GetRequiredService<RecoveryBoundary>(); var recovery = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>();
         await owner.ReconcileActivationAsync(boundary, recovery, default);
@@ -137,7 +141,8 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_MembershipAndPreparationGuardEachOthersCapturedInputs()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = new Recipe { Name = "Preparation usual", Servings = 2, Ingredients = "[\"200 g pasta\"]", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) }; var evt = new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) };
@@ -163,7 +168,8 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_MemberMutationSerializesWithConcurrentDefaultBatch()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             var race = new PausedMemberInsert();
             await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock(),
                 new() { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = settings.ConnectionString },
@@ -204,7 +210,8 @@ public partial class SupperServingsPostgresTests
     [PostgresFact]
     public async Task SupperServings_AutomaticRosterFailureIsAnError_ExplicitChoiceDoesNotDependOnRosterRead()
     {
-        await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
+        await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
+        {
             var failure = new UnavailableFamilyCount();
             await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock(),
                 new() { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = settings.ConnectionString },

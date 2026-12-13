@@ -4,8 +4,6 @@ CREATE TABLE IF NOT EXISTS recipe_search_filter_state (
     cuisine_payload jsonb NOT NULL
 );
 
--- Compatibility runs before sqldef applies schema.sql. Existing installations
--- already have recipes; fresh installs receive this table from schema.sql.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN
@@ -22,9 +20,6 @@ BEGIN
 END
 $$;
 
--- Task 2 search sidecar lifecycle is additive. Existing vectors have no
--- trustworthy content fingerprint and are deliberately made semantically
--- ineligible until reconciliation rebuilds them.
 DO $$
 BEGIN
     IF to_regclass('public.recipe_search_documents') IS NOT NULL THEN

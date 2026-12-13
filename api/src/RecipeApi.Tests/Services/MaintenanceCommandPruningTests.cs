@@ -154,8 +154,15 @@ public sealed class MaintenanceCommandPruningTests : IAsyncLifetime
         command.ScheduledFor = Now.AddDays(-40);
         command.StartedAt = Now.AddDays(-35);
         var workflowId = Guid.NewGuid();
-        db.WorkflowLifecycleRecords.Add(new WorkflowLifecycleRecord { Id = workflowId, OperationId = command.Id,
-            Disposition = "cleared", Payload = "{}", PayloadHash = "original-retirement-hash", CreatedAt = Now.AddDays(-40) });
+        db.WorkflowLifecycleRecords.Add(new WorkflowLifecycleRecord
+        {
+            Id = workflowId,
+            OperationId = command.Id,
+            Disposition = "cleared",
+            Payload = "{}",
+            PayloadHash = "original-retirement-hash",
+            CreatedAt = Now.AddDays(-40)
+        });
         db.MaintenanceCommands.Add(command); await db.SaveChangesAsync();
         var stored = await db.MaintenanceCommands.AsNoTracking().SingleAsync(c => c.Id == command.Id);
         var original = JsonSerializer.SerializeToElement(stored, JsonDefaults.CamelCase);

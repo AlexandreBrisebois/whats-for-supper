@@ -63,11 +63,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
@@ -162,11 +158,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
@@ -233,7 +225,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
 
         var rateLimitEx = new HttpRequestException("Rate limited", null, HttpStatusCode.TooManyRequests);
         services.AddScoped<IWorkflowProcessor>(sp =>
-            new ThrowingWorkflowProcessor("ExtractRecipe", rateLimitEx, 200));
+            new ThrowingWorkflowProcessor("ExtractRecipe", rateLimitEx));
         services.AddScoped<IWorkflowProcessor>(sp =>
             new MockWorkflowProcessor("GenerateHero", []));
 
@@ -249,9 +241,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
             MaxRetries = 10
         }));
 
-        await (Task)typeof(WorkflowWorker).GetMethod("InitializeThrottles",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(testWorker, null)!;
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "test", Status = WorkflowStatus.Processing };
@@ -379,11 +369,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
@@ -474,11 +460,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
@@ -569,11 +551,7 @@ public class WorkflowWorkerRateLimitTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        using var initCts = new CancellationTokenSource();
-        var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);
-        initCts.Cancel();
-        try { await initTask; } catch (OperationCanceledException) { }
+        await InitializeWorkerThrottlesAsync(testWorker);
 
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance

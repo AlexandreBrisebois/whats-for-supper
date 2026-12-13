@@ -15,7 +15,7 @@ public sealed class FoodCategoryCorrectionPostgresTests(ITestOutputHelper output
         await using (var setupCmd = new NpgsqlCommand("INSERT INTO ingredient_categories(normalized_key,grocery_section,source) VALUES ('onion','Produce','manual'); DROP TABLE household_food_overrides", connection))
             await setupCmd.ExecuteNonQueryAsync();
         var sql = await File.ReadAllTextAsync(Path.Combine(DeploymentCalendarPostgresTests.RepositoryRoot(), "api/database/compatibility.sql"));
-        var start = sql.IndexOf("-- Retained private food decisions;", StringComparison.Ordinal);
+        var start = sql.IndexOf("CREATE TABLE IF NOT EXISTS household_food_overrides", StringComparison.Ordinal);
         var end = sql.IndexOf("CREATE UNIQUE INDEX IF NOT EXISTS household_food_overrides_sequence_idx", start, StringComparison.Ordinal);
         Assert.True(start >= 0 && end > start);
         var migration = sql[start..(sql.IndexOf(';', end) + 1)];

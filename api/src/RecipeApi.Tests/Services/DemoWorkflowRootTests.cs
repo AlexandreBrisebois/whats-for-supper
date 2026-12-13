@@ -20,7 +20,8 @@ public class DemoWorkflowRootTests
             await File.WriteAllTextAsync(Path.Combine(definitions, "demo-capture.yaml"), yaml);
             var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["DataRoot"] = Path.Combine(root, "data"), ["WorkflowsRoot"] = definitions
+                ["DataRoot"] = Path.Combine(root, "data"),
+                ["WorkflowsRoot"] = definitions
             }).Build();
             var services = new ServiceCollection();
             services.AddSingleton<IConfiguration>(config);

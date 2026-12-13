@@ -160,8 +160,8 @@ public class HybridSearchTests : IAsyncLifetime
         await db.SaveChangesAsync();
 
         var workflow = scope.ServiceProvider.GetRequiredService<SearchIndexWorkflow>();
-        var task = new WorkflowTask 
-        { 
+        var task = new WorkflowTask
+        {
             Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = fingerprint })
         };
         await workflow.ExecuteAsync(task, CancellationToken.None);
@@ -206,8 +206,8 @@ public class HybridSearchTests : IAsyncLifetime
         await db.SaveChangesAsync();
 
         var staleFingerprint = "0000000000000000000000000000000000000000000000000000000000000000";
-        var task = new WorkflowTask 
-        { 
+        var task = new WorkflowTask
+        {
             Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = staleFingerprint })
         };
         await workflow.ExecuteAsync(task, CancellationToken.None);

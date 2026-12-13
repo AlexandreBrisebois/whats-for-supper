@@ -13,7 +13,7 @@ public class FamilyControllerTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _factory = await TestWebApplicationFactory.CreateAsync();
-        _client  = _factory.CreateClient();
+        _client = _factory.CreateClient();
     }
 
     public async Task DisposeAsync()
@@ -138,7 +138,7 @@ public class FamilyControllerTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
 
-    
+
     [Fact]
     public async Task Update_Returns_Ok_With_Updated_Name()
     {

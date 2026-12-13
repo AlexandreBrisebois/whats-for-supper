@@ -1,5 +1,3 @@
--- Vegetarian classification is a nullable recipe fact. Existing rows without a
--- classifier version were legacy defaults, not confirmed non-vegetarian recipes.
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN

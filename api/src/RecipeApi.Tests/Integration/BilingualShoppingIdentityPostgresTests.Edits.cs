@@ -73,15 +73,20 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
 
     private static UpdateRecipeDto Edit(StructuredRecipeContent content, string amount,
         RecipeShoppingAssociationDto? shopping = null) => new()
-    {
-        ExpectedContentRevision = content.ContentRevision,
-        IngredientLines = JsonSerializer.SerializeToElement(content.IngredientLines.Select((line, index) => new RecipeIngredientLineInput
         {
-            Id = line.Id, Description = line.Description, Amount = index == 0 ? QuantityMath.Parse(amount) : line.Amount,
-            AmountText = index == 0 ? amount : line.AmountText, Unit = line.Unit, Scaling = line.Scaling, Package = line.Package,
-            Shopping = index == 0 ? shopping ?? line.Shopping : line.Shopping
-        }), Json)
-    };
+            ExpectedContentRevision = content.ContentRevision,
+            IngredientLines = JsonSerializer.SerializeToElement(content.IngredientLines.Select((line, index) => new RecipeIngredientLineInput
+            {
+                Id = line.Id,
+                Description = line.Description,
+                Amount = index == 0 ? QuantityMath.Parse(amount) : line.Amount,
+                AmountText = index == 0 ? amount : line.AmountText,
+                Unit = line.Unit,
+                Scaling = line.Scaling,
+                Package = line.Package,
+                Shopping = index == 0 ? shopping ?? line.Shopping : line.Shopping
+            }), Json)
+        };
 
     private static object WireEdit(UpdateRecipeDto input) => new
     {

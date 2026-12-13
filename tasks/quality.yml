@@ -68,7 +68,8 @@ tasks:
     desc: "Format C# code"
     dir: api
     cmds:
-      - dotnet format
+      - dotnet format RecipeApi.csproj --verbosity minimal
+      - dotnet format src/RecipeApi.Tests/RecipeApi.Tests.csproj --verbosity minimal
 
   format:pwa:
     desc: "Format JavaScript/TypeScript code"
@@ -94,7 +95,8 @@ tasks:
     desc: "Lint C# code"
     dir: api
     cmds:
-      - dotnet format --verify-no-changes --verbosity diagnostic
+      - dotnet format RecipeApi.csproj --verify-no-changes --verbosity minimal
+      - dotnet format src/RecipeApi.Tests/RecipeApi.Tests.csproj --verify-no-changes --verbosity minimal
 
   lint:pwa:
     desc: "Lint JavaScript/TypeScript code"

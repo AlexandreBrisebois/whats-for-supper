@@ -20,12 +20,6 @@ public sealed record CurrentRecoveryDictionaryRelease(string Revision, string So
 public sealed record CurrentRecoveryFoodMapping(Guid RecipeId, Guid IngredientLineId, string ContentRevision,
     Guid FoodId, string FoodRevision, string DictionaryRevision, string MappingRevision, string Origin,
     string? SourceRef, string? EvidenceSourceRevision, string[] ProtectedFields);
-public sealed record CurrentRecoveryDictionary(int Version, CurrentRecoveryUnit[] Units,
-    CurrentRecoveryDictionaryRelease[] Releases, CurrentRecoveryFoodMapping[] Mappings);
-public sealed record CurrentRecoveryFoodOverride(Guid Id, string Revision, Guid? FoodId, string? DictionaryRevision,
-    string? FallbackKey, string? ShoppingName, string? GrocerySection, string[] ProtectedFields,
-    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
-public sealed record CurrentRecoveryFoodOverrides(int Version, Guid HouseholdId, CurrentRecoveryFoodOverride[] Overrides);
 
 public sealed record FoodMappingObservation(string? Value);
 public sealed record FoodVocabularyReference(string Revision, string Sha256);

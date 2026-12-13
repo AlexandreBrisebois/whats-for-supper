@@ -64,7 +64,7 @@ public class FamilyServiceTests
         var service = harness.Service;
 
         var alice = await service.CreateFamilyMember("Alice");
-        var bob   = await service.CreateFamilyMember("Bob");
+        var bob = await service.CreateFamilyMember("Bob");
 
         Assert.NotEqual(alice.Id, bob.Id);
         Assert.NotEqual(Guid.Empty, alice.Id);
@@ -170,7 +170,7 @@ public class FamilyServiceTests
         Assert.Contains(members, m => m.Name == "Eve");
     }
 
-    
+
     [Fact]
     public async Task UpdateFamilyMember_Updates_Name_And_UpdatedAt()
     {
@@ -187,7 +187,7 @@ public class FamilyServiceTests
 
         Assert.Equal("New Name", updated.Name);
         Assert.True(updated.UpdatedAt > originalUpdatedAt);
-        
+
         var reFetched = await ctx.FamilyMembers.FindAsync(member.Id);
         Assert.Equal("New Name", reFetched!.Name);
     }
