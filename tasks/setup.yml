@@ -182,7 +182,7 @@ tasks:
     cmds:
       - task: lint:api
       - dotnet build api/src/RecipeApi.Tests/RecipeApi.Tests.csproj --configuration Release
-      - dotnet test api/src/RecipeApi.Tests/RecipeApi.Tests.csproj --no-build --configuration Release
+      - '"{{.PYTHON}}" -B scripts/agent/api_tests.py --no-build --configuration Release'
 
   check:push:pwa:
     desc: "PWA production checks and selected E2E suites (SUITES defaults to all)"
