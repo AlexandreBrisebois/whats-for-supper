@@ -2,7 +2,6 @@ using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using Xunit;

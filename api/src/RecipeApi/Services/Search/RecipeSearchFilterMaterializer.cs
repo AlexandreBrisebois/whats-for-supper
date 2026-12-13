@@ -110,11 +110,11 @@ public class RecipeSearchFilterMaterializer(RecipeDbContext db, IClock clock)
 }
 
 /// <summary>Startup-only retryable initialization; Search never invokes this path.</summary>
-public class RecipeSearchFilterBackfillService(ScheduleService scheduleService, RecipeSearchFilterMaterializer materializer)
+public class RecipeSearchFilterBackfillService(ScheduleLifecycleService scheduleLifecycle, RecipeSearchFilterMaterializer materializer)
 {
     public async Task InitializeAsync(CancellationToken ct)
     {
-        await scheduleService.FinalizeOverdueMealsAsync(ct);
+        await scheduleLifecycle.FinalizeOverdueMealsAsync(ct);
         await materializer.MaterializeAsync(ct);
     }
 }

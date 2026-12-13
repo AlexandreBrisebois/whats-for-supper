@@ -64,21 +64,6 @@ internal static class RecoveryVocabularyCoordinator
 
     internal static bool IsDestinationRevision(string value) => value.Length == 64 && value.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
-    internal static void RequireLegacyDestination(DestinationVocabularyObservation destination)
-    {
-        var facts = destination.Observation.Live;
-        if (facts.Membership.RawJson is not null || facts.Overrides.Rows!.Count != 0 || destination.Observation.Origins.Length != 0
-            || facts.Recipes.Any(x => x.FoodMappingEvidence is not null))
-            throw new InvalidDataException("Historical snapshots cannot replace destination food vocabulary authority.");
-        foreach (var operation in facts.StructuredOperations)
-        {
-            if (operation.OriginalRequest is null) continue;
-            using var request = JsonDocument.Parse(operation.OriginalRequest);
-            if (request.RootElement.GetProperty("version").GetInt32() == 2)
-                throw new InvalidDataException("Historical snapshots cannot replace current canonical operation authority.");
-        }
-    }
-
     internal static async Task<DestinationVocabularyObservation> ObserveDestinationVocabularyAsync(FoodVocabularyStore vocabulary,
         RecipesRootResolver recipes, CancellationToken ct, bool demo = false)
     {

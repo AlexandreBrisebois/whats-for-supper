@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
@@ -51,7 +50,7 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UpdateRecipe_WithInstructions_UpdatesDbAndRecipeInfo()
+    public async Task Patch_RejectsRetiredFreeTextInstructions_AndLeavesTheRecipeUnchanged()
     {
         // Arrange
         var recipeId = Guid.NewGuid();
@@ -81,36 +80,11 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
         var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", updateDto);
 
         // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        // Verify DB update
-        var updatedRecipe = await _db.Recipes.FindAsync(recipeId);
-        _db.Entry(updatedRecipe!).Reload();
-        Assert.NotNull(updatedRecipe!.RawMetadata);
-        
-        using var doc = JsonDocument.Parse(updatedRecipe.RawMetadata);
-        var instructions = doc.RootElement.GetProperty("recipeInstructions");
-        Assert.Equal(3, instructions.GetArrayLength());
-        Assert.Equal("Updated Step 1", instructions[0].GetString());
-
-        // Verify recipe.info update
-        var info = await store.ReadInfoAsync(recipeId);
-        Assert.NotNull(info);
-        Assert.NotNull(info.RecipeInstructions);
-        var infoInstructions = (JsonElement)info.RecipeInstructions;
-        Assert.Equal(3, infoInstructions.GetArrayLength());
-        Assert.Equal("Updated Step 1", infoInstructions[0].GetString());
-
-        _factory.WorkflowOrchestratorMock.Verify(o => o.TriggerAsync(
-            "index-recipe-search",
-            It.Is<Dictionary<string, string>>(parameters => parameters["recipeId"] == recipeId.ToString()),
-            It.IsAny<DateTimeOffset?>()),
-            Times.Once);
-        _factory.WorkflowOrchestratorMock.Verify(o => o.TriggerAsync(
-            "recipe_ready",
-            It.IsAny<Dictionary<string, string>>(),
-            It.IsAny<DateTimeOffset?>()),
-            Times.Never);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var unchanged = await _db.Recipes.FindAsync(recipeId);
+        await _db.Entry(unchanged!).ReloadAsync();
+        using var doc = JsonDocument.Parse(unchanged!.RawMetadata!);
+        Assert.Equal(2, doc.RootElement.GetProperty("recipeInstructions").GetArrayLength());
     }
 
     [Fact]

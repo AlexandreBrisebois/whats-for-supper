@@ -234,20 +234,11 @@ export function planFromNonCooking(
   return notCookingPlan(nc);
 }
 
-/**
- * Transitional helper for Slice 2 compatibility fields on UILocalScheduleDay, TodayProjection,
- * and PlannerSlot until the consumer wave removes legacy `nonCooking` reads.
- */
-export function planToLegacyNonCooking(plan?: SupperPlan | null): NonCookingPlanDto | null {
-  if (!plan) return null;
-  if (plan.kind === 'mystery') return { kind: 'mystery', customLabel: null };
-  if (plan.kind === 'notCooking') {
-    return {
-      kind: plan.notCooking.kind,
-      customLabel: plan.notCooking.customLabel ?? null,
-    };
-  }
-  return null;
+/** The write shape `saveNonCookingDay` and the non-cooking editor take, or null for a meal day. */
+export function toNonCookingPlanDto(plan?: SupperPlan | null): NonCookingPlanDto | null {
+  if (plan?.kind === 'mystery') return { kind: 'mystery', customLabel: null };
+  if (plan?.kind !== 'notCooking') return null;
+  return { kind: plan.notCooking.kind, customLabel: plan.notCooking.customLabel ?? null };
 }
 
 export function planDishes(plan?: SupperPlan | null): SupperDish[] | null {
@@ -324,21 +315,7 @@ export function normalizeSupperPlan(plan: unknown): SupperPlan {
   return emptyPlan();
 }
 
-/**
- * Transitional resolver for Slice 2 before consumer mocks & Slice 3 remove legacy fields.
- * Always prefers an explicit `plan` when present; derives from legacy fields only when `plan == null`.
- */
-export function resolveDayPlan(day: {
-  plan?: unknown;
-  recipe?: unknown;
-  status?: number | null;
-  nonCooking?: NonCookingPlanDto | null;
-}): SupperPlan {
-  if (day.plan !== undefined && day.plan !== null) {
-    return normalizeSupperPlan(day.plan);
-  }
-  const recipe = normalizeScheduleRecipe(day.recipe);
-  if (recipe) return mealPlan(recipe);
-  if (day.status === 3 || day.nonCooking?.kind) return planFromNonCooking(day.nonCooking);
-  return emptyPlan();
+/** The day's plan as the API sent it. A day with no plan is empty. */
+export function resolveDayPlan(day: { plan?: unknown }): SupperPlan {
+  return day.plan ? normalizeSupperPlan(day.plan) : emptyPlan();
 }

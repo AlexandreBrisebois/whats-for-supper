@@ -15,7 +15,7 @@ public abstract class ScheduleServiceTestBase : IAsyncLifetime, IDisposable
     protected TestWebApplicationFactory _factory = null!;
     protected IServiceScope _scope = null!;
     protected RecipeDbContext _db = null!;
-    protected ScheduleService _service = null!;
+    protected RecipeApi.Tests.Infrastructure.TestScheduleServices _service = null!;
     protected ScheduleMovementService _movement = null!;
     protected ScheduleAssignmentService _assignment = null!;
     protected ScheduleVotingService _voting = null!;
@@ -64,7 +64,7 @@ public abstract class ScheduleServiceTestBase : IAsyncLifetime, IDisposable
     }
 
 
-    protected ScheduleService CreateService(IClock clock)
+    protected RecipeApi.Tests.Infrastructure.TestScheduleServices CreateService(IClock clock)
     {
         var groceryRecomputeService = _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());

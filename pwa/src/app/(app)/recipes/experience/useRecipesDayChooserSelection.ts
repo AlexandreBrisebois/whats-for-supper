@@ -13,7 +13,7 @@ import {
   mealAcceptsAddedDish,
   mealIncludesRecipe,
 } from '@/components/recipes/addOrReplace';
-import { resolveDayPlan } from '@/lib/planner/supperPlan';
+import { emptyPlan } from '@/lib/planner/supperPlan';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
 import { buildHostingPlannerReturnUrl } from './recipesSearchHelpers';
@@ -113,7 +113,7 @@ export function useRecipesDayChooserSelection({
         mealTypes?: string[] | null;
       } | null
     ) => {
-      const slotPlan = slot.plan ?? resolveDayPlan(slot);
+      const slotPlan = slot.plan ?? emptyPlan();
       if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
         if (!slot.isPast && detailRecipeId && !originalSourceReview) {
           try {

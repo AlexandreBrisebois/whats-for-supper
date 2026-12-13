@@ -77,12 +77,9 @@ export function useRecipeDetailController({
   const editor = useRecipeInlineEditor({
     recipeId,
     recipe,
-    ingredientContext,
-    projection: portions.projection,
     isEditing,
     setIsEditing,
     installRecipeSnapshot,
-    setRecipe,
     resetProjection: portions.resetProjection,
   });
 
@@ -144,11 +141,7 @@ export function useRecipeDetailController({
   }, [recipeId, readAttempt]);
 
   const displayedServings = isEditing
-    ? editor.structuredEditing
-      ? recipe?.servings
-      : ingredientContext
-        ? portions.projection?.baseServings
-        : recipe?.servings
+    ? recipe?.servings
     : portions.showingOriginalEvidence
       ? portions.originalBasisServings
       : (portions.previewTarget ?? portions.headingServings);
@@ -163,7 +156,8 @@ export function useRecipeDetailController({
     editor.saveNeedsRead ||
     editor.servingsInvalid ||
     editor.totalTimeInvalid ||
-    (editor.structuredEditing && (editor.preparedDrafts.invalid || !editor.draftRevision)) ||
+    editor.preparedDrafts.invalid ||
+    (recipe?.contentSchemaVersion === 2 && !editor.draftRevision) ||
     editor.draftName.trim().length === 0 ||
     editor.draftMealTypes.length === 0;
 

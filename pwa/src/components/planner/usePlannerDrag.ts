@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { displayHostingTitle } from '@/lib/api/hosting';
 import type { HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
-import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, emptyPlan } from '@/lib/planner/supperPlan';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { usePlannerStore } from '@/store/plannerStore';
 
@@ -33,7 +33,7 @@ export function usePlannerDrag(
       const week = useWeekStore.getState();
       const snapshot = week.schedule;
       const sourceDay = snapshot[from];
-      const sourcePlan = sourceDay ? (sourceDay.plan ?? resolveDayPlan(sourceDay)) : null;
+      const sourcePlan = sourceDay ? (sourceDay.plan ?? emptyPlan()) : null;
       const today = week.calendar?.today ?? null;
       const isSourceHosting = sourcePlan?.kind === 'hosting';
       const isSourcePastHosting =
@@ -80,7 +80,7 @@ export function usePlannerDrag(
         if (index === from) return true;
         const targetDay = snapshot[index];
         if (!targetDay) return false;
-        const targetPlan = targetDay.plan ?? resolveDayPlan(targetDay);
+        const targetPlan = targetDay.plan ?? emptyPlan();
         // Hosting days are never drop targets for ordinary meals OR other hosting occasions.
         if (targetPlan.kind === 'hosting') return false;
         if (isSourceHosting && today && targetDay.date && targetDay.date < today) return false;

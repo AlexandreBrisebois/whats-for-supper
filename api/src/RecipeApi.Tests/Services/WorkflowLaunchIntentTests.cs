@@ -1,7 +1,6 @@
 using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
@@ -291,7 +292,7 @@ public class RecipeImportReportService
         if (reasons.Distinct(StringComparer.Ordinal).Count() != reasons.Length)
             throw new ArgumentException("Import issue reasons must be unique.");
         var hasContentReason = reasons.Contains("ingredients") || reasons.Contains("steps");
-        if (hasContentReason && !reasons.Contains("duplicate") && !RecipeService.CanReimport(recipe))
+        if (hasContentReason && !reasons.Contains("duplicate") && !RecipeMapper.CanReimport(recipe))
         {
             throw new RecipeImportReportIneligibleException(
                 "Ingredient and step issues can only be reported for recipes that can be re-imported.");

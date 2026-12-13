@@ -6,7 +6,6 @@ using System.Text.Json;
 using Moq;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Services;

@@ -3,7 +3,6 @@ using Npgsql;
 using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Infrastructure;
 using RecipeApi.Dto;
 using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;

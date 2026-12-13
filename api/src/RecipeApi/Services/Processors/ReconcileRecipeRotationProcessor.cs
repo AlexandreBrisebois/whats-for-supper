@@ -30,7 +30,7 @@ public sealed class ReconcileRecipeRotationProcessor(
                 DateOnly? cookedDate = null;
                 if (recipe.LastCookedDate is { } cooked)
                 {
-                    // ScheduleService encodes civil dates as UTC midnight. Matching event
+                    // The schedule services encode civil dates as UTC midnight. Matching event
                     // evidence preserves that date; midnight alone cannot identify legacy
                     // imported timestamps, which retain deployment-local interpretation.
                     var latestEvent = await db.SupperDishes

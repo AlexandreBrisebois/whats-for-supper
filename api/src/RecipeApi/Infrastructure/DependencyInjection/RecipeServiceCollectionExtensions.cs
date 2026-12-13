@@ -15,7 +15,12 @@ public static class RecipeServiceCollectionExtensions
     public static IServiceCollection AddRecipeServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<RecipeRepository>();
-        services.AddScoped<RecipeService>();
+        services.AddScoped<RecipeImportAndStatusService>();
+        services.AddScoped<RecipeQueryService>();
+        services.AddScoped<RecipeShareBundleService>();
+        services.AddScoped<RecipeMutationService>();
+        services.AddScoped<RecipeLifecycleService>();
+        services.AddScoped<RecipeMediaService>();
         services.AddScoped<RecipeCategorizer>();
         services.AddScoped<RecipeInfoSyncService>();
         services.AddScoped<StructuredRecipeContentStore>();
@@ -39,7 +44,7 @@ public static class RecipeServiceCollectionExtensions
         services.AddScoped<RecipeImportBulkService>();
         services.AddScoped<FoodVocabularyStore>();
         services.AddScoped<FoodVocabularySeeder>();
-        services.AddScoped<RecipeStartupMigrator>();
+        services.AddScoped<RecipeFormatMigrator>();
         services.AddScoped<HouseholdFoodOverrideStore>();
         services.AddScoped<FamilyService>();
         services.AddScoped<BootstrapService>();

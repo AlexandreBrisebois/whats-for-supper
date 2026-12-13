@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { displayHostingTitle } from '@/lib/api/hosting';
 import type { HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
-import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, emptyPlan } from '@/lib/planner/supperPlan';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useWeekStore } from '@/store/weekStore';
 
@@ -29,8 +29,8 @@ export function usePlannerDaySlotMove(
       const to = from + direction;
       const fromDay = snapshot[from];
       const toDay = snapshot[to];
-      const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
-      const toPlan = toDay ? (toDay.plan ?? resolveDayPlan(toDay)) : null;
+      const fromPlan = fromDay ? (fromDay.plan ?? emptyPlan()) : null;
+      const toPlan = toDay ? (toDay.plan ?? emptyPlan()) : null;
       const today = weekState.calendar?.today ?? null;
       if (from < 0 || to < 0 || to >= snapshot.length || !toDay) return;
       // Hosting days are never drop targets for meals or other hosting occasions.

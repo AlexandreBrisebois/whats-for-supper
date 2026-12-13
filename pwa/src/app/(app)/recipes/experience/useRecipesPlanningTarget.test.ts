@@ -307,8 +307,11 @@ describe('useRecipesPlanningTarget', () => {
     mocks.getPlannerSlot.mockResolvedValueOnce(
       makeSlot({
         status: 1,
-        recipe: { id: 'recipe-1', name: 'Pasta' },
-      } as Partial<PlannerSlot>)
+        plan: {
+          kind: 'meal',
+          dishes: [{ role: 'main', recipe: { id: 'recipe-1', name: 'Pasta' } }],
+        },
+      } as unknown as Partial<PlannerSlot>)
     );
 
     const { result } = renderHook(() => useRecipesPlanningTarget(searchParams));

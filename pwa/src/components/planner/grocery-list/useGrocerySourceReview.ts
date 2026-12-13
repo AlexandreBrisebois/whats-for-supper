@@ -3,7 +3,7 @@ import { demoSession } from '@/lib/api/demo-session';
 import type { GroceryLineItemDto } from '@/lib/api/generated/models';
 import { absoluteMonday, weekOffsetFor } from '@/lib/deployment-calendar';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
-import { planDishes, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { planDishes, emptyPlan } from '@/lib/planner/supperPlan';
 import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
 import { useGroceryRecipeTitles } from '../useGroceryRecipeTitles';
@@ -67,7 +67,7 @@ export function useGrocerySourceReview({
     () =>
       Object.fromEntries(
         sourceSchedule.flatMap((day) => {
-          const plan = day.plan ?? resolveDayPlan(day);
+          const plan = day.plan ?? emptyPlan();
           return (planDishes(plan) ?? []).flatMap((dish) => {
             const recipe = dish.recipe;
             return recipe?.id && recipe.name?.trim()

@@ -242,7 +242,6 @@ export function createWeekMutationCoordinator(set: WeekStoreSet, get: WeekStoreG
               days: updateSlotInDays(prevPinned.days, {
                 date,
                 plan: optimisticPlan,
-                recipe: optimisticHeadline,
                 status: prevDay?.status ?? 0,
                 occurrenceId: prevDay?.occurrenceId ? String(prevDay.occurrenceId) : null,
                 preparation: prevDay?.preparation ?? null,
@@ -276,7 +275,6 @@ export function createWeekMutationCoordinator(set: WeekStoreSet, get: WeekStoreG
                   days: updateSlotInDays(state.pinnedCurrentWeek.days, {
                     date,
                     plan: resolvedReturned,
-                    recipe: returnedHeadline,
                     status: returnedDay.status ?? prevDay?.status ?? 0,
                     occurrenceId: returnedDay.occurrenceId
                       ? String(returnedDay.occurrenceId)

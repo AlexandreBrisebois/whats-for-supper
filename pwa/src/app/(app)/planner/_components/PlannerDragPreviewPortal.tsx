@@ -3,14 +3,14 @@
 import { createPortal } from 'react-dom';
 import type { usePlannerDrag } from '@/components/planner/usePlannerDrag';
 import { displayHostingTitle } from '@/lib/api/hosting';
-import { headlineDish, planDishes, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, planDishes, emptyPlan } from '@/lib/planner/supperPlan';
 import { t, tWithVars } from '@/locales';
 
 type DragPreview = NonNullable<ReturnType<typeof usePlannerDrag>['preview']>;
 
 function getDragPreviewLabel(dragPreview: DragPreview): string | null {
   const fromDay = dragPreview.snapshot[dragPreview.from];
-  const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
+  const fromPlan = fromDay ? (fromDay.plan ?? emptyPlan()) : null;
   const dishes = planDishes(fromPlan);
   const headlineName = headlineDish(fromPlan)?.recipe?.name ?? null;
   if (!headlineName) {
@@ -29,9 +29,9 @@ function getDragPreviewLabel(dragPreview: DragPreview): string | null {
 
 function getDropFeedbackLabel(dragPreview: DragPreview, targetIndex: number): string {
   const fromDay = dragPreview.snapshot[dragPreview.from];
-  const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
+  const fromPlan = fromDay ? (fromDay.plan ?? emptyPlan()) : null;
   const targetDay = dragPreview.snapshot[targetIndex];
-  const targetPlan = targetDay ? (targetDay.plan ?? resolveDayPlan(targetDay)) : null;
+  const targetPlan = targetDay ? (targetDay.plan ?? emptyPlan()) : null;
   const canSwap =
     fromPlan?.kind !== 'hosting' &&
     ((targetPlan?.kind === 'meal' && Boolean(headlineDish(targetPlan)?.recipe?.id)) ||

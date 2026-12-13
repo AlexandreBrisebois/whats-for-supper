@@ -5,13 +5,10 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Management;
 
-internal sealed record CalendarEventBackupEntry(CalendarEvent Event, Guid? LegacyRecipeId);
-
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Deserialized from JSON by System.Text.Json.")]
-internal sealed class LegacyCalendarEventBackupDto
+internal sealed class CalendarEventBackupDto
 {
     public Guid Id { get; set; }
-    public Guid? RecipeId { get; set; }
     public DateOnly Date { get; set; }
     public CalendarEventStatus Status { get; set; }
     public short MealSlot { get; set; }
@@ -57,30 +54,32 @@ internal static class ManagementCalendarBackupReader
         "preparationServingVersion"
     ];
 
-    public static async Task<List<CalendarEventBackupEntry>> ReadCalendarEventsAsync(string path, CancellationToken ct)
+    public static async Task<List<CalendarEvent>> ReadCalendarEventsAsync(string path, CancellationToken ct)
     {
         using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, ct));
-        var dtos = document.RootElement.Deserialize<List<LegacyCalendarEventBackupDto>>(JsonDefaults.CamelCase) ?? [];
         if (document.RootElement.ValueKind == JsonValueKind.Null) return [];
-        var hasDishesFile = Path.GetDirectoryName(path) is { } directory
-            && File.Exists(Path.Combine(directory, "supper-dishes.json"));
-        foreach (var (row, dto) in document.RootElement.EnumerateArray().Zip(dtos))
+        var dtos = document.RootElement.Deserialize<List<CalendarEventBackupDto>>(JsonDefaults.CamelCase) ?? [];
+        var rows = document.RootElement.EnumerateArray().ToList();
+        // Dishes live in supper-dishes.json; a recipe on the event itself is the retired layout.
+        if (rows.Count > 0 && (!File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "supper-dishes.json"))
+            || rows.Any(row => row.TryGetProperty("recipeId", out var recipe) && recipe.ValueKind != JsonValueKind.Null)))
+            throw new InvalidDataException("Unsupported calendar backup format; create a new backup with this version.");
+        foreach (var (row, dto) in rows.Zip(dtos))
         {
-            // Legacy Cooked entries honestly have no observed preparation. Once any preparation
-            // value is supplied, require the complete occurrence-owned receipt before merging rows.
+            // Cooked entries may have no observed preparation. Once any preparation value is
+            // supplied, require the complete occurrence-owned receipt before merging rows.
             if (!PreparationFields.Any(field => row.TryGetProperty(field, out var value) && value.ValueKind != JsonValueKind.Null)) continue;
-            var missingLegacyRecipe = !hasDishesFile && (dto.RecipeId is null || dto.RecipeId == Guid.Empty);
             if (PreparationFields.Any(field => !row.TryGetProperty(field, out _))
-                || dto.Id == Guid.Empty || missingLegacyRecipe
+                || dto.Id == Guid.Empty
                 || dto.Date == default || dto.Status != CalendarEventStatus.Cooked
                 || dto.PreparedOn is null || dto.PreparedOn == default(DateOnly)
                 || dto.PreparedAtUtc is null || dto.PreparedAtUtc == default(DateTimeOffset)
                 || dto.PreparedServings <= 0 || dto.PreparedOriginalServings <= 0
-                || !ScheduleService.IsRemovalToken(dto.PreparationPlanToken)
+                || !ScheduleHelpers.IsRemovalToken(dto.PreparationPlanToken)
                 || dto.PreparationServingVersion is not { Length: 64 }
                 || dto.PreparationServingVersion.Any(c => !char.IsAsciiHexDigitUpper(c)))
                 throw new InvalidDataException("Calendar preparation metadata is incomplete or inconsistent; calendar events were not merged.");
         }
-        return dtos.Select(dto => new CalendarEventBackupEntry(dto.ToCalendarEvent(), dto.RecipeId)).ToList();
+        return dtos.Select(dto => dto.ToCalendarEvent()).ToList();
     }
 }

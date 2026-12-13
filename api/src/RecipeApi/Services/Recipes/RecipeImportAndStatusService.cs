@@ -13,7 +13,7 @@ public sealed class RecipeImportAndStatusService(
     IRecipeStore recipeStore,
     IWorkflowOrchestrator orchestrator,
     IRecipeImageOptimizer imageOptimizer,
-    ILogger logger)
+    ILogger<RecipeImportAndStatusService> logger)
 {
     /// <summary>
     /// Creates a new recipe from a multipart upload.

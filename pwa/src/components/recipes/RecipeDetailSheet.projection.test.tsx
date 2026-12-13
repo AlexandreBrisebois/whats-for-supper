@@ -85,6 +85,8 @@ describe('dated ingredient projection', () => {
       name: 'Pasta',
       servings: 2,
       ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
     });
     mockGetIngredientProjection.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
       recipeId: id,
@@ -136,6 +138,8 @@ describe('dated ingredient projection', () => {
       id: '550e8400-e29b-41d4-a716-446655440111',
       name: 'Pasta',
       ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
       servings: 2,
       recipeInstructions: ['Add 200 g pasta.'],
     });
@@ -184,6 +188,8 @@ describe('dated ingredient projection', () => {
       id: '550e8400-e29b-41d4-a716-446655440111',
       name: 'Incomplete',
       ingredients: [],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
       servings: null,
       recipeInstructions: [],
     });
@@ -217,6 +223,8 @@ describe('dated ingredient projection', () => {
       name: 'Pasta',
       servings: 2,
       ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
       recipeInstructions: ['Add 200 g pasta.'],
       mealTypes: ['Supper'],
     });
@@ -289,12 +297,6 @@ describe('dated ingredient projection', () => {
       await within(screen.getByTestId('recipe-ingredient-projection')).findByText('current sauce')
     ).toBeVisible();
     expect(screen.queryByText('400 g pasta')).not.toBeInTheDocument();
-    fireEvent.click(await screen.findByTestId('action-gear-menu'));
-    fireEvent.click(await screen.findByTestId('action-edit-recipe'));
-    expect(await screen.findByTestId('recipe-edit-servings-input')).toHaveValue('1');
-    expect(screen.getByTestId('recipe-servings')).toHaveTextContent('1 serving');
-    expect(screen.getByDisplayValue('current sauce')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     mockGetIngredientProjection.mockRejectedValueOnce(new Error('Captured supper changed'));
     act(() => useWeekStore.setState({ schedule: [...useWeekStore.getState().schedule] }));
     expect(await screen.findByText('Could not confirm ingredients for this supper.')).toBeVisible();
@@ -353,6 +355,8 @@ describe('dated ingredient projection', () => {
       name: 'Weeknight Tomato Pasta',
       servings: 2,
       ingredients: ['200 g pasta', '1 can (400 g) tomatoes', 'Salt to taste'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
       recipeInstructions: [
         {
           '@type': 'HowToSection',
@@ -571,6 +575,8 @@ describe('dated ingredient projection', () => {
       servings: 4,
       isReady: true,
       ingredients: ['1 cup flour', '1 cup milk'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
       recipeInstructions: [{ text: 'Whisk 1 cup flour with 1 cup milk.' }],
     });
     mockGetIngredientPreview.mockResolvedValueOnce({
@@ -744,6 +750,8 @@ describe('dated ingredient projection', () => {
       mealTypes: ['Supper', 'Lunch'],
       servings: 4,
       ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
       recipeInstructions: ['Boil 200 g pasta.'],
     };
     mockGetRecipe.mockResolvedValue(recipe);

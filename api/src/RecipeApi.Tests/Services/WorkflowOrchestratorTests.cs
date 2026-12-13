@@ -5,7 +5,6 @@ using TaskStatus = RecipeApi.Models.TaskStatus;
 
 using WorkflowStatus = RecipeApi.Models.WorkflowStatus;
 using RecipeApi.Models;
-using RecipeApi.Infrastructure;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;

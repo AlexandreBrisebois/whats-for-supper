@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using RecipeApi.Tests.Infrastructure;
 using System.Data.Common;
 using System.Text.Json;
@@ -88,12 +89,12 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             var directory = Path.Combine(root.Root, recipe.Id.ToString()); Directory.CreateDirectory(directory);
             await File.WriteAllTextAsync(Path.Combine(directory, "original.txt"), "captured original");
             await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION fail_physical_intent() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic intent failure'; END $$; CREATE TRIGGER fail_physical_intent BEFORE INSERT ON recipe_physical_deletions FOR EACH ROW EXECUTE FUNCTION fail_physical_intent()");
-            await Assert.ThrowsAsync<DbUpdateException>(() => scope.ServiceProvider.GetRequiredService<RecipeService>().DeleteRecipe(recipe.Id));
+            await Assert.ThrowsAsync<DbUpdateException>(() => scope.ServiceProvider.GetRequiredService<RecipeLifecycleService>().DeleteRecipe(recipe.Id));
             Assert.Equal("captured original", await File.ReadAllTextAsync(Path.Combine(directory, "original.txt")));
             Assert.Empty(await db.RecipePhysicalDeletions.AsNoTracking().ToArrayAsync());
             await db.Database.ExecuteSqlRawAsync("DROP TRIGGER fail_physical_intent ON recipe_physical_deletions");
             await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION fail_physical_removal() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic removal failure'; END $$; CREATE TRIGGER fail_physical_removal BEFORE DELETE ON recipes FOR EACH ROW EXECUTE FUNCTION fail_physical_removal()");
-            var service = scope.ServiceProvider.GetRequiredService<RecipeService>();
+            var service = scope.ServiceProvider.GetRequiredService<RecipeLifecycleService>();
             await Assert.ThrowsAsync<DbUpdateException>(() => service.DeleteRecipe(recipe.Id));
             var pending = await db.RecipePhysicalDeletions.AsNoTracking().SingleAsync();
             Assert.Null(pending.CompletedAt); Assert.NotNull(pending.FilesDeliveredAt); Assert.Null(pending.FilesRemoved);

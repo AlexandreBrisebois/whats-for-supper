@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -52,7 +53,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
                     authority: null,
                     origin: "unknown",
                     explicitServings: recipe.Servings,
-                    overrideIngredientTexts: RecipeService.DeserializeIngredients(recipe.Ingredients));
+                    overrideIngredientTexts: RecipeMapper.DeserializeIngredients(recipe.Ingredients));
                 recipe.StructuredContent = JsonSerializer.Serialize(content, Json);
                 await db.SaveChangesAsync();
             }

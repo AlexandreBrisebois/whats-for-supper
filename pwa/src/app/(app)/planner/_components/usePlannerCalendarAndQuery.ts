@@ -6,7 +6,7 @@ import type { DetailSource } from '@/lib/planner/plannerOverlay';
 import { absoluteMonday } from '@/lib/deployment-calendar';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { readPlanningResult } from '@/lib/planner/planningResult';
-import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, emptyPlan } from '@/lib/planner/supperPlan';
 import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { usePlannerCalendarFreshness } from './usePlannerCalendarFreshness';
@@ -66,7 +66,7 @@ export function usePlannerCalendarAndQuery({
     absoluteMonday(votingSession.weekStartDate) === weekStartDate;
   const promotionCutoffToday = authoritativeToday ?? calendar?.today ?? null;
   const hasPendingSuggestions = schedule.some((day) => {
-    const plan = day.plan ?? resolveDayPlan(day);
+    const plan = day.plan ?? emptyPlan();
     return (
       plan.kind === 'meal' &&
       day._isPending &&

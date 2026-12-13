@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Dto;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Recipes;
@@ -41,7 +40,7 @@ public sealed class RecipeShareBundleServiceTests
             store,
             vocabulary: null,
             orchestrator: orchestrator,
-            logger: NullLogger.Instance);
+            logger: NullLogger<RecipeShareBundleService>.Instance);
     }
 
     private static RecipeShareBundleDto CreateValidBundle(Guid? recipeId = null, string[]? mealTypes = null) => new()

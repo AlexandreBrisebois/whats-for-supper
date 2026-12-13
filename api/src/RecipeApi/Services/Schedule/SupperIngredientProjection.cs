@@ -1,5 +1,6 @@
 using RecipeApi.Dto;
 using RecipeApi.Models;
+using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services;
 
@@ -14,7 +15,7 @@ public static class SupperIngredientProjection
                 throw new InvalidDataException("Unsupported canonical recipe content schema version.");
             return ReadStructured(structured, target);
         }
-        if (RecipeService.DeserializeIngredients(recipe.Ingredients).Count == 0 && string.IsNullOrWhiteSpace(recipe.RawMetadata))
+        if (RecipeMapper.DeserializeIngredients(recipe.Ingredients).Count == 0 && string.IsNullOrWhiteSpace(recipe.RawMetadata))
             return [];
         throw new InvalidDataException("Recipe requires structured v2 canonical content.");
     }

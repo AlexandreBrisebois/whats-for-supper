@@ -7,12 +7,12 @@ namespace RecipeApi.Services;
 
 internal static class RecoveryTableValidator
 {
-    internal static async Task ValidateCurrentSnapshotAsync(RecoverySnapshotService service, FoodVocabularyStore vocabulary,
+    internal static async Task ValidateCurrentSnapshotAsync(RecoverySnapshotService service,
         CurrentSnapshotSource source, CancellationToken ct)
     {
         await using var connection = await service.OpenAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
-        try { await ValidateTablesAsync(vocabulary, connection, string.Empty, source.Manifest, ct, source.Manifest.Version == 4, source.Artifacts); }
+        try { await ValidateTablesAsync(connection, string.Empty, source.Manifest, ct, source.Manifest.Version == RecoverySnapshotReader.CurrentVersion(true), source.Artifacts); }
         catch (PostgresException error) when (error.SqlState.StartsWith("22", StringComparison.Ordinal)
             || error.SqlState.StartsWith("23", StringComparison.Ordinal))
         { throw new InvalidDataException("Snapshot database validation failed: " + error.MessageText, error); }
@@ -21,15 +21,15 @@ internal static class RecoveryTableValidator
     internal static Task<string> WritableColumnsAsync(NpgsqlConnection connection, string table, CancellationToken ct)
         => RecoverySnapshotService.ScalarAsync(connection, $"SELECT string_agg(column_name,',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='public' AND table_name='{table}' AND is_generated='NEVER'", ct);
 
-    internal static async Task ValidateTablesAsync(FoodVocabularyStore vocabulary, NpgsqlConnection connection, string stage,
+    internal static async Task ValidateTablesAsync(NpgsqlConnection connection, string stage,
         RecoveryManifest manifest, CancellationToken ct, bool demo = false, IReadOnlyDictionary<string, byte[]>? artifacts = null)
     {
-        try { await ValidateTablesCoreAsync(vocabulary, connection, stage, manifest, ct, demo, artifacts); }
+        try { await ValidateTablesCoreAsync(connection, stage, manifest, ct, demo, artifacts); }
         catch (Exception error) when (error is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or OverflowException)
         { throw new InvalidDataException("Snapshot database or history rows have an invalid content shape.", error); }
     }
 
-    private static async Task ValidateTablesCoreAsync(FoodVocabularyStore vocabulary, NpgsqlConnection connection, string stage,
+    private static async Task ValidateTablesCoreAsync(NpgsqlConnection connection, string stage,
         RecoveryManifest manifest, CancellationToken ct, bool demo, IReadOnlyDictionary<string, byte[]>? artifacts)
     {
         Task<string> ReadSnapshotTextAsync(string path)
@@ -38,22 +38,15 @@ internal static class RecoveryTableValidator
             if (!artifacts.TryGetValue(path, out var bytes)) throw new InvalidDataException("A required snapshot artifact is missing.");
             return Task.FromResult(RecoverySnapshotReader.SnapshotText(bytes));
         }
-        var tables = RecoverySnapshotReader.FormatTables(manifest.Version, demo, manifest.Tables);
-        var current = RecoverySnapshotReader.IsCurrentFormat(manifest.Version, demo);
-        if (demo) await RecoveryDemoBaselineCoordinator.ValidateDemoInventoryAsync(vocabulary, connection, ct, current, prospectiveDemoInvalidation: true);
-        var schemaTables = demo
-            ? (current
-                ? (tables.Contains("hosting_occasions", StringComparer.Ordinal)
-                    ? RecoveryDemoBaselineCoordinator.CurrentDemoDispositions.Keys
-                    : RecoveryDemoBaselineCoordinator.CurrentDemoDispositions.Keys.Except(RecoverySnapshotService.HostingTables, StringComparer.Ordinal))
-                : RecoveryDemoBaselineCoordinator.DemoDispositions.Keys).Order().ToArray()
-            : tables;
+        var tables = RecoverySnapshotReader.CurrentTables(demo);
+        if (demo) await RecoveryDemoBaselineCoordinator.ValidateDemoInventoryAsync(connection, ct);
+        var schemaTables = demo ? RecoveryDemoBaselineCoordinator.DemoDispositions.Keys.Order().ToArray() : tables;
         if (manifest.Schema != await RecoverySnapshotService.SchemaAsync(connection, ct, schemaTables)) throw new InvalidDataException("Snapshot schema is incompatible; use the matching application version or migrate a separate copy.");
         foreach (var table in tables)
         {
             var text = await ReadSnapshotTextAsync("tables/" + table + ".json");
             using var parsed = JsonDocument.Parse(text);
-            if (demo && RecoveryDemoBaselineCoordinator.NormalizeDemoRows(table, text, current) != JsonNode.Parse(text)!.ToJsonString())
+            if (demo && RecoveryDemoBaselineCoordinator.NormalizeDemoRows(table, text) != JsonNode.Parse(text)!.ToJsonString())
                 throw new InvalidDataException($"Demo {table} must satisfy its declared fresh-state disposition.");
             if (parsed.RootElement.ValueKind != JsonValueKind.Array) throw new InvalidDataException($"{table} must be an explicit array.");
             var writable = await WritableColumnsAsync(connection, table, ct);
@@ -63,11 +56,10 @@ internal static class RecoveryTableValidator
                     throw new InvalidDataException($"{table} row has missing, duplicate or unknown fields.");
             await RecoverySnapshotService.ScalarAsync(connection, $"CREATE TEMP TABLE recovery_{table} (LIKE public.{table} INCLUDING ALL) ON COMMIT DROP; INSERT INTO pg_temp.recovery_{table} ({writable}) SELECT {writable} FROM jsonb_populate_recordset(NULL::public.{table}, @json)", ct, text);
         }
-        if (!current) await RecoveryDemoBaselineCoordinator.ValidateLegacyTableAuthorityAsync(connection, ct);
         if (demo)
             RecoveryDemoBaselineCoordinator.ValidateDemoSettingReferences(
                 await ReadSnapshotTextAsync("tables/family_settings.json"),
-                await ReadSnapshotTextAsync("tables/recipes.json"), current);
+                await ReadSnapshotTextAsync("tables/recipes.json"));
         var foreignKeys = new List<(string Table, string Definition)>();
         await using (var command = new NpgsqlCommand("SELECT c.conrelid::regclass::text,pg_get_constraintdef(c.oid) FROM pg_constraint c WHERE c.contype='f'", connection))
         await using (var reader = await command.ExecuteReaderAsync(ct))

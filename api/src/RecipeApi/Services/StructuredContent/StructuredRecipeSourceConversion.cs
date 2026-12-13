@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -31,7 +32,7 @@ internal static class StructuredRecipeSourceConversion
             throw new InvalidDataException("Reviewed source needs captured editable content.");
         var raw = JsonNode.Parse(saved.RawMetadata) as JsonObject
             ?? throw new InvalidDataException("Reviewed source metadata is invalid.");
-        raw["recipeIngredient"] = JsonSerializer.SerializeToNode(RecipeService.DeserializeIngredients(saved.Ingredients));
+        raw["recipeIngredient"] = JsonSerializer.SerializeToNode(RecipeMapper.DeserializeIngredients(saved.Ingredients));
         if (!string.IsNullOrWhiteSpace(saved.Name)) raw["name"] = saved.Name;
         var prepared = PrepareFreshSource(saved.Id, raw.ToJsonString(), saved.SourceUrl);
         var lines = prepared.Content.IngredientLines.Select(line => line with
@@ -84,7 +85,7 @@ internal static class StructuredRecipeSourceConversion
 
     internal static IReadOnlyList<RecipeIngredientLineDto> ConvertLines(Recipe recipe, Func<Guid> newId)
     {
-        var texts = RecipeService.DeserializeIngredients(recipe.Ingredients);
+        var texts = RecipeMapper.DeserializeIngredients(recipe.Ingredients);
         // An explicit current empty array is authoritative over retained supply.
         if (texts.Count == 0 && recipe.Ingredients is not null) return [];
         var observations = ReadSourceSupplyObservations(recipe);
@@ -183,7 +184,7 @@ internal static class StructuredRecipeSourceConversion
 
     private static List<SourceSupplyObservation> ReadSourceSupplyObservations(Recipe recipe)
     {
-        var ingredients = RecipeService.DeserializeIngredients(recipe.Ingredients ?? "[]");
+        var ingredients = RecipeMapper.DeserializeIngredients(recipe.Ingredients ?? "[]");
         using var metadata = StructuredRecipeFormatting.Metadata(recipe.RawMetadata);
         var root = metadata?.RootElement;
         var source = root is { ValueKind: JsonValueKind.Object } value &&

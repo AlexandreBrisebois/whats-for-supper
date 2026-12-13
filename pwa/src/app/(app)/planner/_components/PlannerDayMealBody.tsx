@@ -12,12 +12,12 @@ import { getImageUrl } from '@/lib/imageUtils';
 import { nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
 import {
   headlineDish,
-  planToLegacyNonCooking,
-  resolveDayPlan,
+  toNonCookingPlanDto,
   type HostingPlan,
   type MysteryPlan,
   type NotCookingPlan,
   type SupperPlan,
+  emptyPlan,
 } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
@@ -156,7 +156,7 @@ function NonCookingMealBody({
       )}
     >
       <div className="h-10 w-10 rounded-xl bg-sage/10 text-garden-ink flex items-center justify-center flex-shrink-0">
-        <NonCookingIcon kind={planToLegacyNonCooking(plan)?.kind} />
+        <NonCookingIcon kind={toNonCookingPlanDto(plan)?.kind} />
       </div>
       <div className="min-w-0 flex flex-col gap-0.5">
         <span
@@ -337,7 +337,7 @@ export function PlannerDayMealBody({
   startRecipeDrag,
   moveBySlot,
 }: PlannerDayMealBodyProps) {
-  const plan = day.plan ?? resolveDayPlan(day);
+  const plan = day.plan ?? emptyPlan();
   const isHosting = plan.kind === 'hosting';
   const isHostingOpen = isHosting && plan.status === 'open';
   const isHostingChosen = isHosting && plan.status === 'chosen';

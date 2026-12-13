@@ -196,11 +196,10 @@ GET {{baseUrl}}/api/workflows/instances/{{vegetarianStatus.response.body.$.data.
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
-### C4. START — Servings backfill (no AI)
-# Fills only missing servings counts from stored yield data and keeps existing
-# counts. Requires the servings schema migration to be applied first.
-# @name servingsBackfill
-POST {{baseUrl}}/api/workflows/recipe-servings-backfill/trigger
+### C4. START — One-time recipe format migration (deprecated, no AI)
+# Run once after upgrading. Converts recipes still in the retired content format.
+# @name formatMigration
+POST {{baseUrl}}/api/workflows/recipe-format-migration/trigger
 Content-Type: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
@@ -208,8 +207,8 @@ X-Hearth-Secret: {{hearthSecret}}
   "parameters": {}
 }
 
-### C4 check — result: examined, updated, unresolved, changed, nextCursor
-GET {{baseUrl}}/api/workflows/instances/{{servingsBackfill.response.body.$.data.instanceId}}
+### C4 check — result: migratedRecipes, recomputedWeeks, failedRecipeIds
+GET {{baseUrl}}/api/workflows/instances/{{formatMigration.response.body.$.data.instanceId}}
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 

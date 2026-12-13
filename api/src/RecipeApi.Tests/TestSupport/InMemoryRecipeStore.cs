@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using RecipeApi.Models;
 
-namespace RecipeApi.Infrastructure;
+using RecipeApi.Infrastructure;
+
+namespace RecipeApi.Tests.TestSupport;
 
 /// <summary>
 /// Thread-safe in-memory implementation of <see cref="IRecipeStore"/> for testing.

@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Text.Json;
 using RecipeApi.Dto;
 using RecipeApi.Models;
@@ -37,7 +38,7 @@ public static class RecipeImportReportMapper
         DateTimeOffset updatedAt,
         Guid? suspectedDuplicateRecipeId = null)
     {
-        var dto = RecipeService.MapToDto(recipe);
+        var dto = RecipeMapper.MapToDto(recipe);
         dto.ImportIssue = ToPublicDto(report, suspectedDuplicateRecipeId);
         return new RecipeDetailResponseDto
         {
@@ -83,7 +84,7 @@ public static class RecipeImportReportMapper
         status is WorkflowStatus.Pending or WorkflowStatus.Processing;
 
     public static bool IsEligible(Recipe recipe, string[] reasons, string? note) =>
-        RecipeService.CanReimport(recipe)
+        RecipeMapper.CanReimport(recipe)
         && !reasons.Contains("duplicate")
         && (reasons.Contains("ingredients") || reasons.Contains("steps"))
         && !string.IsNullOrWhiteSpace(note);

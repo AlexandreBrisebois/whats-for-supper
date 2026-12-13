@@ -43,7 +43,6 @@ export type EditorSessionState = Omit<EditorDraft, 'fields'>;
 
 export interface ReconcileContext {
   draftFields: EditorFields;
-  draftStructured: boolean;
   saved: EditorBaseline;
 }
 
@@ -102,29 +101,21 @@ export function useRecipeDraftReconciliation({
       return;
     }
     const draft = { ...session, fields: draftFields };
-    const schemaChanged = session.baseline.structured !== next.structured;
     const { conflicts } = reconcileEditorDraft(draft, next);
     const choices: Partial<Record<EditorField, 'draft' | 'current'>> = {};
-    for (const field of conflicts)
-      choices[field] =
-        (field === 'ingredients' || field === 'instructions') && schemaChanged
-          ? 'current'
-          : 'draft';
+    for (const field of conflicts) choices[field] = 'draft';
     const merged = reconcileEditorDraft(draft, next, choices);
-    const original =
-      session.original ??
-      (schemaChanged ? { baseline: session.baseline, fields: draftFields } : undefined);
     installEditorFields(restoreDeletedEditorRows(merged.fields, next));
-    setEditorSession({ version: 1, recipeId, baseline: next, ...(original ? { original } : {}) });
+    setEditorSession({
+      version: 1,
+      recipeId,
+      baseline: next,
+    });
     setDraftRevision(next.revision);
     setSaveNeedsRead(false);
     setReconcileChoices(choices);
     setConflictFields(conflicts);
-    setReconcileContext(
-      conflicts.length
-        ? { draftFields, draftStructured: session.baseline.structured, saved: next }
-        : null
-    );
+    setReconcileContext(conflicts.length ? { draftFields, saved: next } : null);
   };
 
   const reconcileWithSavedRef = useRef(reconcileWithSaved);
@@ -159,10 +150,8 @@ export function useRecipeDraftReconciliation({
     const source =
       choice === 'draft' ? reconcileContext.draftFields : reconcileContext.saved.fields;
     const next: EditorFields = { ...editorValues };
-    if (field === 'ingredients') {
-      next.ingredients = source.ingredients;
-      next.ingredientDrafts = source.ingredientDrafts;
-    } else (next as unknown as Record<string, unknown>)[field] = source[field];
+    if (field === 'ingredients') next.ingredientDrafts = source.ingredientDrafts;
+    else (next as unknown as Record<string, unknown>)[field] = source[field];
     installEditorFields(restoreDeletedEditorRows(next, reconcileContext.saved));
     setReconcileChoices((choices) => ({ ...choices, [field]: choice }));
   };
@@ -189,7 +178,6 @@ export function useRecipeDraftReconciliation({
     editorValues.totalTime,
     editorValues.cuisineType,
     editorValues.mealTypes,
-    editorValues.ingredients,
     editorValues.ingredientDrafts,
     editorValues.instructions,
   ]);
@@ -230,11 +218,7 @@ export function useRecipeDraftReconciliation({
     installEditorFields(
       retained?.fields ?? editorBaseline(nextRecipe, resolveMealTypes(nextRecipe)).fields
     );
-    setEditorSession(
-      retained
-        ? { version: 1, recipeId, baseline: retained.baseline, original: retained.original }
-        : null
-    );
+    setEditorSession(retained ? { version: 1, recipeId, baseline: retained.baseline } : null);
     setDraftRevision(retained?.baseline.revision ?? nextRecipe.contentRevision ?? null);
     setSaveNeedsRead(false);
     setDraftRecovered(!!retained);
@@ -247,7 +231,7 @@ export function useRecipeDraftReconciliation({
     if (retained)
       reconcileWithSavedRef.current(
         nextRecipe,
-        { version: 1, recipeId, baseline: retained.baseline, original: retained.original },
+        { version: 1, recipeId, baseline: retained.baseline },
         retained.fields
       );
     setIsEditing(!!retained);

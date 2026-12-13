@@ -148,7 +148,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 {
                     if (dto.Displaced is null)
                         throw new HostingConflictException("DATE_OCCUPIED", "That date already has a planned supper or non-cooking plan.");
-                    if (dto.Displaced.ExpectedPlanToken is { } token && ScheduleService.PlanToken(displacedEntry) != token)
+                    if (dto.Displaced.ExpectedPlanToken is { } token && ScheduleHelpers.PlanToken(displacedEntry) != token)
                         throw new HostingConflictException("DATE_OCCUPIED", "The plan on that date changed. Refresh and try again.");
                 }
 
@@ -578,7 +578,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 {
                     if (dto.Displaced is null)
                         throw new HostingConflictException("TARGET_DATE_OCCUPIED", "That date already has a planned supper or non-cooking plan.");
-                    if (dto.Displaced.ExpectedPlanToken is { } token && ScheduleService.PlanToken(displacedEntry) != token)
+                    if (dto.Displaced.ExpectedPlanToken is { } token && ScheduleHelpers.PlanToken(displacedEntry) != token)
                         throw new HostingConflictException("TARGET_DATE_OCCUPIED", "The plan on that date changed. Refresh and try again.");
                 }
 
@@ -846,7 +846,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
             throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition must be 'reset' or 'preserve'.");
         if (displacedReq.CookedDisposition is not null && displacedReq.Action != "next_week")
             throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition is only supported for next_week.");
-        if (displacedReq.ExpectedPlanToken is not null && !ScheduleService.IsRemovalToken(displacedReq.ExpectedPlanToken))
+        if (displacedReq.ExpectedPlanToken is not null && !ScheduleHelpers.IsRemovalToken(displacedReq.ExpectedPlanToken))
             throw new HostingValidationException("INVALID_PLAN_TOKEN", "expectedPlanToken must be a valid captured plan token.");
     }
 }

@@ -12,11 +12,11 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-[CollectionDefinition("StartupMigrationPerformance", DisableParallelization = true)]
-public sealed class StartupMigrationPerformanceCollection;
+[CollectionDefinition("RecipeFormatMigrationPerformance", DisableParallelization = true)]
+public sealed class RecipeFormatMigrationPerformanceCollection;
 
-[Collection("StartupMigrationPerformance")]
-public sealed class BilingualStartupMigrationTests
+[Collection("RecipeFormatMigrationPerformance")]
+public sealed class BilingualRecipeFormatMigrationTests
 {
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record SeedRecipeFile(
@@ -105,10 +105,10 @@ public sealed class BilingualStartupMigrationTests
             await seeder.EnsureSeededAsync();
         }
 
-        RecipeStartupMigrationResult result;
+        RecipeFormatMigrationResult result;
         using (var migrateScope = factory.Services.CreateScope())
         {
-            var migrator = migrateScope.ServiceProvider.GetRequiredService<RecipeStartupMigrator>();
+            var migrator = migrateScope.ServiceProvider.GetRequiredService<RecipeFormatMigrator>();
             result = await migrator.MigrateAsync();
         }
 
@@ -137,7 +137,7 @@ public sealed class BilingualStartupMigrationTests
 
             Assert.True(mappedLines >= 1000, $"Expected >= 1000 mapped lines across 198 recipes, found {mappedLines}.");
 
-            var secondRun = await verifyScope.ServiceProvider.GetRequiredService<RecipeStartupMigrator>().MigrateAsync();
+            var secondRun = await verifyScope.ServiceProvider.GetRequiredService<RecipeFormatMigrator>().MigrateAsync();
             Assert.Equal(0, secondRun.MigratedRecipes);
             Assert.Equal(0, secondRun.RecomputedWeeks);
         }
@@ -245,7 +245,7 @@ public sealed class BilingualStartupMigrationTests
 
         using (var migrateScope = factory.Services.CreateScope())
         {
-            var migrator = migrateScope.ServiceProvider.GetRequiredService<RecipeStartupMigrator>();
+            var migrator = migrateScope.ServiceProvider.GetRequiredService<RecipeFormatMigrator>();
             var outcome = await migrator.MigrateAsync();
             Assert.Equal(2, outcome.MigratedRecipes);
             Assert.Equal(1, outcome.RecomputedWeeks);
@@ -281,7 +281,7 @@ public sealed class BilingualStartupMigrationTests
     [Fact]
     public void RecipeApiAssembly_DoesNotExposeOfflineMigrationOperatorOrExecutionMethods()
     {
-        var assembly = typeof(RecipeStartupMigrator).Assembly;
+        var assembly = typeof(RecipeFormatMigrator).Assembly;
         const BindingFlags AnyMember = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
         Assert.Null(assembly.GetType("RecipeApi.Services.CanonicalRecipeMigrationOperator", throwOnError: false));
@@ -297,6 +297,6 @@ public sealed class BilingualStartupMigrationTests
                 or "Record"
                 or "CaptureOriginal");
 
-        Assert.NotNull(assembly.GetType(typeof(RecipeStartupMigrator).FullName!, throwOnError: false));
+        Assert.NotNull(assembly.GetType(typeof(RecipeFormatMigrator).FullName!, throwOnError: false));
     }
 }

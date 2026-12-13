@@ -9,6 +9,7 @@ import {
   moveRecipe,
   removeRecipeFromDay,
 } from '@/lib/api/planner';
+import { mealPlan } from '@/lib/planner/supperPlan';
 
 export const calendar = {
   timeZone: 'UTC',
@@ -34,6 +35,8 @@ export function makeDay(overrides: Partial<UILocalScheduleDay> = {}): UILocalSch
     recipe: undefined,
     _uiId: 'test-ui-id',
     ...overrides,
+    // every real day carries a plan; derive it for fixtures that only name a recipe
+    ...(overrides.recipe && !overrides.plan ? { plan: mealPlan(overrides.recipe) } : {}),
   };
 }
 

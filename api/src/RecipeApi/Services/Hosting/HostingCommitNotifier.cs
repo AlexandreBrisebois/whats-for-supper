@@ -8,7 +8,7 @@ public sealed class HostingCommitNotifier(
     DeploymentCalendar calendar,
     IScheduleEventPublisher publisher,
     ScheduleReadService scheduleRead,
-    ILogger<HostingService> logger,
+    ILogger<HostingCommitNotifier> logger,
     GroceryRecomputeService? groceryRecomputeService)
 {
     public async Task PublishHostingAndWeekAsync(

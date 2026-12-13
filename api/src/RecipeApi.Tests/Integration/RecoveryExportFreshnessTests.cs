@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +52,7 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
             recipe.Servings = 7; DatabaseSeeds.AdvanceContentRevision(recipe); await Db.SaveChangesAsync();
             await Service.RestoreAsync();
             Assert.Equal(count, recipe.Servings);
-            Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeService.DeserializeIngredients(recipe.Ingredients));
+            Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeMapper.DeserializeIngredients(recipe.Ingredients));
         }
     }
 

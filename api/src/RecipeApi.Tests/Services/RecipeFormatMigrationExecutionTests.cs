@@ -12,7 +12,7 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-public sealed class RecipeStartupMigrationExecutionTests
+public sealed class RecipeFormatMigrationExecutionTests
 {
     [Theory]
     [InlineData("live")]
@@ -50,7 +50,7 @@ public sealed class RecipeStartupMigrationExecutionTests
             };
             db.WorkflowInstances.Add(workflow);
             await db.SaveChangesAsync();
-            var workflowLifecycle = typeof(ScheduleService).Assembly.GetType("RecipeApi.Services.WorkflowLifecycle")!;
+            var workflowLifecycle = typeof(RecipeDbContext).Assembly.GetType("RecipeApi.Services.WorkflowLifecycle")!;
             await Invoke<Task>(workflowLifecycle, "RetainAsync", db, workflow, "pruned", command.Id, command.CreatedAt, CancellationToken.None, null!);
             await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<ManagementService>().PruneMaintenanceCommandsAsync();
@@ -62,7 +62,7 @@ public sealed class RecipeStartupMigrationExecutionTests
                 await db.SaveChangesAsync();
             }
         }
-        var maintenanceLifecycle = typeof(ScheduleService).Assembly.GetType("RecipeApi.Services.MaintenanceCommandLifecycle")!;
+        var maintenanceLifecycle = typeof(RecipeDbContext).Assembly.GetType("RecipeApi.Services.MaintenanceCommandLifecycle")!;
         var workflows = await db.WorkflowLifecycleRecords.AsNoTracking().ToArrayAsync();
         var physical = await db.RecipePhysicalDeletions.AsNoTracking().ToArrayAsync();
         if (scenario == "live")
@@ -89,7 +89,7 @@ public sealed class RecipeStartupMigrationExecutionTests
     }
 
     [Fact]
-    public async Task StartupMigrator_UpgradesDatabaseRowsWithoutUnwrappingDiskWrappersOrDeletingPublications()
+    public async Task FormatMigrator_UpgradesDatabaseRowsWithoutUnwrappingDiskWrappersOrDeletingPublications()
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync(
             configurationOverrides: new() { ["Tests:LocalRecipeStore"] = "true" });
@@ -97,7 +97,7 @@ public sealed class RecipeStartupMigrationExecutionTests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var store = scope.ServiceProvider.GetRequiredService<RecipeApi.Infrastructure.IRecipeStore>();
         var recipesRoot = scope.ServiceProvider.GetRequiredService<RecipeApi.Infrastructure.RecipesRootResolver>();
-        var migrator = scope.ServiceProvider.GetRequiredService<RecipeStartupMigrator>();
+        var migrator = scope.ServiceProvider.GetRequiredService<RecipeFormatMigrator>();
 
         // (a) Unmigrated DB row with a retired backupContentVersion: 1 file on disk
         var legacyId = Guid.NewGuid();

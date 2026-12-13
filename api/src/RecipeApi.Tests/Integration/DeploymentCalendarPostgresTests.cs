@@ -244,7 +244,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
                 new CalendarEvent { Date = new DateOnly(2026, 10, 6), Status = CalendarEventStatus.Planned },
                 new CalendarEvent { Date = new DateOnly(2026, 10, 12), Dishes = SupperDishTestHelpers.SingleDish(SelectedId), Status = CalendarEventStatus.Cooked });
             await db.SaveChangesAsync();
-            var service = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+            var service = scope.ServiceProvider.GetRequiredService<ScheduleLifecycleService>();
             await service.FinalizeOverdueMealsAsync();
             db.ChangeTracker.Clear();
             Assert.Equal(CalendarEventStatus.Planned, (await db.CalendarEvents.SingleAsync(e => e.Date == new DateOnly(2026, 10, 11))).Status);

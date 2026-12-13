@@ -2,7 +2,7 @@
 
 import { addHostingCandidate, newHostingMutationId } from '@/lib/api/hosting';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
-import { resolveDayPlan } from '@/lib/planner/supperPlan';
+import { emptyPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
 import { RecipesModalsSurface } from './RecipesModalsSurface';
@@ -37,7 +37,7 @@ export function RecipesModalsHost({
   };
 
   const handleSelectRecoveryDay = async (slot: PlannerSlot, recipeId: string) => {
-    const slotPlan = slot.plan ?? resolveDayPlan(slot);
+    const slotPlan = slot.plan ?? emptyPlan();
     if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
       if (!slot.isPast && recipeId) {
         try {

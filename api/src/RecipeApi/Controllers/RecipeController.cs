@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
+using RecipeApi.Services.Recipes;
 using RecipeApi.Services;
 
 namespace RecipeApi.Controllers;
@@ -8,7 +9,11 @@ namespace RecipeApi.Controllers;
 [ApiController]
 [Route("api/recipes")]
 public class RecipeController(
-    RecipeService recipeService,
+    RecipeImportAndStatusService recipeImports,
+    RecipeQueryService recipeQueries,
+    RecipeShareBundleService recipeShares,
+    RecipeMutationService recipeMutations,
+    RecipeLifecycleService recipeLifecycle,
     RecipePurgeService recipePurgeService,
     ILogger<RecipeController> logger) : ControllerBase
 {
@@ -24,7 +29,7 @@ public class RecipeController(
         if (familyMemberId is null)
             return BadRequest(new { message = "X-Family-Member-Id header is required." });
 
-        var recipeId = await recipeService.CreateRecipe(familyMemberId.Value, files, dto);
+        var recipeId = await recipeImports.CreateRecipe(familyMemberId.Value, files, dto);
         return Accepted(new { id = recipeId });
     }
 
@@ -49,7 +54,7 @@ public class RecipeController(
 
         try
         {
-            var result = await recipeService.GetRecipesList(page, limit, order, discoverableOnly, id, name, url, historyGeneration, gotoOnly);
+            var result = await recipeQueries.GetRecipesList(page, limit, order, discoverableOnly, id, name, url, historyGeneration, gotoOnly);
             return Ok(result);
         }
         catch (RecipeSearchContinuationExpiredException)
@@ -62,7 +67,7 @@ public class RecipeController(
     [HttpGet("library-summary")]
     public async Task<IActionResult> GetLibrarySummary()
     {
-        var result = await recipeService.GetLibrarySummary();
+        var result = await recipeQueries.GetLibrarySummary();
         return Ok(new { data = result });
     }
 
@@ -71,7 +76,7 @@ public class RecipeController(
     [SkipWrapping]
     public async Task<IActionResult> Detail(Guid id)
     {
-        var result = await recipeService.GetRecipeDetail(id);
+        var result = await recipeQueries.GetRecipeDetail(id);
         return Ok(result);
     }
 
@@ -114,7 +119,7 @@ public class RecipeController(
 
         try
         {
-            var result = await recipeService.ExportRecipeShareBundle(id);
+            var result = await recipeShares.ExportRecipeShareBundle(id);
             return Ok(result);
         }
         catch (RecipeContentConflictException conflict)
@@ -146,7 +151,7 @@ public class RecipeController(
     {
         try
         {
-            var result = await recipeService.UpdateRecipe(id, dto);
+            var result = await recipeMutations.UpdateRecipe(id, dto);
             return Ok(result);
         }
         catch (RecipeContentConflictException conflict)
@@ -165,7 +170,7 @@ public class RecipeController(
         try
         {
             var deletedBy = familyMemberId ?? Guid.Empty;
-            var (result, assignedDays, hostingConflict) = await recipeService.SoftDeleteRecipeWithContextAsync(id, deletedBy);
+            var (result, assignedDays, hostingConflict) = await recipeLifecycle.SoftDeleteRecipeWithContextAsync(id, deletedBy);
 
             if (assignedDays.Count > 0)
             {
@@ -205,7 +210,7 @@ public class RecipeController(
     [HttpGet("trash")]
     public async Task<IActionResult> GetTrash()
     {
-        var items = await recipeService.GetTrash();
+        var items = await recipeLifecycle.GetTrash();
         return Ok(new { data = new { items } });
     }
 
@@ -215,7 +220,7 @@ public class RecipeController(
     {
         try
         {
-            var result = await recipeService.RestoreRecipe(id);
+            var result = await recipeLifecycle.RestoreRecipe(id);
             return Ok(new { data = result.Recipe });
         }
         catch (KeyNotFoundException ex)

@@ -8,9 +8,10 @@ namespace RecipeApi.Controllers;
 [ApiController]
 [Route("api/schedule")]
 [ScheduleExceptionFilter]
-public class ScheduleController(ScheduleService scheduleService, GroceryMutationService groceryMutations, ScheduleReadService scheduleRead, SupperDishService supperDishes, ScheduleVotingService scheduleVoting, ScheduleMovementService scheduleMovement, ScheduleAssignmentService scheduleAssignment, SchedulePreparationService schedulePreparation) : ControllerBase
+public class ScheduleController(ScheduleGapFillService scheduleGapFill, ScheduleLifecycleService scheduleLifecycle, GroceryMutationService groceryMutations, ScheduleReadService scheduleRead, SupperDishService supperDishes, ScheduleVotingService scheduleVoting, ScheduleMovementService scheduleMovement, ScheduleAssignmentService scheduleAssignment, SchedulePreparationService schedulePreparation) : ControllerBase
 {
-    private readonly ScheduleService _scheduleService = scheduleService;
+    private readonly ScheduleGapFillService _scheduleGapFill = scheduleGapFill;
+    private readonly ScheduleLifecycleService _scheduleLifecycle = scheduleLifecycle;
     private readonly GroceryMutationService _groceryMutations = groceryMutations;
     private readonly ScheduleReadService _scheduleRead = scheduleRead;
     private readonly SupperDishService _supperDishes = supperDishes;
@@ -74,7 +75,7 @@ public class ScheduleController(ScheduleService scheduleService, GroceryMutation
     {
         if (!TryReadReference(referenceWeekStartDate, out var reference))
             return BadRequest(new { message = "referenceWeekStartDate must be a yyyy-MM-dd Monday." });
-        var recipes = await _scheduleService.FillTheGapAsync(weekOffset, reference);
+        var recipes = await _scheduleGapFill.FillTheGapAsync(weekOffset, reference);
         return Ok(recipes);
     }
 
@@ -103,7 +104,7 @@ public class ScheduleController(ScheduleService scheduleService, GroceryMutation
             return BadRequest(new { message = "Capture a yyyy-MM-dd supper date." });
         try
         {
-            var mealMarkedCooked = await _scheduleService.ValidateDayAsync(date, dto, GetConnectionId());
+            var mealMarkedCooked = await _scheduleLifecycle.ValidateDayAsync(date, dto, GetConnectionId());
             return Ok(new { message = "Cooking status updated", mealMarkedCooked });
         }
         catch (KeyNotFoundException ex)
@@ -157,7 +158,7 @@ public class ScheduleController(ScheduleService scheduleService, GroceryMutation
     public async Task<IActionResult> RemoveRecipe(string date, [FromQuery] string? expectedPlanToken = null)
     {
         // Distinguish omission (legacy) from an explicitly supplied empty value.
-        if (Request.Query.ContainsKey("expectedPlanToken") && !ScheduleService.IsRemovalToken(expectedPlanToken))
+        if (Request.Query.ContainsKey("expectedPlanToken") && !ScheduleHelpers.IsRemovalToken(expectedPlanToken))
             return BadRequest(new { message = "expectedPlanToken must be a valid captured removal token." });
         if (!DateOnly.TryParse(date, out var d))
             return BadRequest(new { message = "Capture a yyyy-MM-dd supper date." });

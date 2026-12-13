@@ -962,7 +962,7 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         Assert.False(root.GetRawText().Contains("lastError", StringComparison.Ordinal));
         Assert.False(root.GetRawText().Contains("lastWorkflowInstanceId", StringComparison.Ordinal));
 
-        var schedule = await _factory.Services.GetRequiredService<ScheduleService>().GetScheduleAsync(0);
+        var schedule = await _factory.Services.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0);
         Assert.Contains(schedule.Days, day => day.Plan is RecipeApi.Dto.MealPlan meal && meal.Dishes[0].Recipe.Id == reported.Id);
     }
 

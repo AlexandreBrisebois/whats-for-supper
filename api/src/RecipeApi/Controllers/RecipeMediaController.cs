@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
+using RecipeApi.Services.Recipes;
 using RecipeApi.Services;
 
 namespace RecipeApi.Controllers;
@@ -10,7 +11,7 @@ namespace RecipeApi.Controllers;
 [Route("api/recipes")]
 public class RecipeMediaController(
     ImageService imageService,
-    RecipeService recipeService) : ControllerBase
+    RecipeMediaService recipeMedia) : ControllerBase
 {
     /// <summary>GET /api/recipes/{id}/original/{photoIndex} — raw image binary.</summary>
     [HttpGet("{recipeId:guid}/original/{photoIndex:int}")]
@@ -42,7 +43,7 @@ public class RecipeMediaController(
     {
         try
         {
-            var newIndex = await recipeService.AddOriginalImageAsync(id, file);
+            var newIndex = await recipeMedia.AddOriginalImageAsync(id, file);
             return Created($"/api/recipes/{id}/original/{newIndex}", new { id = newIndex });
         }
         catch (RecipeContentConflictException conflict)
@@ -63,7 +64,7 @@ public class RecipeMediaController(
     {
         try
         {
-            await recipeService.TriggerHeroRegenerationAsync(id);
+            await recipeMedia.TriggerHeroRegenerationAsync(id);
             return Accepted(new { message = "Hero regeneration triggered." });
         }
         catch (KeyNotFoundException ex)

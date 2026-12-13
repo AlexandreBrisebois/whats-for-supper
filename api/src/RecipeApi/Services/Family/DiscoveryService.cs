@@ -3,6 +3,7 @@ using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services;
 
@@ -53,7 +54,7 @@ public class DiscoveryService(RecipeDbContext dbContext, IScheduleEventPublisher
 
         return results.Select(r =>
         {
-            var dto = RecipeService.MapToDto(r.ToRecipe());
+            var dto = RecipeMapper.MapToDto(r.ToRecipe());
             dto.VoteCount = r.VoteCount;
             return dto;
         }).ToList();

@@ -69,7 +69,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
             // 3. Grocery item check mutation
             using (var scope = factory.Services.CreateScope())
             {
-                var scheduleSvc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+                var scheduleSvc = scope.ServiceProvider.GetRequiredService<ScheduleReadService>();
                 var week = await scheduleSvc.GetScheduleAsync(0, new DateOnly(2026, 10, 5));
                 var firstItem = Assert.Single(week.GroceryItems!.Take(1));
                 await scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0, new GroceryItemMutationDto(

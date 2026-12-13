@@ -105,7 +105,7 @@ public class RecoverySnapshotService(RecipeDbContext db, RecipesRootResolver rec
         RecoveryRestoreCoordinator.PreflightRestoreAsync(this, recipes, boundary, vocabulary, _demoPolicy, snapshotId, ct);
 
     internal Task ValidateCurrentSnapshotAsync(CurrentSnapshotSource source, CancellationToken ct) =>
-        RecoveryTableValidator.ValidateCurrentSnapshotAsync(this, vocabulary, source, ct);
+        RecoveryTableValidator.ValidateCurrentSnapshotAsync(this, source, ct);
 
     public async Task<RecoveryResult> RestoreExactAsync(Guid snapshotId, CancellationToken ct, string? expectedDestinationRevision = null)
     {
@@ -126,7 +126,7 @@ public class RecoverySnapshotService(RecipeDbContext db, RecipesRootResolver rec
         RecoverySnapshotStager.ValidateAndStageAsync(source, stage, id, ct, demo);
 
     internal Task ValidateTablesAsync(NpgsqlConnection connection, string stage, RecoveryManifest manifest, CancellationToken ct, bool demo = false, IReadOnlyDictionary<string, byte[]>? artifacts = null) =>
-        RecoveryTableValidator.ValidateTablesAsync(vocabulary, connection, stage, manifest, ct, demo, artifacts);
+        RecoveryTableValidator.ValidateTablesAsync(connection, stage, manifest, ct, demo, artifacts);
 
     internal static IEnumerable<string> SafeFiles(string directory) => RecoverySnapshotStager.SafeFiles(directory);
 

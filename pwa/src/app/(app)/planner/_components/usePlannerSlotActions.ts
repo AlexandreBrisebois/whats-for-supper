@@ -13,7 +13,7 @@ import {
   mealIncludesRecipe,
   type AddOrReplacePrimary,
 } from '@/components/recipes/addOrReplace';
-import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, emptyPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
@@ -87,7 +87,7 @@ export function usePlannerSlotActions({
       image: recipe.image ?? '',
     };
 
-    const selectedPlan = selectedDay ? (selectedDay.plan ?? resolveDayPlan(selectedDay)) : null;
+    const selectedPlan = selectedDay ? (selectedDay.plan ?? emptyPlan()) : null;
     const selectedRecipe =
       selectedPlan?.kind === 'meal' ? (headlineDish(selectedPlan)?.recipe ?? null) : null;
 
@@ -242,7 +242,7 @@ export function usePlannerSlotActions({
 
   const handlePlanLater = async (dayIndex: number) => {
     const day = schedule[dayIndex];
-    const plan = day ? (day.plan ?? resolveDayPlan(day)) : null;
+    const plan = day ? (day.plan ?? emptyPlan()) : null;
     const recipe = plan?.kind === 'meal' ? (headlineDish(plan)?.recipe ?? null) : null;
     if (!recipe?.id || !day?.date || !plan) return;
 

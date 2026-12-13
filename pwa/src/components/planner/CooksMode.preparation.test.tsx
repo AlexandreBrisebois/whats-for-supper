@@ -106,6 +106,7 @@ describe('CooksMode preparation', () => {
     getRecipeMock.mockResolvedValue({
       id,
       ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
       recipeInstructions: ['Serve.'],
     });
     getIngredientProjectionMock.mockResolvedValue({
@@ -176,6 +177,7 @@ describe('CooksMode preparation', () => {
     getRecipeMock.mockResolvedValue({
       id,
       ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
       recipeInstructions: ['Serve.'],
     });
     getIngredientProjectionMock
@@ -238,6 +240,7 @@ describe('CooksMode preparation', () => {
       getRecipeMock.mockResolvedValue({
         id,
         ingredients: ['200 g pasta'],
+        contentSchemaVersion: 2,
         recipeInstructions: ['Serve.'],
       });
       getIngredientProjectionMock.mockResolvedValueOnce(displayed).mockResolvedValue(reviewed);
@@ -310,6 +313,7 @@ describe('CooksMode preparation', () => {
     getRecipeMock.mockResolvedValue({
       id,
       ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
       recipeInstructions: ['Serve.'],
     });
     getIngredientProjectionMock.mockResolvedValueOnce(displayed).mockResolvedValue(changed);
@@ -364,7 +368,12 @@ describe('CooksMode preparation', () => {
       targetServings: 6,
       lines: [],
     };
-    getRecipeMock.mockResolvedValue({ id, ingredients: [], recipeInstructions: ['Serve.'] });
+    getRecipeMock.mockResolvedValue({
+      id,
+      ingredients: [],
+      contentSchemaVersion: 2,
+      recipeInstructions: ['Serve.'],
+    });
     getIngredientProjectionMock
       .mockResolvedValueOnce(displayed)
       .mockResolvedValueOnce(displayed)
@@ -406,7 +415,12 @@ describe('CooksMode preparation', () => {
       targetServings: 6,
       lines: [],
     };
-    getRecipeMock.mockResolvedValue({ id, ingredients: [], recipeInstructions: ['Serve.'] });
+    getRecipeMock.mockResolvedValue({
+      id,
+      ingredients: [],
+      contentSchemaVersion: 2,
+      recipeInstructions: ['Serve.'],
+    });
     getIngredientProjectionMock
       .mockResolvedValueOnce(displayed)
       .mockResolvedValueOnce(displayed)
@@ -444,6 +458,7 @@ describe('CooksMode preparation', () => {
     getRecipeMock.mockResolvedValue({
       id,
       ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
       recipeInstructions: ['Serve.'],
     });
     getIngredientProjectionMock.mockResolvedValue({
@@ -487,6 +502,7 @@ describe('CooksMode preparation', () => {
     getRecipeMock.mockResolvedValue({
       id,
       ingredients: [],
+      contentSchemaVersion: 2,
       recipeInstructions: ['Serve.'],
     });
     getIngredientProjectionMock.mockResolvedValue({
@@ -518,6 +534,7 @@ describe('CooksMode preparation', () => {
       getRecipeMock.mockResolvedValue({
         id: 'timer-cleanup',
         ingredients: [],
+        contentSchemaVersion: 2,
         recipeInstructions: ['Serve.'],
       });
       const onClose = vi.fn();

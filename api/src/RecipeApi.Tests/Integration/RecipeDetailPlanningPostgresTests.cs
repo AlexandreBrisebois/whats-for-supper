@@ -214,7 +214,7 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
     {
         await TomorrowPushPostgresTests.Seed(factory);
         using var firstScope = factory.Services.CreateScope();
-        var service = firstScope.ServiceProvider.GetRequiredService<RecipeApi.Services.ScheduleService>();
+        var service = firstScope.ServiceProvider.GetRequiredService<RecipeApi.Services.ScheduleReadService>();
         var assignment = firstScope.ServiceProvider.GetRequiredService<RecipeApi.Services.ScheduleAssignmentService>();
         var read = await service.GetScheduleAsync(0, new DateOnly(2026,10,5));
         var token = read.Days[6].RemovalToken;

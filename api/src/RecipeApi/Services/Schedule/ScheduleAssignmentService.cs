@@ -29,7 +29,7 @@ public sealed class ScheduleAssignmentService(
         {
             if (await dbContext.CalendarEvents.AnyAsync(e => e.Date == date && e.MealSlot == 0))
                 throw new AssignmentConflictException("That supper slot changed. Review your plan before saving.");
-            await ScheduleService.EnsureWeekPlanExistsAsync(dbContext, clock, logger, monday);
+            await ScheduleHelpers.EnsureWeekPlanExistsAsync(dbContext, clock, logger, monday);
             var assignedRecipe = await dbContext.Recipes.SingleOrDefaultAsync(r => r.Id == recipeId);
             var createdEvent = new CalendarEvent
             {
@@ -93,7 +93,7 @@ public sealed class ScheduleAssignmentService(
         }
         else
         {
-            await ScheduleService.EnsureWeekPlanExistsAsync(dbContext, clock, logger, monday);
+            await ScheduleHelpers.EnsureWeekPlanExistsAsync(dbContext, clock, logger, monday);
 
             var assignedRecipe = await dbContext.Recipes.SingleOrDefaultAsync(r => r.Id == dto.RecipeId);
             var existingEvent = await dbContext.CalendarEvents
@@ -101,29 +101,29 @@ public sealed class ScheduleAssignmentService(
                 .ThenInclude(d => d.Recipe)
                 .FirstOrDefaultAsync(e => e.Date == date);
 
-            if (await ScheduleService.HasActiveHostingOnDateAsync(dbContext, date))
+            if (await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, date))
                 throw new AssignmentConflictException("This date holds a hosting occasion. Cancel or move it first.");
             if (existingEvent != null)
             {
-                if (await ScheduleService.IsActiveHostingEntryAsync(dbContext, existingEvent.Id))
+                if (await ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, existingEvent.Id))
                     throw new AssignmentConflictException("This date holds a hosting occasion. Cancel or move it first.");
 
                 foreach (var dish in existingEvent.Dishes.Where(d => d.PreparedAtUtc is not null || existingEvent.Status == CalendarEventStatus.Cooked))
                     lostPreparedRecipes.Add(dish.RecipeId);
-                ScheduleService.ClearPreparation(existingEvent);
+                ScheduleHelpers.ClearPreparation(existingEvent);
                 // Sunday (dayIndex 6) displacement: carry the evicted supper (all dishes) forward to next week Monday
                 // (skipping any Monday hosting day) rather than silently dropping it.
                 var existingHeadline = SupperDishes.Order(existingEvent.Dishes).FirstOrDefault();
                 if (existingHeadline is not null && dto.DayIndex == 6)
                 {
                     var targetDate = context.WeekStart(dto.WeekOffset + 1);
-                    while (await ScheduleService.HasActiveHostingOnDateAsync(dbContext, targetDate))
+                    while (await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, targetDate))
                         targetDate = targetDate.AddDays(1);
 
-                    var targetMonday = ScheduleService.GetMonday(targetDate);
+                    var targetMonday = ScheduleHelpers.GetMonday(targetDate);
                     var targetWeekOffset = GetWeekOffset(targetMonday, context);
                     var targetDayIndex = targetDate.DayNumber - targetMonday.DayNumber;
-                    await ScheduleService.EnsureWeekPlanExistsAsync(dbContext, clock, logger, targetMonday);
+                    await ScheduleHelpers.EnsureWeekPlanExistsAsync(dbContext, clock, logger, targetMonday);
 
                     var targetSlot = await dbContext.CalendarEvents
                         .Include(e => e.Dishes)
@@ -133,7 +133,7 @@ public sealed class ScheduleAssignmentService(
                     {
                         var clearedTargetPrepared = SupperDishes.ClearDishes(dbContext, targetSlot);
                         foreach (var id in clearedTargetPrepared) lostPreparedRecipes.Add(id);
-                        ScheduleService.ClearPreparation(targetSlot);
+                        ScheduleHelpers.ClearPreparation(targetSlot);
                         await dbContext.SaveChangesAsync();
                         SupperDishes.MoveDishesToNewEntry(dbContext, existingEvent, targetSlot, preservePrepared: false);
                         targetSlot.Status = CalendarEventStatus.Planned;
@@ -208,7 +208,7 @@ public sealed class ScheduleAssignmentService(
                 }
             }
 
-            await ScheduleService.SaveChangesAndRecalculateLastCookedDatesAsync(dbContext, lostPreparedRecipes, CancellationToken.None);
+            await ScheduleHelpers.SaveChangesAndRecalculateLastCookedDatesAsync(dbContext, lostPreparedRecipes, CancellationToken.None);
         }
 
         var affected = displaced is null
@@ -231,9 +231,9 @@ public sealed class ScheduleAssignmentService(
             var entry = await dbContext.CalendarEvents.AsNoTracking()
                 .Include(e => e.Dishes)
                 .SingleOrDefaultAsync(e => e.Date == date && e.MealSlot == 0);
-            if (entry is null || ScheduleService.PlanToken(entry) != token)
+            if (entry is null || ScheduleHelpers.PlanToken(entry) != token)
                 throw new RemovalConflictException("That supper plan changed. Refresh it before removing it.");
-            if (await ScheduleService.IsActiveHostingEntryAsync(dbContext, entry.Id))
+            if (await ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, entry.Id))
                 throw new RemovalConflictException("Hosting occasions cannot be removed from the planner directly; cancel the hosting occasion instead.");
             // A scoped service may already track an older read. Compare persisted fields,
             // then replace only that tracked instance before deleting the matching entry.
@@ -252,7 +252,7 @@ public sealed class ScheduleAssignmentService(
             if (recalcIds.Count > 0)
             {
                 foreach (var recipeId in recalcIds)
-                    await ScheduleService.RecalculateLastCookedDateAsync(dbContext, recipeId, CancellationToken.None);
+                    await ScheduleHelpers.RecalculateLastCookedDateAsync(dbContext, recipeId, CancellationToken.None);
                 await dbContext.SaveChangesAsync();
             }
             return entry;
@@ -275,10 +275,10 @@ public sealed class ScheduleAssignmentService(
             : await RemoveExpectedSupperAsync(date, expectedPlanToken);
         if (@event != null)
         {
-            if (expectedPlanToken is null && await ScheduleService.IsActiveHostingEntryAsync(dbContext, @event.Id))
+            if (expectedPlanToken is null && await ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, @event.Id))
                 throw new RemovalConflictException("Hosting occasions cannot be removed from the planner directly; cancel the hosting occasion instead.");
 
-            var monday = ScheduleService.GetMonday(date);
+            var monday = ScheduleHelpers.GetMonday(date);
             var weekOffset = GetWeekOffset(monday, context);
 
             if (expectedPlanToken is null)
@@ -291,7 +291,7 @@ public sealed class ScheduleAssignmentService(
                     dbContext.SupperDishes.RemoveRange(@event.Dishes.ToArray());
                 dbContext.CalendarEvents.Remove(@event);
                 if (recalcIds.Count > 0)
-                    await ScheduleService.SaveChangesAndRecalculateLastCookedDatesAsync(dbContext, recalcIds, CancellationToken.None);
+                    await ScheduleHelpers.SaveChangesAndRecalculateLastCookedDatesAsync(dbContext, recalcIds, CancellationToken.None);
                 else
                     await dbContext.SaveChangesAsync();
             }

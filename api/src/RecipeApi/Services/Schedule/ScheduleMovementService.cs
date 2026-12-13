@@ -53,9 +53,9 @@ public sealed class ScheduleMovementService(
         var toDate = monday.AddDays(dto.ToIndex.Value);
 
         var fromDate = dto.FromIndex is { } fromIndex ? monday.AddDays(fromIndex) : (DateOnly?)null;
-        if (fromDate is { } explicitSwapFrom && await ScheduleService.HasActiveHostingOnDateAsync(dbContext, explicitSwapFrom, ct))
+        if (fromDate is { } explicitSwapFrom && await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, explicitSwapFrom, ct))
             throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
-        if (await ScheduleService.HasActiveHostingOnDateAsync(dbContext, toDate, ct))
+        if (await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, toDate, ct))
             throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
 
         // Prefer the explicit source slot when the client knows it. This avoids moving the wrong
@@ -92,7 +92,7 @@ public sealed class ScheduleMovementService(
 
         var affected = dbContext.ChangeTracker.Entries<CalendarEvent>()
             .Where(x => x.State != EntityState.Unchanged)
-            .SelectMany(x => new[] { ScheduleService.GetMonday(x.Entity.Date), ScheduleService.GetMonday(x.OriginalValues.GetValue<DateOnly>(nameof(CalendarEvent.Date))) })
+            .SelectMany(x => new[] { ScheduleHelpers.GetMonday(x.Entity.Date), ScheduleHelpers.GetMonday(x.OriginalValues.GetValue<DateOnly>(nameof(CalendarEvent.Date))) })
             .Append(monday).Distinct().ToArray();
         await dbContext.SaveChangesAsync(ct);
         await EnlistSupperWeeksAsync(affected, ct);
@@ -111,7 +111,7 @@ public sealed class ScheduleMovementService(
         if (dto.FromIndex is not (>= 0 and <= 6) || dto.ToIndex is not (>= 0 and <= 6))
             throw new ArgumentException("Tomorrow requires an exact supper source.");
         var sourceNonCooking = dto.SourceNonCooking is not null
-            ? ScheduleService.NormalizeNonCookingPlan(dto.SourceNonCooking, allowMystery: false)
+            ? ScheduleHelpers.NormalizeNonCookingPlan(dto.SourceNonCooking, allowMystery: false)
             : dto.SourceDisposition == "order_in"
                 ? new NonCookingPlanDto("order_in")
                 : null;
@@ -119,7 +119,7 @@ public sealed class ScheduleMovementService(
         var destination = sourceDate.AddDays(1);
         if (context.WeekStart(dto.TargetWeekOffset ?? dto.WeekOffset).AddDays(dto.ToIndex.Value) != destination)
             throw new ArgumentException("Tomorrow must target the next calendar day.");
-        var affected = new SortedSet<DateOnly> { ScheduleService.GetMonday(sourceDate) };
+        var affected = new SortedSet<DateOnly> { ScheduleHelpers.GetMonday(sourceDate) };
         DateOnly sourceLandingDate;
         await using var transaction = await SupperServingsService.BeginAsync(dbContext, ct);
         try
@@ -128,8 +128,8 @@ public sealed class ScheduleMovementService(
                 .Include(e => e.Dishes)
                 .ThenInclude(d => d.Recipe)
                 .SingleOrDefaultAsync(e => e.Date == sourceDate && e.MealSlot == 0, ct);
-            if (await ScheduleService.HasActiveHostingOnDateAsync(dbContext, sourceDate, ct)
-                || (source is not null && await ScheduleService.IsActiveHostingEntryAsync(dbContext, source.Id, ct)))
+            if (await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, sourceDate, ct)
+                || (source is not null && await ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, source.Id, ct)))
                 throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
             var sourceHeadlineId = source is null
                 ? (Guid?)null
@@ -153,8 +153,8 @@ public sealed class ScheduleMovementService(
                 var entry = await dbContext.CalendarEvents
                     .Include(e => e.Dishes)
                     .SingleOrDefaultAsync(e => e.Date == cursor && e.MealSlot == 0, ct);
-                var isHosting = await ScheduleService.HasActiveHostingOnDateAsync(dbContext, cursor, ct)
-                    || (entry is not null && await ScheduleService.IsActiveHostingEntryAsync(dbContext, entry.Id, ct));
+                var isHosting = await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, cursor, ct)
+                    || (entry is not null && await ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, entry.Id, ct));
                 var isNonCooking = entry is not null
                     && entry.Dishes.Count == 0
                     && (entry.NonCookingKind is not null || entry.Status == CalendarEventStatus.Skipped);
@@ -180,14 +180,14 @@ public sealed class ScheduleMovementService(
             sourceLandingDate = resolvedSourceLanding!.Value;
             var finalLandingDate = moves.Count > 0 ? moves[^1].LandingDate : sourceLandingDate;
             // Validate the final week range before any write, including DateOnly's upper boundary.
-            context.WeekStart(GetWeekOffset(ScheduleService.GetMonday(finalLandingDate), context)).AddDays(6);
-            affected.Add(ScheduleService.GetMonday(sourceLandingDate));
+            context.WeekStart(GetWeekOffset(ScheduleHelpers.GetMonday(finalLandingDate), context)).AddDays(6);
+            affected.Add(ScheduleHelpers.GetMonday(sourceLandingDate));
             foreach (var (entry, landingDate) in moves)
             {
-                affected.Add(ScheduleService.GetMonday(entry.Date));
-                affected.Add(ScheduleService.GetMonday(landingDate));
+                affected.Add(ScheduleHelpers.GetMonday(entry.Date));
+                affected.Add(ScheduleHelpers.GetMonday(landingDate));
             }
-            foreach (var monday in affected) await ScheduleService.EnsureWeekPlanExistsAsync(dbContext, clock, logger, monday);
+            foreach (var monday in affected) await ScheduleHelpers.EnsureWeekPlanExistsAsync(dbContext, clock, logger, monday);
             // Flush from the empty end so PostgreSQL's immediate date/slot uniqueness remains true.
             for (var i = moves.Count - 1; i >= 0; i--)
             {
@@ -248,7 +248,7 @@ public sealed class ScheduleMovementService(
             throw new ArgumentException("cookedDisposition must be 'reset' or 'preserve'.");
 
         var sourceNonCooking = dto.SourceNonCooking is not null
-            ? ScheduleService.NormalizeNonCookingPlan(dto.SourceNonCooking, allowMystery: false)
+            ? ScheduleHelpers.NormalizeNonCookingPlan(dto.SourceNonCooking, allowMystery: false)
             : null;
 
         DateOnly sourceDate;
@@ -280,8 +280,8 @@ public sealed class ScheduleMovementService(
                 .Include(e => e.Dishes)
                 .ThenInclude(d => d.Recipe)
                 .SingleOrDefaultAsync(e => e.Date == sourceDate && e.MealSlot == 0, ct);
-            if (await ScheduleService.HasActiveHostingOnDateAsync(dbContext, sourceDate, ct)
-                || (source is not null && await ScheduleService.IsActiveHostingEntryAsync(dbContext, source.Id, ct)))
+            if (await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, sourceDate, ct)
+                || (source is not null && await ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, source.Id, ct)))
                 throw new DeferScheduleConflictException("Hosting occasions can only move via Find a new date.");
             var sourceHeadline = source is null ? null : SupperDishes.Order(source.Dishes).FirstOrDefault();
             var sourceHeadlineId = sourceHeadline?.RecipeId;
@@ -293,9 +293,9 @@ public sealed class ScheduleMovementService(
 
             var orderedDishes = SupperDishes.Order(source.Dishes);
 
-            sourceMonday = ScheduleService.GetMonday(source.Date);
+            sourceMonday = ScheduleHelpers.GetMonday(source.Date);
             destinationDate = await FindFirstAvailableDateAsync(nextWeekStart, ct);
-            destinationMonday = ScheduleService.GetMonday(destinationDate);
+            destinationMonday = ScheduleHelpers.GetMonday(destinationDate);
             // Validate destination week range before any write.
             context.WeekStart(GetWeekOffset(destinationMonday, context)).AddDays(6);
 
@@ -349,12 +349,12 @@ public sealed class ScheduleMovementService(
                     Status = preserveCooked ? CalendarEventStatus.Cooked : CalendarEventStatus.Planned,
                     VoteCount = voteCount
                 };
-                if (preserveCooked) ScheduleService.CopyPreparation(source, destinationEvent);
+                if (preserveCooked) ScheduleHelpers.CopyPreparation(source, destinationEvent);
 
                 dbContext.CalendarEvents.Add(destinationEvent);
                 SupperDishes.MoveDishesToNewEntry(dbContext, source, destinationEvent, preservePrepared);
                 source.Status = CalendarEventStatus.Skipped;
-                ScheduleService.ClearPreparation(source);
+                ScheduleHelpers.ClearPreparation(source);
                 if (sourceNonCooking is not null)
                 {
                     source.VoteCount = 0;
@@ -368,7 +368,7 @@ public sealed class ScheduleMovementService(
                 if (!preservePrepared)
                 {
                     source.Status = CalendarEventStatus.Planned;
-                    ScheduleService.ClearPreparation(source);
+                    ScheduleHelpers.ClearPreparation(source);
                     foreach (var dish in source.Dishes)
                     {
                         dish.PreparedOn = null;
@@ -377,7 +377,7 @@ public sealed class ScheduleMovementService(
                 }
             }
 
-            await ScheduleService.SaveChangesAndRecalculateLastCookedDatesAsync(dbContext, recalcIds, ct);
+            await ScheduleHelpers.SaveChangesAndRecalculateLastCookedDatesAsync(dbContext, recalcIds, ct);
 
             mondays = new[] { sourceMonday, destinationMonday }.Distinct().ToArray();
             await EnlistSupperWeeksAsync(mondays, ct);
@@ -406,7 +406,7 @@ public sealed class ScheduleMovementService(
     {
         for (var date = startDate; ; date = date.AddDays(1))
         {
-            if (await ScheduleService.HasActiveHostingOnDateAsync(dbContext, date, ct)) continue;
+            if (await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, date, ct)) continue;
             if (!await dbContext.CalendarEvents.AnyAsync(e => e.Date == date, ct)) return date;
         }
     }
@@ -422,16 +422,16 @@ public sealed class ScheduleMovementService(
             .ThenInclude(d => d.Recipe)
             .FirstOrDefaultAsync(e => e.Date == toDate, ct);
 
-        if (fromEvent != null && (await ScheduleService.IsActiveHostingEntryAsync(dbContext, fromEvent.Id, ct) || await ScheduleService.HasActiveHostingOnDateAsync(dbContext, fromDate, ct)))
+        if (fromEvent != null && (await ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, fromEvent.Id, ct) || await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, fromDate, ct)))
             throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
-        if (toEvent != null && (await ScheduleService.IsActiveHostingEntryAsync(dbContext, toEvent.Id, ct) || await ScheduleService.HasActiveHostingOnDateAsync(dbContext, toDate, ct)))
+        if (toEvent != null && (await ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, toEvent.Id, ct) || await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, toDate, ct)))
             throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
 
         if (fromEvent != null && toEvent != null)
         {
             logger.LogInformation("Swapping recipes between {From} and {To}", fromDate, toDate);
             await SupperDishes.SwapDishesAsync(dbContext, fromEvent, toEvent, ct);
-            ScheduleService.SwapPreparation(fromEvent, toEvent);
+            ScheduleHelpers.SwapPreparation(fromEvent, toEvent);
             (fromEvent.VoteCount, toEvent.VoteCount) = (toEvent.VoteCount, fromEvent.VoteCount);
             (fromEvent.Status, toEvent.Status) = (toEvent.Status, fromEvent.Status);
             (fromEvent.NonCookingKind, toEvent.NonCookingKind) = (toEvent.NonCookingKind, fromEvent.NonCookingKind);

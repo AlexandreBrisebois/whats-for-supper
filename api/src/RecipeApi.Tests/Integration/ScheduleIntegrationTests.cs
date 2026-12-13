@@ -24,7 +24,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     private TestWebApplicationFactory _factory = null!;
     private IServiceScope _scope = null!;
     private RecipeDbContext _db = null!;
-    private ScheduleService _service = null!;
+    private RecipeApi.Tests.Infrastructure.TestScheduleServices _service = null!;
     private ScheduleMovementService _movement = null!;
     private ScheduleAssignmentService _assignment = null!;
     private ScheduleVotingService _voting = null!;
@@ -235,7 +235,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
 
         // Act: validate with status 3 (Skipped / Ordered In) — no event exists
         // EXPECTED OUTCOME on unfixed code: throws "No meal planned for this date"
-        await _service.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(3));
+        await _service.Lifecycle.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(3));
 
         // Assert: a CalendarEvent exists for today with Status == Skipped
         var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today);
@@ -263,7 +263,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act: validate with status 3 (Ordered In / Skipped) — event already exists
-        await _service.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(3));
+        await _service.Lifecycle.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(3));
 
         // Assert: the existing CalendarEvent has Status == Skipped
         var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today);
@@ -495,7 +495,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act: Validate the day as "Cooked" (status = 2)
-        await _service.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2));
+        await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2));
 
         // Assert
         var updatedRecipe = _db.Recipes.Find(recipeId);
@@ -910,7 +910,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.Single(votes);
 
         // Validate the day (reach consensus)
-        await _service.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(1)); // 1 = Locked/Consensus reached
+        await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(1)); // 1 = Locked/Consensus reached
 
         // Votes should be purged after consensus
         var votesAfter = _db.RecipeVotes.Where(v => v.RecipeId == recipeId).ToList();
@@ -976,7 +976,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.Null(recipeAfterLock?.LastCookedDate);
 
         // Step 5: Validate as Cooked
-        await _service.ValidateDayAsync(eventDate.ToString("yyyy-MM-dd"), new ValidationDto(2));
+        await _service.Lifecycle.ValidateDayAsync(eventDate.ToString("yyyy-MM-dd"), new ValidationDto(2));
 
         // Verify LastCookedDate updated (set to today, not the event date)
         var recipeAfterCooked = _db.Recipes.Find(recipeId);
@@ -1036,7 +1036,7 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Act: validate as Cooked (status = 2)
-        await _service.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(2));
+        await _service.Lifecycle.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(2));
 
         // Assert: slot_updated published with status 2
         _publisherMock.Verify(

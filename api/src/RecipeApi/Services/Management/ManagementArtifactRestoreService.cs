@@ -22,7 +22,7 @@ internal sealed class ManagementArtifactRestoreService(
         if (!File.Exists(RecipeImportReportsBackupPath))
         {
             logger.LogInformation(
-                "Recipe import report backup not found at {Path}; skipping for legacy backup compatibility",
+                "Recipe import report backup not found at {Path}; skipping",
                 RecipeImportReportsBackupPath);
             return;
         }

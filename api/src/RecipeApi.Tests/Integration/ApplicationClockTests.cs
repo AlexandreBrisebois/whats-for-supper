@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -83,7 +84,7 @@ public class ApplicationClockTests
                 actual = (await db.RecipeVotes.SingleAsync(x => x.RecipeId == recipe.Id)).VotedAt;
                 break;
             case "recipe-create":
-                var created = await services.GetRequiredService<RecipeService>().DescribeRecipe(new DescribeRecipeDto { Name = "Clock supper", Description = "Clock supper" }, member.Id);
+                var created = await services.GetRequiredService<RecipeImportAndStatusService>().DescribeRecipe(new DescribeRecipeDto { Name = "Clock supper", Description = "Clock supper" }, member.Id);
                 actual = (await db.Recipes.SingleAsync(x => x.Id == created.Id)).CreatedAt;
                 break;
             case "recipe-ready":

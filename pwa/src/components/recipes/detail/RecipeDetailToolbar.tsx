@@ -23,7 +23,7 @@ export interface RecipeDetailToolbarProps {
   onOpenCooksMode: () => void;
   onToggleGoto: () => void;
   onShareRecipe: () => void;
-  onEditRecipe: () => void;
+  onEditRecipe?: () => void;
   onOriginalQuantities: () => void;
   onResetView: () => void;
   onReindexRecipe: () => void;

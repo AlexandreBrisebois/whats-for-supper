@@ -5,49 +5,35 @@ import {
   type IngredientDraft,
 } from '@/lib/recipes/ingredient-draft';
 import type { EditorFields } from '@/lib/recipes/editor-draft';
-import {
-  originalInstructions,
-  structuredInstructionInput,
-  legacyInstructionInput,
-} from '@/lib/recipes/instruction-draft';
-import { updateRecipe, type IngredientContext, type Recipe } from '@/lib/api/recipes';
+import { originalInstructions, structuredInstructionInput } from '@/lib/recipes/instruction-draft';
+import { updateRecipe, type Recipe } from '@/lib/api/recipes';
 import { minutesToIsoDuration, parseRecipeTimeMinutes } from '@/lib/duration';
 import { t } from '@/locales';
 import {
   MEAL_TYPE_OPTIONS,
   resolveMealTypes,
   useRecipeDraftReconciliation,
-  type EditorSessionState,
   type ReconcileContext,
 } from './useRecipeDraftReconciliation';
-import type {
-  IngredientProjection,
-  UpdateRecipeDto_mealTypes,
-} from '@/lib/api/generated/models/index';
+import type { UpdateRecipeDto_mealTypes } from '@/lib/api/generated/models/index';
 
-export { MEAL_TYPE_OPTIONS, resolveMealTypes, type EditorSessionState, type ReconcileContext };
+export { MEAL_TYPE_OPTIONS, resolveMealTypes, type ReconcileContext };
 
 export interface UseRecipeInlineEditorOptions {
   recipeId: string;
   recipe: Recipe | null;
-  ingredientContext?: IngredientContext;
-  projection?: IngredientProjection;
   isEditing: boolean;
   setIsEditing: React.Dispatch<React.SetStateAction<boolean>>;
   installRecipeSnapshot: (source: Recipe) => void;
-  setRecipe: React.Dispatch<React.SetStateAction<Recipe | null>>;
   resetProjection: () => void;
 }
 
 export function useRecipeInlineEditor({
   recipeId,
   recipe,
-  ingredientContext,
-  projection,
   isEditing,
   setIsEditing,
   installRecipeSnapshot,
-  setRecipe,
   resetProjection,
 }: UseRecipeInlineEditorOptions) {
   const saveVisitRef = useRef(0);
@@ -55,7 +41,6 @@ export function useRecipeInlineEditor({
   const [draftServings, setDraftServings] = useState('');
   const [draftName, setDraftName] = useState('');
   const [draftDescription, setDraftDescription] = useState('');
-  const [draftIngredients, setDraftIngredients] = useState<string[]>([]);
   const [draftInstructions, setDraftInstructions] = useState<unknown[] | undefined>(undefined);
   const [ingredientDrafts, setIngredientDrafts] = useState<IngredientDraft[]>([]);
   const [draftCuisineType, setDraftCuisineType] = useState('');
@@ -72,7 +57,6 @@ export function useRecipeInlineEditor({
     totalTime: draftTotalTime,
     cuisineType: draftCuisineType,
     mealTypes: draftMealTypes,
-    ingredients: draftIngredients,
     ingredientDrafts,
     instructions: draftInstructions,
   };
@@ -84,7 +68,6 @@ export function useRecipeInlineEditor({
     setDraftTotalTime(fields.totalTime ?? '');
     setDraftCuisineType(fields.cuisineType);
     setDraftMealTypes(fields.mealTypes);
-    setDraftIngredients(fields.ingredients);
     setIngredientDrafts(fields.ingredientDrafts);
     setDraftInstructions(fields.instructions);
   };
@@ -100,8 +83,6 @@ export function useRecipeInlineEditor({
     setEditError,
   });
 
-  const structuredEditing =
-    reconciliation.editorSession?.baseline.structured ?? recipe?.contentSchemaVersion === 2;
   const preparedDrafts = prepareIngredientDrafts(ingredientDrafts);
 
   const beginRecipeLoadCycle = () => {
@@ -118,22 +99,11 @@ export function useRecipeInlineEditor({
 
   const resetDrafts = (source: Recipe) => {
     reconciliation.resetReconciliationSession(source);
-    const basis =
-      source.contentSchemaVersion === 2
-        ? source.servings
-        : ingredientContext && projection
-          ? projection.baseServings
-          : source.servings;
-    setDraftServings(basis == null ? '' : String(basis));
+    setDraftServings(source.servings == null ? '' : String(source.servings));
     setIngredientDrafts((source.ingredientLines ?? []).map(ingredientDraft));
     setDraftInstructions(originalInstructions(source));
     setDraftName(source.name);
     setDraftDescription(source.description ?? '');
-    setDraftIngredients(
-      ingredientContext && projection
-        ? (projection.lines ?? []).map((line) => line.originalText ?? '')
-        : (source.ingredients ?? [])
-    );
     setDraftCuisineType(source.cuisineType ?? '');
     setDraftMealTypes(resolveMealTypes(source));
     setEditError(null);
@@ -172,17 +142,22 @@ export function useRecipeInlineEditor({
   const parsedDraftTotalTimeMinutes =
     trimmedTotalTime !== '' && !totalTimeInvalid ? Number(trimmedTotalTime) : null;
 
+  // Unfinished captures have no canonical content yet; only their details can be edited.
+  const hasCurrentContent = recipe?.contentSchemaVersion === 2;
+
   const handleSaveRecipeFields = async () => {
     if (
       !recipe ||
       servingsInvalid ||
       totalTimeInvalid ||
       reconciliation.saveNeedsRead ||
-      (structuredEditing && (preparedDrafts.invalid || !reconciliation.draftRevision))
+      preparedDrafts.invalid ||
+      (hasCurrentContent && !reconciliation.draftRevision)
     )
       return;
     const savingVisit = saveVisitRef.current;
-    const servingsUpdate = draftServings === '' ? {} : { servings: Number(draftServings) };
+    const servingsUpdate =
+      !hasCurrentContent || draftServings === '' ? {} : { servings: Number(draftServings) };
     const initialTotalMinutes = parseRecipeTimeMinutes(recipe.totalTime);
     const initialTotalTime =
       initialTotalMinutes === null ? null : minutesToIsoDuration(initialTotalMinutes);
@@ -193,23 +168,12 @@ export function useRecipeInlineEditor({
     const totalTimeChanged = nextTotalTime !== initialTotalTime;
     const totalTimeUpdate = totalTimeChanged ? { totalTime: nextTotalTime } : {};
 
-    const cleanedIngredients = draftIngredients
-      .map((ingredient) => ingredient.trim())
-      .filter(Boolean);
-    const normalizedLegacyInstructions =
-      !structuredEditing && draftInstructions !== undefined
-        ? legacyInstructionInput(draftInstructions)
-        : undefined;
     const nextRecipe: Recipe = {
       ...recipe,
       ...servingsUpdate,
       ...(totalTimeChanged ? { totalTime: nextTotalTime ?? '' } : {}),
       name: draftName.trim(),
       description: draftDescription.trim(),
-      ingredients: cleanedIngredients,
-      ...(normalizedLegacyInstructions !== undefined
-        ? { recipeInstructions: normalizedLegacyInstructions }
-        : {}),
       cuisineType: draftCuisineType.trim() || null,
       mealTypes: draftMealTypes,
     };
@@ -222,30 +186,23 @@ export function useRecipeInlineEditor({
         ...totalTimeUpdate,
         name: nextRecipe.name,
         description: nextRecipe.description,
-        ...(structuredEditing
+        ...(hasCurrentContent
           ? {
               ingredientLines: preparedDrafts.lines,
-              expectedContentRevision: reconciliation.draftRevision!,
+              expectedContentRevision: reconciliation.draftRevision ?? undefined,
               ...(draftInstructions === undefined
                 ? {}
                 : { instructionSections: structuredInstructionInput(draftInstructions) }),
             }
-          : {
-              ingredients: cleanedIngredients,
-              ...(normalizedLegacyInstructions === undefined
-                ? {}
-                : { recipeInstructions: normalizedLegacyInstructions }),
-            }),
+          : {}),
         cuisineType: nextRecipe.cuisineType,
         mealTypes: nextRecipe.mealTypes ?? [],
       });
       if (saveVisitRef.current !== savingVisit) return;
-      if (structuredEditing && !saved) throw new Error('Authoritative saved recipe is absent.');
-      if (saved) installRecipeSnapshot(saved);
-      else setRecipe(nextRecipe);
+      if (!saved) throw new Error('Authoritative saved recipe is absent.');
+      installRecipeSnapshot(saved);
       reconciliation.bumpReconcileGeneration();
       reconciliation.discardStoredDraft();
-      setDraftIngredients(cleanedIngredients);
       setIsEditing(false);
       resetProjection();
     } catch (error) {
@@ -271,14 +228,11 @@ export function useRecipeInlineEditor({
     setDraftCuisineType,
     draftMealTypes,
     setDraftMealTypes,
-    draftIngredients,
-    setDraftIngredients,
     ingredientDrafts,
     setIngredientDrafts,
     draftInstructions,
     setDraftInstructions,
     draftRevision: reconciliation.draftRevision,
-    structuredEditing,
     preparedDrafts,
     servingsInvalid,
     parsedDraftServings,

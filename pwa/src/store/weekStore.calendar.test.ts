@@ -61,6 +61,7 @@ import {
   makeScheduleDays,
   resetWeekStoreTestState,
 } from './weekStore.test-helpers';
+import { mealPlan, emptyPlan } from '@/lib/planner/supperPlan';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -125,7 +126,14 @@ describe('weekStore absolute Monday identity', () => {
     useWeekStore.getState().applySnapshot({
       weekOffset: 0,
       weekStartDate: '2026-10-05',
-      days: [{ day: 'Mon', date: '2026-10-05', recipe: mockRecipeForCalendar() }],
+      days: [
+        {
+          day: 'Mon',
+          date: '2026-10-05',
+          recipe: mockRecipeForCalendar(),
+          plan: mealPlan(mockRecipeForCalendar()),
+        },
+      ],
     } as any);
     expect(at(useWeekStore.getState().schedule, 0).date).toBe('2026-10-12');
   });
@@ -134,7 +142,14 @@ describe('weekStore absolute Monday identity', () => {
     useWeekStore.getState().applySnapshot({
       weekOffset: 1,
       weekStartDate: '2026-10-12',
-      days: [{ day: 'Mon', date: '2026-10-12', recipe: mockRecipeForCalendar() }],
+      days: [
+        {
+          day: 'Mon',
+          date: '2026-10-12',
+          recipe: mockRecipeForCalendar(),
+          plan: mealPlan(mockRecipeForCalendar()),
+        },
+      ],
     } as any);
     expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe(
       '660e8400-e29b-41d4-a716-446655440011'
@@ -146,7 +161,14 @@ describe('weekStore absolute Monday identity', () => {
     try {
       useWeekStore.getState().applySnapshot({
         weekOffset: 0,
-        days: [{ day: 'Mon', date: '2026-10-05', recipe: mockRecipeForCalendar() }],
+        days: [
+          {
+            day: 'Mon',
+            date: '2026-10-05',
+            recipe: mockRecipeForCalendar(),
+            plan: mealPlan(mockRecipeForCalendar()),
+          },
+        ],
       } as any);
       expect(sync).toHaveBeenCalledOnce();
       expect(at(useWeekStore.getState().schedule, 0).date).toBe('2026-10-12');
@@ -203,12 +225,12 @@ describe('captured assigned occurrence', () => {
     });
     useWeekStore.getState().applySlotUpdate({
       date: '2026-05-06',
-      recipe: builders.scheduleRecipe(),
+      plan: mealPlan(builders.scheduleRecipe()),
       status: 0,
       occurrenceId: 'recreated',
     });
     expect(at(useWeekStore.getState().schedule, 0).occurrenceId).toBe('recreated');
-    useWeekStore.getState().applySlotUpdate({ date: '2026-05-06', recipe: null, status: 0 });
+    useWeekStore.getState().applySlotUpdate({ date: '2026-05-06', plan: emptyPlan(), status: 0 });
     expect(at(useWeekStore.getState().schedule, 0).occurrenceId).toBeNull();
   });
 });
@@ -315,7 +337,7 @@ describe('weekStore — monotonic revision rejection & demo_reset', () => {
     // 2. Stale SSE slot_updated
     useWeekStore.getState().applySlotUpdate({
       date: '2025-01-06',
-      recipe: staleRecipe,
+      plan: mealPlan(staleRecipe),
       status: 2,
       revision: 11,
     });
@@ -343,7 +365,7 @@ describe('weekStore — monotonic revision rejection & demo_reset', () => {
     const rev12Updated = { id: 'rev-12-b', name: 'Equal Rev', image: '' } as any;
     useWeekStore.getState().applySlotUpdate({
       date: '2025-01-06',
-      recipe: rev12Updated,
+      plan: mealPlan(rev12Updated),
       status: 0,
       revision: 12,
     });
@@ -449,7 +471,7 @@ describe('weekStore — preserved todayStore invariants & deployment calendar', 
 
     useWeekStore.getState().applySlotUpdate({
       date: '2026-10-11',
-      recipe,
+      plan: mealPlan(recipe),
       status: 2,
       revision: 2,
     });
@@ -711,7 +733,7 @@ describe('weekStore — preserved todayStore invariants & deployment calendar', 
     );
     useWeekStore.getState().applySlotUpdate({
       date: '2025-01-06',
-      recipe: { id: 'r1', name: 'R1', image: '' },
+      plan: mealPlan({ id: 'r1', name: 'R1', image: '' }),
       occurrenceId: 'occ-2',
       status: 0,
       revision: 2,
@@ -761,7 +783,6 @@ describe('weekStore — preserved todayStore invariants & deployment calendar', 
     );
     useWeekStore.getState().applySlotUpdate({
       date: '2025-01-06',
-      recipe: lasagna,
       occurrenceId: 'occ-1',
       status: 0,
       revision: 2,

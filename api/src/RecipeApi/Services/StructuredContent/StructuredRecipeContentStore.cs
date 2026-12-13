@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -142,7 +143,7 @@ public sealed class StructuredRecipeContentStore(
         var result = prepared with { Content = mapped.Export.Content };
         var content = result.Content;
         // No tracked mutation occurs above this point; invalid membership/guards cannot partially save.
-        RecipeService.ApplyEditableDetailFields(recipe, input, validation);
+        RecipeMutationService.ApplyEditableDetailFields(recipe, input, validation);
         recipe.FoodMappingEvidence = mapped.Evidence;
         recipe.StructuredContent = JsonSerializer.Serialize(content, Json);
         recipe.Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(Render));

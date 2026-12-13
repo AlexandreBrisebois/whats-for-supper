@@ -29,7 +29,7 @@ internal static class RecoveryRestoreCoordinator
         demoPolicy.EnsureManagementAvailable();
         var source = await RecoverySnapshotReader.ReadCurrentSnapshotAsync(Path.Combine(service.BackupRoot, snapshotId.ToString("N")), snapshotId, false, ct);
         await using var lease = await boundary.EnterAsync(RecoveryAccess.Snapshot, ct);
-        await RecoveryTableValidator.ValidateCurrentSnapshotAsync(service, vocabulary, source, ct);
+        await RecoveryTableValidator.ValidateCurrentSnapshotAsync(service, source, ct);
         await RecoverySnapshotReader.RequireUnchangedSnapshotAsync(source, ct);
         var destination = await RecoveryVocabularyCoordinator.ObserveDestinationVocabularyAsync(vocabulary, recipes, ct);
         _ = RecoveryVocabularyCoordinator.MergeRecoveryVocabulary(source, destination);
@@ -44,23 +44,14 @@ internal static class RecoveryRestoreCoordinator
     {
         if (expectedDestinationRevision is not null && !RecoveryVocabularyCoordinator.IsDestinationRevision(expectedDestinationRevision))
             throw new InvalidDataException("Expected destination revision must be a lowercase SHA-256 value.");
-        RecoverySnapshotService.RejectLinks(Path.Combine(source, "manifest.json"));
-        if (!File.Exists(Path.Combine(source, "manifest.json"))) throw new InvalidDataException("Snapshot manifest is missing.");
-        var sourceManifest = FoodVocabularyDefinitions.ReadStrict<RecoveryManifest>(RecoverySnapshotReader.SnapshotText(await File.ReadAllBytesAsync(Path.Combine(source, "manifest.json"), ct)));
-        _ = RecoverySnapshotReader.FormatTables(sourceManifest.Version, demo, sourceManifest.Tables);
-        var currentSource = RecoverySnapshotReader.IsCurrentFormat(sourceManifest.Version, demo)
-            ? await RecoverySnapshotReader.ReadCurrentSnapshotAsync(source, snapshotId, demo, ct) : null;
+        var currentSource = await RecoverySnapshotReader.ReadCurrentSnapshotAsync(source, snapshotId, demo, ct);
         DestinationVocabularyObservation destination;
         await using (var observationLease = await boundary.EnterAsync(RecoveryAccess.Snapshot, ct))
             destination = await RecoveryVocabularyCoordinator.ObserveDestinationVocabularyAsync(vocabulary, recipes, ct, demo);
-        if (currentSource is not null)
-        {
-            if (!demo && (expectedDestinationRevision is not null && expectedDestinationRevision != destination.Baseline.Revision
-                || RecoveryVocabularyCoordinator.RequiresExpectedDestinationRevision(currentSource, destination) && expectedDestinationRevision is null))
-                throw new RecoveryDestinationConflictException("The destination changed or requires its reviewed preflight revision.");
-            _ = RecoveryVocabularyCoordinator.MergeRecoveryVocabulary(currentSource, destination);
-        }
-        else RecoveryVocabularyCoordinator.RequireLegacyDestination(destination);
+        if (!demo && (expectedDestinationRevision is not null && expectedDestinationRevision != destination.Baseline.Revision
+            || RecoveryVocabularyCoordinator.RequiresExpectedDestinationRevision(currentSource, destination) && expectedDestinationRevision is null))
+            throw new RecoveryDestinationConflictException("The destination changed or requires its reviewed preflight revision.");
+        _ = RecoveryVocabularyCoordinator.MergeRecoveryVocabulary(currentSource, destination);
 
         var journalPath = GetJournalPath(recipes);
         var pointerPath = GetPointerPath(recipes);
@@ -76,14 +67,13 @@ internal static class RecoveryRestoreCoordinator
             RecoveryManifest manifest;
             try
             {
-                manifest = currentSource is null ? await RecoverySnapshotStager.ValidateAndStageAsync(source, stage, snapshotId, ct, demo)
-                : await RecoveryVocabularyCoordinator.StageCurrentSnapshotAsync(currentSource, stage, destination, ct);
+                manifest = await RecoveryVocabularyCoordinator.StageCurrentSnapshotAsync(currentSource, stage, destination, ct);
             }
             catch (InvalidOperationException ex) { throw new InvalidDataException("Snapshot JSON has an invalid content shape.", ex); }
-            var tables = RecoverySnapshotReader.FormatTables(manifest.Version, demo, manifest.Tables);
+            var tables = RecoverySnapshotReader.CurrentTables(demo);
             await using var connection = await service.OpenAsync(ct);
             await using var transaction = await connection.BeginTransactionAsync(ct);
-            try { await RecoveryTableValidator.ValidateTablesAsync(vocabulary, connection, stage, manifest, ct, demo); }
+            try { await RecoveryTableValidator.ValidateTablesAsync(connection, stage, manifest, ct, demo); }
             catch (PostgresException ex) { throw new InvalidDataException("Snapshot database validation failed: " + ex.MessageText, ex); }
             Directory.Delete(Path.Combine(stage, ".snapshot"), true);
             RecoveryDurability.FlushTree(stage, ct);
@@ -91,27 +81,21 @@ internal static class RecoveryRestoreCoordinator
             if (checkpoint is not null) await checkpoint.ReachedAsync("staged", ct);
             // No live changes above this line. Existing users can continue reading/writing during preflight.
             await using var lease = await boundary.EnterAsync(RecoveryAccess.Publish, ct);
-            if (currentSource is not null) await RecoverySnapshotReader.RequireUnchangedSnapshotAsync(currentSource, ct);
+            await RecoverySnapshotReader.RequireUnchangedSnapshotAsync(currentSource, ct);
             if (File.Exists(journalPath)) throw new RecoveryBusyException("Resume the interrupted restore before starting another.");
             if (await db.RecipePhysicalDeletions.AsNoTracking().AnyAsync(x => x.CompletedAt == null, ct))
                 throw new RecoveryBusyException("Complete or reconcile pending recipe physical retirement before restoring household state.");
-            if (currentSource is not null)
-            {
-                var observed = await RecoveryVocabularyCoordinator.ObserveDestinationVocabularyAsync(vocabulary, recipes, ct, demo);
-                if (observed.Baseline.Revision != destination.Baseline.Revision)
-                    throw new RecoveryDestinationConflictException("The destination changed while the restore was staging.");
-            }
-            else RecoveryVocabularyCoordinator.RequireLegacyDestination(await RecoveryVocabularyCoordinator.ObserveDestinationVocabularyAsync(vocabulary, recipes, ct, demo));
-            if (demo) await RecoveryDemoBaselineCoordinator.ValidateDemoInventoryAsync(vocabulary, connection, ct, currentSource is not null, prospectiveDemoInvalidation: true);
+            var observed = await RecoveryVocabularyCoordinator.ObserveDestinationVocabularyAsync(vocabulary, recipes, ct, demo);
+            if (observed.Baseline.Revision != destination.Baseline.Revision)
+                throw new RecoveryDestinationConflictException("The destination changed while the restore was staging.");
+            if (demo) await RecoveryDemoBaselineCoordinator.ValidateDemoInventoryAsync(connection, ct);
             if (demo && workflowInstanceId is { } resetId)
             {
                 // Recheck after draining: another publication may have fenced this claimed worker.
                 var eligible = await RecoverySnapshotService.ScalarAsync(connection, $"SELECT count(*)::text FROM workflow_instances i WHERE i.id='{resetId}' AND i.status IN (0,1) AND EXISTS (SELECT 1 FROM workflow_tasks t WHERE t.instance_id=i.id AND t.processor_name='RestoreDemoState' AND t.status IN (1,2))", ct);
                 if (eligible != "1") throw new InvalidOperationException("Demo reset work was invalidated; it cannot publish into the current household.");
             }
-            var allowedDemoSettings = currentSource is null
-                ? $"'family_goto','supper_servings_default','{SettingsService.AisleOrderKey}','{SettingsService.QuickVotesKey}'"
-                : $"'family_goto','supper_servings_default','{SettingsService.AisleOrderKey}','{SettingsService.QuickVotesKey}','food_vocabulary_publication'";
+            var allowedDemoSettings = $"'family_goto','supper_servings_default','{SettingsService.AisleOrderKey}','{SettingsService.QuickVotesKey}','food_vocabulary_publication'";
             if (demo && await RecoverySnapshotService.ScalarAsync(connection, "SELECT count(*)::text FROM family_settings WHERE key NOT IN (" + allowedDemoSettings + ")", ct) != "0")
                 throw new InvalidDataException("Unclassified live setting; declare operator ownership before demo reset. Live state is unchanged.");
             using var duration = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -139,9 +123,6 @@ internal static class RecoveryRestoreCoordinator
                         await RecoverySnapshotService.ScalarAsync(connection, "SELECT coalesce((SELECT revision FROM pg_temp.recovery_schedule_revision_state WHERE id = 1), 0)::text", ct),
                         System.Globalization.CultureInfo.InvariantCulture)
                     : 0L;
-                foreach (var hostingTable in RecoverySnapshotService.HostingTables.Reverse())
-                    if (!tables.Contains(hostingTable, StringComparer.Ordinal))
-                        await RecoverySnapshotService.ScalarAsync(connection, $"DELETE FROM public.{hostingTable}", ct);
                 foreach (var table in tables.Reverse()) await RecoverySnapshotService.ScalarAsync(connection, $"DELETE FROM public.{table}", ct);
                 foreach (var table in tables)
                 {
@@ -184,7 +165,7 @@ internal static class RecoveryRestoreCoordinator
                 if (demo)
                 {
                     stateCounts = new();
-                    foreach (var table in (currentSource is null ? RecoveryDemoBaselineCoordinator.DemoDispositions : RecoveryDemoBaselineCoordinator.CurrentDemoDispositions).Keys)
+                    foreach (var table in RecoveryDemoBaselineCoordinator.DemoDispositions.Keys)
                         stateCounts[table] = int.Parse(await RecoverySnapshotService.ScalarAsync(connection, $"SELECT count(*)::text FROM public.{table}", ct), System.Globalization.CultureInfo.InvariantCulture);
                 }
                 await ActivateAsync(recipes, journal.Next);

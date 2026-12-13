@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -12,19 +13,24 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-public sealed record RecipeStartupMigrationResult(int MigratedRecipes, int RecomputedWeeks, long ElapsedMilliseconds);
+public sealed record RecipeFormatMigrationResult(
+    int MigratedRecipes,
+    int RecomputedWeeks,
+    long ElapsedMilliseconds,
+    IReadOnlyList<Guid> FailedRecipeIds);
 
 /// <summary>
-/// Upgrades legacy recipes (<c>content_schema_version != 2</c> or null <c>canonical_content</c>)
-/// in a single transaction on startup and recomputes affected planner grocery lists.
+/// DEPRECATED one-time upgrade of recipes left in the retired content format (no canonical content, or a
+/// <c>content_schema_version</c> other than 2). Run by the <c>recipe-format-migration</c> workflow.
+/// Delete this class, its processor and the workflow once every household has run it.
 /// </summary>
-public sealed partial class RecipeStartupMigrator(
+public sealed partial class RecipeFormatMigrator(
     RecipeDbContext db,
     FoodVocabularyStore vocabulary,
     GroceryRecomputeService groceries,
     DeploymentCalendar calendar,
     IClock clock,
-    ILogger<RecipeStartupMigrator>? logger = null)
+    ILogger<RecipeFormatMigrator>? logger = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -39,9 +45,9 @@ public sealed partial class RecipeStartupMigrator(
         List<WeeklyPlan> AllPlans,
         List<WeeklyPlan> LegacyPlans);
 
-    private readonly ILogger<RecipeStartupMigrator> _logger = logger ?? NullLogger<RecipeStartupMigrator>.Instance;
+    private readonly ILogger<RecipeFormatMigrator> _logger = logger ?? NullLogger<RecipeFormatMigrator>.Instance;
 
-    public async Task<RecipeStartupMigrationResult> MigrateAsync(CancellationToken ct = default)
+    public async Task<RecipeFormatMigrationResult> MigrateAsync(CancellationToken ct = default)
     {
         var stopwatch = Stopwatch.StartNew();
 
@@ -49,20 +55,21 @@ public sealed partial class RecipeStartupMigrator(
         if (scope.RecipesToMigrate.Count == 0 && scope.LegacyPlans.Count == 0)
         {
             stopwatch.Stop();
-            return new RecipeStartupMigrationResult(0, 0, stopwatch.ElapsedMilliseconds);
+            return new RecipeFormatMigrationResult(0, 0, stopwatch.ElapsedMilliseconds, []);
         }
 
         var now = clock.UtcNow;
-        await ApplyUpgradesInTransactionAsync(scope, now, ct);
+        var failed = await ApplyUpgradesInTransactionAsync(scope, now, ct);
 
         var recomputedWeeks = await RecomputeAffectedWeeksAsync(scope.AllPlans, now, ct);
 
         stopwatch.Stop();
         _logger.LogInformation(
-            "Startup migration upgraded {MigratedCount} recipe(s) and recomputed {WeekCount} week(s) in {ElapsedMs} ms",
-            scope.RecipesToMigrate.Count, recomputedWeeks, stopwatch.ElapsedMilliseconds);
+            "Recipe format migration upgraded {MigratedCount} recipe(s), failed {FailedCount} and recomputed {WeekCount} week(s) in {ElapsedMs} ms",
+            scope.RecipesToMigrate.Count - failed.Length, failed.Length, recomputedWeeks, stopwatch.ElapsedMilliseconds);
 
-        return new RecipeStartupMigrationResult(scope.RecipesToMigrate.Count, recomputedWeeks, stopwatch.ElapsedMilliseconds);
+        return new RecipeFormatMigrationResult(
+            scope.RecipesToMigrate.Count - failed.Length, recomputedWeeks, stopwatch.ElapsedMilliseconds, failed);
     }
 
     private async Task<MigrationScope> LoadMigrationScopeAsync(CancellationToken ct)
@@ -84,20 +91,21 @@ public sealed partial class RecipeStartupMigrator(
         return new MigrationScope(toMigrate, plans, legacyPlans);
     }
 
-    private async Task ApplyUpgradesInTransactionAsync(MigrationScope scope, DateTimeOffset now, CancellationToken ct)
+    private async Task<Guid[]> ApplyUpgradesInTransactionAsync(MigrationScope scope, DateTimeOffset now, CancellationToken ct)
     {
         var authority = await vocabulary.CaptureAuthorityAsync(null, ct);
         authority.Validate();
 
-        var upgrades = scope.RecipesToMigrate.Count > 1
-            ? scope.RecipesToMigrate.AsParallel().AsOrdered().Select(recipe => ComputeRecipeUpgrade(recipe, authority)).ToArray()
-            : scope.RecipesToMigrate.Select(recipe => ComputeRecipeUpgrade(recipe, authority)).ToArray();
+        var upgrades = scope.RecipesToMigrate
+            .AsParallel().AsOrdered()
+            .Select(recipe => (Recipe: recipe, Upgrade: TryComputeRecipeUpgrade(recipe, authority)))
+            .ToArray();
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-        for (var i = 0; i < scope.RecipesToMigrate.Count; i++)
+        foreach (var (recipe, upgrade) in upgrades)
         {
-            ApplyRecipeUpgrade(scope.RecipesToMigrate[i], upgrades[i], now);
+            if (upgrade is not null) ApplyRecipeUpgrade(recipe, upgrade, now);
         }
 
         foreach (var plan in scope.LegacyPlans)
@@ -109,6 +117,22 @@ public sealed partial class RecipeStartupMigrator(
         if (transaction is not null)
         {
             await transaction.CommitAsync(ct);
+        }
+
+        return upgrades.Where(x => x.Upgrade is null).Select(x => x.Recipe.Id).ToArray();
+    }
+
+    // One unconvertible recipe must not hold back the rest of the library.
+    private PreparedRecipeUpgrade? TryComputeRecipeUpgrade(Recipe recipe, FoodVocabularyAuthority authority)
+    {
+        try
+        {
+            return ComputeRecipeUpgrade(recipe, authority);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            _logger.LogError(ex, "Recipe format migration could not convert recipe {RecipeId}", recipe.Id);
+            return null;
         }
     }
 
@@ -281,7 +305,7 @@ public sealed partial class RecipeStartupMigrator(
 
         public static List<string> ReadIngredientTexts(Recipe recipe)
         {
-            var fromColumn = RecipeService.DeserializeIngredients(recipe.Ingredients);
+            var fromColumn = RecipeMapper.DeserializeIngredients(recipe.Ingredients);
             if (fromColumn.Count > 0 || recipe.Ingredients is not null)
                 return fromColumn;
 

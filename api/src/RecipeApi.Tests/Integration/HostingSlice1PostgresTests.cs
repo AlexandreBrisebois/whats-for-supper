@@ -1,9 +1,6 @@
 using System.Data.Common;
 using System.Net;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -336,7 +333,7 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
     }
 
     [PostgresFact]
-    public async Task RecoverySnapshotService_RoundTripsHostingTables_LegacyV1ToV4PreClears_AndDemoResetClears()
+    public async Task RecoverySnapshotService_RoundTripsHostingTables_AndDemoResetClears()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {
@@ -359,10 +356,8 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                     (r1, r2) = await SeedRecipesAsync(seedScope.ServiceProvider.GetRequiredService<RecipeDbContext>());
                 }
 
-                // 1. Capture a clean pre-hosting-data v3 exact snapshot (without hosting rows) and mutate it into a legacy v3 archive
                 using var scope = factory.Services.CreateScope();
                 var recovery = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>();
-                var preSnap = await recovery.CaptureAsync(CancellationToken.None);
 
                 // Create an occasion + candidate + link + vote
                 using var hostClient = factory.CreateAuthenticatedClient();
@@ -407,26 +402,10 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                     Assert.True(Convert.ToInt64(await c3.ExecuteScalarAsync()) >= 4L);
                 }
 
-                // 3. Test legacy v3 restore (pre-hosting archive lacking hosting tables) pre-clears all 3 hosting tables cleanly
-                var preDir = Path.Combine(backup, preSnap.SnapshotId!.Value.ToString("N"));
-                await StripHostingFromArchiveAsync(preDir, settings.ConnectionString, isDemo: false);
-
-                await recovery.RestoreExactAsync(preSnap.SnapshotId!.Value, CancellationToken.None);
-                await using (var conn = new NpgsqlConnection(settings.ConnectionString))
-                {
-                    await conn.OpenAsync();
-                    await using var c1 = new NpgsqlCommand("SELECT count(*) FROM hosting_occasions", conn);
-                    await using var c2 = new NpgsqlCommand("SELECT count(*) FROM hosting_guest_tokens", conn);
-                    await using var c3 = new NpgsqlCommand("SELECT count(*) FROM hosting_mutation_outcomes", conn);
-                    Assert.Equal(0L, Convert.ToInt64(await c1.ExecuteScalarAsync()));
-                    Assert.Equal(0L, Convert.ToInt64(await c2.ExecuteScalarAsync()));
-                    Assert.Equal(0L, Convert.ToInt64(await c3.ExecuteScalarAsync()));
-                }
-
-                // 4. Demo capture + Demo reset clears all 3 hosting tables and writes dispositions, plus legacy v4 demo archive pre-clears cleanly
+                // 3. Demo capture + Demo reset clears all 3 hosting tables and writes dispositions
                 var create2 = await hostClient.PostAsJsonAsync("/api/hosting", new
                 {
-                    supperDate = Today.AddDays(4).ToString("yyyy-MM-dd"),
+                    supperDate = Today.AddDays(5).ToString("yyyy-MM-dd"),
                     title = "Demo Clear Test",
                     guests = new[] { new { name = "Grandma" } },
                     mutationId = Guid.NewGuid(),
@@ -458,95 +437,11 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                     Assert.Equal(0L, Convert.ToInt64(await c2.ExecuteScalarAsync()));
                     Assert.Equal(0L, Convert.ToInt64(await c3.ExecuteScalarAsync()));
                 }
-
-                // 5. Legacy v4 demo restore (without hosting tables in archive/dispositions) pre-clears hosting rows created after baseline capture
-                var create3 = await hostClient.PostAsJsonAsync("/api/hosting", new
-                {
-                    supperDate = Today.AddDays(5).ToString("yyyy-MM-dd"),
-                    title = "Legacy V4 Demo Preclear",
-                    guests = new[] { new { name = "Grandpa" } },
-                    mutationId = Guid.NewGuid(),
-                });
-                var occ3 = await ReadDataAsync(create3);
-                var occ3Id = occ3.GetProperty("id").GetGuid();
-                var pid3 = occ3.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("displayName").GetString() == "Grandpa").GetProperty("id").GetGuid();
-                await hostClient.PostAsJsonAsync($"/api/hosting/{occ3Id}/participants/{pid3}/link", new { mutationId = Guid.NewGuid() });
-
-                await StripHostingFromArchiveAsync(selectedDir, settings.ConnectionString, isDemo: true);
-                await recovery.RestoreDemoAsync(null, CancellationToken.None);
-                await using (var conn = new NpgsqlConnection(settings.ConnectionString))
-                {
-                    await conn.OpenAsync();
-                    await using var c1 = new NpgsqlCommand("SELECT count(*) FROM hosting_occasions", conn);
-                    await using var c2 = new NpgsqlCommand("SELECT count(*) FROM hosting_guest_tokens", conn);
-                    await using var c3 = new NpgsqlCommand("SELECT count(*) FROM hosting_mutation_outcomes", conn);
-                    Assert.Equal(0L, Convert.ToInt64(await c1.ExecuteScalarAsync()));
-                    Assert.Equal(0L, Convert.ToInt64(await c2.ExecuteScalarAsync()));
-                    Assert.Equal(0L, Convert.ToInt64(await c3.ExecuteScalarAsync()));
-                }
             }
             finally
             {
                 if (Directory.Exists(backup)) Directory.Delete(backup, true);
             }
         });
-    }
-
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Test helper with allowlisted table names.")]
-    private static async Task StripHostingFromArchiveAsync(string archiveDir, string connectionString, bool isDemo)
-    {
-        string[] hostingTables = ["hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
-        foreach (var t in hostingTables)
-        {
-            var path = Path.Combine(archiveDir, "tables", t + ".json");
-            if (File.Exists(path)) File.Delete(path);
-        }
-
-        var manifestPath = Path.Combine(archiveDir, "manifest.json");
-        var manifestNode = JsonNode.Parse(await File.ReadAllTextAsync(manifestPath))!.AsObject();
-        var tablesNode = manifestNode["tables"]!.AsArray();
-        var keptTables = tablesNode.Select(x => x!.GetValue<string>()).Where(t => !hostingTables.Contains(t)).ToArray();
-        manifestNode["tables"] = new JsonArray(keptTables.Select(t => JsonValue.Create(t)).ToArray());
-
-        var schemaTables = keptTables;
-        if (isDemo)
-        {
-            var dispPath = Path.Combine(archiveDir, "dispositions.json");
-            var dispNode = JsonNode.Parse(await File.ReadAllTextAsync(dispPath))!.AsObject();
-            foreach (var t in hostingTables) dispNode.Remove(t);
-            await File.WriteAllTextAsync(dispPath, dispNode.ToJsonString(JsonDefaults.CamelCase));
-            schemaTables = dispNode.Select(kv => kv.Key).OrderBy(x => x, StringComparer.Ordinal).ToArray();
-
-            var dispBytes = await File.ReadAllBytesAsync(dispPath);
-            var dispHash = Convert.ToHexString(SHA256.HashData(dispBytes));
-            foreach (var fileEntry in manifestNode["files"]!.AsArray())
-            {
-                if (fileEntry!["path"]!.GetValue<string>() == "dispositions.json")
-                {
-                    fileEntry["length"] = dispBytes.LongLength;
-                    fileEntry["sha256"] = dispHash;
-                }
-            }
-        }
-
-        // Recompute legacy schema hash without hosting tables
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync();
-        var names = string.Join(',', schemaTables.Select(t => "'" + t + "'"));
-        await using var colCmd = new NpgsqlCommand(
-            "SELECT coalesce(jsonb_agg(jsonb_build_array(table_name,column_name,data_type,udt_name,is_nullable,column_default) ORDER BY table_name,ordinal_position)::text,'[]') FROM information_schema.columns WHERE table_schema='public' AND table_name IN (" + names + ")",
-            conn);
-        var cols = (string)(await colCmd.ExecuteScalarAsync())!;
-        await using var conCmd = new NpgsqlCommand(
-            "SELECT coalesce(jsonb_agg(jsonb_build_array(t.relname,pg_get_constraintdef(c.oid)) ORDER BY t.relname,c.conname)::text,'[]') FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='public' AND t.relname IN (" + names + ")",
-            conn);
-        var cons = (string)(await conCmd.ExecuteScalarAsync())!;
-        manifestNode["schema"] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(cols + cons)));
-
-        var filesNode = manifestNode["files"]!.AsArray();
-        var keptFiles = filesNode.Where(f => !hostingTables.Any(t => f!["path"]!.GetValue<string>() == $"tables/{t}.json")).Select(f => f!.DeepClone()).ToArray();
-        manifestNode["files"] = new JsonArray(keptFiles);
-
-        await File.WriteAllTextAsync(manifestPath, manifestNode.ToJsonString(JsonDefaults.CamelCase));
     }
 }

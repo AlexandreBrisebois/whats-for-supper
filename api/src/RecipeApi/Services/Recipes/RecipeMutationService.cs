@@ -14,7 +14,7 @@ public sealed class RecipeMutationService(
     ImageService images,
     IRecipeStore recipeStore,
     IWorkflowOrchestrator orchestrator,
-    ILogger logger,
+    ILogger<RecipeMutationService> logger,
     SupperProjectionInvalidation projectionInvalidation,
     ISupperProjectionPublisher projectionPublisher,
     IScheduleEventPublisher? publisher = null,
@@ -28,8 +28,7 @@ public sealed class RecipeMutationService(
     {
         if (dto.HasServings && (dto.Servings is null || dto.Servings <= 0))
             throw new ArgumentException("Servings must be a whole number from 1 to 2147483647.");
-        // Only explicitly converted recipes enter the guarded canonical owner.
-        // An ordinary edit never converts legacy content or allocates saved IDs.
+        // Recipe content is only written by the guarded canonical owner.
         if (structuredEditor is not null && (dto.HasStructuredContent ||
             dto.HasServings && dto.Ingredients is null && dto.RecipeInstructions is null))
         {
@@ -58,38 +57,23 @@ public sealed class RecipeMutationService(
         var recipe = await db.Recipes.FindAsync(id)
             ?? throw new KeyNotFoundException($"Recipe {id} not found.");
 
-        // Legacy content requires explicit conversion; legacy payloads cannot
-        // replace canonical facts. Check before mutating ANY tracked or disk field.
+        // Free-text ingredients and instructions belong to the retired content format.
+        // Check before mutating ANY tracked or disk field.
         RecipeContentInput.Validate(dto);
-        if (dto.HasStructuredContent || recipe.StructuredContent is not null &&
-            (dto.HasServings || dto.Ingredients is not null || dto.RecipeInstructions is not null))
+        if (dto.HasStructuredContent || dto.Ingredients is not null || dto.RecipeInstructions is not null
+            || recipe.StructuredContent is not null && dto.HasServings)
             throw new RecipeContentConflictException(StructuredRecipeContentStore.InspectContentRevision(recipe), upgradeRequired: true);
 
         if (dto.HasServings) recipe.Servings = dto.Servings;
         ApplyEditableDetailFields(recipe, dto, validation);
-        if (dto.Ingredients is not null)
-            recipe.Ingredients = JsonSerializer.Serialize(dto.Ingredients);
-
-        if (dto.RecipeInstructions is not null)
-        {
-            var raw = string.IsNullOrWhiteSpace(recipe.RawMetadata)
-                ? new Dictionary<string, object>()
-                : JsonSerializer.Deserialize<Dictionary<string, object>>(recipe.RawMetadata) ?? new Dictionary<string, object>();
-
-            raw["recipeInstructions"] = dto.RecipeInstructions;
-            recipe.RawMetadata = JsonSerializer.Serialize(raw);
-        }
-
         var searchRelevantChanged = dto.Name is not null ||
             dto.Description is not null ||
-            dto.Ingredients is not null ||
             dto.Notes is not null ||
             dto.HasTotalTime ||
             dto.Rating.HasValue ||
             dto.IsDiscoverable.HasValue ||
             dto.CuisineType is not null ||
-            dto.MealTypes is not null ||
-            dto.RecipeInstructions is not null;
+            dto.MealTypes is not null;
 
         recipe.UpdatedAt = clock.UtcNow;
         if (searchRelevantChanged)
@@ -116,7 +100,7 @@ public sealed class RecipeMutationService(
             }
         }
         await db.SaveChangesAsync();
-        var affectedWeeks = dto.HasServings || dto.Ingredients is not null
+        var affectedWeeks = dto.HasServings
             ? await projectionInvalidation.EnlistRecipeAsync(id, CancellationToken.None) : [];
 
         if (rotationTransaction is not null)
@@ -125,7 +109,7 @@ public sealed class RecipeMutationService(
             await rotationTransaction.DisposeAsync();
         }
 
-        if (dto.HasServings || dto.Ingredients is not null)
+        if (dto.HasServings)
             await projectionPublisher.PublishAsync(affectedWeeks);
 
         // Re-enqueue search index after the recipe and pending sidecar commit.
@@ -206,7 +190,7 @@ public sealed class RecipeMutationService(
             dto.Rating.HasValue ? recipe.Rating : null,
             dto.Name is not null ? recipe.Name : null,
             dto.Description is not null ? recipe.Description : null,
-            dto.RecipeInstructions is not null ? dto.RecipeInstructions : null,
+            null,
             hasTotalTime: dto.HasTotalTime,
             totalTime: recipe.TotalTime);
 
@@ -221,7 +205,6 @@ public sealed class RecipeMutationService(
             info.CookedSuppressed = recipe.CookedSuppressed;
             info.SupperSuitable = recipe.SupperSuitable;
             info.MealTypes = recipe.MealTypes;
-            info.LegacyCategory = null;
             await recipeStore.WriteInfoAsync(info);
         }
         if (recipe.StructuredContent is not null && StructuredRecipeContentStore.Read(recipe) is { } structuredContent)

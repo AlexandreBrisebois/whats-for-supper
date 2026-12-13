@@ -93,7 +93,7 @@ public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output
                 var services = scope.ServiceProvider;
                 var db = services.GetRequiredService<RecipeDbContext>();
                 await TomorrowPushPostgresTests.ResetToLegacyAsync(db, id, _ => { });
-                await services.GetRequiredService<RecipeStartupMigrator>().MigrateAsync();
+                await services.GetRequiredService<RecipeFormatMigrator>().MigrateAsync();
                 var recipe = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
                 converted = StructuredRecipeContentStore.Read(recipe)!;
             }

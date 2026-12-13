@@ -112,7 +112,7 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
         var grocery = RecipeApi.Tests.Infrastructure.TestGroceryRecomputeService.Create(_db, new AisleMapper(), new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(_db));
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         var schedule = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(_db, new Mock<IScheduleEventPublisher>().Object, grocery, _clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _clock, calendar), new SupperProjectionInvalidation(_db, _clock, calendar), new ScheduleReadService(_db, _clock, calendar, null, null, null));
-        var backfill = new RecipeSearchFilterBackfillService(schedule, new RecipeSearchFilterMaterializer(_db, _clock));
+        var backfill = new RecipeSearchFilterBackfillService(schedule.Lifecycle, new RecipeSearchFilterMaterializer(_db, _clock));
 
         await backfill.InitializeAsync(CancellationToken.None);
         await backfill.InitializeAsync(CancellationToken.None);

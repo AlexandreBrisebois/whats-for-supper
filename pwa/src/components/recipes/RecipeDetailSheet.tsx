@@ -195,7 +195,6 @@ export function RecipeDetailSheet({
             reconcileContext={editor.reconcileContext}
             conflictFields={editor.conflictFields}
             reconcileChoices={editor.reconcileChoices}
-            editorSession={editor.editorSession}
             isSavingRecipe={editor.isSavingRecipe}
             saveDisabled={saveDisabled}
             onRetryReconcileRead={() => void editor.loadSavedBaselineForReconcile()}

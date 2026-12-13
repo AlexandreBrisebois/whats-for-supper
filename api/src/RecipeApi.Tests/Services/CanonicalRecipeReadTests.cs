@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Text.Json;
 using RecipeApi.Dto;
 using RecipeApi.Models;
@@ -14,7 +15,7 @@ public sealed partial class CanonicalRecipeReadTests
         var content = new StructuredRecipeContent(2, "saved-content", "saved-source", null, [],
             [new(Guid.NewGuid(), "Sauce", [new(Guid.NewGuid(), "Current step", "text-revision", [])])]);
         var recipe = new Recipe { StructuredContent = JsonSerializer.Serialize(content), RawMetadata = """{"recipeInstructions":["Stale source step"]}""" };
-        var dto = JsonSerializer.SerializeToElement(RecipeService.MapToDto(recipe));
+        var dto = JsonSerializer.SerializeToElement(RecipeMapper.MapToDto(recipe));
         var section = dto.GetProperty("recipeInstructions")[0];
         Assert.Equal("HowToSection", section.GetProperty("@type").GetString());
         Assert.Equal("Sauce", section.GetProperty("name").GetString());

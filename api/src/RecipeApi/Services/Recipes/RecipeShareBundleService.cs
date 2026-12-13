@@ -16,7 +16,7 @@ public sealed class RecipeShareBundleService
     private readonly IRecipeStore _recipeStore;
     private readonly FoodVocabularyStore? _vocabulary;
     private readonly IWorkflowOrchestrator? _orchestrator;
-    private readonly ILogger? _logger;
+    private readonly ILogger<RecipeShareBundleService>? _logger;
 
     public RecipeShareBundleService(
         IClock clock,
@@ -34,7 +34,7 @@ public sealed class RecipeShareBundleService
         IRecipeStore recipeStore,
         FoodVocabularyStore? vocabulary,
         IWorkflowOrchestrator? orchestrator,
-        ILogger? logger)
+        ILogger<RecipeShareBundleService>? logger)
     {
         _clock = clock;
         _db = db;

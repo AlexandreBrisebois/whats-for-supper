@@ -12,7 +12,7 @@ Use a separate, private household and disposable qualification data. Never captu
 
 ## Storage and publication
 
-Capture publishes an immutable version-4 directory under `DataRoot/demo/<baseline-id>` (retaining read-only compatibility for legacy v2 snapshots) and atomically selects it through `DataRoot/demo/current`. Missing/corrupt assets, invalid references or unsupported schemas fail preflight; failed capture retains the selected prior baseline. Legacy core-only snapshots require private recapture. Never hand-edit a selected snapshot or copy partial files into it.
+Capture publishes an immutable version-4 directory under `DataRoot/demo/<baseline-id>` (older baseline versions are rejected) and atomically selects it through `DataRoot/demo/current`. Missing/corrupt assets, invalid references or unsupported schemas fail preflight; failed capture retains the selected prior baseline. Baselines captured by an earlier version require private recapture. Never hand-edit a selected snapshot or copy partial files into it.
 
 Reset stages assets under the existing recipe recovery-generation root, drains cooperating writes/workers, then journals database/file publication. The selected baseline and live recipe roots must be separate. Publication durability requires the supported Linux filesystem runtime and PostgreSQL. Independent exact recovery still requires its own absolute `Recovery:BackupRoot` outside live roots; demo coordination does not enable that unrelated facility.
 

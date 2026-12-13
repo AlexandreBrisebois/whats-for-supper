@@ -1,4 +1,6 @@
-namespace RecipeApi.Infrastructure;
+namespace RecipeApi.Tests.TestSupport;
+
+using RecipeApi.Infrastructure;
 
 using System.Collections.Concurrent;
 using System.Collections.Generic;

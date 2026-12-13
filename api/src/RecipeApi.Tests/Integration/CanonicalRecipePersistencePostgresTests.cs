@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
@@ -44,7 +45,7 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
             authority: null,
             origin: "unknown",
             explicitServings: recipe.Servings,
-            overrideIngredientTexts: RecipeService.DeserializeIngredients(recipe.Ingredients));
+            overrideIngredientTexts: RecipeMapper.DeserializeIngredients(recipe.Ingredients));
         recipe.StructuredContent = JsonSerializer.Serialize(content, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         await db.SaveChangesAsync();
         return content;

@@ -46,7 +46,7 @@ public partial class SupperServingsPostgresTests
                 await db.SaveChangesAsync(); await tx.CommitAsync();
             };
             using var reader = factory.Services.CreateScope();
-            var service = reader.ServiceProvider.GetRequiredService<ScheduleService>();
+            var service = reader.ServiceProvider.GetRequiredService<ScheduleReadService>();
             var during = await service.GetScheduleAsync(0, new(2026, 10, 12));
             Assert.True(race.Ran);
             Assert.Equal("Old recipe", Assert.IsType<MealPlan>(during.Days[2].Plan).Dishes[0].Recipe.Name);
@@ -85,7 +85,7 @@ public partial class SupperServingsPostgresTests
                 (await db.WeeklyPlans.SingleAsync()).GroceryState = JsonSerializer.Serialize(new Dictionary<string,bool>{[ScheduleReadRow]=false});
                 await db.SaveChangesAsync();
             }
-            var fresh = await reader.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, new(2026, 10, 12));
+            var fresh = await reader.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, new(2026, 10, 12));
             Assert.Equal("New recipe", Assert.IsType<MealPlan>(fresh.Days[2].Plan).Dishes[0].Recipe.Name);
             Assert.Equal(9, Assert.IsType<MealPlan>(fresh.Days[2].Plan).Dishes[0].Recipe.VoteCount);
             Assert.False(fresh.GroceryState![ScheduleReadRow]);
@@ -115,7 +115,7 @@ public partial class SupperServingsPostgresTests
                 scope.ServiceProvider.GetRequiredService<SupperProjectionInvalidation>(),
                 new ScheduleReadService(db, clock, calendar, scope.ServiceProvider.GetRequiredService<GroceryExtraService>(), rollover, null));
             await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead)) {
-                var snapshot = await service.GetScheduleAsync(0, current);
+                var snapshot = await service.Read.GetScheduleAsync(0, current);
                 Assert.Same(tx, db.Database.CurrentTransaction);
                 Assert.Equal(current, Assert.Single(snapshot.GroceryExtras!).OccurrenceWeekStartDate);
                 Assert.Equal(2, await db.GroceryExtraOccurrences.CountAsync());
@@ -124,7 +124,7 @@ public partial class SupperServingsPostgresTests
             }
             db.ChangeTracker.Clear();
             Assert.Single(await db.GroceryExtraOccurrences.ToListAsync());
-            var committed = await service.GetScheduleAsync(0, current);
+            var committed = await service.Read.GetScheduleAsync(0, current);
             Assert.Equal(current, Assert.Single(committed.GroceryExtras!).OccurrenceWeekStartDate);
             Assert.Equal(2, await db.GroceryExtraOccurrences.CountAsync());
             publisher.Verify(p => p.PublishGroceryExtrasUpdatedAsync(current, It.IsAny<IReadOnlyList<GroceryExtraDto>>(), It.IsAny<string?>()), Times.Once);

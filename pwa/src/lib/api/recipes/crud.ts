@@ -1,5 +1,3 @@
-import { createUntypedNodeFromDiscriminatorValue } from '@microsoft/kiota-abstractions';
-import { JsonParseNode } from '@microsoft/kiota-serialization-json';
 import { useFamilyStore } from '@/store/familyStore';
 import { apiClient, requestAdapter } from '../api-client';
 import { demoFetch } from '../demo-session';
@@ -64,8 +62,6 @@ export async function updateRecipe(
     servings?: number;
     name?: string;
     description?: string;
-    ingredients?: string[];
-    recipeInstructions?: unknown[];
     notes?: string;
     totalTime?: string | null;
     rating?: number;
@@ -81,13 +77,6 @@ export async function updateRecipe(
     servings: updates.servings,
     name: updates.name,
     description: updates.description,
-    ingredients: updates.ingredients,
-    recipeInstructions:
-      updates.recipeInstructions === undefined
-        ? undefined
-        : new JsonParseNode(updates.recipeInstructions).getObjectValue(
-            createUntypedNodeFromDiscriminatorValue
-          ),
     notes: updates.notes,
     totalTime: updates.totalTime,
     rating: updates.rating,

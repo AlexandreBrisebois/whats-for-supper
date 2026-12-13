@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
@@ -34,7 +35,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
         await storage.SaveAsync("workflows", "url-import.yaml", await File.ReadAllTextAsync(
             Path.Combine(DeploymentCalendarPostgresTests.RepositoryRoot(), "api/src/RecipeApi/Workflows/url-import.yaml")));
         var orchestrator = new WorkflowOrchestrator(clock, new WorkflowRepository(storage), db);
-        var service = ActivatorUtilities.CreateInstance<RecipeService>(services, orchestrator);
+        var service = ActivatorUtilities.CreateInstance<RecipeImportAndStatusService>(services, orchestrator);
         var member = (await db.FamilyMembers.FirstAsync()).Id;
         var id = await service.CaptureUrl(new() { Url = $"https://example.test/bounded-{locale}" }, member);
         db.ChangeTracker.Clear();

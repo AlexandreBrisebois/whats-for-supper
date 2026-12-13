@@ -60,7 +60,7 @@ public sealed class ScheduleReadService(
             var date = monday.AddDays(i);
             var @event = events.FirstOrDefault(e => e.Date == date && e.MealSlot == 0);
             var occasion = @event is not null ? hostingOccasions.GetValueOrDefault(@event.Id) : null;
-            days.Add(ScheduleService.BuildScheduleDayDto(date, @event, occasion, liveMembers, hostingRecipeIds));
+            days.Add(ScheduleHelpers.BuildScheduleDayDto(date, @event, occasion, liveMembers, hostingRecipeIds));
         }
 
         var groceryState = plan?.GroceryState != null

@@ -199,7 +199,12 @@ describe('quiet portions deliberate reading', () => {
   });
 
   it('explains saved effects only inside the focused missing-basis editor', async () => {
-    mockGetRecipe.mockResolvedValue({ ...recipe, servings: null });
+    mockGetRecipe.mockResolvedValue({
+      ...recipe,
+      servings: null,
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
+    });
     render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
     expect(

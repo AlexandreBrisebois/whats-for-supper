@@ -75,7 +75,6 @@ internal sealed class ManagementBackupService(
                 existing.Rating = recipe.Rating;
                 existing.Description = recipe.Description;
                 existing.Name = recipe.Name;
-                existing.LegacyCategory = null;
                 existing.IsDiscoverable = recipe.IsDiscoverable;
                 existing.RotationHumanOff = recipe.RotationHumanOff;
                 existing.RotationSource = recipe.RotationSource;

@@ -3,7 +3,6 @@ using System.Text.Json;
 using Moq;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using Xunit;

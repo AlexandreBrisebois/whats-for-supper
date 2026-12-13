@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import type { DetailSource } from '@/lib/planner/plannerOverlay';
-import { resolveDayPlan } from '@/lib/planner/supperPlan';
+import { emptyPlan } from '@/lib/planner/supperPlan';
 import type { UILocalScheduleDay } from '@/store/weekStore';
 
 interface UsePlannerDeepLinkEntriesParams {
@@ -97,7 +97,7 @@ export function usePlannerDeepLinkEntries({
     }
     if (isLoading || currentWeekOffset !== 0 || openedPlanDate.current === planDate) return;
     const day = schedule.find((item) => item.date === planDate);
-    const plan = day ? (day.plan ?? resolveDayPlan(day)) : null;
+    const plan = day ? (day.plan ?? emptyPlan()) : null;
     if (!day || (plan?.kind !== 'notCooking' && plan?.kind !== 'mystery')) return;
     openedPlanDate.current = planDate;
     setActiveTab('planner');

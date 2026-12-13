@@ -5,7 +5,6 @@ import type { SupperPlan } from '@/lib/planner/supperPlan';
 import type {
   GroceryExtraDto,
   GroceryLineItemDto,
-  NonCookingPlanDto,
   PrepareSupperResult,
   ScheduleDays,
   ScheduleRecipeDto,
@@ -143,8 +142,6 @@ export interface WeekState {
   removeDish: (dayIndex: number, date: string, recipeId: string) => Promise<boolean>;
   reorderLocally: (from: number, to: number, baseSchedule?: UILocalScheduleDay[]) => void;
   commitMove: (from: number, to: number, preDragSnapshot: UILocalScheduleDay[]) => void;
-  /** @deprecated Use reorderLocally (for onReorder) + commitMove (for onDragEnd) instead. */
-  moveRecipe: (from: number, to: number) => void;
   openVoting: () => Promise<void>;
   closeVoting: () => Promise<void>;
   lockWeek: () => Promise<void>;
@@ -176,9 +173,7 @@ export interface WeekState {
   applySlotUpdate: (update: {
     date: string;
     plan?: SupperPlan | SupperPlanDto | null;
-    recipe?: any;
     status: number;
-    nonCooking?: NonCookingPlanDto | null;
     occurrenceId?: string | null;
     preparation?: SupperPreparation | null;
     revision?: number;

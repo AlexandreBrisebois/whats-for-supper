@@ -241,7 +241,7 @@ public sealed class SupperDishService(
             .Max();
         entry.PreparedServings = targetServings;
         entry.PreparedOriginalServings = headlineRecipe?.Servings;
-        entry.PreparationPlanToken = ScheduleService.PreparationPlanToken(entry);
+        entry.PreparationPlanToken = ScheduleHelpers.PreparationPlanToken(entry);
         entry.PreparationServingVersion = headlineRecipe is not null
             ? SupperProjectionInputs.DatedVersion(headlineRecipe, date, "assigned", entry.Id, targetServings, lines)
             : null;
@@ -254,11 +254,11 @@ public sealed class SupperDishService(
         CancellationToken ct)
     {
         if (hostingOccasion is null)
-            return ScheduleService.BuildScheduleDayDto(date, entry);
+            return ScheduleHelpers.BuildScheduleDayDto(date, entry);
 
         var liveMembers = await dbContext.FamilyMembers.AsNoTracking().ToDictionaryAsync(m => m.Id, ct);
         var liveRecipeIds = await HostingProjection.LiveRecipeIdsAsync(dbContext, [hostingOccasion], ct);
-        return ScheduleService.BuildScheduleDayDto(date, entry, hostingOccasion, liveMembers, liveRecipeIds);
+        return ScheduleHelpers.BuildScheduleDayDto(date, entry, hostingOccasion, liveMembers, liveRecipeIds);
     }
 
     private async Task PublishMutationNotificationsAsync(

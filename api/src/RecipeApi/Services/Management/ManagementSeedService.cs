@@ -55,7 +55,7 @@ internal sealed class ManagementSeedService(
                     recipe = await LoadRecipeInfoAsync(recipeId, pendingPdfIds, explicitReadiness, unbackedEmptyClassificationIds, ct);
 
                 if (hasJson)
-                    recipe = await ApplyRecipeJsonAsync(recipe, recipeId, vocabularyAuthority, unbackedEmptyClassificationIds, ct);
+                    recipe = await ApplyRecipeJsonAsync(recipe, recipeId, vocabularyAuthority, explicitReadiness, ct);
 
                 if (recipe == null)
                 {
@@ -147,9 +147,7 @@ internal sealed class ManagementSeedService(
             throw new InvalidDataException($"Recipe info for {recipeId} is missing its required current id or name.");
 
         logger.LogDebug("Loaded recipe.info for {RecipeId}: name={Name}", recipeId, info.Name);
-        var hasLegacyCategoryFallback = MealTypeMapping.Normalize(info.LegacyCategory) is not null;
         if (info.RotationVersion == 0
-            && !hasLegacyCategoryFallback
             && string.IsNullOrWhiteSpace(info.CuisineType)
             && (info.MealTypes is null || info.MealTypes.Length == 0)
             && info.IsVegetarian is null)
@@ -173,7 +171,7 @@ internal sealed class ManagementSeedService(
             CreatedAt = info.CreatedAt == default ? clock.UtcNow : info.CreatedAt,
             UpdatedAt = clock.UtcNow,
             CuisineType = info.CuisineType,
-            MealTypes = MealTypeMapping.ResolveWithLegacyCategoryFallback(info.MealTypes, info.LegacyCategory),
+            MealTypes = info.MealTypes,
             IsDiscoverable = info.IsDiscoverable,
             RotationHumanOff = info.RotationVersion == 1 && info.RotationHumanOff,
             RotationSource = info.RotationVersion == 1 ? info.RotationSource : "Unknown",
@@ -192,7 +190,7 @@ internal sealed class ManagementSeedService(
         Recipe? recipe,
         Guid recipeId,
         FoodVocabularyAuthority? vocabularyAuthority,
-        HashSet<Guid> unbackedEmptyClassificationIds,
+        Dictionary<Guid, bool> explicitReadiness,
         CancellationToken ct)
     {
         var rawJson = await recipeStore.ReadRecipeJsonAsync(recipeId, ct);
@@ -215,10 +213,8 @@ internal sealed class ManagementSeedService(
             recipe.Ingredients = ingProp.GetRawText().Contains('\n') ? JsonSerializer.Serialize(ingProp) : ingProp.GetRawText();
         else if (rootElement.TryGetProperty("ingredients", out var legacyIngProp) && legacyIngProp.ValueKind == JsonValueKind.Array)
             recipe.Ingredients = legacyIngProp.GetRawText();
-        else if (rootElement.TryGetProperty("ingredients", out var serializedIngredients)
-            && serializedIngredients.ValueKind == JsonValueKind.String
-            && ManagementSharedHelpers.IsJsonArray(serializedIngredients.GetString()))
-            recipe.Ingredients = serializedIngredients.GetString();
+        else if (rootElement.TryGetProperty("ingredients", out var serialized) && serialized.ValueKind == JsonValueKind.String)
+            throw new InvalidDataException("Unsupported recipe backup format; serialized ingredients are retired.");
 
         if (!string.IsNullOrWhiteSpace(recipe.RawMetadata))
         {
@@ -236,21 +232,13 @@ internal sealed class ManagementSeedService(
             }
             catch (Exception ex) when (ex is JsonException or InvalidDataException)
             {
-                logger.LogWarning(ex, "Could not derive structured content during restore for {RecipeId}", recipeId);
+                // Never publish a recipe in the retired format; keep it as a draft.
+                recipe.IsReady = false;
+                explicitReadiness[recipeId] = false;
+                logger.LogWarning(ex, "Could not derive structured content during restore for {RecipeId}; restored as not ready", recipeId);
             }
         }
 
-        if ((recipe.MealTypes is null || recipe.MealTypes.Length == 0)
-            && rootElement.TryGetProperty("category", out var catProp)
-            && catProp.ValueKind == JsonValueKind.String)
-        {
-            var resolvedFromJson = MealTypeMapping.ResolveWithLegacyCategoryFallback(recipe.MealTypes, catProp.GetString());
-            if (resolvedFromJson is { Length: > 0 })
-            {
-                recipe.MealTypes = resolvedFromJson;
-                unbackedEmptyClassificationIds.Remove(recipeId);
-            }
-        }
         if (string.IsNullOrEmpty(recipe.Name) && rootElement.TryGetProperty("name", out var nameProp))
             recipe.Name = nameProp.GetString();
         if (string.IsNullOrEmpty(recipe.TotalTime) && rootElement.TryGetProperty("totalTime", out var timeProp))

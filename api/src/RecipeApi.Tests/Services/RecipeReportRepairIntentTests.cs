@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RecipeApi.Services.Ai;
 using RecipeApi.Workflow;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using Xunit;

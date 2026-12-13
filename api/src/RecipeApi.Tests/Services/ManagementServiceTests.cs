@@ -943,7 +943,7 @@ public class ManagementServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RestoreAsync_LegacyCategoryDinnerWithEmptyMealTypes_PopulatesSupperInMealTypes()
+    public async Task RestoreAsync_IgnoresRetiredCategoryField()
     {
         var infoRecipeId = Guid.NewGuid();
         var jsonRecipeId = Guid.NewGuid();
@@ -980,8 +980,8 @@ public class ManagementServiceTests : IAsyncLifetime
         var fromJson = await _db.Recipes.FindAsync(jsonRecipeId);
         Assert.NotNull(fromInfo);
         Assert.NotNull(fromJson);
-        Assert.Equal<string>(["Supper"], fromInfo!.MealTypes!);
-        Assert.Equal<string>(["Supper"], fromJson!.MealTypes!);
+        Assert.DoesNotContain("Supper", fromInfo!.MealTypes ?? []);
+        Assert.DoesNotContain("Supper", fromJson!.MealTypes ?? []);
     }
 
     [Fact]

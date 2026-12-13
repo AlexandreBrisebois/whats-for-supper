@@ -8,7 +8,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { calendarAnchorIsFresh, readCalendar } from '@/lib/deployment-calendar';
 import { usePlannerOverlay, type HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
 import { portionsReturnPath } from '@/lib/planner/portionsNavigation';
-import { planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { toNonCookingPlanDto, emptyPlan } from '@/lib/planner/supperPlan';
 import { usePlanningConfirmation } from '@/lib/planner/usePlanningConfirmation';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useWeekStore } from '@/store/weekStore';
@@ -65,7 +65,7 @@ export function usePlannerController() {
   const handleOpenDayPivot = useCallback(
     (dayIndex: number) => {
       const day = schedule[dayIndex];
-      const dayPlan = day ? (day.plan ?? resolveDayPlan(day)) : null;
+      const dayPlan = day ? (day.plan ?? emptyPlan()) : null;
       if (
         day?.date &&
         currentWeekOffset >= 0 &&
@@ -75,7 +75,7 @@ export function usePlannerController() {
           date: day.date,
           weekOffset: currentWeekOffset,
           referenceWeekStartDate: useWeekStore.getState().calendar?.referenceWeekStartDate,
-          plan: planToLegacyNonCooking(dayPlan),
+          plan: toNonCookingPlanDto(dayPlan),
           existing: true,
           dayIndex,
         });

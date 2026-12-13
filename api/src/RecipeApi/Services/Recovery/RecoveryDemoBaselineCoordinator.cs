@@ -47,16 +47,12 @@ internal static class RecoveryDemoBaselineCoordinator
         ["workflow_instances"] = "fence-except-reset-and-qualified-future-dreaming",
         ["workflow_tasks"] = "fence-except-reset-and-qualified-future-dreaming",
         ["maintenance_commands"] = "invalidate",
-        ["recovery_publication"] = "fresh-publication"
+        ["recovery_publication"] = "fresh-publication",
+        ["household_food_overrides"] = "restore",
+        ["hosting_occasions"] = "clear",
+        ["hosting_guest_tokens"] = "clear",
+        ["hosting_mutation_outcomes"] = "clear"
     };
-    internal static readonly IReadOnlyDictionary<string, string> CurrentDemoDispositions =
-        new SortedDictionary<string, string>(DemoDispositions.ToDictionary(x => x.Key, x => x.Value), StringComparer.Ordinal)
-        {
-            ["household_food_overrides"] = "restore",
-            ["hosting_occasions"] = "clear",
-            ["hosting_guest_tokens"] = "clear",
-            ["hosting_mutation_outcomes"] = "clear"
-        };
     private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "supper_dishes", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
 
     internal static string ResolveDemoBaselineRoot(DataRootResolver data, RecipesRootResolver recipes)
@@ -123,7 +119,7 @@ internal static class RecoveryDemoBaselineCoordinator
         var selection = DemoSelectionPath(root);
         RecoverySnapshotService.RejectLinks(selection);
         if (!File.Exists(selection) || !Guid.TryParseExact(File.ReadAllText(selection).Trim(), "N", out var id))
-            throw new InvalidDataException("Complete version-2 demo baseline required. Disable demo mode and recapture the prepared household.");
+            throw new InvalidDataException("Complete demo baseline required. Disable demo mode and recapture the prepared household.");
         return service.RestoreFromAsync(Path.Combine(root, id.ToString("N")), id, ct, true, workflowInstanceId);
     }
 
@@ -159,7 +155,7 @@ internal static class RecoveryDemoBaselineCoordinator
         finally { if (stage is not null && Directory.Exists(stage)) Directory.Delete(stage, true); }
     }
 
-    internal static string NormalizeDemoRows(string table, string rows, bool currentFormat = false)
+    internal static string NormalizeDemoRows(string table, string rows)
     {
         if (DemoClearTables.Contains(table)) return "[]";
         var values = JsonNode.Parse(rows)!.AsArray();
@@ -182,72 +178,20 @@ internal static class RecoveryDemoBaselineCoordinator
                 }
             }
         if (table == "family_settings" && values.Any(row => row!["key"]!.GetValue<string>() is not ("family_goto" or SupperServingsService.DefaultKey or SettingsService.AisleOrderKey or SettingsService.QuickVotesKey)
-            && !(currentFormat && row["key"]!.GetValue<string>() == "food_vocabulary_publication")))
+            && row["key"]!.GetValue<string>() != "food_vocabulary_publication"))
             throw new InvalidDataException("Unclassified household setting; declare ownership before demo capture/reset.");
         return values.ToJsonString();
     }
 
-    internal static async Task ValidateDemoInventoryAsync(FoodVocabularyStore vocabulary, NpgsqlConnection connection,
-        CancellationToken ct, bool currentFormat = false, bool prospectiveDemoInvalidation = false)
+    internal static async Task ValidateDemoInventoryAsync(NpgsqlConnection connection, CancellationToken ct)
     {
         var names = await RecoverySnapshotService.ScalarAsync(connection, "SELECT string_agg(tablename,',' ORDER BY tablename) FROM pg_tables WHERE schemaname='public'", ct);
         var actual = names.Split(',');
-        if (!actual.SequenceEqual(CurrentDemoDispositions.Keys.Order()))
+        if (!actual.SequenceEqual(DemoDispositions.Keys.Order()))
             throw new InvalidDataException("Household schema has unclassified state; recapture requires an explicit disposition for every table.");
-        if (!currentFormat) await RequireLegacyDemoFoodFreeAsync(vocabulary, ct, prospectiveDemoInvalidation);
     }
 
-    private static async Task RequireLegacyDemoFoodFreeAsync(FoodVocabularyStore vocabulary, CancellationToken ct, bool prospectiveDemoInvalidation)
-    {
-        var facts = await vocabulary.ObserveInventoryFactsAsync(ct);
-        if (facts.Membership.RawJson is not null || facts.Overrides.Coverage != FoodVocabularyOverrideCoverage.CapturedV1
-            || facts.Overrides.Rows is not { Count: 0 } || facts.Recipes.Any(x => x.FoodMappingEvidence is not null)
-            || (prospectiveDemoInvalidation
-                ? FoodVocabularyInventoryQualification.RequiredReferencesForDemoInvalidation(facts)
-                : FoodVocabularyInventoryQualification.RequiredReferences(facts)).Count != 0)
-            throw new InvalidDataException("Legacy demo format 2 cannot represent food vocabulary authority or private food overrides; capture format 4 is required.");
-        foreach (var operation in facts.StructuredOperations)
-        {
-            if (operation.OriginalRequest is null) continue;
-            using var request = JsonDocument.Parse(operation.OriginalRequest);
-            if (request.RootElement.GetProperty("version").GetInt32() == 2)
-                throw new InvalidDataException("Legacy demo format 2 cannot represent current canonical operation authority; capture format 4 is required.");
-        }
-    }
-
-    internal static async Task ValidateLegacyTableAuthorityAsync(NpgsqlConnection connection, CancellationToken ct)
-    {
-        if (await RecoverySnapshotService.ScalarAsync(connection, "SELECT count(*)::text FROM pg_temp.recovery_family_settings WHERE key='food_vocabulary_publication'", ct) != "0"
-            || await RecoverySnapshotService.ScalarAsync(connection, "SELECT count(*)::text FROM pg_temp.recovery_recipes WHERE food_mapping_evidence IS NOT NULL", ct) != "0"
-            || await RecoverySnapshotService.ScalarAsync(connection, "SELECT count(*)::text FROM pg_temp.recovery_canonical_recipe_operations WHERE original_request::jsonb->>'version'='2'", ct) != "0")
-            throw new InvalidDataException("Legacy demo format 2 contains unsupported food vocabulary authority.");
-        await using (var command = new NpgsqlCommand("SELECT id,canonical_content::text,food_mapping_evidence::text FROM pg_temp.recovery_recipes", connection))
-        await using (var reader = await command.ExecuteReaderAsync(ct))
-            while (await reader.ReadAsync(ct))
-            {
-                var recipe = new FoodVocabularyRecipeObservation(reader.GetGuid(0), reader.IsDBNull(1) ? null : reader.GetString(1),
-                    reader.IsDBNull(2) ? null : reader.GetString(2));
-                if (FoodVocabularyInventoryQualification.RecipeReferences(recipe).Length != 0)
-                    throw new InvalidDataException("Historical snapshots contain unsupported ingredient food authority.");
-            }
-        await using (var command = new NpgsqlCommand("SELECT id,recipe_id,input_hash,payload::text,created_at FROM pg_temp.recovery_recipe_repair_intents", connection))
-        await using (var reader = await command.ExecuteReaderAsync(ct))
-            while (await reader.ReadAsync(ct))
-            {
-                var repair = new RecipeRepairIntent
-                {
-                    Id = reader.GetGuid(0),
-                    RecipeId = reader.GetGuid(1),
-                    InputHash = reader.GetString(2),
-                    Payload = reader.GetString(3),
-                    CreatedAt = reader.GetFieldValue<DateTimeOffset>(4)
-                };
-                if (RecipeReportRepairIntent.VocabularyReferences(repair).Length != 0)
-                    throw new InvalidDataException("Historical snapshots contain unsupported retained repair food authority.");
-            }
-    }
-
-    internal static void ValidateDemoSettingReferences(string settingRows, string recipeRows, bool currentFormat = false)
+    internal static void ValidateDemoSettingReferences(string settingRows, string recipeRows)
     {
         using var recipes = JsonDocument.Parse(recipeRows);
         var ids = recipes.RootElement.EnumerateArray().Select(r => r.GetProperty("id").GetGuid()).ToHashSet();
@@ -255,7 +199,7 @@ internal static class RecoveryDemoBaselineCoordinator
         foreach (var row in settings.RootElement.EnumerateArray())
         {
             var value = row.GetProperty("value");
-            if (currentFormat && row.GetProperty("key").GetString() == "food_vocabulary_publication")
+            if (row.GetProperty("key").GetString() == "food_vocabulary_publication")
             {
                 _ = FoodVocabularyStore.InspectMembership(value.GetRawText());
                 continue;

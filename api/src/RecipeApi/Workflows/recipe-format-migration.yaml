@@ -1,0 +1,8 @@
+# DEPRECATED: one-time upgrade of recipes left in the retired content format.
+# Trigger once after upgrading: POST /api/workflows/recipe-format-migration/trigger
+# Delete this workflow, MigrateRecipeFormatProcessor and RecipeFormatMigrator afterwards.
+name: recipe-format-migration
+parameters: []
+tasks:
+  - name: migrate
+    processor: MigrateRecipeFormat

@@ -21,7 +21,7 @@ public sealed class SchedulePreparationService(
 {
     public async Task<PrepareSupperResultDto> PrepareSupperAsync(DateOnly date, PrepareSupperRequestDto body, string? excludeConnectionId, CancellationToken ct)
     {
-        if (body.ExpectedOccurrenceId == Guid.Empty || body.RecipeId == Guid.Empty || !ScheduleService.IsRemovalToken(body.ExpectedPlanToken)
+        if (body.ExpectedOccurrenceId == Guid.Empty || body.RecipeId == Guid.Empty || !ScheduleHelpers.IsRemovalToken(body.ExpectedPlanToken)
             || body.ExpectedServingVersion is not { Length: 64 } || body.ExpectedServingVersion.Any(c => !char.IsAsciiHexDigitUpper(c)))
             throw new ArgumentException("Capture a valid saved supper and its displayed quantities.");
         var context = calendar.Capture(clock.UtcNow);
@@ -36,7 +36,7 @@ public sealed class SchedulePreparationService(
             var dish = entry.Dishes.SingleOrDefault(d => d.RecipeId == body.RecipeId)
                 ?? throw new PreparationConflictException();
 
-            var storedSupperPrep = ScheduleService.Preparation(entry);
+            var storedSupperPrep = ScheduleHelpers.Preparation(entry);
             var existingDishPrep = dish is { PreparedOn: { } dOn, PreparedAtUtc: { } dAt }
                 ? new DishPreparationDto(dOn, dAt)
                 : null;
@@ -50,7 +50,7 @@ public sealed class SchedulePreparationService(
             }
 
             if (entry.Status is not (CalendarEventStatus.Planned or CalendarEventStatus.Locked)) throw new PreparationConflictException();
-            if (ScheduleService.PreparationPlanToken(entry) != body.ExpectedPlanToken) throw new PreparationConflictException();
+            if (ScheduleHelpers.PreparationPlanToken(entry) != body.ExpectedPlanToken) throw new PreparationConflictException();
             var recipe = await dbContext.Recipes.SingleOrDefaultAsync(x => x.Id == body.RecipeId && x.DeletedAt == null, ct) ?? throw new PreparationConflictException();
             var row = await dbContext.SupperServings.AsNoTracking().SingleOrDefaultAsync(x => x.Date == date, ct);
             var usual = (await SupperServingsService.ReadUsualAsync(dbContext, ct)).Count;
@@ -72,13 +72,13 @@ public sealed class SchedulePreparationService(
                 entry.Status = CalendarEventStatus.Cooked;
             }
 
-            await ScheduleService.SaveChangesAndRecalculateLastCookedDatesAsync(dbContext, [recipe.Id], ct);
+            await ScheduleHelpers.SaveChangesAndRecalculateLastCookedDatesAsync(dbContext, [recipe.Id], ct);
             await ScheduleRevisionClock.BumpAsync(dbContext, ct);
             if (transaction is not null) await transaction.CommitAsync(ct);
-            result = new(entry.Id, recipe.Id, date, new DishPreparationDto(dish.PreparedOn.Value, dish.PreparedAtUtc.Value), false, ScheduleService.Preparation(entry));
+            result = new(entry.Id, recipe.Id, date, new DishPreparationDto(dish.PreparedOn.Value, dish.PreparedAtUtc.Value), false, ScheduleHelpers.Preparation(entry));
         }
         // The persisted receipt is authoritative; a publication failure cannot undo it.
-        var monday = ScheduleService.GetMonday(date);
+        var monday = ScheduleHelpers.GetMonday(date);
         var weekOffset = (monday.DayNumber - context.ReferenceWeekStartDate.DayNumber) / 7;
         try { await publisher.PublishWeekUpdatedAsync(await scheduleRead.ReadScheduleAsync(weekOffset, context), excludeConnectionId); }
         catch (Exception ex) { logger.LogWarning(ex, "Supper preparation committed; publication unavailable for {Date}", date); }

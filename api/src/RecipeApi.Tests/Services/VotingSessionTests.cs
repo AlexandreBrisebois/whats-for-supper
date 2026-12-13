@@ -19,7 +19,8 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     private TestWebApplicationFactory _app = null!;
     private IServiceScope _scope = null!;
     private RecipeDbContext _db = null!;
-    private ScheduleService _schedule = null!;
+    private ScheduleReadService _scheduleRead = null!;
+    private ScheduleLifecycleService _scheduleLifecycle = null!;
     private ScheduleAssignmentService _assignment = null!;
     private ScheduleVotingService _voting = null!;
     private VotingSession _session = null!;
@@ -31,7 +32,8 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         _app = await TestWebApplicationFactory.CreateAsync(new Integration.DeploymentCalendarIntegrationTests.CalendarClock());
         _scope = _app.Services.CreateScope();
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        _schedule = _scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        _scheduleRead = _scope.ServiceProvider.GetRequiredService<ScheduleReadService>();
+        _scheduleLifecycle = _scope.ServiceProvider.GetRequiredService<ScheduleLifecycleService>();
         _assignment = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
         _voting = _scope.ServiceProvider.GetRequiredService<ScheduleVotingService>();
         _session = _app.Services.GetRequiredService<VotingSession>();
@@ -307,7 +309,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         try
         {
             await _scope.ServiceProvider.GetRequiredService<IScheduleEventPublisher>()
-                .PublishWeekUpdatedAsync(await _schedule.GetScheduleAsync(0));
+                .PublishWeekUpdatedAsync(await _scheduleRead.GetScheduleAsync(0));
             Assert.DoesNotContain("voting_session_updated", Encoding.UTF8.GetString(body.ToArray()));
         }
         finally { manager.RemoveConnection(connection); }
@@ -335,7 +337,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             switch (mutation)
             {
                 case "remove": await _assignment.RemoveRecipeAsync(_monday); break;
-                case "other": await _schedule.ValidateDayAsync(_monday.AddDays(6).ToString("yyyy-MM-dd"),
+                case "other": await _scheduleLifecycle.ValidateDayAsync(_monday.AddDays(6).ToString("yyyy-MM-dd"),
                     new ValidationDto(3, NonCooking: new NonCookingPlanDto("eating_out", null))); break;
                 case "close": await _voting.LockScheduleAsync(1, votingRoundId: before.RoundId); break;
                 case "delete-member": await _scope.ServiceProvider.GetRequiredService<FamilyService>().DeleteFamilyMember(_app.DefaultFamilyMemberId); break;

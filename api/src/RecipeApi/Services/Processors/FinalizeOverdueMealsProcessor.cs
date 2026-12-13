@@ -3,13 +3,13 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
 
-public class FinalizeOverdueMealsProcessor(ScheduleService scheduleService) : IWorkflowProcessor
+public class FinalizeOverdueMealsProcessor(ScheduleLifecycleService scheduleLifecycle) : IWorkflowProcessor
 {
     public string ProcessorName => "FinalizeOverdueMeals";
 
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
-        await scheduleService.FinalizeOverdueMealsAsync(ct);
+        await scheduleLifecycle.FinalizeOverdueMealsAsync(ct);
         return null;
     }
 }
