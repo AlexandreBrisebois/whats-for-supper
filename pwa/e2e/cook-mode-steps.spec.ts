@@ -216,7 +216,6 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
       'close-cooks-mode',
       'cooks-mode-controls',
       'cooks-mode-original',
-      'cooking-context-chip',
     ];
     for (const id of crowding) await expect(page.getByTestId(id)).toBeHidden();
     await page.setViewportSize({ width: 820, height: 1180 });

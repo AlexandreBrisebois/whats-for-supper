@@ -1,9 +1,51 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Check, CheckCircle2, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeftRight, Check, CheckCircle2, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import type { CookingIngredientItem } from './types';
+
+export interface CooksModeAmountsPillProps {
+  showOriginalAmounts: boolean;
+  disabled?: boolean;
+  onToggle: (showOriginal: boolean) => void;
+}
+
+export function CooksModeAmountsPill({
+  showOriginalAmounts,
+  disabled = false,
+  onToggle,
+}: CooksModeAmountsPillProps) {
+  return (
+    <button
+      type="button"
+      data-testid="cooks-mode-amounts-toggle"
+      aria-pressed={showOriginalAmounts}
+      disabled={disabled}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle(!showOriginalAmounts);
+      }}
+      className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <span
+        className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-hearth-line px-3 text-xs transition-colors ${
+          showOriginalAmounts
+            ? 'bg-terracotta-50 font-bold text-hearth-ink'
+            : 'bg-white font-semibold text-hearth-ink hover:bg-cream'
+        }`}
+      >
+        <ArrowLeftRight size={14} aria-hidden="true" className="shrink-0" />
+        <span>
+          {showOriginalAmounts
+            ? t('cook.amountsPlanned', 'Planned')
+            : t('cook.amountsOriginal', 'Original')}
+        </span>
+      </span>
+    </button>
+  );
+}
 
 export interface CooksModeNoStepsCardProps {
   contentError: boolean;
@@ -65,6 +107,10 @@ export interface CooksModeIngredientsPrepProps {
   ingredients: CookingIngredientItem[];
   fallbackIngredients?: CookingIngredientItem[];
   gathered: Record<string, boolean>;
+  hasIngredientContext?: boolean;
+  displayedServings?: number | null;
+  showOriginalAmounts?: boolean;
+  amountsPill?: ReactNode;
   projectionLoading?: boolean;
   projectionError?: boolean;
   onRetryProjection?: () => void;
@@ -76,6 +122,10 @@ export function CooksModeIngredientsPrep({
   ingredients,
   fallbackIngredients = [],
   gathered,
+  hasIngredientContext = false,
+  displayedServings = null,
+  showOriginalAmounts = false,
+  amountsPill,
   projectionLoading = false,
   projectionError = false,
   onRetryProjection,
@@ -93,16 +143,25 @@ export function CooksModeIngredientsPrep({
   const usingOriginalFallback = ingredients.length === 0 && activeIngredients.length > 0;
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
-        <div className="flex flex-col gap-2">
-          <h3 className="text-3xl md:text-4xl lg:text-5xl font-heading font-black text-ink-body leading-tight">
-            {t('cook.checkAndPrep', 'Check & Prep')}
-          </h3>
-          <p className="text-xl md:text-2xl font-medium text-ink-muted leading-relaxed max-w-lg">
-            {t('cook.ingredientsReady', 'Check off your ingredients before you start cooking.')}
-          </p>
-        </div>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-heading text-2xl font-bold leading-tight text-ink-body md:text-3xl">
+          <span>{t('cook.ingredients', 'Ingredients')}</span>
+          {displayedServings != null ? (
+            <span
+              data-testid="cooking-portion-context"
+              className={`font-semibold ${showOriginalAmounts ? 'text-hearth-ink' : 'text-ink-muted'}`}
+            >
+              ·{' '}
+              {tWithVars('recipes.portionCount', '{{count}} portions', {
+                count: displayedServings,
+              })}
+            </span>
+          ) : hasIngredientContext ? (
+            <span data-testid="cooking-portion-context" className="sr-only" />
+          ) : null}
+        </h3>
+        {amountsPill}
       </div>
 
       {activeIngredients.length > 0 ? (

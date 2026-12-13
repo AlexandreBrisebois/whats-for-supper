@@ -243,7 +243,7 @@ describe('CooksMode', () => {
     act(() => usePlannerStore.getState().setCookProgress(id, 2));
     fireEvent.click(screen.getByRole('button', { name: 'Ingredients' }));
     expect(scroll.scrollTop).toBe(0);
-    expect(screen.getByRole('heading', { name: 'Check & Prep' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Ingredients/ })).toBeInTheDocument();
     expect(screen.getAllByTestId('ingredient-toggle')[0]).toHaveAttribute('aria-checked', 'true');
     expect(usePlannerStore.getState().cookProgress[id]).toBe(2);
     fireEvent.click(screen.getByRole('button', { name: /Resume steps/ }));
@@ -318,7 +318,7 @@ describe('CooksMode', () => {
       <CooksMode recipe={{ id: 'recipe-1', name: 'Pasta Night', image: '' }} onClose={vi.fn()} />
     );
 
-    expect(await screen.findByRole('heading', { name: 'Check & Prep' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Ingredients/ })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     expect(await screen.findByTestId('all-steps-recipe-list')).toHaveTextContent('Boil water');
     expect(screen.getByTestId('all-steps-recipe-list')).toHaveTextContent('Cook pasta');
@@ -518,7 +518,7 @@ describe('CooksMode', () => {
     );
     expect(screen.queryByRole('dialog', { name: 'Report issue' })).toBeNull();
     expect(firstIngredient).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('heading', { name: 'Check & Prep' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Ingredients/ })).toBeInTheDocument();
     expect(usePlannerStore.getState().cookProgress['recipe-1']).toBeUndefined();
   });
 
@@ -616,7 +616,7 @@ describe('CooksMode', () => {
       />
     );
 
-    await screen.findByRole('heading', { name: 'Check & Prep' });
+    await screen.findByRole('heading', { name: /Ingredients/ });
     expect(screen.queryByRole('button', { name: /Report issue with/ })).toBeNull();
   });
 
@@ -642,7 +642,7 @@ describe('CooksMode', () => {
       />
     );
 
-    expect(await screen.findByRole('heading', { name: 'Check & Prep' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Ingredients/ })).toBeInTheDocument();
     expect(screen.getByText('Pasta')).toBeInTheDocument();
     expect(screen.queryByText('Boil Water')).not.toBeInTheDocument();
     expect(

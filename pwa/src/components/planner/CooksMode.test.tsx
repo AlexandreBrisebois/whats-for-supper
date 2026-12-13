@@ -130,4 +130,322 @@ describe('CooksMode', () => {
     view.unmount();
     expect(document.body.style.overflow).toBe('auto');
   });
+
+  it('acquires a screen wake lock while open, re-acquires on visibilitychange, and releases on unmount', async () => {
+    const release = vi.fn().mockResolvedValue(undefined);
+    const sentinel = { released: false, release };
+    const request = vi.fn().mockResolvedValue(sentinel);
+    const originalWakeLock = (navigator as { wakeLock?: unknown }).wakeLock;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: { request },
+    });
+
+    try {
+      getRecipeMock.mockResolvedValue({
+        id: 'wake-lock',
+        name: 'Pasta',
+        ingredients: [],
+        recipeInstructions: ['Serve.'],
+      });
+      const view = render(
+        <CooksMode recipe={{ id: 'wake-lock', name: 'Pasta', image: '' }} onClose={vi.fn()} />
+      );
+      await screen.findByTestId('cooks-mode-overlay');
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledWith('screen');
+
+      sentinel.released = true;
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: 'visible',
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+
+      view.unmount();
+      await vi.waitFor(() => expect(release).toHaveBeenCalledTimes(1));
+    } finally {
+      Object.defineProperty(navigator, 'wakeLock', {
+        configurable: true,
+        value: originalWakeLock,
+      });
+    }
+  });
+
+  it('releases a screen wake lock that resolves after Cook Mode unmounts', async () => {
+    const release = vi.fn().mockResolvedValue(undefined);
+    let resolveRequest!: (value: { released: boolean; release: typeof release }) => void;
+    const request = vi.fn(
+      () =>
+        new Promise<{ released: boolean; release: typeof release }>((resolve) => {
+          resolveRequest = resolve;
+        })
+    );
+    const originalWakeLock = (navigator as { wakeLock?: unknown }).wakeLock;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: { request },
+    });
+
+    try {
+      getRecipeMock.mockResolvedValue({
+        id: 'wake-lock-race',
+        name: 'Pasta',
+        ingredients: [],
+        recipeInstructions: ['Serve.'],
+      });
+      const view = render(
+        <CooksMode recipe={{ id: 'wake-lock-race', name: 'Pasta', image: '' }} onClose={vi.fn()} />
+      );
+      await screen.findByTestId('cooks-mode-overlay');
+      expect(request).toHaveBeenCalledTimes(1);
+
+      view.unmount();
+      resolveRequest({ released: false, release });
+      await vi.waitFor(() => expect(release).toHaveBeenCalledTimes(1));
+    } finally {
+      Object.defineProperty(navigator, 'wakeLock', {
+        configurable: true,
+        value: originalWakeLock,
+      });
+    }
+  });
+
+  it('degrades silently when navigator.wakeLock is absent or rejects', async () => {
+    const originalWakeLock = (navigator as { wakeLock?: unknown }).wakeLock;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: undefined,
+    });
+
+    try {
+      getRecipeMock.mockResolvedValue({
+        id: 'wake-lock-absent',
+        name: 'Pasta',
+        ingredients: [],
+        recipeInstructions: ['Serve.'],
+      });
+      const absentView = render(
+        <CooksMode
+          recipe={{ id: 'wake-lock-absent', name: 'Pasta', image: '' }}
+          onClose={vi.fn()}
+        />
+      );
+      expect(await screen.findByTestId('cooks-mode-overlay')).toBeVisible();
+      expect(screen.queryByRole('alert')).toBeNull();
+      absentView.unmount();
+
+      const request = vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError'));
+      Object.defineProperty(navigator, 'wakeLock', {
+        configurable: true,
+        value: { request },
+      });
+
+      getRecipeMock.mockResolvedValue({
+        id: 'wake-lock-rejected',
+        name: 'Pasta',
+        ingredients: [],
+        recipeInstructions: ['Serve.'],
+      });
+      render(
+        <CooksMode
+          recipe={{ id: 'wake-lock-rejected', name: 'Pasta', image: '' }}
+          onClose={vi.fn()}
+        />
+      );
+      expect(await screen.findByTestId('cooks-mode-overlay')).toBeVisible();
+      expect(request).toHaveBeenCalledWith('screen');
+      expect(screen.queryByRole('alert')).toBeNull();
+    } finally {
+      Object.defineProperty(navigator, 'wakeLock', {
+        configurable: true,
+        value: originalWakeLock,
+      });
+    }
+  });
+
+  it('renders a slim mobile hero, single-row Ingredients · portions heading, and toggles Original/Planned amounts while keeping checks', async () => {
+    getRecipeMock.mockResolvedValue({
+      id: 'fajitas',
+      name: 'Chicken Fajitas',
+      servings: 2,
+      ingredients: ['1 pound boneless, skinless chicken breasts', 'Salt to taste'],
+      recipeInstructions: ['Cook 1 pound chicken.'],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'fajitas',
+      supperDate: '2026-12-13',
+      baseServings: 2,
+      targetServings: 4,
+      factor: 2,
+      status: 'scaled',
+      lines: [
+        {
+          originalText: '1 pound boneless, skinless chicken breasts',
+          name: 'boneless, skinless chicken breasts',
+          quantity: 2,
+          unitText: 'pound',
+          status: 'scaled',
+        },
+        {
+          originalText: 'Salt to taste',
+          name: 'Salt',
+          quantity: null,
+          status: 'unquantified',
+        },
+      ],
+      instructionProjection: {
+        sections: [
+          {
+            steps: [
+              {
+                text: 'Cook 2 pounds chicken.',
+                originalText: 'Cook 1 pound chicken.',
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'fajitas', name: 'Chicken Fajitas', image: '' }}
+        ingredientContext={{ supperDate: '2026-12-13', context: 'proposed' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('2 pound boneless, skinless chicken breasts')).toBeVisible();
+    expect(screen.getByTestId('cooks-mode-hero')).toHaveClass(
+      'grid-rows-[minmax(6.75rem,auto)_auto]'
+    );
+    expect(screen.getByTestId('cooks-mode-photo')).toHaveClass('min-h-26');
+    expect(screen.queryByTestId('cooking-context-chip')).toBeNull();
+    expect(screen.queryByTestId('cooks-mode-step-indicator')).toBeNull();
+    expect(screen.queryByText(/Check off your ingredients/i)).toBeNull();
+
+    const heading = screen.getByRole('heading', { name: /Ingredients/ });
+    const portionContext = within(heading).getByTestId('cooking-portion-context');
+    expect(portionContext).toHaveTextContent('4 portions');
+    expect(portionContext.textContent).not.toMatch(/Dec|December|Sunday|2026/);
+
+    const chickenToggle = screen
+      .getAllByTestId('ingredient-toggle')
+      .find((el) => el.textContent?.includes('chicken breasts'));
+    expect(chickenToggle).toBeDefined();
+    fireEvent.click(chickenToggle!);
+    expect(chickenToggle).toHaveAttribute('aria-checked', 'true');
+
+    const pill = screen.getByTestId('cooks-mode-amounts-toggle');
+    expect(pill).toHaveAttribute('aria-pressed', 'false');
+    expect(pill).toHaveTextContent('Original');
+    expect(pill.querySelector('span')).toHaveClass('bg-white', 'border-hearth-line');
+
+    fireEvent.click(pill);
+    expect(pill).toHaveAttribute('aria-pressed', 'true');
+    expect(pill).toHaveTextContent('Planned');
+    expect(pill.querySelector('span')).toHaveClass('bg-terracotta-50', 'border-hearth-line');
+    expect(screen.getByText('1 pound boneless, skinless chicken breasts')).toBeVisible();
+    expect(portionContext).toHaveTextContent('2 portions');
+
+    const updatedChickenToggle = screen
+      .getAllByTestId('ingredient-toggle')
+      .find((el) => el.textContent?.includes('chicken breasts'));
+    expect(updatedChickenToggle).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    expect(await screen.findByText('Cook 1 pound chicken.')).toBeVisible();
+
+    const stepPill = within(screen.getByTestId('cooks-mode-header-controls')).getByTestId(
+      'cooks-mode-amounts-toggle'
+    );
+    expect(stepPill).toHaveAttribute('aria-pressed', 'true');
+    expect(stepPill).toHaveTextContent('Planned');
+
+    fireEvent.click(stepPill);
+    expect(await screen.findByText('Cook 2 pounds chicken.')).toBeVisible();
+    expect(stepPill).toHaveAttribute('aria-pressed', 'false');
+    expect(stepPill).toHaveTextContent('Original');
+    expect(screen.getByTestId('cooking-portion-context')).toHaveTextContent('4 portions');
+  });
+
+  it('hides the amounts pill on unscaled recipes and on unscaled steps', async () => {
+    getRecipeMock.mockResolvedValue({
+      id: 'unscaled-recipe',
+      name: 'Soup',
+      servings: 4,
+      ingredients: ['400 g tomatoes'],
+      recipeInstructions: ['Simmer tomatoes.'],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'unscaled-recipe',
+      supperDate: '2026-12-13',
+      baseServings: 4,
+      targetServings: 4,
+      factor: 1,
+      status: 'exact',
+      lines: [
+        {
+          originalText: '400 g tomatoes',
+          name: 'tomatoes',
+          quantity: 400,
+          unitText: 'g',
+          status: 'exact',
+        },
+      ],
+    });
+
+    const unscaledView = render(
+      <CooksMode
+        recipe={{ id: 'unscaled-recipe', name: 'Soup', image: '' }}
+        ingredientContext={{ supperDate: '2026-12-13', context: 'proposed' }}
+        onClose={vi.fn()}
+      />
+    );
+    expect(await screen.findByText('400 g tomatoes')).toBeVisible();
+    expect(screen.queryByTestId('cooks-mode-amounts-toggle')).toBeNull();
+    unscaledView.unmount();
+
+    getRecipeMock.mockResolvedValue({
+      id: 'scaled-ingredients-only',
+      name: 'Tomatoes',
+      servings: 2,
+      ingredients: ['200 g tomatoes'],
+      recipeInstructions: ['Simmer 200 g tomatoes.'],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'scaled-ingredients-only',
+      supperDate: '2026-12-13',
+      baseServings: 2,
+      targetServings: 4,
+      factor: 2,
+      status: 'scaled',
+      lines: [
+        {
+          originalText: '200 g tomatoes',
+          name: 'tomatoes',
+          quantity: 400,
+          unitText: 'g',
+          status: 'scaled',
+        },
+      ],
+      instructionProjection: {},
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'scaled-ingredients-only', name: 'Tomatoes', image: '' }}
+        ingredientContext={{ supperDate: '2026-12-13', context: 'proposed' }}
+        onClose={vi.fn()}
+      />
+    );
+    expect(await screen.findByText('400 g tomatoes')).toBeVisible();
+    expect(screen.getByTestId('cooks-mode-amounts-toggle')).toBeVisible();
+
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    expect(await screen.findByText('Simmer 200 g tomatoes.')).toBeVisible();
+    expect(screen.queryByTestId('cooks-mode-amounts-toggle')).toBeNull();
+  });
 });

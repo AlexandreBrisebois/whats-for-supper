@@ -16,6 +16,7 @@ import {
 import { CooksModeFooterControls } from './cooks-mode/CooksModeFooterControls';
 import { CooksModeHeroHeader } from './cooks-mode/CooksModeHeroHeader';
 import {
+  CooksModeAmountsPill,
   CooksModeIngredientsPrep,
   CooksModeNoStepsCard,
 } from './cooks-mode/CooksModeIngredientsPrep';
@@ -29,6 +30,7 @@ import { useCooksModeCompletionAndIssues } from './cooks-mode/useCooksModeComple
 import { useCooksModeInstructionEdit } from './cooks-mode/useCooksModeInstructionEdit';
 import { useCooksModeNavigation } from './cooks-mode/useCooksModeNavigation';
 import { useCooksModeProjection } from './cooks-mode/useCooksModeProjection';
+import { useScreenWakeLock } from './cooks-mode/useScreenWakeLock';
 
 export type { CooksModeProps } from './cooks-mode/types';
 
@@ -53,12 +55,16 @@ export function CooksMode({
   const gathered = gatheredByRecipe[activeRecipe.id] ?? {};
   const [isEditing, setIsEditing] = useState(false);
   const [showDishesSheet, setShowDishesSheet] = useState(false);
+  const [showOriginalAmounts, setShowOriginalAmounts] = useState(false);
 
   if (initialRecipe.id !== prevInitialRecipeId) {
     setPrevInitialRecipeId(initialRecipe.id);
     setActiveRecipe(initialRecipe);
     setIsEditing(false);
+    setShowOriginalAmounts(false);
   }
+
+  useScreenWakeLock();
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -89,6 +95,7 @@ export function CooksMode({
     gathered,
     rawStepProgress: cookProgress[progressKey] ?? 0,
     isEditing,
+    showOriginalAmounts,
   });
 
   const editor = useCooksModeInstructionEdit({
@@ -130,6 +137,7 @@ export function CooksMode({
   const handleSelectDish = (dish: SupperDish) => {
     if (!dish.recipe.id) return;
     setIsEditing(false);
+    setShowOriginalAmounts(false);
     completion.setPostDishState(null);
     setActiveRecipe({
       id: dish.recipe.id,
@@ -153,6 +161,26 @@ export function CooksMode({
     completion.reportPending ||
     completion.isCompleting ||
     navigation.currentViewSaveState === 'saving';
+
+  const displayedServings =
+    projectionState.showOriginalAmounts && projectionState.projection?.baseServings != null
+      ? projectionState.projection.baseServings
+      : (projectionState.projection?.targetServings ?? null);
+  const prepAmountsPill = projectionState.canToggleOriginalAmounts ? (
+    <CooksModeAmountsPill
+      showOriginalAmounts={projectionState.showOriginalAmounts}
+      disabled={isEditing}
+      onToggle={setShowOriginalAmounts}
+    />
+  ) : null;
+  const stepAmountsPill =
+    !navigation.isPrepStep && projectionState.canToggleStepOriginalAmounts ? (
+      <CooksModeAmountsPill
+        showOriginalAmounts={projectionState.showOriginalAmounts}
+        disabled={isEditing}
+        onToggle={setShowOriginalAmounts}
+      />
+    ) : null;
 
   const currentStepData = projectionState.steps[navigation.activeRecipeStepIndex];
   const canEditSteps = projectionState.recipeDetails?.contentSchemaVersion === 2;
@@ -199,6 +227,7 @@ export function CooksMode({
         isPrepStep={navigation.isPrepStep}
         stackedLayout={stackedLayout}
         focusedEdit={focusedEdit}
+        amountsPill={stepAmountsPill}
         originalPending={originalPending}
         originalActionRef={originalActionRef}
         showDetailId={completion.showDetailId}
@@ -240,6 +269,9 @@ export function CooksMode({
             reviewingPreparation={completion.reviewingPreparation}
             completionError={completion.completionError}
             isEditing={isEditing}
+            hasInstructions={navigation.hasInstructions}
+            isPrepStep={navigation.isPrepStep}
+            showOriginalAmounts={projectionState.showOriginalAmounts}
             onRetryProjection={projectionState.retryProjection}
             onReviewPreparation={() => void completion.reviewPreparation()}
             onRefreshQuantities={() =>
@@ -248,7 +280,13 @@ export function CooksMode({
           />
 
           <div
-            className={`min-h-full flex flex-col items-start justify-start ${navigation.singlePageCooking || isEditing ? 'px-4 pt-5 pb-8 md:px-10 md:pt-8 lg:px-16' : 'px-8 pt-12 pb-24 md:px-16 md:pt-16 lg:px-24 lg:pt-16'} text-left`}
+            className={`min-h-full flex flex-col items-start justify-start ${
+              navigation.isPrepStep
+                ? 'px-5 pt-4 pb-20 md:px-12 md:pt-8 lg:px-20'
+                : navigation.singlePageCooking || isEditing
+                  ? 'px-4 pt-5 pb-8 md:px-10 md:pt-8 lg:px-16'
+                  : 'px-8 pt-12 pb-24 md:px-16 md:pt-16 lg:px-24 lg:pt-16'
+            } text-left`}
           >
             <motion.div
               key={navigation.singlePageEnabled ? 'single-page' : projectionState.currentStep}
@@ -268,6 +306,10 @@ export function CooksMode({
                   ingredients={projectionState.ingredients}
                   fallbackIngredients={projectionState.fallbackIngredients}
                   gathered={gathered}
+                  hasIngredientContext={Boolean(ingredientContext)}
+                  displayedServings={displayedServings}
+                  showOriginalAmounts={projectionState.showOriginalAmounts}
+                  amountsPill={prepAmountsPill}
                   projectionLoading={Boolean(
                     ingredientContext &&
                     !projectionState.projection &&

@@ -158,9 +158,7 @@ describe('CooksMode', () => {
     expect(await screen.findByText('600 g pasta')).toBeVisible();
     expect(screen.getByTestId('cooking-portion-context')).toHaveTextContent('6 portions');
     expect(screen.getByText('Salt to taste')).toBeVisible();
-    const chip = screen.getByTestId('cooking-context-chip');
-    expect(chip.tagName).toBe('DIV');
-    expect(chip).not.toHaveAttribute('aria-expanded');
+    expect(screen.queryByTestId('cooking-context-chip')).toBeNull();
     expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
       'step amounts remain original'
     );
@@ -789,9 +787,7 @@ describe('CooksMode', () => {
     expect(within(hero).getByRole('img', { name: 'Pasta' })).toHaveAttribute('src', '/pasta.jpg');
     expect(within(hero).getByTestId('cooking-view-toggle')).toBeInTheDocument();
     expect(within(hero).queryByTestId('cooks-mode-step-indicator')).toBeNull();
-    expect(
-      within(screen.getByTestId('cooking-reading-context')).getByTestId('cooks-mode-step-indicator')
-    ).toHaveTextContent('Check & Prep');
+    expect(screen.queryByTestId('cooks-mode-step-indicator')).toBeNull();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   });
 
@@ -809,7 +805,7 @@ describe('CooksMode', () => {
       recipeInstructions: ['Cook.'],
     });
     render(<CooksMode recipe={{ id: 'recipe-1', name: 'Pasta', image: '' }} onClose={vi.fn()} />);
-    await screen.findByRole('heading', { name: 'Check & Prep' });
+    await screen.findByRole('heading', { name: /Ingredients/ });
     expect(screen.queryByTestId('cooks-mode-original')).toBeNull();
   });
 
@@ -957,7 +953,7 @@ describe('CooksMode', () => {
     render(<CooksMode recipe={{ id: 'recipe-1', name: 'Pasta', image: '' }} onClose={vi.fn()} />);
     expect(screen.getByTestId('cooks-mode-loading')).toBeVisible();
     expect(screen.queryByText('Returned pasta')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Check & Prep' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Ingredients/ })).not.toBeInTheDocument();
     await act(async () =>
       finish({
         id: 'recipe-1',
@@ -993,7 +989,7 @@ describe('CooksMode', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mark recipe as cooked' })).toBeEnabled();
     fireEvent.click(screen.getByTestId('cooks-mode-content-retry'));
-    await screen.findByRole('heading', { name: 'Check & Prep' });
+    await screen.findByRole('heading', { name: /Ingredients/ });
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     expect(await screen.findByText('Actual instruction')).toBeVisible();
   });
@@ -1058,7 +1054,7 @@ describe('CooksMode', () => {
       recipeInstructions: ['Recovered instruction'],
     });
     fireEvent.click(screen.getByTestId('cooks-mode-content-retry'));
-    await screen.findByRole('heading', { name: 'Check & Prep' });
+    await screen.findByRole('heading', { name: /Ingredients/ });
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     expect(await screen.findByText('Recovered instruction')).toBeVisible();
   });

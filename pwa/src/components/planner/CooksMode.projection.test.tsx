@@ -275,9 +275,7 @@ describe('CooksMode projection', () => {
       />
     );
     expect(await screen.findByText('400 g tomatoes')).toBeVisible();
-    const chip = screen.getByTestId('cooking-context-chip');
-    expect(chip.tagName).toBe('DIV');
-    expect(chip).not.toHaveAttribute('aria-expanded');
+    expect(screen.queryByTestId('cooking-context-chip')).toBeNull();
     expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
       'Ingredients are adjusted; step amounts remain original.'
     );
@@ -363,9 +361,7 @@ describe('CooksMode projection', () => {
     expect(screen.queryByRole('button', { name: 'Open recipe details' })).toBeNull();
     expect(screen.queryByText('VEGGIE')).toBeNull();
 
-    const chip = screen.getByTestId('cooking-context-chip');
-    expect(chip.tagName).toBe('DIV');
-    expect(chip).not.toHaveAttribute('aria-expanded');
+    expect(screen.queryByTestId('cooking-context-chip')).toBeNull();
   });
 
   it('unblocks Check & Prep and Step 1 while assigned projection loads, never flashes unscaled amounts, and gates only Cooked', async () => {

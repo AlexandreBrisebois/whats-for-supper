@@ -19,16 +19,16 @@
 
 <line x1="220" y1="238" x2="250" y2="238" stroke="#9B9085" stroke-width="2"/>
 <rect x="250" y="180" width="194" height="116" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="266" y="208" font-size="14" fill="#28231F" font-weight="700">2. Check &amp; Prep</text>
-<text x="266" y="232" font-size="12" fill="#6E645B" font-weight="400">Loading scaled amounts…</text>
+<text x="266" y="208" font-size="14" fill="#28231F" font-weight="700">2. Ingredients</text>
+<text x="266" y="232" font-size="12" fill="#6E645B" font-weight="400">⇄ Original / ⇄ Planned pill</text>
 <text x="266" y="250" font-size="12" fill="#6E645B" font-weight="400">No unscaled base flash</text>
 <text x="266" y="274" font-size="12" fill="#A44A37" font-weight="600">Let’s Cook › unblocked</text>
 
 <line x1="444" y1="238" x2="474" y2="238" stroke="#9B9085" stroke-width="2"/>
 <rect x="474" y="180" width="196" height="116" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
 <text x="490" y="208" font-size="14" fill="#28231F" font-weight="700">3. Cooking Steps</text>
-<text x="490" y="232" font-size="12" fill="#6E645B" font-weight="400">Compact chip (tap to expand)</text>
-<text x="490" y="250" font-size="12" fill="#6E645B" font-weight="400">Inline edit + Dishes · N</text>
+<text x="490" y="232" font-size="12" fill="#6E645B" font-weight="400">Focused steps (pill only if</text>
+<text x="490" y="250" font-size="12" fill="#6E645B" font-weight="400">steps scaled) + Wake lock</text>
 <text x="490" y="274" font-size="12" fill="#4E6E52" font-weight="600">Saves cookProgress live</text>
 
 <line x1="670" y1="238" x2="700" y2="238" stroke="#9B9085" stroke-width="2"/>

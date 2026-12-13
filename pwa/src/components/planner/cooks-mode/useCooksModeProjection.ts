@@ -25,6 +25,7 @@ export interface UseCooksModeProjectionOptions {
   gathered: Record<string, boolean>;
   rawStepProgress: number;
   isEditing: boolean;
+  showOriginalAmounts?: boolean;
 }
 
 export function useCooksModeProjection(
@@ -37,6 +38,7 @@ export function useCooksModeProjection(
     gathered,
     rawStepProgress,
     isEditing,
+    showOriginalAmounts = false,
   }: UseCooksModeProjectionOptions
 ) {
   const preloadedRecipe = initialRecipe?.id === recipeId ? initialRecipe : null;
@@ -129,7 +131,20 @@ export function useCooksModeProjection(
   const quantityRefreshInFlight = useRef(false);
   const appliedProjection = useRef(projection);
 
-  const projectedSteps = projectedCookingSteps(projection);
+  const rawProjectedSteps = projectedCookingSteps(projection);
+  const scaled = Boolean(
+    projection?.factor != null &&
+    projection.factor !== 1 &&
+    projection.lines?.some((line) => line.status === 'scaled')
+  );
+  const canToggleStepOriginalAmounts = Boolean(
+    ingredientContext && projection && rawProjectedSteps
+  );
+  const canToggleOriginalAmounts = Boolean(
+    ingredientContext && projection && (scaled || Boolean(rawProjectedSteps))
+  );
+  const effectiveShowOriginal = showOriginalAmounts && canToggleOriginalAmounts;
+  const projectedSteps = effectiveShowOriginal ? null : rawProjectedSteps;
   const steps = projectedSteps ?? parsedSteps;
   const currentStep = Math.min(rawStepProgress, steps.length);
 
@@ -216,7 +231,7 @@ export function useCooksModeProjection(
   const ingredients: CookingIngredientItem[] = ingredientContext
     ? (projection?.lines ?? []).map((line, index) => ({
         key: `${index}:${line.originalText}`,
-        text: ingredientProjectionText(line),
+        text: effectiveShowOriginal ? (line.originalText ?? '') : ingredientProjectionText(line),
       }))
     : (recipeDetails?.ingredients ?? []).map((text, index) => ({
         key: `${index}:${text}`,
@@ -228,12 +243,6 @@ export function useCooksModeProjection(
       key: `fallback:${index}:${text}`,
       text,
     })
-  );
-
-  const scaled = Boolean(
-    projection?.factor != null &&
-    projection.factor !== 1 &&
-    projection.lines?.some((line) => line.status === 'scaled')
   );
 
   const generationControls: QuantityGenerationControls = {
@@ -272,6 +281,9 @@ export function useCooksModeProjection(
     ingredients,
     fallbackIngredients,
     scaled,
+    canToggleOriginalAmounts,
+    canToggleStepOriginalAmounts,
+    showOriginalAmounts: effectiveShowOriginal,
     generationControls,
   };
 }

@@ -275,7 +275,7 @@ test.describe("Planner — Cook's Mode", () => {
 
     const overlay = page.getByTestId('cooks-mode-overlay');
     await expect(overlay).toBeVisible();
-    await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText(/Check & Prep/i);
+    await expect(overlay.getByRole('heading', { name: /Ingredients/i })).toBeVisible();
     await expect(page.getByTestId('cooks-mode-step-next')).toContainText(/Let's Cook/i);
 
     await collapseDevelopmentBadge(page);

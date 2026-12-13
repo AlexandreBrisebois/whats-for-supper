@@ -16,6 +16,7 @@ export interface CooksModeHeroHeaderProps {
   isPrepStep: boolean;
   stackedLayout: boolean;
   focusedEdit: ReactNode;
+  amountsPill?: ReactNode;
   originalPending: boolean;
   originalActionRef: RefObject<HTMLButtonElement | null>;
   showDetailId: string | null;
@@ -37,6 +38,7 @@ export function CooksModeHeroHeader({
   isPrepStep,
   stackedLayout,
   focusedEdit,
+  amountsPill,
   originalPending,
   originalActionRef,
   showDetailId,
@@ -54,11 +56,11 @@ export function CooksModeHeroHeader({
   return (
     <div
       data-testid="cooks-mode-hero"
-      className={`relative grid w-full shrink-0 grid-cols-1 grid-rows-[minmax(9.75rem,auto)_auto] border-b border-charcoal/5 md:flex md:h-full md:w-[40%] md:flex-col md:border-b-0 md:border-r ${isEditing ? 'max-md:hidden' : ''}`}
+      className={`relative grid w-full shrink-0 grid-cols-1 grid-rows-[minmax(6.75rem,auto)_auto] border-b border-charcoal/5 md:flex md:h-full md:w-[40%] md:flex-col md:border-b-0 md:border-r ${isEditing ? 'max-md:hidden' : ''}`}
     >
       <div
         data-testid="cooks-mode-photo"
-        className="relative col-start-1 row-start-1 min-h-34 overflow-hidden md:absolute md:inset-0"
+        className="relative col-start-1 row-start-1 min-h-26 overflow-hidden md:absolute md:inset-0"
       >
         {initialRecipe.image && failedPhoto !== initialRecipe.image ? (
           <img
@@ -74,7 +76,7 @@ export function CooksModeHeroHeader({
         )}
         <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-charcoal/95 via-charcoal/80 via-[calc(100%_-_4rem)] to-charcoal/20 md:via-50% md:via-charcoal/35 md:to-transparent" />
       </div>
-      <div className="pointer-events-none relative z-20 col-start-1 row-start-1 flex flex-col justify-between gap-4 p-4 pb-3 md:min-h-0 md:flex-1 md:px-8 md:pb-0 md:pt-4">
+      <div className="pointer-events-none relative z-20 col-start-1 row-start-1 flex flex-col justify-between gap-2 p-3 pb-2.5 md:min-h-0 md:flex-1 md:gap-4 md:px-8 md:pb-0 md:pt-4">
         <div className="pointer-events-auto flex flex-wrap items-start justify-between gap-2">
           {hasOriginal && (
             <button
@@ -196,8 +198,9 @@ export function CooksModeHeroHeader({
           })}
         </div>
 
-        {(supperDishCount > 1 || (stackedLayout && focusedEdit)) && (
+        {(amountsPill || supperDishCount > 1 || (stackedLayout && focusedEdit)) && (
           <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
+            {amountsPill}
             {supperDishCount > 1 && onOpenDishes && (
               <button
                 type="button"
